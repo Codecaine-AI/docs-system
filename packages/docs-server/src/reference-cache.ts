@@ -5,10 +5,12 @@ import { docsFs, type DocsListedDir } from "@codecaine-ai/docs-index/safe-path";
 import { extractManagedRefs, holdsManagedRefs, type ManagedRef } from "./managed-refs";
 
 /**
- * One walk of the corpus: every corpus file, and the unresolved references of each reference file.
+ * One walk of the corpus: every corpus file, the unresolved references of each reference file, and every
+ * symbolic link the walk met. A link is never followed, so it is in neither `files` nor `refs`: each
+ * operation refuses the links it would read or change (manage-files.ts) and ignores the rest.
  * The refs' holders are the cache's parsed data: never write through them.
  */
-export type ReferenceLookup = { files: Set<string>; refs: Map<string, ManagedRef[]> };
+export type ReferenceLookup = { files: Set<string>; refs: Map<string, ManagedRef[]>; links: Set<string> };
 export type ReferenceCache = { lookup(): Promise<ReferenceLookup> };
 
 /** Service-owned metadata at the docs root, never corpus (the same names the asset inventory skips). */
@@ -33,6 +35,7 @@ function createReferenceCache(root: string): ReferenceCache {
   const fs = docsFs(root), parsed = new Map<string, Parsed>();
   async function refsOf(path: string, abs: string): Promise<ManagedRef[]> {
     // Stat before the read: a write between the two leaves an older key, so the next lookup parses again.
+    // A link here took a listed file's place since the listing: refuse it, never follow it.
     const stat = await lstat(abs, { bigint: true });
     if (stat.isSymbolicLink()) throw Error(`Symbolic links are unsupported for corpus management: ${path}`);
     if (!stat.isFile()) throw Error(`Unsupported filesystem entry: ${path}`);
@@ -47,12 +50,13 @@ function createReferenceCache(root: string): ReferenceCache {
   }
   return {
     async lookup() {
-      const files = new Set<string>(), refs = new Map<string, ManagedRef[]>(), walk = fs.listingWalk();
+      const files = new Set<string>(), refs = new Map<string, ManagedRef[]>(), links = new Set<string>(), walk = fs.listingWalk();
       async function visit(dir: DocsListedDir) {
         for (const entry of dir.entries) {
           if (!dir.rel && ROOT_SKIPPED.has(entry.name)) continue;
           const path = dir.rel ? `${dir.rel}/${entry.name}` : entry.name;
-          if (entry.isSymbolicLink()) throw Error(`Symbolic links are unsupported for corpus management: ${path}`);
+          // Recorded and skipped: a link folder is never entered, a link file never read.
+          if (entry.isSymbolicLink()) { links.add(path); continue; }
           if (entry.isDirectory()) {
             // Null: no longer a real folder at its place since the parent was listed.
             const child = await walk.listChild(dir, entry);
@@ -65,7 +69,7 @@ function createReferenceCache(root: string): ReferenceCache {
       }
       await visit(await walk.list(""));
       for (const path of parsed.keys()) if (!refs.has(path)) parsed.delete(path);
-      return { files, refs };
+      return { files, refs, links };
     },
   };
 }

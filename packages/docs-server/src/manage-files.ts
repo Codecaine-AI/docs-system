@@ -24,29 +24,39 @@ const canonicalDocHash = (bytes:Buffer) => {
   try{const valid=validateDocDocument(JSON.parse(bytes.toString()));return valid.ok?hash(serializeDocDocument(valid.document)):null;}catch{return null;}
 };
 const under = (file:string, dir:string) => file === dir || file.startsWith(dir+'/');
+/** One path at, inside or above the other. */
+const overlaps = (a:string, b:string) => under(a,b) || under(b,a);
 const safe = (p:string) => p.length>0 && !p.includes('\\') && !p.includes('\0') && !p.startsWith('/') && p.split('/').every(x=>x!=='.'&&x!=='..'&&x.length>0&&!x.startsWith('.'));
 const failure = (detail:string,status=409) => ({ok:false as const,status,detail});
+const LINK_REFUSED = (link:string) => `Symbolic links are unsupported for corpus management: ${link}`;
 /** A 403 refusal from the docs-root chokepoint (excluded lexically or on disk, or carried out of the root). */
 const refused403 = (root:string,p:string) => {const c=checkDocsPath(root,p,'read');return !c.ok&&c.status===403?c:null;};
+/** The refusal for the walk's symbolic links that an operation reads or changes: each link `touched` names and, with
+ * `holders`, each link at a reference-file path, whose references cannot be read without following it. Null when none. */
+function linkRefusal(links:Set<string>,touched:(p:string)=>boolean,holders:boolean){
+  const refused=[...links].filter(p=>touched(p)||(holders&&holdsManagedRefs(p))).sort();
+  return refused.length?{...failure(LINK_REFUSED(refused[0]),400),links:refused}:null;
+}
 /** Every target of a management mutation, before its first change. */
 const preflight = (root:string,targets:DocsPreflightTarget[]) => {const r=docsFs(root).preflight(targets);return r.ok?null:{...failure(r.detail,r.status),refused:r.refused.map(x=>x.path)};};
 
-/** The corpus walk and refusals of tree operations (see reference-cache.ts), recording identity and size and reading no file bytes. */
+/** The corpus walk and refusals of tree operations (see reference-cache.ts), recording identity and size and reading no file bytes.
+ * A symbolic link is recorded in `links` and never followed: a link folder is not entered, a link file not inventoried. */
 type InventoryEntry = { size:bigint; dev:bigint; ino:bigint };
 async function inventoryAssets(root:string) {
-  const entries=new Map<string,InventoryEntry>(), fs=docsFs(root);
+  const entries=new Map<string,InventoryEntry>(), links=new Set<string>(), fs=docsFs(root);
   async function walk(dir:string) {
     for(const entry of await fs.readdirEntries(dir)) {
       if(!dir && ['.index','.changesets','.git'].includes(entry.name))continue;
       const p=dir?`${dir}/${entry.name}`:entry.name;
-      if(entry.isSymbolicLink())throw Error(`Symbolic links are unsupported for corpus management: ${p}`);
+      if(entry.isSymbolicLink()){links.add(p);continue;}
       if(entry.isDirectory())await walk(p);
       else if(entry.isFile()){const s=await lstat(fs.guard(p,'inspect').canonical,{bigint:true});entries.set(p,{size:s.size,dev:s.dev,ino:s.ino});}
       else throw Error(`Unsupported filesystem entry: ${p}`);
     }
   }
   await walk('');
-  return {entries};
+  return {entries,links};
 }
 /** Stream one inventoried file through sha256 without following anything swapped in since the walk.
  * The docs-root chokepoint resolves and confines the path; the open refuses a final symlink and never blocks on a FIFO,
@@ -98,8 +108,10 @@ class ReferenceAppeared extends Error { constructor(readonly paths:string[]){sup
 /** Files outside `written` that still reference a location the apply just emptied: a doc ref under `pages`, or an
  * asset ref with a candidate in `files`. An edit that takes only its own page's lock can add one during the apply. */
 async function staleReferrers(root:string,files:Set<string>,pages:string|undefined,written:Set<string>){
-  const found:string[]=[];
-  for(const [file,refs] of (await referenceCache(root).lookup()).refs){
+  const found:string[]=[], lookup=await referenceCache(root).lookup();
+  // A link at a reference-file path is never read, so it may hold such a reference: it counts as one.
+  for(const link of lookup.links)if(holdsManagedRefs(link))found.push(link);
+  for(const [file,refs] of lookup.refs){
     if(written.has(file))continue;
     if(refs.some(ref=>ref.form==='doc'?pages!==undefined&&under(ref.target,pages):[ref.rel,ref.rooted].some(p=>p.includes('/assets/')&&files.has(p))))found.push(file);
   }
@@ -111,13 +123,32 @@ async function reindex(root:string,paths:Iterable<string>){
   for(const p of new Set(paths))(await fs.lexists(p)?changed:removed).push(p);
   await rescanSources(root,await getBacklinksDb(root),changed,removed);
 }
-async function confined(root:string,path:string) {
-  const fs=docsFs(root);let current='';
-  for(const segment of path.split('/')){
-    current=current?`${current}/${segment}`:segment;
-    try { if((await fs.lstat(current)).isSymbolicLink())throw Error(`Symbolic link: ${path}`); }
-    catch(e:any){if(e.code==='ENOENT')return;throw e;}
+/** The first symbolic link at or above any of `paths`, up to the docs root, or null. Each path is checked one segment at
+ * a time from the root with lstat, so a link is found at its own place and never followed; a missing segment ends a path. */
+async function linkOnPaths(root:string,paths:Iterable<string|undefined>):Promise<string|null> {
+  const fs=docsFs(root), seen=new Set<string>();
+  for(const path of paths){
+    if(path===undefined)continue;
+    let current='';
+    for(const segment of path.split('/')){
+      current=current?`${current}/${segment}`:segment;
+      if(seen.has(current))continue;
+      seen.add(current);
+      try{if((await fs.lstat(current)).isSymbolicLink())return current;}
+      catch(e:any){if(e.code==='ENOENT'||e.code==='ENOTDIR')break;throw e;}
+    }
   }
+  return null;
+}
+/** The refusal for a symbolic link at or above a path an operation reads or writes, before it reads or writes there. */
+async function linkOnPathsRefusal(root:string,paths:Iterable<string|undefined>){
+  const link=await linkOnPaths(root,paths);
+  return link?{...failure(LINK_REFUSED(link),400),links:[link]}:null;
+}
+/** Throws when a symbolic link is at or above one of `paths`: for a rollback, which must never write through a link. */
+async function confined(root:string,...paths:Array<string|undefined>) {
+  const link=await linkOnPaths(root,paths);
+  if(link)throw Error(LINK_REFUSED(link));
 }
 
 /** Plan and apply typed page/asset relocations. This is a store operation, not raw MCP filesystem access.
@@ -134,8 +165,8 @@ export async function manageFiles(root:string,input:ManageFilesInput):Promise<Re
     if(input.kind==='asset' && !input.path.includes('/assets/'))return failure('Asset paths must be inside a bundle assets directory.',400);
     if(input.kind==='asset' && input.to && !input.to.includes('/assets/'))return failure('Asset destination must be inside a bundle assets directory.',400);
     if(input.to && (under(input.to,input.path)||under(input.path,input.to)))return failure('Source and destination must not overlap.',400);
-    await confined(root,input.path);if(input.to)await confined(root,input.to);
-    await confined(root,'.changesets');await confined(root,'.index');
+    const early=await linkOnPathsRefusal(root,[input.path,input.to,'.changesets','.index']);
+    if(early)return early;
     // A page move, rename or delete carries the whole physical folder. Refuse before any read
     // when it holds a knowledge-base record file or an excluded path (the reference cache skips
     // excluded paths, so neither the preview nor the journal would account for them), or when
@@ -151,6 +182,12 @@ export async function manageFiles(root:string,input:ManageFilesInput):Promise<Re
       let lookup;
       try{lookup=await referenceCache(root).lookup();}catch(e:any){if(e?.status===422)return failure(e.message,422);throw e;}
       const {files}=lookup, fs=docsFs(root);
+      // Links are never followed. A link in the moving subtree, at the destination, above either or (for a title) at or
+      // above the source file refuses, and so does, for a relocation, a link at a reference-file path anywhere.
+      // Any other link stays untouched.
+      const touched=(p:string)=>input.kind==='title'?under(sourceFile,p):overlaps(p,input.path)||(input.to!==undefined&&overlaps(p,input.to));
+      const linked=linkRefusal(lookup.links,touched,input.kind!=='title');
+      if(linked)return linked;
       if(!files.has(sourceFile))return failure('Source not found.',404);
       const sourceHash=await streamHash(fs,sourceFile);
       // A page accepts the raw file hash or the canonical doc hash, so a caller can pass the hash it read from either.
@@ -218,6 +255,10 @@ export async function manageFiles(root:string,input:ManageFilesInput):Promise<Re
       if(!again.ok)return again;
       // The plan again inside the locks: a read-set change while waiting refuses; any other write does not.
       if(again.hash!==planned.hash)return planChanged(planned.entries,again.entries);
+      // Inside the locks and before the first write: no link at or above any path the apply moves, writes or journals.
+      const written=[...affected,...[...affected].map(map)];
+      const linked=await linkOnPathsRefusal(root,['.changesets/file-management',input.path,input.to,...written]);
+      if(linked)return linked;
       for(const file of affected){
         const kind=isDoc(file)?'doc':file.endsWith('.canvas.json')?'canvas':file.endsWith('.sequence.json')?'sequence':null;
         if(kind){const locked=draftLockStore.forRoot(root).checkForMutation({kind,path:kind==='doc'?file.slice(0,-9):file});if(locked.blocked)return {...failure(`Draft in progress: ${file}`,423),held_by:locked.heldBy};}
@@ -255,6 +296,8 @@ export async function manageFiles(root:string,input:ManageFilesInput):Promise<Re
         return {ok:true,applied:true,path:input.to??input.path,previous_path:input.path,rewritten_sources:[...outputs.keys()].map(map),files:moving,tree_change_id:id,recovery_journal:relative(root,journal),undo_available:true,undo_tool:'docs_management_restore'};
       }catch(error){
         try{
+          // A rollback never writes through a link that appeared during the apply: it stops and keeps the journal.
+          await confined(root,input.path,input.to,...[...affected,...[...affected].map(map)]);
           if(relocated){if(input.to)await fs.rename(join(root,input.to),join(root,input.path));else await fs.rename(join(journal,'deleted'),join(root,input.path));}
           for(const file of affected){await fs.mkdir(dirname(join(root,file)),{recursive:true});await copy(fs,join(journal,'backup',file),join(root,file));}
           await reindex(root,[...affected,...[...affected].map(map)]);
@@ -286,6 +329,11 @@ export async function restoreManagedFiles(root:string,id:string,preview=true,exp
    const input=manifest.input as ManageFilesInput;
    if(!safe(input.path)||(input.to&&!safe(input.to)))return failure('Invalid journal paths.',422);
    for(const p of [input.path,input.to]){const r=p===undefined?null:refused403(root,p);if(r)return failure(r.detail,403);}
+   // Every path the restore reads, renames or writes: the original and moved paths (for a title, the page folder) and each
+   // file the change rewrote. A link at or above one refuses before any read there, and again inside the locks.
+   const restorePaths=[input.path,input.to,...Object.keys(afterHashes)];
+   const early=await linkOnPathsRefusal(root,restorePaths);
+   if(early)return early;
    // Restoring a page move renames the whole folder back: the same whole-folder guard applies.
    // Restoring a deletion puts the journaled folder back; only its landing paths are checked.
    if(input.kind==='page'){
@@ -297,17 +345,25 @@ export async function restoreManagedFiles(root:string,id:string,preview=true,exp
    if(input.kind!=='title'){try{await fs.lstat(input.path);return failure('Original path is occupied.');}catch(error:any){if(error.code!=='ENOENT')throw error;}}
    // A title change moves nothing: no file under its page is added to it, and no reference reaches into it.
    const inScope=(p:string)=>input.kind!=='title'&&(under(p,input.path)||(input.to!==undefined&&under(p,input.to)));
+   // The restore's links rule is the apply's: a link under either path, at or above a path it restores, or at a
+   // reference-file path refuses.
+   const linkTouched=(p:string)=>inScope(p)||restorePaths.some(path=>path!==undefined&&under(path,p));
    /** The three restore checks: every affected file still holds its applied bytes, nothing was added under the original
     * or moved path, and no file outside the journal now references either path. tree_hash covers what they read. */
    async function restoreState():Promise<{ok:true;hash:string;referrers:string[]}|(Record<string,any>&{ok:false})>{
+    // Links first: no hash, listing or read below reaches through one.
+    const onPath=await linkOnPathsRefusal(root,restorePaths);
+    if(onPath)return onPath;
+    let lookup;
+    try{lookup=await referenceCache(root).lookup();}catch(e:any){if(e?.status===422)return failure(e.message,422);throw e;}
+    const linked=linkRefusal(lookup.links,linkTouched,input.kind!=='title');
+    if(linked)return linked;
     const current:Array<[string,string|null]>=[];
     for(const [file,expected] of Object.entries(afterHashes)){
      const now=await streamHash(fs,file);
      if(now!==expected)return failure(`Cannot restore after subsequent edits: ${file}`);
      current.push([file,now]);
     }
-    let lookup;
-    try{lookup=await referenceCache(root).lookup();}catch(e:any){if(e?.status===422)return failure(e.message,422);throw e;}
     for(const file of lookup.files)if(inScope(file)&&!(file in afterHashes))return failure(`Cannot restore after files were added: ${file}`);
     const referrers:string[]=[];
     // A title change moves nothing, so a page that links to it never blocks its restore.
@@ -347,12 +403,16 @@ export async function restoreManagedFiles(root:string,id:string,preview=true,exp
     if(blocked)return blocked;
     // Restoring a move: keep each file the restore overwrites in its applied form, for the post-restore check's rollback.
     const applied=(file:string)=>under(file,input.path)?input.to+file.slice(input.path.length):file;
+    // The last check before the first change: no link at or above any path the restore renames or writes.
+    const linked=await linkOnPathsRefusal(root,[...restorePaths,...backups.keys(),...(input.to?[...backups.keys()].map(applied):[])]);
+    if(linked)return linked;
     if(input.to)await fs.rm(undo,{recursive:true,force:true});
     if(input.to)for(const file of backups.keys())if(await fs.lexists(applied(file))){await fs.mkdir(dirname(join(undo,file)),{recursive:true});await copy(fs,applied(file),join(undo,file));}
     // Undo a restored move: the applied bytes back, then the folder back to where the change put it.
     // The journal keeps its applied state, so the same restore can run again.
     let renamed=false;const written:string[]=[];
     const undoRestore=async()=>{
+     await confined(root,...restorePaths,...written);
      for(const file of written){if(await fs.lexists(join(undo,file)))await copy(fs,join(undo,file),file);else await fs.rm(file,{force:true});}
      if(renamed)await fs.rename(join(root,input.path),join(root,input.to!));
      await reindex(root,Object.keys(afterHashes));
@@ -385,6 +445,9 @@ export async function restoreManagedFiles(root:string,id:string,preview=true,exp
 /** Asset inventory for agents, including orphaned files that no document currently embeds. */
 export async function listManagedAssets(root:string,path?:string):Promise<Record<string,any>>{
  try{if(path!==undefined&&!safe(path))return failure('Invalid page path.',400);const fs=docsFs(root),snapshot=await inventoryAssets(root);
+ // Links are never listed or hashed through. A path that is a link, or lies inside a link folder, refuses.
+ const link=path===undefined?undefined:[...snapshot.links].find(l=>under(path,l));
+ if(link)return failure(`Symbolic links are unsupported for corpus management: ${link}`,400);
  const picked=[...snapshot.entries].filter(([p])=>p.includes('/assets/')&&!isUploadTempName(p)&&(!path||under(p,path)));
  // Hash one file at a time: listing holds one read buffer, never the corpus.
  const assets=[];for(const [p,e] of picked)assets.push({path:p,size:Number(e.size),hash:await hashInventoried(fs,p,e)});

@@ -54,15 +54,22 @@ test('listManagedAssets output is unchanged for no path, a page, a single asset 
 });
 
 test.each([
-  ['listManagedAssets refuses symbolic links anywhere in the corpus, including ones pointing out of the root', async () => {
+  ['listManagedAssets skips symbolic links, never following one, and refuses a path that is or passes through one', async () => {
    const root = await fixture(), outside = await mkdtemp(join(tmpdir(), 'manage-files-outside-'));
    try {
+    const paths = [undefined, 'z', 'a'], unlinked = await Promise.all(paths.map(path => listManagedAssets(root, path)));
     await writeFile(join(outside, 'secret.png'), 'outside bytes');
+    await mkdir(join(outside, 'folder'));
+    await writeFile(join(outside, 'folder/inner.png'), 'inner bytes');
     await symlink(join(outside, 'secret.png'), join(root, 'z/assets/images/link.png'));
-    for (const path of [undefined, 'z', 'a']) {
+    await symlink(join(outside, 'folder'), join(root, 'z/assets/linked'));
+    // The same listing as before the links: real files only, nothing read through a link.
+    for (const [i, path] of paths.entries()) expect(await listManagedAssets(root, path)).toEqual(unlinked[i]);
+    expect((await listManagedAssets(root, 'z')).assets.map((a: any) => a.path)).toEqual(['z/assets/images/three.png']);
+    for (const [path, at] of [['z/assets/images/link.png', 'z/assets/images/link.png'], ['z/assets/linked/inner.png', 'z/assets/linked']]) {
      const result = await listManagedAssets(root, path);
      expect(result).toMatchObject({ ok: false, status: 400 });
-     expect(result.detail).toContain('Symbolic links are unsupported for corpus management: z/assets/images/link.png');
+     expect(result.detail).toContain(`Symbolic links are unsupported for corpus management: ${at}`);
     }
    } finally { await rm(root, { recursive: true, force: true }); await rm(outside, { recursive: true, force: true }); }
   }],
