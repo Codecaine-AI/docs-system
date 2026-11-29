@@ -413,8 +413,13 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
     tool("docs_management_restore", "Preview restoring a completed page/asset management change by tree_change_id. Refuses subsequent edits to any affected file. Apply with preview:false and expected_tree_hash. Uses the retained recovery journal.",
       obj({project:str,tree_change_id:str,preview:Type.Optional(Type.Boolean()),expected_tree_hash:Type.Optional(str)}),
       (args,store)=>store.restoreManagedFiles(args.tree_change_id,args.preview,args.expected_tree_hash)),
-    tool("docs_asset_upload", "Upload an image, video or attachment to an existing page using base64 bytes. The store enforces file types, sizes and collision-safe naming. Returns src to use in a typed block.",
-      obj({ ...target, filename:str, content_type:str, base64:Type.String({maxLength:140000000}) }), async(args,store)=>{
+    tool("docs_asset_upload", "Upload an image, video or attachment to an existing page. Send exactly one of file_path or base64. file_path names a file on your machine: the docs MCP bridge or docs CLI reads it there and streams it to the docs server, so it works when the server runs on another machine. filename defaults to the file's name and content_type to its extension's type. base64 sends the bytes inline and needs filename and content_type. Limits: 20 MiB for an image or attachment, 64 MiB for an mp4, webm, mov or m4v video. The store enforces file types, sizes and collision-safe naming. Returns src to use in a typed block.",
+      obj({ ...target, filename:Type.Optional(str), content_type:Type.Optional(str), file_path:nullable(Type.String({minLength:1,description:"A file on the client machine. Relative paths resolve against the client workspace."})), base64:nullable(Type.String({maxLength:140000000})) }), async(args,store)=>{
+        const mode=oneMode(args,["file_path","base64"] as const);if(typeof mode!=="string")return mode;
+        // The bridge and the CLI answer file_path on the client. A server never reads a path a client sent.
+        if(mode==="file_path")return invalid("/file_path","This docs server does not read file_path. Call docs_asset_upload through the docs MCP bridge or docs CLI, which read the file on your machine, or send base64.");
+        if(!args.filename)return invalid("/filename","A base64 upload needs filename.");
+        if(!args.content_type)return invalid("/content_type","A base64 upload needs content_type.");
         if(!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(args.base64))return failure("Invalid base64.");
         await confined(store.docsRoot,resolve(store.docsRoot,args.path,"assets"));
         for(const sub of ["images","videos","attachments"])await confined(store.docsRoot,resolve(store.docsRoot,args.path,"assets",sub));

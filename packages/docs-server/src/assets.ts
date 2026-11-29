@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import * as fsp from "node:fs/promises";
 import { basename, dirname, extname, join } from "node:path";
 
 import { resolveDocBundleJsonPath } from "@codecaine-ai/docs-index/paths";
@@ -25,32 +27,86 @@ import { normalizeBundlePath } from "./bundle";
  * again at the write.
  */
 
+/** The bytes of one upload: a buffer already read, or a stream read to disk chunk by chunk. */
+type UploadBytes = Uint8Array | ReadableStream<Uint8Array>;
+type WriteFailure = { ok: false; status: number; detail: string };
+
+/** Thrown inside the stream copy when the bytes pass the cap. */
+class AssetTooLargeError extends Error {}
+
+/** Writes `bytes` to `tempCanonical`, refusing past `maxBytes`. Returns the byte count. */
+async function writeTemp(tempCanonical: string, bytes: UploadBytes, maxBytes: number): Promise<number> {
+  if (bytes instanceof Uint8Array) {
+    if (bytes.byteLength > maxBytes) throw new AssetTooLargeError();
+    await fsp.writeFile(tempCanonical, bytes, { flag: "wx" });
+    return bytes.byteLength;
+  }
+  const handle = await fsp.open(tempCanonical, "wx");
+  let size = 0;
+  try {
+    const reader = bytes.getReader();
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        if (size > maxBytes) throw new AssetTooLargeError();
+        await handle.write(value);
+      }
+    } finally {
+      reader.releaseLock();
+    }
+  } finally {
+    await handle.close();
+  }
+  return size;
+}
+
 /**
- * Creates `targetDirAbs`, picks a free name and writes `buffer`, refusing
+ * Creates `targetDirAbs`, picks a free name and writes the bytes, refusing
  * before any change when the chokepoint refuses the folder or the file.
+ * The bytes go to a temp file in the same folder, which is renamed into
+ * place, so a reader never sees a partial asset. A failed write, an
+ * over-cap stream included, removes the temp file.
  */
 async function writeUploadedAsset(
   fs: DocsFs,
   targetDirAbs: string,
   sanitizedName: string,
-  buffer: Uint8Array,
-): Promise<{ ok: true; finalName: string } | { ok: false; status: number; detail: string }> {
+  bytes: UploadBytes,
+  maxBytes: number,
+  tooLarge: string,
+): Promise<{ ok: true; finalName: string; size: number } | WriteFailure> {
   const folder = fs.preflight([{ path: targetDirAbs, intent: "mkdir" }]);
   if (!folder.ok) return { ok: false, status: folder.status, detail: folder.detail };
-  const finalName = uniquifyAssetFilename(sanitizedName, (candidate) =>
-    fs.existsSync(join(targetDirAbs, candidate)),
-  );
-  const targetAbs = join(targetDirAbs, finalName);
-  const file = fs.preflight([{ path: targetAbs, intent: "write" }]);
+  const taken = (candidate: string) => fs.existsSync(join(targetDirAbs, candidate));
+  const firstName = uniquifyAssetFilename(sanitizedName, taken);
+  const tempAbs = join(targetDirAbs, `${firstName}.tmp-${randomUUID()}`);
+  const file = fs.preflight([
+    { path: join(targetDirAbs, firstName), intent: "write" },
+    { path: tempAbs, intent: "write" },
+  ]);
   if (!file.ok) return { ok: false, status: file.status, detail: file.detail };
+  let tempCanonical: string | undefined;
   try {
     await fs.mkdir(targetDirAbs, { recursive: true });
-    await fs.writeFile(targetAbs, buffer);
+    tempCanonical = fs.guard(tempAbs, "write").canonical;
+    const size = await writeTemp(tempCanonical, bytes, maxBytes);
+    // Another upload can take the name while the bytes stream, so pick again right before the rename.
+    const finalName = uniquifyAssetFilename(sanitizedName, taken);
+    await fs.rename(tempAbs, join(targetDirAbs, finalName));
+    return { ok: true, finalName, size };
   } catch (error) {
+    if (tempCanonical) await fsp.unlink(tempCanonical).catch(() => undefined);
+    if (error instanceof AssetTooLargeError) return { ok: false, status: 413, detail: tooLarge };
     if (isDocsPathRefusal(error)) return { ok: false, status: error.status, detail: error.message };
     throw error;
   }
-  return { ok: true, finalName };
+}
+
+/** The bytes of an upload input: its stream when it has one, else its buffer. */
+async function uploadBytes(file: UploadDocAssetInput["file"]): Promise<UploadBytes> {
+  return typeof file.stream === "function" ? file.stream() : new Uint8Array(await file.arrayBuffer());
 }
 
 /**
@@ -95,7 +151,14 @@ export function uniquifyAssetFilename(name: string, taken: (candidate: string) =
 }
 
 export type UploadDocAssetInput = {
-  file: { name: string; type: string; size: number; arrayBuffer: () => Promise<ArrayBuffer> };
+  /** `size` is the declared size. `stream`, when set, streams the bytes to disk; else `arrayBuffer` reads them. */
+  file: {
+    name: string;
+    type: string;
+    size: number;
+    arrayBuffer: () => Promise<ArrayBuffer>;
+    stream?: () => ReadableStream<Uint8Array>;
+  };
   bundlePath: string;
   kind?: string;
 };
@@ -140,18 +203,13 @@ export async function uploadDocAsset(
   const bundleDirAbs = dirname(bundleJsonAbs);
   const targetDirAbs = join(bundleDirAbs, subfolder);
   const sanitizedName = sanitizeAssetFilename(file.name || "asset");
-  const buffer = new Uint8Array(await file.arrayBuffer());
-  // Re-check against the ACTUAL bytes: `file.size` is caller-supplied
-  // metadata and may under-report; never trust it past the read.
-  if (buffer.byteLength > MAX_ASSET_BYTES) {
-    return {
-      ok: false,
-      status: 413,
-      detail: `Asset exceeds size cap of ${MAX_ASSET_BYTES} bytes: ${file.name}`,
-    };
-  }
+  // The cap applies to the ACTUAL bytes as they are written: `file.size` is
+  // caller-supplied metadata and may under-report; never trust it past the read.
   // Excluded folders, and folders a symbolic link carries out of the root, never receive an asset.
-  const written = await writeUploadedAsset(fs, targetDirAbs, sanitizedName, buffer);
+  const written = await writeUploadedAsset(
+    fs, targetDirAbs, sanitizedName, await uploadBytes(file), MAX_ASSET_BYTES,
+    `Asset exceeds size cap of ${MAX_ASSET_BYTES} bytes: ${file.name}`,
+  );
   if (!written.ok) return written;
   const { finalName } = written;
   const bundlePath = normalizeBundlePath(input.bundlePath);
@@ -165,7 +223,7 @@ export async function uploadDocAsset(
       path: assetRelPath,
       document_path: `docs/${assetRelPath}`,
       content_type: contentType,
-      size: buffer.byteLength,
+      size: written.size,
       filename: finalName,
     },
   };
@@ -233,17 +291,12 @@ export async function uploadDocVideoAsset(
   const bundleDirAbs = dirname(bundleJsonAbs);
   const targetDirAbs = join(bundleDirAbs, subfolder);
   const sanitizedName = sanitizeAssetFilename(rawName);
-  const buffer = new Uint8Array(await file.arrayBuffer());
-  // Re-check against the ACTUAL bytes — `file.size` is caller metadata.
-  if (buffer.byteLength > MAX_VIDEO_ASSET_BYTES) {
-    return {
-      ok: false,
-      status: 413,
-      detail: `Video exceeds size cap of ${MAX_VIDEO_ASSET_BYTES} bytes: ${rawName}`,
-    };
-  }
+  // The cap applies to the ACTUAL bytes as they are written — `file.size` is caller metadata.
   // Excluded folders, and folders a symbolic link carries out of the root, never receive an asset.
-  const written = await writeUploadedAsset(fs, targetDirAbs, sanitizedName, buffer);
+  const written = await writeUploadedAsset(
+    fs, targetDirAbs, sanitizedName, await uploadBytes(file), MAX_VIDEO_ASSET_BYTES,
+    `Video exceeds size cap of ${MAX_VIDEO_ASSET_BYTES} bytes: ${rawName}`,
+  );
   if (!written.ok) return written;
   const { finalName } = written;
   const bundlePath = normalizeBundlePath(input.bundlePath);
@@ -258,7 +311,7 @@ export async function uploadDocVideoAsset(
       document_path: `docs/${assetRelPath}`,
       // An opaque octet-stream declaration says nothing; report the extension type.
       content_type: declaredEssence.startsWith("video/") ? declaredType : inferAssetContentType(finalName),
-      size: buffer.byteLength,
+      size: written.size,
       filename: finalName,
     },
   };

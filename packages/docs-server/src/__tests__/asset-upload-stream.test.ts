@@ -1,0 +1,44 @@
+import { mkdtemp, mkdir, readdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, expect, test } from "bun:test";
+import { uploadDocAsset, uploadDocVideoAsset } from "../assets";
+import { MAX_VIDEO_ASSET_BYTES } from "../confine";
+
+const roots: string[] = [];
+afterEach(async () => { await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true }))); });
+async function page() {
+  const root = await mkdtemp(join(tmpdir(), "docs-upload-stream-"));
+  roots.push(root);
+  await mkdir(join(root, "page"), { recursive: true });
+  await writeFile(join(root, "page/doc.json"), JSON.stringify({ schemaVersion: 1, id: "page", title: "Page", root: "r", blocks: { r: { id: "r", type: "paragraph", props: {}, children: [] } } }));
+  return root;
+}
+/** A streamed upload input that declares no size, as a raw request body does without Content-Length. */
+const streamed = (name: string, type: string, stream: () => ReadableStream<Uint8Array>) =>
+  ({ bundlePath: "page", file: { name, type, size: 0, arrayBuffer: () => new Response(stream()).arrayBuffer(), stream } });
+const files = (root: string, sub: string) => readdir(join(root, "page/assets", sub)).catch(() => [] as string[]);
+
+test("a video stream past 64 MiB is refused with 413 and leaves no partial or temp file", async () => {
+  const root = await page();
+  const chunk = new Uint8Array(1024 * 1024);
+  let sent = 0;
+  const result = await uploadDocVideoAsset(root, streamed("long.mp4", "video/mp4", () => new ReadableStream({
+    pull(controller) { if (sent > MAX_VIDEO_ASSET_BYTES) controller.close(); else { sent += chunk.byteLength; controller.enqueue(chunk); } },
+  })));
+  expect(result).toMatchObject({ ok: false, status: 413 });
+  expect(await files(root, "videos")).toEqual([]);
+});
+
+test("a stream that fails partway leaves no partial or temp file, and a later upload takes the name", async () => {
+  const root = await page();
+  const failing = () => new ReadableStream<Uint8Array>({
+    start(controller) { controller.enqueue(new Uint8Array([1, 2, 3])); controller.error(new Error("connection reset")); },
+  });
+  await expect(uploadDocAsset(root, streamed("shot.png", "image/png", failing))).rejects.toThrow("connection reset");
+  expect(await files(root, "images")).toEqual([]);
+  const whole = () => new ReadableStream<Uint8Array>({ start(controller) { controller.enqueue(new Uint8Array([7, 8])); controller.close(); } });
+  const result = await uploadDocAsset(root, streamed("shot.png", "image/png", whole));
+  expect(result).toMatchObject({ ok: true, response: { src: "./assets/images/shot.png", size: 2 } });
+  expect(await files(root, "images")).toEqual(["shot.png"]);
+});
