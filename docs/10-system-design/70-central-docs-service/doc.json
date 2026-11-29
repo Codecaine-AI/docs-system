@@ -10,6 +10,7 @@
       "props": {},
       "children": [
         "central-0",
+        "central-hub-link",
         "central-1",
         "central-2",
         "central-3",
@@ -40,16 +41,16 @@
       "props": {},
       "text": [
         {
-          "insert": "The local Docs service provides one public address at "
+          "insert": "A Docs service provides one address at "
         },
         {
-          "insert": "http://localhost:4820/",
+          "insert": "http://127.0.0.1:4820/",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": ". Each registered corpus opens at "
+          "insert": " on its machine. Each registered corpus opens at "
         },
         {
           "insert": "/projects/<project-id>/docs/",
@@ -59,6 +60,29 @@
         },
         {
           "insert": ", and every project uses the shared viewer and active write authority."
+        }
+      ],
+      "children": []
+    },
+    "central-hub-link": {
+      "id": "central-hub-link",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "This page describes one Docs service process. On services-01, this process is the central Docs server, and Caddy publishes its loopback port to the tailnet. "
+        },
+        {
+          "insert": "Hub and Clients",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/80-hub-and-clients"
+            }
+          }
+        },
+        {
+          "insert": " shows that server and the clients on each machine."
         }
       ],
       "children": []
@@ -163,7 +187,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Bind the service to loopback. Browser requests must come from the same origin, and MCP requests must carry the local service token."
+          "insert": "Bind the service to loopback. Browser requests must come from the same origin, and MCP requests must carry the service token."
         }
       ],
       "children": []

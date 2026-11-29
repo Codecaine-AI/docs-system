@@ -1,0 +1,665 @@
+{
+  "schemaVersion": 1,
+  "id": "doc-0da44923766df14f0d87d41220055e7e",
+  "title": "Hub and Clients",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": [
+        "hc-open",
+        "hc-structure-h",
+        "hc-structure-lead",
+        "hc-canvas",
+        "hc-gate",
+        "hc-ui",
+        "hc-kinds-h",
+        "hc-kinds-lead",
+        "hc-kinds-table",
+        "hc-replica",
+        "hc-rule-h",
+        "hc-rule-lead",
+        "hc-r-remote",
+        "hc-r-hybrid",
+        "hc-r-ws",
+        "hc-r-task",
+        "hc-edit-h",
+        "hc-edit-lead",
+        "hc-sequence",
+        "hc-edit-reply",
+        "hc-offline-h",
+        "hc-offline-lead",
+        "hc-offline-marker",
+        "hc-offline-refuse",
+        "hc-why-h",
+        "hc-why"
+      ]
+    },
+    "hc-open": {
+      "id": "hc-open",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The Docs System runs as one central server and a client on each machine. services-01, a Mac mini, runs the central Docs server and holds the knowledge-base docs. Each client machine reaches it over the tailnet through the docs-mcp bridge or the hub UI. "
+        },
+        {
+          "insert": "Central Docs Service",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/70-central-docs-service"
+            }
+          }
+        },
+        {
+          "insert": " describes one Docs server process, and this page shows how the servers and clients connect."
+        }
+      ],
+      "children": []
+    },
+    "hc-structure-h": {
+      "id": "hc-structure-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Structure"
+        }
+      ],
+      "children": []
+    },
+    "hc-structure-lead": {
+      "id": "hc-structure-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The central Docs server listens on 127.0.0.1:4820 on services-01, next to the Knowledge server on port 4870. Caddy publishes it at https://docs.lascari.dev on the tailnet. A client machine is command-center, dev-01, or recording-01."
+        }
+      ],
+      "children": []
+    },
+    "hc-canvas": {
+      "id": "hc-canvas",
+      "type": "canvas",
+      "props": {
+        "src": "./assets/canvases/hub-and-clients.canvas.json",
+        "title": "Docs hub and clients"
+      },
+      "children": []
+    },
+    "hc-gate": {
+      "id": "hc-gate",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "The Caddy role gate sets the role of each request from its Tailscale identity. It adds an upstream key before it sends the request to the Docs server on loopback."
+        }
+      ],
+      "children": []
+    },
+    "hc-ui": {
+      "id": "hc-ui",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "The hub UI in a browser and in the Knowledge desktop app loads the central server through the same gate."
+        }
+      ],
+      "children": []
+    },
+    "hc-kinds-h": {
+      "id": "hc-kinds-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Docs Project Kinds"
+        }
+      ],
+      "children": []
+    },
+    "hc-kinds-lead": {
+      "id": "hc-kinds-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "A client reaches three kinds of docs project. The kind sets which server answers and whether a write can land."
+        }
+      ],
+      "children": []
+    },
+    "hc-kinds-table": {
+      "id": "hc-kinds-table",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Kind",
+          "Where the Files Live",
+          "Server That Answers",
+          "Writes"
+        ],
+        "rows": [
+          [
+            "Knowledge-base docs",
+            "The NVMe disk of services-01",
+            "The central Docs server, through docs.lascari.dev",
+            "Writable through the docs tools"
+          ],
+          [
+            "Codebase replica docs",
+            "A read-only clone of each repo on services-01",
+            "The central Docs server, through docs.lascari.dev",
+            "Read-only. Edit the docs in a repo checkout and open a PR. The hub shows the change after the merge to main."
+          ],
+          [
+            "Local checkout docs",
+            "A repo checkout on the client machine",
+            "The local Docs daemon on 127.0.0.1:4820 of that machine",
+            "Writable through a docs_capabilities call with workspace set to the checkout path"
+          ]
+        ]
+      },
+      "children": []
+    },
+    "hc-replica": {
+      "id": "hc-replica",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The codebase replica job on services-01 fetches each repo from GitHub every 15 minutes and fast-forwards its default branch. The central Docs server serves the docs of each replica as a read-only project."
+        }
+      ],
+      "children": []
+    },
+    "hc-rule-h": {
+      "id": "hc-rule-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "The Rule"
+        }
+      ],
+      "children": []
+    },
+    "hc-rule-lead": {
+      "id": "hc-rule-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The docs-mcp bridge picks a server for each tool call in "
+        },
+        {
+          "insert": "routeCall",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " ("
+        },
+        {
+          "insert": "packages/docs-mcp/src/remote.ts",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "). The settings come from environment variables, and all of them are unset by default."
+        }
+      ],
+      "children": []
+    },
+    "hc-r-remote": {
+      "id": "hc-r-remote",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Remote Mode",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "hc-r-remote-1",
+        "hc-r-remote-2",
+        "hc-r-remote-3"
+      ]
+    },
+    "hc-r-remote-1": {
+      "id": "hc-r-remote-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "With "
+        },
+        {
+          "insert": "CODECAINE_DOCS_REMOTE_URL",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " unset, every call goes to the local daemon."
+        }
+      ],
+      "children": []
+    },
+    "hc-r-remote-2": {
+      "id": "hc-r-remote-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "With that URL set and no remote project list, every call goes to the remote server."
+        }
+      ],
+      "children": []
+    },
+    "hc-r-remote-3": {
+      "id": "hc-r-remote-3",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "A remote call checks "
+        },
+        {
+          "insert": "/health",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " of the remote server in "
+        },
+        {
+          "insert": "ensureRemote",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and never starts a local daemon for it. A call to a server that is down returns a tool error."
+        }
+      ],
+      "children": []
+    },
+    "hc-r-hybrid": {
+      "id": "hc-r-hybrid",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Hybrid Mode",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "hc-r-hybrid-1",
+        "hc-r-hybrid-2",
+        "hc-r-hybrid-3"
+      ]
+    },
+    "hc-r-hybrid-1": {
+      "id": "hc-r-hybrid-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "CODECAINE_DOCS_REMOTE_PROJECTS",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " lists the project ids that go to the remote server, such as the knowledge-base project."
+        }
+      ],
+      "children": []
+    },
+    "hc-r-hybrid-2": {
+      "id": "hc-r-hybrid-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "A call that names another project goes to the local daemon."
+        }
+      ],
+      "children": []
+    },
+    "hc-r-hybrid-3": {
+      "id": "hc-r-hybrid-3",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "A call that names no project routes by the current workspace."
+        }
+      ],
+      "children": []
+    },
+    "hc-r-ws": {
+      "id": "hc-r-ws",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "The Workspace Argument",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "hc-r-ws-1",
+        "hc-r-ws-2",
+        "hc-r-ws-3"
+      ]
+    },
+    "hc-r-ws-1": {
+      "id": "hc-r-ws-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "A "
+        },
+        {
+          "insert": "workspace",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " path goes remote when it is under "
+        },
+        {
+          "insert": "CODECAINE_DOCS_REMOTE_PATH_MAP",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " or "
+        },
+        {
+          "insert": "CODECAINE_DOCS_REMOTE_WORKSPACE",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "hc-r-ws-2": {
+      "id": "hc-r-ws-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "In hybrid mode, any other path, such as a repo checkout, goes to the local daemon, and the daemon edits the docs of that checkout."
+        }
+      ],
+      "children": []
+    },
+    "hc-r-ws-3": {
+      "id": "hc-r-ws-3",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Without a remote project list, any other path goes remote as "
+        },
+        {
+          "insert": "CODECAINE_DOCS_REMOTE_WORKSPACE",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", or as the path itself when that variable is unset."
+        }
+      ],
+      "children": []
+    },
+    "hc-r-task": {
+      "id": "hc-r-task",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "The bridge records the route of each "
+        },
+        {
+          "insert": "docs_begin",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " call, and each later call with that "
+        },
+        {
+          "insert": "task_id",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " goes to the same server."
+        }
+      ],
+      "children": []
+    },
+    "hc-edit-h": {
+      "id": "hc-edit-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "One Edit From a Client"
+        }
+      ],
+      "children": []
+    },
+    "hc-edit-lead": {
+      "id": "hc-edit-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "A knowledge-base edit from an agent thread crosses the tailnet once and the gate once. The bridge sends no bearer token when "
+        },
+        {
+          "insert": "CODECAINE_DOCS_REMOTE_TOKEN_FILE",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " is unset, because the gate adds the upstream key."
+        }
+      ],
+      "children": []
+    },
+    "hc-sequence": {
+      "id": "hc-sequence",
+      "type": "sequence",
+      "props": {
+        "src": "./assets/sequences/remote-docs-edit.sequence.json"
+      },
+      "children": []
+    },
+    "hc-edit-reply": {
+      "id": "hc-edit-reply",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The bridge drops the "
+        },
+        {
+          "insert": "svg_path",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " field from a remote reply in "
+        },
+        {
+          "insert": "clientReply",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", because that path names a file on services-01."
+        }
+      ],
+      "children": []
+    },
+    "hc-offline-h": {
+      "id": "hc-offline-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Offline Mode"
+        }
+      ],
+      "children": []
+    },
+    "hc-offline-lead": {
+      "id": "hc-offline-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Syncthing copies the knowledge base one way from services-01 to command-center as a read-only mirror. An offline Docs server on port 4920 of command-center serves that mirror when the central server is not reachable."
+        }
+      ],
+      "children": []
+    },
+    "hc-offline-marker": {
+      "id": "hc-offline-marker",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "A Docs server opens a project read-only when the nearest "
+        },
+        {
+          "insert": ".knowledge-root.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " marker has role "
+        },
+        {
+          "insert": "mirror",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", or when "
+        },
+        {
+          "insert": "CODECAINE_DOCS_READ_ONLY=1",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " is set ("
+        },
+        {
+          "insert": "packages/docs-mcp/src/root-marker.ts",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ")."
+        }
+      ],
+      "children": []
+    },
+    "hc-offline-refuse": {
+      "id": "hc-offline-refuse",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "A read-only server refuses each write. The refusal names the central site in "
+        },
+        {
+          "insert": "CODECAINE_DOCS_CENTRAL_SITE",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " when it is set."
+        }
+      ],
+      "children": []
+    },
+    "hc-why-h": {
+      "id": "hc-why-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Why"
+        }
+      ],
+      "children": []
+    },
+    "hc-why": {
+      "id": "hc-why",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "One central server gives every machine the same knowledge-base docs and one write authority, so two machines never edit two copies. Repo docs stay in git, so a repo change still goes through a PR. The local daemon keeps checkout edits on the machine that holds the checkout."
+        }
+      ],
+      "children": []
+    }
+  }
+}
