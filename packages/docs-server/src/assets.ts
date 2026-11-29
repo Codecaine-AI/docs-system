@@ -10,6 +10,7 @@ import {
   MAX_ASSET_BYTES,
   MAX_VIDEO_ASSET_BYTES,
   inferAssetContentType,
+  isUploadTempName,
   resolveAssetRootRelativePath,
 } from "./confine";
 import { normalizeBundlePath } from "./bundle";
@@ -113,8 +114,6 @@ async function writeUploadedAsset(
   }
 }
 
-/** An upload temp name: `<name>.tmp-<uuid>`, as atomic-write.ts and fs-watch.ts know it. */
-const UPLOAD_TEMP_RE = /\.tmp-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** A temp older than this belongs to no live upload: the longest upload streams 64 MiB. */
 export const STALE_UPLOAD_TEMP_MS = 15 * 60 * 1000;
 
@@ -126,7 +125,7 @@ export const STALE_UPLOAD_TEMP_MS = 15 * 60 * 1000;
 async function sweepStaleUploadTemps(fs: DocsFs, dirAbs: string, now = Date.now()): Promise<void> {
   const names = await fsp.readdir(fs.guard(dirAbs, "read").canonical).catch(() => [] as string[]);
   for (const name of names) {
-    if (!UPLOAD_TEMP_RE.test(name)) continue;
+    if (!isUploadTempName(name)) continue;
     try {
       const abs = fs.guard(join(dirAbs, name), "write").canonical;
       const info = await fsp.lstat(abs);
@@ -360,6 +359,8 @@ export type ReadDocAssetResult =
  * files than images and attachments, so reads must use the same limit.
  */
 export async function readDocAsset(docsRoot: string, path: string): Promise<ReadDocAssetResult> {
+  // An upload temp holds partial bytes: it is never an asset, even after a page move carried it along.
+  if (isUploadTempName(path)) return { ok: false, status: 404, detail: `Asset not found: ${path}` };
   const assetAbs = resolveAssetRootRelativePath(docsRoot, path);
   if (!assetAbs) {
     return { ok: false, status: 400, detail: `Invalid asset path: ${path}` };

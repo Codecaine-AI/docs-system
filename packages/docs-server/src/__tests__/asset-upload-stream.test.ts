@@ -2,7 +2,8 @@ import { mkdtemp, mkdir, readdir, rm, utimes, writeFile } from "node:fs/promises
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, test } from "bun:test";
-import { STALE_UPLOAD_TEMP_MS, uploadDocAsset, uploadDocVideoAsset } from "../assets";
+import { readDocAsset, STALE_UPLOAD_TEMP_MS, uploadDocAsset, uploadDocVideoAsset } from "../assets";
+import { listManagedAssets } from "../manage-files";
 import { MAX_VIDEO_ASSET_BYTES } from "../confine";
 
 const roots: string[] = [];
@@ -56,4 +57,16 @@ test("an upload removes stale upload temps from its folder and keeps fresh ones"
   const whole = () => new ReadableStream<Uint8Array>({ start(controller) { controller.enqueue(new Uint8Array([7, 8])); controller.close(); } });
   expect(await uploadDocAsset(root, streamed("shot.png", "image/png", whole))).toMatchObject({ ok: true });
   expect((await files(root, "images")).sort()).toEqual([fresh, "shot.png"].sort());
+});
+
+test("an upload temp left in a bundle is neither listed nor served", async () => {
+  const root = await page();
+  const dir = join(root, "page/assets/images");
+  await mkdir(dir, { recursive: true });
+  const temp = "moved.png.tmp-0f2b6c1e-4d5a-4b7e-9c3d-1a2b3c4d5e6f";
+  await writeFile(join(dir, temp), new Uint8Array([1, 2, 3]));
+  await writeFile(join(dir, "kept.png"), new Uint8Array([9]));
+  expect(await readDocAsset(root, `page/assets/images/${temp}`)).toMatchObject({ ok: false, status: 404 });
+  const listed = await listManagedAssets(root, "page");
+  expect(listed.assets.map((a: { path: string }) => a.path)).toEqual(["page/assets/images/kept.png"]);
 });
