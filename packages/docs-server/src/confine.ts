@@ -267,3 +267,9 @@ export function resolveStaticFilePath(baseDir: string, urlPathname: string): str
   if (abs !== baseResolved && !abs.startsWith(baseResolved + sep)) return null;
   return abs;
 }
+
+/** An in-flight or abandoned upload temp: `<name>.tmp-<uuid>` (assets.ts, atomic-write.ts). Never listed or served. */
+const UPLOAD_TEMP_RE = /\.tmp-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export function isUploadTempName(path: string): boolean {
+  return UPLOAD_TEMP_RE.test(path);
+}

@@ -20,6 +20,7 @@ import { openBacklinksDb, rescanAll } from '@codecaine-ai/docs-index/backlinks';
 import { primeBacklinksDb } from '@codecaine-ai/docs-server';
 import { ROOT_MARKER, requiredRoots, rootAccess, writeRefusal } from './root-marker';
 import { setDocsRootWriteCheck } from '@codecaine-ai/docs-index/safe-path';
+import { TASK_ID_HEADER, assetUploadRequest, assetUploadKind } from './asset-upload';
 
 const reply = (data: Record<string,unknown>, error=false):DocsToolResult => ({content:[{type:'text',text:JSON.stringify(data)}],structuredContent:data,...(error?{isError:true}:{})});
 const schema=(properties:Record<string,unknown>,required:string[]=[])=>({type:'object',properties,required,additionalProperties:false});
@@ -402,9 +403,38 @@ export function createInteractionService(options: { managed?: boolean; projectId
   // Under the read-only guard only GET, HEAD and an OPTIONS preflight pass. The one POST read, export-pdf, is answered before this by the managed runtime.
   if(new URL(request.url).pathname.endsWith('/api/backlinks'))memoryBacklinksIfReadOnly(project.docsRoot);
   if(!['GET','HEAD','OPTIONS'].includes(request.method)){const refused=writeRefusal(rootAccess(project.docsRoot));if(refused)return Response.json({error:refused.detail,detail:refused.detail},{status:refused.status});}
+  // An agent upload (asset-upload.ts) carries its task in a header and its bytes as the raw body. A Docs Workbench upload is multipart with no task, and passes as before.
+  const upload=assetUploadKind(request);
+  if(upload&&(request.headers.has(TASK_ID_HEADER)||!/^multipart\/form-data/i.test(request.headers.get('content-type')??'')))return agentAssetUpload(projectId,project,request,upload);
   let app=routes.get(projectId);if(!app){app=createDocsRoutes(createDocsStore(project.docsRoot,{exclude:project.exclude??[]}),{globalThemesRoot:options.globalThemesRoot,codeThemesRoot:options.codeThemesRoot});app.compile();routes.set(projectId,app);}
   const url=new URL(request.url);url.pathname=url.pathname.replace(`/projects/${projectId}`,'');
   return app.handle(new Request(url,request));
+ }
+ /**
+  * One agent asset upload. It takes the gates of a docs_asset_upload call: a live task_id whose workspace holds the project,
+  * an unchanged implementation, and each guidance topic the write needs read in the task. Then it streams the body to disk.
+  */
+ async function agentAssetUpload(projectId:string,project:DocsProject,request:Request,kind:'asset'|'video'){
+  const refuse=(detail:string,status=400)=>Response.json({ok:false,detail},{status});
+  sweep();
+  const taskId=request.headers.get(TASK_ID_HEADER)?.trim()||undefined;
+  if(!taskId)return refuse('Call docs_begin in this workspace before editing, then include task_id.');
+  const unknown='Unknown or ended task_id for this workspace. Call docs_begin in this workspace before editing and use its task_id.';
+  const held=tasks.get(taskId);
+  if(!held){const gone=retired.get(taskId);return refuse(gone?RETIRED_MESSAGE[gone.reason](taskId):unknown);}
+  if(!workspaces.get(held.workspace)?.has(projectId))return refuse(unknown);
+  const task=liveTask(taskId,held.workspace)!;
+  task.inFlight++;
+  try{
+   if(!options.managed && await startupFingerprint!==await implementationFingerprint())return refuse('Implementation changed during this task. Restart the Docs service and begin a new task before further edits.');
+   const unread=requiredTopics('docs_asset_upload').find(topic=>!hasRead(task,topic));
+   if(unread)return refuse(GATE_REFUSALS[unread]!);
+   const input=assetUploadRequest(request);
+   if(!input.ok)return refuse(input.detail);
+   const store=createDocsStore(project.docsRoot,{exclude:project.exclude??[]});
+   const result=kind==='video'?await store.uploadVideoAsset(input.value):await store.uploadAsset(input.value);
+   return result.ok?Response.json(result.response,{status:201}):Response.json({ok:false,detail:result.detail},{status:result.status});
+  }finally{task.inFlight--;task.lastUsedAt=now();}
  }
  return {discover,listTools,call,uiRequest,globalThemesRoot:options.globalThemesRoot,project:(id:string)=>projects.get(id),stats,close:()=>{clearInterval(sweeper);for(const watcher of watchers.values())watcher.close();watchers.clear();for(const unwatch of treeWatches.values())unwatch();treeWatches.clear();}};
 }

@@ -35,13 +35,17 @@ export async function writeDaemonState(state: DaemonState) {
  await chmod(join(stateDirectory(),'daemon.json'),0o600);
 }
 export async function daemonFetch(state: DaemonState, pathname: string, body?: unknown) {
+ return daemonRequest(state, pathname, {method:body===undefined?'GET':'POST',headers:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
+}
+/** One request to the server of `state` with its bearer token. A local server must be the current daemon on 127.0.0.1. */
+export async function daemonRequest(state: DaemonState, pathname: string, init: RequestInit & { headers?: Record<string, string> }) {
  if (!state.remote) {
   const current = await readDaemonState();
   if (current && current.packageRoot === state.packageRoot) state = current;
   const url = new URL(state.url);
   if (url.hostname !== '127.0.0.1' || url.protocol !== 'http:') throw new Error('Invalid local service address');
  }
- return Bun.fetch(endpoint(state.url,pathname), {method:body===undefined?'GET':'POST',headers:{...authorization(state),'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
+ return Bun.fetch(endpoint(state.url,pathname), {...init,headers:{...authorization(state),...init.headers}});
 }
 export async function daemonHealthy(state: DaemonState|null): Promise<boolean> {
  if(!state) return false;

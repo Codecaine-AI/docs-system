@@ -161,14 +161,14 @@ test("content writes wait until the task reads the style guide", async () => {
   expect((await invoke("docs_write_text", again)).ok).toBe(true);
 });
 
-test("tree, annotation, review, asset, undo, and restore tools skip the style gate", async () => {
+test("tree, annotation, review, undo, and restore tools skip the style gate", async () => {
   const task = await invoke("docs_begin");
   const minimal = { task_id: task.task_id, project: ids.alpha, path: "page" };
   // An exempt tool reaches its own argument validation. A gated tool is refused before it.
-  for (const name of ["docs_create", "docs_move", "docs_set_title", "docs_annotation_write", "docs_proposal_decide", "docs_changeset_decide", "docs_asset_upload", "docs_undo", "docs_management_restore"]) {
+  for (const name of ["docs_create", "docs_move", "docs_set_title", "docs_annotation_write", "docs_proposal_decide", "docs_changeset_decide", "docs_undo", "docs_management_restore"]) {
     expect([name, (await invoke(name, minimal)).issues?.length > 0]).toEqual([name, true]);
   }
-  for (const name of ["docs_write_text", "docs_apply_ops", "docs_insert", "docs_proposal_stage", "docs_component_create", "docs_state_shape_add_field"]) {
+  for (const name of ["docs_write_text", "docs_apply_ops", "docs_insert", "docs_proposal_stage", "docs_component_create", "docs_state_shape_add_field", "docs_asset_upload"]) {
     expect([name, (await invoke(name, minimal)).detail]).toEqual([name, STYLE_GATE]);
   }
 });
@@ -177,6 +177,7 @@ test("each mode of a merged tool keeps the gates of the tool it replaced", async
   const project = ids.alpha;
   const page = await invoke("docs_read", { project, path: "page" });
   const setup = await invoke("docs_begin");
+  await invoke("docs_guidance", { task_id: setup.task_id, topic: "style" });
   const uploaded = await invoke("docs_asset_upload", { task_id: setup.task_id, project, path: "page", filename: "note.txt", content_type: "text/plain", base64: Buffer.from("hello").toString("base64") });
   const asset = uploaded.response.path as string;
   // The single-asset read was a read tool: an asset path in docs_assets still needs no task.
@@ -251,3 +252,13 @@ test("isolated daemon authenticates local requests and removes its state on shut
     await child.exited;
   }
 }, 10_000);
+
+test("docs_assets never reads an upload temp, even by its exact path", async () => {
+  const temp = "page/assets/images/moved.png.tmp-0f2b6c1e-4d5a-4b7e-9c3d-1a2b3c4d5e6f";
+  await mkdir(join(workspace, "alpha/docs/page/assets/images"), { recursive: true });
+  await writeFile(join(workspace, "alpha/docs", temp), "partial");
+  const read = await invoke("docs_assets", { project: ids.alpha, path: temp, include_content: true });
+  expect(read).toMatchObject({ ok: false, status: 404 });
+  const listed = await invoke("docs_assets", { project: ids.alpha, path: "page" });
+  expect(listed.assets).toEqual([]);
+});

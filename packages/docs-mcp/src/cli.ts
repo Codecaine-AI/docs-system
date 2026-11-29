@@ -7,6 +7,7 @@ import { identityFromEnv, newRunId } from '@codecaine-ai/action-log';
 import { startMcp } from './mcp';
 import { runDaemon } from './daemon';
 import { daemonFetch, ensureDaemon, readDaemonState, daemonHealthy, stopDaemon, PACKAGE_ROOT, stateDirectory, implementationFingerprint, routeState } from './lifecycle';
+import { isFileUpload, uploadAssetFile } from './asset-upload';
 import { clientReply, endpoint, remoteSettings, routeCall, routedArguments, taskRoutes } from './remote';
 import { installClients, doctorClients, restoreInstallation } from './install';
 import { loadGuidance } from './guidance';
@@ -73,6 +74,8 @@ try{
    const remote=remoteSettings();const tasks=taskRoutes(remote?join(stateDirectory(),'remote-tasks.json'):undefined);
    const route=command==='tools'?{remote:!!remote,workspace}:routeCall(remote,workspace,toolArgs,{known:tasks.get(toolArgs.task_id)});
    const state=await routeState(route.remote);
+   // A file_path upload reads the file on this machine and streams it to the server of the route.
+   if(command==='call'&&isFileUpload(name,toolArgs)){const result=await uploadAssetFile(state,toolArgs,workspace);out(result);if(result.isError)process.exitCode=1;break;}
    const response=command==='tools'?await daemonFetch(state,'/tools'):await daemonFetch(state,'/rpc',{workspace:route.workspace,name,arguments:routedArguments(name,route,toolArgs),identity:{runId:newRunId(),...identityFromEnv()}});
    const result=await savedImages(clientReply(await response.json() as any,route));out(result);if(!response.ok||result.isError)process.exitCode=1;
    if(name==='docs_begin'&&typeof result.structuredContent?.task_id==='string')tasks.set(result.structuredContent.task_id,route);

@@ -285,3 +285,12 @@ describe("B7-4: the output folder itself, and the requested destination behind a
     }
   });
 });
+
+test("an upload temp left in an assets/ folder is never exported", async () => {
+  await write(kb, "notes/a/assets/images/moved.png.tmp-0f2b6c1e-4d5a-4b7e-9c3d-1a2b3c4d5e6f", "partial");
+  const outDir = join(temp, "site");
+  const report = await runExport({ docsRoot: kb, outDir });
+  expect(report.failures).toEqual([]);
+  expect(existsSync(join(outDir, "data/files/notes/a/assets/images/a.png"))).toBe(true);
+  expect(existsSync(join(outDir, "data/files/notes/a/assets/images/moved.png.tmp-0f2b6c1e-4d5a-4b7e-9c3d-1a2b3c4d5e6f"))).toBe(false);
+});

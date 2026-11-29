@@ -8,6 +8,7 @@ import { rescanSources } from '@codecaine-ai/docs-index/backlinks';
 import { guardWholeFolderOperation } from '@codecaine-ai/docs-index/subtree-guard';
 import { checkDocsPath, docsFs, isDocsPathRefusal, type DocsPreflightTarget } from '@codecaine-ai/docs-index/safe-path';
 import { getBacklinksDb } from './backlinks-cache';
+import { isUploadTempName } from './confine';
 import { withPathLock } from './path-mutex';
 import { draftLockStore } from './draft-locks';
 import { extractManagedRefs, holdsManagedRefs, isDoc, resolveAssetTarget } from './managed-refs';
@@ -384,7 +385,7 @@ export async function restoreManagedFiles(root:string,id:string,preview=true,exp
 /** Asset inventory for agents, including orphaned files that no document currently embeds. */
 export async function listManagedAssets(root:string,path?:string):Promise<Record<string,any>>{
  try{if(path!==undefined&&!safe(path))return failure('Invalid page path.',400);const fs=docsFs(root),snapshot=await inventoryAssets(root);
- const picked=[...snapshot.entries].filter(([p])=>p.includes('/assets/')&&(!path||under(p,path)));
+ const picked=[...snapshot.entries].filter(([p])=>p.includes('/assets/')&&!isUploadTempName(p)&&(!path||under(p,path)));
  // Hash one file at a time: listing holds one read buffer, never the corpus.
  const assets=[];for(const [p,e] of picked)assets.push({path:p,size:Number(e.size),hash:await hashInventoried(fs,p,e)});
  return {ok:true,assets};

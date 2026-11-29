@@ -12,6 +12,7 @@ import { readDocsProjectConfig } from "@codecaine-ai/docs-index/project-policy";
 import { docsFs, docsOutputFs, type DocsOutputIntent } from "@codecaine-ai/docs-index/safe-path";
 
 import { bundleResponse, loadDocBundle } from "@codecaine-ai/docs-server";
+import { isUploadTempName } from "@codecaine-ai/docs-server/confine";
 import { collectBundlePaths, walkDocsDir, type DocsTreeNode } from "@codecaine-ai/docs-server";
 import { GLOBAL_THEME_ID, readRepoTheme, themesRootFor, themesRootForId } from "@codecaine-ai/docs-server";
 import { ensureSpaBuilt } from "./spa";
@@ -90,7 +91,8 @@ async function collectAssetFiles(docsRoot: string, relPath = ""): Promise<string
     const childRel = relPath ? `${relPath}/${entry.name}` : entry.name;
     if (entry.isDirectory()) {
       out.push(...(await collectAssetFiles(docsRoot, childRel)));
-    } else if (entry.isFile() && childRel.includes("assets/")) {
+    } else if (entry.isFile() && childRel.includes("assets/") && !isUploadTempName(entry.name)) {
+      // An upload temp (<name>.tmp-<uuid>) holds partial bytes: it is never part of the published corpus.
       out.push(childRel);
     }
   }
