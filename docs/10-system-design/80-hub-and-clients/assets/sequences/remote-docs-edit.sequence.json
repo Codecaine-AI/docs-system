@@ -1,0 +1,122 @@
+{
+  "version": 1,
+  "id": "remote-docs-edit",
+  "title": "One docs edit from a client",
+  "participants": [
+    {
+      "id": "p1",
+      "name": "Agent thread",
+      "kind": "participant"
+    },
+    {
+      "id": "p2",
+      "name": "Docs bridge",
+      "kind": "participant",
+      "stereotype": "docs-mcp"
+    },
+    {
+      "id": "p3",
+      "name": "Role gate",
+      "kind": "participant",
+      "stereotype": "Caddy"
+    },
+    {
+      "id": "p4",
+      "name": "Docs server",
+      "kind": "participant",
+      "label": "Central Docs server"
+    }
+  ],
+  "items": [
+    {
+      "kind": "message",
+      "id": "m1",
+      "from": "p1",
+      "to": "p2",
+      "line": "sync",
+      "text": "docs_apply_ops(task_id, expected_hash)"
+    },
+    {
+      "kind": "message",
+      "id": "m2",
+      "from": "p2",
+      "to": "p2",
+      "line": "sync",
+      "text": "routeCall(task route is remote)"
+    },
+    {
+      "kind": "message",
+      "id": "m3",
+      "from": "p2",
+      "to": "p3",
+      "line": "sync",
+      "text": "POST /rpc to docs.lascari.dev"
+    },
+    {
+      "kind": "message",
+      "id": "m4",
+      "from": "p3",
+      "to": "p3",
+      "line": "sync",
+      "text": "set role from Tailscale identity"
+    },
+    {
+      "kind": "message",
+      "id": "m5",
+      "from": "p3",
+      "to": "p4",
+      "line": "sync",
+      "text": "POST /rpc with role and upstream key"
+    },
+    {
+      "kind": "fragment",
+      "id": "f1",
+      "op": "alt",
+      "operands": [
+        {
+          "guard": "expected_hash matches the page",
+          "items": [
+            {
+              "kind": "message",
+              "id": "m6",
+              "from": "p4",
+              "to": "p3",
+              "line": "return",
+              "text": "saved page and new hash"
+            }
+          ]
+        },
+        {
+          "guard": "the page changed",
+          "items": [
+            {
+              "kind": "message",
+              "id": "m7",
+              "from": "p4",
+              "to": "p3",
+              "line": "return",
+              "text": "stale hash refusal"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "message",
+      "id": "m8",
+      "from": "p3",
+      "to": "p2",
+      "line": "return",
+      "text": "tool result"
+    },
+    {
+      "kind": "message",
+      "id": "m9",
+      "from": "p2",
+      "to": "p1",
+      "line": "return",
+      "text": "tool result"
+    }
+  ],
+  "style": {}
+}

@@ -38,8 +38,10 @@
         "b-sdov-editor-p-117",
         "b-sdov-editor-li-contracts-118",
         "b-sdov-editor-li-scope-119",
+        "core-version-index",
+        "hosting-h",
         "central-service-index",
-        "core-version-index"
+        "hub-clients-index"
       ]
     },
     "b-sdov-opener": {
@@ -518,26 +520,6 @@
       ],
       "children": []
     },
-    "central-service-index": {
-      "id": "central-service-index",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Central Docs Service",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/70-central-docs-service"
-            }
-          }
-        },
-        {
-          "insert": " defines one local host, project routing, signing, and automatic runtime updates."
-        }
-      ],
-      "children": []
-    },
     "core-version-index": {
       "id": "core-version-index",
       "type": "paragraph",
@@ -554,6 +536,59 @@
         },
         {
           "insert": " defines independent product releases and separates release versions from build, schema, and signing identities."
+        }
+      ],
+      "children": []
+    },
+    "hosting-h": {
+      "id": "hosting-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Hosting and Clients"
+        }
+      ],
+      "children": []
+    },
+    "central-service-index": {
+      "id": "central-service-index",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Central Docs Service",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/70-central-docs-service"
+            }
+          }
+        },
+        {
+          "insert": " defines one Docs service process, project routing, signing, and automatic runtime updates."
+        }
+      ],
+      "children": []
+    },
+    "hub-clients-index": {
+      "id": "hub-clients-index",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Hub and Clients",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/80-hub-and-clients"
+            }
+          }
+        },
+        {
+          "insert": " defines the central Docs server on services-01 and the clients that reach it from each machine."
         }
       ],
       "children": []
