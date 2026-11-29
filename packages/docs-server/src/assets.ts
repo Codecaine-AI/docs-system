@@ -51,11 +51,19 @@ async function writeTemp(tempCanonical: string, bytes: UploadBytes, maxBytes: nu
         if (done) break;
         size += value.byteLength;
         if (size > maxBytes) throw new AssetTooLargeError();
-        await handle.write(value);
+        // write() can take fewer bytes than asked (a disk or file-size limit): loop until the chunk is on disk,
+        // so a short write fails instead of publishing a truncated asset.
+        for (let offset = 0; offset < value.byteLength; ) {
+          const { bytesWritten } = await handle.write(value, offset, value.byteLength - offset);
+          if (bytesWritten <= 0) throw new Error(`asset upload: the disk took no bytes at offset ${size - value.byteLength + offset}`);
+          offset += bytesWritten;
+        }
       }
     } finally {
       reader.releaseLock();
     }
+    const onDisk = (await handle.stat()).size;
+    if (onDisk !== size) throw new Error(`asset upload: ${onDisk} of ${size} bytes reached the disk`);
   } finally {
     await handle.close();
   }
@@ -90,6 +98,7 @@ async function writeUploadedAsset(
   let tempCanonical: string | undefined;
   try {
     await fs.mkdir(targetDirAbs, { recursive: true });
+    await sweepStaleUploadTemps(fs, targetDirAbs);
     tempCanonical = fs.guard(tempAbs, "write").canonical;
     const size = await writeTemp(tempCanonical, bytes, maxBytes);
     // Another upload can take the name while the bytes stream, so pick again right before the rename.
@@ -101,6 +110,30 @@ async function writeUploadedAsset(
     if (error instanceof AssetTooLargeError) return { ok: false, status: 413, detail: tooLarge };
     if (isDocsPathRefusal(error)) return { ok: false, status: error.status, detail: error.message };
     throw error;
+  }
+}
+
+/** An upload temp name: `<name>.tmp-<uuid>`, as atomic-write.ts and fs-watch.ts know it. */
+const UPLOAD_TEMP_RE = /\.tmp-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** A temp older than this belongs to no live upload: the longest upload streams 64 MiB. */
+export const STALE_UPLOAD_TEMP_MS = 15 * 60 * 1000;
+
+/**
+ * Removes upload temps older than STALE_UPLOAD_TEMP_MS from `dirAbs`. A failed upload removes its own temp, but when
+ * the page moves while the bytes stream, the temp moves with the bundle and the upload can no longer find it. The
+ * next upload into that folder removes it here.
+ */
+async function sweepStaleUploadTemps(fs: DocsFs, dirAbs: string, now = Date.now()): Promise<void> {
+  const names = await fsp.readdir(fs.guard(dirAbs, "read").canonical).catch(() => [] as string[]);
+  for (const name of names) {
+    if (!UPLOAD_TEMP_RE.test(name)) continue;
+    try {
+      const abs = fs.guard(join(dirAbs, name), "write").canonical;
+      const info = await fsp.lstat(abs);
+      if (info.isFile() && now - info.mtimeMs > STALE_UPLOAD_TEMP_MS) await fsp.unlink(abs);
+    } catch {
+      // The sweep is cleanup only: a refused or vanished temp never fails the upload.
+    }
   }
 }
 

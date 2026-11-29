@@ -1,8 +1,8 @@
-import { mkdtemp, mkdir, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readdir, rm, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, test } from "bun:test";
-import { uploadDocAsset, uploadDocVideoAsset } from "../assets";
+import { STALE_UPLOAD_TEMP_MS, uploadDocAsset, uploadDocVideoAsset } from "../assets";
 import { MAX_VIDEO_ASSET_BYTES } from "../confine";
 
 const roots: string[] = [];
@@ -41,4 +41,19 @@ test("a stream that fails partway leaves no partial or temp file, and a later up
   const result = await uploadDocAsset(root, streamed("shot.png", "image/png", whole));
   expect(result).toMatchObject({ ok: true, response: { src: "./assets/images/shot.png", size: 2 } });
   expect(await files(root, "images")).toEqual(["shot.png"]);
+});
+
+test("an upload removes stale upload temps from its folder and keeps fresh ones", async () => {
+  const root = await page();
+  const dir = join(root, "page/assets/images");
+  await mkdir(dir, { recursive: true });
+  const stale = "moved.png.tmp-0f2b6c1e-4d5a-4b7e-9c3d-1a2b3c4d5e6f";
+  const fresh = "live.png.tmp-1f2b6c1e-4d5a-4b7e-9c3d-1a2b3c4d5e6f";
+  await writeFile(join(dir, stale), new Uint8Array([1, 2, 3]));
+  await writeFile(join(dir, fresh), new Uint8Array([4]));
+  const old = new Date(Date.now() - STALE_UPLOAD_TEMP_MS - 60_000);
+  await utimes(join(dir, stale), old, old);
+  const whole = () => new ReadableStream<Uint8Array>({ start(controller) { controller.enqueue(new Uint8Array([7, 8])); controller.close(); } });
+  expect(await uploadDocAsset(root, streamed("shot.png", "image/png", whole))).toMatchObject({ ok: true });
+  expect((await files(root, "images")).sort()).toEqual([fresh, "shot.png"].sort());
 });
