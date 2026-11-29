@@ -92,9 +92,12 @@ test("an asset added between lookups changes the resolved target while the holde
   expect(resolveAssetTarget(poster, (p) => second.files.has(p), nothingMoving)).toEqual({ target: "guide/assets/images/p.png", relative: false });
 });
 
-test("a symbolic link in the corpus is refused", async () => {
+test("a symbolic link in the corpus is recorded and never followed", async () => {
   await symlink(join(root, "reader"), join(root, "guide/linked"));
-  await expect(referenceCache(root).lookup()).rejects.toThrow("Symbolic links are unsupported for corpus management: guide/linked");
+  const { files, refs, links } = await referenceCache(root).lookup();
+  expect([...links]).toEqual(["guide/linked"]);
+  expect([...files].filter((p) => p.startsWith("guide/linked"))).toEqual([]);
+  expect([...refs.keys()].filter((p) => p.startsWith("guide/linked"))).toEqual([]);
 });
 
 test("malformed reference JSON fails with status 422", async () => {
