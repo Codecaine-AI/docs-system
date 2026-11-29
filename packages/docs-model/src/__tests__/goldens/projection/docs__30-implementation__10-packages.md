@@ -56,7 +56,7 @@ System design owns the contracts these packages implement. The package cut only 
 
 ### import-boundaries.test.ts is the enforcement mechanism
 
-- Decision: The repo-root `import-boundaries.test.ts` enforces the walls: host-application imports are forbidden from reusable package roots, React and TipTap imports are forbidden from docs-model, and docs-model's Canvas and Sequence imports are restricted to each project's `agent-schema` leaf. The root `package.json` scopes `bun run test` to the package directories plus this test, so every run executes the boundary checks. A future package must be added to the scoped test.
+- Decision: The repo-root `import-boundaries.test.ts` enforces the walls: host-application imports are forbidden from reusable package roots, React and TipTap imports are forbidden from docs-model, and docs-model's Canvas and Sequence imports are restricted to each project's `agent-schema` leaf. The root `package.json` defines `bun run test` as scripts/test-packages.ts. Its AREAS list holds import-boundaries.test.ts in the repo area, so every run executes the boundary checks. A future package must be added to AREAS.
 
 - Why: The pure-model wall and the host boundary are load-bearing enough to be machine-checked; relying on manifests and code review alone was rejected. Manifests and review still carry the remaining server/browser direction.
 
