@@ -68,6 +68,10 @@ Editor design specifies the workbench surface around and between blocks.
 
 - Per-block appearance and editing behavior remain in the block vocabulary.
 
-Central Docs Service defines one local host, project routing, signing, and automatic runtime updates.
-
 Core Product Versioning defines independent product releases and separates release versions from build, schema, and signing identities.
+
+## Hosting and Clients
+
+Central Docs Service defines one Docs service process, project routing, signing, and automatic runtime updates.
+
+Hub and Clients defines the central Docs server on services-01 and the clients that reach it from each machine.
