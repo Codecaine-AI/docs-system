@@ -252,3 +252,13 @@ test("isolated daemon authenticates local requests and removes its state on shut
     await child.exited;
   }
 }, 10_000);
+
+test("docs_assets never reads an upload temp, even by its exact path", async () => {
+  const temp = "page/assets/images/moved.png.tmp-0f2b6c1e-4d5a-4b7e-9c3d-1a2b3c4d5e6f";
+  await mkdir(join(workspace, "alpha/docs/page/assets/images"), { recursive: true });
+  await writeFile(join(workspace, "alpha/docs", temp), "partial");
+  const read = await invoke("docs_assets", { project: ids.alpha, path: temp, include_content: true });
+  expect(read).toMatchObject({ ok: false, status: 404 });
+  const listed = await invoke("docs_assets", { project: ids.alpha, path: "page" });
+  expect(listed.assets).toEqual([]);
+});

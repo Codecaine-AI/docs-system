@@ -17,6 +17,7 @@ import {
 import { isExcludedOnDiskUnderDocsRoot, resolveDocBundleJsonPath } from "@codecaine-ai/docs-index/paths";
 import { checkDocsPath, docsFs, isDocsPathRefusal, realDocsRootPath } from "@codecaine-ai/docs-index/safe-path";
 import { normalizeBundlePath } from "@codecaine-ai/docs-server/bundle";
+import { isUploadTempName } from "@codecaine-ai/docs-server/confine";
 import { createDocsStore, type DocsStore } from "@codecaine-ai/docs-server/store";
 import {
   resolveCanvasSidecarRelativePath, resolveCanvasSidecarRootRelativePath,
@@ -401,6 +402,8 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
     tool("docs_assets", "List asset paths, byte sizes and hashes, including unused files. Optionally restrict to a page or section. An asset path (one that holds /assets/) returns that one asset's hash and size. Use this hash before moving or deleting an asset. With an asset path, include_content:true adds its base64 bytes, up to 1 MiB.",
       obj({project:str,path:Type.Optional(str),include_content:Type.Optional(Type.Boolean())}),async(args,store)=>{
         if(!isAssetPath(args.path))return args.include_content?invalid("/include_content","include_content reads one asset. Pass an asset path."):store.assets(args.path);
+        // An upload temp holds partial bytes: it is never an asset, even after a page move carried it along.
+        if(isUploadTempName(args.path))return failure(`Asset not found: ${args.path}`,404);
         const bytes=await docsFs(store.docsRoot).readFile(args.path);
         if(args.include_content && bytes.length>1048576)return failure("Asset is larger than the 1 MiB inline read limit.",413);
         return {ok:true,path:args.path,hash:createHash("sha256").update(bytes).digest("hex"),size:bytes.length,...(args.include_content?{base64:bytes.toString("base64")}: {})};
