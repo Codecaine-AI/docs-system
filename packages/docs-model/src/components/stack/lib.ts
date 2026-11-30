@@ -31,6 +31,18 @@ export function findStackNode(
   return undefined;
 }
 
+export function detachStackNode(location: StackNodeLocation): void {
+  location.siblings.splice(location.index, 1);
+  if (location.parent?.children?.length === 0) delete location.parent.children;
+}
+
+export function stackChildren(nodes: StackNode[], parentName: string | null): StackNode[] | undefined {
+  if (parentName === null) return nodes;
+  const parent = findStackNode(nodes, parentName);
+  if (!parent) return undefined;
+  return parent.node.children ??= [];
+}
+
 /** Every name in a subtree, the root included. */
 export function subtreeNames(node: StackNode): string[] {
   return [node.name, ...(node.children ?? []).flatMap(subtreeNames)];

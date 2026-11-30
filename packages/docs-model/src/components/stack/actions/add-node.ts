@@ -2,7 +2,7 @@
 
 import { Type } from "@sinclair/typebox";
 import { defineComponentAction } from "../../define";
-import { cloneStackNode, findStackNode, issue, stackResult } from "../lib";
+import { cloneStackNode, stackChildren, issue, stackResult } from "../lib";
 import { readStack, StackNodeSchema, type StackNode } from "../state";
 
 export const addNode = defineComponentAction({
@@ -21,13 +21,8 @@ export const addNode = defineComponentAction({
   }),
   apply(block, params) {
     const { nodes, boundaries } = readStack(block);
-    let siblings = nodes;
-    if (params.parent !== undefined) {
-      const parent = findStackNode(nodes, params.parent);
-      if (!parent) return issue("$.params.parent", `No node named "${params.parent}".`);
-      parent.node.children ??= [];
-      siblings = parent.node.children;
-    }
+    const siblings = stackChildren(nodes, params.parent ?? null);
+    if (!siblings) return issue("$.params.parent", `No node named "${params.parent}".`);
     const index = params.index ?? siblings.length;
     if (index > siblings.length) {
       return issue("$.params.index", `index must be in [0, ${siblings.length}].`);

@@ -2,7 +2,7 @@
 
 import { Type } from "@sinclair/typebox";
 import { defineComponentAction } from "../../define";
-import { findStackNode, issue, stackResult, subtreeNames } from "../lib";
+import { detachStackNode, findStackNode, issue, stackResult, subtreeNames } from "../lib";
 import { readStack } from "../state";
 
 export const removeNode = defineComponentAction({
@@ -17,8 +17,7 @@ export const removeNode = defineComponentAction({
     const { nodes, boundaries } = readStack(block);
     const found = findStackNode(nodes, params.name);
     if (!found) return issue("$.params.name", `No node named "${params.name}".`);
-    found.siblings.splice(found.index, 1);
-    if (found.parent && found.parent.children?.length === 0) delete found.parent.children;
+    detachStackNode(found);
     const removed = new Set(subtreeNames(found.node));
     const kept = boundaries.filter((boundary) => !removed.has(boundary.after));
     return stackResult(

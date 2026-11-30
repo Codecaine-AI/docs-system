@@ -2,8 +2,8 @@
 
 import { Type } from "@sinclair/typebox";
 import { defineComponentAction } from "../../define";
-import { findStackNode, issue, stackResult, subtreeNames } from "../lib";
-import { readStack, type StackNode } from "../state";
+import { detachStackNode, findStackNode, issue, stackChildren, stackResult, subtreeNames } from "../lib";
+import { readStack } from "../state";
 
 export const moveNode = defineComponentAction({
   action: "stack.moveNode",
@@ -34,16 +34,10 @@ export const moveNode = defineComponentAction({
       return issue("$.params.parent", `Cannot move "${params.name}" under itself or its own descendant.`);
     }
 
-    found.siblings.splice(found.index, 1);
-    if (found.parent && found.parent.children?.length === 0) delete found.parent.children;
+    detachStackNode(found);
 
-    let siblings: StackNode[] = nodes;
-    if (parentName !== null) {
-      const parent = findStackNode(nodes, parentName);
-      if (!parent) return issue("$.params.parent", `No node named "${parentName}".`);
-      parent.node.children ??= [];
-      siblings = parent.node.children;
-    }
+    const siblings = stackChildren(nodes, parentName);
+    if (!siblings) return issue("$.params.parent", `No node named "${parentName}".`);
     const index = params.index ?? siblings.length;
     if (index > siblings.length) {
       return issue("$.params.index", `index must be in [0, ${siblings.length}] after detaching the node.`);
