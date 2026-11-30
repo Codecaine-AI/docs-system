@@ -15,7 +15,7 @@
  * still resolve.
  */
 
-import { useEffect, useReducer, useRef } from "react";
+import { useCallback, useEffect, useReducer, useRef } from "react";
 import type { SpectreRef } from "@codecaine-ai/docs-model/spectre-ref";
 import { validateDocDocument } from "@codecaine-ai/docs-model/doc-schema";
 import { useDocsClient } from "../client";
@@ -74,6 +74,12 @@ export function collapseLegacyOverviewPath(path: string): string {
 export function useDocPeek({ projectId, onNavigate, loadPeek, hostOwnsEscape = false }: UseDocPeekOptions): UseDocPeekResult {
   const [state, dispatch] = useReducer(docPeekReducer, CLOSED_PEEK_STATE);
   const client = useDocsClient();
+  // Open and close take ownership immediately, before React commits the update.
+  const activeRequestId = useRef<symbol | null>(null);
+  const close = useCallback(() => {
+    activeRequestId.current = null;
+    dispatch({ type: "close" });
+  }, []);
 
   // Latest-callback refs so the document listener below never detaches and
   // re-attaches on host re-renders (onNavigate is typically an inline prop).
@@ -89,19 +95,20 @@ export function useDocPeek({ projectId, onNavigate, loadPeek, hostOwnsEscape = f
       const detail = (event as CustomEvent<DocReferenceNavigateDetail>).detail;
       if (!detail?.ref) return;
       if (detail.intent === "peek" && (loadPeekRef.current || clientRef.current?.getDocBundle)) {
-        dispatch({ type: "open", ref: detail.ref });
+        const requestId = Symbol();
+        activeRequestId.current = requestId;
+        dispatch({ type: "open", ref: detail.ref, requestId });
       } else {
         onNavigateRef.current(detail.ref);
       }
     };
-    const handleClose = () => dispatch({ type: "close" });
     document.addEventListener(DOC_REFERENCE_NAVIGATE_EVENT, handleNavigate);
-    document.addEventListener(DOC_PEEK_CLOSE_EVENT, handleClose);
+    document.addEventListener(DOC_PEEK_CLOSE_EVENT, close);
     return () => {
       document.removeEventListener(DOC_REFERENCE_NAVIGATE_EVENT, handleNavigate);
-      document.removeEventListener(DOC_PEEK_CLOSE_EVENT, handleClose);
+      document.removeEventListener(DOC_PEEK_CLOSE_EVENT, close);
     };
-  }, []);
+  }, [close]);
 
   // Escape closes — listener mounted only while open (mirrors the fullscreen
   // canvas viewer's close-on-Escape wiring in the workbench host). A host
@@ -109,19 +116,19 @@ export function useDocPeek({ projectId, onNavigate, loadPeek, hostOwnsEscape = f
   useEffect(() => {
     if (!state.open || hostOwnsEscape) return;
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") dispatch({ type: "close" });
+      if (event.key === "Escape") close();
     };
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [state.open, hostOwnsEscape]);
+  }, [close, state.open, hostOwnsEscape]);
 
-  // Content loading, keyed on requestId so a repeat click on the same chip
-  // (same ref identity) still refetches. Stale responses are dropped both
-  // here (cancelled flag) and in the reducer (ref match).
+  // Key the load on the request ID so every click can start a fresh preview.
   const pendingRef = state.open && state.load.status === "loading" ? state.ref : null;
-  const pendingRequestId = state.open ? state.requestId : 0;
+  const pendingRequestId = state.open ? state.requestId : null;
   useEffect(() => {
-    if (!pendingRef) return;
+    if (!pendingRef || pendingRequestId === null || activeRequestId.current !== pendingRequestId) return;
+    let cancelled = false;
+    const isCurrent = () => !cancelled && activeRequestId.current === pendingRequestId;
     const getDocBundle = clientRef.current?.getDocBundle?.bind(clientRef.current);
     const host = loadPeekRef.current;
     const load: ((ref: SpectreRef) => Promise<DocBundle | null>) | undefined = host
@@ -129,7 +136,8 @@ export function useDocPeek({ projectId, onNavigate, loadPeek, hostOwnsEscape = f
     // A failed or missing load hands the ref to full navigation, which can
     // still resolve it (or show the host's own not-found page).
     const downgrade = () => {
-      dispatch({ type: "close" });
+      if (!isCurrent()) return;
+      close();
       onNavigateRef.current(pendingRef);
     };
     if (!load) {
@@ -143,34 +151,30 @@ export function useDocPeek({ projectId, onNavigate, loadPeek, hostOwnsEscape = f
       downgrade();
       return;
     }
-    let cancelled = false;
     request
       .then((result) => {
-        if (cancelled) return;
+        if (!isCurrent()) return;
         if (!result) {
           downgrade();
           return;
         }
         const validation = validateDocDocument(result.doc);
         if (!validation.ok) {
-          dispatch({ type: "load-error", ref: pendingRef, message: "Doc failed validation." });
+          dispatch({ type: "load-error", requestId: pendingRequestId, message: "Doc failed validation." });
           return;
         }
         dispatch({
           type: "load-success",
-          ref: pendingRef,
+          requestId: pendingRequestId,
           document: validation.document,
           documentPath: result.documentPath,
         });
       })
-      .catch(() => {
-        if (!cancelled) downgrade();
-      });
+      .catch(downgrade);
     return () => {
       cancelled = true;
     };
-  }, [pendingRef, pendingRequestId, projectId]);
+  }, [close, pendingRef, pendingRequestId, projectId]);
 
-  const closeRef = useRef(() => dispatch({ type: "close" }));
-  return { state, close: closeRef.current };
+  return { state, close };
 }
