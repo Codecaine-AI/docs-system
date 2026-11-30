@@ -1,12 +1,17 @@
 "use client";
 
 import { DOC_BLOCK_TYPES } from "../doc-schema";
+import { actionKeyType } from "./action-key";
 import type { ComponentBundle } from "./types";
 
 export const KNOWN_AUTHORITIES = ["canvas", "sequence"] as const;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function hasObjectSchemaType(type: unknown): boolean {
+  return type === "object" || (Array.isArray(type) && type.includes("object"));
 }
 
 function schemaChildren(
@@ -78,10 +83,7 @@ function collectClosedObjectIssues(
   if (ancestors.has(schema)) return;
   ancestors.add(schema);
 
-  const schemaType = schema.type;
-  const isObjectSchema =
-    schemaType === "object" ||
-    (Array.isArray(schemaType) && schemaType.includes("object"));
+  const isObjectSchema = hasObjectSchemaType(schema.type);
 
   if (requireObject && !isObjectSchema) {
     issues.push(`${label} must be a TypeBox object schema.`);
@@ -101,23 +103,6 @@ function collectClosedObjectIssues(
   }
 
   ancestors.delete(schema);
-}
-
-function collectObjectSchemaIssue(
-  schema: unknown,
-  label: string,
-  issues: string[],
-): void {
-  if (!isRecord(schema)) {
-    issues.push(`${label} must be a TypeBox object schema.`);
-    return;
-  }
-
-  const schemaType = schema.type;
-  const isObjectSchema =
-    schemaType === "object" ||
-    (Array.isArray(schemaType) && schemaType.includes("object"));
-  if (!isObjectSchema) issues.push(`${label} must be a TypeBox object schema.`);
 }
 
 export function collectRegistryIssues(bundles: readonly ComponentBundle[]): string[] {
@@ -173,13 +158,12 @@ export function collectRegistryIssues(bundles: readonly ComponentBundle[]): stri
     for (const action of bundle.actions) {
       actionCounts.set(action.action, (actionCounts.get(action.action) ?? 0) + 1);
 
-      const separator = action.action.indexOf(".");
-      if (separator <= 0 || separator === action.action.length - 1) {
+      const keyType = actionKeyType(action.action);
+      if (!keyType) {
         issues.push(
           `Component "${bundleName}" action "${action.action}" must use the key "<type>.<verb>" with a non-empty verb.`,
         );
       } else {
-        const keyType = action.action.slice(0, separator);
         if (!ownedTypes.has(keyType)) {
           issues.push(
             `Component "${bundleName}" action "${action.action}" names unowned type "${keyType}".`,
@@ -197,11 +181,10 @@ export function collectRegistryIssues(bundles: readonly ComponentBundle[]): stri
         );
       }
 
-      collectObjectSchemaIssue(
-        action.params,
-        `Component "${bundleName}" action "${action.action}" params schema`,
-        issues,
-      );
+      const params = action.params;
+      if (!isRecord(params) || !hasObjectSchemaType(params.type)) {
+        issues.push(`Component "${bundleName}" action "${action.action}" params schema must be a TypeBox object schema.`);
+      }
 
       if (
         "forward" in action &&

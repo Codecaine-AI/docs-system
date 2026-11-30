@@ -2,42 +2,11 @@
 
 import { TypeCompiler } from "@sinclair/typebox/compiler";
 import type { DocBlockType, DocValidationIssue } from "../doc-schema";
-import { canvasComponent } from "./canvas";
-import { codeComponent } from "./code";
 import { schemaIssues } from "./define";
-import { fileTreeComponent } from "./file-tree";
-import { interactionSurfaceComponent } from "./interaction-surface";
-import { richTextComponent } from "./rich-text";
-import { sequenceComponent } from "./sequence";
-import { stateShapeComponent } from "./state-shape";
-import { structuredTableComponent } from "./structured-table";
-import { processOutlineComponent } from "./process-outline";
-import { stackComponent } from "./stack";
-import { callStackComponent } from "./call-stack";
-import { componentTreeComponent } from "./component-tree";
-import { pseudocodeComponent } from "./pseudocode";
-import { fileExplorerComponent } from "./file-explorer";
-import type { ComponentBundle } from "./types";
-
-const COMPONENTS: readonly ComponentBundle[] = [
-  richTextComponent,
-  codeComponent,
-  fileTreeComponent,
-  structuredTableComponent,
-  interactionSurfaceComponent,
-  stateShapeComponent,
-  canvasComponent,
-  sequenceComponent,
-  processOutlineComponent,
-  stackComponent,
-  callStackComponent,
-  componentTreeComponent,
-  pseudocodeComponent,
-  fileExplorerComponent,
-];
+import { ALL_COMPONENTS } from "./roster";
 
 const stateChecks = new Map(
-  COMPONENTS.flatMap((component) =>
+  ALL_COMPONENTS.flatMap((component) =>
     component.manifest.ownedTypes.map((type) => {
       const state = component.states[type];
       if (!state) throw new Error(`No component state registered for block type "${type}".`);

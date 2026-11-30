@@ -596,7 +596,8 @@ export function applyOp(
     }
 
     default: {
-      return fail("$.op.type", `Unknown doc op type: ${String((op as { type?: unknown }).type)}`);
+      const unknownOp: { type?: unknown } = op satisfies never;
+      return fail("$.op.type", `Unknown doc op type: ${String(unknownOp.type)}`);
     }
   }
 }

@@ -4,14 +4,14 @@ import type { TObject } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
 import type { ValueError } from "@sinclair/typebox/value";
 import type { DocValidationIssue } from "../doc-schema";
+import { actionKeyType } from "./action-key";
 import type { ComponentAction } from "./types";
 
 export function defineComponentAction<P extends TObject>(
   def: ComponentAction<P>,
 ): ComponentAction<P> {
-  const prefix = `${def.blockType}.`;
-  const verb = def.action.slice(prefix.length);
-  if (!def.action.startsWith(prefix) || verb.length === 0) {
+  const type = `${def.blockType}`;
+  if (actionKeyType(def.action, type.length) !== type) {
     throw new Error(
       `Component action "${def.action}" must have the form "${def.blockType}.<verb>" with a non-empty verb.`,
     );

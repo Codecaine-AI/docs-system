@@ -4,20 +4,7 @@ import type { DocBlockType } from "../doc-schema";
 import { assertComponentRegistry } from "./checks";
 import { deriveEmptyProps } from "./empty-state";
 import { checkStateProps } from "./validate";
-import { canvasComponent } from "./canvas";
-import { codeComponent } from "./code";
-import { fileTreeComponent } from "./file-tree";
-import { interactionSurfaceComponent } from "./interaction-surface";
-import { richTextComponent } from "./rich-text";
-import { sequenceComponent } from "./sequence";
-import { stateShapeComponent } from "./state-shape";
-import { structuredTableComponent } from "./structured-table";
-import { processOutlineComponent } from "./process-outline";
-import { stackComponent } from "./stack";
-import { callStackComponent } from "./call-stack";
-import { componentTreeComponent } from "./component-tree";
-import { pseudocodeComponent } from "./pseudocode";
-import { fileExplorerComponent } from "./file-explorer";
+import { ALL_COMPONENTS } from "./roster";
 import type {
   BlockStateDefinition,
   ComponentAction,
@@ -79,22 +66,7 @@ export type { OutlineChange, OutlineRow } from "./shared/outline-rows";
 export { pseudocodeComponent } from "./pseudocode";
 export { fileExplorerComponent } from "./file-explorer";
 
-export const ALL_COMPONENTS: readonly ComponentBundle[] = [
-  richTextComponent,
-  codeComponent,
-  fileTreeComponent,
-  structuredTableComponent,
-  interactionSurfaceComponent,
-  stateShapeComponent,
-  canvasComponent,
-  sequenceComponent,
-  processOutlineComponent,
-  stackComponent,
-  callStackComponent,
-  componentTreeComponent,
-  pseudocodeComponent,
-  fileExplorerComponent,
-];
+export { ALL_COMPONENTS } from "./roster";
 
 export const COMPONENT_BY_TYPE: ReadonlyMap<DocBlockType, ComponentBundle> = new Map(
   ALL_COMPONENTS.flatMap((component) =>
