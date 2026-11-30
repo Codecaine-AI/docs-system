@@ -1,6 +1,8 @@
 // Remote mode: the docs tools call a docs server on another machine and never start a local one for it.
 // Every setting is unset by default, and then the tools use the local daemon as before.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { Database } from 'bun:sqlite';
+import { randomUUID } from 'node:crypto';
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { delimiter, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { inside } from './paths';
 
@@ -118,25 +120,63 @@ export function clientReply<T>(result: T, route: Route): T {
  return { ...reply, structuredContent: kept, content } as T;
 }
 
+function readTaskRoutes(file: string): Map<string, Route> {
+ let source: string;
+ try {
+  source = readFileSync(file, 'utf8');
+ } catch (error) {
+  if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return new Map();
+  throw error;
+ }
+ try {
+  return new Map(Object.entries(JSON.parse(source) as Record<string, Route>));
+ } catch {
+  return new Map();
+ }
+}
+
+function saveTaskRoute(file: string, id: string, route: Route): Map<string, Route> {
+ mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+ // SQLite supplies a lock shared by CLI processes that the OS releases if a CLI exits.
+ const lock = new Database(`${file}.lock.sqlite`);
+ try {
+  lock.exec('PRAGMA busy_timeout = 5000');
+  return lock.transaction(() => {
+   const routes = readTaskRoutes(file);
+   routes.set(id, route);
+   const kept = new Map([...routes].slice(-200));
+   const pending = `${file}.${randomUUID()}.tmp`;
+   try {
+    writeFileSync(pending, JSON.stringify(Object.fromEntries(kept)), { mode: 0o600, flag: 'wx' });
+    renameSync(pending, file);
+   } finally {
+    rmSync(pending, { force: true });
+   }
+   return kept;
+  }).immediate();
+ } finally {
+  lock.close();
+ }
+}
+
 /**
  * Task routes: the route of each docs_begin, so docs_guidance and every later call with its task_id reach the same
  * server. The MCP bridge keeps them in memory. The CLI runs one process per call, so it keeps them in a file.
  */
 export function taskRoutes(file?: string) {
- const routes = new Map<string, Route>();
- const load = () => { if (!file) return; try { for (const [id, route] of Object.entries(JSON.parse(readFileSync(file, 'utf8')) as Record<string, Route>)) routes.set(id, route); } catch {} };
- load();
+ let routes = new Map<string, Route>();
+ if (file) {
+  try { routes = readTaskRoutes(file); } catch {}
+ }
  let latest: Route | undefined;
  return {
   get: (id: unknown) => typeof id === 'string' ? routes.get(id) : undefined,
   /** The route of the most recent task of this process, for a guidance read with no task_id. */
   latest: () => latest,
   set(id: string, route: Route) {
-   routes.set(id, route); latest = route;
-   if (!file) return;
-   const kept = [...routes].slice(-200);
-   mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
-   writeFileSync(file, JSON.stringify(Object.fromEntries(kept)), { mode: 0o600 });
+   if (file) routes = saveTaskRoute(file, id, route);
+   else routes.set(id, route);
+   latest = route;
   },
  };
 }
