@@ -33,6 +33,20 @@ const REPRESENTATIVES: Representative[] = [
     wrongPath: "$.op.props.entries",
   },
   {
+    type: "code",
+    props: { language: "ts" },
+    conformingPatch: { annotations: [{ lines: "1", note: "Entry point" }] },
+    wrongPatch: { annotations: [{ lines: "1", note: 42 }] },
+    wrongPath: "$.op.props.annotations[0].note",
+  },
+  {
+    type: "interaction-surface",
+    props: { operations: [] },
+    conformingPatch: { operations: [{ name: "open", kind: "action" }] },
+    wrongPatch: { operations: [{ name: "open", kind: "command" }] },
+    wrongPath: "$.op.props.operations[0].kind",
+  },
+  {
     type: "structured-table",
     props: { columns: ["Name"], rows: [["Ada"]] },
     conformingPatch: { density: "compact" },

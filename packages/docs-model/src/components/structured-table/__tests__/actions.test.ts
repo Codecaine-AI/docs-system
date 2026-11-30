@@ -2,6 +2,7 @@
 
 import { describe, expect, it } from "bun:test";
 import type { Static, TObject } from "@sinclair/typebox";
+import { applyOp } from "../../../doc-ops";
 import type { DocBlock, DocValidationIssue } from "../../../doc-schema";
 import { checkParams } from "../../define";
 import type { ComponentActionResult, ComponentAction } from "../../types";
@@ -175,11 +176,11 @@ describe("structured-table.updateCell", () => {
         ["question", "unknown"],
       ]);
     }],
-    ["addresses a marked column header by its plain-text name", () => {
+    ["updates the first column when marked and plain headers have the same name", () => {
       const block = tableBlock();
       block.props.columns = [
         [{ insert: "Name", attributes: { bold: true } }],
-        "Value",
+        "Name",
       ];
       const props = mustOk(run(updateCell, block, { rowIndex: 0, column: "Name", value: "x" }));
       expect(props.rows).toEqual([
@@ -237,6 +238,42 @@ describe("structured-table.updateCell", () => {
       mustFail(run(updateCell, tableBlock(), { rowIndex: 0, column: "Name" }), "$.params.value");
     }],
   ])("%s", (_title: string, run: () => void | Promise<void>) => run());
+
+  it.each([
+    {
+      selector: { column: "Name", columnIndex: 0 },
+      columnIssue: {
+        path: "$.params.column",
+        message: 'Provide exactly one of "column" or "columnIndex".',
+      },
+    },
+    {
+      selector: { columnIndex: 2 },
+      columnIssue: {
+        path: "$.params.columnIndex",
+        message: '"columnIndex" must be an integer in [0, 1].',
+      },
+    },
+  ])("reports the invalid row before the column issue for $selector", ({ selector, columnIssue }) => {
+    const block = tableBlock();
+    const result = applyOp(
+      { schemaVersion: 1, id: "table", root: block.id, blocks: { [block.id]: block } },
+      {
+        type: "componentAction",
+        blockId: block.id,
+        action: "structured-table.updateCell",
+        params: { rowIndex: 2, ...selector, value: "unused" },
+      },
+    );
+
+    expect(result).toEqual({
+      ok: false,
+      issues: [
+        { path: "$.params.rowIndex", message: '"rowIndex" must be an integer in [0, 1].' },
+        columnIssue,
+      ],
+    });
+  });
 });
 
 describe("structured-table.addColumn", () => {
@@ -291,9 +328,14 @@ describe("structured-table.addColumn", () => {
 
 describe("structured-table.removeColumn", () => {
   it.each([
-    ["removes a column by name, shrinking every row", () => {
-      const props = mustOk(run(removeColumn, tableBlock(), { column: "Name" }));
-      expect(props.columns).toEqual(["Value"]);
+    ["removes the first matching column by name from every row", () => {
+      const block = tableBlock();
+      block.props.columns = [
+        [{ insert: "Name", attributes: { bold: true } }],
+        "Name",
+      ];
+      const props = mustOk(run(removeColumn, block, { column: "Name" }));
+      expect(props.columns).toEqual(["Name"]);
       expect(props.rows).toEqual([["42"], ["unknown"]]);
     }],
     ["removes a column by index", () => {
