@@ -16,6 +16,7 @@ import {
 } from "./doc-ops";
 import { draftLockStore, type DraftLockInfo } from "./draft-locks";
 import { withPathLock } from "./path-mutex";
+import type { SidecarWrite } from "./sidecar-rollback";
 
 export const PROPOSALS_SIDECAR_FILENAME = "proposals.json";
 
@@ -49,7 +50,8 @@ type ProposalFailure = {
 };
 
 type SidecarRead =
-  | { ok: true; proposals: ProposalsDocument; hash: string | null }
+  | { ok: true; proposals: ProposalsDocument; hash: string; raw: Buffer }
+  | { ok: true; proposals: ProposalsDocument; hash: null; raw: null }
   | { ok: false; status: number; detail: string };
 
 const EMPTY_PROPOSALS: ProposalsDocument = { schemaVersion: 1, proposals: [] };
@@ -97,17 +99,18 @@ function validateProposal(value: unknown): value is DocProposal {
 }
 
 async function readProposalsSidecar(docsRoot: string, abs: string): Promise<SidecarRead> {
-  let raw: string;
+  let raw: Buffer;
   try {
-    raw = await docsFs(docsRoot).readFile(abs, "utf8");
+    raw = await docsFs(docsRoot).readFile(abs);
   } catch (error) {
     // A refused path is never read; it is not an empty sidecar either.
     if (isDocsPathRefusal(error)) return { ok: false, status: error.status, detail: error.message };
-    return { ok: true, proposals: EMPTY_PROPOSALS, hash: null };
+    return { ok: true, proposals: EMPTY_PROPOSALS, hash: null, raw: null };
   }
+  const content = raw.toString("utf8");
   let parsed: unknown;
   try {
-    parsed = JSON.parse(raw);
+    parsed = JSON.parse(content);
   } catch {
     return { ok: false, status: 422, detail: "Proposals sidecar is not valid JSON" };
   }
@@ -115,7 +118,7 @@ async function readProposalsSidecar(docsRoot: string, abs: string): Promise<Side
       !parsed.proposals.every(validateProposal)) {
     return { ok: false, status: 422, detail: "Proposals sidecar failed schema validation" };
   }
-  return { ok: true, proposals: parsed as ProposalsDocument, hash: createContentHash(raw) };
+  return { ok: true, proposals: parsed as ProposalsDocument, hash: createContentHash(content), raw };
 }
 
 async function writeProposalsSidecar(docsRoot: string, abs: string, document: ProposalsDocument) {
@@ -291,7 +294,11 @@ export async function acceptBundleProposal(
   path: string,
   proposalId: string,
   input: AcceptBundleProposalInput = {},
-  options?: { lintPhase?: "draft" | "complete" },
+  options?: {
+    lintPhase?: "draft" | "complete";
+    onApplied?: (entry: { patchId: string; proposal: DocProposal }) => void;
+    onSidecarWritten?: (kind: "proposal" | "annotation", write: SidecarWrite) => void;
+  },
 ): Promise<AcceptBundleProposalResult> {
   const jsonAbs = resolveDocBundleJsonPath(docsRoot, path);
   if (!jsonAbs) return { ok: false, status: 400, detail: `Invalid docs path: ${path}` };
@@ -301,7 +308,7 @@ export async function acceptBundleProposal(
     if (!existing.ok) return existing;
     if (input.expectedHash && input.expectedHash !== existing.hash) return { ok: false as const, status: 409, detail: "Proposals sidecar is stale; reload before accepting.", current_hash: existing.hash ?? undefined, expected_hash: input.expectedHash };
     const index = existing.proposals.proposals.findIndex((item) => item.id === proposalId);
-    if (index < 0) return { ok: false as const, status: 404, detail: `Proposal not found: ${proposalId}` };
+    if (index < 0 || existing.raw === null) return { ok: false as const, status: 404, detail: `Proposal not found: ${proposalId}` };
     const proposal = existing.proposals.proposals[index];
     if (proposal.status !== "staged") return { ok: false as const, status: 409, detail: `Proposal is already ${proposal.status}.` };
     const loaded = await loadDocBundle(docsRoot, path);
@@ -313,8 +320,10 @@ export async function acceptBundleProposal(
       return applied;
     }
     const accepted: DocProposal = { ...proposal, status: "accepted", resolvedAt: new Date().toISOString() };
+    options?.onApplied?.({ patchId: applied.patchId, proposal: accepted });
     const proposals: ProposalsDocument = { schemaVersion: 1, proposals: existing.proposals.proposals.map((item, itemIndex) => itemIndex === index ? accepted : item) };
     const written = await writeProposalsSidecar(docsRoot, sidecarAbs, proposals);
+    options?.onSidecarWritten?.("proposal", { path: sidecarAbs, before: existing.raw, after: written.content });
     if (accepted.annotationId) {
       const attached = await attachAgentRunToAnnotation(docsRoot, path, {
         annotationId: accepted.annotationId,
@@ -322,7 +331,7 @@ export async function acceptBundleProposal(
         patchId: applied.patchId,
         summary: accepted.summary,
         changedIds: accepted.changedBlockIds,
-      });
+      }, (write) => options?.onSidecarWritten?.("annotation", write));
       if (!attached.ok) return attached;
     }
     return { ok: true as const, proposal: accepted, proposals, proposalsHash: written.hash, doc: applied.doc, hash: applied.hash, patchId: applied.patchId, lint: applied.lint, normalization: applied.normalization };

@@ -200,7 +200,8 @@ export async function loadDocProjection(
 export const EMPTY_ANNOTATIONS_DOCUMENT: AnnotationsDocument = { schemaVersion: 1, annotations: [] };
 
 type AnnotationsSidecarReadResult =
-  | { ok: true; annotations: AnnotationsDocument; hash: string | null }
+  | { ok: true; annotations: AnnotationsDocument; hash: string; raw: Buffer }
+  | { ok: true; annotations: AnnotationsDocument; hash: null; raw: null }
   | { error: { status: number; detail: string } };
 
 /**
@@ -223,19 +224,20 @@ export async function readAnnotationsSidecar(
   // Legacy one-argument form: confined to the sidecar's own bundle folder,
   // still under every project policy that governs that folder.
   const [docsRoot, annotationsAbs] = second === undefined ? [dirname(first), first] : [first, second];
-  let raw: string;
+  let raw: Buffer;
   try {
-    raw = await docsFs(docsRoot).readFile(annotationsAbs, "utf8");
+    raw = await docsFs(docsRoot).readFile(annotationsAbs);
   } catch (error) {
     // A refused path is never read; it is not an empty sidecar either.
     if ((error as NodeJS.ErrnoException).code === "EDOCSREFUSED") {
       return { error: { status: (error as { status: number }).status, detail: (error as Error).message } };
     }
-    return { ok: true, annotations: EMPTY_ANNOTATIONS_DOCUMENT, hash: null };
+    return { ok: true, annotations: EMPTY_ANNOTATIONS_DOCUMENT, hash: null, raw: null };
   }
+  const content = raw.toString("utf8");
   let parsed: unknown;
   try {
-    parsed = JSON.parse(raw);
+    parsed = JSON.parse(content);
   } catch {
     return { error: { status: 422, detail: "Annotations sidecar is not valid JSON" } };
   }
@@ -250,7 +252,7 @@ export async function readAnnotationsSidecar(
       },
     };
   }
-  return { ok: true, annotations: validated.document, hash: createContentHash(raw) };
+  return { ok: true, annotations: validated.document, hash: createContentHash(content), raw };
 }
 
 /** Atomically persists an annotations document; returns content + hash. */

@@ -373,11 +373,12 @@ export const ReferenceMention = Extension.create({
 
             const { selection } = tr;
             if (!selection.empty) return CLOSED_MENTION_STATE;
-            const pos = selection.from;
-            const $pos = tr.doc.resolve(pos);
-            const textBefore = $pos.parent.textBetween(0, $pos.parentOffset, undefined, "￼");
+            const { $from } = selection;
+            const pos = $from.pos;
+            if (!$from.parent.inlineContent) return CLOSED_MENTION_STATE;
 
             if (!prev.open) {
+              const textBefore = $from.parent.textBetween(0, $from.parentOffset, undefined, "￼");
               const match = /(^|\s)@([^\s@]*)$/.exec(textBefore);
               if (!match) return CLOSED_MENTION_STATE;
               const query = match[2] ?? "";
@@ -387,9 +388,10 @@ export const ReferenceMention = Extension.create({
 
             if (pos < prev.from) return CLOSED_MENTION_STATE;
             const sliceStart = tr.doc.resolve(prev.from);
-            const mentionText = sliceStart.parent.textBetween(
+            if (!sliceStart.sameParent($from)) return CLOSED_MENTION_STATE;
+            const mentionText = $from.parent.textBetween(
               sliceStart.parentOffset,
-              sliceStart.parentOffset + (pos - prev.from),
+              $from.parentOffset,
               undefined,
               "￼",
             );
