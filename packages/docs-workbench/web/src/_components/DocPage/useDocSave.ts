@@ -1,5 +1,6 @@
 import type { Dispatch, SetStateAction, RefObject } from "react";
 import { useCallback } from "react";
+import type { DocEditorSaveState } from "@codecaine-ai/docs-viewer/editor/doc-editor";
 import type { DocOp } from "@codecaine-ai/docs-model/doc-ops";
 import type { DocBlockSaveResult } from "@codecaine-ai/docs-viewer/doc-block-renderer";
 import { ApiError, applyDocOps } from "../../data/api";
@@ -21,6 +22,7 @@ async function waitForHash(ref: RefObject<string | undefined>): Promise<string |
 export function useDocSave({
   path,
   expectedHashRef,
+  bodySaveState,
   isCurrent,
   fetchBundle,
   setBundle,
@@ -29,6 +31,7 @@ export function useDocSave({
 }: {
   path: string;
   expectedHashRef: RefObject<string | undefined>;
+  bodySaveState: RefObject<DocEditorSaveState>;
   isCurrent: () => boolean;
   fetchBundle: (options?: { showLoading?: boolean; keepPageOnError?: boolean }) => Promise<void>;
   setBundle: Dispatch<SetStateAction<BundleState | null>>;
@@ -51,8 +54,8 @@ export function useDocSave({
         // A late response from an unmount flush must not clobber the state
         // (bundle, hash, undo ledger) of a doc we have since navigated to —
         // the save itself still landed server-side.
+        expectedHashRef.current = response.hash;
         if (isCurrent()) {
-          expectedHashRef.current = response.hash;
           setBundle({ doc: response.doc, hash: response.hash });
           setLastPatch({
             patchId: response.patch_id,
@@ -61,12 +64,16 @@ export function useDocSave({
               .filter((id): id is string => !!id),
           });
           setUndoNotice(null);
+        } else {
+          // The outgoing editor has unmounted and cannot report the flush result.
+          bodySaveState.current = "saved";
         }
         // Returning the server doc lets DocEditor advance its diff baseline
         // to exactly the backend state AND (same object identity as the
         // `document` prop after setBundle) skip the cursor-resetting reseed.
         return { ok: true, doc: response.doc, normalization: response.normalization };
       } catch (saveError) {
+        if (!isCurrent()) bodySaveState.current = "error";
         // 409: the page changed after the read. 428: the server needs a hash.
         // Both keep the draft and pause auto-save until the user reloads.
         if (saveError instanceof ApiError && (saveError.status === 409 || saveError.status === 428)) {
@@ -91,7 +98,7 @@ export function useDocSave({
         };
       }
     },
-    [path, expectedHashRef, isCurrent],
+    [path, expectedHashRef, bodySaveState, isCurrent],
   );
 
   const handleReloadDoc = useCallback(() => {
