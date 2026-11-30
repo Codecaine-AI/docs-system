@@ -37,6 +37,34 @@ describe("PDF selection", () => {
     fireEvent.click(screen.getByLabelText("Advanced"));
     expect(screen.getByText("1 selected")).toBeTruthy();
   });
+
+  test("blocks selection above 100 pages and clears the warning at 100", () => {
+    const pages: DocsTreeNode[] = Array.from({ length: 101 }, (_, index) => ({
+      kind: "bundle",
+      name: `Page ${index + 1}`,
+      path: `page-${index + 1}`,
+    }));
+    const showModal = spyOn(HTMLDialogElement.prototype, "showModal").mockImplementation(function (
+      this: HTMLDialogElement,
+    ) {
+      this.open = true;
+    });
+    try {
+      render(<ExportDialog tree={pages} currentPath={null} onClose={() => {}} />);
+      const submit = screen.getByRole("button", { name: "Export" });
+
+      fireEvent.click(screen.getByRole("button", { name: "Select all" }));
+      expect(screen.getByRole("alert").textContent).toBe("Select up to 100 pages per export.");
+      expect(submit).toHaveProperty("disabled", true);
+
+      fireEvent.click(screen.getByRole("checkbox", { name: "Page 101" }));
+      expect(screen.getByText("100 selected")).toBeTruthy();
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(submit).toHaveProperty("disabled", false);
+    } finally {
+      showModal.mockRestore();
+    }
+  });
 });
 
 describe("PDF print document", () => {
