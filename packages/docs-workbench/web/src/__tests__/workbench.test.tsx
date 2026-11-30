@@ -1,14 +1,14 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "bun:test";
+import { afterAll, afterEach, beforeAll, describe, expect, it, spyOn } from "bun:test";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { Editor } from "@tiptap/react";
 import { DocsClientProvider } from "@codecaine-ai/docs-viewer/client";
 
 import { createDocsServeApp } from "../../../src/server";
-import { applyDocOps, getBundle, stageProposal, undoPatch, ApiError } from "../data/api";
+import { acceptProposal, applyDocOps, getBundle, listProposals, stageProposal, undoPatch, ApiError } from "../data/api";
 import { getSessionId } from "../data/session";
 import { createStandaloneDocsClient } from "../data/client";
 import { StandaloneCanvasEmbed } from "../shared/_components/CanvasEmbed";
@@ -81,6 +81,8 @@ const BUNDLES: Array<[string, string]> = [
   ["90-lab", "Lab"],
   ["91-stale-proposal", "StaleProposal"],
   ["92-mode", "Mode"],
+  ["93-accept-from", "Accept Source"],
+  ["94-accept-to", "Accept Destination"],
 ];
 
 /**
@@ -212,6 +214,346 @@ afterEach(() => {
   for (const slot of document.querySelectorAll("[data-test-topbar-actions]")) slot.remove();
   window.location.hash = "";
   localStorage.clear();
+});
+
+function pausedResponse() {
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  return {
+    async send(response: Response) {
+      await gate;
+      return response;
+    },
+    async release() {
+      await act(async () => release());
+    },
+  };
+}
+
+function interceptNavigationRequests(
+  respond: (url: URL) => Promise<Response> | Response | undefined,
+) {
+  const original = globalThis.fetch;
+  const intercept = Object.assign(
+    async (...args: Parameters<typeof fetch>) => {
+      const [input] = args;
+      const raw = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      const url = new URL(raw, "http://localhost/");
+      if (url.pathname === "/api/events") return new Response(new ReadableStream());
+      return respond(url) ?? original(...args);
+    },
+    { preconnect: original.preconnect },
+  );
+  return spyOn(globalThis, "fetch").mockImplementation(intercept);
+}
+
+function navigateToDoc(path: string) {
+  act(() => {
+    window.history.pushState(null, "", `#/${path}`);
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  });
+}
+
+it("keeps the destination usable when a title save finishes after navigation", async () => {
+  const source = "80-rename";
+  const destination = "77-nav-target";
+  const original = await getBundle(source);
+  const target = await getBundle(destination);
+  const updatedTitle = "Renamed while leaving";
+  const updated = {
+    ...original,
+    doc: docJson("doc-80-rename", updatedTitle, "Hello from Rename"),
+    doc_hash: "updated-title-hash",
+  };
+  const outcomes = [];
+
+  for (const first of ["title", "destination"]) {
+    const title = pausedResponse();
+    const bundle = pausedResponse();
+    let titleSubmitted = false;
+    const fetch = interceptNavigationRequests((url) => {
+      if (url.pathname === "/api/title") {
+        titleSubmitted = true;
+        return title.send(Response.json({ ok: true }));
+      }
+      if (url.pathname !== "/api/bundle") return;
+      if (url.searchParams.get("path") === destination) return bundle.send(Response.json(target));
+      if (url.searchParams.get("path") === source && titleSubmitted) return Response.json(updated);
+    });
+    try {
+      navigateToDoc(source);
+      render(<App />);
+      const main = within(screen.getByRole("main"));
+      const heading = await main.findByRole("heading", { name: "Rename" });
+      heading.textContent = updatedTitle;
+      fireEvent.blur(heading);
+      expect(titleSubmitted).toBe(true);
+      navigateToDoc(destination);
+
+      if (first === "title") {
+        await title.release();
+        await bundle.release();
+      } else {
+        await bundle.release();
+        await main.findByRole("heading", { name: "NavTarget" });
+        await title.release();
+      }
+
+      const currentTitle = main.queryByRole("heading", { name: "NavTarget" });
+      outcomes.push({
+        first,
+        hash: window.location.hash,
+        title: document.querySelector(".docs-page-title")?.textContent,
+        canEditDestination: !!currentTitle && !currentTitle.closest("[inert]"),
+      });
+    } finally {
+      cleanup();
+      fetch.mockRestore();
+    }
+  }
+
+  expect(outcomes).toEqual([
+    { first: "title", hash: "#/77-nav-target", title: "NavTarget", canEditDestination: true },
+    { first: "destination", hash: "#/77-nav-target", title: "NavTarget", canEditDestination: true },
+  ]);
+});
+
+it("keeps backlinks scoped to the destination during navigation", async () => {
+  const source = "76-nav";
+  const destination = "77-nav-target";
+  const sourceReference = "source-reference/doc.json";
+  const destinationReference = "destination-reference/doc.json";
+  const outcomes = [];
+
+  function backlinks(target: string, sourcePath: string) {
+    return Response.json({
+      target,
+      backlinks: [{
+        sourcePath,
+        sourceBlockId: "para-1",
+        targetKind: "doc",
+        targetPath: target,
+        targetSymbol: null,
+        targetLine: null,
+        targetSection: null,
+        updatedAt: "2026-11-29T00:00:00Z",
+      }],
+    });
+  }
+
+  function displayedReferences() {
+    const footer = screen.queryByText("Referenced by")?.closest("footer");
+    return footer ? within(footer).getAllByRole("link").map((link) => link.textContent) : [];
+  }
+
+  for (const first of ["source", "destination", "return"]) {
+    const fromSource = pausedResponse();
+    const fromDestination = pausedResponse();
+    const returnReference = "current-source-reference/doc.json";
+    let sourceRequested = false;
+    const fetch = interceptNavigationRequests((url) => {
+      if (url.pathname !== "/api/backlinks") return;
+      const target = url.searchParams.get("target");
+      if (target === source) {
+        if (sourceRequested) return backlinks(source, returnReference);
+        sourceRequested = true;
+        return fromSource.send(backlinks(source, sourceReference));
+      }
+      if (target === destination) return fromDestination.send(backlinks(destination, destinationReference));
+    });
+    try {
+      navigateToDoc(source);
+      render(<App />);
+      await screen.findByText("Hello from Nav");
+      navigateToDoc(destination);
+      await screen.findByText("Hello from NavTarget");
+
+      if (first === "return") {
+        await fromDestination.release();
+        navigateToDoc(source);
+        await screen.findByRole("link", { name: returnReference });
+        const afterFirst = displayedReferences();
+        await fromSource.release();
+        outcomes.push({ first, afterFirst, afterBoth: displayedReferences() });
+        continue;
+      }
+
+      const responses = first === "source"
+        ? [fromSource, fromDestination]
+        : [fromDestination, fromSource];
+      await responses[0].release();
+      const afterFirst = displayedReferences();
+      await responses[1].release();
+      outcomes.push({ first, afterFirst, afterBoth: displayedReferences() });
+    } finally {
+      cleanup();
+      fetch.mockRestore();
+    }
+  }
+
+  expect(outcomes).toEqual([
+    { first: "source", afterFirst: [], afterBoth: [destinationReference] },
+    { first: "destination", afterFirst: [destinationReference], afterBoth: [destinationReference] },
+    { first: "return", afterFirst: ["current-source-reference/doc.json"], afterBoth: ["current-source-reference/doc.json"] },
+  ]);
+});
+
+it("keeps the destination document and proposal visible when a source accept finishes late", async () => {
+  const source = "93-accept-from";
+  const destination = "94-accept-to";
+  const sourceBundle = await getBundle(source);
+  const destinationBundle = await getBundle(destination);
+  const sourceText = "Accepted content from A";
+  const targetText = "Proposed content for B";
+
+  const staged = await stageProposal(source, {
+    ops: [{ type: "updateBlock", blockId: "para-1", text: [{ insert: sourceText }] }],
+    expectedHash: sourceBundle.doc_hash,
+    summary: "Update the source paragraph",
+    alias: "A1",
+  });
+  const sourceProposals = await listProposals(source);
+  await stageProposal(destination, {
+    ops: [{ type: "updateBlock", blockId: "para-1", text: [{ insert: targetText }] }],
+    expectedHash: destinationBundle.doc_hash,
+    summary: "Update the destination paragraph",
+    alias: "A2",
+  });
+  const destinationProposals = await listProposals(destination);
+  const accepted = await acceptProposal(source, staged.proposal.id, staged.hash);
+  const acceptEndpoint = `/api/proposals/${staged.proposal.id}/accept`;
+  const outcomes = [];
+  const drafts = [];
+
+  function pauseAcceptNavigation() {
+    const acceptance = pausedResponse();
+    const initialBundle = pausedResponse();
+    const refreshedBundle = pausedResponse();
+    let destinationRequested = false;
+    const fetch = interceptNavigationRequests((url) => {
+      if (url.pathname === acceptEndpoint) return acceptance.send(Response.json(accepted));
+      const path = url.searchParams.get("path");
+      if (url.pathname === "/api/proposals") {
+        if (path === source) return Response.json(sourceProposals);
+        if (path === destination) return Response.json(destinationProposals);
+      }
+      if (url.pathname === "/api/bundle") {
+        if (path === source) return Response.json(sourceBundle);
+        if (path === destination) {
+          const gate = destinationRequested ? refreshedBundle : initialBundle;
+          destinationRequested = true;
+          return gate.send(Response.json(destinationBundle));
+        }
+      }
+    });
+    return { acceptance, initialBundle, refreshedBundle, fetch };
+  }
+
+  for (const first of ["accept", "destination"]) {
+    const { acceptance, initialBundle, refreshedBundle, fetch } = pauseAcceptNavigation();
+    try {
+      navigateToDoc(source);
+      render(<App />);
+      const main = within(screen.getByRole("main"));
+      await main.findByText("Hello from Accept Source");
+      fireEvent.click(screen.getByRole("button", { name: "Show AI panel" }));
+      fireEvent.click(await main.findByRole("button", { name: "Accept A1" }));
+      navigateToDoc(destination);
+
+      if (first === "accept") {
+        await acceptance.release();
+        await initialBundle.release();
+      } else {
+        await initialBundle.release();
+        await main.findByRole("button", { name: "Accept A2" });
+        await acceptance.release();
+      }
+
+      const heading = document.querySelector(".docs-page-title");
+      outcomes.push({
+        first,
+        selectedPath: window.location.hash,
+        title: heading?.textContent,
+        canUsePage: !!heading && !heading.closest("[inert]"),
+        showsSourceProposal: !!main.queryByRole("button", { name: "Accept A1" }),
+        showsSourceEdit: !!main.queryByText(sourceText),
+        showsDestinationProposal: !!main.queryByRole("button", { name: "Accept A2" }),
+      });
+
+      await refreshedBundle.release();
+      await main.findByRole("button", { name: "Accept A2" });
+    } finally {
+      cleanup();
+      localStorage.clear();
+      fetch.mockRestore();
+    }
+  }
+
+  for (const first of ["accept", "destination"]) {
+    const { acceptance, initialBundle, refreshedBundle, fetch } = pauseAcceptNavigation();
+    try {
+      let editor: Editor | null = null;
+      const getEditor = () => editor;
+      const view = renderDocPage(source, {
+        onEditorReady: (next) => { editor = next; },
+        autoSaveDelayMs: NEVER_AUTOSAVE_MS,
+      });
+      await screen.findByText("Hello from Accept Source");
+      fireEvent.click(screen.getByRole("button", { name: "Show AI panel" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Accept A1" }));
+      view.rerenderPath(destination);
+
+      if (first === "accept") await acceptance.release();
+      await initialBundle.release();
+      // In the acceptance-first case, the original assertions above sample
+      // the first load. Let any recovery finish before typing in B.
+      if (first === "accept") await refreshedBundle.release();
+      await screen.findByRole("button", { name: "Accept A2" });
+      fireEvent.click(screen.getByRole("button", { name: "Hide AI panel" }));
+      await screen.findByText("Hello from Accept Destination");
+      await makeEditorDirty(getEditor, "UNSAVED B ");
+      const readDraft = () => ({
+        text: getEditor()?.getText().replace(/\s+/g, " ").trim(),
+        state: saveStateAttr(),
+      });
+      if (first === "destination") await acceptance.release();
+      const afterAccept = readDraft();
+      await refreshedBundle.release();
+      drafts.push({ first, afterAccept, afterRefresh: readDraft() });
+    } finally {
+      cleanup();
+      localStorage.clear();
+      fetch.mockRestore();
+    }
+  }
+
+  const dirtyDraft = { text: "UNSAVED B Hello from Accept Destination", state: "dirty" };
+  expect({ outcomes, drafts }).toEqual({
+    outcomes: [
+      {
+        first: "accept",
+        selectedPath: "#/94-accept-to",
+        title: "Accept Destination",
+        canUsePage: true,
+        showsSourceProposal: false,
+        showsSourceEdit: false,
+        showsDestinationProposal: true,
+      },
+      {
+        first: "destination",
+        selectedPath: "#/94-accept-to",
+        title: "Accept Destination",
+        canUsePage: true,
+        showsSourceProposal: false,
+        showsSourceEdit: false,
+        showsDestinationProposal: true,
+      },
+    ],
+    drafts: [
+      { first: "accept", afterAccept: dirtyDraft, afterRefresh: dirtyDraft },
+      { first: "destination", afterAccept: dirtyDraft, afterRefresh: dirtyDraft },
+    ],
+  });
 });
 
 describe("workbench shell", () => {
