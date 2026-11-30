@@ -7,6 +7,7 @@ export type StagedRegionProps = FlowRendererProps & { region: DocLabStagedRegion
 
 export function StagedRegion({ region, doc, lab, path, resolveAssetSrc, handleCanvasObjectSelect }: StagedRegionProps) {
     const { proposal } = region;
+    const requestChanges = lab.session.onRejectWithFeedback;
     return (
       <section
         data-docs-staged-region={proposal.alias}
@@ -27,8 +28,8 @@ export function StagedRegion({ region, doc, lab, path, resolveAssetSrc, handleCa
           )}
           onAccept={() => void lab.session.onAccept?.(proposal.alias, proposal.transactionId)}
           onReject={() => void lab.session.onReject?.(proposal.alias, undefined, proposal.transactionId)}
-          onRejectWithFeedback={lab.session.onRejectWithFeedback
-            ? (note) => void lab.session.onRejectWithFeedback?.(proposal.alias, note, proposal.transactionId)
+          onRejectWithFeedback={requestChanges
+            ? (note) => requestChanges(proposal.alias, note, proposal.transactionId)
             : undefined}
         />
         {lab.requestErrors[proposal.alias] ? (

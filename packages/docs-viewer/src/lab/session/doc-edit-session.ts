@@ -114,8 +114,8 @@ export interface DocEditSession {
 	onAccept?: (alias: string, transactionId?: string) => void | Promise<void>;
 	/** Reject a request, optionally targeting one staged proposal by transaction id. */
 	onReject?: (alias: string, note?: string, transactionId?: string) => void | Promise<void>;
-	/** Files the note as revision feedback instead of closing the loop — in a live session the agent reruns and supersedes the staged proposal. */
-	onRejectWithFeedback?: (alias: string, note: string, transactionId?: string) => void | Promise<void>;
+	/** Files revision feedback for the selected proposal. Return false to keep the form open. */
+	onRejectWithFeedback?: (alias: string, note: string, transactionId?: string) => boolean | void | Promise<boolean | void>;
 	onUndo?: (alias: string) => void | Promise<void>;
 	onAcceptAll?: () => void | Promise<void>;
 	onDiscardDraft?: () => void | Promise<void>;

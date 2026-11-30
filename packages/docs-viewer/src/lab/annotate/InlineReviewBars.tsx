@@ -39,7 +39,7 @@ export interface ProposalActionBarProps {
 	rejectDisabledReason: string | null;
 	onAccept: () => void;
 	onReject: () => void;
-	onRejectWithFeedback?: (note: string) => void;
+	onRejectWithFeedback?: (note: string) => boolean | void | Promise<boolean | void>;
 }
 
 /** Action furniture above a staged document region. */
@@ -55,17 +55,28 @@ export function ProposalActionBar({
 }: ProposalActionBarProps) {
 	const [showRejectStrip, setShowRejectStrip] = useState(false);
 	const [feedback, setFeedback] = useState("");
+	const [submitting, setSubmitting] = useState(false);
 	const note = feedback.trim();
-	const requestChanges = () => {
-		if (!note) return;
-		onRejectWithFeedback?.(note);
+	const closeFeedback = () => {
 		setShowRejectStrip(false);
 		setFeedback("");
 	};
+	const requestChanges = () => {
+		if (!note || submitting) return;
+		const result = onRejectWithFeedback?.(note);
+		if (!(result instanceof Promise)) {
+			if (result !== false) closeFeedback();
+			return;
+		}
+		setSubmitting(true);
+		void result.then(
+			(submitted) => { if (submitted !== false) closeFeedback(); },
+			() => { /* Keep the draft when the caller fails. */ },
+		).finally(() => setSubmitting(false));
+	};
 	const discard = () => {
 		onReject();
-		setShowRejectStrip(false);
-		setFeedback("");
+		closeFeedback();
 	};
 
 	return (
@@ -83,10 +94,10 @@ export function ProposalActionBar({
 				<span className="min-w-0 flex-1 truncate text-[length:var(--ds-font-size-ui-2xs)] text-[color:var(--docs-muted-foreground,var(--muted-foreground,#a1a1aa))]">
 					{summary}
 				</span>
-				<button type="button" aria-label={`Reject ${alias}`} disabled={rejectDisabledReason !== null} title={rejectDisabledReason ?? `Reject ${alias}`} className="rounded-[var(--radius,2px)] border border-[color:var(--docs-panel-border,var(--border,#2b2b2b))] bg-transparent px-2 py-0.5 text-[length:var(--ds-font-size-ui-xs)] text-[color:var(--docs-muted-foreground,var(--muted-foreground,#a1a1aa))] disabled:cursor-not-allowed disabled:opacity-40" onClick={onRejectWithFeedback ? () => setShowRejectStrip(true) : onReject}>
+				<button type="button" aria-label={`Reject ${alias}`} disabled={submitting || rejectDisabledReason !== null} title={rejectDisabledReason ?? `Reject ${alias}`} className="rounded-[var(--radius,2px)] border border-[color:var(--docs-panel-border,var(--border,#2b2b2b))] bg-transparent px-2 py-0.5 text-[length:var(--ds-font-size-ui-xs)] text-[color:var(--docs-muted-foreground,var(--muted-foreground,#a1a1aa))] disabled:cursor-not-allowed disabled:opacity-40" onClick={onRejectWithFeedback ? () => setShowRejectStrip(true) : onReject}>
 					Reject
 				</button>
-				<button type="button" aria-label={`Accept ${alias}`} disabled={acceptDisabledReason !== null} title={acceptDisabledReason ?? `Accept ${alias}`} className="rounded-[var(--radius,2px)] bg-[color:var(--annotation-accept,#3fb950)] px-3 py-0.5 text-[length:var(--ds-font-size-ui-xs)] font-semibold text-[color:var(--ds-dark-color-status-success-on-solid)] disabled:cursor-not-allowed disabled:opacity-40" onClick={onAccept}>
+				<button type="button" aria-label={`Accept ${alias}`} disabled={submitting || acceptDisabledReason !== null} title={acceptDisabledReason ?? `Accept ${alias}`} className="rounded-[var(--radius,2px)] bg-[color:var(--annotation-accept,#3fb950)] px-3 py-0.5 text-[length:var(--ds-font-size-ui-xs)] font-semibold text-[color:var(--ds-dark-color-status-success-on-solid)] disabled:cursor-not-allowed disabled:opacity-40" onClick={onAccept}>
 					Accept
 				</button>
 			</div>
@@ -94,6 +105,7 @@ export function ProposalActionBar({
 				<div data-docs-lab-reject-strip={alias} className="flex gap-1.5 border-t border-[color:var(--docs-panel-border,var(--border,#2b2b2b))] pt-1.5">
 					<input
 						value={feedback}
+						disabled={submitting}
 						onChange={(event) => setFeedback(event.currentTarget.value)}
 						placeholder="What should change? Feedback reruns the agent…"
 						aria-label={`Feedback for ${alias}`}
@@ -109,8 +121,8 @@ export function ProposalActionBar({
 							event.stopPropagation();
 						}}
 					/>
-					<button data-docs-lab-reject-discard={alias} type="button" className="rounded-[var(--radius,2px)] border border-[color:var(--docs-panel-border,var(--border,#2b2b2b))] px-2 py-0.5 text-[length:var(--ds-font-size-ui-xs)] text-[color:var(--docs-muted-foreground,var(--muted-foreground,#a1a1aa))]" onClick={discard}>Discard</button>
-					<button data-docs-lab-reject-feedback={alias} type="button" disabled={!note} className="rounded-[var(--radius,2px)] bg-[color:var(--annotation-accent,#58a6ff)] px-2 py-0.5 text-[length:var(--ds-font-size-ui-xs)] font-semibold text-[color:var(--ds-color-text-on-solid)] disabled:cursor-not-allowed disabled:opacity-40" onClick={requestChanges}>Request changes</button>
+					<button data-docs-lab-reject-discard={alias} type="button" disabled={submitting} className="rounded-[var(--radius,2px)] border border-[color:var(--docs-panel-border,var(--border,#2b2b2b))] px-2 py-0.5 text-[length:var(--ds-font-size-ui-xs)] text-[color:var(--docs-muted-foreground,var(--muted-foreground,#a1a1aa))]" onClick={discard}>Discard</button>
+					<button data-docs-lab-reject-feedback={alias} type="button" disabled={!note || submitting} className="rounded-[var(--radius,2px)] bg-[color:var(--annotation-accent,#58a6ff)] px-2 py-0.5 text-[length:var(--ds-font-size-ui-xs)] font-semibold text-[color:var(--ds-color-text-on-solid)] disabled:cursor-not-allowed disabled:opacity-40" onClick={requestChanges}>Request changes</button>
 				</div>
 			) : null}
 		</div>

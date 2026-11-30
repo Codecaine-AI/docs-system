@@ -981,6 +981,11 @@ export function createDocsRoutes(
         const result = await store.rejectProposal(body.path, params.id, {
           expectedHash: body.expected_hash,
           sessionId: body.session_id,
+          feedback: body.feedback && {
+            body: body.feedback.body,
+            author: body.feedback.author ?? "anonymous",
+            expectedHash: body.feedback.expected_hash,
+          },
         });
         if (!result.ok) {
           set.status = result.status;
@@ -1001,7 +1006,7 @@ export function createDocsRoutes(
                 (proposal.status === "staged" || proposal.status === "accepted"),
             )
           : false;
-        if (body.resolve_annotation !== false && annotationId && !hasActiveSibling) {
+        if (!body.feedback && body.resolve_annotation !== false && annotationId && !hasActiveSibling) {
           try {
             await store.resolveAnnotation(
               body.path,
@@ -1022,6 +1027,11 @@ export function createDocsRoutes(
           expected_hash: t.Optional(t.String()),
           session_id: t.Optional(t.String()),
           resolve_annotation: t.Optional(t.Boolean()),
+          feedback: t.Optional(t.Object({
+            body: t.String({ minLength: 1 }),
+            author: t.Optional(t.String({ minLength: 1 })),
+            expected_hash: t.Optional(t.String()),
+          })),
         }),
       },
     )

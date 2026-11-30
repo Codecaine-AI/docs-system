@@ -3,6 +3,7 @@ import { textMeasureReady } from "./text-measure";
 import { randomUUID } from "node:crypto";
 import { dirname, join } from "node:path";
 
+import type { AnnotationsDocument } from "@codecaine-ai/docs-model/annotations-schema";
 import { serializeDocDocument, type DocDocument } from "@codecaine-ai/docs-model/doc-schema";
 import { applyOps, type DocOp } from "@codecaine-ai/docs-model/doc-ops";
 import { resolveDocBundleJsonPath } from "@codecaine-ai/docs-index/paths";
@@ -11,12 +12,14 @@ import { docsFs, isDocsPathRefusal } from "@codecaine-ai/docs-index/safe-path";
 import { loadDocBundle, normalizeBundlePath } from "./bundle";
 import { createContentHash } from "./content-hash";
 import {
+  addBundleAnnotationReply,
   applyDocOpsToBundle,
   attachAgentRunToAnnotation,
+  type AddBundleAnnotationReplyInput,
 } from "./doc-ops";
 import { draftLockStore, type DraftLockInfo } from "./draft-locks";
 import { withPathLock } from "./path-mutex";
-import type { SidecarWrite } from "./sidecar-rollback";
+import { rollbackSidecarWrite, type SidecarWrite } from "./sidecar-rollback";
 
 export const PROPOSALS_SIDECAR_FILENAME = "proposals.json";
 
@@ -338,9 +341,13 @@ export async function acceptBundleProposal(
   });
 }
 
-export type RejectBundleProposalInput = { expectedHash?: string; sessionId?: string };
+export type RejectBundleProposalInput = {
+  expectedHash?: string;
+  sessionId?: string;
+  feedback?: AddBundleAnnotationReplyInput;
+};
 export type RejectBundleProposalResult =
-  | { ok: true; proposal: DocProposal; proposals: ProposalsDocument; hash: string }
+  | { ok: true; proposal: DocProposal; proposals: ProposalsDocument; hash: string; annotations?: AnnotationsDocument }
   | ProposalFailure;
 
 export async function rejectBundleProposal(
@@ -360,11 +367,34 @@ export async function rejectBundleProposal(
     if (index < 0) return { ok: false as const, status: 404, detail: `Proposal not found: ${proposalId}` };
     const proposal = existing.proposals.proposals[index];
     if (proposal.status !== "staged") return { ok: false as const, status: 409, detail: `Proposal is already ${proposal.status}.` };
-    const lock = draftLockStore.forRoot(docsRoot).checkForMutation({ kind: "doc", path: normalizeBundlePath(path) }, input.sessionId ?? proposal.sessionId);
+    const sessionId = input.sessionId ?? proposal.sessionId;
+    const lock = draftLockStore.forRoot(docsRoot).checkForMutation({ kind: "doc", path: normalizeBundlePath(path) }, sessionId);
     if (lock.blocked) return { ok: false as const, status: 423, detail: "Draft in progress — another session is editing this file.", held_by: lock.heldBy };
     const rejected: DocProposal = { ...proposal, status: "rejected", resolvedAt: new Date().toISOString() };
     const proposals: ProposalsDocument = { schemaVersion: 1, proposals: existing.proposals.proposals.map((item, itemIndex) => itemIndex === index ? rejected : item) };
-    const written = await writeProposalsSidecar(docsRoot, sidecarAbs, proposals);
-    return { ok: true as const, proposal: rejected, proposals, hash: written.hash };
+    let annotations: AnnotationsDocument | undefined;
+    let feedbackWrite: SidecarWrite | undefined;
+    // Keep the proposal staged if the annotation precondition or reply fails.
+    if (input.feedback) {
+      if (!proposal.annotationId) {
+        return { ok: false, status: 422, detail: "This proposal has no annotation for revision feedback." };
+      }
+      const replied = await addBundleAnnotationReply(
+        docsRoot, path, proposal.annotationId, input.feedback, sessionId,
+        (write) => { feedbackWrite = write; },
+      );
+      if (!replied.ok) return replied;
+      annotations = replied.annotations;
+    }
+    try {
+      const written = await writeProposalsSidecar(docsRoot, sidecarAbs, proposals);
+      return { ok: true, proposal: rejected, proposals, hash: written.hash, annotations };
+    } catch (error) {
+      if (feedbackWrite) {
+        const rollbackError = await rollbackSidecarWrite(docsRoot, feedbackWrite);
+        if (rollbackError) return { ok: false, status: 500, detail: rollbackError };
+      }
+      throw error;
+    }
   });
 }

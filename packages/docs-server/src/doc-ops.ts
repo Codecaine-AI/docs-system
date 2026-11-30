@@ -348,6 +348,7 @@ export async function addBundleAnnotationReply(
   annotationId: string,
   input: AddBundleAnnotationReplyInput,
   sessionId?: string,
+  onWritten?: (write: SidecarWrite) => void,
 ): Promise<AddBundleAnnotationReplyResult> {
   const jsonAbs = resolveDocBundleJsonPath(docsRoot, path);
   if (!jsonAbs) {
@@ -373,7 +374,7 @@ export async function addBundleAnnotationReply(
     const annotationIndex = existing.annotations.annotations.findIndex(
       (annotation) => annotation.id === annotationId,
     );
-    if (annotationIndex < 0) {
+    if (annotationIndex < 0 || existing.raw === null) {
       return { ok: false, status: 404, detail: `Annotation not found: ${annotationId}` };
     }
 
@@ -410,6 +411,7 @@ export async function addBundleAnnotationReply(
       };
     }
     const written = await writeAnnotationsSidecar(docsRoot, annotationsAbs, validated.document);
+    onWritten?.({ path: annotationsAbs, before: existing.raw, after: written.content });
     return { ok: true, reply, annotations: validated.document, hash: written.hash };
   });
 }

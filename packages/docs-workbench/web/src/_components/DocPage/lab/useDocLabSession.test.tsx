@@ -250,7 +250,7 @@ describe("useDocLabSession", () => {
     expect(calls.find((call) => call.url.endsWith("/reject"))?.body).toMatchObject({ path: "guide" });
   });
 
-  it("rejects without resolving the annotation before adding fallback feedback", async () => {
+  it("submits fallback feedback with the proposal rejection", async () => {
     proposals = [stagedProposal()];
     const { result } = renderSession();
     await waitFor(() => expect(result.current.session.proposals).toHaveLength(1));
@@ -261,12 +261,10 @@ describe("useDocLabSession", () => {
 
     expect(calls.find((call) => call.url.endsWith("/reject"))?.body).toMatchObject({
       path: "guide",
-      resolve_annotation: false,
-    });
-    expect(calls.find((call) => call.url.includes("ann-1/replies"))?.body).toMatchObject({
-      path: "guide",
-      body: "Use a concrete example",
-      expected_hash: "annotations-hash",
+      feedback: {
+        body: "Use a concrete example",
+        expected_hash: "annotations-hash",
+      },
     });
   });
 

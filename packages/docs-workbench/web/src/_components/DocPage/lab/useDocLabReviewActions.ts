@@ -1,18 +1,17 @@
 import { useCallback } from "react";
-import { rejectProposal, addAnnotationReply, undoPatch } from "../../../data/api";
+import { ApiError, rejectProposal, undoPatch } from "../../../data/api";
 import { errorMessage } from "./error-message";
 import type { DocLabActionContext } from "./types";
 
 export function useDocLabReviewActions(context: DocLabActionContext) {
 	const { path, isCurrent, requestsRef, stagedRef, clearAliasError, setAliasError, proposalsRef, proposalsHashRef, annotationsHashRef, docHashRef, refreshBundle, refetchProposals, setProposals, undoable, setUndoable } = context;
 	const onRejectWithFeedback = useCallback(async (alias: string, note: string, reviewedTransactionId?: string) => {
-		if (isCurrent?.() === false) return;
+		if (isCurrent?.() === false) return false;
 		const request = requestsRef.current.find((row) => row.alias === alias);
 		if (!request?.annotationId) {
 			setAliasError(alias, `Request ${alias} has no annotation.`);
-			return;
+			return false;
 		}
-		const annotationId = request.annotationId;
 		try {
 			const stagedProposal = stagedRef.current.find((proposal) => proposal.alias === alias);
 			const rawProposal = proposalsRef.current.find((proposal) => {
@@ -25,23 +24,27 @@ export function useDocLabReviewActions(context: DocLabActionContext) {
 				);
 			});
 			const transactionId = reviewedTransactionId ?? stagedProposal?.transactionId ?? rawProposal?.id;
-			if (!transactionId) return;
-			const originHash = annotationsHashRef.current;
-			const response = await rejectProposal(path, transactionId, { resolveAnnotation: false });
-			// Finish the originating request with its own precondition after navigation.
-			const expectedHash = isCurrent?.() === false ? originHash : annotationsHashRef.current;
-			await addAnnotationReply(path, annotationId, note, expectedHash);
-			if (isCurrent?.() === false) return;
+			if (!transactionId) return false;
+			const response = await rejectProposal(path, transactionId, {
+				feedback: { body: note, expectedHash: annotationsHashRef.current },
+			});
+			if (isCurrent?.() === false) return true;
 			proposalsHashRef.current = response.hash;
 			setProposals(response.proposals.map((proposal) => ({
 				...proposal,
 				stale: proposal.status === "staged" && proposal.baseHash !== docHashRef.current,
 			})));
 			clearAliasError(alias);
-			await refreshBundle();
+			await refreshBundle({ keepDraft: true });
 			await refetchProposals();
+			return true;
 		} catch (error) {
-			if (isCurrent?.() !== false) setAliasError(alias, errorMessage(error));
+			if (isCurrent?.() === false) return false;
+			setAliasError(alias, errorMessage(error));
+			if (error instanceof ApiError && error.status === 409) {
+				await refreshBundle({ keepDraft: true });
+			}
+			return false;
 		}
 	}, [path, isCurrent, clearAliasError, setAliasError, refreshBundle, refetchProposals]);
 

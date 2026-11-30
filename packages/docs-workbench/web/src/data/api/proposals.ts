@@ -121,7 +121,10 @@ export async function acceptProposal(
 export async function rejectProposal(
   path: string,
   proposalId: string,
-  options?: { resolveAnnotation?: boolean },
+  options?: {
+    resolveAnnotation?: boolean;
+    feedback?: { body: string; expectedHash: string | null };
+  },
 ): Promise<RejectProposalResponse> {
   assertWritable("Rejecting proposals");
   const response = await postJson<ProposalMutationWire<RejectProposalResponse>>(
@@ -130,6 +133,13 @@ export async function rejectProposal(
       path: bundlePathOf(path),
       session_id: getSessionId(),
       ...(options?.resolveAnnotation === false ? { resolve_annotation: false } : {}),
+      ...(options?.feedback ? {
+        feedback: {
+          body: options.feedback.body,
+          author: "you",
+          expected_hash: options.feedback.expectedHash ?? undefined,
+        },
+      } : {}),
     },
   );
   return normalizeProposalMutation(response);

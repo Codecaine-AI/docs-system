@@ -674,8 +674,13 @@ export function createDocsStore(docsRoot: string, options: { exclude?: readonly 
     stageProposal: (path, input) => stageBundleProposal(root, path, input),
     acceptProposal: (path, proposalId, input) =>
       acceptBundleProposal(root, path, proposalId, input),
-    rejectProposal: (path, proposalId, input) =>
-      rejectBundleProposal(root, path, proposalId, input),
+    rejectProposal: async (path, proposalId, input) => {
+      const result = await rejectBundleProposal(root, path, proposalId, input);
+      if (result.ok && result.annotations && result.proposal.annotationId) {
+        publishAnnotationChange(path, result.annotations, result.proposal.annotationId, "replied", input?.sessionId);
+      }
+      return result;
+    },
     changesetStage: async (input) => {
       const result = await createChangeSet(root, input);
       if (result.ok) {
