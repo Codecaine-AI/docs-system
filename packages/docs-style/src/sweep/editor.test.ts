@@ -116,6 +116,17 @@ describe("importAnswers", () => {
     expect(same).toMatchObject({ status: "unchanged", reason: "the editor returned the block unchanged", ops: [] });
   });
 
+  test("rejects a list-form answer that adds a lint finding in a new bullet", async () => {
+    const guide = page("guide", fiveSentences("one", "first"));
+    const { result } = await importFor([guide], (job) =>
+      asList(job).replace("Jev about each block", "Jev — about each block"),
+    );
+    const [change] = result.pages[0]!.changes;
+
+    expect(change).toMatchObject({ status: "rejected", ops: [] });
+    expect(change!.attempts![0]!.failed).toContain("no-new-findings");
+  });
+
   test("refuses an answer to a page that changed after the export", async () => {
     const guide = page("guide", fiveSentences("one", "first"));
     const { jobs } = await exportJobs({ pages: [guide] });

@@ -265,6 +265,25 @@ describe("sweep", () => {
     expect(change!.attempts!.every((attempt) => attempt.failed.includes("smallest-edit"))).toBe(true);
   });
 
+  test("retries a rewrite that trades a semicolon for an em dash", async () => {
+    const text = "The server stores each page; the client renders it.";
+    const split = "The server stores each page. The client renders it.";
+    const { rewriter } = recordingRewriter((_, strength) =>
+      strength === "fast" ? "The server stores each page — the client renders it." : split,
+    );
+    const result = await sweep({
+      pages: [page("guide", paragraph("p", text))],
+      judge: jev().judge,
+      verifier: sameMeaning,
+      rewriter,
+    });
+    const [change] = result.pages[0]!.changes;
+
+    expect(change!.attempts![0]!.failed).toContain("no-new-findings");
+    expect(change).toMatchObject({ status: "accepted", after: split });
+    expect(textOf(result, 0, "p")).toBe(split);
+  });
+
   test("only sentence-level findings start a rewrite, and no request allows bullets", async () => {
     const { rewriter, calls } = recordingRewriter((request) => request.markdown);
     await sweep({
