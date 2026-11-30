@@ -110,6 +110,42 @@ test("a bundle move updates backlinks from a carried canvas to another page", as
   ]);
 });
 
+test.each([
+  ["./page", "moved"],
+  ["page", "./moved"],
+])("moving %s to %s keeps backlinks at the physical paths", async (from, to) => {
+  await write("target/doc.json", page("target"));
+  await write("page/doc.json", page("page", {
+    out: link("target"),
+    self: link("page"),
+    legacySelf: link(`docs/${from}.md`),
+  }));
+  await rescanAll(root, db);
+  const store = createDocsStore(root);
+
+  const move = await store.moveDoc(from, to);
+  const moved = await store.bundle("moved");
+  const self = "document" in moved
+    ? ["self", "legacySelf"].map((id) => moved.document.blocks[id]?.text?.[0]?.attributes?.reference?.path)
+    : moved;
+  const sources = async (target: string) =>
+    (await store.backlinks(target)).map(({ sourcePath }) => sourcePath).sort();
+
+  expect({
+    move,
+    self,
+    outbound: await sources("target"),
+    previous: await sources("page"),
+    current: await sources("moved"),
+  }).toMatchObject({
+    move: { ok: true, failures: [] },
+    self: ["moved", "moved"],
+    outbound: ["moved/doc.json"],
+    previous: [],
+    current: ["moved/child/doc.json", "moved/doc.json", "moved/doc.json"],
+  });
+});
+
 test("a delete removes the rows of every deleted source", async () => {
   await write("other/doc.json", page("other"));
   const before = untouchedRows();
