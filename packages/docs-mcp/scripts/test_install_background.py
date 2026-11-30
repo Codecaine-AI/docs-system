@@ -1,4 +1,6 @@
+import errno
 import importlib.util
+import os
 import json
 from pathlib import Path
 import plistlib
@@ -50,7 +52,15 @@ class BackgroundInstallRollbackTest(unittest.TestCase):
                         raise AssertionError(f'Unexpected command {args}')
                     return subprocess.CompletedProcess(args, 0)
 
+                rename = os.rename
+
+                def rename_on_volume(src, dst, *args, **kwargs):
+                    if Path(src).is_relative_to(state) != Path(dst).is_relative_to(state):
+                        raise OSError(errno.EXDEV, 'different fixture volumes')
+                    return rename(src, dst, *args, **kwargs)
+
                 with (
+                    patch.object(os, 'rename', side_effect=rename_on_volume),
                     patch.multiple(installer, APP=app, STATE=state, SIGNING=signing, PLIST=plist),
                     patch.object(sys, 'argv', ['install-background.py']),
                     patch.object(installer.shutil, 'which', side_effect=lambda name: str(runtimes[name])),
