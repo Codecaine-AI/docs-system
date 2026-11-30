@@ -167,6 +167,7 @@ describe("agent-tools: doc_get / doc_update_blocks (TG9.1)", () => {
   test.each([
     ["guide", "guide/doc.json"],
     ["doc.json", "doc.json"],
+    ["flat.doc.json", "flat.doc.json"],
   ])("undo_patch restores %s and consumes the patch", async (path, file) => {
     const jsonPath = join(docsRoot, file);
     await writeFile(jsonPath, JSON.stringify(SAMPLE_DOC), "utf8");
