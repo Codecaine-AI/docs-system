@@ -3,6 +3,7 @@
 import { Type } from "@sinclair/typebox";
 import type { DocValidationIssue } from "../../../doc-schema";
 import { defineComponentAction } from "../../define";
+import { fileTreeChangeLiterals } from "../state";
 import { DOCS_COLOR_LIST, docsColorSchema } from "../../shared/colors";
 import { validateTreePath } from "../lib";
 import { readFileTreeEntries } from "../state";
@@ -20,12 +21,7 @@ export const addEntry = defineComponentAction({
     note: Type.Optional(Type.String({ description: "Short annotation rendered after the path." })),
     change: Type.Optional(
       Type.Union(
-        [
-          Type.Literal("added"),
-          Type.Literal("removed"),
-          Type.Literal("modified"),
-          Type.Literal("renamed"),
-        ],
+        fileTreeChangeLiterals,
         { description: 'Change marker: "added" | "removed" | "modified" | "renamed".' },
       ),
     ),

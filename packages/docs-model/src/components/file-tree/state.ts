@@ -5,18 +5,14 @@ import type { DocBlock } from "../../doc-schema";
 import type { BlockStateDefinition } from "../types";
 import { DOCS_COLOR_LIST, docsColorSchema, isDocsColor, type DocsColor } from "../shared/colors";
 
+export const FILE_TREE_CHANGES = ["added", "removed", "modified", "renamed"] as const;
+export const fileTreeChangeLiterals = FILE_TREE_CHANGES.map((change) => Type.Literal(change));
+
 export const FileTreeEntrySchema = Type.Object(
   {
     path: Type.String({ description: '/-separated path, no leading "./"; trailing "/" marks a directory.' }),
     note: Type.Optional(Type.String()),
-    change: Type.Optional(
-      Type.Union([
-        Type.Literal("added"),
-        Type.Literal("removed"),
-        Type.Literal("modified"),
-        Type.Literal("renamed"),
-      ]),
-    ),
+    change: Type.Optional(Type.Union(fileTreeChangeLiterals)),
     from: Type.Optional(Type.String({ description: "Previous path when renamed." })),
     color: Type.Optional(
       docsColorSchema({
@@ -41,8 +37,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
-export const FILE_TREE_CHANGES = ["added", "removed", "modified", "renamed"] as const;
-
 export type FileTreeChange = (typeof FILE_TREE_CHANGES)[number];
 
 /** Entry colors: the docs color roster. */
@@ -58,8 +52,8 @@ export type FileTreeEntry = {
   color?: FileTreeColor;
 };
 
-function isFileTreeChange(value: unknown): value is FileTreeChange {
-  return typeof value === "string" && (FILE_TREE_CHANGES as readonly string[]).includes(value);
+export function isFileTreeChange(value: unknown): value is FileTreeChange {
+  return FILE_TREE_CHANGES.some((change) => change === value);
 }
 
 /** Tolerant read: skips malformed entries, always returns fresh objects. */

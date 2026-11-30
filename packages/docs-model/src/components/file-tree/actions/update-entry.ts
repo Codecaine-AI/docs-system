@@ -3,6 +3,7 @@
 import { Type } from "@sinclair/typebox";
 import type { DocValidationIssue } from "../../../doc-schema";
 import { defineComponentAction } from "../../define";
+import { fileTreeChangeLiterals } from "../state";
 import { DOCS_COLOR_LIST, DOCS_COLORS } from "../../shared/colors";
 import { validateTreePath } from "../lib";
 import { readFileTreeEntries } from "../state";
@@ -19,13 +20,7 @@ export const updateEntry = defineComponentAction({
     ),
     change: Type.Optional(
       Type.Union(
-        [
-          Type.Literal("added"),
-          Type.Literal("removed"),
-          Type.Literal("modified"),
-          Type.Literal("renamed"),
-          Type.Null(),
-        ],
+        [...fileTreeChangeLiterals, Type.Null()],
         { description: "New change marker; pass null to clear." },
       ),
     ),

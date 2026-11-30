@@ -3,6 +3,7 @@
 import { Type } from "@sinclair/typebox";
 import type { DocValidationIssue } from "../../../doc-schema";
 import { defineComponentAction } from "../../define";
+import { fileTreeChangeLiterals } from "../../file-tree/state";
 import { DOCS_COLOR_LIST, docsColorSchema } from "../../shared/colors";
 import { validateTreePath } from "../../file-tree/lib";
 import { readFileTreeEntries } from "../../file-tree/state";
@@ -20,12 +21,7 @@ export const addEntry = defineComponentAction({
     note: Type.Optional(Type.String({ description: "One fact about what the file does, in about 10 words. Put identifiers in backticks. Never point to another row. Never restate the name, path or change, and never open with +." })),
     change: Type.Optional(
       Type.Union(
-        [
-          Type.Literal("added"),
-          Type.Literal("removed"),
-          Type.Literal("modified"),
-          Type.Literal("renamed"),
-        ],
+        fileTreeChangeLiterals,
         { description: 'A real change in the change the page shows: "added" | "removed" | "modified" | "renamed". Never a stage, an owner or a key file.' },
       ),
     ),

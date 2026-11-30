@@ -6,9 +6,9 @@
  * dirs-first then codepoint-ascending.
  */
 
-import { isDocsColor, type DocsColor } from "@codecaine-ai/docs-model";
+import { isDocsColor, isFileTreeChange, type DocsColor, type FileTreeChange } from "@codecaine-ai/docs-model";
 
-export type FileTreeChange = "added" | "removed" | "modified" | "renamed";
+export { FILE_TREE_CHANGES, isFileTreeChange, type FileTreeChange } from "@codecaine-ai/docs-model";
 
 export type FileTreeEntry = {
   /** "/"-separated path, no leading "./"; a trailing "/" marks an explicit directory. */
@@ -22,17 +22,6 @@ export type FileTreeEntry = {
   /** Group color: on a directory it covers the row and its whole subtree; on a file, just the row. */
   color?: DocsColor;
 };
-
-export const FILE_TREE_CHANGES: readonly FileTreeChange[] = [
-  "added",
-  "removed",
-  "modified",
-  "renamed",
-];
-
-export function isFileTreeChange(value: unknown): value is FileTreeChange {
-  return FILE_TREE_CHANGES.includes(value as FileTreeChange);
-}
 
 /**
  * One node of the nested tree built from the flat entry paths. Directories

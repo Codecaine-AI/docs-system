@@ -3,19 +3,19 @@
 import type { DocBlock } from "../../doc-schema";
 import type { ComponentBundle } from "../types";
 import { isDocsColor } from "../shared/colors";
+import type { FileTreeChange } from "./state";
 
-type FileTreeChange = "added" | "removed" | "modified" | "renamed";
+type FileTreeEntry = { path: string; note?: string; change?: string; from?: string; colored: boolean };
 
-type FileTreeEntry = { path: string; note?: string; change?: FileTreeChange; from?: string; colored: boolean };
-
-const FILE_TREE_CHANGE_MARKERS: Record<FileTreeChange, string> = {
+const FILE_TREE_CHANGE_MARKERS: Readonly<Record<string, unknown>> = {
   added: "+",
   removed: "-",
   modified: "~",
   renamed: ">",
-};
+} satisfies Record<FileTreeChange, string>;
 
-function isFileTreeChange(value: unknown): value is FileTreeChange {
+// Legacy projection uses lookup membership, including inherited marker names.
+function hasProjectionMarker(value: unknown): value is string {
   return typeof value === "string" && value in FILE_TREE_CHANGE_MARKERS;
 }
 
@@ -30,7 +30,7 @@ function fileTreeEntries(block: DocBlock): FileTreeEntry[] {
     .map((entry) => ({
       path: entry.path as string,
       note: typeof entry.note === "string" && entry.note.trim() ? entry.note.trim() : undefined,
-      change: isFileTreeChange(entry.change) ? entry.change : undefined,
+      change: hasProjectionMarker(entry.change) ? entry.change : undefined,
       from: typeof entry.from === "string" && entry.from.trim() ? entry.from.trim() : undefined,
       colored: isDocsColor(entry.color),
     }));
