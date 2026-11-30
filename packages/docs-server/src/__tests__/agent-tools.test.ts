@@ -164,10 +164,15 @@ describe("agent-tools: doc_get / doc_update_blocks (TG9.1)", () => {
     }
   });
 
-  test("undo_patch replays the stored inverse and removes the block that was inserted (D12)", async () => {
+  test.each([
+    ["guide", "guide/doc.json"],
+    ["doc.json", "doc.json"],
+  ])("undo_patch restores %s and consumes the patch", async (path, file) => {
+    const jsonPath = join(docsRoot, file);
+    await writeFile(jsonPath, JSON.stringify(SAMPLE_DOC), "utf8");
     const applied = await doc_update_blocks(
       docsRoot,
-      "guide",
+      path,
       [
         {
           type: "insertBlock",
@@ -179,25 +184,16 @@ describe("agent-tools: doc_get / doc_update_blocks (TG9.1)", () => {
           text: [{ insert: "New paragraph" }],
         },
       ],
-      await pageHash(docsRoot, "guide"),
+      await pageHash(docsRoot, path),
       "agent-session",
     );
-    expect(applied.ok).toBe(true);
-    if (!applied.ok) return;
+    if (!applied.ok) throw new Error(applied.detail);
+    expect(JSON.parse(await readFile(jsonPath, "utf8")).blocks.p1.text).toEqual([{ insert: "New paragraph" }]);
 
     const undone = await undo_patch(docsRoot, applied.patchId);
-    expect(undone.ok).toBe(true);
-    if (undone.ok && undone.kind === "doc") {
-      expect(undone.doc.blocks.p1).toBeUndefined();
-    }
-
-    const onDisk = JSON.parse(await Bun.file(join(docsRoot, "guide", "doc.json")).text());
-    expect(onDisk.blocks.p1).toBeUndefined();
-
-    // A patch can only be undone once.
-    const secondAttempt = await undo_patch(docsRoot, applied.patchId);
-    expect(secondAttempt.ok).toBe(false);
-    if (!secondAttempt.ok) expect(secondAttempt.status).toBe(404);
+    expect(undone).toMatchObject({ ok: true, kind: "doc", doc: SAMPLE_DOC });
+    expect(JSON.parse(await readFile(jsonPath, "utf8"))).toEqual(SAMPLE_DOC);
+    expect(await undo_patch(docsRoot, applied.patchId)).toMatchObject({ ok: false, status: 404 });
   });
 
   test("undo_patch fails loudly (409) if the doc changed since the patch was applied", async () => {

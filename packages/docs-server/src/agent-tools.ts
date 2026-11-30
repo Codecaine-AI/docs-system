@@ -765,7 +765,7 @@ function undoTargets(docsRoot: string, stored: StoredPatch, seen = new Set<strin
   type SidecarFile = Extract<StoredPatch, { kind: "sidecars" }>["files"][number];
   switch (stored.kind) {
     case "doc":
-      return [{ path: `${stored.path}/doc.json`, intent: "write" }];
+      return [{ path: stored.path === "" ? "doc.json" : `${stored.path}/doc.json`, intent: "write" }];
     case "canvas":
     case "sequence":
       return [{ path: stored.path, intent: "write" }];
@@ -877,7 +877,7 @@ async function undoStoredPatch(docsRoot: string, patchId: string, stored: Stored
   if (stored.kind === "doc") {
     const result = await applyDocOpsToBundle(
       docsRoot,
-      stored.path,
+      stored.path === "" ? "doc.json" : stored.path,
       stored.inverse,
       stored.hashAfterApply,
       undefined,
