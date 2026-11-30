@@ -1,4 +1,5 @@
-import { afterAll, beforeAll, afterEach, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, afterEach, describe, expect, spyOn, test } from "bun:test";
+import { runServe } from "../run-serve";
 import { createDocsServeApp } from "../server";
 import { createSharedDocsApiProxy, sharedDocsApiFromEnvironment } from "../shared-api";
 
@@ -90,6 +91,57 @@ describe("shared Docs authority workbench connection", () => {
     const proxy = createSharedDocsApiProxy({ ...sharedApi, allowedBrowserOrigins: ["http://localhost:4801"] });
     expect((await proxy(new Request("http://localhost:4800/api/tree", { headers: { origin: "http://localhost:4801" } }))).status).toBe(200);
     expect((await proxy(new Request("http://localhost:4800/api/tree", { headers: { origin: "http://localhost:4802" } }))).status).toBe(403);
+  });
+
+  test.each([
+    { uiPort: undefined, allowedPort: 4801, rejectedPort: 4915 },
+    { uiPort: 4915, allowedPort: 4915, rejectedPort: 4801 },
+  ])("admits the dev UI on port $allowedPort and limits custom origins to the proxy", async ({
+    uiPort, allowedPort, rejectedPort,
+  }) => {
+    const intercepted = new Error("Intercepted listen");
+    let handle: ((request: Request) => Response | Promise<Response>) | undefined;
+    const listen = spyOn(Bun, "serve").mockImplementation((options) => {
+      const fetch = options.fetch;
+      // The Workbench handler takes only a Request. Stop before binding a socket.
+      if (fetch) handle = (request) => Reflect.apply(fetch, undefined, [request]);
+      throw intercepted;
+    });
+    const upstream = spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 204 }));
+    const customOrigin = "http://[::1]:4850";
+    try {
+      await expect(runServe({
+        docsRoot: import.meta.dir,
+        standalone: true,
+        dev: true,
+        port: 4800,
+        uiPort,
+        sharedApi: {
+          url: "http://127.0.0.1:4842",
+          projectId: "project",
+          token: "fixture-token",
+          allowedBrowserOrigins: [customOrigin],
+        },
+        log() {},
+      })).rejects.toBe(intercepted);
+      if (!handle) throw new Error("Workbench did not provide a request handler");
+
+      const cases = [
+        { origin: `http://localhost:${allowedPort}`, proxy: 204, pdf: 400 },
+        { origin: `http://127.0.0.1:${allowedPort}`, proxy: 204, pdf: 400 },
+        { origin: customOrigin, proxy: 204, pdf: 403 },
+        { origin: `http://localhost:${rejectedPort}`, proxy: 403, pdf: 403 },
+      ];
+      for (const { origin, proxy, pdf } of cases) {
+        const headers = { origin };
+        const proxied = await handle(new Request("http://localhost:4800/api/tree", { headers }));
+        const exported = await handle(new Request("http://localhost:4800/api/export-pdf", { method: "POST", headers }));
+        expect({ origin, proxy: proxied.status, pdf: exported.status }).toEqual({ origin, proxy, pdf });
+      }
+    } finally {
+      listen.mockRestore();
+      upstream.mockRestore();
+    }
   });
 
   test("rejects partial setup and remote destinations", () => {

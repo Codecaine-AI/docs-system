@@ -11,6 +11,8 @@ import {
 } from "../core/schema";
 import { DocItalic, DocStrike } from "../../components/rich-text/editor-marks";
 import { buildDocInputRules } from "../input/input-rules";
+import type { DocBlock, DocDocument } from "@codecaine-ai/docs-model/doc-schema";
+import { docToPM, pmToDoc } from "../core/convert";
 
 const DocInputRules = Extension.create({
   name: "docInputRules",
@@ -330,5 +332,98 @@ describe("buildDocInputRules", () => {
 
     expect(firstBlock(json)).toMatchObject({ type: "docParagraph" });
     expect(firstText(json)).toMatchObject({ type: "text", text: "a ---" });
+  });
+
+  const prefixCases: {
+    title: string;
+    prefix: string;
+    key: string;
+    sourceType: DocBlock["type"];
+    sourceProps?: DocBlock["props"];
+    suffix: string;
+    children: string[];
+    expectedType: DocBlock["type"];
+    expectedProps?: DocBlock["props"];
+    expectedText: string;
+    caret: number;
+  }[] = [
+    {
+      title: "retypes a heading with its suffix and child",
+      prefix: "##", key: " ", sourceType: "paragraph", suffix: "rest", children: ["child"],
+      expectedType: "heading", expectedProps: { level: 2 }, expectedText: "rest", caret: 2,
+    },
+    {
+      title: "retypes a numbered item without dropping its suffix or child",
+      prefix: "[x]", key: " ", sourceType: "list-item", sourceProps: { ordered: true },
+      suffix: "rest", children: ["child"],
+      expectedType: "list-item", expectedProps: { checked: true }, expectedText: "rest", caret: 2,
+    },
+    {
+      title: "leaves an existing task checked state alone",
+      prefix: "[x]", key: " ", sourceType: "list-item", sourceProps: { checked: false },
+      suffix: "rest", children: [], expectedType: "list-item", expectedText: "[x] rest", caret: 6,
+    },
+    {
+      title: "leaves a heading shortcut in a plain list item as text",
+      prefix: "##", key: " ", sourceType: "list-item", suffix: "rest", children: [],
+      expectedType: "list-item", expectedText: "## rest", caret: 5,
+    },
+    {
+      title: "moves the code suffix into a flat code block",
+      prefix: "``", key: "`", sourceType: "paragraph", suffix: "rest", children: [],
+      expectedType: "code", expectedText: "rest", caret: 1,
+    },
+    {
+      title: "leaves the code fence in a paragraph with a child",
+      prefix: "``", key: "`", sourceType: "paragraph", suffix: "rest", children: ["child"],
+      expectedType: "paragraph", expectedText: "```rest", caret: 5,
+    },
+    {
+      title: "leaves the divider in a paragraph with a suffix",
+      prefix: "--", key: "-", sourceType: "paragraph", suffix: "rest", children: [],
+      expectedType: "paragraph", expectedText: "---rest", caret: 5,
+    },
+    {
+      title: "leaves the divider in a paragraph with a child",
+      prefix: "--", key: "-", sourceType: "paragraph", suffix: "", children: ["child"],
+      expectedType: "paragraph", expectedText: "---", caret: 5,
+    },
+  ];
+
+  it.each(prefixCases)("$title", ({
+    prefix, key, sourceType, sourceProps, suffix, children, expectedType, expectedProps, expectedText, caret,
+  }) => {
+    const props = { ...sourceProps };
+    const baseDoc: DocDocument = {
+      schemaVersion: 1,
+      id: "input",
+      root: "root",
+      blocks: {
+        root: { id: "root", type: "paragraph", props: {}, children: ["typed"] },
+        typed: { id: "typed", type: sourceType, props, children, text: [{ insert: prefix + suffix }] },
+      },
+    };
+    if (children.length) {
+      baseDoc.blocks.child = { id: "child", type: "paragraph", props: {}, children: [], text: [{ insert: "nested" }] };
+    }
+
+    const editor = createEditor();
+    try {
+      editor.commands.setContent(docToPM(baseDoc));
+      editor.commands.setTextSelection(2 + prefix.length);
+      typeChar(editor, key);
+
+      const editedDoc = pmToDoc(editor.state.doc.toJSON(), baseDoc, () => "unexpected-id");
+      expect(editedDoc.blocks.root.children).toEqual(["typed"]);
+      expect(editedDoc.blocks.typed).toEqual({
+        id: "typed", type: expectedType, props: { ...props, ...expectedProps }, children,
+        text: [{ insert: expectedText }],
+      });
+      expect(editedDoc.blocks.child).toEqual(baseDoc.blocks.child);
+      expect(editor.state.selection.from).toBe(caret);
+      expect(editor.state.selection.to).toBe(caret);
+    } finally {
+      editor.destroy();
+    }
   });
 });
