@@ -13,7 +13,7 @@ import { useDocLabRequestActions } from "./useDocLabRequestActions";
 export type { DocLabSessionResult, UseDocLabSessionOptions, UndoableAccept } from "./types";
 
 export function useDocLabSession(options: UseDocLabSessionOptions): DocLabSessionResult {
-	const { path, doc, annotations } = options;
+	const { path, doc, annotations, isCurrent } = options;
 	const enabled = options.enabled ?? true;
 	const remoteState = useDocLabRemoteState(options, enabled);
 	const { refreshBundleRef, refetchProposals, refetchChangesets, refetchProposalsRef, refetchChangesetsRef, proposals, proposalsError, fetchedChangesets, changesetBusy, setChangesetBusy, changesetErrors, setChangesetErrors, requestErrors, setRequestErrors, undoable } = remoteState;
@@ -48,7 +48,7 @@ export function useDocLabSession(options: UseDocLabSessionOptions): DocLabSessio
 		setRequestErrors((current) => ({ ...current, [alias]: message }));
 	}, []);
 
-	const actionContext = { ...remoteState, options, path, doc, requestsRef, stagedRef, clearAliasError, setAliasError };
+	const actionContext = { ...remoteState, isCurrent, path, doc, requestsRef, stagedRef, clearAliasError, setAliasError };
 
 	const { onAccept, onReject } = useDocLabProposalActions(actionContext);
 

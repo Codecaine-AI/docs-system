@@ -17,6 +17,22 @@ export type SpectreRef = {
   label?: string;
 };
 
+/**
+ * Retired section intros lived at `<section>/00-overview`. Collapse trailing
+ * aliases while keeping a bare `00-overview` and other paths as supplied.
+ */
+export function collapseLegacyOverviewPath(path: string): string {
+  const suffix = "/00-overview";
+  const withoutTrailingSlashes = path.replace(/\/+$/, "");
+  let candidate = withoutTrailingSlashes;
+
+  while (candidate.endsWith(suffix)) {
+    candidate = candidate.slice(0, -suffix.length);
+  }
+
+  return candidate === withoutTrailingSlashes ? path : candidate;
+}
+
 export type SpectreRefValidationIssue = {
   path: string;
   message: string;

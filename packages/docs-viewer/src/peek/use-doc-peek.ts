@@ -16,7 +16,7 @@
  */
 
 import { useEffect, useReducer, useRef } from "react";
-import type { SpectreRef } from "@codecaine-ai/docs-model/spectre-ref";
+import { collapseLegacyOverviewPath, type SpectreRef } from "@codecaine-ai/docs-model/spectre-ref";
 import { validateDocDocument } from "@codecaine-ai/docs-model/doc-schema";
 import { useDocsClient } from "../client";
 import {
@@ -53,23 +53,7 @@ export type UseDocPeekResult = {
   close: () => void;
 };
 
-/**
- * Mirrors the `00-overview` compatibility in docs-index's
- * `ref-match.ts` (`normalizeDocRefPath`). This stays local because
- * docs-viewer cannot depend on docs-index.
- */
-export function collapseLegacyOverviewPath(path: string): string {
-  let candidate = path.replace(/\/+$/, "");
-  let collapsed = false;
-
-  // A bare `00-overview` has no parent section, so it remains addressable.
-  while (candidate !== "00-overview" && candidate.endsWith("/00-overview")) {
-    candidate = candidate.slice(0, -"/00-overview".length);
-    collapsed = true;
-  }
-
-  return collapsed ? candidate : path;
-}
+export { collapseLegacyOverviewPath };
 
 export function useDocPeek({ projectId, onNavigate, loadPeek, hostOwnsEscape = false }: UseDocPeekOptions): UseDocPeekResult {
   const [state, dispatch] = useReducer(docPeekReducer, CLOSED_PEEK_STATE);

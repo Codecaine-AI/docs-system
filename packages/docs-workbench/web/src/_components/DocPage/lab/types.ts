@@ -40,7 +40,7 @@ export interface DocLabSessionResult {
 export type UndoableAccept = { alias: string; patchId: string };
 
 export type DocLabActionContext = ReturnType<typeof useDocLabRemoteState> & {
-	options: UseDocLabSessionOptions;
+	isCurrent?: UseDocLabSessionOptions["isCurrent"];
 	path: string;
 	doc: DocDocument | null;
 	requestsRef: RefObject<DocEditRequest[]>;

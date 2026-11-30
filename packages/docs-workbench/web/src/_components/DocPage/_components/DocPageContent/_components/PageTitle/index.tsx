@@ -1,6 +1,6 @@
 import type { RefObject } from "react";
 
-export type PageTitleProps = {
+type PageTitleProps = {
   path: string;
   /** doc.json's title, or the folder name when the title is empty. */
   title: string;

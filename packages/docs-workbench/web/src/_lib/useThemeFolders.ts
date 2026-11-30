@@ -7,7 +7,7 @@ import { loadStyleRailSettings } from "./style-rail-storage";
 import { THEME_FOLDER_KEY, THEME_STORAGE_KEY } from "./constants";
 import { resolveGlobalTheme, resolveThemeById, themeWritePayload } from "./theme-boot";
 
-export type UseThemeFoldersProps = {
+type UseThemeFoldersProps = {
   isStatic: boolean;
   dark: boolean;
   setDark: Dispatch<SetStateAction<boolean>>;
