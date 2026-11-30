@@ -5,7 +5,7 @@ concepts: [produce, create, new-feature, scaffold, interview, write, annotate]
 
 # Produce: Creating New Documentation
 
-Create documentation for new features, components, or projects. Reading existing docs goes through `docs render`/`docs grep`; creating and editing docs goes through the workbench editor (`docs serve`) or the docs-server API.
+Create documentation for new features, components, or projects. Read existing docs with `docs render` or `docs grep`. Follow the `workflow` topic from `docs_guidance` to create and edit pages with Docs System MCP.
 
 ---
 
@@ -19,9 +19,7 @@ Interview and Write are layer-aware — they produce different output per target
 
 ### Step 1: Scaffold (if needed)
 
-- **Load:** `../30-workflows/20-scaffold.md`
-- **When:** New codebase area not yet in `docs/`, or restructured code needing realignment.
-- **Output:** Empty doc structure mirroring code.
+- Use `docs_create` to create each missing page bundle when you know its path and title. Follow the host corpus structure and numbering standards.
 
 ### Step 2: Interview
 
@@ -33,13 +31,13 @@ Interview and Write are layer-aware — they produce different output per target
 
 ### Step 3: Write
 
-- **Load:** `../30-workflows/50-write.md`
+- Follow the `workflow` and `style` topics from `docs_guidance`. Write the section and concept pages through the Docs System authoring tools.
 - **When:** After an interview, after implementing a feature (with implementation notes), or when knowledge needs formalizing.
 - **Output:** L2 (section overview) and L3 (concept) docs.
 
 ### Step 4: Annotate
 
-- **Load:** `../30-workflows/60-annotate.md`
+- Follow the host corpus standard at `docs/10-system-design/10-doc-standards/50-in-code-docs` for source headers and docstrings.
 - **When:** New code files lack headers, functions lack docstrings, after L2/L3 docs establish context.
 - **Output:** Source files with L4 headers and L5 docstrings.
 
@@ -47,7 +45,7 @@ Interview and Write are layer-aware — they produce different output per target
 
 | Scenario | Steps |
 |----------|-------|
-| New project | Init → Scaffold → Interview (foundation) → Write |
+| New project with a registered docs root | Scaffold → Interview (foundation) → Write |
 | New system behavior or data flow | Interview (design) → Write (design) |
 | New feature area | Scaffold → Interview (codebase) → Write → Annotate |
 | New files in existing area | Annotate only |

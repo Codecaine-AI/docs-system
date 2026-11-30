@@ -17,16 +17,16 @@ Write (update) → Audit (verify)
 
 ### Step 1: Write (Update Docs)
 
-- **Load:** `../30-workflows/50-write.md`
+- Follow the `workflow` and `style` topics from `docs_guidance` for Docs System authoring.
 - **Input:** Notes describing what changed (implementation notes, refactor summary).
 - **Rule:** Notes are analysis input, not final wording. Finished docs describe what exists now — never narrate the update path. Avoid "now", "no longer", "previously", "changed from" unless the doc is explicitly about migration history.
 - **Output:** Updated L2/L3 docs aligned with current code, edited through the workbench editor or docs-server API.
 
 ### Step 2: Audit (Verify Health)
 
-- **Load:** `../30-workflows/70-audit.md`
-- **Checks:** reference resolution (`docs links check`), structure and numbering, overview coverage, semantic drift (deep mode).
-- **Output:** Health report with pass/fail per check.
+- From the project root, run `bun run docs audit` to check bundle structure, numbering, and authoring rules.
+- Run `bun run docs links check` to check for stale references.
+- Compare affected pages with the current code to check for semantic drift.
 
 ## Maintenance Triggers
 
