@@ -1,12 +1,12 @@
 import type { LintReport } from "@codecaine-ai/docs-model/lint";
 import { randomUUID } from "node:crypto";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 
 import { resolveDocBundleJsonPath } from "@codecaine-ai/docs-index/paths";
 import type { DocOp } from "@codecaine-ai/docs-model/doc-ops";
 
 import { undo_patch } from "../agent-tools";
-import { checkDocsPath, docsFs } from "@codecaine-ai/docs-index/safe-path";
+import { canonicalPathKey, checkDocsPath, docsFs, isDocsPathRefusal } from "@codecaine-ai/docs-index/safe-path";
 import { attachAgentRunToAnnotation, resolveBundleAnnotation } from "../doc-ops";
 import type { DocsChangeEvent } from "../docs-events";
 import { draftLockStore } from "../draft-locks";
@@ -39,8 +39,9 @@ import {
   type PositionedDocChangeSetTreeOp,
 } from "./changesets-sidecar";
 import { createContentHash } from "../content-hash";
+import { rollbackSidecarWrite, type SidecarWrite } from "../sidecar-rollback";
 import { applyAnnotationMigrations, prepareAnnotationMigrations } from "./annotation-migrations";
-import { executeTreeOp } from "./tree-ops";
+import { executeTreeOp, type TreeOpInverse } from "./tree-ops";
 
 export type DocChangeSetEntryView = {
   docPath: string;
@@ -94,7 +95,7 @@ export type ChangeSetAcceptStepResult =
   | ChangeSetAcceptTreeOpResult;
 
 export type ChangeSetRollbackFailure = {
-  kind: "entry" | "tree-op" | "proposal";
+  kind: "entry" | "tree-op" | "proposal" | "annotation";
   detail: string;
   patchId?: string;
   docPath?: string;
@@ -119,7 +120,7 @@ export type AcceptChangeSetResult =
       failedEntry?: DocChangeSetEntry;
       failedTreeOp?: PositionedDocChangeSetTreeOp;
       results: ChangeSetAcceptStepResult[];
-      rolledBack: true;
+      rolledBack: boolean;
       rollbackFailures?: ChangeSetRollbackFailure[];
     });
 
@@ -148,25 +149,30 @@ type EnrichResult =
   | { ok: true; changeset: DocChangeSetView }
   | ChangeSetFailure;
 
+type ProposalSidecarWrite = { kind: "proposal" | "annotation"; write: SidecarWrite };
+
 type AppliedEntry = {
   kind: "entry";
   resultIndex: number;
-  entryIndex: number;
   docPath: string;
   proposalId: string;
   patchId: string;
   proposal: DocProposal;
+  sidecarWrites: ProposalSidecarWrite[];
 };
 
 type AppliedTreeOp = {
   kind: "tree-op";
   resultIndex: number;
   patchId: string;
+  inverse: TreeOpInverse;
 };
 
-type AppliedSidecars = { kind: "sidecars"; patchId: string };
+type AppliedSidecars = { kind: "sidecars"; patchId: string; paths: string[] };
 
-type AppliedStep = AppliedEntry | AppliedTreeOp | AppliedSidecars;
+type AppliedAnnotation = { kind: "annotation"; docPath: string; write: SidecarWrite };
+
+type AppliedStep = AppliedEntry | AppliedTreeOp | AppliedSidecars | AppliedAnnotation;
 
 type AppliedProposalRef = {
   patchId: string;
@@ -499,46 +505,71 @@ export async function acceptChangeSet(
     ): Promise<AcceptChangeSetResult> => {
       if (failure.ok) return failure;
       const rollbackFailures: ChangeSetRollbackFailure[] = [];
+      // Once a later write conflicts, matching an older snapshot cannot prove ownership.
+      const blockedSidecars = new Set<string>();
+      const restoreSidecar = async (write: SidecarWrite) => {
+        const key = canonicalPathKey(write.path);
+        if (blockedSidecars.has(key)) return `A later rollback could not restore ${relative(docsRoot, write.path)}`;
+        const detail = await rollbackSidecarWrite(docsRoot, write);
+        if (detail) blockedSidecars.add(key);
+        return detail;
+      };
       for (const step of [...applied].reverse()) {
-        if (step.kind === "entry" || step.kind === "sidecars") {
-          const undone = await undo_patch(docsRoot, step.patchId);
-          if (!undone.ok) {
-            rollbackFailures.push({
-              kind: "entry",
-              patchId: step.patchId,
-              ...(step.kind === "entry"
-                ? { docPath: step.docPath, proposalId: step.proposalId }
-                : {}),
-              detail: undone.detail,
-            });
-            continue;
+        if (step.kind === "annotation") {
+          const detail = await restoreSidecar(step.write);
+          if (detail) rollbackFailures.push({ kind: "annotation", docPath: step.docPath, detail });
+          continue;
+        }
+        const blockedMigration = step.kind === "sidecars" &&
+          step.paths.some((path) => blockedSidecars.has(canonicalPathKey(path)));
+        const inverse = step.kind === "tree-op" ? step.inverse : undefined;
+        const createdDir = inverse?.kind === "restore-created-doc"
+          ? canonicalPathKey(resolve(docsRoot, inverse.docPath))
+          : undefined;
+        const blockedCreate = createdDir && [...blockedSidecars].some((path) => path.startsWith(`${createdDir}${sep}`));
+        if (inverse?.kind === "move-doc") {
+          const from = canonicalPathKey(resolve(docsRoot, inverse.from));
+          const to = canonicalPathKey(resolve(docsRoot, inverse.to));
+          for (const path of [...blockedSidecars]) {
+            if (path.startsWith(`${from}${sep}`)) blockedSidecars.add(to + path.slice(from.length));
           }
-          if (step.kind === "sidecars") continue;
-          results[step.resultIndex].rolledBack = true;
-          const reopened = await reopenProposal(docsRoot, step.docPath, step.proposalId);
-          if (!reopened.ok) {
-            rollbackFailures.push({
-              kind: "proposal",
-              docPath: step.docPath,
-              proposalId: step.proposalId,
-              detail: reopened.detail,
-            });
+        }
+        const undone = blockedMigration || blockedCreate
+          ? { ok: false as const, detail: "A later rollback could not restore a sidecar needed by this step." }
+          : await undo_patch(docsRoot, step.patchId).catch((error: unknown) => ({
+            ok: false as const,
+            detail: error instanceof Error ? error.message : String(error),
+          }));
+        if (!undone.ok) {
+          rollbackFailures.push({
+            kind: step.kind === "sidecars" ? "annotation" : step.kind,
+            patchId: step.patchId,
+            ...(step.kind === "entry" ? { docPath: step.docPath, proposalId: step.proposalId } : {}),
+            detail: undone.detail,
+          });
+          if (step.kind === "sidecars") {
+            for (const path of step.paths) blockedSidecars.add(canonicalPathKey(path));
+          } else {
+            results[step.resultIndex].rolledBack = false;
+            if (step.kind === "entry") {
+              for (const { write } of step.sidecarWrites) blockedSidecars.add(canonicalPathKey(write.path));
+            }
           }
           continue;
         }
-        const replayed = await undo_patch(docsRoot, step.patchId);
-        if (!replayed.ok) {
-          rollbackFailures.push({
-            kind: "tree-op",
-            patchId: step.patchId,
-            detail: replayed.detail,
-          });
-        } else {
-          results[step.resultIndex].rolledBack = true;
+        if (step.kind === "sidecars") continue;
+        const failuresBeforeStep = rollbackFailures.length;
+        if (step.kind === "entry") {
+          for (const { kind, write } of [...step.sidecarWrites].reverse()) {
+            const detail = await restoreSidecar(write);
+            if (detail) rollbackFailures.push({ kind, patchId: step.patchId, docPath: step.docPath, proposalId: step.proposalId, detail });
+          }
         }
+        results[step.resultIndex].rolledBack = rollbackFailures.length === failuresBeforeStep;
       }
       return {
         ...failure,
+        rolledBack: rollbackFailures.length === 0,
         ...(rollbackFailures.length > 0 ? { rollbackFailures } : {}),
       };
     };
@@ -596,7 +627,7 @@ export async function acceptChangeSet(
         const patchId = randomUUID();
         recordTreePatch(patchId, executed.inverse, docsRoot);
         patchIds.push(patchId);
-        applied.push({ kind: "tree-op", resultIndex, patchId });
+        applied.push({ kind: "tree-op", resultIndex, patchId, inverse: executed.inverse });
         for (const path of treeMutationPaths(op)) notePathMutation(path);
       }
 
@@ -645,14 +676,21 @@ export async function acceptChangeSet(
         }
       }
       const resultIndex = results.length;
+      const sidecarWrites: ProposalSidecarWrite[] = [];
       const accepted = await acceptBundleProposal(docsRoot, entry.docPath, entry.proposalId, {
         sessionId: options.sessionId ?? record.sessionId,
       }, {
         lintPhase: deletedLater ? "draft" : "complete",
         onApplied: ({ patchId, proposal }) => {
-          applied.push({ kind: "entry", resultIndex, entryIndex: position, ...entry, patchId, proposal });
+          applied.push({ kind: "entry", resultIndex, ...entry, patchId, proposal, sidecarWrites });
         },
-      });
+        onSidecarWritten: (kind, write) => sidecarWrites.push({ kind, write }),
+      }).catch((error: unknown) => ({
+        ok: false as const,
+        status: isDocsPathRefusal(error) ? error.status : 500,
+        detail: error instanceof Error ? error.message : String(error),
+        lint: undefined,
+      }));
       if (!accepted.ok) {
         results.push({
           kind: "entry",
@@ -689,8 +727,15 @@ export async function acceptChangeSet(
     if (!migrated.ok) {
       return rollback(resultFailure(migrated.status, migrated.detail, record, results));
     }
+    const migrationPatchId = migrated.files.length > 0 ? randomUUID() : undefined;
+    if (migrationPatchId) {
+      recordSidecarPatch(migrationPatchId, migrated.files, docsRoot);
+      patchIds.push(migrationPatchId);
+      applied.push({ kind: "sidecars", patchId: migrationPatchId, paths: migrated.files.map((file) => resolve(docsRoot, file.path)) });
+    }
 
     let annotationFailure: { status: number; detail: string } | undefined;
+    let annotationWrite: SidecarWrite | undefined;
     if (record.annotationId && record.annotationDocPath) {
       const changedIds = [...new Set(
         applied
@@ -699,29 +744,23 @@ export async function acceptChangeSet(
       )];
       const effectiveAnnotationPath = migrated.migratedAnnotationPaths.get(record.annotationId) ??
         record.annotationDocPath;
-      const attached = await attachAgentRunToAnnotation(docsRoot, effectiveAnnotationPath, {
-        annotationId: record.annotationId,
-        sessionId: options.sessionId ?? record.sessionId ?? "anonymous",
-        patchId: compoundPatchId,
-        summary: record.summary,
-        changedIds,
-      });
-      if (!attached.ok) annotationFailure = { status: attached.status, detail: attached.detail };
-    }
-
-    if (migrated.files.length > 0) {
-      for (const file of migrated.files) {
-        try {
-          const raw = await docsFs(docsRoot).readFile(file.path, "utf8");
-          file.hashAfterApply = createContentHash(raw);
-        } catch (error) {
-          file.hashAfterApply = (error as NodeJS.ErrnoException).code === "ENOENT" ? null : file.hashAfterApply;
-        }
+      try {
+        const attached = await attachAgentRunToAnnotation(docsRoot, effectiveAnnotationPath, {
+          annotationId: record.annotationId,
+          sessionId: options.sessionId ?? record.sessionId ?? "anonymous",
+          patchId: compoundPatchId,
+          summary: record.summary,
+          changedIds,
+        }, (write) => {
+          annotationWrite = write;
+          applied.push({ kind: "annotation", docPath: effectiveAnnotationPath, write });
+        });
+        if (!attached.ok) annotationFailure = { status: attached.status, detail: attached.detail };
+      } catch (error) {
+        const status = isDocsPathRefusal(error) ? error.status : 500;
+        const detail = error instanceof Error ? error.message : String(error);
+        return rollback(resultFailure(status, detail, record, results));
       }
-      const migrationPatchId = randomUUID();
-      recordSidecarPatch(migrationPatchId, migrated.files, docsRoot);
-      patchIds.push(migrationPatchId);
-      applied.push({ kind: "sidecars", patchId: migrationPatchId });
     }
 
     recordCompoundPatch(compoundPatchId, patchIds, docsRoot);
@@ -736,6 +775,15 @@ export async function acceptChangeSet(
     if (!written.ok) {
       deleteStoredPatch(compoundPatchId, docsRoot);
       return rollback(resultFailure(written.status, written.detail, record, results));
+    }
+    if (migrationPatchId && annotationWrite) {
+      // Normal undo still treats migration and the final annotation attachment as one patch.
+      const path = relative(resolve(docsRoot), annotationWrite.path).split(sep).join("/");
+      const migratedFile = migrated.files.find((file) => file.path === path);
+      if (migratedFile?.hashAfterApply === createContentHash(annotationWrite.before.toString("utf8"))) {
+        migratedFile.hashAfterApply = createContentHash(annotationWrite.after);
+        recordSidecarPatch(migrationPatchId, migrated.files, docsRoot);
+      }
     }
     appliedProposalsByCompoundPatch.set(compoundPatchId, appliedProposalRefs);
 

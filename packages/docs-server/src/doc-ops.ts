@@ -33,6 +33,7 @@ import {
 } from "./bundle";
 import { indexDocSourceBestEffort } from "./backlinks-cache";
 import { recordDocPatch } from "./patch-ledger";
+import type { SidecarWrite } from "./sidecar-rollback";
 
 /**
  * The docs mutation core: apply typed DocOps to a bundle's doc.json, and
@@ -612,6 +613,7 @@ export async function attachAgentRunToAnnotation(
   docsRoot: string,
   path: string,
   input: AttachAgentRunInput,
+  onWritten?: (write: SidecarWrite) => void,
 ): Promise<AttachAgentRunResult> {
   const jsonAbs = resolveDocBundleJsonPath(docsRoot, path);
   if (!jsonAbs) {
@@ -627,7 +629,7 @@ export async function attachAgentRunToAnnotation(
     const annotationIndex = existing.annotations.annotations.findIndex(
       (annotation) => annotation.id === input.annotationId,
     );
-    if (annotationIndex < 0) {
+    if (annotationIndex < 0 || existing.raw === null) {
       return { ok: false, status: 404, detail: `Annotation not found: ${input.annotationId}` };
     }
 
@@ -658,6 +660,7 @@ export async function attachAgentRunToAnnotation(
       };
     }
     const written = await writeAnnotationsSidecar(docsRoot, annotationsAbs, validated.document);
+    onWritten?.({ path: annotationsAbs, before: existing.raw, after: written.content });
     if (!updatedAnnotation) {
       return { ok: false, status: 500, detail: "Failed to attach agent run to annotation" };
     }
