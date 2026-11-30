@@ -87,6 +87,7 @@ export function createInteractionService(options: { managed?: boolean; projectId
  const workspaces=new Map<string,Set<string>>();
  const routes=new Map<string,ReturnType<typeof createDocsRoutes>>();
  const tasks=new Map<string,Task>();
+ let pendingTaskStarts=0;
  const now=options.now??Date.now;
  const idleMs=options.taskIdleMs??durationSetting('CODECAINE_DOCS_TASK_IDLE_MS',DEFAULT_TASK_IDLE_MS);
  const maxAgeMs=options.taskMaxAgeMs??durationSetting('CODECAINE_DOCS_TASK_MAX_AGE_MS',DEFAULT_TASK_MAX_AGE_MS);
@@ -336,12 +337,20 @@ export function createInteractionService(options: { managed?: boolean; projectId
    if(name==='docs_capabilities')return reply(await capabilities(discovery,args.cursor));
    if(name==='docs_begin'){
     if(!options.managed && await startupFingerprint!==await implementationFingerprint())throw new Error('Implementation changed. Stop and restart the Docs service before beginning a new task.');
-    if(tasks.size>=maxTasks){
-     const t0=now();const idlest=Math.max(...[...tasks.values()].map(t=>t.inFlight>0?0:t0-t.lastUsedAt));
-     throw new Error(`Too many open authoring activities (${tasks.size}). The longest-idle one has been idle ${idlest<MINUTE?'under a minute':span(Math.floor(idlest/MINUTE)*MINUTE)}; tasks expire after ${span(idleMs)} without a docs call.`);
+    const occupiedSlots=tasks.size+pendingTaskStarts;
+    if(occupiedSlots>=maxTasks){
+     const t0=now();const idlest=Math.max(0,...[...tasks.values()].map(t=>t.inFlight>0?0:t0-t.lastUsedAt));
+     throw new Error(`Too many open authoring activities (${occupiedSlots}). The longest-idle one has been idle ${idlest<MINUTE?'under a minute':span(Math.floor(idlest/MINUTE)*MINUTE)}; tasks expire after ${span(idleMs)} without a docs call.`);
     }
-    const snapshot=internSnapshot(await loadGuidance());const id=randomUUID();const t0=now();tasks.set(id,{workspace:discovery.workspace,snapshot,createdAt:t0,lastUsedAt:t0,inFlight:0,topicsRead:new Set(),baselines:new Map(),canvasBaselines:new Map()});
-    return reply({ok:true,task_id:id,snapshot_id:snapshot.snapshotId,topics_read:[]});
+    // Reserve a slot before guidance loads. Only fully initialized tasks enter the live map.
+    pendingTaskStarts++;
+    try{
+     const guidance=await loadGuidance();
+     const id=randomUUID();const t0=now();
+     const snapshot=internSnapshot(guidance);
+     tasks.set(id,{workspace:discovery.workspace,snapshot,createdAt:t0,lastUsedAt:t0,inFlight:0,topicsRead:new Set(),baselines:new Map(),canvasBaselines:new Map()});
+     return reply({ok:true,task_id:id,snapshot_id:snapshot.snapshotId,topics_read:[]});
+    }finally{pendingTaskStarts--;}
    }
    if(name==='docs_guidance'){
     const task=pin(liveTask(args.task_id,discovery.workspace));
