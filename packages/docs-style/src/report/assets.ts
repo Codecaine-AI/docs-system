@@ -363,7 +363,7 @@ export const CLIENT_JS = String.raw`
     tally();
     setCurrent(card);
     var note = one(".note", card);
-    if (filter.status === "review") apply();
+    if (filter.status === "review") apply({ preserveExpansion: true });
     else if (d === "reject" && store[key] && note) note.focus({ preventScroll: true });
   }
 
@@ -405,9 +405,10 @@ export const CLIENT_JS = String.raw`
     return ok;
   }
 
-  function apply() {
+  function apply(options) {
     var q = filter.q.trim().toLowerCase();
     var narrowed = filter.status !== "all" || !!filter.rule;
+    var expandMatches = narrowed && !(options && options.preserveExpansion);
     var shown = 0, pages = 0;
     all("details.page").forEach(function (p) {
       var pathOk = !q || (p.getAttribute("data-search") || "").indexOf(q) >= 0;
@@ -416,11 +417,11 @@ export const CLIENT_JS = String.raw`
       all("details.autofixes", p).forEach(function (g) {
         var any = all(".card", g).some(function (c) { return !c.hidden; });
         g.hidden = !any;
-        if (narrowed && any) g.open = true;
+        if (expandMatches && any) g.open = true;
       });
       var show = pathOk && (!narrowed || n > 0);
       p.hidden = !show;
-      if (show) { pages++; shown += n; if (narrowed) p.open = true; }
+      if (show) { pages++; shown += n; if (expandMatches) p.open = true; }
     });
     var total = all("details.page .card").length;
     setText("showing", narrowed || q ? "showing " + shown + " of " + total + (total === 1 ? " change" : " changes") + " on " + pages + (pages === 1 ? " page" : " pages") : "");
