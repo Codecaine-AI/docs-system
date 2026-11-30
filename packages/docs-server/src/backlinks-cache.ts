@@ -27,11 +27,14 @@ const backlinksDbByDocsRoot = new Map<string, Promise<Database>>();
 
 export function getBacklinksDb(docsRoot: string): Promise<Database> {
   const key = canonicalDocsRoot(docsRoot);
-  let pending = backlinksDbByDocsRoot.get(key);
-  if (!pending) {
-    pending = openBacklinksDb(docsRoot);
-    backlinksDbByDocsRoot.set(key, pending);
-  }
+  const cached = backlinksDbByDocsRoot.get(key);
+  if (cached) return cached;
+
+  const pending = openBacklinksDb(docsRoot);
+  backlinksDbByDocsRoot.set(key, pending);
+  void pending.catch(() => {
+    if (backlinksDbByDocsRoot.get(key) === pending) backlinksDbByDocsRoot.delete(key);
+  });
   return pending;
 }
 
