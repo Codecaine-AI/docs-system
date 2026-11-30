@@ -98,13 +98,20 @@ function validateProposal(value: unknown): value is DocProposal {
   return true;
 }
 
-async function readProposalsSidecar(docsRoot: string, abs: string): Promise<SidecarRead> {
+async function readProposalsSidecar(
+  docsRoot: string,
+  abs: string,
+  requireReadable = false,
+): Promise<SidecarRead> {
   let raw: Buffer;
   try {
     raw = await docsFs(docsRoot).readFile(abs);
   } catch (error) {
     // A refused path is never read; it is not an empty sidecar either.
     if (isDocsPathRefusal(error)) return { ok: false, status: error.status, detail: error.message };
+    if (requireReadable && !(error instanceof Error && "code" in error && error.code === "ENOENT")) {
+      throw error;
+    }
     return { ok: true, proposals: EMPTY_PROPOSALS, hash: null, raw: null };
   }
   const content = raw.toString("utf8");
@@ -185,11 +192,46 @@ export type StageBundleProposalResult =
   | { ok: true; proposal: DocProposal; proposals: ProposalsDocument; hash: string; lint: LintReport }
   | ProposalFailure;
 
+type TrackStagedProposal = (rollback: () => Promise<void>) => void;
+
+async function appendStagedProposal(
+  docsRoot: string,
+  path: string,
+  existing: Extract<SidecarRead, { ok: true }>,
+  proposal: DocProposal,
+  lint: LintReport,
+  trackRollback?: TrackStagedProposal,
+): Promise<StageBundleProposalResult> {
+  const proposals = { schemaVersion: 1 as const, proposals: [...existing.proposals.proposals, proposal] };
+  const written = await writeProposalsSidecar(docsRoot, path, proposals);
+  trackRollback?.(() => withPathLock(path, async () => {
+    const current = await readProposalsSidecar(docsRoot, path, true);
+    if (!current.ok) throw new Error(current.detail);
+    if (current.raw?.equals(Buffer.from(written.content))) {
+      const fs = docsFs(docsRoot);
+      if (existing.raw === null) await fs.unlink(path);
+      else await fs.atomicWrite(path, existing.raw);
+      return;
+    }
+
+    // An unrelated proposal can be staged or resolved between this write and rollback.
+    const owned = current.proposals.proposals.find((item) => item.id === proposal.id);
+    if (!owned) return;
+    if (owned.status !== "staged") throw new Error(`Proposal ${proposal.id} was already ${owned.status}.`);
+    await writeProposalsSidecar(docsRoot, path, {
+      ...current.proposals,
+      proposals: current.proposals.proposals.filter((item) => item.id !== proposal.id),
+    });
+  }));
+  return { ok: true, proposal, proposals, hash: written.hash, lint };
+}
+
 export async function stageBundleProposal(
   docsRoot: string,
   path: string,
   input: StageBundleProposalInput,
   sessionId?: string,
+  trackRollback?: TrackStagedProposal,
 ): Promise<StageBundleProposalResult> {
   const jsonAbs = resolveDocBundleJsonPath(docsRoot, path);
   if (!jsonAbs) return { ok: false, status: 400, detail: `Invalid docs path: ${path}` };
@@ -223,9 +265,7 @@ export async function stageBundleProposal(
       ...(input.sessionId !== undefined ? { sessionId: input.sessionId } : {}),
       status: "staged", createdAt: new Date().toISOString(),
     };
-    const proposals = { schemaVersion: 1 as const, proposals: [...existing.proposals.proposals, proposal] };
-    const written = await writeProposalsSidecar(docsRoot, sidecarAbs, proposals);
-    return { ok: true as const, proposal, proposals, hash: written.hash, lint };
+    return appendStagedProposal(docsRoot, sidecarAbs, existing, proposal, lint, trackRollback);
   });
 }
 
@@ -241,6 +281,7 @@ export async function stageBundleProposalAgainstDocument(
   input: StageBundleProposalInput,
   baseDocument: DocDocument,
   sessionId?: string,
+  trackRollback?: TrackStagedProposal,
 ): Promise<StageBundleProposalResult> {
   const jsonAbs = resolveDocBundleJsonPath(docsRoot, path);
   if (!jsonAbs) return { ok: false, status: 400, detail: `Invalid docs path: ${path}` };
@@ -278,9 +319,7 @@ export async function stageBundleProposalAgainstDocument(
       status: "staged",
       createdAt: new Date().toISOString(),
     };
-    const proposals = { schemaVersion: 1 as const, proposals: [...existing.proposals.proposals, proposal] };
-    const written = await writeProposalsSidecar(docsRoot, sidecarAbs, proposals);
-    return { ok: true as const, proposal, proposals, hash: written.hash, lint };
+    return appendStagedProposal(docsRoot, sidecarAbs, existing, proposal, lint, trackRollback);
   });
 }
 

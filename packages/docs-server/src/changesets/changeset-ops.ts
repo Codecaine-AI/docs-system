@@ -305,6 +305,7 @@ function excludedChangeSetPath(docsRoot: string, input: CreateDocChangeSetInput)
 export async function createChangeSet(
   docsRoot: string,
   input: CreateDocChangeSetInput,
+  onRecordCreated?: () => void,
 ): Promise<{ ok: true; changeset: DocChangeSetView } | ChangeSetFailure> {
   const excluded = excludedChangeSetPath(docsRoot, input);
   if (excluded !== undefined) {
@@ -312,6 +313,7 @@ export async function createChangeSet(
   }
   const created = await createChangeSetRecord(docsRoot, input);
   if (!created.ok) return created;
+  onRecordCreated?.();
   return enrichChangeSet(docsRoot, created.changeset);
 }
 
