@@ -66,6 +66,34 @@ afterEach(async () => {
   await rm(temp, { recursive: true, force: true });
 });
 
+describe("root bundle selectors", () => {
+  test("docs_read selects the same root page with an empty or explicit path", async () => {
+    await writeFile(join(temp, "doc.json"), serializeDocDocument({ ...fixture, id: "root-page" }));
+    const explicit = await call("docs_read", { path: "doc.json" });
+    expect(explicit).toMatchObject({ ok: true, doc: { id: "root-page" }, hash: expect.any(String) });
+    expect(await call("docs_read", { path: "" })).toMatchObject({
+      ok: true, doc: { id: "root-page" }, expected_hash: explicit.hash,
+    });
+  });
+
+  test.each([
+    { path: "", component: "canvas", blockId: "board", document: board },
+    { path: "doc.json", component: "canvas", blockId: "board", document: board },
+    { path: "", component: "sequence", blockId: "flow", document: flow },
+    { path: "doc.json", component: "sequence", blockId: "flow", document: flow },
+  ])("creates the $component sidecar for root path '$path'", async ({ path, component, blockId, document }) => {
+    await writeFile(join(temp, "doc.json"), serializeDocDocument(fixture));
+    const src = fixture.blocks[blockId]!.props.src;
+    const { hash } = await call("docs_read", { path: "doc.json" });
+    const created = await call("docs_component_create", { path, expected_hash: hash, component, src, document }, task);
+    expect(created).toMatchObject({ ok: true, src });
+    const saved = await call("docs_component_read", { path: "doc.json", blockId });
+    expect(saved).toMatchObject({
+      ok: true, type: component, doc_hash: hash, [component]: { id: document.id },
+    });
+  });
+});
+
 describe("component feedback", () => {
   test("a sequence program edit returns the saved program, an SVG file and findings", async () => {
     const saved = await call("docs_sequence_set_program", { ...await hashes("flow"), params: { program: PROGRAM } }, task);
