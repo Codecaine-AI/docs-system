@@ -419,11 +419,8 @@ export async function acceptBundleProposal(
 
   if (!rollbackHere) return accept();
   // A refused accept must not evict an earlier undo entry before its patch is removed.
-  return withPatchBatch(docsRoot, async (keepPatch) => {
-    const result = await accept();
-    if (result.ok) keepPatch(result.patchId);
-    return result;
-  });
+  // Trim in ledger order so a later change-set keeps its compound undo.
+  return withPatchBatch(docsRoot, accept);
 }
 
 export type RejectBundleProposalInput = { expectedHash?: string; sessionId?: string };

@@ -15,11 +15,12 @@ import { undo_patch } from "../../agent-tools";
 import { addBundleAnnotationReply } from "../../doc-ops";
 import type { DocsChangeEvent } from "../../docs-events";
 import { collectBundlePaths, walkDocsDir } from "../../docs-tree";
-import { getStoredPatch } from "../../patch-ledger";
+import { getStoredPatch, MAX_PATCHES_PER_ROOT } from "../../patch-ledger";
 import { withPathLock } from "../../path-mutex";
 import { stageBundleProposal } from "../../proposal-ops";
 import { createDocsRoutes } from "../../routes";
 import { createDocsStore } from "../../store";
+import { acceptChangeSet } from "../changeset-ops";
 import {
   createChangeSetRecord,
   listChangeSetRecords,
@@ -676,6 +677,50 @@ describe("multi-document change-set operations", () => {
     expect(bodies.find((_, index) => responses[index]?.status === 409)?.detail)
       .toBe("stale-proposal");
   }, 5_000);
+
+  test("a later change-set stays undoable when a pending standalone accept finishes last", async () => {
+    await writeDoc("guide");
+    const standalone = await stage("guide", 2, "Update the guide", await addHeadingAnnotation("guide"));
+    const editedPath = "batch-edit";
+    const original = await writeDoc(editedPath);
+    const edit = await stage(editedPath, 3);
+    // One inverse for the edit, one per create, and one compound entry fill the ledger.
+    const createdPaths = Array.from({ length: MAX_PATCHES_PER_ROOT - 2 }, (_, i) => `batch-${i}`);
+    const { changeset } = await createChangeSet(
+      "Create and edit pages",
+      [{ path: editedPath, proposal_id: edit.proposal.id }],
+      createdPaths.map((path) => ({ kind: "create-doc", doc_path: path, title: path, position: 0 })),
+    );
+    const pause = pauseAnnotationAttachment("guide");
+    const accepting = postJson(`/api/proposals/${standalone.proposal.id}/accept`, {
+      path: "guide", session_id: "changeset-test",
+    });
+    try {
+      await Promise.race([
+        pause.written,
+        accepting.then(() => { throw new Error("Standalone accept finished before the annotation lock released"); }),
+      ]);
+      // The store serializes HTTP mutations for this root. Run the real accept
+      // operation directly so the two ledger batches can overlap.
+      expect(await acceptChangeSet(docsRoot, changeset.id)).toMatchObject({ ok: true });
+    } finally {
+      await pause.release();
+      expect((await accepting).status).toBe(200);
+    }
+    const createdFiles = createdPaths.map((path) => join(docsRoot, path, "doc.json"));
+    expect(await Promise.all(createdFiles.map(exists))).toEqual(createdPaths.map(() => true));
+    const editedFile = Bun.file(join(docsRoot, editedPath, "doc.json"));
+    expect((await editedFile.json()).blocks.h1.props.level).toBe(3);
+
+    const undo = await postJson(`/api/changesets/${changeset.id}/undo`, {});
+    const undone = await undo.json();
+    expect({ status: undo.status, body: undone }).toMatchObject({
+      status: 200, body: { changeset: { status: "open" } },
+    });
+    expect(await editedFile.text()).toBe(original);
+    expect(await Promise.all(createdFiles.map(exists))).toEqual(createdPaths.map(() => false));
+    expect((await Bun.file(join(docsRoot, "guide", "doc.json")).json()).blocks.h1.props.level).toBe(2);
+  });
 
   test("change-set undo restores both docs exactly and reopens the record", async () => {
     const aBefore = await writeDoc("10-a");

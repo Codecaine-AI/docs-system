@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { serializeDocDocument, type DocDocument } from "@codecaine-ai/docs-model/doc-schema";
 
 import { createDocsStore } from "../store";
 import { createDocsRoutes } from "../routes";
@@ -34,7 +35,7 @@ const SAMPLE_DOC = {
       children: [],
     },
   },
-};
+} satisfies DocDocument;
 
 describe("createDocsRoutes (write contracts)", () => {
   let docsRoot: string;
@@ -437,6 +438,40 @@ describe("createDocsRoutes (write contracts)", () => {
     const doubleBody = (await doubleRes.json()) as { ok: boolean; detail: string };
     expect(doubleBody.ok).toBe(false);
     expect(doubleBody.detail).toContain("No undoable patch");
+  });
+
+  test.each([
+    ["DOC.JSON", "doc.json"],
+    ["guide/Doc.Json", "guide/doc.json"],
+  ])("POST /api/undo restores %s and preserves a distinct %s with the same hash", async (target, sibling) => {
+    const targetFile = join(docsRoot, target);
+    const siblingFile = join(docsRoot, sibling);
+    const original = serializeDocDocument(SAMPLE_DOC);
+    const edited = serializeDocDocument({
+      ...SAMPLE_DOC,
+      blocks: { ...SAMPLE_DOC.blocks, h1: { ...SAMPLE_DOC.blocks.h1, props: { level: 4 } } },
+    });
+
+    // The guide fixture already has a lowercase file. Remove it before checking
+    // whether the filesystem permits both spellings in the same directory.
+    await rm(siblingFile, { force: true });
+    await writeFile(targetFile, original);
+    const hasDistinctSibling = !existsSync(siblingFile);
+    if (hasDistinctSibling) await writeFile(siblingFile, edited);
+
+    const opsRes = await postJson("/api/ops", {
+      path: target,
+      expected_hash: await pageHash(docsRoot, target),
+      ops: [{ type: "updateBlock", blockId: "h1", props: { level: 4 } }],
+    });
+    expect(opsRes.status).toBe(200);
+    const { patch_id } = await opsRes.json();
+    expect(await readFile(targetFile, "utf8")).toBe(edited);
+
+    const undoRes = await postJson("/api/undo", { patch_id });
+    expect(undoRes.status).toBe(200);
+    if (hasDistinctSibling) expect(await readFile(siblingFile, "utf8")).toBe(edited);
+    expect(await readFile(targetFile, "utf8")).toBe(original);
   });
 
   test("successful ops publish a change event with the changed block ids", async () => {
