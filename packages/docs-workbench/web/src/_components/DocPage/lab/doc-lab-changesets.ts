@@ -4,7 +4,7 @@ function normalizedDocPath(path: string): string {
 	return path.replace(/^\/+/, "").replace(/^docs\//i, "").replace(/\/+$/, "");
 }
 
-function touchesDoc(changeset: DocChangeSetView, openDocPath: string): boolean {
+export function changesetTouchesDoc(changeset: DocChangeSetView, openDocPath: string): boolean {
 	const target = normalizedDocPath(openDocPath);
 	if (changeset.entries.some((entry) => normalizedDocPath(entry.docPath) === target)) return true;
 	return changeset.treeOps.some((operation) => {
@@ -30,7 +30,7 @@ export function selectChangesetsForDoc(
 	let appliedHistoryIncluded = false;
 	return newestFirst(changesets.filter((changeset) => {
 		if (changeset.status === "declined") return false;
-		const touchesOpenDoc = touchesDoc(changeset, openDocPath);
+		const touchesOpenDoc = changesetTouchesDoc(changeset, openDocPath);
 		if (changeset.status === "applied") {
 			return Boolean(changeset.compoundPatchId) && touchesOpenDoc;
 		}

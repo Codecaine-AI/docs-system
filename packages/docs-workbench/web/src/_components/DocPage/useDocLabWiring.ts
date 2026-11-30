@@ -30,7 +30,7 @@ export function useDocLabWiring({
   annotations: AnnotationsDocument | null;
   annotationsHash: string | null;
   expectedHashRef: RefObject<string | undefined>;
-  fetchBundle: (options?: { showLoading?: boolean }) => Promise<void>;
+  fetchBundle: (options?: { showLoading?: boolean; keepDraft?: boolean }) => Promise<void>;
   contentRef: RefObject<HTMLDivElement | null>;
   liveStateRef: RefObject<{ path: string; doc: DocDocument | null; mode: WorkbenchMode; saveState: DocEditorSaveState }>;
   flash: (ids: string[]) => void;

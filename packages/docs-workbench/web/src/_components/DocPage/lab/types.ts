@@ -13,7 +13,7 @@ export interface UseDocLabSessionOptions {
 	annotations: AnnotationsDocument | null;
 	annotationsHash: string | null;
 	/** Refetch the bundle (doc + annotations + hashes) from the server. */
-	refreshBundle: () => void | Promise<void>;
+	refreshBundle: (options?: { keepDraft?: boolean }) => void | Promise<void>;
 	/** Fired after a successful accept with the server's post-accept doc + hash. */
 	onDocApplied?: (doc: DocDocument, hash: string) => void;
 	/** Serve-mode gate; static exports do not call proposal/write routes. */
