@@ -254,6 +254,60 @@ describe("lazy structured-table cell editors", () => {
     expect(document.activeElement).toBe(element);
   });
 
+  it("opens a link on click in idle and live cells, and edits on a click beside it", () => {
+    const opened: Array<[string, string]> = [];
+    const realOpen = window.open;
+    window.open = ((url: string, target: string) => {
+      opened.push([url, target]);
+      return null;
+    }) as typeof window.open;
+    try {
+      const value: TableCell = [{ insert: "see " }, { insert: "docs", attributes: { link: "https://example.com/docs" } }];
+      const { container } = render(
+        <EditableCell value={value} editable ariaLabel="Cell" onCommit={noop} onNavigate={noop} registerElement={noop} />,
+      );
+      const element = cells(container)[0]!;
+      const link = () => element.querySelector("a[href]")!;
+
+      // Idle cell: the press on the link starts no edit, and the click opens it.
+      act(() => {
+        fireEvent.pointerDown(link(), { pointerType: "mouse", clientX: 0, clientY: 0 });
+        fireEvent.mouseDown(link());
+        fireEvent.click(link());
+      });
+      expect(opened).toEqual([["https://example.com/docs", "_blank"]]);
+      expect(getCellEditor(element)).toBeUndefined();
+      expect(document.activeElement).not.toBe(element);
+
+      // Live cell (hover warmed the editor): the click still opens the link.
+      act(() => {
+        ensureCellEditor(element);
+      });
+      act(() => {
+        fireEvent.mouseDown(link());
+        fireEvent.click(link());
+      });
+      expect(opened.length).toBe(2);
+      expect(document.activeElement).not.toBe(element);
+
+      // A press away from the link, on a fresh idle cell, starts the edit as before.
+      cleanup();
+      const fresh = cells(
+        render(
+          <EditableCell value={value} editable ariaLabel="Cell" onCommit={noop} onNavigate={noop} registerElement={noop} />,
+        ).container,
+      )[0]!;
+      act(() => {
+        fireEvent.pointerDown(fresh, { pointerType: "mouse", clientX: 0, clientY: 0 });
+      });
+      expect(getCellEditor(fresh)).toBeDefined();
+      expect(document.activeElement).toBe(fresh);
+      expect(opened.length).toBe(2);
+    } finally {
+      window.open = realOpen;
+    }
+  });
+
   it("redraws an idle cell when its value changes", () => {
     const props = { editable: true, ariaLabel: "Cell", onCommit: noop, onNavigate: noop, registerElement: noop };
     const { container, rerender } = render(<EditableCell value="one" {...props} />);

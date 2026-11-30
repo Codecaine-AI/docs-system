@@ -6,7 +6,7 @@ import { checkDocsPath, docsFs, isDocsPathRefusal } from "./safe-path";
  * bundle folder with everything below it.
  *
  * A knowledge-base folder may hold base-shapes record files beside its prose
- * (`note.json` next to `doc.json`, a Place's `entity.json`, a store's
+ * (a Reference's `reference.json` next to `doc.json`, a Place's `entity.json`, a store's
  * `tasks/<slug>.json`). Those records belong to their own flat stores, not to
  * the docs system, so a docs operation must never carry them away. Frozen
  * paths a project excludes (codecaine.docs.json `exclude`) must not move or
@@ -22,7 +22,6 @@ import { checkDocsPath, docsFs, isDocsPathRefusal } from "./safe-path";
 export const RECORD_FILE_NAMES: ReadonlySet<string> = new Set([
   "entity.json",
   "source.json",
-  "note.json",
   "reference.json",
   "project.json",
   "session.json",
@@ -49,7 +48,7 @@ export function isDocsOwnedFileName(name: string): boolean {
 
 /**
  * True for a docs-root-relative path that names a base-shapes record file:
- * a record file name (note.json, entity.json, ...) anywhere, or a Task record,
+ * a record file name (entity.json, reference.json, ...) anywhere, or a Task record,
  * which is one `<slug>.json` file directly in a Task store folder named
  * `tasks/` (base-shapes rule 4 and the Stores table). A docs page folder that
  * happens to be named `tasks` is no Task store: its doc.json and docs-owned

@@ -252,7 +252,8 @@ function cellKeymap(handlers: RefObject<CellHandlers | null>) {
  * - italic/strike re-register WITHOUT markdown typing shortcuts (DocItalic/
  *   DocStrike — bold + inline code are the only auto-converting marks, per
  *   the main editor's policy);
- * - link keeps autolink/openOnClick off like the main editor, but
+ * - link keeps autolink/openOnClick off like the main editor (EditingCell
+ *   opens a clicked link itself, in idle and live cells alike), but
  *   linkOnPaste ON: the main editor turns it off only because its own
  *   LinkEditor paste plugin owns paste-URL-over-selection, and cells have no
  *   link UI in v1 — the stock extension supplies the same Notion semantics.
@@ -537,6 +538,21 @@ function EditingCell({
       onKeyDown={(event) => event.stopPropagation()}
       onPaste={(event) => event.stopPropagation()}
       onMouseDown={(event) => event.stopPropagation()}
+      // A press on a link opens the link and never starts the edit: the
+      // capture phase runs before the live editor's own mousedown, so no
+      // caret lands and no focus moves. A press anywhere else edits.
+      onMouseDownCapture={(event) => {
+        if (event.button !== 0 || !cellLinkAt(event.target)) return;
+        event.preventDefault();
+        event.stopPropagation();
+      }}
+      onClickCapture={(event) => {
+        const link = cellLinkAt(event.target);
+        if (!link || event.button !== 0) return;
+        event.preventDefault();
+        event.stopPropagation();
+        openCellLink(link);
+      }}
       // A mouse resting HOVER_DWELL_MS on the cell mounts the editor BEFORE
       // the click, so the click's caret placement, drag selection and
       // double-click are the browser's own. Passing over never mounts.
@@ -566,6 +582,7 @@ function EditingCell({
       onPointerDown={(event) => {
         cancelDwell();
         if (editorRef.current) return;
+        if (cellLinkAt(event.target)) return;
         const editor = activate();
         if (!editor) return;
         const at = editor.view.posAtCoords({ left: event.clientX, top: event.clientY });
@@ -602,6 +619,18 @@ function EditingCell({
       />
     </div>
   );
+}
+
+/** The link (an `<a href>`) under an event target inside a cell, if any. */
+function cellLinkAt(target: EventTarget | null): HTMLAnchorElement | null {
+  if (!target || typeof (target as Element).closest !== "function") return null;
+  return (target as Element).closest<HTMLAnchorElement>("a[href]");
+}
+
+/** Open a cell link the way a read-mode cell does: a new tab, with no opener. */
+function openCellLink(link: HTMLAnchorElement) {
+  const view = link.ownerDocument.defaultView ?? globalThis;
+  view.open(link.href, "_blank", "noopener,noreferrer");
 }
 
 /**
