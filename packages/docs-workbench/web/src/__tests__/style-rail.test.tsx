@@ -270,6 +270,27 @@ describe("style rail navigation", () => {
     expect(screen.getByRole("heading", { name: "Sidebar" })).toBeTruthy();
   });
 
+  it.each([
+    ["theme.presets", "Presets", "Default"],
+    ["theme.colors", "Colors", "Dark mode"],
+    ["theme.typography", "Typography", "Font size"],
+    ["theme.background", "Background", "Enable grain"],
+    ["theme.surfaces", "Surfaces", "Border strength"],
+    ["theme.annotate", "Annotate", "Wash opacity"],
+    ["theme.references", "References", "Hover underline"],
+    ["layout.transitions", "Transitions", "Transition type"],
+    ["layout.sidebar", "Sidebar", "Indent guides"],
+    ["layout.editor", "Editor", "Wide lane"],
+    ["layout.side-peek", "Side peek", "Animation"],
+    ["layout.scrollbar", "Scrollbar", "Opacity"],
+  ])("restores the controls for a saved %s selection", (id, title, control) => {
+    window.localStorage.setItem(SELECTED_PANE_STORAGE_KEY, id);
+    render(<RailHarness />);
+
+    const pane = screen.getByRole("region", { name: title });
+    expect(within(pane).getByText(control, { exact: true })).toBeTruthy();
+  });
+
   for (const retiredId of ["layout.missing", "layout.column", "layout.surfaces", "blocks.surfaces"]) {
     it(`falls back to Presets when the stored pane id is invalid or retired (${retiredId})`, () => {
       window.localStorage.setItem(SELECTED_PANE_STORAGE_KEY, retiredId);
