@@ -9,7 +9,10 @@ import { Type, type TSchema } from "@sinclair/typebox";
  * `path:line` source. The blocks differ only in their kind vocabulary and the
  * name of the children key.
  */
-export type OutlineChange = "added" | "modified" | "removed";
+const OUTLINE_CHANGES = ["added", "modified", "removed"] as const;
+export const outlineChangeLiterals = OUTLINE_CHANGES.map((change) => Type.Literal(change));
+
+export type OutlineChange = (typeof OUTLINE_CHANGES)[number];
 
 /** Normalized row: `children` always present, optional fields only when set. */
 export type OutlineRow = {
@@ -20,8 +23,6 @@ export type OutlineRow = {
   source?: string;
   children: OutlineRow[];
 };
-
-const OUTLINE_CHANGES: readonly OutlineChange[] = ["added", "modified", "removed"];
 
 /** Recursive row schema: `childKey` names the nested array, `kinds` the allowed kind literals. */
 export function outlineRowSchema(
@@ -44,7 +45,7 @@ export function outlineRowSchema(
           comment: Type.Optional(Type.String({ description: "Short note in the aligned comment column." })),
           change: Type.Optional(
             Type.Union(
-              OUTLINE_CHANGES.map((change) => Type.Literal(change)),
+              outlineChangeLiterals,
               { description: "Diff state: gutter marker and row tint." },
             ),
           ),
@@ -70,7 +71,8 @@ export function readOutlineRows(raw: unknown, childKey: string, kinds: readonly 
     const row: OutlineRow = { text: item.text, children: readOutlineRows(item[childKey], childKey, kinds) };
     if (typeof item.kind === "string" && kinds.includes(item.kind)) row.kind = item.kind;
     if (typeof item.comment === "string" && item.comment.trim()) row.comment = item.comment.trim();
-    if (OUTLINE_CHANGES.includes(item.change as OutlineChange)) row.change = item.change as OutlineChange;
+    const change = OUTLINE_CHANGES.find((change) => change === item.change);
+    if (change !== undefined) row.change = change;
     if (typeof item.source === "string" && item.source.trim()) row.source = item.source.trim();
     rows.push(row);
   }

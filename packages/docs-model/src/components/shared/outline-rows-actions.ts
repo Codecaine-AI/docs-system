@@ -5,7 +5,7 @@ import { Value } from "@sinclair/typebox/value";
 import type { DocBlock, DocBlockType } from "../../doc-schema";
 import { defineComponentAction, schemaIssues } from "../define";
 import type { ComponentAction, ComponentActionResult } from "../types";
-import { readOutlineRows, type OutlineChange, type OutlineRow } from "./outline-rows";
+import { outlineChangeLiterals, readOutlineRows, type OutlineChange, type OutlineRow } from "./outline-rows";
 
 /**
  * Path-addressed edits over the shared outline row tree (call-stack `frames`,
@@ -126,7 +126,7 @@ export function createOutlineRowActions(config: OutlineRowActionsConfig) {
           ),
           comment: nullable(Type.String(), "Aligned comment; null clears it."),
           change: nullable(
-            Type.Union([Type.Literal("added"), Type.Literal("modified"), Type.Literal("removed")]),
+            Type.Union(outlineChangeLiterals),
             'Diff state ("added" | "modified" | "removed"); null clears it.',
           ),
           source: nullable(Type.String(), 'Source location "path:line"; null clears it.'),
