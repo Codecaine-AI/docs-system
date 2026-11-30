@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "id": "63-proposal-overlap",
+  "title": "Overlapping Proposals",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": [
+        "b-1",
+        "b-2",
+        "b-3",
+        "b-4"
+      ]
+    },
+    "b-1": {
+      "id": "b-1",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Someone keeps the lamp."
+        }
+      ],
+      "children": []
+    },
+    "b-2": {
+      "id": "b-2",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Check the glass."
+        }
+      ],
+      "children": []
+    },
+    "b-3": {
+      "id": "b-3",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Trim the wick."
+        }
+      ],
+      "children": []
+    },
+    "b-4": {
+      "id": "b-4",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Close the door."
+        }
+      ],
+      "children": []
+    }
+  }
+}
