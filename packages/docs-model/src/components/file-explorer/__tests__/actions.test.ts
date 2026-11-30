@@ -156,3 +156,17 @@ describe("file-explorer.updateEntry", () => {
     );
   });
 });
+
+it("removes only the first matching path from a legacy list with duplicates", () => {
+  const block = explorerBlock();
+  block.props.entries = [
+    { path: "src/a.ts", note: "First entry" },
+    { path: "src/b.ts" },
+    { path: "src/a.ts", note: "Second entry" },
+  ];
+  const props = mustOk(run(removeEntry, block, { path: "src/a.ts" }), block);
+  expect(props.entries).toEqual([
+    { path: "src/b.ts" },
+    { path: "src/a.ts", note: "Second entry" },
+  ]);
+});
