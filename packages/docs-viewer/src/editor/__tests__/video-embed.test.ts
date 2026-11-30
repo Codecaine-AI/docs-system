@@ -110,10 +110,9 @@ function pasteText(editor: Editor, clipboardText: string): boolean {
 }
 
 /**
- * Feeds a synthetic drop through the video plugin's handleDrop. happy-dom
- * can't compute PM coords, so video-embed.ts's posAtCoords fallback (the
- * current selection) provides the drop position — tests set the selection to
- * the intended drop point first.
+ * Feed a synthetic drop through the video plugin's handleDrop. Stub layout
+ * lookup so happy-dom cannot return a misleading position. The current
+ * selection then supplies the drop position.
  */
 function drop(
   editor: Editor,
@@ -132,7 +131,14 @@ function drop(
     },
   } as unknown as DragEvent;
   const emptySlice = editor.state.doc.slice(0, 0);
-  return handleDrop.call(plugin, editor.view, event, emptySlice, false) === true;
+  const view = editor.view;
+  const posAtCoords = view.posAtCoords;
+  view.posAtCoords = () => null;
+  try {
+    return handleDrop.call(plugin, view, event, emptySlice, false) === true;
+  } finally {
+    view.posAtCoords = posAtCoords;
+  }
 }
 
 /** Top-level block list from getJSON, as [type, attrs] pairs for shape asserts. */
