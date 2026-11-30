@@ -92,10 +92,24 @@ describe("editor discovery", () => {
 
 describe("theme files", () => {
   test("parseJsonc accepts comments and trailing commas but leaves strings alone", () => {
-    expect(parseJsonc('{ /* c */ "a": "// not a comment", "b": [1, 2,], // x\n }')).toEqual({
-      a: "// not a comment",
+    expect(parseJsonc(String.raw`{
+      /* comment */
+      "a": "quote: \"// /* literal */ ,} ,]",
+      "b": [1, 2,],
+      "c": "backslash: \\", // comment
+    }`)).toEqual({
+      a: 'quote: "// /* literal */ ,} ,]',
       b: [1, 2],
+      c: "backslash: \\",
     });
+  });
+
+  test.each([
+    ["an unterminated string", '{"name":"unfinished // ,}'],
+    ["a final backslash in a string", '{"name":"unfinished\\'],
+    ["an invalid escape", String.raw`{"name":"bad\q",}`],
+  ])("parseJsonc rejects %s", (_label, text) => {
+    expect(() => parseJsonc(text)).toThrow(SyntaxError);
   });
 
   test("an include chain resolves (VS Code's own Light+ -> light_vs) to the built-in Light+", async () => {
@@ -111,23 +125,50 @@ describe("theme files", () => {
 
   test("a JSONC theme with an include, inline overrides, and a JSON tokenColors file", async () => {
     const dir = join(temp, "theme");
+    const path = join(dir, "mine.json");
     await mkdir(dir, { recursive: true });
     await writeFile(
       join(dir, "base.json"),
-      JSON.stringify({ type: "dark", colors: { "editor.background": "#101010" }, tokenColors: [{ scope: "string", settings: { foreground: "#AA0000" } }] }),
+      JSON.stringify({
+        name: "Base",
+        type: "dark",
+        colors: { "editor.background": "#101010", "editor.foreground": "#CCCCCC" },
+        tokenColors: [{ scope: "string", settings: { foreground: "#AA0000" } }],
+        semanticHighlighting: true,
+        semanticTokenColors: { variable: "#AA0000", function: "#BBBBBB" },
+      }),
     );
-    await writeFile(join(dir, "tokens.json"), JSON.stringify([{ scope: "comment", settings: { foreground: "#00AA00", fontStyle: "italic" } }]));
     await writeFile(
-      join(dir, "mine.json"),
-      `{
+      join(dir, "tokens.json"),
+      String.raw`[
+        { "name": "literal \"// ,}", "scope": "comment",
+          "settings": { "foreground": "#00AA00", "fontStyle": "italic", }, },
+      ]`,
+    );
+    await writeFile(
+      path,
+      String.raw`{
         // my theme
         "name": "Mine",
-        "include": "./base.json",
+        "include": "\u002e/base.json",
         "colors": { "editor.foreground": "#EEEEEE", },
-        "tokenColors": "./tokens.json",
+        "tokenColors": "\u002e/tokens.json",
+        "semanticHighlighting": false,
+        "semanticTokenColors": { "variable": "#CCCCCC", },
       }`,
     );
-    const result = await importCodeTheme({ root: join(temp, "code-themes"), from: { path: join(dir, "mine.json") } });
+    expect(await loadThemeFile(path)).toEqual({
+      name: "Mine",
+      type: "dark",
+      tokenColors: [
+        { scope: "string", settings: { foreground: "#AA0000" } },
+        { name: 'literal "// ,}', scope: "comment", settings: { foreground: "#00AA00", fontStyle: "italic" } },
+      ],
+      colors: { "editor.background": "#101010", "editor.foreground": "#EEEEEE" },
+      semanticHighlighting: false,
+      semanticTokenColors: { variable: "#CCCCCC", function: "#BBBBBB" },
+    });
+    const result = await importCodeTheme({ root: join(temp, "code-themes"), from: { path } });
     expect(result.theme).toMatchObject({
       id: "mine",
       name: "Mine",
@@ -135,6 +176,22 @@ describe("theme files", () => {
       colors: { background: "#101010", foreground: "#EEEEEE" },
       roles: { string: "#AA0000", comment: "#00AA00", punctuation: "#EEEEEE" },
       fontStyle: { comment: "italic" },
+    });
+  });
+
+  test("an exported editor snapshot takes precedence over file references", async () => {
+    const path = join(temp, "snapshot.json");
+    await writeFile(path, String.raw`{
+      "label": "Snapshot \"/* ,]",
+      "include": "missing.json",
+      "tokenColors": "missing.tmTheme",
+      "themeTokenColors": [],
+    }`);
+    expect<unknown>(await loadThemeFile(path)).toEqual({
+      label: 'Snapshot "/* ,]',
+      include: "missing.json",
+      tokenColors: "missing.tmTheme",
+      themeTokenColors: [],
     });
   });
 });
