@@ -14,8 +14,8 @@
  * reference — e.g. move-doc): the docs-ROOT-relative bundle path, no `docs/`
  * prefix, no file extension — e.g. `"00-foundation/10-purpose"`. This is
  * exactly `normalizeBundlePath`'s output in index.ts and exactly what every
- * bundle-aware route (`/docs/bundle`, `resolveDocBundleJsonPath`,
- * `queryInbound`'s expected `target_path`) already treats as a bundle's
+ * bundle-aware route (`/docs/bundle`, `resolveDocBundleJsonPath`) already
+ * treats as a bundle's
  * identity. New reference spans authored after this checkpoint should use
  * this form directly; old ones are tolerated by the matcher below and
  * normalized to it whenever move-doc rewrites them.
@@ -109,15 +109,9 @@ function storedForms(basePath: string): string[] {
 }
 
 /**
- * Every on-disk alias a canonical bundle path might appear as in the
- * backlinks index's `target_path` column (which stores whatever raw string
- * was in the reference at index time — no normalization at write time).
- * Callers needing a tolerant index lookup query each form and union the
- * results, since sqlite can't do the tolerant-match itself (see this
- * module's doc). Shared by move-doc's inbound discovery and the backlinks
- * read route (`queryInboundTolerant` in backlinks.ts). The returned aliases
- * also include the retired trailing `/00-overview` forms so backlinks stored
- * before that convention's removal remain discoverable.
+ * Common stored spellings of a canonical bundle path, including the retired
+ * trailing `/00-overview` forms. Use `sameDocRef` to compare arbitrary stored
+ * paths, which can also contain backslashes or trailing separators.
  */
 export function candidateStoredForms(canonicalPath: string): string[] {
   return [

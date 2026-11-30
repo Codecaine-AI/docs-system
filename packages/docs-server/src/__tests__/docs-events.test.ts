@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { publishDocsChangeEvent, subscribeToDocsChangeEvents, subscriberCountForTest } from "../docs-events";
+import {
+  publishDocsChangeEvent,
+  subscribeToDocsChangeEvents,
+  subscriberCountForTest,
+  type DocsChangeEvent,
+} from "../docs-events";
 
 describe("docs-events: in-process pub/sub (CP9, TG9.3)", () => {
   test("a subscriber receives events published for its own project", () => {
@@ -61,6 +66,28 @@ describe("docs-events: in-process pub/sub (CP9, TG9.3)", () => {
         actor: "agent-session-1",
       }),
     ).not.toThrow();
+  });
+
+  test.each([
+    ["the last listener leaves", false],
+    ["another listener stays", true],
+  ] as const)("an old unsubscribe leaves a later subscription active when %s", (_scenario, keepListener) => {
+    const project = "project-resubscribe";
+    const received: DocsChangeEvent[] = [];
+    const listener = (event: DocsChangeEvent) => received.push(event);
+    const keep = keepListener ? subscribeToDocsChangeEvents(project, () => {}) : undefined;
+    const unsubscribe = subscribeToDocsChangeEvents(project, listener);
+    unsubscribe();
+    const unsubscribeLater = subscribeToDocsChangeEvents(project, listener);
+    try {
+      unsubscribe();
+      const event = { path: "guide", changedIds: ["h1"], patchId: "patch-1", actor: "agent-session-1" };
+      publishDocsChangeEvent(project, event);
+      expect(received).toEqual([event]);
+    } finally {
+      unsubscribeLater();
+      keep?.();
+    }
   });
 
   test("multiple subscribers on the same project all receive the event", () => {
