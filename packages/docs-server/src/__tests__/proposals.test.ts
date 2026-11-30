@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 
+import { getStoredPatch, MAX_PATCHES_PER_ROOT, recordCompoundPatch, recordDocPatch, withPatchBatch } from "../patch-ledger";
 import { createDocsRoutes } from "../routes";
 import { createDocsStore } from "../store";
 import { pageHash } from "./fixtures/page-hash";
@@ -67,6 +68,22 @@ describe("proposal staging routes", () => {
     });
     return { response, body: await response.json() };
   }
+
+  test("refusing a stale acceptance keeps the previous compound undo available", async () => {
+    const staged = await stage("change heading", 2);
+    expect(staged.response.status).toBe(201);
+    const ids = Array.from({ length: MAX_PATCHES_PER_ROOT }, (_, i) => `retained-member-${i}`);
+    await withPatchBatch(docsRoot, async (keep) => {
+      for (const id of ids) recordDocPatch(id, "guide", [], "fixture-hash", docsRoot);
+      recordCompoundPatch("retained-compound", ids, docsRoot);
+      keep("retained-compound");
+    });
+    const response = await postJson(`/api/proposals/${staged.body.proposal.id}/accept`, {
+      path: "guide", expected_hash: "stale",
+    });
+    expect(response.status).toBe(409);
+    expect(getStoredPatch("retained-compound", docsRoot)).toMatchObject({ patchIds: ids });
+  });
 
   test("stage then accept updates the doc and annotation, and offers Undo", async () => {
     const annotationRes = await postJson("/api/annotations", {
