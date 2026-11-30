@@ -323,75 +323,117 @@ async function buildMove(
     alias: input.alias,
     sessionId: input.sessionId,
   });
-  const destStaged = options.virtualDest
-    ? await stageBundleProposalAgainstDocument(
-        docsRoot,
-        destLoaded.path,
-        proposalInput(destOps, `Insert moved blocks into ${destLoaded.path}`),
-        destLoaded.document,
-        input.sessionId,
-      )
-    : await stageBundleProposal(
-        docsRoot,
-        destLoaded.path,
-        proposalInput(destOps, `Insert moved blocks into ${destLoaded.path}`),
-        input.sessionId,
-      );
-  if (!destStaged.ok) return failure(destStaged.status, destStaged.detail);
-  const sourceStaged = await stageBundleProposal(
-    docsRoot,
-    sourceLoaded.path,
-    proposalInput(sourceOps, `Delete moved blocks from ${sourceLoaded.path}`),
-    input.sessionId,
-  );
-  if (!sourceStaged.ok) return failure(sourceStaged.status, sourceStaged.detail);
+  const pendingRollbacks: Array<() => Promise<void>> = [];
+  const trackRollback = (rollback: () => Promise<void>) => {
+    pendingRollbacks.push(rollback);
+  };
 
-  const entries: DocChangeSetEntry[] = [
-    { docPath: destLoaded.path, proposalId: destStaged.proposal.id },
-    { docPath: sourceLoaded.path, proposalId: sourceStaged.proposal.id },
-  ];
-  const externalPaths = [...grouped.keys()]
-    .filter((path) => path !== sourceLoaded.path && path !== destLoaded.path)
-    .sort((a, b) => a.localeCompare(b));
-  for (const path of externalPaths) {
-    const loaded = await loadDocument(docsRoot, path);
-    if (isFailure(loaded)) return loaded;
-    const ops = rewriteOpsForDocument(
-      loaded.document,
-      grouped.get(path) as Set<string>,
-      sourceLoaded.path,
-      destLoaded.path,
-      movedIds,
-      remap,
-      options.includeDocLevelRefs === true,
-    );
-    if (ops.length === 0) continue;
-    const staged = await stageBundleProposal(
+  const publishMove = async (): Promise<MoveBlocksChangeSetResult> => {
+    const destStaged = options.virtualDest
+      ? await stageBundleProposalAgainstDocument(
+          docsRoot,
+          destLoaded.path,
+          proposalInput(destOps, `Insert moved blocks into ${destLoaded.path}`),
+          destLoaded.document,
+          input.sessionId,
+          trackRollback,
+        )
+      : await stageBundleProposal(
+          docsRoot,
+          destLoaded.path,
+          proposalInput(destOps, `Insert moved blocks into ${destLoaded.path}`),
+          input.sessionId,
+          trackRollback,
+        );
+    if (!destStaged.ok) return failure(destStaged.status, destStaged.detail);
+    const sourceStaged = await stageBundleProposal(
       docsRoot,
-      loaded.path,
-      proposalInput(ops, `Retarget moved-block links to ${destLoaded.path}`),
+      sourceLoaded.path,
+      proposalInput(sourceOps, `Delete moved blocks from ${sourceLoaded.path}`),
       input.sessionId,
+      trackRollback,
     );
-    if (!staged.ok) return failure(staged.status, staged.detail);
-    entries.push({ docPath: loaded.path, proposalId: staged.proposal.id });
+    if (!sourceStaged.ok) return failure(sourceStaged.status, sourceStaged.detail);
+
+    const entries: DocChangeSetEntry[] = [
+      { docPath: destLoaded.path, proposalId: destStaged.proposal.id },
+      { docPath: sourceLoaded.path, proposalId: sourceStaged.proposal.id },
+    ];
+    const externalPaths = [...grouped.keys()]
+      .filter((path) => path !== sourceLoaded.path && path !== destLoaded.path)
+      .sort((a, b) => a.localeCompare(b));
+    for (const path of externalPaths) {
+      const loaded = await loadDocument(docsRoot, path);
+      if (isFailure(loaded)) return loaded;
+      const ops = rewriteOpsForDocument(
+        loaded.document,
+        grouped.get(path) as Set<string>,
+        sourceLoaded.path,
+        destLoaded.path,
+        movedIds,
+        remap,
+        options.includeDocLevelRefs === true,
+      );
+      if (ops.length === 0) continue;
+      const staged = await stageBundleProposal(
+        docsRoot,
+        loaded.path,
+        proposalInput(ops, `Retarget moved-block links to ${destLoaded.path}`),
+        input.sessionId,
+        trackRollback,
+      );
+      if (!staged.ok) return failure(staged.status, staged.detail);
+      entries.push({ docPath: loaded.path, proposalId: staged.proposal.id });
+    }
+
+    const migration: DocChangeSetAnnotationMigration = {
+      fromDocPath: sourceLoaded.path,
+      toDocPath: destLoaded.path,
+      blockIds: expanded,
+      ...(Object.keys(remap).length === 0 ? {} : { remap }),
+    };
+    return createChangeSet(docsRoot, {
+      summary: input.summary ?? `Move blocks from ${sourceLoaded.path} to ${destLoaded.path}`,
+      sessionId: input.sessionId,
+      annotationId: input.annotationId,
+      annotationDocPath: input.annotationDocPath,
+      alias: input.alias,
+      entries,
+      treeOps: options.treeOps?.(entries.length) ?? [],
+      annotationMigrations: [migration],
+    }, () => {
+      // The persisted record owns these proposals even if its review view fails to load.
+      pendingRollbacks.length = 0;
+    });
+  };
+
+  async function rollbackProposals(): Promise<string[]> {
+    const failures: string[] = [];
+    for (const rollback of pendingRollbacks.reverse()) {
+      try {
+        await rollback();
+      } catch (error) {
+        failures.push(error instanceof Error ? error.message : String(error));
+      }
+    }
+    return failures;
   }
 
-  const migration: DocChangeSetAnnotationMigration = {
-    fromDocPath: sourceLoaded.path,
-    toDocPath: destLoaded.path,
-    blockIds: expanded,
-    ...(Object.keys(remap).length === 0 ? {} : { remap }),
-  };
-  return createChangeSet(docsRoot, {
-    summary: input.summary ?? `Move blocks from ${sourceLoaded.path} to ${destLoaded.path}`,
-    sessionId: input.sessionId,
-    annotationId: input.annotationId,
-    annotationDocPath: input.annotationDocPath,
-    alias: input.alias,
-    entries,
-    treeOps: options.treeOps?.(entries.length) ?? [],
-    annotationMigrations: [migration],
-  });
+  let result: MoveBlocksChangeSetResult;
+  try {
+    result = await publishMove();
+  } catch (error) {
+    const failures = await rollbackProposals();
+    if (failures.length > 0) {
+      throw new Error(`Could not roll back move proposals: ${failures.join("; ")}`, { cause: error });
+    }
+    throw error;
+  }
+  if (result.ok) return result;
+  const failures = await rollbackProposals();
+  return failures.length === 0
+    ? result
+    : failure(result.status, `${result.detail} Could not roll back move proposals: ${failures.join("; ")}`);
 }
 
 export function moveBlocksChangeSet(
