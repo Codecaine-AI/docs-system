@@ -39,6 +39,14 @@ async function open(root: string) {
   const service = createInteractionService({ judgmentEngine: null });
   const call = async (name: string, args: Record<string, unknown> = {}) => (await service.call(root, name, args)).structuredContent as any;
   const found = await call('docs_capabilities');
+  let cursor = found.next_cursor;
+  while (cursor) {
+    const next = await call('docs_capabilities', { cursor });
+    expect(next.ok).toBe(true);
+    found.projects.push(...next.projects);
+    found.warnings.push(...next.warnings);
+    cursor = next.next_cursor;
+  }
   return { service, call, found, project: found.projects[0]?.id as string | undefined };
 }
 async function tryWrite(call: (name: string, args?: Record<string, unknown>) => Promise<any>, project: string) {
