@@ -1,12 +1,9 @@
 "use client";
 
 import { Type } from "@sinclair/typebox";
-import type { DocValidationIssue } from "../../../doc-schema";
 import { defineComponentAction } from "../../define";
 import { DOCS_COLOR_LIST, docsColorSchema } from "../../shared/colors";
-import { validateTreePath } from "../lib";
-import { readFileTreeEntries } from "../state";
-import type { FileTreeEntry } from "../state";
+import { addFileEntry } from "../entry-reducers";
 
 export const addEntry = defineComponentAction({
   action: "file-tree.addEntry",
@@ -36,22 +33,6 @@ export const addEntry = defineComponentAction({
     ),
   }),
   apply(block, params) {
-    const issues: DocValidationIssue[] = [];
-    const { path, note, change, color } = params;
-    validateTreePath(path, "path", issues);
-    if (issues.length > 0) return { ok: false, issues };
-
-    const entries = readFileTreeEntries(block);
-    if (entries.some((entry) => entry.path === path)) {
-      return {
-        ok: false,
-        issues: [{ path: "$.params.path", message: `File-tree entry "${path}" already exists.` }],
-      };
-    }
-    const entry: FileTreeEntry = { path };
-    if (note !== undefined) entry.note = note;
-    if (change !== undefined) entry.change = change;
-    if (color !== undefined) entry.color = color;
-    return { ok: true, props: { entries: [...entries, entry] } };
+    return addFileEntry(block, params, "File-tree");
   },
 });

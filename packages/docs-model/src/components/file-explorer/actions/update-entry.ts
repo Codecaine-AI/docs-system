@@ -1,12 +1,9 @@
 "use client";
 
 import { Type } from "@sinclair/typebox";
-import type { DocValidationIssue } from "../../../doc-schema";
 import { defineComponentAction } from "../../define";
 import { DOCS_COLOR_LIST, DOCS_COLORS } from "../../shared/colors";
-import { validateTreePath } from "../../file-tree/lib";
-import { readFileTreeEntries } from "../../file-tree/state";
-import type { FileTreeEntry } from "../../file-tree/state";
+import { updateFileEntry } from "../../file-tree/entry-reducers";
 
 export const updateEntry = defineComponentAction({
   action: "file-explorer.updateEntry",
@@ -44,50 +41,6 @@ export const updateEntry = defineComponentAction({
     ),
   }),
   apply(block, params) {
-    const issues: DocValidationIssue[] = [];
-    const { path, note, change, from, color, newPath } = params;
-    if (newPath !== undefined) validateTreePath(newPath, "newPath", issues);
-    if (issues.length > 0) return { ok: false, issues };
-
-    const entries = readFileTreeEntries(block);
-    const index = entries.findIndex((entry) => entry.path === path);
-    if (index === -1) {
-      return {
-        ok: false,
-        issues: [{ path: "$.params.path", message: `File-explorer entry "${path}" does not exist.` }],
-      };
-    }
-    if (
-      newPath !== undefined &&
-      newPath !== path &&
-      entries.some((entry, i) => i !== index && entry.path === newPath)
-    ) {
-      return {
-        ok: false,
-        issues: [{ path: "$.params.newPath", message: `File-explorer entry "${newPath}" already exists.` }],
-      };
-    }
-
-    const updated: FileTreeEntry = { ...entries[index] };
-    if (newPath !== undefined) updated.path = newPath;
-    if (note !== undefined) {
-      if (note === null) delete updated.note;
-      else updated.note = note;
-    }
-    if (change !== undefined) {
-      if (change === null) delete updated.change;
-      else updated.change = change;
-    }
-    if (from !== undefined) {
-      if (from === null) delete updated.from;
-      else updated.from = from;
-    }
-    if (color !== undefined) {
-      if (color === null) delete updated.color;
-      else updated.color = color;
-    }
-    const next = [...entries];
-    next[index] = updated;
-    return { ok: true, props: { entries: next } };
+    return updateFileEntry(block, params, "File-explorer");
   },
 });

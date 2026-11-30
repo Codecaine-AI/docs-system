@@ -9,15 +9,13 @@ import { ACTION_REGISTRY, checkParams } from "@codecaine-ai/docs-model";
 import type { InteractiveCanvasDocument } from "@codecaine-ai/canvas/schema";
 import type { SequenceDocument } from "@codecaine-ai/sequence/schema";
 import { queryInboundTolerant, type BacklinkRow } from "@codecaine-ai/docs-index/backlinks";
-import { moveDocBundle, type MoveDocDeps, type MoveDocResult } from "@codecaine-ai/docs-index/move-doc";
+import type { MoveDocResult } from "@codecaine-ai/docs-index/move-doc";
 import { loadDocsRootExcludePolicy, resolveDocBundleJsonPath, setDocsRootExclude } from "@codecaine-ai/docs-index/paths";
-import { docsFs } from "@codecaine-ai/docs-index/safe-path";
 
 import type { DocsTreeNode } from "./docs-tree";
 import { treeIndex, type TreeSnapshot } from "./tree-index";
 import {
   loadDocBundle,
-  loadDocWithHash,
   loadDocProjection,
   type DocBundleLoadError,
   type DocBundleLoadResult,
@@ -131,6 +129,7 @@ import {
   type DocsChangeEvent,
 } from "./docs-events";
 import { getBacklinksDb } from "./backlinks-cache";
+import { moveDocWithRewrites } from "./move-doc-with-rewrites";
 import {
   acceptChangeSet,
   createChangeSet,
@@ -799,37 +798,7 @@ export function createDocsStore(docsRoot: string, options: { exclude?: readonly 
       return result;
     },
     moveDoc: async (fromPath, toPath) => {
-      const backlinksDb = await getBacklinksDb(root);
-      const deps: MoveDocDeps = {
-        // Adapter: move-doc's ApplyDocOpsFn still threads a legacy scope
-        // string positionally; the store's doc-ops surface has no such
-        // concept, so it is dropped here.
-        applyDocOps: (docsRootArg, path, ops, expectedHash, _scope) =>
-          applyDocOpsToBundle(docsRootArg, path, ops, expectedHash, undefined),
-        loadDoc: loadDocWithHash,
-        // Rewrites go through the docs-root chokepoint: a source that is excluded,
-        // or that a symbolic link carries into an excluded folder or out of the
-        // root, is refused at the read and at the write.
-        loadCanvas: async (docsRootArg, canvasRelPath) => {
-          try {
-            const raw = await docsFs(docsRootArg).readFile(canvasRelPath, "utf8");
-            return { ok: true, canvas: JSON.parse(raw) as InteractiveCanvasDocument };
-          } catch (error) {
-            return { ok: false, reason: error instanceof Error ? error.message : String(error) };
-          }
-        },
-        saveCanvas: async (docsRootArg, canvasRelPath, canvas) => {
-          try {
-            await docsFs(docsRootArg).atomicWrite(canvasRelPath, `${JSON.stringify(canvas, null, 2)}\n`);
-            return { ok: true };
-          } catch (error) {
-            return { ok: false, reason: error instanceof Error ? error.message : String(error) };
-          }
-        },
-        backlinksDb,
-        projectId: "",
-      };
-      const result = await moveDocBundle(root, fromPath, toPath, deps);
+      const result = await moveDocWithRewrites(root, fromPath, toPath);
       // Every refused move returns before the rename; an accepted one has moved the bundle folder.
       if (result.ok) treeIndex.invalidate(root);
       return result;
