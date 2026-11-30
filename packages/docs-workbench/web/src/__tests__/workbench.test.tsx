@@ -81,6 +81,15 @@ const BUNDLES: Array<[string, string]> = [
   ["90-lab", "Lab"],
   ["91-stale-proposal", "StaleProposal"],
   ["92-mode", "Mode"],
+  ["group-reject-dirty-source", "Dirty destination source"],
+  ["group-reject-dirty-destination", "Dirty destination"],
+  ["group-reject-loading-source", "Loading destination source"],
+  ["group-reject-loading-destination", "Loading destination"],
+  ["group-current", "Current group"],
+  ["group-shared-source", "Shared group source"],
+  ["group-shared-member", "Shared group member"],
+  ["group-return", "Return group"],
+  ["group-intermediate", "Intermediate page"],
 ];
 
 /**
@@ -165,6 +174,82 @@ async function makeEditorDirty(getEditor: () => Editor | null, text: string) {
   await waitFor(() => {
     expect(saveStateAttr()).toBe("dirty");
   });
+}
+
+async function seedGroup(paths: string[], summary: string) {
+  const entries = await Promise.all(paths.map(async (path) => {
+    const bundle = await getBundle(path);
+    const { proposal } = await stageProposal(path, {
+      ops: [{ type: "updateBlock", blockId: "para-1", text: [{ insert: `Group text for ${path}` }] }],
+      summary: `Group text for ${path}`,
+      expectedHash: bundle.doc_hash,
+      alias: "P1",
+    });
+    return { path, proposal_id: proposal.id };
+  }));
+  const response = await rawRequest("/api/changesets", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ summary, session_id: getSessionId(), entries }),
+  });
+  expect(response.status).toBe(201);
+  const { changeset } = await response.json();
+  const id: unknown = changeset?.id;
+  if (typeof id !== "string") throw new Error("Change-set creation did not return an id");
+  return id;
+}
+
+function holdGroupResponse(route: string, beforeCommit?: Promise<void>) {
+  const committed = Promise.withResolvers<Response>();
+  const groupReply = Promise.withResolvers<void>();
+  const original = globalThis.fetch;
+  let bundleRead: { path: string; reply: (response: Promise<Response>) => Promise<Response> } | undefined;
+  globalThis.fetch = Object.assign(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const raw = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    const url = new URL(raw, "http://localhost/");
+    // The tests control refresh through the action response. Keep SSE quiet.
+    if (url.pathname === "/api/events") return new Response(new ReadableStream());
+    if (url.pathname === route && init?.method === "POST") {
+      await beforeCommit;
+      const response = await original(input, init);
+      committed.resolve(response);
+      await groupReply.promise;
+      return response;
+    }
+    const response = original(input, init);
+    return bundleRead && url.pathname === "/api/bundle" && url.searchParams.get("path") === bundleRead.path
+      ? bundleRead.reply(response)
+      : response;
+  }, { preconnect: original.preconnect });
+  return {
+    async committed() {
+      expect((await committed.promise).status).toBe(200);
+    },
+    watchBundle(path: string, beforeReply?: Promise<void>) {
+      let count = 0;
+      const requested = Promise.withResolvers<void>();
+      const served = Promise.withResolvers<void>();
+      bundleRead = {
+        path,
+        async reply(response) {
+          count += 1;
+          requested.resolve();
+          const reply = await response;
+          await beforeReply;
+          served.resolve();
+          return reply;
+        },
+      };
+      return { count: () => count, requested: requested.promise, served: served.promise };
+    },
+    async release() {
+      await act(async () => groupReply.resolve());
+    },
+    async close() {
+      await act(async () => groupReply.resolve());
+      globalThis.fetch = original;
+    },
+  };
 }
 
 beforeAll(async () => {
@@ -1077,6 +1162,155 @@ describe("live change events", () => {
         !!document.querySelector('[data-block-id="para-1"][data-docs-changed="true"]'),
       ).toBe(true);
     });
+  });
+});
+
+describe("change-set refresh", () => {
+  async function showAI(text: string) {
+    await screen.findByText(text);
+    fireEvent.click(screen.getByRole("button", { name: "Show AI panel" }));
+  }
+
+  it("keeps the unrelated destination draft when its bundle arrives before the group response", async () => {
+    const source = "group-reject-dirty-source";
+    const destination = "group-reject-dirty-destination";
+    const id = await seedGroup([source], "Source change-set");
+    const pending = holdGroupResponse(`/api/changesets/${id}/reject`);
+    let editor: Editor | null = null;
+    const getEditor = () => editor;
+    try {
+      const view = renderDocPage(source, {
+        onEditorReady: (value) => { editor = value; },
+        autoSaveDelayMs: NEVER_AUTOSAVE_MS,
+      });
+      await showAI("Hello from Dirty destination source");
+      fireEvent.click(await screen.findByRole("button", { name: "Reject change-set" }));
+      await pending.committed();
+
+      view.rerenderPath(destination);
+      await screen.findByText("Hello from Dirty destination");
+      fireEvent.click(screen.getByRole("button", { name: "Hide AI panel" }));
+      await postOpsAs("other-session", destination, "New server paragraph");
+      await makeEditorDirty(getEditor, "DRAFT ");
+      const draftText = getEditor()?.getText();
+      expect(draftText).toContain("DRAFT ");
+      const reads = pending.watchBundle(destination);
+      await pending.release();
+      if (reads.count() > 0) {
+        await act(async () => { await reads.served; });
+      }
+
+      expect({
+        bundleReads: reads.count(),
+        editorText: getEditor()?.getText(),
+        saveState: saveStateAttr(),
+      }).toEqual({ bundleReads: 0, editorText: draftText, saveState: "dirty" });
+    } finally {
+      await pending.close();
+    }
+  });
+
+  it("keeps the unrelated destination load when the group response arrives first", async () => {
+    const source = "group-reject-loading-source";
+    const destination = "group-reject-loading-destination";
+    const id = await seedGroup([source], "Source change-set");
+    const pending = holdGroupResponse(`/api/changesets/${id}/reject`);
+    const bundleReply = Promise.withResolvers<void>();
+    try {
+      const view = renderDocPage(source);
+      await showAI("Hello from Loading destination source");
+      fireEvent.click(await screen.findByRole("button", { name: "Reject change-set" }));
+      await pending.committed();
+
+      const reads = pending.watchBundle(destination, bundleReply.promise);
+      view.rerenderPath(destination);
+      await reads.requested;
+      await pending.release();
+      bundleReply.resolve();
+      await screen.findByText("Hello from Loading destination");
+
+      expect(reads.count()).toBe(1);
+    } finally {
+      bundleReply.resolve();
+      await pending.close();
+    }
+  });
+
+  it("keeps the current draft after accepting a change-set", async () => {
+    const path = "group-current";
+    const id = await seedGroup([path], "Current change-set");
+    const pending = holdGroupResponse(`/api/changesets/${id}/accept`);
+    let editor: Editor | null = null;
+    const getEditor = () => editor;
+    try {
+      renderDocPage(path, {
+        onEditorReady: (value) => { editor = value; },
+        autoSaveDelayMs: NEVER_AUTOSAVE_MS,
+      });
+      await showAI("Hello from Current group");
+      fireEvent.click(await screen.findByRole("button", { name: "Accept change-set" }));
+      await pending.committed();
+      fireEvent.click(screen.getByRole("button", { name: "Hide AI panel" }));
+      await makeEditorDirty(getEditor, "DRAFT ");
+      const draftText = getEditor()?.getText();
+      expect(draftText).toContain("DRAFT ");
+      const reads = pending.watchBundle(path);
+      await act(async () => {
+        await pending.release();
+        await reads.served;
+      });
+
+      expect(getEditor()?.getText()).toBe(draftText);
+      expect(saveStateAttr()).toBe("dirty");
+    } finally {
+      await pending.close();
+    }
+  });
+
+  it.each([
+    {
+      visit: "a shared member",
+      source: "group-shared-source",
+      sourceTitle: "Shared group source",
+      via: "group-shared-member",
+      viaTitle: "Shared group member",
+      destination: "group-shared-member",
+    },
+    {
+      visit: "a return visit",
+      source: "group-return",
+      sourceTitle: "Return group",
+      via: "group-intermediate",
+      viaTitle: "Intermediate page",
+      destination: "group-return",
+    },
+  ])("refreshes the document and review status for $visit", async (row) => {
+    const { source, sourceTitle, via, viaTitle, destination } = row;
+    const id = await seedGroup([...new Set([source, destination])], `Accept from ${source}`);
+    const beforeCommit = Promise.withResolvers<void>();
+    const pending = holdGroupResponse(`/api/changesets/${id}/accept`, beforeCommit.promise);
+    try {
+      const view = renderDocPage(source);
+      await showAI(`Hello from ${sourceTitle}`);
+      fireEvent.click(await screen.findByRole("button", { name: "Accept change-set" }));
+
+      view.rerenderPath(via);
+      await screen.findByText(`Hello from ${viaTitle}`);
+      if (via !== destination) {
+        view.rerenderPath(destination);
+        await screen.findByText(`Hello from ${sourceTitle}`);
+      }
+      await screen.findByRole("button", { name: "Accept change-set" });
+      beforeCommit.resolve();
+      await pending.committed();
+      await pending.release();
+
+      await screen.findByRole("button", { name: "Undo change-set" });
+      expect(await screen.findByText(`Group text for ${destination}`)).toBeTruthy();
+    } finally {
+      beforeCommit.resolve();
+      await pending.close();
+    }
   });
 });
 
