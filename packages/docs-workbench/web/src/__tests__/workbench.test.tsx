@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { Editor } from "@tiptap/react";
-import { DocsClientProvider } from "@codecaine-ai/docs-viewer/client";
+import { DocsClientProvider, type CanvasEmbedComponent } from "@codecaine-ai/docs-viewer/client";
 
 import { createDocsServeApp } from "../../../src/server";
 import { acceptProposal, applyDocOps, getBundle, listProposals, stageProposal, undoPatch, ApiError } from "../data/api";
@@ -86,6 +86,8 @@ const BUNDLES: Array<[string, string]> = [
   ["95-accept-current", "Current Proposal"],
   ["96-undo-source", "Undo Source"],
   ["97-undo-destination", "Undo Destination"],
+  ["98-canvas-annotation", "Canvas Annotation"],
+  ["99-annotation-destination", "Annotation Destination"],
 ];
 
 /**
@@ -138,6 +140,7 @@ function renderDocPage(
     onEditorReady?: (editor: Editor) => void;
     isStatic?: boolean;
     autoSaveDelayMs?: number;
+    canvasEmbed?: CanvasEmbedComponent;
   },
 ) {
   // The shell topbar's action slot: DocPage portals its save state, undo
@@ -146,7 +149,7 @@ function renderDocPage(
   topbar.setAttribute("data-test-topbar-actions", "");
   document.body.appendChild(topbar);
   const ui = (currentPath: string) => (
-    <DocsClientProvider client={createStandaloneDocsClient()} canvasEmbed={StandaloneCanvasEmbed}>
+    <DocsClientProvider client={createStandaloneDocsClient()} canvasEmbed={options?.canvasEmbed ?? StandaloneCanvasEmbed}>
       <DocPage
         topbarActionsTarget={topbar}
         path={currentPath}
@@ -349,6 +352,66 @@ it("keeps the destination's undo action when the previous page's undo finishes",
     expect(await readFile(join(docsRoot, destination, "doc.json"), "utf8")).not.toContain("DESTINATION ");
   } finally {
     await undo.release();
+    fetch.mockRestore();
+  }
+});
+
+it("files a destination request after a canvas annotation on the previous page finishes", async () => {
+  const source = "98-canvas-annotation";
+  const destination = "99-annotation-destination";
+  const sourceDoc = docJson("canvas-annotation", "Canvas Annotation", "Source notes");
+  sourceDoc.blocks["root-1"].children.push("board");
+  await writeFile(join(docsRoot, source, "doc.json"), JSON.stringify({
+    ...sourceDoc,
+    blocks: {
+      ...sourceDoc.blocks,
+      board: { id: "board", type: "canvas", props: { src: "./notes.canvas.json" }, children: [] },
+    },
+  }));
+  const annotation = pausedResponse();
+  const sourceCommitted = Promise.withResolvers<void>();
+  const destinationResponse = Promise.withResolvers<number>();
+  let holdAnnotation = true;
+  const fetch = interceptNavigationRequests((url, init) => {
+    if (url.pathname !== "/api/annotations" || init?.method !== "POST") return;
+    return rawRequest(url.pathname, init).then((response) => {
+      if (holdAnnotation) {
+        sourceCommitted.resolve();
+        return annotation.send(response);
+      }
+      destinationResponse.resolve(response.status);
+      return response;
+    });
+  });
+  const canvasEmbed: CanvasEmbedComponent = ({ onObjectSelect }) => (
+    <button type="button" onClick={() => onObjectSelect?.("note")}>Canvas note</button>
+  );
+  async function queueRequest(body: string) {
+    fireEvent.change(await screen.findByPlaceholderText("What should change here?"), {
+      target: { value: body },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Queue" }));
+  }
+  try {
+    const view = renderDocPage(source, { canvasEmbed });
+    await screen.findByText("Source notes");
+    fireEvent.click(screen.getByRole("button", { name: "Show AI panel" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Canvas note" }));
+    await queueRequest("Change the canvas note");
+    await sourceCommitted.promise;
+
+    view.rerenderPath(destination);
+    const paragraph = await screen.findByText("Hello from Annotation Destination");
+    holdAnnotation = false;
+    await annotation.release();
+
+    fireEvent.click(paragraph);
+    await queueRequest("Change this page");
+    expect(await destinationResponse.promise).toBe(201);
+    expect(await readFile(join(docsRoot, destination, "annotations.json"), "utf8"))
+      .toContain("Change this page");
+  } finally {
+    await annotation.release();
     fetch.mockRestore();
   }
 });
