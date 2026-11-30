@@ -110,6 +110,26 @@ test("a bundle move updates backlinks from a carried canvas to another page", as
   ]);
 });
 
+test("moving a canvas between hidden and visible bundles matches a full rescan", async () => {
+  await write(".draft/page/doc.json", page("draft"));
+  await write(".draft/page/carried.canvas.json", canvas("late"));
+  await rescanAll(root, db);
+  const store = createDocsStore(root);
+  const sources = async () => (await store.backlinks("late")).map(({ sourcePath }) => sourcePath);
+  expect(await sources()).toEqual([]);
+
+  for (const [from, to, expected] of [
+    [".draft/page", ".archive/page", []],
+    [".archive/page", "published", ["published/carried.canvas.json"]],
+    ["published", ".archive/published", []],
+  ] as const) {
+    expect(await store.moveDoc(from, to)).toMatchObject({ ok: true, failures: [] });
+    expect(await sources()).toEqual([...expected]);
+    await rescanAll(root, db);
+    expect(await sources()).toEqual([...expected]);
+  }
+});
+
 test.each([
   ["./page", "moved"],
   ["page", "./moved"],
