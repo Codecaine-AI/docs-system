@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef } from "react";
 import type { DocChangeSetView, DocEditRequest, DocEditSession } from "@codecaine-ai/docs-viewer/lab";
 import { acceptChangeset as acceptChangesetApi, rejectChangeset as rejectChangesetApi, undoChangeset as undoChangesetApi } from "../../../data/api";
 import { deriveDocEditRequests, deriveStagedProposals, staleStagedProposals } from "./doc-lab-projection";
-import { selectChangesetsForDoc } from "./doc-lab-changesets";
+import { changesetTouchesDoc, selectChangesetsForDoc } from "./doc-lab-changesets";
 import { changesetFailureMessage, type ChangesetAction } from "./doc-lab-changeset-messages";
 import type { DocLabSessionResult, UseDocLabSessionOptions } from "./types";
 import { useDocLabRemoteState } from "./useDocLabRemoteState";
@@ -16,7 +16,7 @@ export function useDocLabSession(options: UseDocLabSessionOptions): DocLabSessio
 	const { path, doc, annotations, isCurrent } = options;
 	const enabled = options.enabled ?? true;
 	const remoteState = useDocLabRemoteState(options, enabled);
-	const { refreshBundleRef, refetchProposals, refetchChangesets, refetchProposalsRef, refetchChangesetsRef, proposals, proposalsError, fetchedChangesets, changesetBusy, setChangesetBusy, changesetErrors, setChangesetErrors, requestErrors, setRequestErrors, undoable } = remoteState;
+	const { pathRef, refreshBundleRef, refetchProposals, refetchChangesets, refetchProposalsRef, refetchChangesetsRef, proposals, proposalsError, fetchedChangesets, changesetBusy, setChangesetBusy, changesetErrors, setChangesetErrors, requestErrors, setRequestErrors, undoable } = remoteState;
 
 	const changesets = useMemo(
 		() => selectChangesetsForDoc(fetchedChangesets, path),
@@ -69,11 +69,13 @@ export function useDocLabSession(options: UseDocLabSessionOptions): DocLabSessio
 			return next;
 		});
 		try {
-			await action(id);
+			const changeset = await action(id);
+			// A different visit may still show a document affected by this group.
+			if (!changesetTouchesDoc(changeset, pathRef.current)) return;
 			await Promise.all([
 				refetchProposalsRef.current(),
 				refetchChangesetsRef.current(),
-				refreshBundleRef.current(),
+				refreshBundleRef.current({ keepDraft: true }),
 			]);
 		} catch (error) {
 			setChangesetErrors((current) => ({
