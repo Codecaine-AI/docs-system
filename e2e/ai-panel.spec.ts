@@ -186,3 +186,47 @@ test("sends revision feedback for the proposal reviewed on a shared request", as
   await expect(bars.filter({ hasText: "Set the bell to eleven" })).toBeVisible();
   await expect(reviewed).toHaveCount(0);
 });
+
+test("keeps a proposal and its feedback draft when a concurrent reply blocks revision", async ({ page, request }) => {
+  const path = "65-proposal-feedback-conflict";
+  const annotationId = await fileRevisionRequest(request, path);
+  const proposalId = await stageRevision(request, path, annotationId, "b-1", "Move the bell to dusk");
+  await openWithAiPanel(page, path, "The bell rings at noon.");
+
+  const feedback = "Keep the bell at noon on weekdays.";
+  const concurrent = "The dock is open until dusk.";
+  let inserted = false;
+  await page.route(/\/api\/(annotations\/[^/]+\/replies|proposals\/[^/]+\/reject)$/, async (route) => {
+    if (!inserted && route.request().postData()?.includes(feedback)) {
+      inserted = true;
+      const response = await request.post(`/api/annotations/${annotationId}/replies`, {
+        data: { path, body: concurrent, author: "another reviewer" },
+      });
+      expect(response.ok()).toBe(true);
+    }
+    await route.continue();
+  });
+
+  const review = page.getByRole("main").locator("[data-docs-staged-region]").filter({ hasText: "Move the bell to dusk" });
+  await review.getByRole("button", { name: /^Reject / }).click();
+  const input = review.getByRole("textbox", { name: /^Feedback for / });
+  const resend = review.getByRole("button", { name: "Request changes" });
+  await input.fill(feedback);
+  const refused = page.waitForResponse((response) =>
+    response.status() === 409 && response.request().postData()?.includes(feedback) === true,
+  );
+  await resend.click();
+  await refused;
+
+  expect(await annotationReplies(request, path, annotationId)).toEqual([concurrent]);
+  expect(await proposalStatuses(request, path)).toEqual({ [proposalId]: "staged" });
+  await expect(review.getByText(/Annotations sidecar is stale/)).toBeVisible();
+  await expect(input).toHaveValue(feedback);
+  await expect(resend).toBeEnabled();
+  await resend.click();
+
+  await expect(review).toHaveCount(0);
+  expect(await annotationReplies(request, path, annotationId)).toEqual([concurrent, feedback]);
+  expect(await proposalStatuses(request, path)).toEqual({ [proposalId]: "rejected" });
+  expect(await paragraphText(request, path)).toBe("The bell rings at noon.");
+});
