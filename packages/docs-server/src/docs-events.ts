@@ -44,7 +44,7 @@ export function publishDocsChangeEvent(projectId: string, event: DocsChangeEvent
   }
 }
 
-/** Subscribes to `projectId`'s change events; returns an unsubscribe function. */
+/** Subscribes to `projectId`'s change events and returns an idempotent unsubscribe function. */
 export function subscribeToDocsChangeEvents(projectId: string, listener: Listener): () => void {
   let listeners = listenersByProject.get(projectId);
   if (!listeners) {
@@ -52,7 +52,10 @@ export function subscribeToDocsChangeEvents(projectId: string, listener: Listene
     listenersByProject.set(projectId, listeners);
   }
   listeners.add(listener);
+  let released = false;
   return () => {
+    if (released) return;
+    released = true;
     listeners?.delete(listener);
     if (listeners && listeners.size === 0) {
       listenersByProject.delete(projectId);
