@@ -10,6 +10,7 @@ import {
   readTableRows,
   resolveColumn,
 } from "../lib";
+import { columnSelectorFields } from "./column-selector";
 
 export const updateCell = defineComponentAction({
   action: "structured-table.updateCell",
@@ -21,16 +22,7 @@ export const updateCell = defineComponentAction({
       rowIndex: Type.Integer({
         description: "Row index in [0, rows.length - 1].",
       }),
-      column: Type.Optional(
-        Type.String({
-          description: "Column name — exactly one of column/columnIndex.",
-        }),
-      ),
-      columnIndex: Type.Optional(
-        Type.Integer({
-          description: "Column position — exactly one of column/columnIndex.",
-        }),
-      ),
+      ...columnSelectorFields,
       value: Type.String({
         description:
           "New cell value, as inline markdown (bold/italic/strike/code/links); plain text stays plain.",

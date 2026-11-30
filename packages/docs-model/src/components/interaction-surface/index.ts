@@ -6,16 +6,11 @@ import { addOperation } from "./actions/add-operation";
 import { removeOperation } from "./actions/remove-operation";
 import { updateOperation } from "./actions/update-operation";
 import { manifest } from "./manifest";
-import { InteractionSurfaceState } from "./state";
+import { interactionSurfaceState } from "./state";
 
 export const interactionSurfaceComponent: ComponentBundle = {
   manifest,
-  states: {
-    "interaction-surface": {
-      schema: InteractionSurfaceState,
-      carriesText: false,
-    },
-  },
+  states: { "interaction-surface": interactionSurfaceState },
   actions: [addOperation, updateOperation, removeOperation],
   agentView: interactionSurfaceAgentView,
 };
