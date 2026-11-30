@@ -83,6 +83,7 @@ const BUNDLES: Array<[string, string]> = [
   ["92-mode", "Mode"],
   ["93-accept-from", "Accept Source"],
   ["94-accept-to", "Accept Destination"],
+  ["95-accept-current", "Current Proposal"],
 ];
 
 /**
@@ -231,16 +232,16 @@ function pausedResponse() {
 }
 
 function interceptNavigationRequests(
-  respond: (url: URL) => Promise<Response> | Response | undefined,
+  respond: (url: URL, init?: RequestInit) => Promise<Response> | Response | undefined,
 ) {
   const original = globalThis.fetch;
   const intercept = Object.assign(
     async (...args: Parameters<typeof fetch>) => {
-      const [input] = args;
+      const [input, init] = args;
       const raw = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
       const url = new URL(raw, "http://localhost/");
       if (url.pathname === "/api/events") return new Response(new ReadableStream());
-      return respond(url) ?? original(...args);
+      return respond(url, init) ?? original(...args);
     },
     { preconnect: original.preconnect },
   );
@@ -253,6 +254,56 @@ function navigateToDoc(path: string) {
     window.dispatchEvent(new HashChangeEvent("hashchange"));
   });
 }
+
+it("saves against the proposal's new document while its refresh is pending", async () => {
+  const destination = "95-accept-current";
+  const initial = await getBundle(destination);
+  await stageProposal(destination, {
+    ops: [{ type: "updateBlock", blockId: "para-1", text: [{ insert: "Accepted on this page" }] }],
+    expectedHash: initial.doc_hash,
+    summary: "Update the current paragraph",
+    alias: "A1",
+  });
+
+  const refresh = pausedResponse();
+  const save = Promise.withResolvers<number>();
+  let holdRefresh = false;
+  const fetch = interceptNavigationRequests((url, init) => {
+    if (holdRefresh && url.pathname === "/api/bundle" && url.searchParams.get("path") === destination) {
+      return rawRequest(url.pathname + url.search).then(refresh.send);
+    }
+    if (url.pathname === "/api/ops") {
+      return rawRequest(url.pathname, init).then((response) => {
+        save.resolve(response.status);
+        return response;
+      });
+    }
+  });
+  let editor: Editor | null = null;
+  try {
+    const view = renderDocPage("10-guide", {
+      onEditorReady: (next) => { editor = next; },
+      autoSaveDelayMs: NEVER_AUTOSAVE_MS,
+    });
+    await screen.findByText("Hello from Guide");
+    view.rerenderPath(destination);
+    await screen.findByText("Hello from Current Proposal");
+    fireEvent.click(screen.getByRole("button", { name: "Show AI panel" }));
+    const accept = await screen.findByRole("button", { name: "Accept A1" });
+    holdRefresh = true;
+    fireEvent.click(accept);
+    await screen.findByText("Accepted on this page");
+    fireEvent.click(screen.getByRole("button", { name: "Hide AI panel" }));
+    await makeEditorDirty(() => editor, "FOLLOW-UP ");
+    pressSaveShortcut();
+    expect(await save.promise).toBe(200);
+    expect(await readFile(join(docsRoot, destination, "doc.json"), "utf8"))
+      .toContain("FOLLOW-UP Accepted on this page");
+  } finally {
+    await refresh.release();
+    fetch.mockRestore();
+  }
+});
 
 it("keeps the destination usable when a title save finishes after navigation", async () => {
   const source = "80-rename";
