@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "id": "64-proposal-feedback-target",
+  "title": "Feedback Target",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": [
+        "b-1",
+        "b-2"
+      ]
+    },
+    "b-1": {
+      "id": "b-1",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The bell rings at noon."
+        }
+      ],
+      "children": []
+    },
+    "b-2": {
+      "id": "b-2",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "It rings at the dock."
+        }
+      ],
+      "children": []
+    }
+  }
+}
