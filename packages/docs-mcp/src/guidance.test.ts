@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { WRITING_GUIDE } from "@codecaine-ai/sequence/language";
@@ -69,7 +69,14 @@ test("registered components cannot silently omit selection guidance", () => {
 
 test("canonical edits change the next snapshot while existing snapshots remain unchanged", async () => {
   const target = join(await temp(), "docs");
-  await cp(corpus, target, { recursive: true });
+  // Consumer checkouts can link their docs directory. Copy the served files into
+  // freshly created fixture directories before editing or removing any of them.
+  const bundles = new Set([...AUTHORING_BUNDLES, ...componentGuidance().map(component => component.docsPath)]);
+  for (const bundle of bundles) {
+    const directory = join(target, bundle);
+    await mkdir(directory, { recursive: true });
+    await copyFile(join(corpus, bundle, "doc.json"), join(directory, "doc.json"));
+  }
   const before = await loadGuidance({ docsRoot: target });
   const path = join(target, AUTHORING_BUNDLES[0]!, "doc.json");
   const document = JSON.parse(await readFile(path, "utf8"));
