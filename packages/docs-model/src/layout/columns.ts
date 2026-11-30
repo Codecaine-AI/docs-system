@@ -81,13 +81,18 @@ export function graphemeColumns(cluster: string): number {
   return isEastAsianWide(codePoint) ? 2 : 1;
 }
 
+/** The cells a tab adds at the current column. */
+function tabAdvance(columns: number, tabSize: number): number {
+  return tabSize > 0 ? tabSize - (columns % tabSize) : 0;
+}
+
 /** The columns `line` takes in a monospace panel, with tabs expanded to `tabSize` stops. */
 export function monoColumns(line: string, tabSize: number = CODE_METRICS.tabSize): number {
   if (PRINTABLE_ASCII.test(line)) return line.length;
   segmenter ??= new Intl.Segmenter(undefined, { granularity: "grapheme" });
   let columns = 0;
   for (const { segment } of segmenter.segment(line)) {
-    if (segment === "\t") columns += tabSize > 0 ? tabSize - (columns % tabSize) : 0;
+    if (segment === "\t") columns += tabAdvance(columns, tabSize);
     else columns += graphemeColumns(segment);
   }
   return columns;
@@ -105,9 +110,9 @@ export function codeLinePaintText(line: string, tabSize: number = CODE_METRICS.t
   let out = "";
   for (const { segment } of segmenter.segment(line)) {
     if (segment === "\t") {
-      const stop = tabSize > 0 ? tabSize - (columns % tabSize) : 0;
-      out += "\u00A0".repeat(stop);
-      columns += stop;
+      const advance = tabAdvance(columns, tabSize);
+      out += "\u00A0".repeat(advance);
+      columns += advance;
     } else {
       out += segment === " " ? "\u00A0" : segment;
       columns += graphemeColumns(segment);
