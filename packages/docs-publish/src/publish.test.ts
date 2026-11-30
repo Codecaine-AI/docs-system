@@ -27,9 +27,35 @@ test('reject escaping paths and symlinks before reading assets',()=>{
 test('Studio-only references cannot be published',()=>{
  fixture({id:'body',type:'canvas',props:{canvasId:'local-studio'},children:[]});expect(()=>publishCollection({root,posts:[post]})).toThrow('portable sidecar');
 });
-test('search handles query filler, partial words, typo and tag filters',()=>{
- const entries=[{url:'/snake/',title:'Snake loading',description:'',tags:['project'],text:'Animation'}, {url:'/other/',title:'Notes',description:'',tags:['notes'],text:'snake'}];
- expect(search(entries,'what was that thing about snak')[0].url).toBe('/snake/');expect(search(entries,'snke')[0].url).toBe('/snake/');expect(search(entries,'snake','notes')).toHaveLength(1);expect(search(entries,'missing')).toHaveLength(0);
+test('search preserves result order, scores, and match counts across query forms', () => {
+ const entries = [
+  { url: '/notes/', title: 'Notes', description: 'Cafe', tags: ['notes'], text: 'loading' },
+  { url: '/z/', title: 'Café loading 東京', description: '', tags: ['project'], text: 'cafe' },
+  { url: '/a/', title: 'Café loading 東京', description: '', tags: ['project'], text: '' },
+  { url: '/body/', title: 'Sketch', description: '', tags: ['project'], text: 'cafe' },
+ ];
+ const cases = [
+  { query: '', tag: '', expected: [['/notes/', 0, 0], ['/z/', 0, 0], ['/a/', 0, 0], ['/body/', 0, 0]] },
+  { query: 'what was that thing about?!', tag: 'project', expected: [['/z/', 0, 0], ['/a/', 0, 0], ['/body/', 0, 0]] },
+  { query: 'CAFÉ', tag: '', expected: [['/z/', 24, 1], ['/a/', 24, 1], ['/notes/', 9, 1], ['/body/', 3, 1]] },
+  { query: '東京', tag: '', expected: [['/z/', 24, 1], ['/a/', 24, 1]] },
+  { query: 'what was that thing about caf', tag: '', expected: [['/z/', 16, 1], ['/a/', 16, 1], ['/notes/', 6, 1], ['/body/', 2, 1]] },
+  { query: 'loabing', tag: '', expected: [['/z/', 8, 1], ['/a/', 8, 1], ['/notes/', 1, 1]] },
+  { query: 'café loading cafe', tag: '', expected: [['/z/', 48, 2], ['/a/', 48, 2], ['/notes/', 12, 2]] },
+  { query: 'cafe loading', tag: 'notes', expected: [['/notes/', 12, 2]] },
+  { query: 'project', tag: '', expected: [['/z/', 18, 1], ['/a/', 18, 1], ['/body/', 18, 1]] },
+  { query: 'missing', tag: '', expected: [] },
+ ];
+ for (const { query, tag, expected } of cases) {
+  const results = search(entries, query, tag).map(({ url, score, matched }) => [url, score, matched]);
+  expect(results, JSON.stringify({ query, tag })).toEqual(expected);
+ }
+});
+
+test('search requires at most the first twenty distinct terms', () => {
+ const text = Array.from({ length: 20 }, (_, index) => `term${index}`).join(' ');
+ const entry = { url: '/terms/', title: '', description: '', tags: [], text };
+ expect(search([entry], `term0 ${text} missing`)).toEqual([{ ...entry, score: 60, matched: 20 }]);
 });
 
 test('diagrams publish as fitted images without a source-download placeholder',()=>{
