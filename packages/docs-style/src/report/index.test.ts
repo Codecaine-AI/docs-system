@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { HTMLButtonElement, Window, type Element } from "happy-dom";
 import type { BlockChange, PageResult, RuleLayer, StyleFinding, SweepResult } from "../types";
 import { fixtureReviewOverlay, fixtureSweepResult } from "./fixture";
 import { renderReport, type ReviewLabel, type ReviewOverlay } from "./index";
@@ -63,6 +64,24 @@ function stat(html: string, name: string): string {
 }
 
 const headline = (html: string) => /<p class="headline"[^>]*>(.*?)<\/p>/.exec(html)?.[1];
+
+async function withReport(html: string, check: (report: Window["document"]) => void): Promise<void> {
+  const window = new Window({
+    settings: { enableJavaScriptEvaluation: true, disableJavaScriptFileLoading: true, disableCSSFileLoading: true },
+  });
+  try {
+    window.document.write(html);
+    check(window.document);
+  } finally {
+    await window.happyDOM.close();
+  }
+}
+
+function reportButton(root: Window["document"] | Element, selector: string): HTMLButtonElement {
+  const button = root.querySelector(selector);
+  if (!(button instanceof HTMLButtonElement)) throw new Error(`Missing report button: ${selector}`);
+  return button;
+}
 
 describe("renderReport", () => {
   test.each([
@@ -143,5 +162,49 @@ describe("renderReport", () => {
     expect(count('class="b rv-good"')).toBe(2);
     expect(count('class="b rv-neutral"')).toBe(1);
     expect(html).toContain('data-status="rv-flagged">reviewer: flagged <span class="cn">2</span>');
+  });
+});
+
+describe("report filters", () => {
+  test("the reviewer flagged filter shows the autofix counted on its chip", async () => {
+    const review: ReviewOverlay = {
+      reviewer: "fixture reviewer",
+      summary: "",
+      labels: {
+        "10-system-design/70-central-docs-service#central-16@autofix": {
+          label: "meaning-changed",
+          note: "The shorter wording changes the meaning.",
+        },
+      },
+    };
+
+    await withReport(renderReport(fixtureSweepResult(), { review }), (report) => {
+      const flagged = reportButton(report, '.chip[data-status="rv-flagged"]');
+      expect(flagged.querySelector(".cn")?.textContent).toBe("1");
+      flagged.click();
+
+      const visibleCards = [...report.querySelectorAll("details.page[open]:not([hidden]) .card:not([hidden])")];
+      expect(visibleCards.map((card) => card.getAttribute("data-block"))).toEqual(["central-16"]);
+      const [card] = visibleCards;
+      expect(card?.closest("details.autofixes")?.matches("[open]:not([hidden])")).toBe(true);
+      expect(card?.querySelector(".card-h")?.textContent).toContain("reviewer: meaning-changed");
+      expect(card?.querySelector('[aria-label="Your decision"]')).toBeNull();
+    });
+  });
+
+  test("making a decision immediately removes the card from To review", async () => {
+    await withReport(renderReport(fixtureSweepResult()), (report) => {
+      const pending = reportButton(report, '.chip[data-status="review"]');
+      const card = report.querySelector('.card[data-block="central-10"]')!;
+      const other = report.querySelector('.card[data-block="central-15"]')!;
+      pending.click();
+      expect(card.matches(":not([hidden])")).toBe(true);
+
+      reportButton(card, '[data-decide="accept"]').click();
+
+      expect(pending.querySelector(".cn")?.textContent).toBe("4");
+      expect(card.matches("[hidden]")).toBe(true);
+      expect(other.matches(":not([hidden])")).toBe(true);
+    });
   });
 });
