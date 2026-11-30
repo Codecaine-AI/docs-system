@@ -542,6 +542,44 @@ describe("componentAction op — typed actions through the kernel", () => {
     expectSameDoc(undone.doc, doc);
   });
 
+  it("addresses literal dotted fields and preserves the meaning of existing nested paths", () => {
+    const doc = docWith("state-shape", {
+      fields: [
+        { name: "env", fields: [{ name: "mode" }] },
+        { name: "env.mode" },
+        { name: "request.v2", fields: [{ name: "trace.id" }] },
+      ],
+    });
+    const legacy = mustApply(doc, {
+      type: "componentAction", blockId: "target", action: "state-shape.updateField",
+      params: { path: "env.mode", patch: { type: "string" } },
+    }).doc;
+    const updated = applyOp(legacy, {
+      type: "componentAction", blockId: "target", action: "state-shape.updateField",
+      params: { path: "request.v2.trace.id", patch: { type: "string" } },
+    });
+    if (!updated.ok) throw new Error(JSON.stringify(updated.issues));
+    expect(updated.doc.blocks.target.props.fields).toEqual([
+      { name: "env", fields: [{ name: "mode", type: "string" }] },
+      { name: "env.mode" },
+      { name: "request.v2", fields: [{ name: "trace.id", type: "string" }] },
+    ]);
+
+    const added = mustApply(updated.doc, {
+      type: "componentAction", blockId: "target", action: "state-shape.addField",
+      params: { path: "request.v2", field: { name: "client.id" } },
+    }).doc;
+    const removed = mustApply(added, {
+      type: "componentAction", blockId: "target", action: "state-shape.removeField",
+      params: { path: "request.v2.trace.id" },
+    }).doc;
+    expect(removed.blocks.target.props.fields).toEqual([
+      { name: "env", fields: [{ name: "mode", type: "string" }] },
+      { name: "env.mode" },
+      { name: "request.v2", fields: [{ name: "client.id" }] },
+    ]);
+  });
+
   it("applies an action's text result through updateBlock, and undo restores the original text", () => {
     const doc = objectDoc();
     doc.blocks.root = { ...doc.blocks.root, children: [...doc.blocks.root.children, "pseudo"] };
