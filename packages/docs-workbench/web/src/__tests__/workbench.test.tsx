@@ -81,6 +81,18 @@ const BUNDLES: Array<[string, string]> = [
   ["90-lab", "Lab"],
   ["91-stale-proposal", "StaleProposal"],
   ["92-mode", "Mode"],
+  ["103-late-reply-source", "103-late-reply-source"],
+  ["104-late-reply-destination", "104-late-reply-destination"],
+  ["107-late-composer-source", "107-late-composer-source"],
+  ["108-late-composer-destination", "108-late-composer-destination"],
+  ["109-late-composer-source", "109-late-composer-source"],
+  ["110-late-composer-destination", "110-late-composer-destination"],
+  ["111-late-dismiss-source", "111-late-dismiss-source"],
+  ["112-late-dismiss-destination", "112-late-dismiss-destination"],
+  ["113-late-reject-source", "113-late-reject-source"],
+  ["114-late-reject-destination", "114-late-reject-destination"],
+  ["115-late-review-undo-source", "115-late-review-undo-source"],
+  ["116-late-review-undo-destination", "116-late-review-undo-destination"],
   ["93-accept-from", "Accept Source"],
   ["94-accept-to", "Accept Destination"],
   ["95-accept-current", "Current Proposal"],
@@ -1726,3 +1738,295 @@ describe("undo contract", () => {
     }
   });
 });
+
+const residualRequestTarget = { kind: "block", blockId: "para-1" } as const;
+
+async function seedResidualRequest(path: string, body: string) {
+  const { annotation } = await addAnnotation(path, {
+    target: residualRequestTarget,
+    intent: "agent-request",
+    author: "you",
+    body,
+  });
+  return annotation;
+}
+
+async function seedResidualProposal(path: string, text: string, annotationId?: string) {
+  const bundle = await getBundle(path);
+  return stageProposal(path, {
+    ops: [{ type: "updateBlock", blockId: "para-1", text: [{ insert: text }] }],
+    summary: text,
+    expectedHash: bundle.doc_hash,
+    alias: "P1",
+    annotationId,
+  });
+}
+
+async function showResidualLab(text: string) {
+  await screen.findByText(text);
+  fireEvent.click(screen.getByRole("button", { name: "Show AI panel" }));
+}
+
+async function submitResidualComposer(body: string) {
+  fireEvent.change(await screen.findByPlaceholderText("What should change here?"), {
+    target: { value: body },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Queue" }));
+}
+
+const draftRefreshActions = {
+  reply: {
+    async prepare(source: string) {
+      const annotation = await seedResidualRequest(source, "Waiting request");
+      const route = `/api/annotations/${annotation.id}/replies`;
+      const response = await rawRequest(route, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: source, author: "agent", body: "What should it say?" }),
+      });
+      expect(response.ok).toBe(true);
+      return route;
+    },
+    async start() {
+      fireEvent.change(await screen.findByRole("textbox", { name: "Reply to unblock R1" }), {
+        target: { value: "Use the new title" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Rail reply to R1" }));
+    },
+  },
+};
+
+describe("late Docs Lab completions", () => {
+  it.each([
+    ["reply", "103-late-reply-source", "104-late-reply-destination"],
+  ] as const)("keeps the destination draft after a late %s", async (kind, source, destination) => {
+    const action = draftRefreshActions[kind];
+    const route = await action.prepare(source);
+    const pending = residualResponse(route);
+    let editor: Editor | null = null;
+    try {
+      const view = renderDocPage(source, {
+        onEditorReady: (value) => { editor = value; },
+        autoSaveDelayMs: NEVER_AUTOSAVE_MS,
+      });
+      await showResidualLab(`Hello from ${source}`);
+      await action.start();
+      await pending.committed();
+
+      view.rerenderPath(destination);
+      await screen.findByText(`Hello from ${destination}`);
+      fireEvent.click(screen.getByRole("button", { name: "Hide AI panel" }));
+      await postOpsAs("other-session", destination, "New server paragraph");
+      const updated = await getBundle(destination);
+      pending.respondToDestinationRead(destination, updated);
+      const getEditor = () => editor;
+      await makeEditorDirty(getEditor, "DRAFT ");
+      const draftText = getEditor()?.getText();
+      expect(draftText).toContain("DRAFT ");
+      await pending.release();
+
+      expect(getEditor()?.getText()).toBe(draftText);
+      expect(saveStateAttr()).toBe("dirty");
+    } finally {
+      await pending.close();
+    }
+  });
+
+  it.each([
+    ["selection", "107-late-composer-source", "108-late-composer-destination", 201],
+    ["error", "109-late-composer-source", "110-late-composer-destination", 409],
+  ] as const)("keeps destination composer %s local", async (kind, source, destination, status) => {
+    if (kind === "error") await seedResidualRequest(source, "Initial request");
+    const pending = residualResponse("/api/annotations");
+    try {
+      const view = renderDocPage(source);
+      await showResidualLab(`Hello from ${source}`);
+      fireEvent.click(screen.getByText(`Hello from ${source}`));
+      if (kind === "error") {
+        await writeFile(join(docsRoot, source, "annotations.json"), JSON.stringify({
+          schemaVersion: 1,
+          annotations: [],
+        }));
+      }
+      await submitResidualComposer("Request on the previous page");
+      await pending.committed(status);
+
+      view.rerenderPath(destination);
+      fireEvent.click(await screen.findByText(`Hello from ${destination}`));
+      const composer = await screen.findByPlaceholderText("What should change here?");
+      fireEvent.change(composer, { target: { value: "Unsubmitted destination request" } });
+      await pending.cacheDestinationReads(destination);
+      await pending.release();
+
+      if (kind === "selection") {
+        expect(screen.queryByDisplayValue("Unsubmitted destination request") !== null).toBe(true);
+      } else {
+        const panel = screen.getByRole("complementary", { name: "AI workspace" });
+        expect(within(panel).queryByText(/Annotations sidecar is stale/) !== null).toBe(false);
+      }
+    } finally {
+      await pending.close();
+    }
+  });
+
+  it("keeps the destination alias error after a successful late dismissal", async () => {
+    const source = "111-late-dismiss-source";
+    const destination = "112-late-dismiss-destination";
+    const annotation = await seedResidualRequest(source, "Source request");
+    await seedResidualRequest(destination, "Destination request");
+    const pending = residualResponse(`/api/annotations/${annotation.id}/resolve`);
+    try {
+      const view = renderDocPage(source);
+      await showResidualLab(`Hello from ${source}`);
+      fireEvent.click(await screen.findByRole("button", { name: "Dismiss R1" }));
+      await pending.committed();
+
+      view.rerenderPath(destination);
+      await screen.findByText("Destination request");
+      await writeFile(join(docsRoot, destination, "annotations.json"), JSON.stringify({
+        schemaVersion: 1,
+        annotations: [],
+      }));
+      fireEvent.click(screen.getByRole("button", { name: "Dismiss R1" }));
+      await screen.findByText(/^R1: Annotation not found/);
+      await pending.release();
+
+      expect(screen.queryByText(/^R1: Annotation not found/) !== null).toBe(true);
+    } finally {
+      await pending.close();
+    }
+  });
+
+  it("keeps the destination proposal visible during a late standalone Reject", async () => {
+    const source = "113-late-reject-source";
+    const destination = "114-late-reject-destination";
+    const { proposal } = await seedResidualProposal(source, "Source staged text");
+    await seedResidualProposal(destination, "Destination staged text");
+    const proposalsRead = makeResidualPause();
+    let holdDestinationList = false;
+    const pending = residualResponse(`/api/proposals/${proposal.id}/reject`, (url, init) => {
+      if (holdDestinationList && url.pathname === "/api/proposals" && url.searchParams.get("path") === destination) {
+        return rawRequest(url.pathname + url.search, init).then(proposalsRead.hold);
+      }
+    });
+    try {
+      const view = renderDocPage(source);
+      await showResidualLab(`Hello from ${source}`);
+      fireEvent.click(await screen.findByRole("button", { name: "Reject P1" }));
+      fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+      await pending.committed();
+
+      view.rerenderPath(destination);
+      await screen.findAllByText("Destination staged text");
+      expect(screen.getByRole("button", { name: "Accept P1" })).toBeTruthy();
+      holdDestinationList = true;
+      await pending.release();
+
+      expect(screen.queryByRole("button", { name: "Accept P1" }) !== null).toBe(true);
+    } finally {
+      await pending.close();
+      await proposalsRead.release();
+    }
+  });
+
+  it("keeps the destination review Undo available after a late review Undo", async () => {
+    const source = "115-late-review-undo-source";
+    const destination = "116-late-review-undo-destination";
+    for (const path of [source, destination]) {
+      const annotation = await seedResidualRequest(path, `Request on ${path}`);
+      await seedResidualProposal(path, `Accepted text on ${path}`, annotation.id);
+    }
+    async function acceptForReview(path: string) {
+      fireEvent.click(await screen.findByRole("button", { name: "Accept R1" }));
+      await screen.findByRole("button", { name: "Done (1)" });
+      fireEvent.click(screen.getByRole("button", { name: "Done (1)" }));
+      const undo = await screen.findByRole<HTMLButtonElement>("button", { name: "Undo R1" });
+      expect(undo.disabled).toBe(false);
+      expect(screen.getByText(`Accepted text on ${path}`)).toBeTruthy();
+      return undo;
+    }
+
+    const pending = residualResponse("/api/undo");
+    try {
+      const view = renderDocPage(source);
+      await showResidualLab(`Hello from ${source}`);
+      fireEvent.click(await acceptForReview(source));
+      await pending.committed();
+
+      view.rerenderPath(destination);
+      await screen.findByText(`Hello from ${destination}`);
+      await acceptForReview(destination);
+      await pending.release();
+
+      const undo = screen.queryByRole<HTMLButtonElement>("button", { name: "Undo R1" });
+      expect(undo?.disabled).toBe(false);
+    } finally {
+      await pending.close();
+    }
+  });
+});
+
+function makeResidualPause() {
+  const { promise, resolve } = Promise.withResolvers<void>();
+  return {
+    async hold(response: Response) {
+      await promise;
+      return response;
+    },
+    async release() {
+      await act(async () => resolve());
+    },
+  };
+}
+
+function residualResponse(
+  route: string,
+  respond?: (url: URL, init?: RequestInit) => Promise<Response> | undefined,
+) {
+  const pause = makeResidualPause();
+  let status: number | undefined;
+  let proposalRead: { path: string; payload: unknown } | undefined;
+  let bundleRead: { path: string; bundle: Awaited<ReturnType<typeof getBundle>> } | undefined;
+  const original = globalThis.fetch;
+  globalThis.fetch = Object.assign(
+    async (input: RequestInfo | URL, init?: RequestInit) => {
+      const raw = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      const url = new URL(raw, "http://localhost/");
+      if (url.pathname === "/api/events") return new Response(new ReadableStream());
+      if (url.pathname === route && init?.method === "POST" && status === undefined) {
+        const response = await original(input, init);
+        status = response.status;
+        return pause.hold(response);
+      }
+      if (bundleRead && url.pathname === "/api/bundle" && url.searchParams.get("path") === bundleRead.path) {
+        return Response.json(bundleRead.bundle);
+      }
+      if (proposalRead && url.pathname === "/api/proposals" && url.searchParams.get("path") === proposalRead.path) {
+        return Response.json(proposalRead.payload);
+      }
+      return respond?.(url, init) ?? original(input, init);
+    },
+    { preconnect: original.preconnect },
+  );
+  return {
+    async committed(expected?: number) {
+      await waitFor(() => expect(status).toBeDefined());
+      if (expected !== undefined) expect(status).toBe(expected);
+      else expect(status).toBe(200);
+    },
+    respondToDestinationRead(path: string, bundle: Awaited<ReturnType<typeof getBundle>>) {
+      bundleRead = { path, bundle };
+    },
+    async cacheDestinationReads(path: string) {
+      bundleRead = { path, bundle: await getBundle(path) };
+      const response = await rawRequest(`/api/proposals?path=${path}`);
+      expect(response.ok).toBe(true);
+      proposalRead = { path, payload: await response.json() };
+    },
+    release: pause.release,
+    async close() {
+      await pause.release();
+      globalThis.fetch = original;
+    },
+  };
+}
