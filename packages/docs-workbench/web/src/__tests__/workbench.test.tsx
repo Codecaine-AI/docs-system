@@ -83,6 +83,8 @@ const BUNDLES: Array<[string, string]> = [
   ["92-mode", "Mode"],
   ["103-late-reply-source", "103-late-reply-source"],
   ["104-late-reply-destination", "104-late-reply-destination"],
+  ["105-late-group-source", "105-late-group-source"],
+  ["106-late-group-destination", "106-late-group-destination"],
   ["107-late-composer-source", "107-late-composer-source"],
   ["108-late-composer-destination", "108-late-composer-destination"],
   ["109-late-composer-source", "109-late-composer-source"],
@@ -1794,11 +1796,32 @@ const draftRefreshActions = {
       fireEvent.click(screen.getByRole("button", { name: "Rail reply to R1" }));
     },
   },
+  "group Reject": {
+    async prepare(source: string) {
+      const { proposal } = await seedResidualProposal(source, "Group proposal");
+      const response = await rawRequest("/api/changesets", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          summary: "Source change-set",
+          session_id: getSessionId(),
+          entries: [{ path: source, proposal_id: proposal.id }],
+        }),
+      });
+      expect(response.status).toBe(201);
+      const { changeset } = await response.json() as { changeset: { id: string } };
+      return `/api/changesets/${changeset.id}/reject`;
+    },
+    async start() {
+      fireEvent.click(await screen.findByRole("button", { name: "Reject change-set" }));
+    },
+  },
 };
 
 describe("late Docs Lab completions", () => {
   it.each([
     ["reply", "103-late-reply-source", "104-late-reply-destination"],
+    ["group Reject", "105-late-group-source", "106-late-group-destination"],
   ] as const)("keeps the destination draft after a late %s", async (kind, source, destination) => {
     const action = draftRefreshActions[kind];
     const route = await action.prepare(source);
