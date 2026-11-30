@@ -159,4 +159,5 @@ export async function scanDevice(
       if (entry.isDirectory()) queue.push(join(path, entry.name));
     }
   }
+  signal?.throwIfAborted();
 }
