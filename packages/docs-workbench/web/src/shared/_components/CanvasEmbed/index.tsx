@@ -41,7 +41,13 @@ export type StandaloneCanvasEmbedProps = CanvasEmbedProps & {
   onViewerClose?: () => void;
 };
 
-export function StandaloneCanvasEmbed({
+export function StandaloneCanvasEmbed(props: StandaloneCanvasEmbedProps) {
+  const { src, canvasId } = props;
+  const referenceKey = src ? `sidecar:${src}` : `board:${canvasId ?? ""}`;
+  return <CanvasEmbedViewer key={referenceKey} {...props} />;
+}
+
+function CanvasEmbedViewer({
   src,
   canvasId,
   id,
@@ -91,7 +97,6 @@ export function StandaloneCanvasEmbed({
     setViewerOpen(true);
   };
   useEffect(() => { if (!viewerOpen) onViewerClose?.(); }, [viewerOpen, onViewerClose]);
-  const loadSeqRef = useRef(0);
   const studioOrigin =
     typeof __CANVAS_STUDIO_URL__ !== "undefined"
       ? __CANVAS_STUDIO_URL__
@@ -109,14 +114,13 @@ export function StandaloneCanvasEmbed({
 
   useEffect(() => {
     if (!src) return;
-    const seq = ++loadSeqRef.current;
-    const isCurrent = () => seq === loadSeqRef.current;
+    let active = true;
     setIsLoading(true);
     setError(null);
     void (async () => {
       try {
         const payload = await getCanvasBySrc(src);
-        if (!isCurrent()) return;
+        if (!active) return;
         const validation = validateInteractiveCanvasDocument(payload.canvas);
         if (!validation.ok) {
           setError(validation.issues.map((issue) => issue.message).join("; "));
@@ -124,12 +128,13 @@ export function StandaloneCanvasEmbed({
         }
         setDocument(validation.document);
       } catch (loadError) {
-        if (!isCurrent()) return;
+        if (!active) return;
         setError(loadError instanceof Error ? loadError.message : "Failed to load canvas");
       } finally {
-        if (isCurrent()) setIsLoading(false);
+        if (active) setIsLoading(false);
       }
     })();
+    return () => { active = false; };
   }, [src]);
 
   useEffect(() => {

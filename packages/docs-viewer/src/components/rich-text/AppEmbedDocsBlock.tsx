@@ -98,8 +98,9 @@ type Session = { initialSrc: string; src: string };
  * (claimLiveAppEmbed). While live, the host's `subscribe` change reloads the
  * frame by setting its src again.
  */
-export function AppEmbedBlock({ id, codebase, app, view, params, title, height, poster, host }: AppEmbedBlockProps) {
-  const ref = useMemo<AppEmbedRef>(
+export function AppEmbedBlock(props: AppEmbedBlockProps) {
+  const { codebase, app, view, params, ...panelProps } = props;
+  const reference = useMemo<AppEmbedRef>(
     () => ({
       app,
       ...(codebase ? { codebase } : {}),
@@ -108,7 +109,14 @@ export function AppEmbedBlock({ id, codebase, app, view, params, title, height, 
     }),
     [codebase, app, view, params],
   );
-  const resolved = useMemo(() => (app && host ? host.resolve(ref) : null), [app, host, ref]);
+  return <AppEmbedPanel key={JSON.stringify(reference)} {...panelProps} reference={reference} />;
+}
+
+function AppEmbedPanel({
+  id, title, height, poster, host, reference,
+}: Omit<AppEmbedBlockProps, keyof AppEmbedRef> & { reference: AppEmbedRef }) {
+  const { app, view } = reference;
+  const resolved = useMemo(() => (app && host ? host.resolve(reference) : null), [app, host, reference]);
   const [session, setSession] = useState<Session | null>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const live = session !== null;
@@ -125,8 +133,8 @@ export function AppEmbedBlock({ id, codebase, app, view, params, title, height, 
   // Only a live embed listens: a change re-resolves and sets the frame's src again, which reloads it.
   useEffect(() => {
     if (!live || !host?.subscribe) return;
-    return host.subscribe(ref, () => {
-      const next = host.resolve(ref);
+    return host.subscribe(reference, () => {
+      const next = host.resolve(reference);
       if (!next) {
         setSession(null);
         return;
@@ -134,7 +142,7 @@ export function AppEmbedBlock({ id, codebase, app, view, params, title, height, 
       if (frameRef.current) frameRef.current.src = next.src;
       setSession((current) => (current ? { ...current, src: next.src } : current));
     });
-  }, [live, host, ref]);
+  }, [live, host, reference]);
 
   // A stopped embed with nothing to run shows the quiet unavailable note.
   if (!resolved && !live) {
@@ -155,7 +163,7 @@ export function AppEmbedBlock({ id, codebase, app, view, params, title, height, 
       onMouseDown={(event) => event.stopPropagation()}
       onClick={() => {
         // Resolve again: the app may have moved since this panel rendered.
-        const start = host?.resolve(ref);
+        const start = host?.resolve(reference);
         if (start) setSession({ initialSrc: start.src, src: start.src });
       }}
     >
