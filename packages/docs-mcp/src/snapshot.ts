@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { resolve, join, basename } from 'node:path';
+import { resolve, join } from 'node:path';
 import { PACKAGE_ROOT } from './lifecycle';
 import { loadGuidance } from './guidance';
 
