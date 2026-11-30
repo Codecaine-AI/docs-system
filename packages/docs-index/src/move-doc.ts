@@ -1,4 +1,4 @@
-import { dirname, relative, resolve, sep } from "node:path";
+import { dirname, posix, relative, resolve, sep } from "node:path";
 import type { Database } from "bun:sqlite";
 import type { DocDocument } from "@codecaine-ai/docs-model/doc-schema";
 import type { DocOp } from "@codecaine-ai/docs-model/doc-ops";
@@ -9,9 +9,8 @@ import {
   queryInboundTolerant,
   rescanMovedSources,
   upsertForSource,
-  type BacklinkRow,
 } from "./backlinks";
-import { normalizeDocRefPath, rewriteDocRefPath, sameDocRef } from "./ref-match";
+import { normalizeDocRefPath, sameDocRef } from "./ref-match";
 import { isSafeRelativePath, resolveDocBundleJsonPath } from "./paths";
 import { checkDocsPath, docsFs, isDocsPathRefusal } from "./safe-path";
 import { guardWholeFolderOperation } from "./subtree-guard";
@@ -83,6 +82,12 @@ function bundlePathFromDocSource(sourcePath: string): string {
   return sourcePath.replace(/\/doc\.json$/i, "");
 }
 
+/** Removes dot segments when the result keeps its identity under the reference matcher. */
+function canonicalMoveRefPath(path: string): string {
+  const normalized = posix.normalize(path);
+  return normalizeDocRefPath(normalized) === normalized ? normalized : path;
+}
+
 export type MoveDocDeps = {
   applyDocOps: ApplyDocOpsFn;
   loadDoc: LoadDocFn;
@@ -95,18 +100,22 @@ export type MoveDocDeps = {
 
 /**
  * Rewrites every delta `reference` span across a doc's blocks whose path
- * tolerantly matches `fromPath`, returning the `updateBlock` ops needed (one
+ * matches the moved bundle, returning the `updateBlock` ops needed (one
  * per affected block — a block can have multiple matching spans, all
  * rewritten in a single op) or `null` if nothing in the doc matched.
  */
-function buildDocRewriteOps(doc: DocDocument, fromPath: string, toPath: string): DocOp[] | null {
+function buildDocRewriteOps(
+  doc: DocDocument,
+  matchesFrom: (path: string) => boolean,
+  toPath: string,
+): DocOp[] | null {
   const ops: DocOp[] = [];
   for (const block of Object.values(doc.blocks)) {
     if (!block.text) continue;
     let changed = false;
     const nextText = block.text.map((span) => {
       const reference = span.attributes?.reference;
-      if (!reference || reference.kind !== "doc" || !sameDocRef(reference.path, fromPath)) {
+      if (!reference || reference.kind !== "doc" || !matchesFrom(reference.path)) {
         return span;
       }
       changed = true;
@@ -116,7 +125,7 @@ function buildDocRewriteOps(doc: DocDocument, fromPath: string, toPath: string):
           ...span.attributes,
           reference: {
             ...reference,
-            path: rewriteDocRefPath(reference.path, fromPath, toPath),
+            path: toPath,
           },
         },
       };
@@ -128,19 +137,19 @@ function buildDocRewriteOps(doc: DocDocument, fromPath: string, toPath: string):
   return ops.length > 0 ? ops : null;
 }
 
-/** Rewrites every canvas link whose target tolerantly matches `fromPath`. Mutates a shallow copy. */
+/** Rewrites every canvas link whose target matches the moved bundle. Mutates a shallow copy. */
 function buildCanvasRewrite(
   canvas: CanvasDocumentWithLinks,
-  fromPath: string,
+  matchesFrom: (path: string) => boolean,
   toPath: string,
 ): { changed: boolean; canvas: CanvasDocumentWithLinks } {
   let changed = false;
   const links = (canvas.links ?? []).map((link) => {
-    if (link.target.kind !== "doc" || !sameDocRef(link.target.path, fromPath)) return link;
+    if (link.target.kind !== "doc" || !matchesFrom(link.target.path)) return link;
     changed = true;
     return {
       ...link,
-      target: { ...link.target, path: rewriteDocRefPath(link.target.path, fromPath, toPath) },
+      target: { ...link.target, path: toPath },
     };
   });
   return { changed, canvas: changed ? { ...canvas, links } : canvas };
@@ -195,9 +204,11 @@ export async function moveDocBundle(
   // folder holds a knowledge-base record file or an excluded path, or when
   // part of it would land on an excluded path.
   const rootAbs = resolve(docsRoot);
-  const guard = await guardWholeFolderOperation(docsRoot, relative(rootAbs, fromAbs).split(sep).join("/"), {
+  const fromRel = relative(rootAbs, fromAbs).split(sep).join("/");
+  const toRel = relative(rootAbs, toAbs).split(sep).join("/");
+  const guard = await guardWholeFolderOperation(docsRoot, fromRel, {
     operation: "move",
-    destination: relative(rootAbs, toAbs).split(sep).join("/"),
+    destination: toRel,
   });
   if (!guard.ok) return { ok: false, status: guard.status, detail: guard.detail };
 
@@ -206,27 +217,26 @@ export async function moveDocBundle(
   // index row may name a source that is excluded now, or that a symbolic link
   // carries into an excluded folder or out of the docs root. Such a source is
   // never read or written; it is reported as a failure.
-  const inbound = queryInboundTolerant(deps.backlinksDb, canonicalFrom);
-
+  // Move arguments may contain dot segments. Match both the resolved spelling
+  // and the original reference spelling, including its legacy aliases.
+  const fromRefPaths = [...new Set([canonicalFrom, canonicalMoveRefPath(canonicalFrom)])];
+  const matchesFrom = (path: string) => fromRefPaths.some((from) => sameDocRef(path, from));
+  const toRefPath = canonicalMoveRefPath(normalizeDocRefPath(canonicalTo));
+  const inboundSources = new Set(fromRefPaths.flatMap((path) =>
+    queryInboundTolerant(deps.backlinksDb, path).map((row) => row.sourcePath)
+  ));
   const rewrittenSources: string[] = [];
   const failures: MoveDocFailure[] = [];
 
-  // Group by source so a source with multiple matching rows is patched once.
-  const bySource = new Map<string, BacklinkRow[]>();
-  for (const row of inbound) {
-    const list = bySource.get(row.sourcePath) ?? [];
-    list.push(row);
-    bySource.set(row.sourcePath, list);
-  }
   // Sources that lived INSIDE the moved bundle (the bundle's own doc.json,
   // nested bundles, its canvas sidecars) are physically renamed along with
   // the folder — rewriting them at their OLD path would 404. Rewrite them at
   // their new location. Refresh all carried sources after the rewrites.
   const plannedSources: string[] = [];
-  for (const sourcePath of bySource.keys()) {
-    const movedWithBundle = sourcePath.startsWith(`${canonicalFrom}/`);
+  for (const sourcePath of inboundSources) {
+    const movedWithBundle = sourcePath.startsWith(`${fromRel}/`);
     const effectiveSourcePath = movedWithBundle
-      ? `${canonicalTo}${sourcePath.slice(canonicalFrom.length)}`
+      ? `${toRel}${sourcePath.slice(fromRel.length)}`
       : sourcePath;
     const writeTarget = isCanvasSourcePath(effectiveSourcePath)
       ? effectiveSourcePath
@@ -263,7 +273,7 @@ export async function moveDocBundle(
         failures.push({ sourcePath: effectiveSourcePath, reason: loaded.reason });
         continue;
       }
-      const { changed, canvas } = buildCanvasRewrite(loaded.canvas, canonicalFrom, canonicalTo);
+      const { changed, canvas } = buildCanvasRewrite(loaded.canvas, matchesFrom, toRefPath);
       if (!changed) continue;
       const saved = await deps.saveCanvas(docsRoot, effectiveSourcePath, canvas);
       if (!saved.ok) {
@@ -291,7 +301,7 @@ export async function moveDocBundle(
       failures.push({ sourcePath: effectiveSourcePath, reason: current.detail });
       continue;
     }
-    const ops = buildDocRewriteOps(current.doc, canonicalFrom, canonicalTo);
+    const ops = buildDocRewriteOps(current.doc, matchesFrom, toRefPath);
     if (!ops) continue;
     const applied = await deps.applyDocOps(docsRoot, bundlePath, ops, current.hash, deps.projectId);
     if (!applied.ok) {
@@ -303,7 +313,7 @@ export async function moveDocBundle(
   }
 
   // 3. Re-index every carried source under its new path, including sources with only outbound links.
-  await rescanMovedSources(docsRoot, deps.backlinksDb, canonicalFrom, canonicalTo);
+  await rescanMovedSources(docsRoot, deps.backlinksDb, fromRel, toRel);
 
   return {
     ok: true,
