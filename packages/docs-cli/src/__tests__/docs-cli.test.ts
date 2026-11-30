@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtemp, mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readdir, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
@@ -120,6 +120,56 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await rm(tempDir, { recursive: true, force: true });
+});
+
+describe("installed framework examples", () => {
+  const nodeModules = path.resolve(packageRoot, "../../node_modules");
+  const skill = path.join(nodeModules, "@codecaine-ai/docs-framework-skill");
+
+  test("cookbook workflow loads resolve within the installed skill", async () => {
+    const cookbook = path.join(skill, "10-cookbook");
+    const missing: string[] = [];
+    for (const name of (await readdir(cookbook)).sort()) {
+      if (!name.endsWith(".md")) continue;
+      const markdown = await readFile(path.join(cookbook, name), "utf8");
+      for (const [, target] of markdown.matchAll(/`(\.\.\/30-workflows\/[^\s`]+\.md)`/g)) {
+        const bundle = await stat(path.join(cookbook, target)).catch(() => null);
+        if (!bundle?.isFile()) missing.push(`${name}: ${target}`);
+      }
+    }
+    expect(missing).toEqual([]);
+  });
+
+  test("render examples open the documented section bundles from a project root", async () => {
+    const sections = [
+      ["00-foundation", "Foundation Overview"],
+      ["30-implementation", "Implementation Overview"],
+    ];
+    for (const [name, title] of sections) {
+      const section = path.join(tempDir, "docs", name);
+      await mkdir(section, { recursive: true });
+      await writeJson(path.join(section, "doc.json"), doc(name, title, "A section introduction."));
+    }
+    await symlink(nodeModules, path.join(tempDir, "node_modules"), "dir");
+    await writeJson(path.join(tempDir, "package.json"), { scripts: { docs: "bun node_modules/.bin/docs-cli" } });
+
+    const rendered = new Set<string>();
+    const failures: string[] = [];
+    for (const folder of ["10-cookbook", "30-workflows"]) {
+      const dir = path.join(skill, folder);
+      for (const name of (await readdir(dir)).sort()) {
+        if (!name.endsWith(".md")) continue;
+        const markdown = await readFile(path.join(dir, name), "utf8");
+        for (const [, target] of markdown.matchAll(/`bun run docs render (docs\/[^\s`]+)`/g)) {
+          const result = Bun.spawnSync(["bun", "run", "docs", "render", target], { cwd: tempDir });
+          if (result.exitCode === 0) rendered.add(result.stdout.toString().split("\n")[0]);
+          else failures.push(`${name}: ${result.stderr.toString().trim()}`);
+        }
+      }
+    }
+    expect(failures).toEqual([]);
+    expect([...rendered].sort()).toEqual(["# Foundation Overview", "# Implementation Overview"]);
+  });
 });
 
 describe("docs cli render", () => {
