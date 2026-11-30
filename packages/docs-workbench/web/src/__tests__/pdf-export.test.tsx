@@ -1,5 +1,7 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import { resolveObjectURL } from "node:buffer";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { PDFDocument } from "pdf-lib";
 import { buildPdfHtml, createPrintContext } from "../_components/ExportDialog/pdf-document";
 import { exportPages, pdfEntryPath } from "../_components/ExportDialog/pdf-selection";
 import { ExportDialog } from "../_components/ExportDialog";
@@ -71,15 +73,15 @@ describe("PDF print document", () => {
   const originalUrl = window.location.href;
   let styles: HTMLStyleElement | null = null;
   let requested: string[] = [];
-  /** Serves `docs` by bundle path, SEQUENCE for sidecars, and font files through `font`. */
-  function serve(docs: Record<string, unknown>, font: (url: string) => Promise<Response> = async () => new Response(new Blob([FONT], { type: "font/woff2" }))) {
+  /** Serves bundles and sequence sidecars, then delegates other requests to the fixture response. */
+  function serve(docs: Record<string, unknown>, respond: (url: string) => Promise<Response> = async () => new Response(new Blob([FONT], { type: "font/woff2" }))) {
     requested = [];
     globalThis.fetch = (async (input: RequestInfo | URL) => {
       const url = String(input);
       requested.push(url);
       if (url.startsWith("api/bundle")) return Response.json({ doc: docs[new URLSearchParams(url.split("?")[1]).get("path") ?? ""] });
       if (url.startsWith("api/sequence")) return Response.json({ sequence: SEQUENCE });
-      return font(url);
+      return respond(url);
     }) as typeof fetch;
   }
   /** The app stylesheet a print context collects: the bundled faces, one cross-origin face, and the code font rule. */
@@ -150,6 +152,67 @@ describe("PDF print document", () => {
     expect(html).toContain(`src: url("${FONT_DATA}")`);
     expect(html).not.toContain("IBMPlexMono-Regular.woff2");
     expect(Array.from(print.missingFonts)).toEqual(["IBM Plex Mono 400"]);
+  });
+
+  test("closing during combined PDF packaging leaves no live download URL", async () => {
+    const source = await PDFDocument.create();
+    source.addPage();
+    const sourceBytes = await source.save();
+    serve({ "10-guide": page({ p: paragraph("p", [{ insert: "Fixture" }]) }) }, async url => {
+      if (url !== "api/export-pdf") throw new Error(`Unexpected fixture request: ${url}`);
+      return new Response(new Uint8Array(sourceBytes));
+    });
+
+    const packaged = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
+    const save = PDFDocument.prototype.save;
+    const pauseSave = spyOn(PDFDocument.prototype, "save").mockImplementation(async function (
+      this: PDFDocument,
+      options,
+    ) {
+      const bytes = await save.call(this, options);
+      packaged.resolve();
+      await release.promise;
+      return bytes;
+    });
+
+    const createdUrls: string[] = [];
+    const createObjectURL = URL.createObjectURL.bind(URL);
+    const trackUrls = spyOn(URL, "createObjectURL").mockImplementation(blob => {
+      const url = createObjectURL(blob);
+      createdUrls.push(url);
+      return url;
+    });
+    const download = spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    const showModal = spyOn(HTMLDialogElement.prototype, "showModal").mockImplementation(function (
+      this: HTMLDialogElement,
+    ) {
+      this.open = true;
+    });
+    try {
+      const { unmount } = render(<ExportDialog tree={tree} currentPath="10-guide" onClose={() => unmount()} />);
+      fireEvent.change(screen.getByRole("combobox"), { target: { value: "combined" } });
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Export" }));
+        await packaged.promise;
+      });
+
+      fireEvent.click(screen.getByRole("button", { name: "Close export" }));
+      expect(screen.queryByRole("dialog")).toBeNull();
+      await act(async () => {
+        release.resolve();
+      });
+
+      expect(download).not.toHaveBeenCalled();
+      expect(createdUrls.filter(url => resolveObjectURL(url) !== undefined)).toEqual([]);
+    } finally {
+      release.resolve();
+      createdUrls.forEach(URL.revokeObjectURL);
+      showModal.mockRestore();
+      download.mockRestore();
+      trackUrls.mockRestore();
+      pauseSave.mockRestore();
+    }
   });
 
   test("Cancel export releases the dialog while a request is stalled", async () => {
