@@ -1,6 +1,7 @@
 import { Database } from "bun:sqlite";
 import { dirname, join } from "node:path";
 import type { DeltaSpan, DocDocument } from "@codecaine-ai/docs-model/doc-schema";
+import { validateSpectreRef } from "@codecaine-ai/docs-model/spectre-ref";
 import type { CanvasDocumentWithLinks } from "./canvas-links";
 import { candidateStoredForms, normalizeDocRefPath } from "./ref-match";
 import { docsFs } from "./safe-path";
@@ -273,7 +274,7 @@ export function extractCanvasRefs(canvas: CanvasDocumentWithLinks): BacklinkRef[
 
 type WalkFile = { relPath: string };
 
-async function walkDocsRoot(docsRoot: string): Promise<WalkFile[]> {
+async function walkDocsRoot(docsRoot: string, start = ""): Promise<WalkFile[]> {
   const results: WalkFile[] = [];
   // Listings go through the docs-root chokepoint: excluded entries (lexically or
   // at their canonical location) are never listed, links are entries, never folders.
@@ -301,7 +302,7 @@ async function walkDocsRoot(docsRoot: string): Promise<WalkFile[]> {
     }
   }
 
-  await walk("");
+  await walk(start);
   return results;
 }
 
@@ -360,6 +361,32 @@ async function readSourceRefs(fs: ReturnType<typeof docsFs>, relPath: string): P
   return relPath.endsWith(".canvas.json")
     ? extractCanvasRefs(parsed as CanvasDocumentWithLinks)
     : extractDocRefs(parsed as DocDocument);
+}
+
+/** Refreshes outbound rows after a bundle move, including sources missing from the old index. */
+export async function rescanMovedSources(docsRoot: string, db: Database, from: string, to: string): Promise<void> {
+  const fs = docsFs(docsRoot);
+  const sources = new Map<string, BacklinkRef[]>();
+  for (const { relPath } of await walkDocsRoot(docsRoot, to)) {
+    // A malformed carried file must not turn a successful rename into a move error.
+    const refs = await readSourceRefs(fs, relPath).catch(() => null);
+    sources.set(relPath, (refs ?? []).filter((ref) =>
+      typeof ref.sourceBlockId === "string" && validateSpectreRef({
+        kind: ref.targetKind,
+        path: ref.targetPath,
+        symbol: ref.targetSymbol ?? undefined,
+        line: ref.targetLine ?? undefined,
+        section: ref.targetSection ?? undefined,
+      }).ok
+    ));
+  }
+
+  db.transaction(() => {
+    // In SQLite's default binary collation, '0' immediately follows '/'. Bound the
+    // range to descendants only so sibling names and SQL wildcard characters are safe.
+    db.query("DELETE FROM backlinks WHERE source_path >= ? AND source_path < ?").run(`${from}/`, `${from}0`);
+    for (const [path, refs] of sources) upsertForSource(db, path, refs);
+  })();
 }
 
 /** True when rescanAll's walk would index `relPath`: a doc.json or *.canvas.json outside dot folders and node_modules. */

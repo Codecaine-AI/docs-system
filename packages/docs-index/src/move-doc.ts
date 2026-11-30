@@ -1,4 +1,4 @@
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { dirname, relative, resolve, sep } from "node:path";
 import type { Database } from "bun:sqlite";
 import type { DocDocument } from "@codecaine-ai/docs-model/doc-schema";
 import type { DocOp } from "@codecaine-ai/docs-model/doc-ops";
@@ -7,7 +7,7 @@ import {
   extractCanvasRefs,
   extractDocRefs,
   queryInboundTolerant,
-  removeForSource,
+  rescanMovedSources,
   upsertForSource,
   type BacklinkRow,
 } from "./backlinks";
@@ -221,9 +221,8 @@ export async function moveDocBundle(
   // Sources that lived INSIDE the moved bundle (the bundle's own doc.json,
   // nested bundles, its canvas sidecars) are physically renamed along with
   // the folder — rewriting them at their OLD path would 404. Rewrite them at
-  // their NEW location instead, and re-home their index rows under the new
-  // source path so no stale rows linger.
-  const plannedSources: Array<{ sourcePath: string; effectiveSourcePath: string; movedWithBundle: boolean }> = [];
+  // their new location. Refresh all carried sources after the rewrites.
+  const plannedSources: string[] = [];
   for (const sourcePath of bySource.keys()) {
     const movedWithBundle = sourcePath.startsWith(`${canonicalFrom}/`);
     const effectiveSourcePath = movedWithBundle
@@ -237,7 +236,7 @@ export async function moveDocBundle(
       failures.push({ sourcePath: effectiveSourcePath, reason: checked.detail });
       continue;
     }
-    plannedSources.push({ sourcePath, effectiveSourcePath, movedWithBundle });
+    plannedSources.push(effectiveSourcePath);
   }
 
   // 1. Move the bundle folder (the chokepoint re-checks both ends, and every
@@ -251,7 +250,7 @@ export async function moveDocBundle(
   }
 
   // 2. Rewrite every inbound reference.
-  for (const { sourcePath, effectiveSourcePath, movedWithBundle } of plannedSources) {
+  for (const effectiveSourcePath of plannedSources) {
     if (isCanvasSourcePath(effectiveSourcePath)) {
       // Re-checked right before the read and the write (the adapters go through the chokepoint too).
       const recheck = checkDocsPath(docsRoot, effectiveSourcePath, "write");
@@ -272,7 +271,6 @@ export async function moveDocBundle(
         continue;
       }
       rewrittenSources.push(effectiveSourcePath);
-      if (movedWithBundle) removeForSource(deps.backlinksDb, sourcePath);
       upsertForSource(deps.backlinksDb, effectiveSourcePath, extractCanvasRefs(canvas));
       continue;
     }
@@ -301,19 +299,11 @@ export async function moveDocBundle(
       continue;
     }
     rewrittenSources.push(effectiveSourcePath);
-    if (movedWithBundle) removeForSource(deps.backlinksDb, sourcePath);
     upsertForSource(deps.backlinksDb, effectiveSourcePath, extractDocRefs(applied.doc));
   }
 
-  // 3. Re-index the moved doc itself under its new path.
-  removeForSource(deps.backlinksDb, `${canonicalFrom}/doc.json`);
-  try {
-    const movedRaw = await fs.readFile(join(toAbs, "doc.json"), "utf8");
-    const movedDoc = JSON.parse(movedRaw) as DocDocument;
-    upsertForSource(deps.backlinksDb, `${canonicalTo}/doc.json`, extractDocRefs(movedDoc));
-  } catch {
-    // Defensive only — the file was just moved successfully above.
-  }
+  // 3. Re-index every carried source under its new path, including sources with only outbound links.
+  await rescanMovedSources(docsRoot, deps.backlinksDb, canonicalFrom, canonicalTo);
 
   return {
     ok: true,
