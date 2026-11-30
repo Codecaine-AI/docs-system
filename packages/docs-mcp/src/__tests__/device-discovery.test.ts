@@ -205,6 +205,23 @@ test('one malformed project does not stop device discovery and cancellation is h
   } finally { await rm(temp, { recursive: true, force: true }); }
 });
 
+test('device discovery rejects when cancelled during the final registration', async () => {
+  const project = await realpath(await mkdtemp(join(tmpdir(), 'docs-device-cancel-')));
+  try {
+    await writeFile(join(project, 'codecaine.docs.json'), JSON.stringify({ docsRoot: '.' }));
+    const controller = new AbortController();
+    const reason = new Error('Discovery cancelled');
+    const attempted: string[] = [];
+    const scan = { ...emptyDeviceScan(), roots: [project] };
+
+    await expect(scanDevice(scan, async workspace => {
+      attempted.push(workspace);
+      controller.abort(reason);
+    }, controller.signal)).rejects.toBe(reason);
+    expect(attempted).toEqual([project]);
+  } finally { await rm(project, { recursive: true, force: true }); }
+});
+
 test('home escapes project names and paths, provides labeled search and device discovery', () => {
   const html = directoryHtml([{ id: 'safe-id', name: '<script>alert(1)</script>', root: '/tmp/<unsafe>', docsRoot: '/tmp/<unsafe>/docs', products: ['docs'] }], '0.0.2');
   expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');

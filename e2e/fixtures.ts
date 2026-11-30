@@ -15,7 +15,7 @@ export type DocsServer = {
 
 /**
  * Resolves with the URL `docs serve` logs once it is listening; rejects if it
- * exits first. With `--port 0` the server binds an OS-chosen port itself, so
+ * cannot start or closes first. With `--port 0` the server binds an OS-chosen port itself, so
  * no other process can take the port between choosing and binding it.
  */
 function serverUrl(child: ChildProcess): Promise<string> {
@@ -28,7 +28,8 @@ function serverUrl(child: ChildProcess): Promise<string> {
     };
     child.stdout?.on("data", onData);
     child.stderr?.on("data", onData);
-    child.once("exit", (code) => reject(new Error(`docs serve exited (${code}) before listening:\n${output}`)));
+    child.on("error", (error) => reject(new Error(`docs serve failed to start: ${error.message}`, { cause: error })));
+    child.once("close", (code) => reject(new Error(`docs serve exited (${code}) before listening:\n${output}`)));
   });
 }
 
@@ -73,13 +74,14 @@ export const test = base.extend<{}, { docsServer: DocsServer }>({
       // A worker torn down mid-setup skips the finally below; never leave the server behind.
       const killOnWorkerExit = () => child.kill();
       process.once("exit", killOnWorkerExit);
-      const exited = new Promise((resolve) => child.once("exit", resolve));
+      // A child that fails to spawn emits close without emitting exit.
+      const closed = new Promise<void>((resolve) => child.once("close", () => resolve()));
       try {
         await use({ docsRoot, url: await serverUrl(child) });
       } finally {
         process.off("exit", killOnWorkerExit);
         child.kill();
-        await exited;
+        await closed;
       }
     },
     { scope: "worker" },
