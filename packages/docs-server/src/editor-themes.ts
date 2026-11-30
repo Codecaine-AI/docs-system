@@ -59,6 +59,12 @@ export function installedEditors(environment?: EditorEnvironment): EditorId[] {
   return (["cursor", "vscode"] as const).filter((editor) => existsSync(editorStateDbPath(editor, environment)));
 }
 
+function quotedStringEnd(text: string, start: number): number {
+  let index = start + 1;
+  while (index < text.length && text[index] !== '"') index += text[index] === "\\" ? 2 : 1;
+  return index + 1;
+}
+
 /**
  * Parses JSONC (VS Code settings / theme files): `//` and block comments
  * and trailing commas are allowed; string contents are left untouched.
@@ -70,10 +76,9 @@ export function parseJsonc(text: string): unknown {
   while (index < length) {
     const ch = text[index];
     if (ch === '"') {
-      let end = index + 1;
-      while (end < length && text[end] !== '"') end += text[end] === "\\" ? 2 : 1;
-      out += text.slice(index, end + 1);
-      index = end + 1;
+      const end = quotedStringEnd(text, index);
+      out += text.slice(index, end);
+      index = end;
     } else if (ch === "/" && text[index + 1] === "/") {
       while (index < length && text[index] !== "\n") index += 1;
     } else if (ch === "/" && text[index + 1] === "*") {
@@ -91,10 +96,9 @@ export function parseJsonc(text: string): unknown {
   while (index < out.length) {
     const ch = out[index];
     if (ch === '"') {
-      let end = index + 1;
-      while (end < out.length && out[end] !== '"') end += out[end] === "\\" ? 2 : 1;
-      result += out.slice(index, end + 1);
-      index = end + 1;
+      const end = quotedStringEnd(out, index);
+      result += out.slice(index, end);
+      index = end;
       continue;
     }
     if (ch === ",") {
