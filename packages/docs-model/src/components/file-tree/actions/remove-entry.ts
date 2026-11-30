@@ -2,7 +2,7 @@
 
 import { Type } from "@sinclair/typebox";
 import { defineComponentAction } from "../../define";
-import { readFileTreeEntries } from "../state";
+import { removeFileEntry } from "../entry-reducers";
 
 export const removeEntry = defineComponentAction({
   action: "file-tree.removeEntry",
@@ -12,15 +12,6 @@ export const removeEntry = defineComponentAction({
     path: Type.String({ minLength: 1, description: "Exact path of the entry to remove." }),
   }),
   apply(block, params) {
-    const { path } = params;
-    const entries = readFileTreeEntries(block);
-    const index = entries.findIndex((entry) => entry.path === path);
-    if (index === -1) {
-      return {
-        ok: false,
-        issues: [{ path: "$.params.path", message: `File-tree entry "${path}" does not exist.` }],
-      };
-    }
-    return { ok: true, props: { entries: entries.filter((_, i) => i !== index) } };
+    return removeFileEntry(block, params, "File-tree");
   },
 });

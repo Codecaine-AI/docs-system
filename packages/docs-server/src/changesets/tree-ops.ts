@@ -1,12 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 
-import type { InteractiveCanvasDocument } from "@codecaine-ai/canvas/schema";
-import {
-  moveDocBundle,
-  type MoveDocFailure,
-  type MoveDocResult,
-} from "@codecaine-ai/docs-index/move-doc";
+import type { MoveDocFailure, MoveDocResult } from "@codecaine-ai/docs-index/move-doc";
 import { resolveDocBundleJsonPath } from "@codecaine-ai/docs-index/paths";
 import {
   checkDocsPath,
@@ -19,9 +14,7 @@ import { guardWholeFolderOperation } from "@codecaine-ai/docs-index/subtree-guar
 import type { DocDocument } from "@codecaine-ai/docs-model/doc-schema";
 import { serializeDocDocument } from "@codecaine-ai/docs-model/doc-schema";
 
-import { getBacklinksDb } from "../backlinks-cache";
-import { loadDocWithHash } from "../bundle";
-import { applyDocOpsToBundle } from "../doc-ops";
+import { moveDocWithRewrites } from "../move-doc-with-rewrites";
 import type { DocChangeSetTreeOp } from "./changesets-sidecar";
 
 /** One byte-for-byte file captured before a bundle deletion. */
@@ -839,43 +832,14 @@ async function restoreDeletedDocBundle(
   return { ok: true };
 }
 
-/** Store-equivalent dependency adapter for docs-index's non-atomic move primitive. */
+/** Maps unexpected move errors for change-set apply and undo. */
 async function executeMove(
   docsRoot: string,
   from: string,
   to: string,
 ): Promise<MoveDocResult> {
   try {
-    const backlinksDb = await getBacklinksDb(docsRoot);
-    return await moveDocBundle(docsRoot, from, to, {
-      applyDocOps: (docsRootArg, path, ops, expectedHash, _projectId) =>
-        applyDocOpsToBundle(docsRootArg, path, ops, expectedHash, undefined),
-      loadDoc: loadDocWithHash,
-      // Rewrites go through the docs-root chokepoint: a source that is excluded,
-      // or that a symbolic link carries into an excluded folder or out of the
-      // root, is refused at the read and at the write.
-      loadCanvas: async (docsRootArg, canvasRelPath) => {
-        try {
-          const raw = await docsFs(docsRootArg).readFile(canvasRelPath, "utf8");
-          return { ok: true, canvas: JSON.parse(raw) as InteractiveCanvasDocument };
-        } catch (error) {
-          return { ok: false, reason: errorDetail(error) };
-        }
-      },
-      saveCanvas: async (docsRootArg, canvasRelPath, canvas) => {
-        try {
-          await docsFs(docsRootArg).atomicWrite(
-            canvasRelPath,
-            `${JSON.stringify(canvas, null, 2)}\n`,
-          );
-          return { ok: true };
-        } catch (error) {
-          return { ok: false, reason: errorDetail(error) };
-        }
-      },
-      backlinksDb,
-      projectId: "",
-    });
+    return await moveDocWithRewrites(docsRoot, from, to);
   } catch (error) {
     return { ok: false, status: 500, detail: `Failed to move doc bundle: ${errorDetail(error)}` };
   }

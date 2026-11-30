@@ -91,5 +91,5 @@ export function useDocLabRemoteState(options: UseDocLabSessionOptions, enabled: 
 		});
 	}, [enabled]);
 
-	return { proposalsRef, proposalsHashRef, fetchSequenceRef, changesetFetchSequenceRef, pathRef, annotationsHashRef, docHashRef, refreshBundleRef, onDocAppliedRef, refetchProposals, refetchChangesets, refetchProposalsRef, refetchChangesetsRef, proposals, setProposals, proposalsError, setProposalsError, fetchedChangesets, setFetchedChangesets, changesetBusy, setChangesetBusy, changesetErrors, setChangesetErrors, requestErrors, setRequestErrors, undoable, setUndoable };
+	return { proposalsRef, proposalsHashRef, pathRef, annotationsHashRef, docHashRef, refreshBundleRef, onDocAppliedRef, refetchProposals, refetchChangesets, refetchProposalsRef, refetchChangesetsRef, proposals, setProposals, proposalsError, fetchedChangesets, changesetBusy, setChangesetBusy, changesetErrors, setChangesetErrors, requestErrors, setRequestErrors, undoable, setUndoable };
 }

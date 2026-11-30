@@ -17,13 +17,12 @@ import type { Node as PMNode } from "@tiptap/pm/model";
  * (the docParagraph being typed in) instead, which is the Notion semantic:
  * "## " turns the current paragraph block into a heading block.
  *
- * All factories no-op (return null) unless the match starts at the very
- * beginning of a docParagraph's own text — typing "## " mid-paragraph or
- * inside a heading/list/callout does nothing, matching Notion.
+ * A match must start at the beginning of the block's own text.
+ * Each factory decides which containing blocks it can convert.
  */
 
-type ParagraphContext = {
-  /** The docParagraph node being converted. */
+type TextPrefixContext = {
+  /** The block that holds the docBlockText wrapper. */
   container: PMNode;
   /** Its absolute position (for setNodeMarkup / replaceWith). */
   containerPos: number;
@@ -31,16 +30,17 @@ type ParagraphContext = {
   textStart: number;
 };
 
-function paragraphContext(state: EditorState, range: { from: number }): ParagraphContext | null {
-  const $start = state.doc.resolve(range.from);
+function textPrefixContext(state: EditorState, from: number): TextPrefixContext | null {
+  const $start = state.doc.resolve(from);
   if ($start.parent.type.name !== "docBlockText") return null;
-  // The match must begin at the block's own text start ("^"-anchored finds
-  // resolve here whenever the docBlockText is the first thing matched).
-  if (range.from !== $start.start()) return null;
-  if ($start.depth < 1) return null;
-  const container = $start.node(-1);
-  if (container.type.name !== "docParagraph") return null;
-  return { container, containerPos: $start.before(-1), textStart: $start.start() };
+  const textStart = $start.start();
+  if (from !== textStart || $start.depth < 2) return null;
+  return { container: $start.node(-1), containerPos: $start.before(-1), textStart };
+}
+
+function paragraphContext(state: EditorState, from: number): TextPrefixContext | null {
+  const context = textPrefixContext(state, from);
+  return context?.container.type.name === "docParagraph" ? context : null;
 }
 
 type AttrsOption =
@@ -67,7 +67,7 @@ export function textBlockConvertRule(config: {
   return new InputRule({
     find: config.find,
     handler: ({ state, range, match }) => {
-      const ctx = paragraphContext(state, range);
+      const ctx = paragraphContext(state, range.from);
       if (!ctx) return null;
       const type = state.schema.nodes[config.typeName];
       if (!type) return null;
@@ -97,17 +97,16 @@ export function taskItemConvertRule(config: {
   return new InputRule({
     find: config.find,
     handler: ({ state, range, match }) => {
-      const $start = state.doc.resolve(range.from);
-      if ($start.parent.type.name !== "docBlockText") return null;
-      if (range.from !== $start.start() || $start.depth < 1) return null;
-      const container = $start.node(-1);
+      const ctx = textPrefixContext(state, range.from);
+      if (!ctx) return null;
+      const { container, containerPos } = ctx;
       const type = state.schema.nodes.docListItem;
       if (!type) return null;
       const fromParagraph = container.type.name === "docParagraph";
       const fromPlainItem =
         container.type === type && typeof container.attrs.checked !== "boolean";
       if (!fromParagraph && !fromPlainItem) return null;
-      state.tr.delete(range.from, range.to).setNodeMarkup($start.before(-1), type, {
+      state.tr.delete(range.from, range.to).setNodeMarkup(containerPos, type, {
         ...container.attrs,
         checked: config.getChecked(match),
       });
@@ -130,7 +129,7 @@ export function codeBlockConvertRule(config: {
   return new InputRule({
     find: config.find,
     handler: ({ state, range, match }) => {
-      const ctx = paragraphContext(state, range);
+      const ctx = paragraphContext(state, range.from);
       if (!ctx || ctx.container.childCount !== 1) return null;
       const type = state.schema.nodes[config.typeName ?? "docCodeBlock"];
       if (!type) return null;
@@ -160,7 +159,7 @@ export function atomReplaceRule(config: { find: RegExp; typeName: string }): Inp
   return new InputRule({
     find: config.find,
     handler: ({ state, range }) => {
-      const ctx = paragraphContext(state, range);
+      const ctx = paragraphContext(state, range.from);
       if (!ctx || ctx.container.childCount !== 1) return null;
       const blockText = ctx.container.child(0);
       if (blockText.content.size !== range.to - ctx.textStart) return null;

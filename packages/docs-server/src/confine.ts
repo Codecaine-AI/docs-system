@@ -20,8 +20,20 @@ export const MAX_ASSET_BYTES = 20 * 1024 * 1024;
 /** Video uploads get a higher cap than generic assets — screen recordings routinely exceed 20MB. */
 export const MAX_VIDEO_ASSET_BYTES = 64 * 1024 * 1024;
 
-/** Extensions the dedicated video-upload route accepts (mirrors the `video/*` rows of ASSET_CONTENT_TYPE_BY_EXT below). */
-export const ALLOWED_VIDEO_ASSET_EXT = new Set([".mp4", ".webm", ".mov", ".m4v"]);
+const CANVAS_SIDECAR_SUFFIX = ".canvas.json";
+const CANVAS_SIDECAR_DIRECTORY = "assets/canvases/";
+const SEQUENCE_SIDECAR_SUFFIX = ".sequence.json";
+const SEQUENCE_SIDECAR_DIRECTORY = "assets/sequences/";
+
+const VIDEO_CONTENT_TYPE_BY_EXT = {
+  ".mp4": "video/mp4",
+  ".webm": "video/webm",
+  ".mov": "video/quicktime",
+  ".m4v": "video/x-m4v",
+};
+
+/** Extensions the dedicated video-upload route accepts. */
+export const ALLOWED_VIDEO_ASSET_EXT = new Set(Object.keys(VIDEO_CONTENT_TYPE_BY_EXT));
 
 export const ALLOWED_DOC_EXT = new Set([".md", ".markdown", ".mdx"]);
 
@@ -41,8 +53,8 @@ export function inferDocsFormat(path: string): DocsFormat {
 export function isAllowedCanvasSidecarPath(src: string): boolean {
   const normalized = src.replace(/^\.\/+/, "").replaceAll("\\", "/");
   if (!isSafeRelativePath(normalized)) return false;
-  if (!normalized.toLowerCase().endsWith(".canvas.json")) return false;
-  return normalized.includes("assets/canvases/");
+  if (!normalized.toLowerCase().endsWith(CANVAS_SIDECAR_SUFFIX)) return false;
+  return normalized.includes(CANVAS_SIDECAR_DIRECTORY);
 }
 
 /**
@@ -59,8 +71,8 @@ export function resolveCanvasSidecarRelativePath(docPath: string, src: string, d
   const normalizedSrc = src.replace(/^\.\/+/, "").replaceAll("\\", "/");
   const canvasRelPath = normalize(join(docDir, normalizedSrc)).replaceAll("\\", "/");
   if (!isSafeRelativePath(canvasRelPath)) return null;
-  if (!canvasRelPath.toLowerCase().endsWith(".canvas.json")) return null;
-  if (!canvasRelPath.includes("assets/canvases/")) return null;
+  if (!canvasRelPath.toLowerCase().endsWith(CANVAS_SIDECAR_SUFFIX)) return null;
+  if (!canvasRelPath.includes(CANVAS_SIDECAR_DIRECTORY)) return null;
   if (docsRoot !== undefined && (isExcludedOnDiskUnderDocsRoot(docsRoot, docPath) || isExcludedOnDiskUnderDocsRoot(docsRoot, canvasRelPath))) {
     return null;
   }
@@ -80,8 +92,8 @@ export function resolveCanvasSidecarRootRelativePath(
   const normalizedSrc = src.replace(/^\.\/+/, "").replaceAll("\\", "/");
   const canvasRelPath = normalize(normalizedSrc).replaceAll("\\", "/");
   if (!isSafeRelativePath(canvasRelPath)) return null;
-  if (!canvasRelPath.toLowerCase().endsWith(".canvas.json")) return null;
-  if (!canvasRelPath.includes("assets/canvases/")) return null;
+  if (!canvasRelPath.toLowerCase().endsWith(CANVAS_SIDECAR_SUFFIX)) return null;
+  if (!canvasRelPath.includes(CANVAS_SIDECAR_DIRECTORY)) return null;
 
   const abs = join(docsRoot, canvasRelPath);
   const resolved = resolve(abs);
@@ -122,8 +134,8 @@ export async function resolveCanvasSidecarRootRelativeWritePath(
 export function isAllowedSequenceSidecarPath(src: string): boolean {
   const normalized = src.replace(/^\.\/+/, "").replaceAll("\\", "/");
   if (!isSafeRelativePath(normalized)) return false;
-  if (!normalized.toLowerCase().endsWith(".sequence.json")) return false;
-  return normalized.includes("assets/sequences/");
+  if (!normalized.toLowerCase().endsWith(SEQUENCE_SIDECAR_SUFFIX)) return false;
+  return normalized.includes(SEQUENCE_SIDECAR_DIRECTORY);
 }
 
 /**
@@ -139,8 +151,8 @@ export function resolveSequenceSidecarRelativePath(docPath: string, src: string,
   const normalizedSrc = src.replace(/^\.\/+/, "").replaceAll("\\", "/");
   const sequenceRelPath = normalize(join(docDir, normalizedSrc)).replaceAll("\\", "/");
   if (!isSafeRelativePath(sequenceRelPath)) return null;
-  if (!sequenceRelPath.toLowerCase().endsWith(".sequence.json")) return null;
-  if (!sequenceRelPath.includes("assets/sequences/")) return null;
+  if (!sequenceRelPath.toLowerCase().endsWith(SEQUENCE_SIDECAR_SUFFIX)) return null;
+  if (!sequenceRelPath.includes(SEQUENCE_SIDECAR_DIRECTORY)) return null;
   if (docsRoot !== undefined && (isExcludedOnDiskUnderDocsRoot(docsRoot, docPath) || isExcludedOnDiskUnderDocsRoot(docsRoot, sequenceRelPath))) {
     return null;
   }
@@ -160,8 +172,8 @@ export function resolveSequenceSidecarRootRelativePath(
   const normalizedSrc = src.replace(/^\.\/+/, "").replaceAll("\\", "/");
   const sequenceRelPath = normalize(normalizedSrc).replaceAll("\\", "/");
   if (!isSafeRelativePath(sequenceRelPath)) return null;
-  if (!sequenceRelPath.toLowerCase().endsWith(".sequence.json")) return null;
-  if (!sequenceRelPath.includes("assets/sequences/")) return null;
+  if (!sequenceRelPath.toLowerCase().endsWith(SEQUENCE_SIDECAR_SUFFIX)) return null;
+  if (!sequenceRelPath.includes(SEQUENCE_SIDECAR_DIRECTORY)) return null;
 
   const abs = join(docsRoot, sequenceRelPath);
   const resolved = resolve(abs);
@@ -230,10 +242,7 @@ const ASSET_CONTENT_TYPE_BY_EXT: Record<string, string> = {
   ".webp": "image/webp",
   ".svg": "image/svg+xml",
   ".pdf": "application/pdf",
-  ".mp4": "video/mp4",
-  ".webm": "video/webm",
-  ".mov": "video/quicktime",
-  ".m4v": "video/x-m4v",
+  ...VIDEO_CONTENT_TYPE_BY_EXT,
 };
 
 /** Infers a response Content-Type from a file extension (asset serve route). */

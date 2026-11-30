@@ -17,10 +17,11 @@ export function search(entries: SearchEntry[], query: string, tag = '') {
   const terms = [...new Set(words(query).filter(w => !stop.has(w)))].slice(0, 20);
   return entries.filter(e => !tag || e.tags.includes(tag)).map(entry => {
     const fields = [[entry.title, 8], [entry.tags.join(' '), 6], [entry.description, 3], [entry.text, 1]] as const;
+    const tokenizedFields = terms.length ? fields.map(([field, weight]) => ({ tokens: words(field), weight })) : [];
     let score = 0, matched = 0;
     for (const term of terms) {
       let best = 0;
-      for (const [field, weight] of fields) for (const token of words(field)) {
+      for (const { tokens, weight } of tokenizedFields) for (const token of tokens) {
         best = Math.max(best, weight * (token === term ? 3 : token.startsWith(term) ? 2 : near(term, token) ? 1 : 0));
       }
       if (best) matched++;

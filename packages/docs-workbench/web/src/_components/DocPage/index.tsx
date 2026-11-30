@@ -134,7 +134,6 @@ export function DocPage({
   const [saveState, setSaveState] = useState<DocEditorSaveState>("saved");
   const [selection, setSelection] = useState<PlannotatorSelection | null>(null);
   const [paneError, setPaneError] = useState<string | null>(null);
-  const [isAnnotationSubmitting, setIsAnnotationSubmitting] = useState(false);
 
   const [lastPatch, setLastPatch] = useState<{ patchId: string; changedIds: string[] } | null>(
     null,
@@ -198,14 +197,13 @@ export function DocPage({
     setLastPatch,
     setUndoNotice,
   });
-  const { handleAddAnnotation, handleResolveAnnotation, handleAddReply } = useDocAnnotations({
+  const { handleAddAnnotation } = useDocAnnotations({
     path,
     annotationsHash,
     fetchBundleRef,
     setAnnotations,
     setAnnotationsHash,
     setPaneError,
-    setIsAnnotationSubmitting,
   });
   const { lab, handleFocusTarget, handleFocusDocEditTarget } = useDocLabWiring({
     path,

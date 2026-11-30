@@ -38,7 +38,6 @@ export interface DocLabSessionResult {
 export type UndoableAccept = { alias: string; patchId: string };
 
 export type DocLabActionContext = ReturnType<typeof useDocLabRemoteState> & {
-	options: UseDocLabSessionOptions;
 	path: string;
 	doc: DocDocument | null;
 	requestsRef: RefObject<DocEditRequest[]>;

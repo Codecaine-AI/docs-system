@@ -1,19 +1,7 @@
+import { collapseLegacyOverviewPath as collapseOverviewPath } from "@codecaine-ai/docs-model/spectre-ref";
 import type { DocsTreeNode } from "@codecaine-ai/docs-viewer/client";
 
-/**
- * Retired section intros lived at `<section>/00-overview`. Collapse only
- * trailing overview segments, keeping a parentless `00-overview` bundle valid.
- */
-export function collapseOverviewPath(path: string): string {
-  const withoutTrailingSlash = path.replace(/\/+$/, "");
-  let collapsed = withoutTrailingSlash;
-
-  while (collapsed.includes("/") && collapsed.endsWith("/00-overview")) {
-    collapsed = collapsed.slice(0, -"/00-overview".length);
-  }
-
-  return collapsed === withoutTrailingSlash ? path : collapsed;
-}
+export { collapseOverviewPath };
 
 export function readHashPath(): string | null {
   const hash = window.location.hash.replace(/^#\/?/, "");

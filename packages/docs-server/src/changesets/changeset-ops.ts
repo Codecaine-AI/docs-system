@@ -23,6 +23,7 @@ import {
   PROPOSALS_SIDECAR_FILENAME,
   acceptBundleProposal,
   getBundleProposals,
+  hasActiveSiblingProposal,
   rejectBundleProposal,
   type DocProposal,
 } from "../proposal-ops";
@@ -859,13 +860,7 @@ export async function rejectChangeSet(
       continue;
     }
     const annotationId = rejected.proposal.annotationId;
-    const hasActiveProposal = annotationId !== undefined && rejected.proposals.proposals.some(
-      (proposal) =>
-        proposal.id !== rejected.proposal.id &&
-        proposal.annotationId === annotationId &&
-        (proposal.status === "staged" || proposal.status === "accepted"),
-    );
-    if (annotationId && !hasActiveProposal) {
+    if (annotationId && !hasActiveSiblingProposal(rejected.proposals, rejected.proposal)) {
       try {
         await resolveBundleAnnotation(
           docsRoot,

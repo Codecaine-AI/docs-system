@@ -18,7 +18,15 @@ import type { TreeOpInverse } from "./changesets/tree-ops";
  * undo must match that root before reading or mutating any files.
  */
 type PatchContent =
-  | { kind: "doc"; path: string; inverse: DocOp[]; hashAfterApply: string; createdAt: string }
+  | {
+      kind: "doc";
+      path: string;
+      /** Standalone documents need an exact file target in addition to their bundle key. */
+      filePath?: string;
+      inverse: DocOp[];
+      hashAfterApply: string;
+      createdAt: string;
+    }
   | {
       kind: "canvas";
       path: string;
@@ -87,7 +95,10 @@ const openBatchesByRoot = new Map<string, number>();
  * The unit of `keepId` stays even when it alone is larger than the cap.
  */
 function trim(ids: Set<string>, keepId?: string): void {
-  const keep = keepId === undefined ? new Set<string>() : evictionUnit(ids, keepId);
+  if (ids.size <= MAX_PATCHES_PER_ROOT) return;
+  // A refused batch can leave an oversized compound as the newest retained unit.
+  const newest = keepId ?? [...ids].at(-1)!;
+  const keep = evictionUnit(ids, newest);
   while (ids.size > MAX_PATCHES_PER_ROOT) {
     const oldest = [...ids].find((id) => !keep.has(id));
     if (oldest === undefined) break;
@@ -154,11 +165,13 @@ export function recordDocPatch(
   inverse: DocOp[],
   hashAfterApply: string,
   docsRoot: string,
+  filePath?: string,
 ): void {
   store(patchId, {
     docsRoot: canonicalDocsRoot(docsRoot),
     kind: "doc",
     path,
+    ...(filePath === undefined ? {} : { filePath }),
     inverse,
     hashAfterApply,
     createdAt: new Date().toISOString(),

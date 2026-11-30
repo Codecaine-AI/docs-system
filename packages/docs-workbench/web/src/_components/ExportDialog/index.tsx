@@ -4,6 +4,8 @@ import { exportPages, pdfEntryPath } from "./pdf-selection";
 import { Selection } from "./_components/Selection";
 import "./styles.css";
 
+const MAX_EXPORT_PAGES = 100;
+
 type Format = "zip" | "combined" | "separate";
 type Download = { name: string; url: string };
 
@@ -21,6 +23,7 @@ export function ExportDialog({ tree, currentPath, onClose }: ExportDialogProps) 
   const [downloads, setDownloads] = useState<Download[]>([]);
   const pages = exportPages(tree);
   const selectedPages = pages.filter(page => selected.has(page.path));
+  const overLimit = selectedPages.length > MAX_EXPORT_PAGES;
   useEffect(() => {
     dialog.current?.showModal();
     return () => { controller.current?.abort(); urls.current.forEach(URL.revokeObjectURL); };
@@ -104,11 +107,11 @@ export function ExportDialog({ tree, currentPath, onClose }: ExportDialogProps) 
       </select></label>
       <p className="pdf-format-note">{format === "zip" ? "One PDF per docs page, keeping the original folder paths." : format === "combined" ? "Each docs page starts on a new sheet in one PDF." : "One download per docs page. Your browser may ask to allow multiple downloads."}</p>
     </fieldset>
-    {selectedPages.length > 100 && <p role="alert">Select up to 100 pages per export.</p>}
+    {overLimit && <p role="alert">{`Select up to ${MAX_EXPORT_PAGES} pages per export.`}</p>}
     {error && <p role="alert" className="pdf-error">{error}</p>}
     <div role="status" aria-live="polite">{progress}</div>
     {downloads.length > 0 && <div className="pdf-downloads"><p>Downloads ready. If a download did not start, use its link:</p>{downloads.map(file => <a key={file.url} href={file.url} download={file.name}>{file.name}</a>)}</div>}
     <footer>{busy ? <button type="button" onClick={() => controller.current?.abort()}>Cancel export</button> : <button type="button" onClick={onClose}>Close</button>}
-      <button type="button" className="pdf-primary" disabled={busy || selectedPages.length === 0 || selectedPages.length > 100} onClick={() => void run()}>{busy ? "Exporting…" : "Export"}</button></footer>
+      <button type="button" className="pdf-primary" disabled={busy || selectedPages.length === 0 || overLimit} onClick={() => void run()}>{busy ? "Exporting…" : "Export"}</button></footer>
   </dialog>;
 }

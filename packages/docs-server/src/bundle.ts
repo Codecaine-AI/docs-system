@@ -48,6 +48,7 @@ export type DocBundleLoadResult = {
   /** Canonical annotations sidecar path (annotations.json) — where writes go. */
   annotationsAbs: string;
   raw: string;
+  rawBytes: Buffer;
   document: DocDocument;
   docHash: string;
   annotations: AnnotationsDocument | null;
@@ -77,13 +78,14 @@ export async function loadDocBundle(
   }
 
   const fs = docsFs(docsRoot);
-  let raw: string;
+  let rawBytes: Buffer;
   try {
-    raw = await fs.readFile(jsonAbs, "utf8");
+    rawBytes = await fs.readFile(jsonAbs);
   } catch {
     return { error: { status: 404, detail: `Doc bundle not found: ${path}` } };
   }
 
+  const raw = rawBytes.toString("utf8");
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
@@ -149,6 +151,7 @@ export async function loadDocBundle(
     jsonAbs,
     annotationsAbs,
     raw,
+    rawBytes,
     document: validated.document,
     docHash: createContentHash(serializeDocDocument(validated.document)),
     annotations,

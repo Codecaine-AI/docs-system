@@ -7,7 +7,7 @@ import { applyOps, type DeltaSpan, type DocBlock, type DocDocument, type DocOp }
 import { orderedBlocks } from "@codecaine-ai/docs-model/lint/engine";
 import { verifyRewrite } from "../guardrails";
 import { judgeBlocks } from "../judge";
-import { protectSpans, restoreSpans, rewriteToOps } from "../rewrite";
+import { protectSpans, restoreSpans } from "../rewrite";
 import { ruleById } from "../rules";
 import { blockMarkdown, excludedBlockIds, proseText } from "../text";
 import { nearestHeading } from "../text/context";
@@ -30,7 +30,7 @@ import type {
 import { blockContext } from "./context";
 import { coreRule } from "./core-rules";
 import { maskedSentences, sentenceKey } from "./sentences";
-import { changeOps, rewriteIdsFor } from "./stage";
+import { changeOps, rewriteOps } from "./stage";
 import { lintPage } from "./tier1";
 import { confirmed, judgedFinding } from "./tier2";
 
@@ -316,7 +316,7 @@ type Scratch = { ops: DocOp[]; doc: DocDocument; produced: Set<string>; findings
 /** Applies one rewrite to a scratch copy of the page, then lints the blocks the rewrite produced. */
 function scratchRewrite(job: RewriteJob, blocks: RestoredBlock[]): Scratch {
   try {
-    const ops = rewriteToOps(structuredClone(job.doc), job.block.id, blocks, rewriteIdsFor(job.block.id));
+    const ops = rewriteOps(job.doc, job.block.id, blocks);
     if (ops.length === 0) return { error: NO_OPS };
     const applied = applyOps(job.doc, ops);
     if (!applied.ok) return { error: `the ops do not apply: ${issuesLine(applied.issues)}` };

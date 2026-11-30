@@ -60,6 +60,14 @@ const withSource = (row: string, source: unknown) => str(source) ? `${row} [find
 function outlineRows(rows: unknown, childKey: string): Record<string, unknown>[] {
   return list(rows).flatMap((row) => [row, ...outlineRows(row[childKey], childKey)]);
 }
+function codeOutlineClaims(rows: unknown, childKey: "frames" | "nodes"): string[] {
+  return outlineRows(rows, childKey).flatMap((row) => {
+    const text = str(row.text);
+    const comment = str(row.comment);
+    return row.kind === "branch" || isCodeClaim(text) || isProseClaim(comment) ? [withSource(comment ? `${text} (${comment})` : text, row.source)] : [];
+  });
+}
+
 /** Each described field of a field list (state-shape fields, interaction-surface params and return fields), depth first. */
 function fieldClaims(fields: unknown): string[] {
   return list(fields).flatMap((field) => [
@@ -83,11 +91,7 @@ const CLAIM_ROWS: Readonly<Record<string, (block: Block) => string[]>> = {
     ...sentences(markedSpans(block.text)).filter(isProseClaim),
   ],
   pseudocode: (block) => blockText(block).split("\n").map((line) => line.trim()).filter((line) => line && isCodeClaim(line)),
-  "call-stack": (block) => outlineRows(block.props.frames, "frames").flatMap((frame) => {
-    const text = str(frame.text);
-    const comment = str(frame.comment);
-    return frame.kind === "branch" || isCodeClaim(text) || isProseClaim(comment) ? [withSource(comment ? `${text} (${comment})` : text, frame.source)] : [];
-  }),
+  "call-stack": (block) => codeOutlineClaims(block.props.frames, "frames"),
   "process-outline": (block) => outlineRows(block.props.steps, "steps").flatMap((step) => sentences(str(step.text)).filter(isProseClaim)),
   "state-shape": (block) => [...sentences(str(block.props.description)).filter(isProseClaim), ...fieldClaims(block.props.fields)],
   // A row is one fact. Round 6 judges found a dropped condition in table cells whose prose twin was right
@@ -96,12 +100,7 @@ const CLAIM_ROWS: Readonly<Record<string, (block: Block) => string[]>> = {
     const text = (Array.isArray(row) ? row : []).map(cellText).filter(Boolean).join(" | ");
     return isProseClaim(text) ? [text] : [];
   }),
-  // A component-tree node is checked like a call-stack row: a branch, a node that renders on a condition, or a comment that claims.
-  "component-tree": (block) => outlineRows(block.props.nodes, "nodes").flatMap((node) => {
-    const text = str(node.text);
-    const comment = str(node.comment);
-    return node.kind === "branch" || isCodeClaim(text) || isProseClaim(comment) ? [withSource(comment ? `${text} (${comment})` : text, node.source)] : [];
-  }),
+  "component-tree": (block) => codeOutlineClaims(block.props.nodes, "nodes"),
   "file-tree": (block) => list(block.props.entries).flatMap((entry) => isProseClaim(str(entry.note)) ? [`${str(entry.path)} (${str(entry.note)})`] : []),
   // A layer's note holds for each package in it, so it is a claim with or without a trigger word. So is each boundary rule.
   stack: (block) => [

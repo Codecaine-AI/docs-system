@@ -5,11 +5,11 @@ import { codeAgentView } from "./agent-view";
 import { removeAnnotation } from "./actions/remove-annotation";
 import { setAnnotation } from "./actions/set-annotation";
 import { manifest } from "./manifest";
-import { CodeState } from "./state";
+import { codeState } from "./state";
 
 export const codeComponent: ComponentBundle = {
   manifest,
-  states: { code: { schema: CodeState, carriesText: true } },
+  states: { code: codeState },
   actions: [setAnnotation, removeAnnotation],
   agentView: codeAgentView,
 };

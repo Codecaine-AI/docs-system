@@ -9,26 +9,14 @@ import {
   readTableRows,
   resolveColumn,
 } from "../lib";
+import { columnSelectorFields } from "./column-selector";
 
 export const removeColumn = defineComponentAction({
   action: "structured-table.removeColumn",
   blockType: "structured-table",
   description:
     "Remove a column by name (column) or position (columnIndex), shrinking every row.",
-  params: Type.Object(
-    {
-      column: Type.Optional(
-        Type.String({
-          description: "Column name — exactly one of column/columnIndex.",
-        }),
-      ),
-      columnIndex: Type.Optional(
-        Type.Integer({
-          description: "Column position — exactly one of column/columnIndex.",
-        }),
-      ),
-    },
-  ),
+  params: Type.Object({ ...columnSelectorFields }),
   apply(block, params) {
     const issues: DocValidationIssue[] = [];
     const columns = readTableColumns(block);
