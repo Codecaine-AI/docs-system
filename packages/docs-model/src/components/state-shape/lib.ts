@@ -7,38 +7,31 @@ export function fieldsPatch(fields: Field[]): Record<string, unknown> {
   return { fields: fields.map(cloneField) };
 }
 
-/** "" (or omitted) addresses the root fields array; otherwise dot-separated field names. */
-export function splitFieldPath(path: string | undefined): string[] {
-  if (path === undefined || path === "") return [];
-  return path.split(".");
+type FieldLocation = { siblings: Field[]; index: number };
+
+/** Resolve a parent path and create its child list if needed. An empty path names the root list. */
+export function resolveChildList(fields: Field[], path: string | undefined): Field[] | undefined {
+  if (!path) return fields;
+  const parent = resolveField(fields, path);
+  if (!parent) return undefined;
+  return (parent.siblings[parent.index].fields ??= []);
 }
 
-/**
- * Resolves a dot-path to the CHILD list of the named field ([] = the root
- * list), creating the field's `fields` array when absent so callers can
- * insert into it. Returns undefined when a segment does not resolve.
- */
-export function resolveChildList(fields: Field[], segments: string[]): Field[] | undefined {
-  let siblings = fields;
-  for (const segment of segments) {
-    const node = siblings.find((field) => field.name === segment);
-    if (!node) return undefined;
-    node.fields ??= [];
-    siblings = node.fields;
+/** Preserve existing dot paths, then accept a unique match using literal field names. */
+export function resolveField(fields: Field[], path: string): FieldLocation | undefined {
+  if (!path) return undefined;
+  const legacy = resolveSegments(fields, path.split("."));
+  if (legacy) return legacy;
+
+  let match: FieldLocation | undefined;
+  for (const candidate of matchingFields(fields, path)) {
+    if (match) return undefined;
+    match = candidate;
   }
-  return siblings;
+  return match;
 }
 
-/**
- * Resolves a dot-path to the named field node plus the sibling list holding
- * it. Returns undefined when the path does not resolve (an empty path never
- * resolves — it names the root list, not a field).
- */
-export function resolveField(
-  fields: Field[],
-  segments: string[],
-): { siblings: Field[]; index: number } | undefined {
-  if (segments.length === 0) return undefined;
+function resolveSegments(fields: Field[], segments: string[]): FieldLocation | undefined {
   let siblings = fields;
   for (const segment of segments.slice(0, -1)) {
     const node = siblings.find((field) => field.name === segment);
@@ -47,6 +40,15 @@ export function resolveField(
   }
   const index = siblings.findIndex((field) => field.name === segments[segments.length - 1]);
   return index === -1 ? undefined : { siblings, index };
+}
+
+function* matchingFields(siblings: Field[], path: string): Iterable<FieldLocation> {
+  for (const [index, field] of siblings.entries()) {
+    if (field.name === path) yield { siblings, index };
+    if (field.fields && path.startsWith(field.name + ".")) {
+      yield* matchingFields(field.fields, path.slice(field.name.length + 1));
+    }
+  }
 }
 
 /** First duplicated sibling name anywhere in the tree, or undefined when unique throughout. */
