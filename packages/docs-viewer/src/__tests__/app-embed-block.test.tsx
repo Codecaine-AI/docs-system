@@ -197,8 +197,12 @@ describe("AppEmbedBlock", () => {
     expect(container.querySelectorAll("iframe")).toHaveLength(1);
   });
 
-  it("does not show the old app when the document changes a running block's reference", () => {
-    const host: AppEmbedHost = { resolve: ({ app }) => ({ src: `https://apps.test/${app}/` }) };
+  it.each([
+    ["without a host subscription", false],
+    ["with a host subscription", true],
+  ])("stops a running app when its authored reference changes %s", (_label, subscribed) => {
+    const fake = fakeHost();
+    const host: AppEmbedHost = subscribed ? fake.host : { resolve: fake.host.resolve };
     const doc = (app: string, title: string): DocDocument => ({
       schemaVersion: 1,
       id: "doc",
@@ -210,20 +214,22 @@ describe("AppEmbedBlock", () => {
     });
     const { container, rerender } = render(<DocBlockRenderer document={doc("graph", "Graph")} appEmbeds={host} />);
     fireEvent.click(screen.getByRole("button", { name: "Start Graph" }));
-    expect(container.querySelector("iframe")?.getAttribute("src")).toBe("https://apps.test/graph/");
+    const frame = container.querySelector("iframe");
+    expect(frame?.getAttribute("src")).toBe("https://apps.test/graph/");
+
+    rerender(<DocBlockRenderer document={doc("graph", "Renamed Graph")} appEmbeds={host} />);
+    expect(container.querySelector("iframe")).toBe(frame);
+    expect(frame?.title).toBe("Renamed Graph");
 
     rerender(<DocBlockRenderer document={doc("board", "Board")} appEmbeds={host} />);
+    expect(container.querySelectorAll("iframe")).toHaveLength(0);
+    expect(screen.queryByRole("link", { name: "Open in new window" })).toBeNull();
+    expect(fake.listenerCount("graph")).toBe(0);
 
-    const frame = container.querySelector("iframe");
-    const link = screen.queryByRole("link", { name: "Open in new window" });
-    expect(embed(container, "app").textContent).toContain("Board");
-    const currentAppUrl = "https://apps.test/board/";
-    expect({
-      frame: frame?.getAttribute("src") ?? null,
-      openLink: link?.getAttribute("href") ?? null,
-    }).toEqual(frame || link
-      ? { frame: currentAppUrl, openLink: currentAppUrl }
-      : { frame: null, openLink: null });
+    fireEvent.click(screen.getByRole("button", { name: "Start Board" }));
+    expect(container.querySelector("iframe")?.getAttribute("src")).toBe("https://apps.test/board/");
+    expect(screen.getByRole("link", { name: "Open in new window" }).getAttribute("href")).toBe("https://apps.test/board/");
+    expect(fake.listenerCount("board")).toBe(subscribed ? 1 : 0);
   });
 
   it("reloads a live embed when the host reports a change and ignores changes while stopped", () => {
