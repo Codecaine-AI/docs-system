@@ -197,6 +197,41 @@ describe("AppEmbedBlock", () => {
     expect(container.querySelectorAll("iframe")).toHaveLength(1);
   });
 
+  it.each([
+    ["without a host subscription", false],
+    ["with a host subscription", true],
+  ])("stops a running app when its authored reference changes %s", (_label, subscribed) => {
+    const fake = fakeHost();
+    const host: AppEmbedHost = subscribed ? fake.host : { resolve: fake.host.resolve };
+    const doc = (app: string, title: string): DocDocument => ({
+      schemaVersion: 1,
+      id: "doc",
+      root: "root",
+      blocks: {
+        root: { id: "root", type: "paragraph", props: {}, children: ["app"] },
+        app: { id: "app", type: "app-embed", props: { app, title }, children: [] },
+      },
+    });
+    const { container, rerender } = render(<DocBlockRenderer document={doc("graph", "Graph")} appEmbeds={host} />);
+    fireEvent.click(screen.getByRole("button", { name: "Start Graph" }));
+    const frame = container.querySelector("iframe");
+    expect(frame?.getAttribute("src")).toBe("https://apps.test/graph/");
+
+    rerender(<DocBlockRenderer document={doc("graph", "Renamed Graph")} appEmbeds={host} />);
+    expect(container.querySelector("iframe")).toBe(frame);
+    expect(frame?.title).toBe("Renamed Graph");
+
+    rerender(<DocBlockRenderer document={doc("board", "Board")} appEmbeds={host} />);
+    expect(container.querySelectorAll("iframe")).toHaveLength(0);
+    expect(screen.queryByRole("link", { name: "Open in new window" })).toBeNull();
+    expect(fake.listenerCount("graph")).toBe(0);
+
+    fireEvent.click(screen.getByRole("button", { name: "Start Board" }));
+    expect(container.querySelector("iframe")?.getAttribute("src")).toBe("https://apps.test/board/");
+    expect(screen.getByRole("link", { name: "Open in new window" }).getAttribute("href")).toBe("https://apps.test/board/");
+    expect(fake.listenerCount("board")).toBe(subscribed ? 1 : 0);
+  });
+
   it("reloads a live embed when the host reports a change and ignores changes while stopped", () => {
     const fake = fakeHost();
     const { container } = render(<AppEmbedBlock id="a" app="graph" view="map" title="Map" host={fake.host} />);

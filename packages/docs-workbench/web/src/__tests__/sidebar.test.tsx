@@ -91,6 +91,28 @@ describe("Sidebar", () => {
     }],
   ])("%s", (_title: string, run: () => void | Promise<void>) => run());
 
+  it("exposes the expanded state of a bundle with nested docs", () => {
+    const nested: DocsTreeNode[] = [{
+      name: "Guide",
+      path: "guide",
+      kind: "bundle",
+      children: [{ name: "Setup", path: "guide/setup", kind: "bundle" }],
+    }];
+    const { getByRole, queryByRole } = render(<Sidebar tree={nested} selectedPath={null} />);
+    const toggle = getByRole("button", { name: "Toggle Guide children" });
+    const state = () => toggle.getAttribute("aria-expanded");
+    const initiallyCollapsed = state();
+    expect(queryByRole("link", { name: "Setup" })).toBeNull();
+
+    fireEvent.click(toggle);
+    const expanded = state();
+    expect(getByRole("link", { name: "Setup" })).toBeTruthy();
+
+    fireEvent.click(toggle);
+    expect(queryByRole("link", { name: "Setup" })).toBeNull();
+    expect([initiallyCollapsed, expanded, state()]).toEqual(["false", "true", "false"]);
+  });
+
   it("re-applies on a repeat double-click of the same row", () => {
     const { container } = render(<Sidebar tree={tree} selectedPath={null} />);
     fireEvent.click(row(container, "guides"));

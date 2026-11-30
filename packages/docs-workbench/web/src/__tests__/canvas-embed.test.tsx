@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "bun:test";
+import { afterEach, describe, expect, it, spyOn } from "bun:test";
 import { act, cleanup, fireEvent, render, within } from "@testing-library/react";
 import { activeBackend, useTableBackend } from "@codecaine-ai/text-measure";
 import { useHarfBuzz } from "@codecaine-ai/text-measure/headless";
@@ -76,6 +76,59 @@ describe("StandaloneCanvasEmbed loaded canvases", () => {
       expect(container.querySelector("[inert]")).toBeTruthy();
     } finally {
       globalThis.fetch = originalFetch;
+    }
+  });
+
+  it("shows the synthetic canvas after the same block stops referencing a sidecar", async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = Object.assign(async () => Response.json({
+      canvas_path: "guide/assets/canvases/flow.canvas.json",
+      canvas_document_path: "docs/guide/assets/canvases/flow.canvas.json",
+      content_hash: "hash",
+      canvas: { ...syntheticInteractiveCanvas, id: "old-sidecar", title: "Old sidecar" },
+    }), { preconnect: originalFetch.preconnect });
+
+    try {
+      const { findByRole, getByRole, rerender } = render(
+        <StandaloneCanvasEmbed id="canvas-block" src="guide/assets/canvases/flow.canvas.json" />,
+      );
+      await findByRole("button", { name: "Open Old sidecar in full-screen viewer" });
+
+      rerender(<StandaloneCanvasEmbed id="canvas-block" canvasId="synthetic" />);
+      fireEvent.click(getByRole("button", { name: /in full-screen viewer/ }));
+
+      expect(getByRole("dialog").getAttribute("aria-label")).toBe("Synthetic Interview Flow canvas viewer");
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+
+  it("keeps the synthetic preview when the previous sidecar responds late", async () => {
+    const pending = Promise.withResolvers<Response>();
+    const fetchMock = spyOn(globalThis, "fetch").mockImplementation(
+      Object.assign(() => pending.promise, { preconnect: globalThis.fetch.preconnect }),
+    );
+
+    try {
+      const { getByRole, getByText, queryByRole, rerender } = render(
+        <StandaloneCanvasEmbed id="canvas-block" src="guide/assets/canvases/flow.canvas.json" />,
+      );
+      expect(getByText("Loading canvas...")).toBeTruthy();
+
+      rerender(<StandaloneCanvasEmbed id="canvas-block" canvasId="synthetic" />);
+      await act(async () => {
+        pending.resolve(Response.json({
+          canvas_path: "guide/assets/canvases/flow.canvas.json",
+          canvas_document_path: "docs/guide/assets/canvases/flow.canvas.json",
+          content_hash: "hash",
+          canvas: { ...syntheticInteractiveCanvas, id: "late-sidecar", title: "Late sidecar" },
+        }));
+      });
+
+      expect(queryByRole("button", { name: "Open Late sidecar in full-screen viewer" }) === null).toBe(true);
+      expect(getByRole("button", { name: "Open Synthetic Interview Flow in full-screen viewer" })).toBeTruthy();
+    } finally {
+      fetchMock.mockRestore();
     }
   });
 

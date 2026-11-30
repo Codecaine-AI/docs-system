@@ -111,6 +111,7 @@ export function TreeNode({
             <button
               type="button"
               aria-label={`Toggle ${node.name} children`}
+              aria-expanded={open}
               onClick={() => setOpen((prev) => !prev)}
               // A 24px hit area around the 12px chevron: the padding reaches
               // into the row's left padding and the gap, and the negative
