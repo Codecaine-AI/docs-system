@@ -595,6 +595,103 @@ describe("multi-document change-set operations", () => {
     expect(await readFile(join(docsRoot, failed, "doc.json"), "utf8")).toBe(failedDoc);
   });
 
+  test("a retry in a fresh process refuses a partial rollback and preserves the concurrent proposal", async () => {
+    const a = "10-a";
+    const b = "20-b";
+    await writeDoc(a);
+    await writeDoc(b);
+    const first = await stage(a, 2);
+    const second = await stage(b, 3);
+    const { changeset } = await createChangeSet("Update both headings", [
+      { path: a, proposal_id: first.proposal.id },
+      { path: b, proposal_id: second.proposal.id },
+    ]);
+    await writeDoc(b, document(b, 4));
+    const acceptPath = `/api/changesets/${changeset.id}/accept`;
+
+    async function postInFreshProcess(path: string, body: object) {
+      const script = `
+        import { createDocsRoutes } from ${JSON.stringify(import.meta.resolve("../../routes.ts"))};
+        import { createDocsStore } from ${JSON.stringify(import.meta.resolve("../../store.ts"))};
+        const [root, path, body] = process.argv.slice(1);
+        const app = createDocsRoutes(createDocsStore(root));
+        const response = await app.handle(new Request("http://localhost" + path, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body,
+        }));
+        console.log(JSON.stringify({ status: response.status, body: await response.json() }));
+      `;
+      const child = Bun.spawn(
+        [process.execPath, "--no-env-file", "-e", script, docsRoot, path, JSON.stringify(body)],
+        { stdout: "pipe", stderr: "inherit" },
+      );
+      const [output, exitCode] = await Promise.all([new Response(child.stdout).text(), child.exited]);
+      expect(exitCode).toBe(0);
+      return JSON.parse(output);
+    }
+
+    const release = Promise.withResolvers<void>();
+    const hold = withPathLock(join(docsRoot, b, "proposals.json"), () => release.promise);
+    const aAccepted = Promise.withResolvers<void>();
+    const watcher = watch(join(docsRoot, a), (_event, name) => {
+      if (name === "proposals.json") aAccepted.resolve();
+    });
+    const pending = postJson(acceptPath, {});
+    let sibling;
+    try {
+      await Promise.race([aAccepted.promise, pending.then(() => {
+        throw new Error("Accept finished before the concurrent proposal could be staged");
+      })]);
+      sibling = await postInFreshProcess("/api/proposals", {
+        path: a,
+        summary: "Keep this concurrent proposal",
+        ops: [{ type: "updateBlock", blockId: "h1", props: { level: 3 } }],
+      });
+      expect(sibling.status).toBe(201);
+    } finally {
+      watcher.close();
+      release.resolve();
+      await hold;
+      await pending;
+    }
+
+    const failure = await pending;
+    expect(failure.status).toBe(409);
+    expect(await failure.json()).toMatchObject({
+      failed_entry: { path: b, proposal_id: second.proposal.id },
+      rolled_back: false,
+      rollback_failures: [expect.objectContaining({ kind: "proposal", proposal_id: first.proposal.id })],
+    });
+    await writeDoc(b);
+    const retry = await postInFreshProcess(acceptPath, {});
+    const [aBundle, bBundle, recordList, proposals] = await Promise.all(
+      [`/api/bundle?path=${a}`, `/api/bundle?path=${b}`, "/api/changesets", `/api/proposals?path=${a}`]
+        .map(async (path) => {
+          const response = await get(path);
+          expect(response.status).toBe(200);
+          return response.json();
+        }),
+    );
+    expect({
+      retryStatus: retry.status,
+      status: recordList.changesets[0]?.status,
+      levels: [aBundle.doc.blocks.h1.props.level, bBundle.doc.blocks.h1.props.level],
+      sibling: proposals.proposals.find((proposal: { id: string }) => proposal.id === sibling.body.proposal.id),
+    }).toEqual({
+      retryStatus: 409,
+      status: "open",
+      levels: [1, 1],
+      sibling: expect.objectContaining({
+        id: sibling.body.proposal.id,
+        status: "staged",
+        summary: "Keep this concurrent proposal",
+        ops: [{ type: "updateBlock", blockId: "h1", props: { level: 3 } }],
+      }),
+    });
+    expect(retry.body.detail).toContain("rollback");
+  });
+
   test("create, delete, and move tree operations run at their declared positions", async () => {
     await writeDoc("10-entry");
     await writeDoc("20-delete");

@@ -96,7 +96,7 @@ export type ChangeSetAcceptStepResult =
   | ChangeSetAcceptTreeOpResult;
 
 export type ChangeSetRollbackFailure = {
-  kind: "entry" | "tree-op" | "proposal" | "annotation";
+  kind: "entry" | "tree-op" | "proposal" | "annotation" | "change-set";
   detail: string;
   patchId?: string;
   docPath?: string;
@@ -482,6 +482,25 @@ export async function acceptChangeSet(
         rolledBack: true,
       };
     }
+    const fs = docsFs(docsRoot);
+    const rollbackMarker = join(resolve(docsRoot), CHANGESETS_DIRECTORY, `${record.id}.rollback-incomplete`);
+    const rollbackRefusal = await fs.lstat(rollbackMarker).then(
+      () => ({
+        status: 409,
+        detail: "The previous change-set rollback is incomplete. Review the affected pages before staging another change-set.",
+      }),
+      (error: unknown) => error instanceof Error && "code" in error && error.code === "ENOENT"
+        ? undefined
+        : { status: 500, detail: "Could not check whether the previous change-set rollback completed." },
+    );
+    if (rollbackRefusal) {
+      return {
+        ok: false,
+        ...rollbackRefusal,
+        results: [],
+        rolledBack: false,
+      };
+    }
 
     const preparedMigrations = await prepareAnnotationMigrations(
       docsRoot,
@@ -508,6 +527,18 @@ export async function acceptChangeSet(
     ): Promise<AcceptChangeSetResult> => {
       if (failure.ok) return failure;
       const rollbackFailures: ChangeSetRollbackFailure[] = [];
+      // Refuse future accepts before undo can leave a reverted document with an accepted proposal.
+      // Use a separate marker so rollback never overwrites a concurrent change-set record update.
+      const hasProposalWrite = applied.some((step) =>
+        step.kind === "entry" && step.sidecarWrites.some(({ kind }) => kind === "proposal"),
+      );
+      const markerFailure = hasProposalWrite
+        ? await fs.mkdir(rollbackMarker).then(
+          () => undefined,
+          (error: unknown) => `Could not mark change-set rollback as incomplete: ${String(error)}`,
+        )
+        : undefined;
+      let proposalRestoreFailed = false;
       // Once a later write conflicts, matching an older snapshot cannot prove ownership.
       const blockedSidecars = new Set<string>();
       const restoreSidecar = async (write: SidecarWrite) => {
@@ -537,8 +568,15 @@ export async function acceptChangeSet(
             if (path.startsWith(`${from}${sep}`)) blockedSidecars.add(to + path.slice(from.length));
           }
         }
-        const undone = blockedMigration || blockedCreate
-          ? { ok: false as const, detail: "A later rollback could not restore a sidecar needed by this step." }
+        const blockedEntry = markerFailure && step.kind === "entry" &&
+          step.sidecarWrites.some(({ kind }) => kind === "proposal");
+        const undoRefusal = blockedEntry
+          ? markerFailure
+          : blockedMigration || blockedCreate
+            ? "A later rollback could not restore a sidecar needed by this step."
+            : undefined;
+        const undone = undoRefusal
+          ? { ok: false as const, detail: undoRefusal }
           : await undo_patch(docsRoot, step.patchId).catch((error: unknown) => ({
             ok: false as const,
             detail: error instanceof Error ? error.message : String(error),
@@ -565,10 +603,18 @@ export async function acceptChangeSet(
         if (step.kind === "entry") {
           for (const { kind, write } of [...step.sidecarWrites].reverse()) {
             const detail = await restoreSidecar(write);
-            if (detail) rollbackFailures.push({ kind, patchId: step.patchId, docPath: step.docPath, proposalId: step.proposalId, detail });
+            if (detail) {
+              if (kind === "proposal") proposalRestoreFailed = true;
+              rollbackFailures.push({ kind, patchId: step.patchId, docPath: step.docPath, proposalId: step.proposalId, detail });
+            }
           }
         }
         results[step.resultIndex].rolledBack = rollbackFailures.length === failuresBeforeStep;
+      }
+      if (hasProposalWrite && !markerFailure && !proposalRestoreFailed) {
+        await fs.rmdir(rollbackMarker).catch((error: unknown) => {
+          rollbackFailures.push({ kind: "change-set", detail: `Could not clear change-set rollback marker: ${String(error)}` });
+        });
       }
       return {
         ...failure,
