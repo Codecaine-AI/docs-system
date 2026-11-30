@@ -427,6 +427,52 @@ describe("multi-document change-set operations", () => {
     if (record.ok) expect(record.changeset.compoundPatchId).toBeUndefined();
   });
 
+  test("accept keeps the document and proposal unchanged when a linked annotation disappears", async () => {
+    const path = "10-a";
+    await writeDoc(path);
+    const annotationResponse = await postJson("/api/annotations", {
+      path,
+      target: { kind: "block", blockId: "h1" },
+      body: "Update the heading",
+      intent: "agent-request",
+      author: "tester",
+    });
+    expect(annotationResponse.status).toBe(201);
+    const { annotation } = await annotationResponse.json();
+    const { proposal } = await stage(path, 2, "Update the heading", annotation.id);
+    const { changeset } = await createChangeSet("Update the heading", [
+      { path, proposal_id: proposal.id },
+    ]);
+
+    await writeFile(
+      join(docsRoot, path, "annotations.json"),
+      JSON.stringify({ schemaVersion: 1, annotations: [] }),
+      "utf8",
+    );
+
+    const response = await postJson(`/api/changesets/${changeset.id}/accept`, {
+      session_id: "changeset-test",
+    });
+    const doc = JSON.parse(await readFile(join(docsRoot, path, "doc.json"), "utf8"));
+    const { proposals } = JSON.parse(await readFile(join(docsRoot, path, "proposals.json"), "utf8"));
+    const record = await readChangeSetRecord(docsRoot, changeset.id);
+    const failure = await response.json();
+
+    expect({
+      headingLevel: doc.blocks.h1.props.level,
+      proposalStatus: proposals.find((item: { id: string }) => item.id === proposal.id)?.status,
+      changesetStatus: record.ok ? record.changeset.status : undefined,
+      acceptStatus: response.status,
+      failedEntry: failure.failed_entry,
+    }).toEqual({
+      headingLevel: 1,
+      proposalStatus: "staged",
+      changesetStatus: "open",
+      acceptStatus: 404,
+      failedEntry: { path, proposal_id: proposal.id },
+    });
+  });
+
   test("create, delete, and move tree operations run at their declared positions", async () => {
     await writeDoc("10-entry");
     await writeDoc("20-delete");
