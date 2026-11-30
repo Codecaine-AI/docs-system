@@ -274,7 +274,12 @@ export function extractCanvasRefs(canvas: CanvasDocumentWithLinks): BacklinkRef[
 
 type WalkFile = { relPath: string };
 
+function excludedDirectory(name: string): boolean {
+  return name === "node_modules" || name.startsWith(".");
+}
+
 async function walkDocsRoot(docsRoot: string, start = ""): Promise<WalkFile[]> {
+  if (start.split("/").some(excludedDirectory)) return [];
   const results: WalkFile[] = [];
   // Listings go through the docs-root chokepoint: excluded entries (lexically or
   // at their canonical location) are never listed, links are entries, never folders.
@@ -288,10 +293,9 @@ async function walkDocsRoot(docsRoot: string, start = ""): Promise<WalkFile[]> {
       return;
     }
     for (const entry of entries) {
-      if (entry.name === "node_modules") continue;
       const entryRel = dirRel ? `${dirRel}/${entry.name}` : entry.name;
       if (entry.isDirectory()) {
-        if (entry.name.startsWith(".")) continue;
+        if (excludedDirectory(entry.name)) continue;
         await walk(entryRel);
         continue;
       }
@@ -394,7 +398,7 @@ function walkIndexes(relPath: string): boolean {
   const parts = relPath.split("/");
   const name = parts[parts.length - 1]!;
   if (name !== "doc.json" && !name.endsWith(".canvas.json")) return false;
-  return parts.every((part, i) => part !== "node_modules" && (i === parts.length - 1 || !part.startsWith(".")));
+  return !parts.slice(0, -1).some(excludedDirectory);
 }
 
 /**
