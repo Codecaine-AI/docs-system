@@ -4,8 +4,7 @@ import { CODE_LEFT_BLOCK_LAYOUT } from "../../render/block-layout";
 import type { DocBlockDescriptor } from "../../render/block-registry";
 import { mdxAdapterDescriptor } from "../../render/descriptor-helpers";
 import { FileTreeDocsBlock } from "./FileTreeDocsBlock";
-
-const FILE_TREE_CHANGES = ["added", "removed", "modified", "renamed"] as const;
+import { isFileTreeChange } from "./tree-model";
 
 function fileTreeEntries(block: DocBlock): Array<Record<string, unknown>> {
   const raw = block.props.entries;
@@ -18,9 +17,7 @@ function fileTreeEntries(block: DocBlock): Array<Record<string, unknown>> {
     .map((entry) => ({
       path: entry.path,
       ...(typeof entry.note === "string" && entry.note.trim() ? { note: entry.note } : {}),
-      ...(FILE_TREE_CHANGES.includes(entry.change as (typeof FILE_TREE_CHANGES)[number])
-        ? { change: entry.change }
-        : {}),
+      ...(isFileTreeChange(entry.change) ? { change: entry.change } : {}),
       ...(typeof entry.from === "string" && entry.from.trim() ? { from: entry.from } : {}),
       ...(isDocsColor(entry.color) ? { color: entry.color } : {}),
     }));
