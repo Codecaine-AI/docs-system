@@ -52,7 +52,7 @@ test("the Bun child sees isolated defaults and cannot load inherited or dotenv c
       const env = process.env;
       console.log(JSON.stringify({
         cwd: process.cwd(), home: env.HOME, tmp: env.TMPDIR, docs: env.DOCS_ROOT,
-        state: env.CODECAINE_DOCS_STATE_DIR, envFile: env.CODECAINE_ENV_FILE,
+        xdgState: env.XDG_STATE_HOME, state: env.CODECAINE_DOCS_STATE_DIR, envFile: env.CODECAINE_ENV_FILE,
         url: env.TOKEN_GATEWAY_BASE_URL, port: env.DOCS_PORT,
         inherited: env.PREFLIGHT_PARENT_CANARY, credential: env.TOKEN_GATEWAY_API_KEY
       }));
@@ -62,7 +62,7 @@ test("the Bun child sees isolated defaults and cannot load inherited or dotenv c
     expect(await child.exited).toBe(0);
     expect(output).toEqual({
       cwd: run.root, home: join(run.root, "home"), tmp: join(run.root, "tmp"), docs: join(run.root, "docs"),
-      state: join(run.root, "state"), envFile: join(run.root, "disabled.env"), url: "http://127.0.0.1:65534", port: "0",
+      xdgState: join(run.root, "state"), state: join(run.root, "state", "codecaine-docs"), envFile: join(run.root, "disabled.env"), url: "http://127.0.0.1:65534", port: "0",
     });
     expect(probe).toHaveBeenCalledWith({ host: "127.0.0.1", port: 65534 });
   } finally {
