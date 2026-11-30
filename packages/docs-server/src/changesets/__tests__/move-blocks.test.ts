@@ -1,3 +1,4 @@
+import { watch } from "node:fs";
 import { access, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -15,8 +16,10 @@ import type { DocOp } from "@codecaine-ai/docs-model/doc-ops";
 
 import { getBacklinksDb } from "../../backlinks-cache";
 import { readAnnotationsSidecar } from "../../bundle";
-import { getBundleProposals } from "../../proposal-ops";
-import { acceptChangeSet, undoChangeSet } from "../changeset-ops";
+import { draftLockStore } from "../../draft-locks";
+import { withPathLock } from "../../path-mutex";
+import { getBundleProposals, stageBundleProposal } from "../../proposal-ops";
+import { acceptChangeSet, listChangeSets, undoChangeSet } from "../changeset-ops";
 import { readChangeSetRecord } from "../changesets-sidecar";
 import {
   mergeDocsChangeSet,
@@ -335,6 +338,65 @@ describe("move-blocks change-set generator", () => {
     expect(await readFile(join(docsRoot, "30-c", "doc.json"), "utf8")).toBe(cBefore);
     expect(await readFile(join(docsRoot, "10-a", "annotations.json"), "utf8")).toBe(aAnnotationsBefore);
     expect(await readFile(join(docsRoot, "20-b", "annotations.json"), "utf8")).toBe(bAnnotationsBefore);
+  });
+
+  test("a refused backlink stage removes only the failed move's proposals", async () => {
+    await writeDoc("10-a", sourceDocument());
+    await writeDoc("20-b", destDocument());
+    await writeDoc("30-c", referencingDocument());
+    await writeDoc("40-d", { ...referencingDocument(), id: "doc-d" });
+    const sourceSidecar = join(docsRoot, "10-a", "proposals.json");
+    const sourceBytes = '{ "schemaVersion": 1, "proposals": [] }\r\n';
+    await writeFile(sourceSidecar, sourceBytes);
+
+    const locks = draftLockStore.forRoot(docsRoot);
+    const lastReferrer = { kind: "doc", path: "40-d" } as const;
+    expect(locks.acquire(lastReferrer, "editor").ok).toBe(true);
+    const unblock = Promise.withResolvers<void>();
+    const hold = withPathLock(join(docsRoot, "40-d", "proposals.json"), () => unblock.promise);
+    const firstReferrerStaged = Promise.withResolvers<void>();
+    const watcher = watch(join(docsRoot, "30-c"), (_event, name) => {
+      if (name === "proposals.json") firstReferrerStaged.resolve();
+    });
+    const move = moveBlocksChangeSet(docsRoot, {
+      sourceDocPath: "10-a",
+      blockIds: ["moved"],
+      destDocPath: "20-b",
+      destPosition: 1,
+      sessionId: "move",
+    });
+
+    try {
+      await Promise.race([firstReferrerStaged.promise, move]);
+      const edit = await stageBundleProposal(docsRoot, "30-c", {
+        ops: [{ type: "updateBlock", blockId: "c-heading", text: [{ insert: "Related reading" }] }],
+        summary: "Rename the references heading",
+        sessionId: "editor",
+      });
+      if (!edit.ok) throw new Error(edit.detail);
+      unblock.resolve();
+      expect(await move).toMatchObject({ ok: false, status: 423 });
+      expect(await listChangeSets(docsRoot)).toEqual({ ok: true, changesets: [] });
+      const referrer = await getBundleProposals(docsRoot, "30-c");
+      if (!referrer.ok) throw new Error(referrer.detail);
+      expect(referrer.proposals.map(({ id }) => id)).toEqual([edit.proposal.id]);
+      expect(referrer.proposals[0]).toMatchObject({
+        status: "staged",
+        stale: false,
+        summary: "Rename the references heading",
+        ops: [{ type: "updateBlock", blockId: "c-heading", text: [{ insert: "Related reading" }] }],
+      });
+      expect(await readFile(sourceSidecar, "utf8")).toBe(sourceBytes);
+      expect(await exists(join(docsRoot, "20-b", "proposals.json"))).toBe(false);
+    } finally {
+      watcher.close();
+      unblock.resolve();
+      try {
+        await Promise.all([hold, move]);
+      } finally {
+        locks.release(lastReferrer, "editor");
+      }
+    }
   });
 
   test("a poisoned retarget entry rolls the prefix back and leaves the record open", async () => {
