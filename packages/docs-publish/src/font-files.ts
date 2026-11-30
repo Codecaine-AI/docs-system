@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { FONT_FACES } from './font-faces';
 
 /**
  * Bun macro (imported with `{type: 'macro'}`): reads the woff2 faces that
@@ -9,6 +10,6 @@ import { dirname, resolve } from 'node:path';
  */
 export function readBundledWoff2(): Record<string, string> {
   const fontsDir = resolve(dirname(Bun.resolveSync('@codecaine-ai/text-measure/fonts.css', import.meta.dir)), 'fonts');
-  const files = ['Inter-Regular', 'Inter-Medium', 'Inter-SemiBold', 'Inter-Bold', 'IBMPlexMono-Regular', 'IBMPlexMono-Medium', 'IBMPlexMono-SemiBold'];
+  const files = Object.values(FONT_FACES).flatMap(family => Object.values(family));
   return Object.fromEntries(files.map(file => [file, readFileSync(resolve(fontsDir, `${file}.woff2`)).toString('base64')]));
 }

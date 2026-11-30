@@ -1,14 +1,11 @@
 import { flat } from '@codecaine-ai/design-system';
+import { FONT_FACES } from './font-faces';
 import { readBundledWoff2 } from './font-files' with { type: 'macro' };
 
 // Inlined at build time: the bundled woff2 faces as base64, by file stem.
 const WOFF2: Record<string, string> = readBundledWoff2();
 
-type Family = 'Inter' | 'IBM Plex Mono';
-const FACES: Record<Family, Record<number, string>> = {
-  'Inter': {400: 'Inter-Regular', 500: 'Inter-Medium', 600: 'Inter-SemiBold', 700: 'Inter-Bold'},
-  'IBM Plex Mono': {400: 'IBMPlexMono-Regular', 500: 'IBMPlexMono-Medium', 600: 'IBMPlexMono-SemiBold'},
-};
+type Family = keyof typeof FONT_FACES;
 
 /** The family stack diagrams paint with: the face their text is measured in. */
 export const DIAGRAM_FONT_STACK: string = flat.base['font.family.sans'];
@@ -49,9 +46,9 @@ export function embedDiagramFonts(svg: string): string {
   const weights = requestedWeights(svg);
   const rules: string[] = [];
   for (const family of families) {
-    const available = Object.keys(FACES[family]).map(Number);
+    const available = Object.keys(FONT_FACES[family]).map(Number);
     for (const weight of [...new Set(weights.map(w => matchWeight(w, available)))].sort((a, b) => a - b)) {
-      rules.push(`@font-face{font-family:"${family}";font-style:normal;font-weight:${weight};src:url(data:font/woff2;base64,${WOFF2[FACES[family][weight]!]}) format("woff2")}`);
+      rules.push(`@font-face{font-family:"${family}";font-style:normal;font-weight:${weight};src:url(data:font/woff2;base64,${WOFF2[FONT_FACES[family][weight]!]}) format("woff2")}`);
     }
   }
   rules.push(`:root{--seq-font-family:${DIAGRAM_FONT_STACK}}`);
