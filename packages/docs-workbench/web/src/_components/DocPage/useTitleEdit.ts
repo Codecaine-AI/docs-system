@@ -1,5 +1,6 @@
 import type { Dispatch, SetStateAction, RefObject } from "react";
 import { useCallback } from "react";
+import type { DocEditorSaveState } from "@codecaine-ai/docs-viewer/editor/doc-editor";
 import { setDocTitle } from "../../data/api";
 
 const BODY_SAVE_WAIT_MS = 15_000;
@@ -24,7 +25,7 @@ export function useTitleEdit({
   expectedHashRef,
   fetchBundle,
   setPaneError,
-  liveStateRef,
+  bodySaveState,
 }: {
   path: string;
   isCurrent: () => boolean;
@@ -34,7 +35,7 @@ export function useTitleEdit({
   expectedHashRef: { current: string | undefined };
   fetchBundle: (options?: { keepDraft?: boolean; submittedTitle?: string }) => Promise<void>;
   setPaneError: Dispatch<SetStateAction<string | null>>;
-  liveStateRef: { current: { mode: string; saveState: string } };
+  bodySaveState: RefObject<DocEditorSaveState>;
 }) {
   const commitTitleEdit = useCallback(async () => {
     if (!isCurrent()) return;
@@ -50,19 +51,18 @@ export function useTitleEdit({
       el.textContent = title;
       return;
     }
-    const bodySaved = () => liveStateRef.current.mode !== "edit" || liveStateRef.current.saveState === "saved";
-    for (let waited = 0; !bodySaved(); waited += 100) {
-      if (waited >= BODY_SAVE_WAIT_MS || liveStateRef.current.saveState === "error") {
+    for (let waited = 0; bodySaveState.current !== "saved"; waited += 100) {
+      if (waited >= BODY_SAVE_WAIT_MS || bodySaveState.current === "error") {
+        if (!isCurrent()) return;
         el.textContent = title;
         setPaneError("Title change failed: the page body did not save.");
         return;
       }
       await new Promise((resolve) => setTimeout(resolve, 100));
-      if (!isCurrent()) return;
     }
     const hash = expectedHashRef.current;
     if (!hash) {
-      el.textContent = title;
+      if (isCurrent()) el.textContent = title;
       return;
     }
     try {
@@ -73,7 +73,7 @@ export function useTitleEdit({
       el.textContent = title;
       setPaneError(error instanceof Error ? `Title change failed: ${error.message}` : "Title change failed");
     }
-  }, [path, isCurrent, title, fetchBundle]);
+  }, [path, isCurrent, title, fetchBundle, bodySaveState, expectedHashRef]);
 
   return { commitTitleEdit };
 }

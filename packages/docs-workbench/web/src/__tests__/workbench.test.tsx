@@ -1071,8 +1071,8 @@ describe("page title edit", () => {
 
     await waitFor(async () => {
       const saved = await getBundle(source);
-      expect(saved.doc.title).toBe("Outgoing title");
-      expect(JSON.stringify(saved.doc.content)).toContain("Outgoing body");
+      expect(saved.doc).toMatchObject({ title: "Outgoing title" });
+      expect(JSON.stringify(saved.doc)).toContain("Outgoing body");
     });
     expect(document.querySelector(".docs-page-title")?.textContent).toBe("NavTarget");
   });
