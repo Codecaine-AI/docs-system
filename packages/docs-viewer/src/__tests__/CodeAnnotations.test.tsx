@@ -109,16 +109,16 @@ describe("AnnotatedCodeBlock", () => {
       expect(screen.getByText("Declares the inputs.")).toBeTruthy();
       expect(screen.getByText("Prints the result.")).toBeTruthy();
     }],
-    ["addresses a multi-segment lines key segment by segment in the chip", () => {
+    ["keeps authored chip segments when code coverage is clipped", () => {
       const { container } = renderBlock([
-        { lines: "1,3-4", note: "Scattered." },
-        { lines: "2-3", note: "Span." },
+        { lines: "1, 7-3, 1, junk", label: "  Setup  ", note: "Scattered." },
       ]);
-      const note = (i: number) => container.querySelector(`[data-annotation-note="${i}"]`)!;
-      expect(note(0).querySelector("[data-range-chip]")?.textContent).toBe("L1, L3–4");
-      expect(note(0).getAttribute("title")).toBe("Lines 1,3-4");
-      // Spans take an en dash, not the authored hyphen.
-      expect(note(1).querySelector("[data-range-chip]")?.textContent).toBe("L2–3");
+      const note = screen.getByRole("button", { name: /Scattered/ });
+      expect(note.querySelector("[data-range-chip]")?.textContent).toBe("L1, L3–7, L1, junk");
+      expect(note.querySelector("[data-note-title]")?.textContent).toBe("  Setup   ");
+      expect(note.getAttribute("title")).toBe("Lines 1, 7-3, 1, junk");
+      const marked = container.querySelectorAll("[data-code-line][data-annotated]");
+      expect(Array.from(marked, (row) => row.getAttribute("data-code-line"))).toEqual(["1", "3", "4"]);
     }],
     ["reads the same code tokens as the plain and edit surfaces", () => {
       const restore = stubLayout(900);
