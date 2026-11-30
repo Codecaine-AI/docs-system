@@ -1,16 +1,11 @@
 import { FileTextIcon, FolderIcon } from "lucide-react";
 import type { DocsTreeNode } from "@codecaine-ai/docs-viewer/client";
+import { containsPath } from "../../tree-membership";
 
 export type SectionRailProps = {
   tree: DocsTreeNode[];
   selectedPath: string | null;
 };
-
-function containsPath(node: DocsTreeNode, path: string | null): boolean {
-  if (!path) return false;
-  if (node.path === path) return true;
-  return node.children?.some((child) => containsPath(child, path)) ?? false;
-}
 
 /** The first readable doc at or under a node: a bundle itself, else its first bundle descendant. */
 function landingPath(node: DocsTreeNode): string | null {

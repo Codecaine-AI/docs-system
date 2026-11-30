@@ -4,7 +4,7 @@ import type { DocsTreeNode } from "@codecaine-ai/docs-viewer/client";
 import { cn } from "@codecaine-ai/docs-viewer/ui/cn";
 
 import type { TreeFocus } from "../../types";
-import { containsPath } from "../../utils";
+import { containsPath } from "../../../../tree-membership";
 
 export type TreeNodeProps = {
   node: DocsTreeNode;
