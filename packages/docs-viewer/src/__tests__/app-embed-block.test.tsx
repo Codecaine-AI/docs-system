@@ -197,6 +197,35 @@ describe("AppEmbedBlock", () => {
     expect(container.querySelectorAll("iframe")).toHaveLength(1);
   });
 
+  it("does not show the old app when the document changes a running block's reference", () => {
+    const host: AppEmbedHost = { resolve: ({ app }) => ({ src: `https://apps.test/${app}/` }) };
+    const doc = (app: string, title: string): DocDocument => ({
+      schemaVersion: 1,
+      id: "doc",
+      root: "root",
+      blocks: {
+        root: { id: "root", type: "paragraph", props: {}, children: ["app"] },
+        app: { id: "app", type: "app-embed", props: { app, title }, children: [] },
+      },
+    });
+    const { container, rerender } = render(<DocBlockRenderer document={doc("graph", "Graph")} appEmbeds={host} />);
+    fireEvent.click(screen.getByRole("button", { name: "Start Graph" }));
+    expect(container.querySelector("iframe")?.getAttribute("src")).toBe("https://apps.test/graph/");
+
+    rerender(<DocBlockRenderer document={doc("board", "Board")} appEmbeds={host} />);
+
+    const frame = container.querySelector("iframe");
+    const link = screen.queryByRole("link", { name: "Open in new window" });
+    expect(embed(container, "app").textContent).toContain("Board");
+    const currentAppUrl = "https://apps.test/board/";
+    expect({
+      frame: frame?.getAttribute("src") ?? null,
+      openLink: link?.getAttribute("href") ?? null,
+    }).toEqual(frame || link
+      ? { frame: currentAppUrl, openLink: currentAppUrl }
+      : { frame: null, openLink: null });
+  });
+
   it("reloads a live embed when the host reports a change and ignores changes while stopped", () => {
     const fake = fakeHost();
     const { container } = render(<AppEmbedBlock id="a" app="graph" view="map" title="Map" host={fake.host} />);
