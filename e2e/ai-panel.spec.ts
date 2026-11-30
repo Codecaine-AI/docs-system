@@ -84,3 +84,36 @@ test("rejects a staged proposal and keeps the doc", async ({ page, request }) =>
   await expect(main.getByText("The bell rings at noon.")).toBeVisible();
   expect(await paragraphText(request, "62-proposal-reject")).toBe("The bell rings at noon.");
 });
+
+test("shows every review bar when proposal ranges overlap", async ({ page, request }) => {
+  const path = "63-proposal-overlap";
+  const savedHash = (await bundle(request, path)).doc_hash;
+  const proposals = [
+    { summary: "Name the keeper and check the glass", blocks: ["b-1", "b-2"] },
+    { summary: "Explain how to check the glass and trim the wick", blocks: ["b-2", "b-3"] },
+    { summary: "Describe the keeper", blocks: ["b-1"] },
+    { summary: "Check the latch", blocks: ["b-4"] },
+  ];
+  for (const { summary, blocks } of proposals) {
+    const result = await request.post("/api/proposals", {
+      data: {
+        path, expected_hash: savedHash, summary,
+        ops: blocks.map((blockId) => ({ type: "updateBlock", blockId, text: [{ insert: `${summary} (${blockId}).` }] })),
+      },
+    });
+    expect(result.status()).toBe(201);
+  }
+  const listed = await request.get(`/api/proposals?path=${path}`);
+  expect(listed.ok()).toBe(true);
+  expect((await listed.json()).proposals).toEqual(expect.arrayContaining(
+    proposals.map(({ summary }) => expect.objectContaining({ summary, status: "staged", stale: false })),
+  ));
+
+  await openWithAiPanel(page, path, "Someone keeps the lamp.");
+  const main = page.getByRole("main");
+  for (const { summary } of [proposals[0]!, proposals[2]!, proposals[3]!, proposals[1]!]) {
+    const bar = main.locator("[data-docs-lab-proposal-bar]").filter({ hasText: summary });
+    await expect(bar.getByRole("button", { name: /^Accept / })).toBeEnabled();
+    await expect(bar.getByRole("button", { name: /^Reject / })).toBeEnabled();
+  }
+});
