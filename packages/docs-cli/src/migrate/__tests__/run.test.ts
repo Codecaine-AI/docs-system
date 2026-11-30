@@ -95,6 +95,25 @@ describe("runMigration — bundle placement", () => {
     expect(readFileSync(sourcePath, "utf8")).toBe(SIMPLE_MDX);
   });
 
+  it.each([
+    ["docs", ".drafts-public"],
+    ["manual", ".drafts"],
+  ])("migrates and can retire sources under %s/%s", (root, folder) => {
+    const { repoRoot } = makeTempRepo();
+    const docsDir = join(repoRoot, root);
+    const sourceDir = join(docsDir, folder);
+    const sourcePath = `${root}/${folder}/wip.mdx`;
+    mkdirSync(sourceDir, { recursive: true });
+    writeFileSync(join(sourceDir, "wip.mdx"), SIMPLE_MDX);
+
+    const migration = runMigration({ repoRoot, docsDir, verbose: false });
+    expect(migration.migrated.map((file) => file.sourcePath)).toEqual([sourcePath]);
+
+    const retirement = retireTwins({ repoRoot, docsDir });
+    expect(retirement.draftsExempt).toEqual([]);
+    expect(retirement.wouldRetire).toEqual([sourcePath]);
+  });
+
   it("copies a referenced local asset sidecar into the new bundle's assets/ folder", () => {
     const { repoRoot, docsDir } = makeTempRepo();
     const docDir = join(docsDir, "10-system-design", "50-interactive-canvas");
