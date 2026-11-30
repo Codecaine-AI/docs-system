@@ -40,7 +40,7 @@ function pageSection(r: ReviewPage, keys: ReadonlyMap<BlockChange, string>, open
     .join("");
   const fixes = autofixes.length
     ? `<details class="autofixes"><summary>${plural(autofixes.length, "autofix", "autofixes")}, applied with no review</summary>${autofixes
-        .map((c) => renderCard(c, { id: cardId(c), path: page.path }))
+        .map((c) => renderCard(c, { id: cardId(c), path: page.path, review: reviewFor(overlay, page.path, c) }))
         .join("")}</details>`
     : "";
   const empty = page.changes.length ? "" : '<p class="muted empty">No changes on this page.</p>';

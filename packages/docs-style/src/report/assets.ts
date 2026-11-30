@@ -363,7 +363,8 @@ export const CLIENT_JS = String.raw`
     tally();
     setCurrent(card);
     var note = one(".note", card);
-    if (d === "reject" && store[key] && note) note.focus({ preventScroll: true });
+    if (filter.status === "review") apply();
+    else if (d === "reject" && store[key] && note) note.focus({ preventScroll: true });
   }
 
   function hiddenByFilter(card) {
