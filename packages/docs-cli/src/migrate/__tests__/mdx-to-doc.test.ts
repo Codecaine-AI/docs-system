@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import { readFileSync } from "node:fs";
 import { docBlockOrder, validateDocDocument } from "@codecaine-ai/docs-model/doc-schema";
 import { docIdFromPath, mdxToDoc, parseFrontmatter } from "../mdx-to-doc";
 
@@ -222,4 +223,22 @@ describe("mdxToDoc — documents without frontmatter", () => {
     expect(result.ok).toBe(true);
     expect(doc.title).toBe("Untitled");
   });
+});
+
+it("preserves historical block IDs for repeated labels, sanitized labels, and nested nodes", () => {
+  const source = readFileSync(new URL("../__fixtures__/migration-ids.mdx", import.meta.url), "utf8");
+  const { doc } = mdxToDoc(source, "docs/07-Migration-IDs.mdx");
+
+  expect(doc.root).toBe("b-07-migration-ids-root-8");
+  expect(doc.blocks[doc.root].children).toEqual([
+    "b-07-migration-ids-deploy-verify-1",
+    "b-07-migration-ids-deploy-verify-2",
+    "b-07-migration-ids-deploy-verify-3",
+    "b-07-migration-ids-block-4",
+    "b-07-migration-ids-deploy-verify-5",
+  ]);
+  expect(doc.blocks["b-07-migration-ids-deploy-verify-5"].children).toEqual([
+    "b-07-migration-ids-deploy-verify-6",
+    "b-07-migration-ids-deploy-verify-7",
+  ]);
 });
