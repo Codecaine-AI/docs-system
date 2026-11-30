@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, spyOn } from "bun:test";
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import { Selection } from "@tiptap/pm/state";
 import type { Editor } from "@tiptap/react";
 import type { DocDocument } from "@codecaine-ai/docs-model/doc-schema";
 import { DocsClientProvider, type DocsClient, type DocsTreeNode } from "../../client";
@@ -125,7 +126,8 @@ afterEach(() => {
   cleanup();
 });
 
-it("moves the caret into the next paragraph and dismisses the open reference picker", async () => {
+it.each(["next", "previous"])("moves the caret into the %s paragraph and dismisses the open reference picker", async (direction) => {
+  const firstParagraph = "Hello";
   const secondParagraph = "Next paragraph";
   const view = await mount(fakeClient(), "p1", {
     ...doc,
@@ -136,19 +138,27 @@ it("moves the caret into the next paragraph and dismisses the open reference pic
     },
   });
   const editor = view.editor();
+  const firstEnd = firstParagraph.length + 1;
+  const forward = direction === "next";
+  const trigger = forward ? firstEnd : Selection.atEnd(editor.state.doc).from;
   await act(async () => {
-    editor.commands.insertContentAt(6, " @");
+    editor.commands.insertContentAt(trigger, " @");
   });
   expect(picker()).not.toBeNull();
 
-  const target = editor.state.doc.content.size - 1;
+  await act(async () => {
+    editor.commands.insertContent("query");
+  });
+  expect(pickerText()).toContain('Reference source path "query"');
+
+  const target = forward ? Selection.atEnd(editor.state.doc).from : firstEnd;
   await act(async () => {
     editor.commands.setTextSelection(target);
   });
 
   expect(editor.state.selection.empty).toBe(true);
   expect(editor.state.selection.from).toBe(target);
-  expect(editor.state.selection.$from.parent.textContent).toBe(secondParagraph);
+  expect(editor.state.selection.$from.parent.textContent).toBe(forward ? secondParagraph : firstParagraph);
   expect(picker()).toBeNull();
 });
 
