@@ -4,6 +4,7 @@ import { dirname, resolve } from "node:path";
 import { defineConfig, searchForWorkspaceRoot } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { DEFAULT_DEV_UI_PORT } from "../src/dev-origins";
 
 const here = dirname(fileURLToPath(import.meta.url));
 /**
@@ -63,7 +64,7 @@ export default defineConfig({
     emptyOutDir: true,
   },
   server: {
-    port: 4801,
+    port: DEFAULT_DEV_UI_PORT,
     fs: {
       allow: [searchForWorkspaceRoot(here), textMeasureFonts, designSystem],
     },

@@ -8,6 +8,7 @@ import { resolveCodeThemesRoot, resolveGlobalThemesRoot } from "@codecaine-ai/do
 import { startDocsServe } from "./server";
 import { ensureSpaBuilt, webDir } from "./spa";
 import { centralProjectUrl } from "./central-service";
+import { DEFAULT_DEV_UI_PORT, devUiOrigins } from "./dev-origins";
 
 /**
  * `docs-cli serve` connects to the installed central host by default.
@@ -65,14 +66,6 @@ export async function runServe(options: RunServeOptions): Promise<void> {
       log(`[docs-workbench] ${centralUrl}`); return;
     }
   }
-  const sharedApi = configuredSharedApi && options.dev ? {
-    ...configuredSharedApi,
-    allowedBrowserOrigins: [
-      ...(configuredSharedApi.allowedBrowserOrigins ?? []),
-      `http://localhost:${options.uiPort ?? 4801}`,
-      `http://127.0.0.1:${options.uiPort ?? 4801}`,
-    ],
-  } : configuredSharedApi;
   const hostname = options.hostname ?? "127.0.0.1";
   const globalThemesRoot =
     options.globalThemesRoot === null ? undefined : (options.globalThemesRoot ?? resolveGlobalThemesRoot());
@@ -85,6 +78,11 @@ export async function runServe(options: RunServeOptions): Promise<void> {
   }
 
   if (options.dev) {
+    const devOrigins = devUiOrigins(options.uiPort ?? DEFAULT_DEV_UI_PORT);
+    const sharedApi = configuredSharedApi && {
+      ...configuredSharedApi,
+      allowedBrowserOrigins: [...(configuredSharedApi.allowedBrowserOrigins ?? []), ...devOrigins],
+    };
     const api = startDocsServe({
       sharedApi,
       docsRoot,
@@ -94,7 +92,7 @@ export async function runServe(options: RunServeOptions): Promise<void> {
       port,
       hostname,
       staticDir: null,
-      pdfOrigins: [`http://localhost:${options.uiPort ?? 4801}`, `http://127.0.0.1:${options.uiPort ?? 4801}`],
+      pdfOrigins: devOrigins,
       watchFs: true,
       themeLocked: options.themeLocked,
     });
@@ -127,7 +125,7 @@ export async function runServe(options: RunServeOptions): Promise<void> {
 
   const staticDir = await ensureSpaBuilt({ mode: "serve", force: options.forceBuild, log });
   const app = startDocsServe({
-    sharedApi,
+    sharedApi: configuredSharedApi,
     docsRoot,
     themesRoot: options.themesRoot,
     globalThemesRoot,
