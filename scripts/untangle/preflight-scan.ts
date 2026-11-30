@@ -57,6 +57,7 @@ export function checkSource(root = repo): void {
   function visit(dir: string) {
     for (const item of readdirSync(dir, { withFileTypes: true })) {
       const path = join(dir, item.name);
+      if (relative(root, path) === "packages/docs-workbench/web/dist-static") continue;
       if (excluded.has(item.name) || item.name.startsWith(".")) continue;
       if (item.isDirectory()) visit(path);
       if (!item.isFile() || !/\.(?:[cm]?[jt]sx?|py|sh|baml)$/.test(item.name)) continue;
