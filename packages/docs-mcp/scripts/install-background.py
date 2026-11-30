@@ -115,7 +115,7 @@ def main():
                     try: os.kill(old_health['pid'], 0); time.sleep(.1)
                     except ProcessLookupError: break
                 else: raise RuntimeError('Previous Docs supervisor did not stop.')
-            if APP.exists(): APP.rename(backup / APP.name)
+            if APP.exists(): shutil.move(APP, backup / APP.name)
             replacing_app = True
             staged.rename(APP)
             if (STATE / 'background-current.mjs').exists(): shutil.copy2(STATE / 'background-current.mjs', STATE / 'background-previous.mjs')
@@ -143,13 +143,13 @@ def main():
         except BaseException:
             # Restore the signed installation and its configuration, retaining failed files.
             subprocess.run(['launchctl', 'bootout', f'gui/{os.getuid()}/{LABEL}'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            if replacing_app and APP.exists(): APP.rename(backup / 'Failed Codecaine Docs.app')
+            if replacing_app and APP.exists(): shutil.move(APP, backup / 'Failed Codecaine Docs.app')
             if (backup / APP.name).exists():
                 shutil.move(backup / APP.name, APP)
             for path in [PLIST, STATE / 'background.json', STATE / 'daemon.json', STATE / 'background-current.mjs']:
                 saved = backup / path.name
                 if saved.exists(): shutil.copy2(saved, path)
-                elif path.exists(): path.rename(backup / ('failed-' + path.name))
+                elif path.exists(): shutil.move(path, backup / ('failed-' + path.name))
             if PLIST.exists():
                 subprocess.run(['launchctl', 'bootstrap', f'gui/{os.getuid()}', str(PLIST)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             raise
