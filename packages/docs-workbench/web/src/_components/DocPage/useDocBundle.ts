@@ -72,9 +72,11 @@ export function useDocBundle({
   // previous path. The outgoing editor keeps that hash for its unmount flush.
   const visit = useMemo(() => {
     const expectedHashRef: RefObject<string | undefined> = { current: undefined };
-    return { active: false, loadSequence: 0, retryingTitle: false, expectedHashRef };
+    const bodySaveState: RefObject<DocEditorSaveState> = { current: "saved" };
+    return { bodySaveState, active: false, loadSequence: 0, retryingTitle: false, expectedHashRef };
   }, [path]);
-  const { expectedHashRef } = visit;
+  const { expectedHashRef, bodySaveState } = visit;
+  bodySaveState.current = mode === "edit" ? saveState : "saved";
   const [loadedVisit, setLoadedVisit] = useState<typeof visit | null>(null);
   useLayoutEffect(() => {
     visit.active = true;
@@ -254,5 +256,5 @@ export function useDocBundle({
     };
   }, [highlightedIds, bundle, canvasEpoch, mode]);
 
-  return { expectedHashRef, pathRef, fetchBundle, fetchBundleRef, liveStateRef, isCurrent, hasLoaded: loadedVisit === visit };
+  return { bodySaveState, expectedHashRef, pathRef, fetchBundle, fetchBundleRef, liveStateRef, isCurrent, hasLoaded: loadedVisit === visit };
 }

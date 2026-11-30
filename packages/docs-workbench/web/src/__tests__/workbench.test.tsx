@@ -1054,6 +1054,29 @@ describe("edit mode save loop", () => {
 });
 
 describe("page title edit", () => {
+  it("saves a committed source title after navigation flushes its dirty body", async () => {
+    let editor: Editor | null = null;
+    const source = "76-nav";
+    const view = renderDocPage(source, {
+      onEditorReady: (next) => { editor = next; },
+      autoSaveDelayMs: NEVER_AUTOSAVE_MS,
+    });
+    await screen.findByText("Hello from Nav");
+    await makeEditorDirty(() => editor, "Outgoing body ");
+    const heading = document.querySelector<HTMLElement>(".docs-page-title")!;
+    heading.textContent = "Outgoing title";
+    fireEvent.blur(heading);
+    view.rerenderPath("77-nav-target");
+    await screen.findByText("Hello from NavTarget");
+
+    await waitFor(async () => {
+      const saved = await getBundle(source);
+      expect(saved.doc).toMatchObject({ title: "Outgoing title" });
+      expect(JSON.stringify(saved.doc)).toContain("Outgoing body");
+    });
+    expect(document.querySelector(".docs-page-title")?.textContent).toBe("NavTarget");
+  });
+
   it("saves an edited H1 as doc.json's title and keeps the folder name", async () => {
     renderDocPage("80-rename");
     await waitFor(() => {
