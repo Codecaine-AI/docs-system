@@ -67,15 +67,22 @@ export function planAddDragNet(
 
 /**
  * Folds a net add-drag result into ONE TableData (the node view commits it via
- * a single `commitData` call): +n appends n empty columns/rows, −n removes n
- * from the tail. Composed from the existing pure mutations.
+ * a single `commitData` call): +n appends n empty columns/rows, −n removes up
+ * to n empty rows/columns from the tail. Composed from the existing pure mutations.
  */
 export function applyAddDrag(data: TableData, axis: AddDragAxis, net: number): TableData {
   let next = data;
   for (let i = 0; i < net; i++) {
     next = axis === "column" ? addColumn(next) : addRow(next);
   }
-  for (let i = 0; i < -net; i++) {
+  if (net >= 0) return next;
+
+  // The host flushes the focused cell before applying the drag. Recheck the
+  // tail against that data since the drag preview used the earlier snapshot.
+  const total = axis === "column" ? data.columns.length : data.rows.length;
+  const trailingEmpty = axis === "column" ? trailingEmptyColumns(data) : trailingEmptyRows(data);
+  const removable = Math.min(-net, trailingEmpty, total - 1);
+  for (let i = 0; i < removable; i++) {
     next =
       axis === "column"
         ? removeColumn(next, next.columns.length - 1)

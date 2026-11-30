@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "33-table-drag",
+  "title": "Tide Stations",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": ["b-table"]
+    },
+    "b-table": {
+      "id": "b-table",
+      "type": "structured-table",
+      "props": {
+        "title": "Tide stations",
+        "columns": ["Station", "Keeper"],
+        "rows": [["North Point", "Ada"]]
+      },
+      "children": []
+    }
+  }
+}
