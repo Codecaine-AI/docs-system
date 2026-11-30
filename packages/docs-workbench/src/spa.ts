@@ -57,41 +57,53 @@ function newestMtimeMs(dir: string): number {
 }
 
 /**
- * Everything the SPA build can pull in from this workspace: the web app
- * itself plus the workspace packages its imports reach (docs-viewer and,
- * through it, docs-model; the canvas embeds). Server-only packages
- * (docs-server, docs-index, docs-cli) are not bundled and don't gate a
- * rebuild. Coarse on purpose — an occasional unnecessary rebuild is cheap;
- * a silently stale UI is not.
+ * Scan local SPA sources and the workspace dependencies resolved from Vite's
+ * project directory. In a linked worktree the dependencies can live outside
+ * this checkout. Scan their source or asset directories, since traversing the
+ * checkouts would also pick up unrelated packages and tools.
  */
 function spaSourceRoots(): string[] {
   const packagesDir = join(HERE, "..", "..");
-  const repoRoot = join(packagesDir, "..");
-  return [
+  const roots = new Set([
     webDir(),
     join(packagesDir, "docs-workbench", "src"),
     join(packagesDir, "docs-viewer", "src"),
     join(packagesDir, "docs-model", "src"),
-    join(repoRoot, "external", "canvas", "packages"),
-    ...designSystemRoots(),
-  ];
-}
-
-/**
- * @codecaine-ai/design-system: the SPA bundles its fonts.css, tokens.css,
- * Tailwind theme, layout.css and JS tokens, so a rebuilt token (its dist/ and
- * css/ folders) or a changed font must rebuild the SPA too. The package is a
- * workspace dependency of docs-workbench; where it does not resolve (a
- * standalone docs-system install) there is nothing to scan.
- */
-function designSystemRoots(): string[] {
-  let packageDir: string;
-  try {
-    packageDir = dirname(createRequire(import.meta.url).resolve("@codecaine-ai/design-system/package.json"));
-  } catch {
-    return [];
+  ]);
+  const requireFromWeb = createRequire(join(webDir(), "vite.config.ts"));
+  function resolveDir(name: string, subpath = ""): string | undefined {
+    const packageId = `@codecaine-ai/${name}`;
+    // Bun can auto-install missing packages during resolution.
+    const installed = requireFromWeb.resolve.paths(packageId)?.some(
+      (dir) => existsSync(join(dir, packageId, "package.json")),
+    );
+    if (!installed) return undefined;
+    try {
+      return dirname(requireFromWeb.resolve(packageId + subpath));
+    } catch {
+      return undefined;
+    }
   }
-  return ["dist", "css", "fonts"].map((name) => join(packageDir, name));
+
+  // These packages export their entry points from src/.
+  for (const name of ["canvas", "sequence", "annotations"]) {
+    const source = resolveDir(name);
+    if (source) roots.add(source);
+  }
+
+  // text-measure/browser bundles its fallback fonts via relative asset URLs.
+  const textMeasure = resolveDir("text-measure", "/browser");
+  if (textMeasure) {
+    roots.add(textMeasure);
+    roots.add(join(textMeasure, "..", "fonts"));
+  }
+
+  // Design System bundles built tokens, stylesheets, and font files.
+  const designSystem = resolveDir("design-system", "/package.json");
+  if (designSystem) {
+    for (const folder of ["dist", "css", "fonts"]) roots.add(join(designSystem, folder));
+  }
+  return [...roots];
 }
 
 export interface EnsureSpaBuiltOptions {
