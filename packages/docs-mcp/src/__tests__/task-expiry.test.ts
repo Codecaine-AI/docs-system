@@ -116,6 +116,18 @@ describe("idle expiry", () => {
   });
 });
 
+test("concurrent authoring starts cannot both claim the last task slot", async () => {
+  const service = createInteractionService({ judgmentEngine: null, managed: true, maxTasks: 1 });
+  services.push(service);
+
+  const [first, second] = await Promise.all([
+    service.call(workspace, "docs_begin"),
+    service.call(workspace, "docs_begin"),
+  ]);
+
+  expect([first, second].map((result) => reply(result).ok).sort()).toEqual([false, true]);
+});
+
 describe("task ids on reads", () => {
   test("ordinary reads ignore expired and unknown task ids; docs_check reports each", async () => {
     const { invoke, begin } = await open();
