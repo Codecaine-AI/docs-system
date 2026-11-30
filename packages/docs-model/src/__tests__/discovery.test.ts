@@ -156,6 +156,22 @@ describe("buildBlocksDiscovery", () => {
     }
   });
 
+  it.each([
+    ["canvas", [
+      "addObject", "updateObject", "removeObject",
+      "addConnection", "updateConnection", "removeConnection",
+    ]],
+    ["sequence", ["setProgram", "setStyle", "setTitle"]],
+  ] as const)("publishes %s actions in operation order without a duplicate discriminator", (family, verbs) => {
+    const component = buildBlocksDiscovery().components.find(({ name }) => name === family);
+    expect(component?.actions.map(({ action }) => action)).toEqual(
+      verbs.map((verb) => `${family}.${verb}`),
+    );
+    for (const { params } of component?.actions ?? []) {
+      expect(Object.keys(params.properties)).not.toContain("type");
+    }
+  });
+
   it("publishes all seven documented kernel operations", () => {
     const { ops } = buildBlocksDiscovery();
 
