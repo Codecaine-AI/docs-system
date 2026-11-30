@@ -2,8 +2,9 @@
 
 import { Type } from "@sinclair/typebox";
 import { defineComponentAction } from "../../define";
-import { formatStepPath, resolveStepSiblings, stepsPatch } from "../lib";
+import { stepsPatch } from "../lib";
 import type { ProcessOutlineStep } from "../lib";
+import { stepDestination } from "./destination";
 import { readProcessOutlineStepTree } from "../state";
 
 export const insertStep = defineComponentAction({
@@ -34,41 +35,8 @@ export const insertStep = defineComponentAction({
   }),
   apply(block, params) {
     const steps = readProcessOutlineStepTree(block);
-    const resolved = resolveStepSiblings(steps, params.path.slice(0, -1));
-    if (!resolved) {
-      return {
-        ok: false,
-        issues: [
-          {
-            path: "$.params.path",
-            message: `Step path ${formatStepPath(params.path)} does not resolve.`,
-          },
-        ],
-      };
-    }
-    if (resolved.parent?.kind === "note") {
-      return {
-        ok: false,
-        issues: [
-          {
-            path: "$.params.path",
-            message: "Cannot insert under a note step — notes are leaves.",
-          },
-        ],
-      };
-    }
-    const index = params.path[params.path.length - 1];
-    if (index < 0 || index > resolved.siblings.length) {
-      return {
-        ok: false,
-        issues: [
-          {
-            path: "$.params.path",
-            message: `"path" must end with an insert position in [0, ${resolved.siblings.length}].`,
-          },
-        ],
-      };
-    }
+    const destination = stepDestination(steps, params.path, "insert");
+    if (!destination.ok) return destination;
 
     if (params.kind === "note" && params.trace) {
       return {
@@ -85,7 +53,7 @@ export const insertStep = defineComponentAction({
     const step: ProcessOutlineStep = { text: params.text };
     if (params.kind === "note") step.kind = "note";
     if (params.trace) step.trace = true;
-    resolved.siblings.splice(index, 0, step);
+    destination.siblings.splice(destination.index, 0, step);
     return { ok: true, props: stepsPatch(steps) };
   },
 });
