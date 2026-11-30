@@ -11,6 +11,7 @@ import { canvasBlockIdsForSrc } from "./utils";
 
 export function useDocLabWiring({
   path,
+  isCurrent,
   isStatic,
   doc,
   bundle,
@@ -24,6 +25,7 @@ export function useDocLabWiring({
   setBundle
 }: {
   path: string;
+  isCurrent: () => boolean;
   isStatic: boolean;
   doc: DocDocument | null;
   bundle: BundleState | null;
@@ -43,6 +45,7 @@ export function useDocLabWiring({
 
   const lab = useDocLabSession({
     path,
+    isCurrent,
     doc,
     docHash: bundle?.hash ?? null,
     annotations,

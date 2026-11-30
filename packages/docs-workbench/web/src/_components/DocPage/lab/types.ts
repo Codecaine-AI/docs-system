@@ -8,6 +8,8 @@ import type { deriveStagedProposals } from "./doc-lab-projection";
 
 export interface UseDocLabSessionOptions {
 	path: string;
+	/** Whether this visit still owns the page UI after a write completes. */
+	isCurrent?: () => boolean;
 	doc: DocDocument | null;
 	docHash: string | null;
 	annotations: AnnotationsDocument | null;

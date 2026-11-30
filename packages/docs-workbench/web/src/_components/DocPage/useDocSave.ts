@@ -21,7 +21,7 @@ async function waitForHash(ref: RefObject<string | undefined>): Promise<string |
 export function useDocSave({
   path,
   expectedHashRef,
-  pathRef,
+  isCurrent,
   fetchBundle,
   setBundle,
   setLastPatch,
@@ -29,7 +29,7 @@ export function useDocSave({
 }: {
   path: string;
   expectedHashRef: RefObject<string | undefined>;
-  pathRef: RefObject<string>;
+  isCurrent: () => boolean;
   fetchBundle: (options?: { showLoading?: boolean; keepPageOnError?: boolean }) => Promise<void>;
   setBundle: Dispatch<SetStateAction<BundleState | null>>;
   setLastPatch: Dispatch<SetStateAction<{ patchId: string; changedIds: string[] } | null>>;
@@ -51,7 +51,7 @@ export function useDocSave({
         // A late response from an unmount flush must not clobber the state
         // (bundle, hash, undo ledger) of a doc we have since navigated to —
         // the save itself still landed server-side.
-        if (pathRef.current === path) {
+        if (isCurrent()) {
           expectedHashRef.current = response.hash;
           setBundle({ doc: response.doc, hash: response.hash });
           setLastPatch({
@@ -91,7 +91,7 @@ export function useDocSave({
         };
       }
     },
-    [path],
+    [path, expectedHashRef, isCurrent],
   );
 
   const handleReloadDoc = useCallback(() => {

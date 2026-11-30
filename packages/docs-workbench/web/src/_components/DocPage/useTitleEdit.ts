@@ -17,6 +17,7 @@ const BODY_SAVE_WAIT_MS = 15_000;
  */
 export function useTitleEdit({
   path,
+  isCurrent,
   title,
   titleRef,
   revertTitleRef,
@@ -26,6 +27,7 @@ export function useTitleEdit({
   liveStateRef,
 }: {
   path: string;
+  isCurrent: () => boolean;
   title: string;
   titleRef: RefObject<HTMLHeadingElement | null>;
   revertTitleRef: RefObject<boolean>;
@@ -35,6 +37,7 @@ export function useTitleEdit({
   liveStateRef: { current: { mode: string; saveState: string } };
 }) {
   const commitTitleEdit = useCallback(async () => {
+    if (!isCurrent()) return;
     const el = titleRef.current;
     if (!el) return;
     if (revertTitleRef.current) {
@@ -55,6 +58,7 @@ export function useTitleEdit({
         return;
       }
       await new Promise((resolve) => setTimeout(resolve, 100));
+      if (!isCurrent()) return;
     }
     const hash = expectedHashRef.current;
     if (!hash) {
@@ -65,10 +69,11 @@ export function useTitleEdit({
       await setDocTitle(path, next, hash);
       await fetchBundle({ keepDraft: true, submittedTitle: next });
     } catch (error) {
+      if (!isCurrent()) return;
       el.textContent = title;
       setPaneError(error instanceof Error ? `Title change failed: ${error.message}` : "Title change failed");
     }
-  }, [path, title, fetchBundle]);
+  }, [path, isCurrent, title, fetchBundle]);
 
   return { commitTitleEdit };
 }

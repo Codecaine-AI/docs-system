@@ -1,5 +1,5 @@
 import type { Dispatch, SetStateAction, RefObject } from "react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { DocDocument } from "@codecaine-ai/docs-model/doc-schema";
 import type { AnnotationsDocument } from "@codecaine-ai/docs-model/annotations-schema";
 import type { PlannotatorSelection } from "@codecaine-ai/docs-viewer/plannotator";
@@ -32,7 +32,6 @@ export function useDocBundle({
   setAnnotationsHash,
   setIsLoading,
   setError,
-  setLoadedPath,
   setBacklinks,
   setLabPanelHidden,
   setSaveState,
@@ -56,7 +55,6 @@ export function useDocBundle({
   setAnnotationsHash: Dispatch<SetStateAction<string | null>>;
   setIsLoading: Dispatch<SetStateAction<boolean>>;
   setError: Dispatch<SetStateAction<string | null>>;
-  setLoadedPath: Dispatch<SetStateAction<string | null>>;
   setBacklinks: Dispatch<SetStateAction<BacklinkRow[]>>;
   setLabPanelHidden: Dispatch<SetStateAction<boolean>>;
   setSaveState: Dispatch<SetStateAction<DocEditorSaveState>>;
@@ -70,22 +68,24 @@ export function useDocBundle({
   // Bundle + annotations loading
   // ---------------------------------------------------------------------
 
-  const loadSeqRef = useRef(0);
-  // Save precondition hash. Deliberately a SEPARATE ref from `bundle` (and
-  // deliberately NOT cleared on path switch): when navigating away with
-  // pending edits, DocEditor's unmount flush runs after the path-switch
-  // effect has already nulled `bundle`, and its `/api/ops` call must still
-  // carry the old doc's hash — an unconditioned save could silently clobber
-  // remote changes.
-  // Outgoing editors can remain mounted during a fade. Their save flush
-  // must retain the old page hash even after the next bundle has loaded.
-  const expectedHashRef = useMemo(() => ({ current: undefined as string | undefined }), [path]);
+  // Each visit has its own requests and save hash, even when returning to a
+  // previous path. The outgoing editor keeps that hash for its unmount flush.
+  const visit = useMemo(() => {
+    const expectedHashRef: RefObject<string | undefined> = { current: undefined };
+    return { active: false, loadSequence: 0, retryingTitle: false, expectedHashRef };
+  }, [path]);
+  const { expectedHashRef } = visit;
+  const [loadedVisit, setLoadedVisit] = useState<typeof visit | null>(null);
+  useLayoutEffect(() => {
+    visit.active = true;
+    return () => { visit.active = false; };
+  }, [visit]);
+  const isCurrent = useCallback(() => visit.active, [visit]);
   const pathRef = useRef(path);
   pathRef.current = path;
   /** The server title a skipped or failed keepDraft refresh left out of the bundle, or null.
    * State, not a ref: a failed refresh while the editor is clean still schedules the retry. */
   const [pendingTitle, setPendingTitle] = useState<string | null>(null);
-  const retryingRef = useRef(false);
   const fetchBundle = useCallback(
     /**
      * `keepDraft`: when the editor holds unsaved edits as the bundle arrives, the
@@ -98,14 +98,16 @@ export function useDocBundle({
      * A skipped or failed keepDraft refresh runs again once the editor is clean.
      */
     async (options?: { showLoading?: boolean; keepDraft?: boolean; submittedTitle?: string; keepPageOnError?: boolean }) => {
-      const seq = ++loadSeqRef.current;
+      if (!isCurrent()) return;
+      const sequence = ++visit.loadSequence;
+      const ownsLoad = () => isCurrent() && sequence === visit.loadSequence;
       if (options?.showLoading) {
         setIsLoading(true);
         setError(null);
       }
       try {
         const payload = await getBundle(path);
-        if (seq !== loadSeqRef.current) return;
+        if (!ownsLoad()) return;
         const live = liveStateRef.current;
         if (options?.keepDraft && live.mode === "edit" && live.saveState !== "saved") {
           const fetchedTitle = (payload.doc as { title?: string } | null)?.title;
@@ -121,7 +123,7 @@ export function useDocBundle({
         setAnnotationsHash(payload.annotations_hash);
         setError(null);
       } catch (loadError) {
-        if (seq !== loadSeqRef.current) return;
+        if (!ownsLoad()) return;
         // A keepDraft refresh follows a write that already landed: on failure the page
         // stays as it is, so the editor and any draft stay mounted.
         if (options?.keepDraft) {
@@ -136,13 +138,13 @@ export function useDocBundle({
         }
         setError(loadError instanceof Error ? loadError.message : "Failed to load doc");
       } finally {
-        if (seq === loadSeqRef.current) {
+        if (ownsLoad()) {
           setIsLoading(false);
-          setLoadedPath(path);
+          setLoadedVisit(visit);
         }
       }
     },
-    [path],
+    [path, visit, isCurrent, expectedHashRef],
   );
   const fetchBundleRef = useRef(fetchBundle);
   fetchBundleRef.current = fetchBundle;
@@ -152,6 +154,7 @@ export function useDocBundle({
     setAnnotations(null);
     setAnnotationsHash(null);
     setBacklinks([]);
+    setPendingTitle(null);
     if (consumeAiModeHandoff()) {
       setLabPanelHidden(false);
       try { projectStorage.setItem("docs-lab-panel-hidden", "false"); } catch {}
@@ -163,10 +166,11 @@ export function useDocBundle({
     setUndoNotice(null);
     void fetchBundle({ showLoading: true });
     void getBacklinks(path)
-      .then((rows) => setBacklinks(rows.filter((row) => row.targetKind === "doc")))
+      .then((rows) => {
+        if (isCurrent()) setBacklinks(rows.filter((row) => row.targetKind === "doc"));
+      })
       .catch(() => {});
-    // fetchBundle is keyed on path — this effect intentionally runs per path.
-  }, [path, fetchBundle]);
+  }, [path, fetchBundle, isCurrent]);
 
   // ---------------------------------------------------------------------
   // Live change events (SSE) — serve mode only
@@ -183,17 +187,17 @@ export function useDocBundle({
   // Once the editor is clean, a title that a keepDraft refresh left out comes in.
   // A body save reply that already carries it clears the wait without a refetch.
   useEffect(() => {
-    if (pendingTitle === null || (mode === "edit" && saveState !== "saved")) return;
+    if (loadedVisit !== visit || pendingTitle === null || (mode === "edit" && saveState !== "saved")) return;
     if (bundle?.doc?.title === pendingTitle) {
       setPendingTitle(null);
       return;
     }
-    if (retryingRef.current) return;
-    retryingRef.current = true;
+    if (visit.retryingTitle) return;
+    visit.retryingTitle = true;
     // The retry keeps a draft too: body edits can start again while it runs. A failed
     // retry sets the same pending title, so it does not loop.
-    void fetchBundle({ keepDraft: true, submittedTitle: pendingTitle }).finally(() => { retryingRef.current = false; });
-  }, [pendingTitle, mode, saveState, bundle, fetchBundle]);
+    void fetchBundle({ keepDraft: true, submittedTitle: pendingTitle }).finally(() => { visit.retryingTitle = false; });
+  }, [pendingTitle, mode, saveState, bundle, fetchBundle, visit, loadedVisit]);
 
   useEffect(() => {
     if (isStatic) return;
@@ -250,5 +254,5 @@ export function useDocBundle({
     };
   }, [highlightedIds, bundle, canvasEpoch, mode]);
 
-  return { expectedHashRef, pathRef, fetchBundle, fetchBundleRef, liveStateRef };
+  return { expectedHashRef, pathRef, fetchBundle, fetchBundleRef, liveStateRef, isCurrent, hasLoaded: loadedVisit === visit };
 }

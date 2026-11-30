@@ -113,7 +113,6 @@ export function DocPage({
   const [annotationsHash, setAnnotationsHash] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [loadedPath, setLoadedPath] = useState<string | null>(null);
   const [backlinks, setBacklinks] = useState<BacklinkRow[]>([]);
 
   // Reserved width of the lab rail (push layout, not overlay); GlassPanel
@@ -151,7 +150,7 @@ export function DocPage({
   const revertTitleRef = useRef(false);
 
   const { highlightedIds, flash } = useTransientHighlights();
-  const { expectedHashRef, pathRef, fetchBundle, fetchBundleRef, liveStateRef } = useDocBundle({
+  const { expectedHashRef, pathRef, fetchBundle, fetchBundleRef, liveStateRef, isCurrent, hasLoaded } = useDocBundle({
     path,
     bundle,
     mode,
@@ -166,7 +165,6 @@ export function DocPage({
     setAnnotationsHash,
     setIsLoading,
     setError,
-    setLoadedPath,
     setBacklinks,
     setLabPanelHidden,
     setSaveState,
@@ -181,6 +179,7 @@ export function DocPage({
   const title = docPageTitle(doc?.title, path);
   const { commitTitleEdit } = useTitleEdit({
     path,
+    isCurrent,
     title,
     titleRef,
     revertTitleRef,
@@ -192,7 +191,7 @@ export function DocPage({
   const { handleApplyOps, handleReloadDoc } = useDocSave({
     path,
     expectedHashRef,
-    pathRef,
+    isCurrent,
     fetchBundle,
     setBundle,
     setLastPatch,
@@ -209,6 +208,7 @@ export function DocPage({
   });
   const { lab, handleFocusTarget, handleFocusDocEditTarget } = useDocLabWiring({
     path,
+    isCurrent,
     isStatic,
     doc,
     bundle,
@@ -297,7 +297,7 @@ export function DocPage({
   return (
     <>
       {topbarActions}
-      <PageTransition pageKey={path} ready={!isLoading && loadedPath === path} className="flex h-full min-h-0 flex-col">
+      <PageTransition pageKey={path} ready={!isLoading && hasLoaded} className="flex h-full min-h-0 flex-col">
         <DocPageContent {...{ isLoading, path, title, error, doc, mode, canvasEpoch, contentRef, labPanelVisible, labPanelWidth, titleRef, isStatic, revertTitleRef, commitTitleEdit, resolveAssetSrc, renderEditorCanvas, renderEditorSequence, handleUploadAsset, handleApplyOps, handleReloadDoc, onEditorReady, autoSaveDelayMs, setSaveState, highlightedIds, annotateContainerRef, targeting, selectionRef, setSelection, lab, backlinks, sidePeekOpen, centered }} labPanel={<DocLab hidden={labPanelHidden} doc={doc!} openDocPath={path} lab={lab} onPanelWidthChange={setLabPanelWidth} annotationsError={paneError} onFocusTarget={handleFocusDocEditTarget} />} aiDocumentFlow={<AiDocumentFlow {...{ doc, path, stagedRegions, composerTopLevelId, selection, waitingRequests, lab, resolveAssetSrc, handleCanvasObjectSelect, handleComposerSubmit, setPaneError, setSelection }} />} />
       </PageTransition>
     </>
