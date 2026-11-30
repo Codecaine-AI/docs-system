@@ -8,7 +8,7 @@ const normalize = (text: string) => text.normalize("NFC").trim().replace(/\s+/g,
 function repeatedOpeningTitle(document: DocDocument) {
   if (!document.title?.trim()) return undefined;
   const first = orderedBlocks(document)[0];
-  return first?.type === "heading" && (first.props.level ?? 1) === 1 &&
+  return first?.type === "heading" && first.props.level === 1 &&
     normalize(first.text?.map(span => span.insert).join("") ?? "") === normalize(document.title)
     ? first : undefined;
 }
