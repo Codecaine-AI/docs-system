@@ -240,6 +240,39 @@ describe("docs_check judged gate", () => {
     type: "insertBlock", blockId: `b${i}`, parentId: "root", index: 3 + i, blockType: "list-item", props: {}, text: [{ insert: text }],
   })) }, task);
 
+  test("editing a later bullet judges the run and the edited bullet under their own rules", async () => {
+    expect((await insertList()).ok).toBe(true);
+    const markdown = "The router picks one node and the audit service saves the result.";
+    withEngine({ judge: async ({ doc, blockIds, rules }) => {
+      if (!doc.blocks.b1?.text?.some((span) => span.insert === markdown)) return [];
+      return rules.flatMap((rule) => blockIds.flatMap((id) => {
+        if (!ruleApplies(rule, doc, id)) return [];
+        if (rule.id === "judgment.flat-hierarchy") return [flatFinding(id, 0.95)];
+        if (rule.id !== "judgment.packed-bullet") return [];
+        return [{
+          blockId: id, ruleId: rule.id, probability: 0.95, field: "text", evidence: "",
+          message: "Bullet joins two ideas.", fix: "Move the second idea to a separate bullet.",
+        }];
+      }));
+    } });
+    const editTask = { taskId: "edit-bullet" };
+    const written = await call("docs_write_text", { path: "page", blockId: "b1", expected_hash: await hash(), markdown }, editTask);
+    const checked = await call("docs_check", { path: "page" }, editTask);
+    const expected = [
+      "b0:judgment.flat-hierarchy",
+      "b1:judgment.packed-bullet",
+    ];
+    expect({
+      saved: written.ok,
+      writes: written.style_findings.shown
+        .filter((finding: { rule: string }) => finding.rule.startsWith("judgment."))
+        .map((finding: { block: string; rule: string }) => `${finding.block}:${finding.rule}`).sort(),
+      checked: checked.ok,
+      gate: checked.style_gate
+        .map((finding: { block: string; rule: string }) => `${finding.block}:${finding.rule}`).sort(),
+    }).toEqual({ saved: true, writes: expected, checked: false, gate: expected });
+  });
+
   test("a confident judged finding on a changed block fails docs_check, and a weaker one only reports", async () => {
     let p = 0.92;
     const { engine } = stubEngine(() => p);
