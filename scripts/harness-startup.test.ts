@@ -32,7 +32,7 @@ test.each([
       });
     `);
     const run = spawnSync(process.execPath, [
-      join(repo, "node_modules/@playwright/test/cli.js"),
+      require.resolve("@playwright/test/cli", { paths: [join(repo, "packages/docs-workbench")] }),
       "test", "--config", join(scratch, "playwright.config.ts"),
     ], {
       cwd: repo,
