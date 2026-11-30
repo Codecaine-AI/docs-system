@@ -298,6 +298,23 @@ describe("video-file drop (host uploadAsset slot)", () => {
     expect(videoNodes(editor)).toEqual([{ src: "./assets/videos/clip.mp4" }]);
   });
 
+  it("inserts an uploaded video after the drop target when an edit shifts that paragraph", async () => {
+    const upload = Promise.withResolvers<{ src: string }>();
+    const preceding = paragraph([text("Intro")], { blockId: "intro" });
+    const target = paragraph([text("Target paragraph")], { blockId: "target" });
+    const editor = createEditor([preceding, target], () => upload.promise);
+    editor.commands.setTextSelection(editor.state.doc.child(0).nodeSize + 3);
+    expect(drop(editor, { files: [mp4()] })).toBe(true);
+
+    const inserted = paragraph([text("A new paragraph long enough to shift the drop target")], { blockId: "new" });
+    editor.commands.insertContentAt(0, inserted);
+    upload.resolve({ src: "./assets/videos/clip.mp4" });
+    await upload.promise;
+
+    expect(editor.getJSON().content?.map((node) => node.attrs?.blockId ?? node.attrs?.blockProps?.src))
+      .toEqual(["new", "intro", "target", "./assets/videos/clip.mp4"]);
+  });
+
   it("inserts one docVideo per file for a multi-file drop, in order", async () => {
     let counter = 0;
     const uploadAsset: UploadVideoAsset = async () => ({
