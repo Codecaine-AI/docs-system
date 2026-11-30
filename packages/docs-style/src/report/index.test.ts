@@ -207,4 +207,23 @@ describe("report filters", () => {
       expect(other.matches(":not([hidden])")).toBe(true);
     });
   });
+
+  test("deciding a card in To review preserves a manually collapsed page", async () => {
+    await withReport(renderReport(fixtureSweepResult()), (report) => {
+      const pending = reportButton(report, '.chip[data-status="review"]');
+      const target = report.querySelector('.card[data-block="central-10"]')!;
+      const neighbor = report.querySelector('.card[data-block="reading-9"]')!.closest("details.page")!;
+
+      pending.click();
+      expect(neighbor.matches("[open]")).toBe(true);
+      neighbor.querySelector("summary")!.click();
+      expect(neighbor.matches("[open]")).toBe(false);
+
+      reportButton(target, '[data-decide="accept"]').click();
+
+      expect(neighbor.matches(":not([open]):not([hidden])")).toBe(true);
+      pending.click();
+      expect(neighbor.matches("[open]:not([hidden])")).toBe(true);
+    });
+  });
 });
