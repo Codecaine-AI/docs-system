@@ -11,7 +11,13 @@ import {
   loadDocsRootExcludePolicy,
   resolveDocBundleJsonPath,
 } from "../paths";
-import { loadDocsProjectPolicy, validateExcludeGlobs } from "../project-policy";
+import {
+  DOCS_PROJECT_CONFIG,
+  loadDocsProjectPolicy,
+  readDocsProjectConfig,
+  readDocsProjectConfigSync,
+  validateExcludeGlobs,
+} from "../project-policy";
 import { isRecordFilePath } from "../subtree-guard";
 
 /**
@@ -34,6 +40,25 @@ async function config(folder: string, value: unknown) {
   await mkdir(join(temp, folder), { recursive: true });
   await writeFile(join(temp, folder, "codecaine.docs.json"), typeof value === "string" ? value : JSON.stringify(value));
 }
+
+describe("project config reads", () => {
+  test("a path under a file has no project config", async () => {
+    const file = join(temp, "file");
+    await writeFile(file, "");
+    const path = join(file, DOCS_PROJECT_CONFIG);
+
+    expect(readDocsProjectConfigSync(path)).toBeUndefined();
+    expect(await readDocsProjectConfig(path)).toBeUndefined();
+  });
+
+  test("a directory in place of a config reports a read failure", async () => {
+    const path = join(temp, DOCS_PROJECT_CONFIG);
+    await mkdir(path);
+
+    expect(() => readDocsProjectConfigSync(path)).toThrow(new Error(`Cannot read ${path}: EISDIR`));
+    await expect(readDocsProjectConfig(path)).rejects.toThrow(`Cannot read ${path}: EISDIR:`);
+  });
+});
 
 describe("loadDocsProjectPolicy", () => {
   test("a docsRoot \".\" project governs itself and any folder inside it, by prefix", async () => {
