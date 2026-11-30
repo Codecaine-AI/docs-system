@@ -4,8 +4,8 @@ import { CallToolRequestSchema, ListToolsRequestSchema, ListResourcesRequestSche
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { daemonFetch, routeState, type DaemonState } from './lifecycle';
-import { isFileUpload, uploadAssetFile } from './asset-upload';
-import { clientReply, remoteSettings, routeCall, routedArguments, taskRoutes } from './remote';
+import { uploadAssetFile } from './asset-upload';
+import { beginTaskId, clientReply, remoteSettings, routeCall, routedRequest, taskRoutes } from './remote';
 import { identityFromEnv, newRunId } from '@codecaine-ai/action-log';
 import manifest from '../package.json';
 import { INSTRUCTIONS } from './instructions';
@@ -29,15 +29,17 @@ export async function startMcp(initialWorkspace:string){
   // A call with a task_id follows its task. A guidance read with no task follows the latest task, so a remote task never starts a local daemon.
   const known=tasks.get(args.task_id)??(name==='docs_guidance'&&args.task_id===undefined?tasks.latest():undefined);
   const route=routeCall(remote,workspace,args,{localWorkspace,known});
+  const request=routedRequest(name,route,args);
   // A file_path upload reads the file here, on the client, and streams it to the server of the route.
-  if(isFileUpload(name,args)){
+  if(request.kind==='upload'){
    try{return await uploadAssetFile(await connect(route.remote),args,localWorkspace);}
    catch(error){servers.delete(route.remote);throw error;}
   }
-  const response=await fetchOn(route.remote,'/rpc',{workspace:route.workspace,name,arguments:routedArguments(name,route,args),identity});
+  const response=await fetchOn(route.remote,'/rpc',{...request.body,identity});
   if(!response.ok)throw new Error(`Docs service error: ${response.status}`);
   const result=clientReply(await response.json() as any,route);
-  if(name==='docs_begin'&&typeof result.structuredContent?.task_id==='string')tasks.set(result.structuredContent.task_id,route);
+  const taskId=beginTaskId(name,result);
+  if(taskId!==undefined)tasks.set(taskId,route);
   if(name==='docs_capabilities'&&!result.isError&&typeof result.structuredContent?.scope?.workspace==='string'){
    // A remote reply names the server path. Keep the client path, which routes to it again. A local reply also sets the local workspace.
    if(route.remote)workspace=typeof args.workspace==='string'?resolve(args.workspace):workspace;

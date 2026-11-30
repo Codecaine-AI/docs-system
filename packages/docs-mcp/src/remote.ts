@@ -94,12 +94,22 @@ export function routeCall(settings: RemoteSettings | null, workspace: string, ar
  return hybrid ? { remote: false, workspace: current } : { remote: true, workspace: settings.workspace ?? current };
 }
 
-/** The arguments of a call: a docs_capabilities workspace goes as its routed path, and the docs_begin project hint stays on the client. */
-export function routedArguments(name: string, route: Route, args: Record<string, unknown>): Record<string, unknown> {
- let out = args;
- if (typeof out.workspace === 'string') out = { ...out, workspace: route.workspace };
- if (name === 'docs_begin' && 'project' in out) { const { project: _hint, ...rest } = out; out = rest; }
- return out;
+/** A file upload uses the client transport. An RPC forwards the routed workspace and keeps the begin project hint on the client. */
+export function routedRequest(name: string, route: Route, args: Record<string, unknown>) {
+ if (name === 'docs_asset_upload' && args.file_path != null) return { kind: 'upload' as const };
+ let forwarded = args;
+ if (typeof forwarded.workspace === 'string') forwarded = { ...forwarded, workspace: route.workspace };
+ if (name === 'docs_begin' && 'project' in forwarded) {
+  const { project: _hint, ...rest } = forwarded;
+  forwarded = rest;
+ }
+ return { kind: 'rpc' as const, body: { workspace: route.workspace, name, arguments: forwarded } };
+}
+
+/** The task ID supplied by a begin reply. Each caller decides when to read the reply and where to store the route. */
+export function beginTaskId(name: string, result: { structuredContent?: { task_id?: unknown } }): string | undefined {
+ const id = name === 'docs_begin' ? result.structuredContent?.task_id : undefined;
+ return typeof id === 'string' ? id : undefined;
 }
 
 /** Result fields that name a file on the server that answered. A client on another machine cannot open them. */

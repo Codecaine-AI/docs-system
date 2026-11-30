@@ -9,9 +9,6 @@ import type { DocsToolResult } from './tools';
 /** The header of an agent upload that names its task. Its presence marks the upload as an agent's. */
 export const TASK_ID_HEADER = 'x-docs-task-id';
 
-/** True for a docs_asset_upload call that the client must answer by reading a local file. */
-export const isFileUpload = (name: string, args: Record<string, unknown>) => name === 'docs_asset_upload' && args.file_path != null;
-
 /** The asset route of a request: 'asset' for POST /api/assets, 'video' for POST /api/assets/video, else null. */
 export function assetUploadKind(request: Request): 'asset' | 'video' | null {
  if (request.method !== 'POST') return null;
