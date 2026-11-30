@@ -87,7 +87,10 @@ const openBatchesByRoot = new Map<string, number>();
  * The unit of `keepId` stays even when it alone is larger than the cap.
  */
 function trim(ids: Set<string>, keepId?: string): void {
-  const keep = keepId === undefined ? new Set<string>() : evictionUnit(ids, keepId);
+  if (ids.size <= MAX_PATCHES_PER_ROOT) return;
+  // A refused batch can leave an oversized compound as the newest retained unit.
+  const newest = keepId ?? [...ids].at(-1)!;
+  const keep = evictionUnit(ids, newest);
   while (ids.size > MAX_PATCHES_PER_ROOT) {
     const oldest = [...ids].find((id) => !keep.has(id));
     if (oldest === undefined) break;
