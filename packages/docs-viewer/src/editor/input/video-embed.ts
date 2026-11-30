@@ -1,7 +1,7 @@
 "use client";
 
 import { Extension } from "@tiptap/core";
-import { NodeSelection, Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
+import { NodeSelection, Plugin, PluginKey, TextSelection, type Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import { parseVideoEmbed } from "../../components/rich-text/VideoDocsBlock";
 
@@ -49,7 +49,14 @@ export type VideoDropOptions = {
   getUploadAsset: () => UploadVideoAsset | undefined;
 };
 
-export const videoDropPluginKey = new PluginKey("docVideoDrop");
+type DropAnchor = { pos: number; assoc: -1 | 1 };
+type DropUpdate = { id: symbol; anchor: DropAnchor | null };
+
+export const videoDropPluginKey = new PluginKey<ReadonlyMap<symbol, DropAnchor>>("docVideoDrop");
+
+function setDropAnchor(tr: Transaction, id: symbol, anchor: DropAnchor | null): Transaction {
+  return tr.setMeta(videoDropPluginKey, { id, anchor } satisfies DropUpdate);
+}
 
 const VIDEO_FILE_EXT = /\.(mp4|webm|mov|m4v)$/i;
 
@@ -81,6 +88,7 @@ export function insertVideoBlockAt(
   view: EditorView,
   blockProps: Record<string, unknown>,
   pos: number,
+  dropId?: symbol,
 ): number | null {
   const { state } = view;
   const nodeType = state.schema.nodes.docVideo;
@@ -116,8 +124,12 @@ export function insertVideoBlockAt(
     // Position didn't admit a block insert — decline, caller falls back.
     return null;
   }
+  const end = insertPos + node.nodeSize;
+  // Record the next file's position in this transaction's output document,
+  // so any appended transactions map it too.
+  if (dropId !== undefined) setDropAnchor(tr, dropId, { pos: end, assoc: -1 });
   view.dispatch(tr.scrollIntoView());
-  return insertPos + node.nodeSize;
+  return end;
 }
 
 /**
@@ -165,27 +177,31 @@ function dropPosition(view: EditorView, event: DragEvent): number {
   return view.state.selection.from;
 }
 
-/**
- * Sequential upload+insert for a multi-file drop. Per file: upload, then
- * insert at the tracked position (clamped to the live doc — edits may land
- * while an upload is in flight). A rejected upload logs and skips its insert;
- * later files still proceed.
- */
+/** Upload sequentially and insert each successful file at the live drop anchor. */
 async function uploadAndInsertVideos(
   view: EditorView,
   files: File[],
   pos: number,
   uploadAsset: UploadVideoAsset,
 ): Promise<void> {
-  let insertAt = pos;
-  for (const file of files) {
-    try {
-      const { src } = await uploadAsset(file);
-      if (view.isDestroyed) return;
-      const end = insertVideoBlockAt(view, { src }, insertAt);
-      if (end !== null) insertAt = end;
-    } catch (error) {
-      console.error(`Video upload failed for ${file.name}; nothing was inserted:`, error);
+  const id = Symbol();
+  view.dispatch(setDropAnchor(view.state.tr, id, { pos, assoc: 1 }));
+  try {
+    for (const file of files) {
+      if (view.isDestroyed || !videoDropPluginKey.getState(view.state)?.has(id)) return;
+      try {
+        const { src } = await uploadAsset(file);
+        if (view.isDestroyed) return;
+        const anchor = videoDropPluginKey.getState(view.state)?.get(id);
+        if (!anchor) return;
+        insertVideoBlockAt(view, { src }, anchor.pos, id);
+      } catch (error) {
+        console.error(`Video upload failed for ${file.name}; nothing was inserted:`, error);
+      }
+    }
+  } finally {
+    if (!view.isDestroyed && videoDropPluginKey.getState(view.state)?.has(id)) {
+      view.dispatch(setDropAnchor(view.state.tr, id, null));
     }
   }
 }
@@ -206,6 +222,21 @@ export const VideoDropHandler = Extension.create<VideoDropOptions>({
     return [
       new Plugin({
         key: videoDropPluginKey,
+        state: {
+          init: () => new Map<symbol, DropAnchor>(),
+          apply(tr, anchors) {
+            const update: DropUpdate | undefined = tr.getMeta(videoDropPluginKey);
+            if (!update && (!tr.docChanged || anchors.size === 0)) return anchors;
+
+            const mapped = new Map<symbol, DropAnchor>();
+            for (const [id, anchor] of anchors) {
+              mapped.set(id, { ...anchor, pos: tr.mapping.map(anchor.pos, anchor.assoc) });
+            }
+            if (update?.anchor) mapped.set(update.id, update.anchor);
+            else if (update) mapped.delete(update.id);
+            return mapped;
+          },
+        },
         props: {
           handleDrop(view, event, _slice, moved) {
             // Internal drags (moving an existing node) keep PM's default.
