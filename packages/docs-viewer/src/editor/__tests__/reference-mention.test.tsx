@@ -58,27 +58,32 @@ const doc: DocDocument = {
   },
 };
 
-function Host({ client, projectId, onReady }: { client: DocsClient; projectId: string; onReady: (editor: Editor) => void }) {
+function Host({ client, projectId, initialDocument, onReady }: {
+  client: DocsClient;
+  projectId: string;
+  initialDocument: DocDocument;
+  onReady: (editor: Editor) => void;
+}) {
   return (
     <DocsClientProvider client={client}>
-      <DocEditor document={doc} projectId={projectId} onApplyOps={async () => ({ ok: true })} onEditorReady={onReady} />
+      <DocEditor document={initialDocument} projectId={projectId} onApplyOps={async () => ({ ok: true })} onEditorReady={onReady} />
     </DocsClientProvider>
   );
 }
 
-async function mount(client: DocsClient, projectId = "p1") {
+async function mount(client: DocsClient, projectId = "p1", initialDocument = doc) {
   let editor: Editor | null = null;
   const onReady = (instance: Editor) => {
     editor = instance;
   };
-  const view = render(<Host client={client} projectId={projectId} onReady={onReady} />);
+  const view = render(<Host client={client} projectId={projectId} initialDocument={initialDocument} onReady={onReady} />);
   await waitFor(() => expect(editor).toBeTruthy());
   await settle();
   return {
     ...view,
     editor: () => editor!,
     rerenderWith: async (next: { client?: DocsClient; projectId?: string }) => {
-      view.rerender(<Host client={next.client ?? client} projectId={next.projectId ?? projectId} onReady={onReady} />);
+      view.rerender(<Host client={next.client ?? client} projectId={next.projectId ?? projectId} initialDocument={initialDocument} onReady={onReady} />);
       await settle();
     },
   };
@@ -118,6 +123,33 @@ const pickerText = () => picker()?.textContent ?? "";
 
 afterEach(() => {
   cleanup();
+});
+
+it("moves the caret into the next paragraph and dismisses the open reference picker", async () => {
+  const secondParagraph = "Next paragraph";
+  const view = await mount(fakeClient(), "p1", {
+    ...doc,
+    blocks: {
+      ...doc.blocks,
+      root: { ...doc.blocks.root, children: ["p1", "p2"] },
+      p2: { id: "p2", type: "paragraph", props: {}, text: [{ insert: secondParagraph }], children: [] },
+    },
+  });
+  const editor = view.editor();
+  await act(async () => {
+    editor.commands.insertContentAt(6, " @");
+  });
+  expect(picker()).not.toBeNull();
+
+  const target = editor.state.doc.content.size - 1;
+  await act(async () => {
+    editor.commands.setTextSelection(target);
+  });
+
+  expect(editor.state.selection.empty).toBe(true);
+  expect(editor.state.selection.from).toBe(target);
+  expect(editor.state.selection.$from.parent.textContent).toBe(secondParagraph);
+  expect(picker()).toBeNull();
 });
 
 describe("reference picker tree loading", () => {
