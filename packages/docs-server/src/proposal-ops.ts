@@ -16,7 +16,8 @@ import {
 } from "./doc-ops";
 import { draftLockStore, type DraftLockInfo } from "./draft-locks";
 import { withPathLock } from "./path-mutex";
-import type { SidecarWrite } from "./sidecar-rollback";
+import { withPatchBatch } from "./patch-ledger";
+import { restoreFileWrite, rollbackSidecarWrite, type SidecarWrite } from "./sidecar-rollback";
 
 export const PROPOSALS_SIDECAR_FILENAME = "proposals.json";
 
@@ -342,7 +343,9 @@ export async function acceptBundleProposal(
   const jsonAbs = resolveDocBundleJsonPath(docsRoot, path);
   if (!jsonAbs) return { ok: false, status: 400, detail: `Invalid docs path: ${path}` };
   const sidecarAbs = proposalSidecarAbs(jsonAbs);
-  return withPathLock(sidecarAbs, async () => {
+  // The change-set coordinator supplies both hooks and rolls back the whole batch.
+  const rollbackHere = !options?.onApplied || !options.onSidecarWritten;
+  const accept = () => withPathLock(sidecarAbs, async (): Promise<AcceptBundleProposalResult> => {
     const existing = await readProposalsSidecar(docsRoot, sidecarAbs);
     if (!existing.ok) return existing;
     if (input.expectedHash && input.expectedHash !== existing.hash) return { ok: false as const, status: 409, detail: "Proposals sidecar is stale; reload before accepting.", current_hash: existing.hash ?? undefined, expected_hash: input.expectedHash };
@@ -353,27 +356,73 @@ export async function acceptBundleProposal(
     const loaded = await loadDocBundle(docsRoot, path);
     if ("error" in loaded) return { ok: false as const, ...loaded.error };
     if (loaded.docHash !== proposal.baseHash) return { ok: false as const, status: 409, detail: "stale-proposal", current_hash: loaded.docHash, expected_hash: proposal.baseHash };
-    const applied = await applyDocOpsToBundle(docsRoot, path, proposal.ops, proposal.baseHash, input.sessionId ?? proposal.sessionId, { lintPhase: options?.lintPhase ?? "complete" });
+    let rollbackDoc: (() => Promise<string | undefined>) | undefined;
+    const applied = await applyDocOpsToBundle(docsRoot, path, proposal.ops, proposal.baseHash, input.sessionId ?? proposal.sessionId, {
+      lintPhase: options?.lintPhase ?? "complete",
+      onWritten: rollbackHere ? (rollback) => { rollbackDoc = rollback; } : undefined,
+    });
     if (!applied.ok) {
       if (applied.status === 409) return { ...applied, detail: "stale-proposal" };
       return applied;
     }
     const accepted: DocProposal = { ...proposal, status: "accepted", resolvedAt: new Date().toISOString() };
-    options?.onApplied?.({ patchId: applied.patchId, proposal: accepted });
     const proposals: ProposalsDocument = { schemaVersion: 1, proposals: existing.proposals.proposals.map((item, itemIndex) => itemIndex === index ? accepted : item) };
-    const written = await writeProposalsSidecar(docsRoot, sidecarAbs, proposals);
-    options?.onSidecarWritten?.("proposal", { path: sidecarAbs, before: existing.raw, after: written.content });
-    if (accepted.annotationId) {
-      const attached = await attachAgentRunToAnnotation(docsRoot, path, {
-        annotationId: accepted.annotationId,
-        sessionId: input.sessionId ?? accepted.sessionId ?? "anonymous",
+    let proposalWrite: SidecarWrite | undefined;
+    let annotationWrite: SidecarWrite | undefined;
+    const rollback = async (detail: string) => {
+      const annotationError = annotationWrite && await rollbackSidecarWrite(docsRoot, annotationWrite);
+      const proposalError = proposalWrite && await restoreFileWrite(docsRoot, proposalWrite, "Sidecar");
+      const docError = await rollbackDoc?.();
+      const errors = [annotationError, proposalError, docError].filter(Boolean);
+      return errors.length ? `${detail} Rollback incomplete: ${errors.join("; ")}` : detail;
+    };
+    let result: AcceptBundleProposalResult;
+    try {
+      options?.onApplied?.({ patchId: applied.patchId, proposal: accepted });
+      const written = await writeProposalsSidecar(docsRoot, sidecarAbs, proposals);
+      const write = { path: sidecarAbs, before: existing.raw, after: written.content };
+      if (rollbackHere) proposalWrite = write;
+      options?.onSidecarWritten?.("proposal", write);
+      const attached = accepted.annotationId
+        ? await attachAgentRunToAnnotation(docsRoot, path, {
+          annotationId: accepted.annotationId,
+          sessionId: input.sessionId ?? accepted.sessionId ?? "anonymous",
+          patchId: applied.patchId,
+          summary: accepted.summary,
+          changedIds: accepted.changedBlockIds,
+        }, (write) => {
+          if (rollbackHere) annotationWrite = write;
+          options?.onSidecarWritten?.("annotation", write);
+        })
+        : undefined;
+      result = attached && !attached.ok ? attached : {
+        ok: true,
+        proposal: accepted,
+        proposals,
+        proposalsHash: written.hash,
+        doc: applied.doc,
+        hash: applied.hash,
         patchId: applied.patchId,
-        summary: accepted.summary,
-        changedIds: accepted.changedBlockIds,
-      }, (write) => options?.onSidecarWritten?.("annotation", write));
-      if (!attached.ok) return attached;
+        lint: applied.lint,
+        normalization: applied.normalization,
+      };
+    } catch (error) {
+      if (!rollbackHere) throw error;
+      const detail = error instanceof Error ? error.message : String(error);
+      const restored = await rollback(detail);
+      if (restored !== detail) throw new Error(restored, { cause: error });
+      throw error;
     }
-    return { ok: true as const, proposal: accepted, proposals, proposalsHash: written.hash, doc: applied.doc, hash: applied.hash, patchId: applied.patchId, lint: applied.lint, normalization: applied.normalization };
+    if (!result.ok && rollbackHere) return { ...result, detail: await rollback(result.detail) };
+    return result;
+  });
+
+  if (!rollbackHere) return accept();
+  // A refused accept must not evict an earlier undo entry before its patch is removed.
+  return withPatchBatch(docsRoot, async (keepPatch) => {
+    const result = await accept();
+    if (result.ok) keepPatch(result.patchId);
+    return result;
   });
 }
 

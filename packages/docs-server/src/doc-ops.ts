@@ -32,8 +32,8 @@ import {
   writeAnnotationsSidecar,
 } from "./bundle";
 import { indexDocSourceBestEffort } from "./backlinks-cache";
-import { recordDocPatch } from "./patch-ledger";
-import type { SidecarWrite } from "./sidecar-rollback";
+import { deleteStoredPatch, recordDocPatch } from "./patch-ledger";
+import { restoreFileWrite, type SidecarWrite } from "./sidecar-rollback";
 
 /**
  * The docs mutation core: apply typed DocOps to a bundle's doc.json, and
@@ -83,7 +83,12 @@ export async function applyDocOpsToBundle(
   ops: DocOp[],
   expectedHash: string | undefined,
   sessionId?: string,
-  options?: { validateProps?: boolean; lintPhase?: "draft" | "complete"; normalize?: boolean },
+  options?: {
+    validateProps?: boolean;
+    lintPhase?: "draft" | "complete";
+    normalize?: boolean;
+    onWritten?: (rollback: () => Promise<string | undefined>) => void;
+  },
 ): Promise<ApplyDocOpsResult> {
   const jsonAbs = resolveDocBundleJsonPath(docsRoot, path);
   if (!jsonAbs) {
@@ -191,7 +196,19 @@ export async function applyDocOpsToBundle(
 
     // Best-effort backlinks re-index — fire-and-forget, must never fail or
     // delay the save this just committed to disk.
-    void indexDocSourceBestEffort(docsRoot, `${loaded.bundlePath}/doc.json`, validated.document);
+    const sourcePath = `${loaded.bundlePath}/doc.json`;
+    void indexDocSourceBestEffort(docsRoot, sourcePath, validated.document);
+
+    options?.onWritten?.(() => withPathLock(loaded.jsonAbs, async () => {
+      const detail = await restoreFileWrite(docsRoot, {
+        path: loaded.jsonAbs,
+        before: loaded.rawBytes,
+        after: serialized,
+      }, "Document");
+      deleteStoredPatch(patchId, docsRoot);
+      if (!detail) void indexDocSourceBestEffort(docsRoot, sourcePath, loaded.document);
+      return detail;
+    }));
 
     return { ok: true, doc: validated.document, hash, patchId, inverse, lint, ...(normalization ? { normalization } : {}) };
   });
