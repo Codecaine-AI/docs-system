@@ -448,3 +448,23 @@ describe("claims to check", () => {
     ]);
   });
 });
+
+test("a behavior stated only in an outline comment reaches the write result", async () => {
+  const written = await call("docs_apply_ops", { path: "page", expected_hash: await hash(), ops: [
+    { type: "insertBlock", blockId: "calls", parentId: "root", index: 3, blockType: "call-stack", props: { frames: [
+      { text: "save()", frames: [
+        { text: "  persist()  ", comment: "  skips unchanged pages  ", source: "  store.ts:42  " },
+      ] },
+    ] } },
+    { type: "insertBlock", blockId: "components", parentId: "root", index: 4, blockType: "component-tree", props: { nodes: [
+      { text: "<Shell />", nodes: [
+        { text: "  <Fallback />  ", comment: "  answers with cached data  ", source: "  fallback.tsx:12  " },
+      ] },
+    ] } },
+  ] }, task);
+  expect(written.ok).toBe(true);
+  expect(written.claims_to_check).toEqual([
+    "calls: persist() (skips unchanged pages) [find: store.ts:42]",
+    "components: <Fallback /> (answers with cached data) [find: fallback.tsx:12]",
+  ]);
+});

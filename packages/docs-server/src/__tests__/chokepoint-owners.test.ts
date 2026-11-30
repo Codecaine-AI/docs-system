@@ -143,9 +143,11 @@ describe("B7-2-01: move rewrites never write a frozen file through an alias", ()
     expect(failure?.reason).toContain("excluded");
   }
 
-  async function expectControlRewritten() {
-    const control = JSON.parse(await readFile(join(kb, CONTROL), "utf8"));
-    expect(control.links[0].target.path).toBe("notes/to");
+  async function expectControlRewritten(store: DocsStore, target = "notes/to") {
+    expect(await readFile(join(kb, CONTROL), "utf8")).toBe(json(CANVAS("control", target)));
+    expect(await store.backlinks(target)).toContainEqual(expect.objectContaining({ sourcePath: CONTROL }));
+    const previous = target === "notes/to" ? "notes/from" : "notes/to";
+    expect((await store.backlinks(previous)).map((row) => row.sourcePath)).not.toContain(CONTROL);
   }
 
   test("store.moveDoc", async () => {
@@ -154,7 +156,7 @@ describe("B7-2-01: move rewrites never write a frozen file through an alias", ()
     const moved = await store.moveDoc("notes/from", "notes/to");
     if (!moved.ok) throw new Error(moved.detail);
     expectRefusedStaleRewrite(moved);
-    await expectControlRewritten();
+    await expectControlRewritten(store);
     expect(await frozenBytes()).toEqual(before);
   });
 
@@ -168,7 +170,7 @@ describe("B7-2-01: move rewrites never write a frozen file through an alias", ()
     }));
     expect(response.status).toBe(200);
     expectRefusedStaleRewrite((await response.json()) as any);
-    await expectControlRewritten();
+    await expectControlRewritten(store);
     expect(await frozenBytes()).toEqual(before);
   });
 
@@ -181,7 +183,12 @@ describe("B7-2-01: move rewrites never write a frozen file through an alias", ()
     expect(accepted.ok).toBe(true);
     const treeResult = (accepted as any).results.find((entry: any) => entry.kind === "tree-op");
     expect(treeResult.failures.map((entry: any) => entry.sourcePath)).toContain(STALE);
-    await expectControlRewritten();
+    await expectControlRewritten(store);
+    expect(await frozenBytes()).toEqual(before);
+
+    const undone = await store.changesetUndo(staged.changeset.id);
+    if (!undone.ok) throw new Error(undone.detail);
+    await expectControlRewritten(store, "notes/from");
     expect(await frozenBytes()).toEqual(before);
   });
 });

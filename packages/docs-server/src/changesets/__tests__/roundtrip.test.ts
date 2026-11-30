@@ -102,7 +102,12 @@ async function set(root: string, entries: { docPath: string; proposalId: string 
   return staged.changeset.id;
 }
 
-type Scenario = { name: string; build(root: string): Promise<string>; cycles?: number };
+type Scenario = {
+  name: string;
+  build(root: string): Promise<string>;
+  afterAccept?(root: string): Promise<void>;
+  cycles?: number;
+};
 
 const SEEDED: Scenario[] = [
   { name: "two docs: insert, update, delete, and move", build: async (root) => set(root, [
@@ -129,7 +134,14 @@ const SEEDED: Scenario[] = [
     await writeFile(join(root, "10-a", "notes.txt"), "opaque sidecar\n");
     return set(root, [], [{ kind: "delete-doc", docPath: "10-a", position: 0 }]);
   } },
-  { name: "move-doc rewrites inbound links", build: (root) => set(root, [], [{ kind: "move-doc", from: "10-a", to: "15-a", position: 0 }]) },
+  {
+    name: "move-doc rewrites inbound links",
+    build: (root) => set(root, [], [{ kind: "move-doc", from: "10-a", to: "15-a", position: 0 }]),
+    afterAccept: async (root) => {
+      const source = await readFile(join(root, "30-c", "doc.json"), "utf8");
+      expect(source).toContain('"path": "15-a"');
+    },
+  },
   { name: "move_blocks plain", build: async (root) => {
     const s = await moveBlocksChangeSet(root, { sourceDocPath: "10-a", blockIds: ["moved"], destDocPath: "30-c", destPosition: 1, sessionId: SESSION });
     if (!s.ok) throw new Error(s.detail); return s.changeset.id;
@@ -169,6 +181,7 @@ describe("seeded change-set accept/undo round trips", () => {
         if (!accepted.ok) throw new Error(`accept failed: ${JSON.stringify(accepted)}`);
         expect(accepted.ok).toBe(true);
         if (!accepted.ok) return;
+        await scenario.afterAccept?.(root);
         const compoundId = accepted.patchId;
         expect(getStoredPatch(compoundId)?.kind).toBe("compound");
         const undone = await undoChangeSet(root, id, { sessionId: SESSION });
