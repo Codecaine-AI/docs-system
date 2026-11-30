@@ -1,4 +1,5 @@
 import type { LintRule } from "../../lint/types";
+import { readPseudocodeLines } from "./lib";
 
 /**
  * Source-language syntax that a pseudocode line spells out in words instead, each with the words to use.
@@ -51,12 +52,9 @@ export const pseudocodeCodeSyntaxRule: LintRule = {
   check({ blocks }) {
     return blocks.flatMap((block) => {
       if (block.type !== "pseudocode") return [];
-      const diff = block.props.diff === true;
-      const text = (block.text ?? []).map((span) => span.insert).join("");
       // One finding per line, with the line's text as its evidence: the baseline matches each line on its own, so a
       // task that adds a flagged line to a block that already has some still fails docs_check.
-      return text.split("\n").flatMap((raw, index) => {
-        const line = diff ? raw.slice(1) : raw;
+      return readPseudocodeLines(block).flatMap(({ text: line }, index) => {
         const found = pseudocodeSyntaxIn(line);
         if (found.length === 0) return [];
         const fixes = CODE_SYNTAX.filter((s) => found.includes(s.label)).map((s) => `Write ${s.label} as ${s.words}.`).join(" ");

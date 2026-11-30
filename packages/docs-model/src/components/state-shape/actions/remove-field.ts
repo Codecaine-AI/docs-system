@@ -2,7 +2,7 @@
 
 import { Type } from "@sinclair/typebox";
 import { defineComponentAction } from "../../define";
-import { fieldsPatch, resolveField, splitFieldPath } from "../lib";
+import { fieldsPatch, resolveField } from "../lib";
 import { readStateShapeFields } from "../state";
 
 export const removeField = defineComponentAction({
@@ -17,7 +17,7 @@ export const removeField = defineComponentAction({
   }),
   apply(block, params) {
     const fields = readStateShapeFields(block);
-    const resolved = resolveField(fields, splitFieldPath(params.path));
+    const resolved = resolveField(fields, params.path);
     if (!resolved) {
       return {
         ok: false,

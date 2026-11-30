@@ -61,4 +61,14 @@ describe("pseudocode.code-syntax", () => {
     expect(lintPseudocode(" keep()\n-  old(x)\n+  new(x)", { diff: true })).toEqual([]);
     expect(lintPseudocode(" keep()\n+  count += 1", { diff: true })[0]!.message).toStartWith("Line 2 uses");
   });
+
+  it("reports full evidence and physical line numbers for markerless diff lines", () => {
+    const findings = lintPseudocode(" keep()\n\n?? 0 when missing\n+  count += 1", { diff: true });
+    expect(findings.map((finding) => [finding.blockId, finding.evidence])).toEqual([
+      ["p", "?? 0 when missing"],
+      ["p", "count += 1"],
+    ]);
+    expect(findings[0]?.message).toStartWith("Line 3 uses");
+    expect(findings[1]?.message).toStartWith("Line 4 uses");
+  });
 });

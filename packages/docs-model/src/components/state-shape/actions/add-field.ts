@@ -4,7 +4,7 @@ import { Type } from "@sinclair/typebox";
 import { defineComponentAction } from "../../define";
 import { FieldSchema, cloneField } from "../../shared/field";
 import type { Field } from "../../shared/field";
-import { duplicateFieldName, fieldsPatch, resolveChildList, splitFieldPath } from "../lib";
+import { duplicateFieldName, fieldsPatch, resolveChildList } from "../lib";
 import { readStateShapeFields } from "../state";
 
 export const addField = defineComponentAction({
@@ -42,7 +42,7 @@ export const addField = defineComponentAction({
     }
 
     const fields = readStateShapeFields(block);
-    const siblings = resolveChildList(fields, splitFieldPath(params.path));
+    const siblings = resolveChildList(fields, params.path);
     if (!siblings) {
       return {
         ok: false,
