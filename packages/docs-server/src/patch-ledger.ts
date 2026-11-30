@@ -18,7 +18,15 @@ import type { TreeOpInverse } from "./changesets/tree-ops";
  * undo must match that root before reading or mutating any files.
  */
 type PatchContent =
-  | { kind: "doc"; path: string; inverse: DocOp[]; hashAfterApply: string; createdAt: string }
+  | {
+      kind: "doc";
+      path: string;
+      /** Standalone documents need an exact file target in addition to their bundle key. */
+      filePath?: string;
+      inverse: DocOp[];
+      hashAfterApply: string;
+      createdAt: string;
+    }
   | {
       kind: "canvas";
       path: string;
@@ -154,11 +162,13 @@ export function recordDocPatch(
   inverse: DocOp[],
   hashAfterApply: string,
   docsRoot: string,
+  filePath?: string,
 ): void {
   store(patchId, {
     docsRoot: canonicalDocsRoot(docsRoot),
     kind: "doc",
     path,
+    ...(filePath === undefined ? {} : { filePath }),
     inverse,
     hashAfterApply,
     createdAt: new Date().toISOString(),
