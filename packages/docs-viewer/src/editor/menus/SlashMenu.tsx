@@ -38,7 +38,6 @@ import {
   filterSlashMenuItems,
   isSubMenuItem,
   type SlashMenuActionItem,
-  type SlashMenuItem,
   type SlashMenuSubMenu,
 } from "./vendor/blocksuite/slash-menu-model";
 import { BLOCK_TYPE_TO_NODE_TYPE, TEXT_BLOCK_TYPES } from "../core/schema";
