@@ -51,51 +51,40 @@ export type DocPeekLoadState =
 /**
  * Panel state: closed, or open on a ref with its load progression. Opening
  * while already open REPLACES the peeked ref (Notion behavior — one panel,
- * latest target wins). `requestId` increments on every open so the loading
- * effect re-fires even when the same chip is clicked twice (the ref object
- * identity can be unchanged between clicks).
+ * latest click wins). Each open carries a unique request ID.
  */
 export type DocPeekState =
   | { open: false }
-  | { open: true; ref: SpectreRef; requestId: number; load: DocPeekLoadState };
+  | { open: true; ref: SpectreRef; requestId: symbol; load: DocPeekLoadState };
 
 export type DocPeekAction =
-  | { type: "open"; ref: SpectreRef }
+  | { type: "open"; ref: SpectreRef; requestId: symbol }
   | { type: "close" }
-  | { type: "load-success"; ref: SpectreRef; document: DocDocument; documentPath?: string }
-  | { type: "load-error"; ref: SpectreRef; message: string };
+  | { type: "load-success"; requestId: symbol; document: DocDocument; documentPath?: string }
+  | { type: "load-error"; requestId: symbol; message: string };
 
 export const CLOSED_PEEK_STATE: DocPeekState = { open: false };
 
-/** Two refs peek the same target when kind and path agree (label/line/etc. are display detail). */
-export function isSamePeekTarget(a: SpectreRef, b: SpectreRef): boolean {
-  return a.kind === b.kind && a.path === b.path;
-}
-
-/**
- * Load results carry the ref they were fetched FOR, and are dropped unless
- * the panel is still open on that same target — a slow fetch for a replaced
- * or closed peek can never clobber the current content.
- */
+/** Load results can update only the request that started them. */
 export function docPeekReducer(state: DocPeekState, action: DocPeekAction): DocPeekState {
   switch (action.type) {
     case "open":
       return {
         open: true,
         ref: action.ref,
-        requestId: state.open ? state.requestId + 1 : 1,
+        requestId: action.requestId,
         load: { status: "loading" },
       };
     case "close":
       return CLOSED_PEEK_STATE;
     case "load-success":
-      if (!state.open || !isSamePeekTarget(state.ref, action.ref)) return state;
+      if (!state.open || state.requestId !== action.requestId) return state;
       return {
         ...state,
         load: { status: "loaded", document: action.document, documentPath: action.documentPath },
       };
     case "load-error":
-      if (!state.open || !isSamePeekTarget(state.ref, action.ref)) return state;
+      if (!state.open || state.requestId !== action.requestId) return state;
       return { ...state, load: { status: "error", message: action.message } };
   }
 }
