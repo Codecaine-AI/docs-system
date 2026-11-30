@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { monoColumns } from "./columns";
+import { codeLinePaintText, monoColumns } from "./columns";
 
 test.each([
   ["printable ASCII counts one column per character", "const x = 1;", 4, 12],
@@ -23,6 +23,17 @@ test.each([
   ["a Hangul filler still draws, wide", "ㅤ", 4, 2],
   // The two ideographs end on column 4, a stop, so the tab advances a full stop to column 8.
   ["tab stops count wide characters as two columns", "日本\tx", 4, 9],
+  ["zero-sized stops add no columns", "a\t\tb", 0, 2],
 ])("%s", (_name, line, tabSize, columns) => {
   expect(monoColumns(line, tabSize)).toBe(columns);
+});
+
+test.each([
+  ["ASCII spaces remain paintable", " a  ", 4, "\u00a0a\u00a0\u00a0"],
+  ["a tab fills the gap and the next tab takes a full stop", "ab\t\tx", 4, "ab\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0x"],
+  ["a combining sequence takes one column and a joined emoji takes two", "e\u0301\u0302👩‍💻\tx", 4, "e\u0301\u0302👩‍💻\u00a0x"],
+  ["a wide grapheme and a no-break space count toward the custom stop", "日\u00a0x\tx", 5, "日\u00a0x\u00a0x"],
+  ["zero-sized stops produce no spaces", "a\t b", 0, "a\u00a0b"],
+])("%s", (_name, line, tabSize, painted) => {
+  expect(codeLinePaintText(line, tabSize)).toBe(painted);
 });

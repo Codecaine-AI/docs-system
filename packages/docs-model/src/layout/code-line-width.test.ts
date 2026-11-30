@@ -48,8 +48,14 @@ describe("layout.code-line-width", () => {
 
   test.each([
     ["tabs expand to stops of four", () => {
-      expect(check(document(code("c", `${"\t".repeat(29)}xxx`))).map((f) => f.message)).toEqual([message(1, 119, "118")]);
-      expect(check(document(code("c", `${"\t".repeat(29)}xx`)))).toEqual([]);
+      const fit = `${x(114)}\txx`;
+      const overflow = `${x(114)}\txxx`;
+      const nextLine = `${x(116)}\tx`;
+      const findings = check(document(code("c", [fit, overflow, nextLine].join("\n"))));
+      expect(findings.map(({ message, evidence }) => ({ message, evidence }))).toEqual([
+        { message: message(2, 119, "118"), evidence: overflow },
+        { message: message(3, 121, "118"), evidence: nextLine },
+      ]);
     }],
     ["spaces keep their width in a white-space: pre panel", () => {
       expect(check(document(code("c", `${" ".repeat(100)}${x(19)}`))).map((f) => f.message)).toEqual([message(1, 119, "118")]);
