@@ -36,6 +36,8 @@ function newestMtimeMs(dir: string): number {
   let newest = 0;
   let entries;
   try {
+    const stat = statSync(dir);
+    if (stat.isFile()) return stat.mtimeMs;
     entries = readdirSync(dir, { withFileTypes: true });
   } catch {
     return 0;
@@ -74,10 +76,11 @@ function spaSourceRoots(): string[] {
   function resolveDir(name: string, subpath = ""): string | undefined {
     const packageId = `@codecaine-ai/${name}`;
     // Bun can auto-install missing packages during resolution.
-    const installed = requireFromWeb.resolve.paths(packageId)?.some(
-      (dir) => existsSync(join(dir, packageId, "package.json")),
-    );
-    if (!installed) return undefined;
+    const manifest = requireFromWeb.resolve.paths(packageId)
+      ?.map((dir) => join(dir, packageId, "package.json"))
+      .find((path) => existsSync(path));
+    if (!manifest) return undefined;
+    roots.add(manifest);
     try {
       return dirname(requireFromWeb.resolve(packageId + subpath));
     } catch {
