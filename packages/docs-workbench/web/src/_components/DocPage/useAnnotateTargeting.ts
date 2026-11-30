@@ -19,6 +19,7 @@ type UseAnnotateTargetingOptions = {
   mode: WorkbenchMode;
   path: string;
   pathRef: RefObject<string>;
+  isCurrent: () => boolean;
   bundle: BundleState | null;
   canvasEpoch: number;
   lab: DocLabSessionResult;
@@ -29,7 +30,7 @@ type UseAnnotateTargetingOptions = {
 };
 
 export function useAnnotateTargeting({
-  doc, selection, isStatic, mode, path, pathRef, bundle, canvasEpoch, lab,
+  doc, selection, isStatic, mode, path, pathRef, isCurrent, bundle, canvasEpoch, lab,
   setSelection, setPaneError, handleModeChange, handleAddAnnotation,
 }: UseAnnotateTargetingOptions) {
   // ---------------------------------------------------------------------
@@ -225,28 +226,34 @@ export function useAnnotateTargeting({
   const handleComposerSubmit = useCallback(
     async (body: string) => {
       const current = selectionRef.current;
-      if (!current) return;
-      const requestTarget = selectionToDocEditTarget(current);
-      if (requestTarget) {
-        await lab.session.onFileRequest?.({
-          annotationId: newLabAnnotationId(),
-          disposition: "batch",
-          target: requestTarget,
-          body,
-        });
-      } else {
-        // Canvas-object requests stay plain annotations: DocEditTarget has no
-        // canvas kind and the request projection intentionally excludes them.
-        await handleAddAnnotation({
-          target: selectionToTarget(current),
-          body,
-          intent: "agent-request",
-        });
+      if (!isCurrent() || !current) return;
+      try {
+        const requestTarget = selectionToDocEditTarget(current);
+        if (requestTarget) {
+          await lab.session.onFileRequest?.({
+            annotationId: newLabAnnotationId(),
+            disposition: "batch",
+            target: requestTarget,
+            body,
+          });
+        } else {
+          // Canvas-object requests stay plain annotations: DocEditTarget has no
+          // canvas kind and the request projection intentionally excludes them.
+          await handleAddAnnotation({
+            target: selectionToTarget(current),
+            body,
+            intent: "agent-request",
+          });
+        }
+      } catch (error) {
+        if (isCurrent()) setPaneError(error instanceof Error ? error.message : "Failed to file request.");
+        return;
       }
+      if (!isCurrent()) return;
       setPaneError(null);
       setSelection(null);
     },
-    [handleAddAnnotation, lab.session],
+    [handleAddAnnotation, isCurrent, lab.session],
   );
 
   // In-flow composer insertion point (prompt-lab style): the TOP-LEVEL block

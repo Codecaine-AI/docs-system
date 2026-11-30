@@ -1,4 +1,4 @@
-import type { Dispatch, SetStateAction, RefObject } from "react";
+import type { Dispatch, SetStateAction } from "react";
 import { useCallback, useEffect } from "react";
 import { undoPatch } from "../../data/api";
 
@@ -7,7 +7,8 @@ export function useUndo({
   isUndoing,
   undoNotice,
   flash,
-  fetchBundleRef,
+  isCurrent,
+  fetchBundle,
   setIsUndoing,
   setUndoNotice,
   setLastPatch
@@ -16,7 +17,8 @@ export function useUndo({
   isUndoing: boolean;
   undoNotice: string | null;
   flash: (ids: string[]) => void;
-  fetchBundleRef: RefObject<(options?: { showLoading?: boolean }) => Promise<void>>;
+  isCurrent: () => boolean;
+  fetchBundle: () => Promise<void>;
   setIsUndoing: Dispatch<SetStateAction<boolean>>;
   setUndoNotice: Dispatch<SetStateAction<string | null>>;
   setLastPatch: Dispatch<SetStateAction<{ patchId: string; changedIds: string[] } | null>>;
@@ -26,25 +28,28 @@ export function useUndo({
   // ---------------------------------------------------------------------
 
   const handleUndo = useCallback(async () => {
-    if (!lastPatch || isUndoing) return;
+    if (!isCurrent() || !lastPatch || isUndoing) return;
     setIsUndoing(true);
     setUndoNotice(null);
     try {
       const result = await undoPatch(lastPatch.patchId);
+      if (!isCurrent()) return;
       if (result.ok) {
         setUndoNotice("Undo applied.");
         flash(lastPatch.changedIds);
-        void fetchBundleRef.current();
+        void fetchBundle();
       } else {
         setUndoNotice(result.alreadyUndone ? "Already undone." : result.detail);
       }
     } finally {
       // Single-use either way: success consumed it, 404 means it was
       // already consumed, other failures keep the server authoritative.
-      setLastPatch(null);
-      setIsUndoing(false);
+      if (isCurrent()) {
+        setLastPatch((current) => current?.patchId === lastPatch.patchId ? null : current);
+        setIsUndoing(false);
+      }
     }
-  }, [lastPatch, isUndoing, flash]);
+  }, [lastPatch, isUndoing, flash, isCurrent, fetchBundle]);
 
   useEffect(() => {
     if (!undoNotice) return;

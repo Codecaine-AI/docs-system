@@ -41,7 +41,7 @@ export function useDocLabWiring({
   const handleLabDocApplied = useCallback((nextDoc: DocDocument, hash: string) => {
     expectedHashRef.current = hash;
     setBundle({ doc: nextDoc, hash });
-  }, []);
+  }, [expectedHashRef, setBundle]);
 
   const lab = useDocLabSession({
     path,

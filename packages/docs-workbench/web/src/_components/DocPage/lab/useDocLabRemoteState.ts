@@ -5,7 +5,7 @@ import type { UndoableAccept, UseDocLabSessionOptions } from "./types";
 import { errorMessage } from "./error-message";
 
 export function useDocLabRemoteState(options: UseDocLabSessionOptions, enabled: boolean) {
-	const { path, docHash, annotationsHash } = options;
+	const { path, docHash, annotationsHash, isCurrent } = options;
 	const [proposals, setProposals] = useState<(DocProposal & { stale: boolean })[]>([]);
 	const proposalsRef = useRef(proposals);
 	proposalsRef.current = proposals;
@@ -22,43 +22,41 @@ export function useDocLabRemoteState(options: UseDocLabSessionOptions, enabled: 
 	const annotationsHashRef = useRef(annotationsHash);
 	const docHashRef = useRef(docHash);
 	const refreshBundleRef = useRef(options.refreshBundle);
-	const onDocAppliedRef = useRef(options.onDocApplied);
 
 	pathRef.current = path;
 	annotationsHashRef.current = annotationsHash;
 	docHashRef.current = docHash;
 	refreshBundleRef.current = options.refreshBundle;
-	onDocAppliedRef.current = options.onDocApplied;
 
 	const refetchProposals = useCallback(async () => {
-		if (!enabled) return;
+		if (!enabled || isCurrent?.() === false) return;
 		const requestedPath = path;
 		const sequence = ++fetchSequenceRef.current;
 		try {
 			const response = await listProposals(requestedPath);
-			if (sequence !== fetchSequenceRef.current || pathRef.current !== requestedPath) return;
+			if (isCurrent?.() === false || sequence !== fetchSequenceRef.current || pathRef.current !== requestedPath) return;
 			setProposals(response.proposals);
 			proposalsHashRef.current = response.hash;
 			setProposalsError(null);
 		} catch (error) {
-			if (sequence !== fetchSequenceRef.current || pathRef.current !== requestedPath) return;
+			if (isCurrent?.() === false || sequence !== fetchSequenceRef.current || pathRef.current !== requestedPath) return;
 			setProposalsError(errorMessage(error));
 		}
-	}, [enabled, path]);
+	}, [enabled, path, isCurrent]);
 
 	const refetchChangesets = useCallback(async () => {
-		if (!enabled) return;
+		if (!enabled || isCurrent?.() === false) return;
 		const requestedPath = path;
 		const sequence = ++changesetFetchSequenceRef.current;
 		try {
 			const next = await listChangesets();
-			if (sequence !== changesetFetchSequenceRef.current || pathRef.current !== requestedPath) return;
+			if (isCurrent?.() === false || sequence !== changesetFetchSequenceRef.current || pathRef.current !== requestedPath) return;
 			setFetchedChangesets(next);
 		} catch (error) {
-			if (sequence !== changesetFetchSequenceRef.current || pathRef.current !== requestedPath) return;
+			if (isCurrent?.() === false || sequence !== changesetFetchSequenceRef.current || pathRef.current !== requestedPath) return;
 			setChangesetErrors((current) => ({ ...current, _list: errorMessage(error) }));
 		}
-	}, [enabled, path]);
+	}, [enabled, path, isCurrent]);
 
 	useEffect(() => {
 		fetchSequenceRef.current += 1;
@@ -91,5 +89,5 @@ export function useDocLabRemoteState(options: UseDocLabSessionOptions, enabled: 
 		});
 	}, [enabled]);
 
-	return { proposalsRef, proposalsHashRef, pathRef, annotationsHashRef, docHashRef, refreshBundleRef, onDocAppliedRef, refetchProposals, refetchChangesets, refetchProposalsRef, refetchChangesetsRef, proposals, setProposals, proposalsError, fetchedChangesets, changesetBusy, setChangesetBusy, changesetErrors, setChangesetErrors, requestErrors, setRequestErrors, undoable, setUndoable };
+	return { proposalsRef, proposalsHashRef, pathRef, annotationsHashRef, docHashRef, refreshBundleRef, refetchProposals, refetchChangesets, refetchProposalsRef, refetchChangesetsRef, proposals, setProposals, proposalsError, fetchedChangesets, changesetBusy, setChangesetBusy, changesetErrors, setChangesetErrors, requestErrors, setRequestErrors, undoable, setUndoable };
 }

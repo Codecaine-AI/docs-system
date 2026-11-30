@@ -12,7 +12,6 @@ export type FlowRendererProps = {
 export type FlowComposerProps = {
   selection: PlannotatorSelection | null;
   handleComposerSubmit: (body: string) => Promise<void>;
-  setPaneError: Dispatch<SetStateAction<string | null>>;
   setSelection: Dispatch<SetStateAction<PlannotatorSelection | null>>;
 };
 export type FlowProps = FlowRendererProps & FlowComposerProps & {

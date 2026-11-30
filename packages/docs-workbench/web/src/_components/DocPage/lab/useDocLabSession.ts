@@ -48,7 +48,7 @@ export function useDocLabSession(options: UseDocLabSessionOptions): DocLabSessio
 		setRequestErrors((current) => ({ ...current, [alias]: message }));
 	}, []);
 
-	const actionContext = { ...remoteState, isCurrent, path, doc, requestsRef, stagedRef, clearAliasError, setAliasError };
+	const actionContext = { ...remoteState, isCurrent, path, doc, refreshBundle: options.refreshBundle, onDocApplied: options.onDocApplied, requestsRef, stagedRef, clearAliasError, setAliasError };
 
 	const { onAccept, onReject } = useDocLabProposalActions(actionContext);
 

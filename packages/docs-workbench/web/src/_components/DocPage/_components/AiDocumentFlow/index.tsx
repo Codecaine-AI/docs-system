@@ -7,7 +7,7 @@ import { InlineComposerSlot } from "./_components/InlineComposerSlot";
 
 export type AiDocumentFlowProps = FlowProps;
 
-export function AiDocumentFlow({ doc, path, stagedRegions, composerTopLevelId, selection, waitingRequests, lab, resolveAssetSrc, handleCanvasObjectSelect, handleComposerSubmit, setPaneError, setSelection }: AiDocumentFlowProps) {
+export function AiDocumentFlow({ doc, path, stagedRegions, composerTopLevelId, selection, waitingRequests, lab, resolveAssetSrc, handleCanvasObjectSelect, handleComposerSubmit, setSelection }: AiDocumentFlowProps) {
     if (!doc) return null;
     const rootIds = doc.blocks[doc.root]?.children ?? [];
     const regionsAt = new Map<number, DocLabStagedRegion[]>();
@@ -26,7 +26,7 @@ export function AiDocumentFlow({ doc, path, stagedRegions, composerTopLevelId, s
     let composerPending = selection !== null;
     const nodes: ReactNode[] = [];
     if (composerPending && !composerAnchorId) {
-      nodes.push(<InlineComposerSlot key="inline-composer" selection={selection} handleComposerSubmit={handleComposerSubmit} setPaneError={setPaneError} setSelection={setSelection} />);
+      nodes.push(<InlineComposerSlot key="inline-composer" selection={selection} handleComposerSubmit={handleComposerSubmit} setSelection={setSelection} />);
       composerPending = false;
     }
     let cursor = 0;
@@ -41,7 +41,7 @@ export function AiDocumentFlow({ doc, path, stagedRegions, composerTopLevelId, s
           nodes.push((waitingRequests.byTopLevel.get(id) ?? []).map((request) => <ThreadBars key={`thread:${request.alias}`} request={request} lab={lab} />));
         }
         if (composerPending && composerAnchorId && targetIds.has(composerAnchorId)) {
-          nodes.push(<InlineComposerSlot key="inline-composer" selection={selection} handleComposerSubmit={handleComposerSubmit} setPaneError={setPaneError} setSelection={setSelection} />);
+          nodes.push(<InlineComposerSlot key="inline-composer" selection={selection} handleComposerSubmit={handleComposerSubmit} setSelection={setSelection} />);
           composerPending = false;
         }
         for (const region of consuming) nodes.push(<StagedRegion key={region.key} region={region} doc={doc} lab={lab} path={path} resolveAssetSrc={resolveAssetSrc} handleCanvasObjectSelect={handleCanvasObjectSelect} />);
@@ -52,7 +52,7 @@ export function AiDocumentFlow({ doc, path, stagedRegions, composerTopLevelId, s
       const id = rootIds[cursor]!;
       nodes.push((waitingRequests.byTopLevel.get(id) ?? []).map((request) => <ThreadBars key={`thread:${request.alias}`} request={request} lab={lab} />));
       if (composerPending && id === composerAnchorId) {
-        nodes.push(<InlineComposerSlot key="inline-composer" selection={selection} handleComposerSubmit={handleComposerSubmit} setPaneError={setPaneError} setSelection={setSelection} />);
+        nodes.push(<InlineComposerSlot key="inline-composer" selection={selection} handleComposerSubmit={handleComposerSubmit} setSelection={setSelection} />);
         composerPending = false;
       }
       let runEnd = cursor + 1;

@@ -38,6 +38,7 @@ export function useDocBundle({
   setSelection,
   setPaneError,
   setLastPatch,
+  setIsUndoing,
   setUndoNotice,
   setCanvasEpoch
 }: {
@@ -61,6 +62,7 @@ export function useDocBundle({
   setSelection: Dispatch<SetStateAction<PlannotatorSelection | null>>;
   setPaneError: Dispatch<SetStateAction<string | null>>;
   setLastPatch: Dispatch<SetStateAction<{ patchId: string; changedIds: string[] } | null>>;
+  setIsUndoing: Dispatch<SetStateAction<boolean>>;
   setUndoNotice: Dispatch<SetStateAction<string | null>>;
   setCanvasEpoch: Dispatch<SetStateAction<number>>;
 }) {
@@ -163,6 +165,7 @@ export function useDocBundle({
     setSelection(null);
     setPaneError(null);
     setLastPatch(null);
+    setIsUndoing(false);
     setUndoNotice(null);
     void fetchBundle({ showLoading: true });
     void getBacklinks(path)
@@ -254,5 +257,5 @@ export function useDocBundle({
     };
   }, [highlightedIds, bundle, canvasEpoch, mode]);
 
-  return { expectedHashRef, pathRef, fetchBundle, fetchBundleRef, liveStateRef, isCurrent, hasLoaded: loadedVisit === visit };
+  return { expectedHashRef, pathRef, fetchBundle, liveStateRef, isCurrent, hasLoaded: loadedVisit === visit };
 }

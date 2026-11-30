@@ -10,22 +10,14 @@ export type InlineComposerSlotProps = FlowComposerProps;
      same `ch`-measured cap as the text lane, and the body font-size
      (`--style-font-size`) so the cap resolves against the same font-size
      (see the title lane). */
-export function InlineComposerSlot({ selection, handleComposerSubmit, setPaneError, setSelection }: InlineComposerSlotProps) {
+export function InlineComposerSlot({ selection, handleComposerSubmit, setSelection }: InlineComposerSlotProps) {
   return     selection ? (
       <div
         data-docs-inline-composer-anchor=""
         className="my-3 w-full max-w-[var(--style-content-width,var(--ds-layout-lane-text))] text-[length:var(--style-font-size,var(--ds-font-size-reading))]"
       >
         <InlineComposer
-          onSubmit={(body) => {
-            void handleComposerSubmit(body).catch((submitError) => {
-              setPaneError(
-                submitError instanceof Error
-                  ? submitError.message
-                  : "Failed to file request.",
-              );
-            });
-          }}
+          onSubmit={handleComposerSubmit}
           onCancel={() => setSelection(null)}
           documentTarget={false}
         />

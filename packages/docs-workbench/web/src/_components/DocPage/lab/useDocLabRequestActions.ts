@@ -6,8 +6,9 @@ import { errorMessage } from "./error-message";
 import type { DocLabActionContext } from "./types";
 
 export function useDocLabRequestActions(context: DocLabActionContext) {
-	const { path, doc, requestsRef, clearAliasError, setAliasError, annotationsHashRef, refreshBundleRef, refetchProposalsRef } = context;
+	const { path, isCurrent, doc, requestsRef, clearAliasError, setAliasError, annotationsHashRef, refreshBundle, refetchProposals } = context;
 	const onFileRequest = useCallback(async (filing: Parameters<NonNullable<DocEditSession["onFileRequest"]>>[0]) => {
+		if (isCurrent?.() === false) return;
 		const target: AnnotationTarget = filing.target.kind === "doc"
 			? (() => {
 				if (!doc?.root) {
@@ -26,42 +27,51 @@ export function useDocLabRequestActions(context: DocLabActionContext) {
 				author: "you",
 				expectedHash: annotationsHashRef.current,
 			});
-			await refreshBundleRef.current();
-			await refetchProposalsRef.current();
+			if (isCurrent?.() === false) return;
+			await refreshBundle();
+			await refetchProposals();
 		} catch (error) {
-			await refreshBundleRef.current();
-			void refetchProposalsRef.current();
+			if (isCurrent?.() !== false) {
+				await refreshBundle();
+				void refetchProposals();
+			}
 			throw error;
 		}
-	}, [path, doc?.root]);
+	}, [path, isCurrent, doc?.root, refreshBundle, refetchProposals]);
 
 	const onReplyToRequest = useCallback(async (alias: string, body: string) => {
+		if (isCurrent?.() === false) return;
 		const request = requestsRef.current.find((row) => row.alias === alias);
 		if (!request?.annotationId) throw new Error(`Request ${alias} has no annotation.`);
 		try {
 			await addAnnotationReply(path, request.annotationId, body, annotationsHashRef.current);
-			await refreshBundleRef.current();
-			await refetchProposalsRef.current();
+			if (isCurrent?.() === false) return;
+			await refreshBundle();
+			await refetchProposals();
 		} catch (error) {
-			await refreshBundleRef.current();
-			void refetchProposalsRef.current();
+			if (isCurrent?.() !== false) {
+				await refreshBundle();
+				void refetchProposals();
+			}
 			throw error;
 		}
-	}, [path, clearAliasError, setAliasError]);
+	}, [path, isCurrent, refreshBundle, refetchProposals]);
 
 	const onDismissRequest = useCallback(async (requestId: string) => {
+		if (isCurrent?.() === false) return;
 		const request = requestsRef.current.find((row) => row.id === requestId);
 		if (!request?.annotationId) return;
 		const { alias, annotationId } = request;
 		try {
 			await resolveAnnotation(path, annotationId, undefined, "Dismissed from the queue.");
+			if (isCurrent?.() === false) return;
 			clearAliasError(alias);
-			await refreshBundleRef.current();
-			await refetchProposalsRef.current();
+			await refreshBundle();
+			await refetchProposals();
 		} catch (error) {
-			setAliasError(alias, errorMessage(error));
+			if (isCurrent?.() !== false) setAliasError(alias, errorMessage(error));
 		}
-	}, [path, clearAliasError, setAliasError]);
+	}, [path, isCurrent, clearAliasError, setAliasError, refreshBundle, refetchProposals]);
 
 	return { onFileRequest, onReplyToRequest, onDismissRequest };
 }

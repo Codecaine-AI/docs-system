@@ -41,6 +41,8 @@ export type UndoableAccept = { alias: string; patchId: string };
 
 export type DocLabActionContext = ReturnType<typeof useDocLabRemoteState> & {
 	isCurrent?: UseDocLabSessionOptions["isCurrent"];
+	refreshBundle: UseDocLabSessionOptions["refreshBundle"];
+	onDocApplied?: UseDocLabSessionOptions["onDocApplied"];
 	path: string;
 	doc: DocDocument | null;
 	requestsRef: RefObject<DocEditRequest[]>;

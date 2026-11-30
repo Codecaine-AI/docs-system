@@ -4,7 +4,7 @@ import { errorMessage } from "./error-message";
 import type { DocLabActionContext } from "./types";
 
 export function useDocLabProposalActions(context: DocLabActionContext) {
-	const { path, isCurrent, requestsRef, stagedRef, clearAliasError, setAliasError, proposalsRef, proposalsHashRef, docHashRef, refreshBundleRef, onDocAppliedRef, refetchProposalsRef, setProposals, setUndoable } = context;
+	const { path, isCurrent, requestsRef, stagedRef, clearAliasError, setAliasError, proposalsRef, proposalsHashRef, docHashRef, refreshBundle, onDocApplied, refetchProposals, setProposals, setUndoable } = context;
 	const onAccept = useCallback(async (alias: string, transactionId?: string) => {
 		if (isCurrent?.() === false) return;
 		const stagedProposal = transactionId
@@ -25,22 +25,23 @@ export function useDocLabProposalActions(context: DocLabActionContext) {
 			})));
 			setUndoable({ alias, patchId: response.patch_id });
 			clearAliasError(alias);
-			onDocAppliedRef.current?.(response.doc, response.doc_hash);
-			await refreshBundleRef.current();
+			onDocApplied?.(response.doc, response.doc_hash);
+			await refreshBundle();
 			if (isCurrent?.() === false) return;
-			await refetchProposalsRef.current();
+			await refetchProposals();
 		} catch (error) {
 			if (isCurrent?.() === false) return;
 			if (error instanceof ApiError && error.status === 409 && error.message === "stale-proposal") {
 				setAliasError(alias, "Proposal is stale — the document changed underneath it.");
-				await refetchProposalsRef.current();
+				await refetchProposals();
 				return;
 			}
 			setAliasError(alias, errorMessage(error));
 		}
-	}, [path, isCurrent, clearAliasError, setAliasError]);
+	}, [path, isCurrent, clearAliasError, setAliasError, onDocApplied, refreshBundle, refetchProposals]);
 
 	const onReject = useCallback(async (alias: string, note?: string, transactionId?: string) => {
+		if (isCurrent?.() === false) return;
 		const stagedProposal = transactionId
 			? stagedRef.current.find((proposal) => proposal.transactionId === transactionId)
 			: stagedRef.current.find((proposal) => proposal.alias === alias);
@@ -58,18 +59,19 @@ export function useDocLabProposalActions(context: DocLabActionContext) {
 		if (!proposalId) return;
 		try {
 			const response = await rejectProposal(path, proposalId);
+			if (isCurrent?.() === false) return;
 			proposalsHashRef.current = response.hash;
 			setProposals(response.proposals.map((proposal) => ({
 				...proposal,
 				stale: proposal.status === "staged" && proposal.baseHash !== docHashRef.current,
 			})));
 			clearAliasError(alias);
-			await refreshBundleRef.current();
-			await refetchProposalsRef.current();
+			await refreshBundle();
+			await refetchProposals();
 		} catch (error) {
-			setAliasError(alias, errorMessage(error));
+			if (isCurrent?.() !== false) setAliasError(alias, errorMessage(error));
 		}
-	}, [path, clearAliasError, setAliasError]);
+	}, [path, isCurrent, clearAliasError, setAliasError, refreshBundle, refetchProposals]);
 
 	return { onAccept, onReject };
 }
