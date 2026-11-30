@@ -84,6 +84,8 @@ const BUNDLES: Array<[string, string]> = [
   ["93-accept-from", "Accept Source"],
   ["94-accept-to", "Accept Destination"],
   ["95-accept-current", "Current Proposal"],
+  ["96-undo-source", "Undo Source"],
+  ["97-undo-destination", "Undo Destination"],
 ];
 
 /**
@@ -301,6 +303,52 @@ it("saves against the proposal's new document while its refresh is pending", asy
       .toContain("FOLLOW-UP Accepted on this page");
   } finally {
     await refresh.release();
+    fetch.mockRestore();
+  }
+});
+
+it("keeps the destination's undo action when the previous page's undo finishes", async () => {
+  const source = "96-undo-source";
+  const destination = "97-undo-destination";
+  const undo = pausedResponse();
+  const undoCommitted = Promise.withResolvers<void>();
+  let holdUndo = true;
+  const fetch = interceptNavigationRequests((url, init) => {
+    if (holdUndo && url.pathname === "/api/undo") {
+      return rawRequest(url.pathname, init).then((response) => {
+        undoCommitted.resolve();
+        return undo.send(response);
+      });
+    }
+  });
+  let editor: Editor | null = null;
+  try {
+    const view = renderDocPage(source, {
+      onEditorReady: (next) => { editor = next; },
+      autoSaveDelayMs: NEVER_AUTOSAVE_MS,
+    });
+    await screen.findByText("Hello from Undo Source");
+    await makeEditorDirty(() => editor, "SOURCE ");
+    pressSaveShortcut();
+    fireEvent.click(await screen.findByRole("button", { name: "Undo last save" }));
+    await undoCommitted.promise;
+
+    view.rerenderPath(destination);
+    await screen.findByText("Hello from Undo Destination");
+    await makeEditorDirty(() => editor, "DESTINATION ");
+    pressSaveShortcut();
+    await waitFor(() => expect(saveStateAttr()).toBe("saved"));
+    holdUndo = false;
+    await undo.release();
+
+    const undoButton = screen.queryByRole("button", { name: "Undo last save" });
+    expect({ canUndo: Boolean(undoButton), hasNotice: Boolean(screen.queryByText("Undo applied.")) })
+      .toEqual({ canUndo: true, hasNotice: false });
+    fireEvent.click(undoButton!);
+    await screen.findByText("Undo applied.");
+    expect(await readFile(join(docsRoot, destination, "doc.json"), "utf8")).not.toContain("DESTINATION ");
+  } finally {
+    await undo.release();
     fetch.mockRestore();
   }
 });
