@@ -385,12 +385,20 @@ export async function judgeTouched(engine: JudgmentEngine, rules: readonly Judgm
   const started = performance.now();
   try {
     const ids = [...touched];
-    const targets = new Map(rules.map((rule) => [rule, ruleTargets(rule, doc, ids)] as const));
-    const blockIds = [...new Set([...targets.values()].flat())];
-    if (!blockIds.length) return [];
-    const asked = new Set(blockIds);
-    const judged = await engine.judge({ doc, blockIds, rules: rules.filter((rule) => targets.get(rule)!.length) });
-    return judged.filter((finding) => finding.blockId !== undefined && asked.has(finding.blockId));
+    const targets = new Map<string, ReadonlySet<string>>();
+    const blockIds = new Set<string>();
+    const scopedRules = rules.flatMap((rule) => {
+      const blocks = ruleTargets(rule, doc, ids);
+      if (!blocks.length) return [];
+      const selected = new Set(blocks);
+      targets.set(rule.id, selected);
+      for (const block of selected) blockIds.add(block);
+      // The engine batches all rules together. Restrict each rule to its own anchors.
+      return [{ ...rule, select: (_doc: DocDocument, id: string) => selected.has(id) }];
+    });
+    if (!blockIds.size) return [];
+    const judged = await engine.judge({ doc, blockIds: [...blockIds], rules: scopedRules });
+    return judged.filter((finding) => finding.blockId !== undefined && targets.get(finding.ruleId)?.has(finding.blockId));
   } finally {
     addJevSpan(performance.now() - started);
   }
