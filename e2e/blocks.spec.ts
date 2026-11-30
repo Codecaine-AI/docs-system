@@ -1,4 +1,4 @@
-import type { APIRequestContext, Page } from "@playwright/test";
+import type { APIRequestContext, Locator, Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
 
@@ -36,6 +36,56 @@ test("edits a structured table cell and adds a row", async ({ page, request }) =
   ]);
   await page.reload();
   await expect(page.getByRole("table", { name: "Keepers" }).getByRole("row", { name: "North Point Cora" })).toBeVisible();
+});
+
+async function dragAddBarInward(page: Page, bar: Locator, axis: "row" | "column") {
+  const bounds = await bar.boundingBox();
+  if (!bounds) throw new Error("The table add bar is not visible");
+  const x = bounds.x + bounds.width / 2;
+  const y = bounds.y + bounds.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(axis === "column" ? x - 130 : x, axis === "row" ? y - 46 : y);
+  await page.mouse.up();
+}
+
+test("inward table drags remove empty tails and preserve pending edits", async ({ page }) => {
+  await page.goto("/#/33-table-drag");
+  const table = page.getByRole("table", { name: "Tide stations" });
+  await expect(table).toBeVisible();
+
+  for (const { axis, cellName, text } of [
+    { axis: "row", cellName: "Row 2, column 1", text: "Gull Rock" },
+    { axis: "column", cellName: "Row 1, column 3", text: "High tide" },
+  ] as const) {
+    const add = page.getByRole("button", { name: `Add ${axis}`, exact: true });
+    const cell = table.getByRole("textbox", { name: cellName });
+
+    let saved = opsSaved(page);
+    await add.click();
+    await saved;
+    await expect(cell).toBeVisible();
+    saved = opsSaved(page);
+    await dragAddBarInward(page, add, axis);
+    await saved;
+    await expect(cell).toHaveCount(0);
+
+    saved = opsSaved(page);
+    await add.click();
+    await saved;
+    await cell.click();
+    await page.clock.install({ time: 0 });
+    await page.clock.pauseAt(60_000);
+    await page.keyboard.insertText(text);
+    saved = opsSaved(page);
+    await dragAddBarInward(page, add, axis);
+    await page.clock.resume();
+    await saved;
+
+    await page.reload();
+    await expect(table.getByRole("textbox", { name: "Row 1, column 1" })).toHaveText("North Point");
+    expect.soft(await cell.allTextContents(), `saved ${axis} edit`).toEqual([text]);
+  }
 });
 
 test("opens a state shape field's description", async ({ page }) => {
