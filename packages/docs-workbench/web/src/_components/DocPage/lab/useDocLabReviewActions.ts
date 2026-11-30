@@ -5,7 +5,7 @@ import type { DocLabActionContext } from "./types";
 
 export function useDocLabReviewActions(context: DocLabActionContext) {
 	const { path, requestsRef, stagedRef, clearAliasError, setAliasError, proposalsRef, proposalsHashRef, annotationsHashRef, docHashRef, refreshBundleRef, refetchProposalsRef, proposals, setProposals, undoable, setUndoable } = context;
-	const onRejectWithFeedback = useCallback(async (alias: string, note: string) => {
+	const onRejectWithFeedback = useCallback(async (alias: string, note: string, reviewedTransactionId?: string) => {
 		const request = requestsRef.current.find((row) => row.alias === alias);
 		if (!request?.annotationId) {
 			setAliasError(alias, `Request ${alias} has no annotation.`);
@@ -23,7 +23,7 @@ export function useDocLabReviewActions(context: DocLabActionContext) {
 					(row) => row.annotationId === proposal.annotationId && row.alias === alias,
 				);
 			});
-			const transactionId = stagedProposal?.transactionId ?? rawProposal?.id;
+			const transactionId = reviewedTransactionId ?? stagedProposal?.transactionId ?? rawProposal?.id;
 			if (!transactionId) return;
 			const response = await rejectProposal(path, transactionId, { resolveAnnotation: false });
 			await addAnnotationReply(path, annotationId, note, annotationsHashRef.current);
