@@ -3,7 +3,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 
-import { getStoredPatch } from "../patch-ledger";
 import { createDocsRoutes } from "../routes";
 import { createDocsStore } from "../store";
 import { pageHash } from "./fixtures/page-hash";
@@ -69,7 +68,7 @@ describe("proposal staging routes", () => {
     return { response, body: await response.json() };
   }
 
-  test("stage then accept mutates the doc, records inverse, and resolves its annotation with agentRun", async () => {
+  test("stage then accept updates the doc and annotation, and offers Undo", async () => {
     const annotationRes = await postJson("/api/annotations", {
       path: "guide",
       target: { kind: "block", blockId: "h1" },
@@ -109,14 +108,6 @@ describe("proposal staging routes", () => {
 
     const persisted = JSON.parse(await readFile(join(docsRoot, "guide", "doc.json"), "utf8"));
     expect(persisted.blocks.h1.props.level).toBe(2);
-    const patch = getStoredPatch(accepted.patch_id);
-    expect(patch?.kind).toBe("doc");
-    if (patch?.kind === "doc") {
-      expect(patch.inverse).toEqual([
-        { type: "updateBlock", blockId: "h1", props: { level: 1 } },
-      ]);
-    }
-
     const annotations = JSON.parse(
       await readFile(join(docsRoot, "guide", "annotations.json"), "utf8"),
     );
@@ -130,6 +121,10 @@ describe("proposal staging routes", () => {
         changedIds: ["h1"],
       },
     });
+
+    const undo = await postJson("/api/undo", { patch_id: accepted.patch_id });
+    expect(undo.status).toBe(200);
+    expect(JSON.parse(await readFile(join(docsRoot, "guide", "doc.json"), "utf8"))).toEqual(beforeAccept);
   });
 
   test("a standalone accept refused for a missing annotation leaves the proposal staged", async () => {
@@ -144,11 +139,12 @@ describe("proposal staging routes", () => {
     const { annotation } = await created.json();
     const staged = await stage("Raise heading", 2, { annotation_id: annotation.id });
     expect(staged.response.status).toBe(201);
-    const before = await pageHash(docsRoot, "guide");
-    await writeFile(join(docsRoot, "guide", "annotations.json"), JSON.stringify({
-      schemaVersion: 1,
-      annotations: [],
-    }));
+    const docPath = join(docsRoot, "guide", "doc.json");
+    const proposalsPath = join(docsRoot, "guide", "proposals.json");
+    const annotationsPath = join(docsRoot, "guide", "annotations.json");
+    await writeFile(annotationsPath, ' { "schemaVersion": 1, "annotations": [] }\n');
+    const paths = [docPath, proposalsPath, annotationsPath];
+    const before = await Promise.all(paths.map((path) => readFile(path)));
 
     const accept = await postJson(`/api/proposals/${staged.body.proposal.id}/accept`, {
       path: "guide",
@@ -156,8 +152,8 @@ describe("proposal staging routes", () => {
     });
     expect(accept.status).toBe(404);
     const { proposals } = await (await get("/api/proposals?path=guide")).json();
-    expect({ hash: await pageHash(docsRoot, "guide"), status: proposals[0].status })
-      .toEqual({ hash: before, status: "staged" });
+    expect(proposals[0].status).toBe("staged");
+    expect(await Promise.all(paths.map((path) => readFile(path)))).toEqual(before);
   });
 
   test("accept refuses a proposal after the document hash changes", async () => {
