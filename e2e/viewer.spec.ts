@@ -15,6 +15,42 @@ test("opens a doc from the tree", async ({ page }) => {
   await expect(page).toHaveURL(/#\/20-reading$/);
 });
 
+for (const { width, startsCollapsed, treeWidth, pagePadding } of [
+  { width: 799, startsCollapsed: true, treeWidth: "220px", pagePadding: "16px" },
+  { width: 800, startsCollapsed: true, treeWidth: "220px", pagePadding: "16px" },
+  { width: 801, startsCollapsed: false, treeWidth: "288px", pagePadding: "88px" },
+]) {
+  test(`keeps the sidebar choice and sizing at ${width}px`, async ({ page }) => {
+    const sidebar = page.getByRole("complementary", { name: "Sidebar" });
+    const tree = sidebar.getByRole("navigation", { name: "Docs tree" });
+    const rail = sidebar.getByRole("navigation", { name: "Docs sections" });
+    const initialNav = startsCollapsed ? rail : tree;
+    const chosenNav = startsCollapsed ? tree : rail;
+    const content = page.getByRole("main").locator("[data-docs-content]");
+
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await expect(initialNav).toBeVisible();
+    await expect(sidebar).toHaveCSS("width", startsCollapsed ? "68px" : treeWidth);
+    await expect(content).toHaveCSS("padding-left", pagePadding);
+
+    // CSS responds to resize. The open app keeps its initial sidebar choice.
+    await page.setViewportSize({ width: startsCollapsed ? 801 : 800, height: 900 });
+    await expect(content).toHaveCSS("padding-left", startsCollapsed ? "88px" : "16px");
+    await expect(sidebar).toHaveCSS("width", startsCollapsed ? "68px" : "220px");
+    await expect(initialNav).toBeVisible();
+    await page.setViewportSize({ width, height: 900 });
+
+    // The Style button appears when the app has loaded its unlocked settings.
+    await expect(page.getByRole("banner").getByRole("button", { name: "Style" })).toBeVisible();
+    await sidebar.getByRole("button", { name: "Toggle sidebar" }).click();
+    await expect(chosenNav).toBeVisible();
+    await page.reload();
+    await expect(chosenNav).toBeVisible();
+    await expect(sidebar).toHaveCSS("width", startsCollapsed ? treeWidth : "68px");
+  });
+}
+
 test("follows a doc link through the side peek", async ({ page }) => {
   await page.goto("/#/20-reading");
   const main = page.getByRole("main");
