@@ -236,6 +236,72 @@ describe("proposal staging routes", () => {
     ).toBeUndefined();
   });
 
+  for (const caller of ["proposal", "change-set"]) {
+    test.each([
+      ["accepted", undefined],
+      ["rejected", "Rejected in review."],
+      ["unrelated staged", "Rejected in review."],
+    ])(`${caller} reject preserves the review outcome when the sibling is %s`, async (sibling, resolution) => {
+      const annotationRes = await postJson("/api/annotations", {
+        path: "guide",
+        target: { kind: "block", blockId: "h1" },
+        body: "Choose a heading level",
+        intent: "agent-request",
+        author: "tester",
+      });
+      expect(annotationRes.status).toBe(201);
+      const { annotation } = await annotationRes.json();
+
+      const alternative = await stage("Use level two", 2, {
+        annotation_id: sibling === "unrelated staged" ? undefined : annotation.id,
+      });
+      expect(alternative.response.status).toBe(201);
+      if (sibling === "accepted" || sibling === "rejected") {
+        const action = sibling === "accepted" ? "accept" : "reject";
+        const review = await postJson(`/api/proposals/${alternative.body.proposal.id}/${action}`, {
+          path: "guide",
+          resolve_annotation: false,
+          session_id: "review-session",
+        });
+        expect(review.status).toBe(200);
+        expect(await review.json()).toMatchObject({ proposal: { status: sibling } });
+      }
+
+      const target = await stage("Use level three", 3, { annotation_id: annotation.id });
+      expect(target.response.status).toBe(201);
+      if (caller === "proposal") {
+        const response = await postJson(`/api/proposals/${target.body.proposal.id}/reject`, {
+          path: "guide",
+          session_id: "review-session",
+        });
+        expect(response.status).toBe(200);
+        expect(await response.json()).toMatchObject({ proposal: { status: "rejected" } });
+      } else {
+        const staged = await postJson("/api/changesets", {
+          summary: "Review heading",
+          entries: [{ path: "guide", proposal_id: target.body.proposal.id }],
+          session_id: "review-session",
+        });
+        expect(staged.status).toBe(201);
+        const { changeset } = await staged.json();
+        const response = await postJson(`/api/changesets/${changeset.id}/reject`, {
+          session_id: "review-session",
+        });
+        expect(response.status).toBe(200);
+        expect(await response.json()).toMatchObject({ changeset: { status: "declined" } });
+      }
+
+      const annotations = await get("/api/annotations?path=guide");
+      expect(annotations.status).toBe(200);
+      const listed = await annotations.json();
+      expect(listed.annotations.annotations[0]).toMatchObject({
+        id: annotation.id,
+        status: "resolved",
+      });
+      expect(listed.annotations.annotations[0].resolution).toBe(resolution);
+    });
+  }
+
   test("stage refuses ops that fail the in-memory dry run and writes no sidecar entry", async () => {
     const response = await postJson("/api/proposals", {
       path: "guide",
