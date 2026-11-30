@@ -55,6 +55,7 @@ export function ExportDialog({ tree, currentPath, onClose }: ExportDialogProps) 
       setProgress("Preparing download…");
       const result: Download[] = [];
       const add = (name: string, bytes: Uint8Array, type: string) => {
+        abort.signal.throwIfAborted();
         const url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type }));
         urls.current.push(url); result.push({ name, url });
       };
@@ -78,7 +79,6 @@ export function ExportDialog({ tree, currentPath, onClose }: ExportDialogProps) 
       } else {
         for (const [index, file] of files.entries()) add(`${String(index + 1).padStart(2, "0")}-${file.path.split("/").at(-1)}`, file.bytes, "application/pdf");
       }
-      abort.signal.throwIfAborted();
       setDownloads(result);
       for (const file of result) {
         const link = document.createElement("a"); link.href = file.url; link.download = file.name;
