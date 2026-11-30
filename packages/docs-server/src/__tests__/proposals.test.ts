@@ -132,6 +132,34 @@ describe("proposal staging routes", () => {
     });
   });
 
+  test("a standalone accept refused for a missing annotation leaves the proposal staged", async () => {
+    const created = await postJson("/api/annotations", {
+      path: "guide",
+      target: { kind: "block", blockId: "h1" },
+      body: "Raise this heading",
+      intent: "agent-request",
+      author: "tester",
+    });
+    expect(created.status).toBe(201);
+    const { annotation } = await created.json();
+    const staged = await stage("Raise heading", 2, { annotation_id: annotation.id });
+    expect(staged.response.status).toBe(201);
+    const before = await pageHash(docsRoot, "guide");
+    await writeFile(join(docsRoot, "guide", "annotations.json"), JSON.stringify({
+      schemaVersion: 1,
+      annotations: [],
+    }));
+
+    const accept = await postJson(`/api/proposals/${staged.body.proposal.id}/accept`, {
+      path: "guide",
+      expected_hash: staged.body.hash,
+    });
+    expect(accept.status).toBe(404);
+    const { proposals } = await (await get("/api/proposals?path=guide")).json();
+    expect({ hash: await pageHash(docsRoot, "guide"), status: proposals[0].status })
+      .toEqual({ hash: before, status: "staged" });
+  });
+
   test("accept refuses a proposal after the document hash changes", async () => {
     const staged = await stage("Raise heading", 2);
     expect(staged.response.status).toBe(201);
