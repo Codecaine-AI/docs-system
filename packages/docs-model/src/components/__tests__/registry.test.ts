@@ -8,6 +8,7 @@ import {
   ACTION_REGISTRY,
   ALL_COMPONENTS,
   collectRegistryIssues,
+  defineComponentAction,
 } from "../index";
 import type { ComponentAction, ComponentBundle } from "../types";
 
@@ -125,6 +126,35 @@ describe("component registry", () => {
 
   it("registers every component action key", () => {
     expect([...ACTION_REGISTRY.keys()].sort()).toEqual([...ACTION_KEYS]);
+  });
+
+  it("requires a verb after the action prefix and accepts dots within that verb", () => {
+    const emptyVerb = syntheticAction("paragraph.", "paragraph");
+    const dottedVerb = syntheticAction("paragraph.set.label", "paragraph");
+
+    expect(() => defineComponentAction(emptyVerb)).toThrow("with a non-empty verb");
+    expect(defineComponentAction(dottedVerb)).toBe(dottedVerb);
+    expect(collectRegistryIssues([completeBundle([emptyVerb, dottedVerb])])).toEqual([
+      'Component "synthetic" action "paragraph." must use the key "<type>.<verb>" with a non-empty verb.',
+    ]);
+  });
+
+  it("reports open nested state objects and accepts open action parameters", () => {
+    const action = { ...syntheticAction("paragraph.setLabel", "paragraph"), params: Type.Object({}) };
+    const bundle = completeBundle([action]);
+
+    expect(collectRegistryIssues([{
+      ...bundle,
+      states: {
+        ...bundle.states,
+        paragraph: {
+          schema: Type.Object({ child: Type.Object({}) }, { additionalProperties: false }),
+          carriesText: true,
+        },
+      },
+    }])).toEqual([
+      'Component "synthetic" state "paragraph" schema.properties.child must be closed (additionalProperties must be false).',
+    ]);
   });
 
   it.each([
