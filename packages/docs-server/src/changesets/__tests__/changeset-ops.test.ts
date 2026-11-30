@@ -427,8 +427,18 @@ describe("multi-document change-set operations", () => {
     if (record.ok) expect(record.changeset.compoundPatchId).toBeUndefined();
   });
 
-  test("accept keeps the document and proposal unchanged when a linked annotation disappears", async () => {
-    const path = "10-a";
+  test.each([
+    { position: "on the first entry", withPrefix: false },
+    { position: "after an applied prefix", withPrefix: true },
+  ])("accept restores document and proposal bytes when a linked annotation disappears $position", async ({ withPrefix }) => {
+    const entries: Entry[] = [];
+    if (withPrefix) {
+      const path = "10-a";
+      await writeDoc(path);
+      const { proposal } = await stage(path, 2);
+      entries.push({ path, proposal_id: proposal.id });
+    }
+    const path = "20-b";
     await writeDoc(path);
     const annotationResponse = await postJson("/api/annotations", {
       path,
@@ -440,9 +450,13 @@ describe("multi-document change-set operations", () => {
     expect(annotationResponse.status).toBe(201);
     const { annotation } = await annotationResponse.json();
     const { proposal } = await stage(path, 2, "Update the heading", annotation.id);
-    const { changeset } = await createChangeSet("Update the heading", [
-      { path, proposal_id: proposal.id },
+    entries.push({ path, proposal_id: proposal.id });
+    const { changeset } = await createChangeSet("Update the heading", entries);
+    const files = entries.flatMap(({ path }) => [
+      join(docsRoot, path, "doc.json"),
+      join(docsRoot, path, "proposals.json"),
     ]);
+    const before = await Promise.all(files.map((file) => readFile(file, "utf8")));
 
     await writeFile(
       join(docsRoot, path, "annotations.json"),
@@ -453,24 +467,24 @@ describe("multi-document change-set operations", () => {
     const response = await postJson(`/api/changesets/${changeset.id}/accept`, {
       session_id: "changeset-test",
     });
-    const doc = JSON.parse(await readFile(join(docsRoot, path, "doc.json"), "utf8"));
-    const { proposals } = JSON.parse(await readFile(join(docsRoot, path, "proposals.json"), "utf8"));
-    const record = await readChangeSetRecord(docsRoot, changeset.id);
-    const failure = await response.json();
+    expect(response.status).toBe(404);
+    expect(await Promise.all(files.map((file) => readFile(file, "utf8")))).toEqual(before);
 
-    expect({
-      headingLevel: doc.blocks.h1.props.level,
-      proposalStatus: proposals.find((item: { id: string }) => item.id === proposal.id)?.status,
-      changesetStatus: record.ok ? record.changeset.status : undefined,
-      acceptStatus: response.status,
-      failedEntry: failure.failed_entry,
-    }).toEqual({
-      headingLevel: 1,
-      proposalStatus: "staged",
-      changesetStatus: "open",
-      acceptStatus: 404,
-      failedEntry: { path, proposal_id: proposal.id },
+    const record = await readChangeSetRecord(docsRoot, changeset.id);
+    expect(record.ok && record.changeset).toMatchObject({ status: "open" });
+    if (record.ok) expect(record.changeset.compoundPatchId).toBeUndefined();
+    const failure = await response.json();
+    expect(failure).toMatchObject({
+      failed_entry: { path, proposal_id: proposal.id },
+      rolled_back: true,
+      results: entries.map((entry) => ({
+        doc_path: entry.path,
+        proposal_id: entry.proposal_id,
+        ok: entry.path !== path,
+        rolled_back: true,
+      })),
     });
+    expect(failure.rollback_failures).toBeUndefined();
   });
 
   test("create, delete, and move tree operations run at their declared positions", async () => {

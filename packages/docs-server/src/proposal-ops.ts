@@ -291,7 +291,10 @@ export async function acceptBundleProposal(
   path: string,
   proposalId: string,
   input: AcceptBundleProposalInput = {},
-  options?: { lintPhase?: "draft" | "complete" },
+  options?: {
+    lintPhase?: "draft" | "complete";
+    onApplied?: (entry: { patchId: string; proposal: DocProposal }) => void;
+  },
 ): Promise<AcceptBundleProposalResult> {
   const jsonAbs = resolveDocBundleJsonPath(docsRoot, path);
   if (!jsonAbs) return { ok: false, status: 400, detail: `Invalid docs path: ${path}` };
@@ -315,6 +318,8 @@ export async function acceptBundleProposal(
     const accepted: DocProposal = { ...proposal, status: "accepted", resolvedAt: new Date().toISOString() };
     const proposals: ProposalsDocument = { schemaVersion: 1, proposals: existing.proposals.proposals.map((item, itemIndex) => itemIndex === index ? accepted : item) };
     const written = await writeProposalsSidecar(docsRoot, sidecarAbs, proposals);
+    // The change-set needs this inverse even if annotation attachment fails.
+    options?.onApplied?.({ patchId: applied.patchId, proposal: accepted });
     if (accepted.annotationId) {
       const attached = await attachAgentRunToAnnotation(docsRoot, path, {
         annotationId: accepted.annotationId,

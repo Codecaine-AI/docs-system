@@ -644,9 +644,15 @@ export async function acceptChangeSet(
           break;
         }
       }
+      const resultIndex = results.length;
       const accepted = await acceptBundleProposal(docsRoot, entry.docPath, entry.proposalId, {
         sessionId: options.sessionId ?? record.sessionId,
-      }, { lintPhase: deletedLater ? "draft" : "complete" });
+      }, {
+        lintPhase: deletedLater ? "draft" : "complete",
+        onApplied: ({ patchId, proposal }) => {
+          applied.push({ kind: "entry", resultIndex, entryIndex: position, ...entry, patchId, proposal });
+        },
+      });
       if (!accepted.ok) {
         results.push({
           kind: "entry",
@@ -661,7 +667,6 @@ export async function acceptChangeSet(
           resultFailure(accepted.status, accepted.detail, record, results, entry),
         );
       }
-      const resultIndex = results.length;
       results.push({
         kind: "entry",
         index: position,
@@ -675,15 +680,6 @@ export async function acceptChangeSet(
         patchId: accepted.patchId,
         docPath: entry.docPath,
         proposalId: entry.proposalId,
-      });
-      applied.push({
-        kind: "entry",
-        resultIndex,
-        entryIndex: position,
-        docPath: entry.docPath,
-        proposalId: entry.proposalId,
-        patchId: accepted.patchId,
-        proposal: accepted.proposal,
       });
       notePathMutation(entry.docPath, accepted.proposal.changedBlockIds);
     }
