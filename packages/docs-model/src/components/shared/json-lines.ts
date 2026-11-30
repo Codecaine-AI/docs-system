@@ -30,6 +30,10 @@ function isSerializableEntry(value: unknown): boolean {
   return JSON.stringify(value) !== undefined;
 }
 
+function serializableEntries(value: Record<string, unknown>): [string, unknown][] {
+  return Object.entries(value).filter(([, entry]) => isSerializableEntry(entry));
+}
+
 function joinKey(path: string, key: string): string {
   return path === "" ? key : `${path}.${key}`;
 }
@@ -57,7 +61,7 @@ function oneLine(value: unknown, path: string): { text: string; children: string
     return { text: `[${parts.join(", ")}]`, children };
   }
   if (isRecord(value)) {
-    const entries = Object.entries(value).filter(([, entry]) => isSerializableEntry(entry));
+    const entries = serializableEntries(value);
     if (entries.length === 0) return { text: "{}", children: [] };
     const children: string[] = [];
     const parts = entries.map(([key, entry]) => {
@@ -117,7 +121,7 @@ function emitValue(
       lines.push(`${indent}]${suffix}`);
     }
   } else if (isRecord(value)) {
-    const entries = Object.entries(value).filter(([, entry]) => isSerializableEntry(entry));
+    const entries = serializableEntries(value);
     if (entries.length === 0) {
       lines.push(`${indent}${prefix}{}${suffix}`);
     } else {

@@ -2,6 +2,7 @@
 
 import { Type } from "@sinclair/typebox";
 import { defineComponentAction } from "../../define";
+import { parseStateShapeExample } from "../lib";
 
 export const setExample = defineComponentAction({
   action: "state-shape.setExample",
@@ -15,9 +16,7 @@ export const setExample = defineComponentAction({
   }),
   apply(_block, { example }) {
     if (example === null) return { ok: true, props: { example: undefined } };
-    try {
-      JSON.parse(example);
-    } catch {
+    if (!parseStateShapeExample(example)) {
       return {
         ok: false,
         issues: [

@@ -5,7 +5,8 @@ import { stringProp } from "../projection-utils";
 import { fieldLines } from "../shared/field";
 import { printJsonLines } from "../shared/json-lines";
 import type { ComponentBundle } from "../types";
-import { readStateShapeExample, readStateShapeFields, readStateShapeSource } from "./state";
+import { parseStateShapeExample } from "./lib";
+import { readStateShapeFields, readStateShapeSource } from "./state";
 
 /**
  * Deterministic markdown projection:
@@ -38,10 +39,10 @@ function projectStateShape(block: DocBlock): string {
       : "";
   const lines = fieldLines(readStateShapeFields(block));
   const fence = lines.length > 0 ? "```\n" + lines.join("\n") + "\n```" : "";
-  const example = readStateShapeExample(block);
+  const example = parseStateShapeExample(block.props.example);
   const exampleFence =
     example !== undefined
-      ? "```json\n" + printJsonLines(JSON.parse(example)).lines.join("\n") + "\n```"
+      ? "```json\n" + printJsonLines(example.value).lines.join("\n") + "\n```"
       : "";
   return [header, fence, exampleFence].filter((part) => part !== "").join("\n\n");
 }

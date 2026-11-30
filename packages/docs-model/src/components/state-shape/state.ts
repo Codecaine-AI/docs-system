@@ -5,6 +5,7 @@ import type { DocBlock, DocValidationIssue } from "../../doc-schema";
 import { FieldSchema, readFields } from "../shared/field";
 import type { Field } from "../shared/field";
 import type { BlockStateDefinition } from "../types";
+import { duplicateFields, parseStateShapeExample } from "./lib";
 
 export type StateShapeSource = {
   /** Path of the defining source file, e.g. "packages/docs-model/src/doc-schema.ts". */
@@ -33,37 +34,17 @@ export const StateShapeState = Type.Object(
   { additionalProperties: false },
 );
 
-/**
- * Dot-path addressing (state-shape.<verb> actions) requires field names to be
- * unique among siblings at every level; runs only after the schema passes.
- */
-function checkSiblingNames(
-  fields: readonly Field[],
-  basePath: string,
-  issues: DocValidationIssue[],
-): void {
-  const seen = new Set<string>();
-  fields.forEach((field, index) => {
-    if (seen.has(field.name)) {
-      issues.push({
-        path: `${basePath}[${index}].name`,
-        message: `Duplicate sibling field name "${field.name}".`,
-      });
-    }
-    seen.add(field.name);
-    if (field.fields) checkSiblingNames(field.fields, `${basePath}[${index}].fields`, issues);
-  });
-}
-
 export const stateShapeState: BlockStateDefinition = {
   schema: StateShapeState,
   carriesText: false,
   check(props, basePath) {
     const issues: DocValidationIssue[] = [];
-    checkSiblingNames((props.fields ?? []) as Field[], `${basePath}.fields`, issues);
+    for (const { name, path } of duplicateFields((props.fields ?? []) as Field[], `${basePath}.fields`)) {
+      issues.push({ path, message: `Duplicate sibling field name "${name}".` });
+    }
     // `example` must be JSON text of an example instance; runs after the
     // schema passes, so a present example is already a non-empty string.
-    if (typeof props.example === "string" && !parsesAsJson(props.example)) {
+    if (typeof props.example === "string" && !parseStateShapeExample(props.example)) {
       issues.push({
         path: `${basePath}.example`,
         message: "example does not parse as JSON.",
@@ -72,15 +53,6 @@ export const stateShapeState: BlockStateDefinition = {
     return issues;
   },
 };
-
-function parsesAsJson(text: string): boolean {
-  try {
-    JSON.parse(text);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
@@ -93,14 +65,7 @@ export function readStateShapeFields(block: DocBlock): Field[] {
 
 /** Tolerant read: undefined unless `example` is a non-empty string of valid JSON. */
 export function readStateShapeExample(block: DocBlock): string | undefined {
-  const raw = block.props.example;
-  if (typeof raw !== "string" || raw.length === 0) return undefined;
-  try {
-    JSON.parse(raw);
-  } catch {
-    return undefined;
-  }
-  return raw;
+  return parseStateShapeExample(block.props.example)?.raw;
 }
 
 /** Tolerant read: undefined unless `source` carries a non-empty string path. */

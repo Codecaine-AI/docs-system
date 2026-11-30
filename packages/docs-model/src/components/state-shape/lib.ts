@@ -51,16 +51,34 @@ function* matchingFields(siblings: Field[], path: string): Iterable<FieldLocatio
   }
 }
 
-/** First duplicated sibling name anywhere in the tree, or undefined when unique throughout. */
-export function duplicateFieldName(fields: readonly Field[]): string | undefined {
+/** Visit duplicates in field order, reporting each repeated name before its children. */
+export function* duplicateFields(
+  fields: readonly Field[],
+  basePath = "",
+): Iterable<{ name: string; path: string }> {
   const seen = new Set<string>();
-  for (const field of fields) {
-    if (seen.has(field.name)) return field.name;
+  for (const [index, field] of fields.entries()) {
+    const path = `${basePath}[${index}]`;
+    if (seen.has(field.name)) yield { name: field.name, path: `${path}.name` };
     seen.add(field.name);
     if (field.fields) {
-      const nested = duplicateFieldName(field.fields);
-      if (nested !== undefined) return nested;
+      yield* duplicateFields(field.fields, `${path}.fields`);
     }
   }
+}
+
+/** First duplicated sibling name anywhere in the tree, or undefined when unique throughout. */
+export function duplicateFieldName(fields: readonly Field[]): string | undefined {
+  for (const { name } of duplicateFields(fields)) return name;
   return undefined;
+}
+
+/** Parse an example while retaining the text used for storage and edits. */
+export function parseStateShapeExample(raw: unknown): { raw: string; value: unknown } | undefined {
+  if (typeof raw !== "string" || raw.length === 0) return undefined;
+  try {
+    return { raw, value: JSON.parse(raw) };
+  } catch {
+    return undefined;
+  }
 }
