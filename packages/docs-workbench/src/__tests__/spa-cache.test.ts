@@ -76,6 +76,13 @@ printf 'rebuilt SPA' > "$out/index.html"
     writeFileSync(source, 'export const value = "after";\n');
     utimesSync(source, 3000, 3000);
     expect(ensureBuilt()).toBe("rebuilt SPA");
+
+    writeFileSync(output, "cached SPA");
+    utimesSync(output, 4000, 4000);
+    const manifest = join(dependency, "package.json");
+    writeFileSync(manifest, JSON.stringify({ name: id, exports: { ".": "./src/component.ts", "./react": "./src/component.ts" } }));
+    utimesSync(manifest, 5000, 5000);
+    expect(ensureBuilt()).toBe("rebuilt SPA");
   } finally {
     rmSync(fixture, { recursive: true, force: true });
   }
