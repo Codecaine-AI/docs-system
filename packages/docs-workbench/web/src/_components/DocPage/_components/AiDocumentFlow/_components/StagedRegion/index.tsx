@@ -28,7 +28,7 @@ export function StagedRegion({ region, doc, lab, path, resolveAssetSrc, handleCa
           onAccept={() => void lab.session.onAccept?.(proposal.alias, proposal.transactionId)}
           onReject={() => void lab.session.onReject?.(proposal.alias, undefined, proposal.transactionId)}
           onRejectWithFeedback={lab.session.onRejectWithFeedback
-            ? (note) => void lab.session.onRejectWithFeedback?.(proposal.alias, note)
+            ? (note) => void lab.session.onRejectWithFeedback?.(proposal.alias, note, proposal.transactionId)
             : undefined}
         />
         {lab.requestErrors[proposal.alias] ? (

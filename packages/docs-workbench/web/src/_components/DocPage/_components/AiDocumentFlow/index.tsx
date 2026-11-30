@@ -36,16 +36,26 @@ export function AiDocumentFlow({ doc, path, stagedRegions, composerTopLevelId, s
       const insertions = starting.filter((region) => region.endIndex < cursor);
       for (const region of insertions) nodes.push(<StagedRegion key={region.key} region={region} doc={doc} lab={lab} path={path} resolveAssetSrc={resolveAssetSrc} handleCanvasObjectSelect={handleCanvasObjectSelect} />);
       if (consuming.length > 0) {
-        const targetIds = new Set(consuming.flatMap((region) => region.beforeIds));
+        let end = Math.max(...consuming.map((region) => region.endIndex));
+        const overlapping = [...consuming];
+        // A region that starts within this run may extend it. Visit every
+        // start before advancing past the covered document blocks.
+        for (let index = cursor + 1; index <= end; index += 1) {
+          for (const region of regionsAt.get(index) ?? []) {
+            overlapping.push(region);
+            end = Math.max(end, region.endIndex);
+          }
+        }
+        const targetIds = rootIds.slice(cursor, end + 1);
         for (const id of targetIds) {
           nodes.push((waitingRequests.byTopLevel.get(id) ?? []).map((request) => <ThreadBars key={`thread:${request.alias}`} request={request} lab={lab} />));
         }
-        if (composerPending && composerAnchorId && targetIds.has(composerAnchorId)) {
+        if (composerPending && composerAnchorId && targetIds.includes(composerAnchorId)) {
           nodes.push(<InlineComposerSlot key="inline-composer" selection={selection} handleComposerSubmit={handleComposerSubmit} setPaneError={setPaneError} setSelection={setSelection} />);
           composerPending = false;
         }
-        for (const region of consuming) nodes.push(<StagedRegion key={region.key} region={region} doc={doc} lab={lab} path={path} resolveAssetSrc={resolveAssetSrc} handleCanvasObjectSelect={handleCanvasObjectSelect} />);
-        cursor = Math.max(...consuming.map((region) => region.endIndex)) + 1;
+        for (const region of overlapping) nodes.push(<StagedRegion key={region.key} region={region} doc={doc} lab={lab} path={path} resolveAssetSrc={resolveAssetSrc} handleCanvasObjectSelect={handleCanvasObjectSelect} />);
+        cursor = end + 1;
         continue;
       }
 
