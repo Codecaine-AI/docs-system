@@ -1,7 +1,7 @@
 import type { BacklinkRow } from "../../../../../../data/api";
 import type { WorkbenchMode } from "../../../../types";
 
-export type BacklinksProps = {
+type BacklinksProps = {
   isStatic: boolean;
   mode: WorkbenchMode;
   backlinks: BacklinkRow[];

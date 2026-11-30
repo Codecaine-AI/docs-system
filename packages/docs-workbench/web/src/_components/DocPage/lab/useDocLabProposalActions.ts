@@ -4,7 +4,7 @@ import { errorMessage } from "./error-message";
 import type { DocLabActionContext } from "./types";
 
 export function useDocLabProposalActions(context: DocLabActionContext) {
-	const { path, doc, requestsRef, stagedRef, clearAliasError, setAliasError, proposalsRef, proposalsHashRef, docHashRef, refreshBundleRef, onDocAppliedRef, refetchProposalsRef, proposals, setProposals, setUndoable } = context;
+	const { path, requestsRef, stagedRef, clearAliasError, setAliasError, proposalsRef, proposalsHashRef, docHashRef, refreshBundleRef, onDocAppliedRef, refetchProposalsRef, setProposals, setUndoable } = context;
 	const onAccept = useCallback(async (alias: string, transactionId?: string) => {
 		const stagedProposal = transactionId
 			? stagedRef.current.find((proposal) => proposal.transactionId === transactionId)
