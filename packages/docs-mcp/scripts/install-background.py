@@ -76,7 +76,7 @@ def main():
         if previous_config.get('legacyPort'): config['legacyPort'] = previous_config['legacyPort']
     for path in [PLIST, STATE / 'background.json', STATE / 'daemon.json', STATE / 'background-current.mjs']:
         if path.exists(): shutil.copy2(path, backup / path.name)
-    with tempfile.TemporaryDirectory(prefix='.codecaine-docs-', dir='/Applications') as staging:
+    with tempfile.TemporaryDirectory(prefix='.codecaine-docs-', dir=APP.parent) as staging:
         staged = Path(staging) / APP.name
         macos = staged / 'Contents/MacOS'; resources = staged / 'Contents/Resources'
         macos.mkdir(parents=True); resources.mkdir()
@@ -102,6 +102,7 @@ def main():
             if current_id != LABEL: raise SystemExit('A different app occupies the install path.')
             run('codesign', '--verify', '--strict', '-R', f'=identifier "{LABEL}" and certificate leaf = H"{identity}"', APP)
         # Everything is built and verified before replacing the running installation.
+        replacing_app = False
         try:
             subprocess.run(['launchctl', 'bootout', f'gui/{os.getuid()}/{LABEL}'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             if old_health and not old_health.get('central'):
@@ -115,7 +116,8 @@ def main():
                     except ProcessLookupError: break
                 else: raise RuntimeError('Previous Docs supervisor did not stop.')
             if APP.exists(): APP.rename(backup / APP.name)
-            shutil.move(staged, APP)
+            replacing_app = True
+            staged.rename(APP)
             if (STATE / 'background-current.mjs').exists(): shutil.copy2(STATE / 'background-current.mjs', STATE / 'background-previous.mjs')
             candidate.replace(STATE / 'background-current.mjs')
             json_write(STATE / 'background.json', config)
@@ -141,8 +143,8 @@ def main():
         except BaseException:
             # Restore the signed installation and its configuration, retaining failed files.
             subprocess.run(['launchctl', 'bootout', f'gui/{os.getuid()}/{LABEL}'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            if replacing_app and APP.exists(): APP.rename(backup / 'Failed Codecaine Docs.app')
             if (backup / APP.name).exists():
-                if APP.exists(): APP.rename(backup / 'Failed Codecaine Docs.app')
                 shutil.move(backup / APP.name, APP)
             for path in [PLIST, STATE / 'background.json', STATE / 'daemon.json', STATE / 'background-current.mjs']:
                 saved = backup / path.name

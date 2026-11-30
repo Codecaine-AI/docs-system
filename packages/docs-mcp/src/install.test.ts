@@ -251,3 +251,9 @@ describe("client installation", () => {
     expect(await readFile(current.path, "utf8")).toBe(original);
   });
 });
+
+test("rolls back a failed background service registration", () => {
+  const script = join(import.meta.dir, "../scripts/test_install_background.py");
+  const check = Bun.spawnSync(["python3", "-B", script], { stdout: "pipe", stderr: "pipe" });
+  expect(check.exitCode, check.stderr.toString()).toBe(0);
+});
