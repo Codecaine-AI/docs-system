@@ -9,6 +9,7 @@ import { getBacklinksDb } from "../backlinks-cache";
 import { applyDocOpsToBundle } from "../doc-ops";
 import { manageFiles, restoreManagedFiles, type ManageFilesInput } from "../manage-files";
 import { referenceCache } from "../reference-cache";
+import { createDocsStore } from "../store";
 import { pageHash } from "./fixtures/page-hash";
 
 /**
@@ -93,6 +94,21 @@ test.each([
     await expectRows([...under("renamed"), "other/doc.json"], under("page"), before);
   }],
 ])("%s", (_title: string, run: () => void | Promise<void>) => run());
+
+test("a bundle move updates backlinks from a carried canvas to another page", async () => {
+  await write("canvas-target/doc.json", page("canvas-target"));
+  await write("page/assets/canvases/c.canvas.json", canvas("canvas-target"));
+  await rescanAll(root, db);
+  const store = createDocsStore(root);
+
+  expect((await store.backlinks("canvas-target")).map(({ sourcePath }) => sourcePath)).toEqual([
+    "page/assets/canvases/c.canvas.json",
+  ]);
+  expect(await store.moveDoc("page", "moved")).toMatchObject({ ok: true, failures: [] });
+  expect((await store.backlinks("canvas-target")).map(({ sourcePath }) => sourcePath)).toEqual([
+    "moved/assets/canvases/c.canvas.json",
+  ]);
+});
 
 test("a delete removes the rows of every deleted source", async () => {
   await write("other/doc.json", page("other"));
