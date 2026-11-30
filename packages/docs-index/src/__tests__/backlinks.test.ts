@@ -281,15 +281,7 @@ describe("backlinks: rescanAll against a fixture docsRoot", () => {
 
       // Parity check: build an equivalent index manually via upsertForSource
       // and confirm it produces the same total row count.
-      const memDb = new Database(":memory:");
-      memDb.exec(
-        `CREATE TABLE backlinks (
-          source_path TEXT NOT NULL, source_block_id TEXT NOT NULL,
-          target_kind TEXT NOT NULL, target_path TEXT NOT NULL,
-          target_symbol TEXT, target_line INTEGER, target_section TEXT,
-          updated_at TEXT NOT NULL
-        )`,
-      );
+      const memDb = await openBacklinksDb(":memory:");
       upsertForSource(memDb, "a/doc.json", extractDocRefs(docAFixture()));
       upsertForSource(memDb, "c/assets/canvases/diagram.canvas.json", extractCanvasRefs(canvasFixture()));
 
@@ -390,15 +382,27 @@ describe("backlinks: queryInboundTolerant (heterogeneous stored forms)", () => {
       expect(rows[0].sourcePath).toBe("10-system-design/00-overview/doc.json");
       expect(rows[0].targetPath).toBe("docs/foo/bar.md");
     }],
-    ["unions every stored alias and dedupes rows found under multiple query forms", () => {
+    ["matches legacy document spellings without broadening exact file references", () => {
+      const legacyDoc = { sourceBlockId: "p4", targetKind: "doc", targetPath: "Docs\\foo/bar.MDX//" } satisfies BacklinkRef;
       upsertForSource(db, "a/doc.json", [
         { sourceBlockId: "p1", targetKind: "doc", targetPath: "docs/foo/bar.md" },
         { sourceBlockId: "p2", targetKind: "doc", targetPath: "foo/bar" },
         { sourceBlockId: "p3", targetKind: "doc", targetPath: "docs/foo/bar/doc.json" },
+        legacyDoc,
+        legacyDoc,
+        { sourceBlockId: "p5", targetKind: "doc", targetPath: "foo/bar/00-overview/00-overview/" },
+        { sourceBlockId: "p6", targetKind: "source", targetPath: "docs/foo/bar.md" },
+        { sourceBlockId: "p7", targetKind: "doc", targetPath: "./foo/bar" },
       ]);
 
-      const rows = queryInboundTolerant(db, "docs/foo/bar.md");
-      expect(rows).toHaveLength(3);
+      expect(queryInbound(db, legacyDoc.targetPath).map((row) => row.sourceBlockId)).toEqual(["p4", "p4"]);
+      expect(queryInboundTolerant(db, "docs/foo/bar.md").map((row) => row.sourceBlockId).sort()).toEqual([
+        "p1", "p2", "p3", "p4", "p5", "p6",
+      ]);
+      expect(queryInboundTolerant(db, "foo/bar").map((row) => row.sourceBlockId).sort()).toEqual([
+        "p1", "p2", "p3", "p4", "p5",
+      ]);
+      expect(queryInboundTolerant(db, "./foo/bar").map((row) => row.sourceBlockId)).toEqual(["p7"]);
     }],
     ["finds a legacy 00-overview target when queried by the new section path", () => {
       upsertForSource(db, "source-a/doc.json", [
