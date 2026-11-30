@@ -9,12 +9,12 @@ import { createDocsStore } from "../../store";
 import { createDocBundle, replayTreeOpInverse } from "../tree-ops";
 
 /**
- * create-doc beside a base-shapes record file (note.json, entity.json, ...):
+ * create-doc beside a base-shapes record file (reference.json, entity.json, ...):
  * the create succeeds, and neither the create nor its undo rewrites or
  * removes the record file.
  */
 
-const NOTE_BYTES = '{\n  "id": "note-a",\n  "title": "A note"\n}\n';
+const REFERENCE_BYTES = '{\n  "id": "ref-a",\n  "title": "A reference"\n}\n';
 
 let docsRoot: string;
 
@@ -26,7 +26,7 @@ afterEach(async () => {
   await rm(docsRoot, { recursive: true, force: true });
 });
 
-async function writeRecord(folder: string, name = "note.json", bytes = NOTE_BYTES) {
+async function writeRecord(folder: string, name = "reference.json", bytes = REFERENCE_BYTES) {
   await mkdir(join(docsRoot, folder), { recursive: true });
   await writeFile(join(docsRoot, folder, name), bytes);
 }
@@ -61,48 +61,48 @@ async function createThroughChangeSet(docPath: string) {
 }
 
 describe("create-doc beside a record file", () => {
-  test("creates the doc and leaves note.json byte-identical", async () => {
-    await writeRecord("notes/note-a");
-    const { accepted } = await createThroughChangeSet("notes/note-a");
+  test("creates the doc and leaves reference.json byte-identical", async () => {
+    await writeRecord("references/ref-a");
+    const { accepted } = await createThroughChangeSet("references/ref-a");
     expect(accepted.ok).toBe(true);
-    expect(JSON.parse(await readFile(join(docsRoot, "notes/note-a/doc.json"), "utf8")))
+    expect(JSON.parse(await readFile(join(docsRoot, "references/ref-a/doc.json"), "utf8")))
       .toMatchObject({ title: "Created", root: "root" });
-    expect(await readFile(join(docsRoot, "notes/note-a/note.json"), "utf8")).toBe(NOTE_BYTES);
+    expect(await readFile(join(docsRoot, "references/ref-a/reference.json"), "utf8")).toBe(REFERENCE_BYTES);
   });
 
   test("accepts every base-shapes record file name", async () => {
-    for (const name of ["entity.json", "session.json", "project.json", "source.json", "reference.json", "note.json", "task.json"]) {
+    for (const name of ["entity.json", "session.json", "project.json", "source.json", "reference.json", "task.json"]) {
       const folder = `records/${name.replace(".json", "")}`;
       await writeRecord(folder, name);
       const created = await createDocBundle(docsRoot, folder, "Created");
       expect(created.ok).toBe(true);
-      expect(await readFile(join(docsRoot, folder, name), "utf8")).toBe(NOTE_BYTES);
+      expect(await readFile(join(docsRoot, folder, name), "utf8")).toBe(REFERENCE_BYTES);
     }
   });
 
-  test("change-set undo removes the doc and leaves note.json byte-identical", async () => {
-    await writeRecord("notes/note-a");
-    const { store, id, accepted } = await createThroughChangeSet("notes/note-a");
+  test("change-set undo removes the doc and leaves reference.json byte-identical", async () => {
+    await writeRecord("references/ref-a");
+    const { store, id, accepted } = await createThroughChangeSet("references/ref-a");
     expect(accepted.ok).toBe(true);
 
     const undone = await store.changesetUndo(id);
     expect(undone.ok).toBe(true);
-    expect((await readdir(join(docsRoot, "notes/note-a"))).sort()).toEqual(["note.json"]);
-    expect(await readFile(join(docsRoot, "notes/note-a/note.json"), "utf8")).toBe(NOTE_BYTES);
+    expect((await readdir(join(docsRoot, "references/ref-a"))).sort()).toEqual(["reference.json"]);
+    expect(await readFile(join(docsRoot, "references/ref-a/reference.json"), "utf8")).toBe(REFERENCE_BYTES);
   });
 
   test("change-set undo refuses before any change once the folder gained an annotation", async () => {
-    await writeRecord("notes/note-a");
-    const { store, id, accepted } = await createThroughChangeSet("notes/note-a");
+    await writeRecord("references/ref-a");
+    const { store, id, accepted } = await createThroughChangeSet("references/ref-a");
     expect(accepted.ok).toBe(true);
     const annotations = '{"annotations":[]}\n';
-    await writeFile(join(docsRoot, "notes/note-a/annotations.json"), annotations);
-    const before = await treeBytes("notes/note-a");
+    await writeFile(join(docsRoot, "references/ref-a/annotations.json"), annotations);
+    const before = await treeBytes("references/ref-a");
 
     const undone = await store.changesetUndo(id);
     expect(undone).toMatchObject({ ok: false, status: 409 });
-    expect((undone as { detail: string }).detail).toContain("notes/note-a/annotations.json");
-    expect(await treeBytes("notes/note-a")).toEqual(before);
+    expect((undone as { detail: string }).detail).toContain("references/ref-a/annotations.json");
+    expect(await treeBytes("references/ref-a")).toEqual(before);
   });
 
   test("undo never rewrites a record file edited after the create", async () => {
@@ -119,16 +119,16 @@ describe("create-doc beside a record file", () => {
   });
 
   test("undo of a create in a new folder refuses once a record file was written there", async () => {
-    const created = await createDocBundle(docsRoot, "notes/fresh/note-b", "Fresh");
+    const created = await createDocBundle(docsRoot, "references/fresh/ref-b", "Fresh");
     if (!created.ok) throw new Error(created.detail);
     expect(created.inverse.directoryExisted).toBe(false);
-    await writeFile(join(docsRoot, "notes/fresh/note-b/note.json"), NOTE_BYTES);
-    const before = await treeBytes("notes");
+    await writeFile(join(docsRoot, "references/fresh/ref-b/reference.json"), REFERENCE_BYTES);
+    const before = await treeBytes("references");
 
     const replayed = await replayTreeOpInverse(docsRoot, created.inverse);
     expect(replayed).toMatchObject({ ok: false, status: 409 });
-    expect(await treeBytes("notes")).toEqual(before);
-    expect(await readFile(join(docsRoot, "notes/fresh/note-b/note.json"), "utf8")).toBe(NOTE_BYTES);
+    expect(await treeBytes("references")).toEqual(before);
+    expect(await readFile(join(docsRoot, "references/fresh/ref-b/reference.json"), "utf8")).toBe(REFERENCE_BYTES);
   });
 
   test("undo of a create in a new folder still removes the folder and its new parents", async () => {
@@ -140,28 +140,28 @@ describe("create-doc beside a record file", () => {
   });
 
   test("pending proposals beside the record file are restored by undo", async () => {
-    await writeRecord("notes/note-a");
+    await writeRecord("references/ref-a");
     const proposals = '{"proposals":[]}\n';
-    await writeFile(join(docsRoot, "notes/note-a/proposals.json"), proposals);
-    const created = await createDocBundle(docsRoot, "notes/note-a", "Created");
+    await writeFile(join(docsRoot, "references/ref-a/proposals.json"), proposals);
+    const created = await createDocBundle(docsRoot, "references/ref-a", "Created");
     if (!created.ok) throw new Error(created.detail);
     expect(created.inverse.files.map((file) => file.relativePath)).toEqual(["proposals.json"]);
-    await writeFile(join(docsRoot, "notes/note-a/proposals.json"), '{"proposals":["changed"]}\n');
+    await writeFile(join(docsRoot, "references/ref-a/proposals.json"), '{"proposals":["changed"]}\n');
 
     const replayed = await replayTreeOpInverse(docsRoot, created.inverse);
     expect(replayed.ok).toBe(true);
-    expect((await readdir(join(docsRoot, "notes/note-a"))).sort()).toEqual(["note.json", "proposals.json"]);
-    expect(await readFile(join(docsRoot, "notes/note-a/proposals.json"), "utf8")).toBe(proposals);
-    expect(await readFile(join(docsRoot, "notes/note-a/note.json"), "utf8")).toBe(NOTE_BYTES);
+    expect((await readdir(join(docsRoot, "references/ref-a"))).sort()).toEqual(["proposals.json", "reference.json"]);
+    expect(await readFile(join(docsRoot, "references/ref-a/proposals.json"), "utf8")).toBe(proposals);
+    expect(await readFile(join(docsRoot, "references/ref-a/reference.json"), "utf8")).toBe(REFERENCE_BYTES);
   });
 
   test.each([
     ["any other file in the folder still returns 409", async () => {
-      await writeRecord("notes/note-a");
-      await writeFile(join(docsRoot, "notes/note-a/foo.txt"), "other\n");
-      const created = await createDocBundle(docsRoot, "notes/note-a", "Created");
+      await writeRecord("references/ref-a");
+      await writeFile(join(docsRoot, "references/ref-a/foo.txt"), "other\n");
+      const created = await createDocBundle(docsRoot, "references/ref-a", "Created");
       expect(created).toMatchObject({ ok: false, status: 409 });
-      expect((await readdir(join(docsRoot, "notes/note-a"))).sort()).toEqual(["foo.txt", "note.json"]);
+      expect((await readdir(join(docsRoot, "references/ref-a"))).sort()).toEqual(["foo.txt", "reference.json"]);
     }],
     ["a folder with only foo.txt returns 409", async () => {
       await mkdir(join(docsRoot, "plain"), { recursive: true });
@@ -169,15 +169,15 @@ describe("create-doc beside a record file", () => {
       expect(await createDocBundle(docsRoot, "plain", "Created")).toMatchObject({ ok: false, status: 409 });
     }],
     ["a directory named like a record file returns 409", async () => {
-      await mkdir(join(docsRoot, "notes/note-c/note.json"), { recursive: true });
-      expect(await createDocBundle(docsRoot, "notes/note-c", "Created")).toMatchObject({ ok: false, status: 409 });
+      await mkdir(join(docsRoot, "references/ref-c/reference.json"), { recursive: true });
+      expect(await createDocBundle(docsRoot, "references/ref-c", "Created")).toMatchObject({ ok: false, status: 409 });
     }],
   ])("%s", (_title: string, run: () => void | Promise<void>) => run());
 
   test("an existing doc.json beside a record file still returns 409", async () => {
-    await writeRecord("notes/note-a");
-    const first = await createDocBundle(docsRoot, "notes/note-a", "Created");
+    await writeRecord("references/ref-a");
+    const first = await createDocBundle(docsRoot, "references/ref-a", "Created");
     expect(first.ok).toBe(true);
-    expect(await createDocBundle(docsRoot, "notes/note-a", "Again")).toMatchObject({ ok: false, status: 409 });
+    expect(await createDocBundle(docsRoot, "references/ref-a", "Again")).toMatchObject({ ok: false, status: 409 });
   });
 });

@@ -91,10 +91,10 @@ describe("isExcludedOnDiskUnderDocsRoot", () => {
 describe("isRecordFilePath", () => {
   test.each([
     ["names base-shapes record files and task records, nothing else", () => {
-      for (const path of ["notes/a/note.json", "places/p/entity.json", "library/t/sources/s/source.json", "references/r/reference.json", "projects/p/project.json", "sessions/s/session.json", "tasks/rotate-keys.json", "places/p/tasks/plot.json"]) {
+      for (const path of ["places/p/entity.json", "library/t/sources/s/source.json", "references/r/reference.json", "projects/p/project.json", "sessions/s/session.json", "tasks/rotate-keys.json", "places/p/tasks/plot.json"]) {
         expect(isRecordFilePath(path)).toBe(true);
       }
-      for (const path of ["notes/a/doc.json", "notes/a/annotations.json", "notes/a/proposals.json", "notes/a/assets/canvases/c.canvas.json", "tasks", "notes/tasks.json"]) {
+      for (const path of ["notes/a/note.json", "notes/a/doc.json", "notes/a/annotations.json", "notes/a/proposals.json", "notes/a/assets/canvases/c.canvas.json", "tasks", "notes/tasks.json"]) {
         expect(isRecordFilePath(path)).toBe(false);
       }
     }],
@@ -114,7 +114,7 @@ describe("isRecordFilePath", () => {
       }
     }],
     ["a genuine Task record stays protected, also beside a doc.json", () => {
-      for (const path of ["tasks/rotate-keys.json", "places/p/tasks/plot.json", "projects/alpha/tasks/plot-swatch-sheet.json", "tasks/task.json", "x/note.json"]) {
+      for (const path of ["tasks/rotate-keys.json", "places/p/tasks/plot.json", "projects/alpha/tasks/plot-swatch-sheet.json", "tasks/task.json"]) {
         expect(isRecordFilePath(path)).toBe(true);
       }
     }],

@@ -48,7 +48,7 @@ export type TreeOpInverse =
       createdParentDirectories: string[];
       /** sha256 of the doc.json bytes the create wrote; undo refuses once they changed. */
       createdDocSha256: string;
-      /** Record files (note.json, ...) already in the folder; undo never touches them. */
+      /** Record files (entity.json, ...) already in the folder; undo never touches them. */
       recordFiles: string[];
     }
   | {
@@ -138,7 +138,6 @@ export const DOC_BESIDE_RECORD_FILES: ReadonlySet<string> = new Set([
   "project.json",
   "source.json",
   "reference.json",
-  "note.json",
   "task.json",
 ]);
 
@@ -467,7 +466,7 @@ export async function deleteDocBundle(
   }
 
   // The whole folder goes: refuse before any change when it holds a
-  // knowledge-base record file (note.json, entity.json, tasks/*.json, ...)
+  // knowledge-base record file (entity.json, reference.json, tasks/*.json, ...)
   // or a path the project excludes.
   let guard;
   try {
