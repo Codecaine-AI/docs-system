@@ -20,6 +20,7 @@ import { listCanvasSidecars, validateCanvasPayload } from "./canvas-sidecar";
 import { textMeasureReady } from "./text-measure";
 import { validateSequencePayload } from "./sequence-sidecar";
 import type { DocsChangeEvent } from "./docs-events";
+import { hasActiveSiblingProposal } from "./proposal-ops";
 import {
   GLOBAL_THEME_ID,
   isValidThemeId,
@@ -993,15 +994,11 @@ export function createDocsRoutes(
           };
         }
         const annotationId = result.proposal.annotationId;
-        const hasActiveSibling = annotationId
-          ? result.proposals.proposals.some(
-              (proposal) =>
-                proposal.id !== result.proposal.id &&
-                proposal.annotationId === annotationId &&
-                (proposal.status === "staged" || proposal.status === "accepted"),
-            )
-          : false;
-        if (body.resolve_annotation !== false && annotationId && !hasActiveSibling) {
+        if (
+          body.resolve_annotation !== false &&
+          annotationId &&
+          !hasActiveSiblingProposal(result.proposals, result.proposal)
+        ) {
           try {
             await store.resolveAnnotation(
               body.path,

@@ -224,7 +224,7 @@ function mirror(src: string, dest: string, main: string): void {
 }
 
 /** Idempotent: in a worktree, mirrors the dependencies the main checkout has installed and this tree lacks. */
-export function linkDependencies(): void {
+function linkDependencies(): void {
   const main = mainCheckout();
   if (!main) return;
   for (const link of wrongLinks(main)) {

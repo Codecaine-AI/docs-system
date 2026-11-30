@@ -14,7 +14,7 @@ import { lintRules } from "@codecaine-ai/docs-model/lint";
 import { orderedBlocks } from "@codecaine-ai/docs-model/lint/engine";
 import { verifyRewrite } from "../guardrails";
 import { judgeBlocks } from "../judge";
-import { protectSpans, restoreSpans, rewriteToOps } from "../rewrite";
+import { protectSpans, restoreSpans } from "../rewrite";
 import { ruleById } from "../rules";
 import { blockMarkdown, excludedBlockIds } from "../text";
 import { nearestHeading } from "../text/context";
@@ -37,7 +37,7 @@ import { createLimiter } from "./limit";
 import { limitVerifier } from "./meaning";
 import { scopeFor, type Scope } from "./scope";
 import { maskedSentences, sentenceKey } from "./sentences";
-import { changeKey, docHash, rewriteIdsFor } from "./stage";
+import { changeKey, docHash, rewriteOps } from "./stage";
 import { lintPage, lintStyle, pageStats } from "./tier1";
 import { confirmed, judgePage, judgedFinding } from "./tier2";
 import { applyRewrites } from "./tier3";
@@ -329,7 +329,7 @@ async function checkAnswer({ job, answer, doc, path, scope, before, judge, verif
   if (restored.ok && restored.blocks.length === 1 && collapse(after) === collapse(base.before))
     return { ...base, after, status: "unchanged", reason: "the editor returned the block unchanged", attempts: [attempt], ops: [] };
 
-  const ops = rewriteToOps(structuredClone(doc), block.id, restored.blocks, rewriteIdsFor(block.id));
+  const ops = rewriteOps(doc, block.id, restored.blocks);
   if (!ops.length) return { ...base, after, status: "error", reason: "the answer has no ops: an empty lead, or bullets the block cannot hold", attempts: [attempt], ops: [] };
   const scratch = applyOps(doc, ops);
   if (!scratch.ok) return { ...base, after, status: "error", reason: `the ops do not apply: ${scratch.issues.map((issue) => issue.message).join(", ")}`, attempts: [attempt], ops: [] };

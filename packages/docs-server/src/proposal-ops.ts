@@ -431,6 +431,16 @@ export type RejectBundleProposalResult =
   | { ok: true; proposal: DocProposal; proposals: ProposalsDocument; hash: string }
   | ProposalFailure;
 
+export function hasActiveSiblingProposal(proposals: ProposalsDocument, proposal: DocProposal): boolean {
+  const annotationId = proposal.annotationId;
+  return annotationId !== undefined && proposals.proposals.some(
+    (sibling) =>
+      sibling.id !== proposal.id &&
+      sibling.annotationId === annotationId &&
+      (sibling.status === "staged" || sibling.status === "accepted"),
+  );
+}
+
 export async function rejectBundleProposal(
   docsRoot: string,
   path: string,

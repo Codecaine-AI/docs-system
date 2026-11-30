@@ -92,6 +92,10 @@ function walkFilesByExtension(dir: string, extensions: readonly string[]): strin
 /** Source extensions the migrator accepts, in twin-preference order. */
 const SOURCE_EXTENSIONS = [".mdx", ".md", ".markdown"] as const;
 
+function isDraftSource(repoRelativePath: string): boolean {
+  return repoRelativePath.startsWith("docs/.drafts/");
+}
+
 /**
  * Walks every markdown-family source under `dir`. Spectre's original tree was
  * .mdx-only, but generic host repos are typically plain .md — both migrate
@@ -201,7 +205,7 @@ export function runMigration(options: RunOptions): MigrationReport {
   for (const sourceAbsPath of allFiles) {
     const repoRelSource = relative(repoRoot, sourceAbsPath).split("\\").join("/");
 
-    if (!includeDrafts && repoRelSource.startsWith("docs/.drafts/")) {
+    if (!includeDrafts && isDraftSource(repoRelSource)) {
       skipped.push({ sourcePath: repoRelSource, reason: "docs/.drafts is exempt by default (§8.5)" });
       if (verbose) console.log(`[docs-migrate] SKIP  (drafts-exempt) ${repoRelSource}`);
       continue;
@@ -322,7 +326,7 @@ export function retireTwins(options: RetireTwinsOptions): RetireTwinsReport {
 
   for (const sourceAbsPath of allFiles) {
     const repoRelSource = relative(repoRoot, sourceAbsPath).split("\\").join("/");
-    if (repoRelSource.startsWith("docs/.drafts/")) {
+    if (isDraftSource(repoRelSource)) {
       draftsExempt.push(repoRelSource);
       continue;
     }

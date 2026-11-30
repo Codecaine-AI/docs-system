@@ -6,6 +6,7 @@
 import { createHash } from "node:crypto";
 import { applyOps, serializeDocDocument, type DocDocument, type DocOp } from "@codecaine-ai/docs-model";
 import { rewriteToOps } from "../rewrite";
+import type { RewrittenBlock } from "../rewrite/protect";
 import type { BlockChange, PageResult } from "../types";
 
 /**
@@ -25,9 +26,9 @@ export function changeKey(pagePath: string, change: Pick<BlockChange, "blockId" 
   return `${pagePath}#${change.blockId}${change.kind === "autofix" ? "@autofix" : ""}`;
 }
 
-/** The IDs of the bullets a rewrite of `blockId` inserts. The sweep and the stage step must agree. */
-export function rewriteIdsFor(blockId: string): (n: number) => string {
-  return (n) => `${blockId}-r${n}`;
+/** Builds rewrite ops with the same bullet IDs for previews and staging. */
+export function rewriteOps(doc: DocDocument, blockId: string, blocks: RewrittenBlock[]): DocOp[] {
+  return rewriteToOps(structuredClone(doc), blockId, blocks, (n) => `${blockId}-r${n}`);
 }
 
 /**
@@ -37,7 +38,7 @@ export function rewriteIdsFor(blockId: string): (n: number) => string {
 export function changeOps(doc: DocDocument, change: BlockChange): DocOp[] {
   const produced = change.produced ?? [];
   if (change.kind === "autofix") return produced[0] ? [{ type: "updateBlock", blockId: change.blockId, text: produced[0].spans }] : [];
-  return rewriteToOps(structuredClone(doc), change.blockId, produced, rewriteIdsFor(change.blockId));
+  return rewriteOps(doc, change.blockId, produced);
 }
 
 export interface StagePlan {
