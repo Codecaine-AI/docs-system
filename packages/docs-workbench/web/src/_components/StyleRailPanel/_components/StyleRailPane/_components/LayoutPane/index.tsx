@@ -1,3 +1,5 @@
+import type { ComponentType } from "react";
+import type { StyleRailPaneId } from "../../../../nav";
 import type { PaneBodyProps } from "../../types";
 import { SidebarPane } from "./_components/SidebarPane";
 import { ScrollbarPane } from "./_components/ScrollbarPane";
@@ -5,15 +7,10 @@ import { TransitionsPane } from "./_components/TransitionsPane";
 import { SidePeekPane } from "./_components/SidePeekPane";
 import { EditorPane } from "./_components/EditorPane";
 
-export type LayoutPaneProps = PaneBodyProps;
-
-export function LayoutPane(props: LayoutPaneProps) {
-  switch (props.selectedId) {
-    case "layout.sidebar": return <SidebarPane {...props} />;
-    case "layout.scrollbar": return <ScrollbarPane {...props} />;
-    case "layout.transitions": return <TransitionsPane {...props} />;
-    case "layout.side-peek": return <SidePeekPane {...props} />;
-    case "layout.editor": return <EditorPane {...props} />;
-    default: return null;
-  }
-}
+export const LAYOUT_PANE_BODIES = {
+  "layout.transitions": TransitionsPane,
+  "layout.sidebar": SidebarPane,
+  "layout.editor": EditorPane,
+  "layout.side-peek": SidePeekPane,
+  "layout.scrollbar": ScrollbarPane,
+} satisfies Record<Extract<StyleRailPaneId, `layout.${string}`>, ComponentType<PaneBodyProps>>;

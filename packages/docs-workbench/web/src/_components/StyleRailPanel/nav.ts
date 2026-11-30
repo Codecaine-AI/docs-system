@@ -30,30 +30,7 @@ import {
   Workflow,
 } from "lucide-react";
 
-const COMPONENT_PICKER_FILES = [
-  "inline-code",
-  "paragraph",
-  "heading",
-  "list-item",
-  "code",
-  "callout",
-  "divider",
-  "image",
-  "video",
-  "file-tree",
-  "structured-table",
-  "interaction-surface",
-  "state-shape",
-  "linking",
-  "process-outline",
-  "sequence",
-  "canvas",
-  "outline-rows",
-  "stack",
-] as const;
-
-type ComponentPickerFile = (typeof COMPONENT_PICKER_FILES)[number];
-type BlockPaneId = `blocks.${ComponentPickerFile}`;
+export type ComponentPickerFile = keyof typeof COMPONENT_ICONS;
 
 const COMPONENT_LABELS: Partial<Record<ComponentPickerFile, string>> = {
   "inline-code": "Inline code",
@@ -73,7 +50,7 @@ function componentLabel(file: ComponentPickerFile): string {
   return file.charAt(0).toUpperCase() + file.slice(1);
 }
 
-const COMPONENT_ICONS: Record<ComponentPickerFile, LucideIcon> = {
+const COMPONENT_ICONS = {
   "inline-code": Code2,
   paragraph: Pilcrow,
   heading: Heading,
@@ -93,49 +70,26 @@ const COMPONENT_ICONS: Record<ComponentPickerFile, LucideIcon> = {
   canvas: PenTool,
   "outline-rows": ListTree,
   stack: SquareStack,
-};
+} satisfies Record<string, LucideIcon>;
 
-function componentItem(file: ComponentPickerFile): StyleRailNavItem {
+function componentItem<File extends ComponentPickerFile>(file: File) {
   return {
     id: `blocks.${file}`,
     label: componentLabel(file),
     icon: COMPONENT_ICONS[file],
-  };
+    file,
+  } as const;
 }
 
-export type StyleRailPaneId =
-  | "theme.presets"
-  | "theme.colors"
-  | "theme.typography"
-  | "theme.background"
-  | "theme.surfaces"
-  | "theme.annotate"
-  | "theme.references"
-  | BlockPaneId
-  | "layout.transitions"
-  | "layout.sidebar"
-  | "layout.scrollbar"
-  | "layout.side-peek"
-  | "layout.editor";
+export const DEFAULT_STYLE_RAIL_PANE_ID = "theme.presets";
+const PRESETS_PANE = { id: DEFAULT_STYLE_RAIL_PANE_ID, label: "Presets", icon: PanelsTopLeft } as const;
 
-export type StyleRailNavItem = {
-  id: StyleRailPaneId;
-  label: string;
-  icon: LucideIcon;
-};
-
-export type StyleRailNavGroup = {
-  id: "theme" | "layout" | "rich-text" | "code" | "structure" | "diagrams";
-  label: string;
-  items: readonly StyleRailNavItem[];
-};
-
-export const STYLE_RAIL_GROUPS: readonly StyleRailNavGroup[] = [
+const GROUPS = [
   {
     id: "theme",
     label: "Theme",
     items: [
-      { id: "theme.presets", label: "Presets", icon: PanelsTopLeft },
+      PRESETS_PANE,
       { id: "theme.colors", label: "Colors", icon: Palette },
       { id: "theme.typography", label: "Typography", icon: Type },
       { id: "theme.background", label: "Background", icon: Sparkles },
@@ -200,6 +154,15 @@ export const STYLE_RAIL_GROUPS: readonly StyleRailNavGroup[] = [
   },
 ] as const;
 
+export type StyleRailNavItem = (typeof GROUPS)[number]["items"][number];
+export type StyleRailPaneId = StyleRailNavItem["id"];
+export type StyleRailNavGroup = {
+  id: (typeof GROUPS)[number]["id"];
+  label: string;
+  items: readonly StyleRailNavItem[];
+};
+
+export const STYLE_RAIL_GROUPS: readonly StyleRailNavGroup[] = GROUPS;
 const STYLE_RAIL_ITEMS = STYLE_RAIL_GROUPS.flatMap((group) => group.items);
 
 // Retired pane ids: layout.column, layout.surfaces, blocks.surfaces.
@@ -208,5 +171,5 @@ export function isStyleRailPaneId(value: unknown): value is StyleRailPaneId {
 }
 
 export function getStyleRailPaneItem(id: StyleRailPaneId): StyleRailNavItem {
-  return STYLE_RAIL_ITEMS.find((item) => item.id === id) ?? STYLE_RAIL_ITEMS[0];
+  return STYLE_RAIL_ITEMS.find((item) => item.id === id) ?? PRESETS_PANE;
 }

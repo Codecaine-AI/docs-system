@@ -45,7 +45,7 @@ export function StyleRailNav({
                   <span className="min-w-0 flex-1 truncate text-left">{item.label}</span>
                   <span aria-hidden="true" className="style-rail-nav-status">
                     {overrideCount > 0 &&
-                      (item.id.startsWith("blocks.") ? (
+                      ("file" in item ? (
                         <span className="style-rail-nav-override-count">{overrideCount}</span>
                       ) : (
                         <span className="style-rail-nav-override-dot" />

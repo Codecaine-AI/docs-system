@@ -2,7 +2,7 @@ import { projectStorage } from "../../data/project-storage";
 import { normalizeSettings } from "../../shared/style-rail-settings";
 import { useState } from "react";
 import { StyleRailNav } from "./_components/StyleRailNav";
-import { isStyleRailPaneId, type StyleRailPaneId } from "./nav";
+import { DEFAULT_STYLE_RAIL_PANE_ID, isStyleRailPaneId, type StyleRailPaneId } from "./nav";
 import { StyleRailPane } from "./_components/StyleRailPane";
 import { StyleRailFooter } from "./_components/StyleRailFooter";
 import type { StyleRailPanelProps, ThemePickerEntry } from "./types";
@@ -48,9 +48,9 @@ export function StyleRailPanel({
     // docs-style-rail-section:* keys are retired; selection is the persisted pane UI state.
     try {
       const stored = projectStorage.getItem(SELECTED_PANE_STORAGE_KEY);
-      return isStyleRailPaneId(stored) ? stored : "theme.presets";
+      return isStyleRailPaneId(stored) ? stored : DEFAULT_STYLE_RAIL_PANE_ID;
     } catch {
-      return "theme.presets";
+      return DEFAULT_STYLE_RAIL_PANE_ID;
     }
   });
 

@@ -2,11 +2,20 @@ import { getStyleRailPaneItem } from "../../nav";
 import { paneOverrideCount } from "../../overrides";
 import { OverrideSettingsContext } from "./override-settings-context";
 import { createPanePatchers } from "./pane-patchers";
-import type { StyleRailPaneProps } from "./types";
-import { ThemePane } from "./_components/ThemePane";
-import { LayoutPane } from "./_components/LayoutPane";
+import type { PaneBodyProps, StyleRailPaneProps } from "./types";
+import { THEME_PANE_BODIES } from "./_components/ThemePane";
+import { LAYOUT_PANE_BODIES } from "./_components/LayoutPane";
 import { BlockPane } from "./_components/BlockPane";
 export type { StyleRailPaneProps } from "./types";
+
+const PANE_BODIES = { ...THEME_PANE_BODIES, ...LAYOUT_PANE_BODIES };
+
+function renderPaneBody(props: PaneBodyProps) {
+  const { pane } = props;
+  if ("file" in pane) return <BlockPane {...props} file={pane.file} />;
+  const Body = PANE_BODIES[pane.id];
+  return <Body {...props} />;
+}
 
 export function StyleRailPane(props: StyleRailPaneProps) {
   const { selectedId, activeThemeName, settings, onSettingsChange } = props;
@@ -30,7 +39,7 @@ export function StyleRailPane(props: StyleRailPaneProps) {
               : `${overrideSummary} · layered over ${activeThemeName} theme`}
           </p>
         </header>
-        <div className="style-rail-detail-body">{selectedId.startsWith("theme.") ? <ThemePane {...bodyProps} /> : selectedId.startsWith("layout.") ? <LayoutPane {...bodyProps} /> : <BlockPane {...bodyProps} />}</div>
+        <div className="style-rail-detail-body">{renderPaneBody(bodyProps)}</div>
       </section>
     </OverrideSettingsContext.Provider>
   );

@@ -1,15 +1,15 @@
 import { isBlockLayoutType } from "../../../../../../shared/style-rail-settings";
 import { settingLeaf } from "../../../../overrides";
+import type { ComponentPickerFile } from "../../../../nav";
 import type { PaneBodyProps } from "../../types";
 import { ControlGroup } from "../ControlGroup";
 import { SliderRow } from "../SliderRow";
 import { ComponentTokenRows } from "../ComponentTokenRows";
 import { BlockLayoutSection } from "./_components/BlockLayoutSection";
 
-export type BlockPaneProps = PaneBodyProps;
-export function BlockPane({ selectedId, settings, pane, overrideCount, patchers }: BlockPaneProps) {
+export type BlockPaneProps = PaneBodyProps & { file: ComponentPickerFile };
+export function BlockPane({ file, settings, pane, overrideCount, patchers }: BlockPaneProps) {
   const { patchBlockLayout, patchComponent, patchList, resetComponent } = patchers;
-        const file = selectedId.slice("blocks.".length);
         return (
           <ControlGroup>
             {/* Lane controls first: where the block sits on the page frames

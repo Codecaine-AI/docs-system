@@ -1,7 +1,7 @@
 import type { StyleRailSettings } from "../../../../shared/style-rail-settings";
 import type { ThemePickerEntry } from "../../types";
 import type { CodeThemeControls } from "../../../../shared/useCodeTheme";
-import { getStyleRailPaneItem, type StyleRailPaneId } from "../../nav";
+import type { StyleRailNavItem, StyleRailPaneId } from "../../nav";
 import type { createPanePatchers } from "./pane-patchers";
 
 export type StyleRailPaneProps = {
@@ -26,6 +26,6 @@ export type StyleRailPaneProps = {
 
 export type PaneBodyProps = StyleRailPaneProps & {
   patchers: ReturnType<typeof createPanePatchers>;
-  pane: ReturnType<typeof getStyleRailPaneItem>;
+  pane: StyleRailNavItem;
   overrideCount: number;
 };
