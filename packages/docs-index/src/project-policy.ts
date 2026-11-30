@@ -102,6 +102,10 @@ export function parseDocsProjectConfig(raw: string, configPath: string): DocsPro
   return validateDocsProjectConfig(value, configPath);
 }
 
+function isMissingConfigError(code: string | undefined): boolean {
+  return code === "ENOENT" || code === "ENOTDIR";
+}
+
 /**
  * Reads and validates the codecaine.docs.json at `configPath`: undefined when
  * there is none, the validated config otherwise. Any other read error, and
@@ -113,7 +117,7 @@ export function readDocsProjectConfigSync(configPath: string): DocsProjectConfig
     raw = readFileSync(configPath, "utf8");
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;
-    if (code === "ENOENT" || code === "ENOTDIR") return undefined;
+    if (isMissingConfigError(code)) return undefined;
     throw new Error(`Cannot read ${configPath}: ${code ?? String(error)}`);
   }
   return parseDocsProjectConfig(raw, configPath);
@@ -126,7 +130,7 @@ export async function readDocsProjectConfig(configPath: string): Promise<DocsPro
     raw = await readFile(configPath, "utf8");
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;
-    if (code === "ENOENT" || code === "ENOTDIR") return undefined;
+    if (isMissingConfigError(code)) return undefined;
     throw new Error(`Cannot read ${configPath}: ${error instanceof Error ? error.message : String(error)}`);
   }
   return parseDocsProjectConfig(raw, configPath);
