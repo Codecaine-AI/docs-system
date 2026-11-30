@@ -16,27 +16,45 @@ const tree: DocsTreeNode[] = [
     name: "guides",
     path: "guides",
     kind: "bundle",
-    children: [{ name: "intro", path: "guides/intro", kind: "bundle" }],
+    children: [{
+      name: "basics",
+      path: "guides/basics",
+      kind: "dir",
+      children: [{ name: "intro", path: "guides/basics/intro", kind: "bundle" }],
+    }],
   },
   {
     name: "reference",
     path: "reference",
     kind: "dir",
-    children: [{ name: "auth", path: "reference/auth", kind: "bundle" }],
+    children: [
+      { name: "draft.md", path: "reference/draft.md", kind: "file" },
+      {
+        name: "api",
+        path: "reference/api",
+        kind: "dir",
+        children: [{ name: "auth", path: "reference/api/auth", kind: "bundle" }],
+      },
+      { name: "tokens", path: "reference/tokens", kind: "bundle" },
+    ],
   },
   { name: "notes.md", path: "notes.md", kind: "file" },
 ];
 
-function shell(props: { isStatic?: boolean; persistSidebar?: boolean } = {}) {
+function shell({
+  isStatic = false,
+  persistSidebar = true,
+  selectedPath = "guides/basics/intro",
+}: { isStatic?: boolean; persistSidebar?: boolean; selectedPath?: string } = {}) {
   return render(
     <RouterShell
       appName="Docs"
       title="Intro"
       tree={tree}
       treeError={null}
-      selectedPath="guides/intro"
-      isStatic={props.isStatic ?? false}
-      persistSidebar={props.persistSidebar ?? true}
+      selectedPath={selectedPath}
+      isStatic={isStatic}
+      persistSidebar={persistSidebar}
     >
       <p>Body</p>
     </RouterShell>,
@@ -63,23 +81,49 @@ describe("RouterShell", () => {
     expect(shellState()).toBe("expanded");
     const current = document.querySelectorAll('[aria-current="page"]');
     expect(current.length).toBe(1);
-    expect(current[0]!.getAttribute("data-docs-tree-path")).toBe("guides/intro");
+    expect(current[0]!.getAttribute("data-docs-tree-path")).toBe("guides/basics/intro");
     expect(document.querySelector('[data-docs-tree-path="guides"]')!.getAttribute("data-active")).toBe("true");
     expect(document.querySelector("nav[aria-label='Docs sections']")).toBeNull();
   });
 
-  it("collapses to a section rail with tooltips, landing links and the active section", () => {
-    localStorage.setItem(SIDEBAR_STORAGE_KEY, "collapsed");
-    shell();
-    expect(shellState()).toBe("collapsed");
-    const rows = [...document.querySelectorAll<HTMLAnchorElement>("nav[aria-label='Docs sections'] .ds-nav-item")];
-    // The legacy markdown file is inert in the tree and left out of the rail.
-    expect(rows.map((row) => row.getAttribute("title"))).toEqual(["guides", "reference"]);
-    expect(rows.map((row) => row.getAttribute("href"))).toEqual(["#/guides", "#/reference/auth"]);
-    expect(rows[0]!.getAttribute("data-active")).toBe("true");
-    expect(rows[1]!.getAttribute("data-active")).toBeNull();
-    expect(document.querySelector("nav[aria-label='Docs tree']")).toBeNull();
-  });
+  it.each([
+    ["guides/basics/intro", ["true", null]],
+    ["reference/tokens", [null, "true"]],
+  ] as const)(
+    "collapses to a section rail with landing links and the active section for %s",
+    (selectedPath, activeSections) => {
+      localStorage.setItem(SIDEBAR_STORAGE_KEY, "collapsed");
+      shell({ selectedPath });
+      expect(shellState()).toBe("collapsed");
+      const rows = [...document.querySelectorAll<HTMLAnchorElement>("nav[aria-label='Docs sections'] .ds-nav-item")];
+      // The legacy markdown file is inert in the tree and left out of the rail.
+      expect(rows.map((row) => row.getAttribute("title"))).toEqual(["guides", "reference"]);
+      expect(rows.map((row) => row.getAttribute("href"))).toEqual(["#/guides", "#/reference/api/auth"]);
+      expect(rows.map((row) => row.getAttribute("data-active"))).toEqual([...activeSections]);
+      expect(document.querySelector("nav[aria-label='Docs tree']")).toBeNull();
+    },
+  );
+
+  it.each(["missing", "guides/basics/intro-extra"])(
+    "leaves both sidebar presentations unmarked for absent path %s",
+    (selectedPath) => {
+      localStorage.setItem(SIDEBAR_STORAGE_KEY, "expanded");
+      const { getByRole } = shell({ selectedPath });
+      const guides = getByRole("link", { name: "guides" });
+      const disclosure = getByRole("button", { name: "Toggle guides children" });
+      expect(disclosure.getAttribute("aria-expanded")).toBe("false");
+      // Reveal the real descendant so a near match cannot hide an incorrect marker.
+      fireEvent.click(disclosure);
+      fireEvent.click(getByRole("button", { name: "basics" }));
+      expect(guides.getAttribute("data-active")).toBeNull();
+      expect(getByRole("link", { name: "intro" }).getAttribute("aria-current")).toBeNull();
+      expect(getByRole("link", { name: "intro" }).getAttribute("data-active")).toBeNull();
+
+      fireEvent.click(document.querySelector(".ds-sidebar-toggle")!);
+      const rail = getByRole("navigation", { name: "Docs sections" });
+      expect(rail.querySelectorAll("[data-active], [aria-current]").length).toBe(0);
+    },
+  );
 
   it("stores an explicit toggle on a live, unlocked serve", () => {
     localStorage.setItem(SIDEBAR_STORAGE_KEY, "expanded");
