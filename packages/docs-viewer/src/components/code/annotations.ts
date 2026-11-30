@@ -55,28 +55,6 @@ export function expandLineRange(lines: string, maxLine: number): Set<number> {
   return covered;
 }
 
-/**
- * The full min–max span of a `lines` key ("4" → 4..4, "4-9" → 4..9,
- * "1,4-6" → 1..6) for the note's L#–# range chip (system rule R2) — the chip
- * names the note's whole extent even when the key has gaps; the raw key
- * rides along as the chip's title attribute. Unclamped on purpose (the chip
- * addresses the AUTHORED range); null when no part parses.
- */
-export function lineRangeSpan(lines: string): { start: number; end: number } | null {
-  let min = Number.POSITIVE_INFINITY;
-  let max = 0;
-  for (const part of lines.split(",")) {
-    const match = part.trim().match(/^(\d+)(?:\s*[-–]\s*(\d+))?$/);
-    if (!match) continue;
-    const start = Number.parseInt(match[1], 10);
-    const end = match[2] ? Number.parseInt(match[2], 10) : start;
-    min = Math.min(min, start, end);
-    max = Math.max(max, start, end);
-  }
-  if (!Number.isFinite(min)) return null;
-  return { start: Math.max(1, min), end: Math.max(1, max) };
-}
-
 /** One contiguous run of annotated lines, owned by a single note. */
 export type AnnotationLineRun = {
   /** 1-indexed first line of the run. */
