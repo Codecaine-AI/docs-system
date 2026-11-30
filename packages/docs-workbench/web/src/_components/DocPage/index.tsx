@@ -149,7 +149,7 @@ export function DocPage({
   const revertTitleRef = useRef(false);
 
   const { highlightedIds, flash } = useTransientHighlights();
-  const { expectedHashRef, pathRef, fetchBundle, fetchBundleRef, liveStateRef, isCurrent, hasLoaded } = useDocBundle({
+  const { bodySaveState, expectedHashRef, pathRef, fetchBundle, fetchBundleRef, liveStateRef, isCurrent, hasLoaded } = useDocBundle({
     path,
     bundle,
     mode,
@@ -185,9 +185,10 @@ export function DocPage({
     expectedHashRef,
     fetchBundle,
     setPaneError,
-    liveStateRef,
+    bodySaveState,
   });
   const { handleApplyOps, handleReloadDoc } = useDocSave({
+    bodySaveState,
     path,
     expectedHashRef,
     isCurrent,
