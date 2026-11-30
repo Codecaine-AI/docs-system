@@ -79,6 +79,30 @@ describe("StandaloneCanvasEmbed loaded canvases", () => {
     }
   });
 
+  it("shows the synthetic canvas after the same block stops referencing a sidecar", async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async () => Response.json({
+      canvas_path: "guide/assets/canvases/flow.canvas.json",
+      canvas_document_path: "docs/guide/assets/canvases/flow.canvas.json",
+      content_hash: "hash",
+      canvas: { ...syntheticInteractiveCanvas, id: "old-sidecar", title: "Old sidecar" },
+    })) as typeof fetch;
+
+    try {
+      const { findByRole, getByRole, rerender } = render(
+        <StandaloneCanvasEmbed id="canvas-block" src="guide/assets/canvases/flow.canvas.json" />,
+      );
+      await findByRole("button", { name: "Open Old sidecar in full-screen viewer" });
+
+      rerender(<StandaloneCanvasEmbed id="canvas-block" canvasId="synthetic" />);
+      fireEvent.click(getByRole("button", { name: /in full-screen viewer/ }));
+
+      expect(getByRole("dialog").getAttribute("aria-label")).toBe("Synthetic Interview Flow canvas viewer");
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+
   it("keeps the existing canvas validation error state", async () => {
     const originalFetch = globalThis.fetch;
     globalThis.fetch = (async () =>
