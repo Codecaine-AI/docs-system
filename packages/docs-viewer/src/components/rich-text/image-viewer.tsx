@@ -17,6 +17,8 @@ type ExpandableImageProps = {
   /** Controlled open state, for a host that also opens the viewer from its own control. */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** The host control that opened the viewer, when it opened outside the preview. */
+  returnFocusTo?: HTMLElement;
   /** Overlay the corner expand glyph (default). Off when the host draws its own control. */
   hint?: boolean;
 };
@@ -29,7 +31,7 @@ type ExpandableImageProps = {
  * carries `data-docs-image-expand` plus its src/alt/title; the published
  * page's viewers.tsx opens `ImageViewerDialog` from those attributes.
  */
-export function ExpandableImage({ src, alt, title, className, loading, decoding, open: openProp, onOpenChange, hint = true }: ExpandableImageProps) {
+export function ExpandableImage({ src, alt, title, className, loading, decoding, open: openProp, onOpenChange, returnFocusTo, hint = true }: ExpandableImageProps) {
   const [openState, setOpenState] = useState(false);
   const open = openProp ?? openState;
   const setOpen = useCallback((next: boolean) => {
@@ -56,7 +58,7 @@ export function ExpandableImage({ src, alt, title, className, loading, decoding,
         <img src={src} alt={alt} className={className} loading={loading} decoding={decoding} />
         {hint && <span className="docs-image-expand-hint" aria-hidden="true"><Maximize2Icon size={14} /></span>}
       </button>
-      {open && <ImageViewerDialog src={src} alt={alt} title={label} expansionSource={previewRef.current} onClose={close} />}
+      {open && <ImageViewerDialog src={src} alt={alt} title={label} expansionSource={previewRef.current} returnFocusTo={returnFocusTo} onClose={close} />}
     </>
   );
 }
@@ -65,13 +67,15 @@ type ImageViewerDialogProps = {
   src: string;
   alt: string;
   title: string;
-  /** The inline preview the viewer grows from, shrinks back to, and refocuses. */
+  /** The inline preview the viewer grows from and shrinks back to. */
   expansionSource: HTMLElement | null;
+  /** The opener to refocus on close. Defaults to the inline preview. */
+  returnFocusTo?: HTMLElement;
   onClose: () => void;
 };
 
 /** Full-screen viewer: fits on open, wheel zooms toward the cursor, drag pans. */
-export function ImageViewerDialog({ src, alt, title, expansionSource, onClose }: ImageViewerDialogProps) {
+export function ImageViewerDialog({ src, alt, title, expansionSource, returnFocusTo, onClose }: ImageViewerDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
@@ -97,9 +101,9 @@ export function ImageViewerDialog({ src, alt, title, expansionSource, onClose }:
       cancel();
       dialog?.close();
       window.document.body.style.overflow = previousOverflow;
-      expansionSource?.focus();
+      (returnFocusTo ?? expansionSource)?.focus();
     };
-  }, [animateOpen, cancel, captureOrigin, expansionSource]);
+  }, [animateOpen, cancel, captureOrigin, expansionSource, returnFocusTo]);
 
   // After the showModal effect above, so the first fit measures an open dialog.
   const panZoom = usePanZoom({ viewportRef, contentWidth: size.width, contentHeight: size.height, enabled: true });

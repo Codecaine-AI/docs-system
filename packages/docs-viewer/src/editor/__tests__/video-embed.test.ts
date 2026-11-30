@@ -110,10 +110,9 @@ function pasteText(editor: Editor, clipboardText: string): boolean {
 }
 
 /**
- * Feeds a synthetic drop through the video plugin's handleDrop. happy-dom
- * can't compute PM coords, so video-embed.ts's posAtCoords fallback (the
- * current selection) provides the drop position — tests set the selection to
- * the intended drop point first.
+ * Feed a synthetic drop through the video plugin's handleDrop. Stub layout
+ * lookup so happy-dom cannot return a misleading position. The current
+ * selection then supplies the drop position.
  */
 function drop(
   editor: Editor,
@@ -132,7 +131,14 @@ function drop(
     },
   } as unknown as DragEvent;
   const emptySlice = editor.state.doc.slice(0, 0);
-  return handleDrop.call(plugin, editor.view, event, emptySlice, false) === true;
+  const view = editor.view;
+  const posAtCoords = view.posAtCoords;
+  view.posAtCoords = () => null;
+  try {
+    return handleDrop.call(plugin, view, event, emptySlice, false) === true;
+  } finally {
+    view.posAtCoords = posAtCoords;
+  }
 }
 
 /** Top-level block list from getJSON, as [type, attrs] pairs for shape asserts. */
@@ -298,6 +304,23 @@ describe("video-file drop (host uploadAsset slot)", () => {
     expect(videoNodes(editor)).toEqual([{ src: "./assets/videos/clip.mp4" }]);
   });
 
+  it("inserts an uploaded video after the drop target when an edit shifts that paragraph", async () => {
+    const upload = Promise.withResolvers<{ src: string }>();
+    const preceding = paragraph([text("Intro")], { blockId: "intro" });
+    const target = paragraph([text("Target paragraph")], { blockId: "target" });
+    const editor = createEditor([preceding, target], () => upload.promise);
+    editor.commands.setTextSelection(editor.state.doc.child(0).nodeSize + 3);
+    expect(drop(editor, { files: [mp4()] })).toBe(true);
+
+    const inserted = paragraph([text("A new paragraph long enough to shift the drop target")], { blockId: "new" });
+    editor.commands.insertContentAt(0, inserted);
+    upload.resolve({ src: "./assets/videos/clip.mp4" });
+    await upload.promise;
+
+    expect(editor.getJSON().content?.map((node) => node.attrs?.blockId ?? node.attrs?.blockProps?.src))
+      .toEqual(["new", "intro", "target", "./assets/videos/clip.mp4"]);
+  });
+
   it("inserts one docVideo per file for a multi-file drop, in order", async () => {
     let counter = 0;
     const uploadAsset: UploadVideoAsset = async () => ({
@@ -313,6 +336,69 @@ describe("video-file drop (host uploadAsset slot)", () => {
       { src: "./assets/videos/clip-1.mp4" },
       { src: "./assets/videos/clip-2.mp4" },
     ]);
+  });
+
+  it("keeps the rest of a drop in order when a later upload fails after another edit", async () => {
+    const secondStarted = Promise.withResolvers<void>();
+    const second = Promise.withResolvers<{ src: string }>();
+    const third = Promise.withResolvers<{ src: string }>();
+    const target = paragraph([], { blockId: "empty" });
+    const tail = paragraph([text("Tail")], { blockId: "tail" });
+    const editor = createEditor([target, tail], (file) => {
+      switch (file.name) {
+        case "first.mp4": return Promise.resolve({ src: "./assets/videos/first.mp4" });
+        case "second.mp4":
+          secondStarted.resolve();
+          return second.promise;
+        case "third.mp4": return third.promise;
+        default: throw new Error(`Unexpected file: ${file.name}`);
+      }
+    });
+    editor.commands.setTextSelection(2);
+    const files = ["first", "second", "third"].map((name) => new File([], `${name}.mp4`, { type: "video/mp4" }));
+    expect(drop(editor, { files })).toBe(true);
+    await secondStarted.promise;
+
+    editor.commands.insertContentAt(0, paragraph([text("New paragraph")], { blockId: "new" }));
+    const originalError = console.error;
+    console.error = () => {};
+    try {
+      second.reject(new Error("disk full"));
+      await second.promise.catch(() => {});
+      third.resolve({ src: "./assets/videos/third.mp4" });
+      await third.promise;
+    } finally {
+      console.error = originalError;
+    }
+
+    expect(editor.getJSON().content?.map((node) => node.attrs?.blockId ?? node.attrs?.blockProps?.src))
+      .toEqual(["new", "./assets/videos/first.mp4", "./assets/videos/third.mp4", "tail"]);
+  });
+
+  it.each(["resolves", "rejects"] as const)("abandons the drop after destruction when upload %s", async (result) => {
+    const first = Promise.withResolvers<{ src: string }>();
+    const uploaded: string[] = [];
+    const editor = createEditor([paragraph([text("Target")])], (file) => {
+      uploaded.push(file.name);
+      return first.promise;
+    });
+    expect(drop(editor, { files: [mp4(), new File([], "next.mp4", { type: "video/mp4" })] })).toBe(true);
+    const view = editor.view;
+    const originalDoc = view.state.doc.toJSON();
+    editor.destroy();
+
+    const originalError = console.error;
+    console.error = () => {};
+    try {
+      if (result === "resolves") first.resolve({ src: "./assets/videos/clip.mp4" });
+      else first.reject(new Error("disk full"));
+      await first.promise.catch(() => {});
+    } finally {
+      console.error = originalError;
+    }
+
+    expect(uploaded).toEqual(["clip.mp4"]);
+    expect(view.state.doc.toJSON()).toEqual(originalDoc);
   });
 
   it("a rejected upload inserts nothing and does not throw (console.error only)", async () => {

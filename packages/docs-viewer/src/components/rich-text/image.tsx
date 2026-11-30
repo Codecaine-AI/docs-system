@@ -96,7 +96,7 @@ export const imageDescriptor: DocBlockDescriptor = {
  * statically published page (no hydration) opens the viewer from it too.
  */
 function ImagePanelContent({ src, alt, title, vector }: { src: string; alt: string; title?: string; vector: boolean }) {
-  const [open, setOpen] = useState(false);
+  const [viewer, setViewer] = useState<{ headerOpener?: HTMLButtonElement } | null>(null);
   const label = title || alt || "Image";
   return (
     <>
@@ -112,7 +112,11 @@ function ImagePanelContent({ src, alt, title, vector }: { src: string; alt: stri
           aria-label={`Open ${label} in full-screen viewer`}
           title="Expand"
           onMouseDown={(event) => event.stopPropagation()}
-          onClick={(event) => { event.stopPropagation(); setOpen(true); }}
+          onClick={(event) => {
+            event.stopPropagation();
+            const headerOpener = event.currentTarget;
+            setViewer((current) => current ?? { headerOpener });
+          }}
         >
           <Maximize2Icon size={12} strokeWidth={2} aria-hidden />
         </button>
@@ -123,8 +127,9 @@ function ImagePanelContent({ src, alt, title, vector }: { src: string; alt: stri
           alt={alt}
           title={title}
           className={IMAGE_CLASSES}
-          open={open}
-          onOpenChange={setOpen}
+          open={viewer !== null}
+          onOpenChange={(open) => setViewer((current) => open ? current ?? {} : null)}
+          returnFocusTo={viewer?.headerOpener}
           hint={false}
         />
       </div>
