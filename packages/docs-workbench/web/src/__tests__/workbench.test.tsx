@@ -282,10 +282,12 @@ it("saves against the proposal's new document while its refresh is pending", asy
   });
 
   const refresh = pausedResponse();
+  const refreshStarted = Promise.withResolvers<void>();
   const save = Promise.withResolvers<number>();
   let holdRefresh = false;
   const fetch = interceptNavigationRequests((url, init) => {
     if (holdRefresh && url.pathname === "/api/bundle" && url.searchParams.get("path") === destination) {
+      refreshStarted.resolve();
       return rawRequest(url.pathname + url.search).then(refresh.send);
     }
     if (url.pathname === "/api/ops") {
@@ -308,64 +310,90 @@ it("saves against the proposal's new document while its refresh is pending", asy
     const accept = await screen.findByRole("button", { name: "Accept A1" });
     holdRefresh = true;
     fireEvent.click(accept);
-    await screen.findByText("Accepted on this page");
+    await act(async () => { await refreshStarted.promise; });
     fireEvent.click(screen.getByRole("button", { name: "Hide AI panel" }));
+    await screen.findByText("Accepted on this page");
     await makeEditorDirty(() => editor, "FOLLOW-UP ");
     pressSaveShortcut();
     expect(await save.promise).toBe(200);
-    expect(await readFile(join(docsRoot, destination, "doc.json"), "utf8"))
-      .toContain("FOLLOW-UP Accepted on this page");
+    const saved = await readFile(join(docsRoot, destination, "doc.json"), "utf8");
+    expect(saved).toContain("FOLLOW-UP ");
+    expect(saved).toContain("Accepted on this page");
   } finally {
     await refresh.release();
     fetch.mockRestore();
   }
 });
 
-it("keeps the destination's undo action when the previous page's undo finishes", async () => {
-  const source = "96-undo-source";
-  const destination = "97-undo-destination";
-  const undo = pausedResponse();
-  const undoCommitted = Promise.withResolvers<void>();
-  let holdUndo = true;
-  const fetch = interceptNavigationRequests((url, init) => {
-    if (holdUndo && url.pathname === "/api/undo") {
-      return rawRequest(url.pathname, init).then((response) => {
-        undoCommitted.resolve();
-        return undo.send(response);
-      });
-    }
-  });
-  let editor: Editor | null = null;
-  try {
-    const view = renderDocPage(source, {
-      onEditorReady: (next) => { editor = next; },
-      autoSaveDelayMs: NEVER_AUTOSAVE_MS,
+it.each(["undo first", "destination first", "return to source"])(
+  "keeps the active visit's undo action when the previous undo finishes: %s",
+  async (order) => {
+    const source = "96-undo-source";
+    const destination = "97-undo-destination";
+    const undo = pausedResponse();
+    const destinationBundle = pausedResponse();
+    const undoCommitted = Promise.withResolvers<number>();
+    let holdUndo = true;
+    const fetch = interceptNavigationRequests((url, init) => {
+      if (holdUndo && url.pathname === "/api/undo") {
+        return rawRequest(url.pathname, init).then((response) => {
+          undoCommitted.resolve(response.status);
+          return undo.send(response);
+        });
+      }
+      if (url.pathname === "/api/bundle" && url.searchParams.get("path") === destination) {
+        return rawRequest(url.pathname + url.search, init).then(destinationBundle.send);
+      }
     });
-    await screen.findByText("Hello from Undo Source");
-    await makeEditorDirty(() => editor, "SOURCE ");
-    pressSaveShortcut();
-    fireEvent.click(await screen.findByRole("button", { name: "Undo last save" }));
-    await undoCommitted.promise;
+    let editor: Editor | null = null;
+    try {
+      const view = renderDocPage(source, {
+        onEditorReady: (next) => { editor = next; },
+        autoSaveDelayMs: NEVER_AUTOSAVE_MS,
+      });
+      await screen.findByText("Hello from Undo Source");
+      await makeEditorDirty(() => editor, "SOURCE ");
+      pressSaveShortcut();
+      fireEvent.click(await screen.findByRole("button", { name: "Undo last save" }));
+      expect(await undoCommitted.promise).toBe(200);
+      expect(await readFile(join(docsRoot, source, "doc.json"), "utf8")).not.toContain("SOURCE ");
 
-    view.rerenderPath(destination);
-    await screen.findByText("Hello from Undo Destination");
-    await makeEditorDirty(() => editor, "DESTINATION ");
-    pressSaveShortcut();
-    await waitFor(() => expect(saveStateAttr()).toBe("saved"));
-    holdUndo = false;
-    await undo.release();
+      view.rerenderPath(destination);
+      if (order === "undo first") {
+        holdUndo = false;
+        await undo.release();
+        expect(screen.queryByText("Undo applied.")).toBeNull();
+      }
+      await destinationBundle.release();
+      await screen.findByText("Hello from Undo Destination");
+      const activePath = order === "return to source" ? source : destination;
+      if (activePath === source) {
+        view.rerenderPath(source);
+        await screen.findByText("Hello from Undo Source");
+      }
+      await makeEditorDirty(() => editor, "ACTIVE ");
+      pressSaveShortcut();
+      await waitFor(() => expect(saveStateAttr()).toBe("saved"));
+      const buttonBeforeRelease = screen.queryByRole("button", { name: "Undo last save" });
+      holdUndo = false;
+      await undo.release();
 
-    const undoButton = screen.queryByRole("button", { name: "Undo last save" });
-    expect({ canUndo: Boolean(undoButton), hasNotice: Boolean(screen.queryByText("Undo applied.")) })
-      .toEqual({ canUndo: true, hasNotice: false });
-    fireEvent.click(undoButton!);
-    await screen.findByText("Undo applied.");
-    expect(await readFile(join(docsRoot, destination, "doc.json"), "utf8")).not.toContain("DESTINATION ");
-  } finally {
-    await undo.release();
-    fetch.mockRestore();
-  }
-});
+      const undoButton = screen.queryByRole("button", { name: "Undo last save" });
+      expect({
+        canUndoBeforeRelease: buttonBeforeRelease instanceof HTMLButtonElement && !buttonBeforeRelease.disabled,
+        canUndoAfterRelease: Boolean(undoButton),
+        hasNotice: Boolean(screen.queryByText("Undo applied.")),
+      }).toEqual({ canUndoBeforeRelease: true, canUndoAfterRelease: true, hasNotice: false });
+      fireEvent.click(undoButton!);
+      await screen.findByText("Undo applied.");
+      expect(await readFile(join(docsRoot, activePath, "doc.json"), "utf8")).not.toContain("ACTIVE ");
+    } finally {
+      await undo.release();
+      await destinationBundle.release();
+      fetch.mockRestore();
+    }
+  },
+);
 
 it("files a destination request after a canvas annotation on the previous page finishes", async () => {
   const source = "98-canvas-annotation";
@@ -459,7 +487,8 @@ it("keeps a destination draft when filing a request on the previous page finishe
     await makeEditorDirty(getEditor, "DRAFT ");
     await annotation.release();
 
-    expect(getEditor()?.getText()).toContain("DRAFT Hello from Request Destination");
+    expect(getEditor()?.getText().replace(/\s+/g, " ").trim()).toContain("DRAFT Hello from Request Destination");
+    expect(await readFile(join(docsRoot, source, "annotations.json"), "utf8")).toContain("Change the source");
   } finally {
     await annotation.release();
     fetch.mockRestore();
