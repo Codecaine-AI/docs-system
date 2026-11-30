@@ -30,7 +30,8 @@ function labelColonMessage(spans: DeltaSpan[]): string | undefined {
     return words <= 3
       ? "Text is a short lead-in that ends in a colon."
       : undefined;
-  const boldLabel = [...label].every(
+  // The mark map uses UTF-16 offsets, including both halves of an astral character.
+  const boldLabel = label.split("").every(
     (c, i) => bold[i] === "b" || /[\s\u0000]/.test(c),
   );
   return words <= (boldLabel ? 5 : 3)
