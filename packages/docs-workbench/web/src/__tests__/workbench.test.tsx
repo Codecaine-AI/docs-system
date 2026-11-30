@@ -95,6 +95,11 @@ const BUNDLES: Array<[string, string]> = [
   ["114-late-reject-destination", "114-late-reject-destination"],
   ["115-late-review-undo-source", "115-late-review-undo-source"],
   ["116-late-review-undo-destination", "116-late-review-undo-destination"],
+  ["117-group-current", "117-group-current"],
+  ["118-group-shared-source", "118-group-shared-source"],
+  ["119-group-shared-member", "119-group-shared-member"],
+  ["120-group-return", "120-group-return"],
+  ["121-group-intermediate", "121-group-intermediate"],
   ["93-accept-from", "Accept Source"],
   ["94-accept-to", "Accept Destination"],
   ["95-accept-current", "Current Proposal"],
@@ -1776,6 +1781,21 @@ async function submitResidualComposer(body: string) {
   fireEvent.click(screen.getByRole("button", { name: "Queue" }));
 }
 
+async function seedGroup(paths: string[], summary: string) {
+  const entries = await Promise.all(paths.map(async (path) => {
+    const { proposal } = await seedResidualProposal(path, `Group text for ${path}`);
+    return { path, proposal_id: proposal.id };
+  }));
+  const response = await rawRequest("/api/changesets", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ summary, session_id: getSessionId(), entries }),
+  });
+  expect(response.status).toBe(201);
+  const { changeset } = await response.json() as { changeset: { id: string } };
+  return changeset.id;
+}
+
 const draftRefreshActions = {
   reply: {
     async prepare(source: string) {
@@ -1798,19 +1818,8 @@ const draftRefreshActions = {
   },
   "group Reject": {
     async prepare(source: string) {
-      const { proposal } = await seedResidualProposal(source, "Group proposal");
-      const response = await rawRequest("/api/changesets", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          summary: "Source change-set",
-          session_id: getSessionId(),
-          entries: [{ path: source, proposal_id: proposal.id }],
-        }),
-      });
-      expect(response.status).toBe(201);
-      const { changeset } = await response.json() as { changeset: { id: string } };
-      return `/api/changesets/${changeset.id}/reject`;
+      const id = await seedGroup([source], "Source change-set");
+      return `/api/changesets/${id}/reject`;
     },
     async start() {
       fireEvent.click(await screen.findByRole("button", { name: "Reject change-set" }));
@@ -1841,7 +1850,35 @@ describe("late Docs Lab completions", () => {
       fireEvent.click(screen.getByRole("button", { name: "Hide AI panel" }));
       await postOpsAs("other-session", destination, "New server paragraph");
       const updated = await getBundle(destination);
-      pending.respondToDestinationRead(destination, updated);
+      const destinationReads = pending.respondToDestinationRead(destination, updated);
+      const getEditor = () => editor;
+      await makeEditorDirty(getEditor, "DRAFT ");
+      const draftText = getEditor()?.getText();
+      expect(draftText).toContain("DRAFT ");
+      await pending.release();
+
+      expect(getEditor()?.getText()).toBe(draftText);
+      expect(saveStateAttr()).toBe("dirty");
+      if (kind === "group Reject") expect(destinationReads()).toBe(0);
+    } finally {
+      await pending.close();
+    }
+  });
+
+  it("keeps the current draft after accepting a change-set", async () => {
+    const path = "117-group-current";
+    const id = await seedGroup([path], "Current change-set");
+    const pending = residualResponse(`/api/changesets/${id}/accept`);
+    let editor: Editor | null = null;
+    try {
+      renderDocPage(path, {
+        onEditorReady: (value) => { editor = value; },
+        autoSaveDelayMs: NEVER_AUTOSAVE_MS,
+      });
+      await showResidualLab(`Hello from ${path}`);
+      fireEvent.click(await screen.findByRole("button", { name: "Accept change-set" }));
+      await pending.committed();
+      fireEvent.click(screen.getByRole("button", { name: "Hide AI panel" }));
       const getEditor = () => editor;
       await makeEditorDirty(getEditor, "DRAFT ");
       const draftText = getEditor()?.getText();
@@ -1851,6 +1888,38 @@ describe("late Docs Lab completions", () => {
       expect(getEditor()?.getText()).toBe(draftText);
       expect(saveStateAttr()).toBe("dirty");
     } finally {
+      await pending.close();
+    }
+  });
+
+  it.each([
+    ["a shared member", "118-group-shared-source", "119-group-shared-member", "119-group-shared-member"],
+    ["a return visit", "120-group-return", "121-group-intermediate", "120-group-return"],
+  ])("refreshes the document and review status for %s", async (_visit, source, via, destination) => {
+    const paths = source === destination ? [source] : [source, destination];
+    const id = await seedGroup(paths, `Accept from ${source}`);
+    const beforeCommit = Promise.withResolvers<void>();
+    const pending = residualResponse(`/api/changesets/${id}/accept`, undefined, beforeCommit.promise);
+    try {
+      const view = renderDocPage(source);
+      await showResidualLab(`Hello from ${source}`);
+      fireEvent.click(await screen.findByRole("button", { name: "Accept change-set" }));
+
+      view.rerenderPath(via);
+      await screen.findByText(`Hello from ${via}`);
+      if (via !== destination) {
+        view.rerenderPath(destination);
+        await screen.findByText(`Hello from ${destination}`);
+      }
+      await screen.findByRole("button", { name: "Accept change-set" });
+      beforeCommit.resolve();
+      await pending.committed();
+      await pending.release();
+
+      await screen.findByRole("button", { name: "Undo change-set" });
+      expect(screen.getByText(`Group text for ${destination}`)).toBeTruthy();
+    } finally {
+      beforeCommit.resolve();
       await pending.close();
     }
   });
@@ -2005,11 +2074,12 @@ function makeResidualPause() {
 function residualResponse(
   route: string,
   respond?: (url: URL, init?: RequestInit) => Promise<Response> | undefined,
+  beforeCommit?: Promise<void>,
 ) {
   const pause = makeResidualPause();
   let status: number | undefined;
   let proposalRead: { path: string; payload: unknown } | undefined;
-  let bundleRead: { path: string; bundle: Awaited<ReturnType<typeof getBundle>> } | undefined;
+  let bundleRead: { path: string; bundle: Awaited<ReturnType<typeof getBundle>>; count: number } | undefined;
   const original = globalThis.fetch;
   globalThis.fetch = Object.assign(
     async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -2017,11 +2087,13 @@ function residualResponse(
       const url = new URL(raw, "http://localhost/");
       if (url.pathname === "/api/events") return new Response(new ReadableStream());
       if (url.pathname === route && init?.method === "POST" && status === undefined) {
+        if (beforeCommit) await beforeCommit;
         const response = await original(input, init);
         status = response.status;
         return pause.hold(response);
       }
       if (bundleRead && url.pathname === "/api/bundle" && url.searchParams.get("path") === bundleRead.path) {
+        bundleRead.count += 1;
         return Response.json(bundleRead.bundle);
       }
       if (proposalRead && url.pathname === "/api/proposals" && url.searchParams.get("path") === proposalRead.path) {
@@ -2038,10 +2110,12 @@ function residualResponse(
       else expect(status).toBe(200);
     },
     respondToDestinationRead(path: string, bundle: Awaited<ReturnType<typeof getBundle>>) {
-      bundleRead = { path, bundle };
+      const read = { path, bundle, count: 0 };
+      bundleRead = read;
+      return () => read.count;
     },
     async cacheDestinationReads(path: string) {
-      bundleRead = { path, bundle: await getBundle(path) };
+      bundleRead = { path, bundle: await getBundle(path), count: 0 };
       const response = await rawRequest(`/api/proposals?path=${path}`);
       expect(response.ok).toBe(true);
       proposalRead = { path, payload: await response.json() };
