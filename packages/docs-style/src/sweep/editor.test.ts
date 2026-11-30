@@ -8,7 +8,7 @@ import { blockMarkdown } from "../text";
 import { loadCorpus, stageOps } from ".";
 import { applyApproved } from "./apply";
 import { exportJobs, importAnswers, type EditorAnswer, type EditorJob } from "./editor";
-import { code, jev, listItem, page, paragraph, sameMeaning } from "./fixtures";
+import { code, jev, listItem, page, paragraph, recordingJudge, sameMeaning } from "./fixtures";
 import { decide, writeBatches } from "./review";
 
 const roots: string[] = [];
@@ -39,6 +39,23 @@ async function importFor(pages: Parameters<typeof exportJobs>[0]["pages"], answe
 }
 
 describe("exportJobs", () => {
+  test("finds conditions with CODESPAN as a plain name or a marked code span", async () => {
+    const guide = page(
+      "guide",
+      paragraph("plain", "Run the tests if CODESPAN fails."),
+      paragraph("mixed", "Run the tests if CODESPAN fails in ", code("strictMode"), "."),
+      paragraph("marked", "Run the tests if ", code("CODESPAN"), " fails."),
+    );
+    const { judge } = recordingJudge(() => 0.9);
+    const { jobs } = await exportJobs({ pages: [guide], rules: new Set(["ste.condition-first"]), judge });
+
+    expect(jobs.map(({ blockId, markdown }) => [blockId, markdown])).toEqual([
+      ["plain", "Run the tests if CODESPAN fails."],
+      ["mixed", "Run the tests if CODESPAN fails in ⟦0⟧."],
+      ["marked", "Run the tests if ⟦0⟧ fails."],
+    ]);
+  });
+
   test("makes one masked job per block that needs an editor, and skips held and exempt blocks", async () => {
     const guide = page(
       "guide",
