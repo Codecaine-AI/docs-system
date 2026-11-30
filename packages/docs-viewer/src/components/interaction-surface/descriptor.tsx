@@ -1,4 +1,4 @@
-import type { InteractionSurfaceOperation } from "@codecaine-ai/docs-model";
+import { isInteractionSurfaceKind, type InteractionSurfaceOperation } from "@codecaine-ai/docs-model";
 import { createElement } from "react";
 import type { DocBlock } from "@codecaine-ai/docs-model/doc-schema";
 import type { DocBlockDescriptor } from "../../render/block-registry";
@@ -19,8 +19,6 @@ import {
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
-
-const INTERACTION_SURFACE_KINDS = ["action", "query", "event"] as const;
 
 /** Strict recursive param read (params are shared Field nodes): any malformed entry invalidates the whole block. */
 function interactionSurfaceParams(raw: unknown): InteractionSurfaceOperation["params"] | null {
@@ -60,12 +58,7 @@ function interactionSurfaceOperations(block: DocBlock): InteractionSurfaceOperat
     if (description !== undefined && typeof description !== "string") return null;
     if (returns !== undefined && typeof returns !== "string") return null;
     if (exampleCall !== undefined && typeof exampleCall !== "string") return null;
-    if (
-      kind !== undefined &&
-      !INTERACTION_SURFACE_KINDS.includes(kind as (typeof INTERACTION_SURFACE_KINDS)[number])
-    ) {
-      return null;
-    }
+    if (kind !== undefined && !isInteractionSurfaceKind(kind)) return null;
     let operationParams: InteractionSurfaceOperation["params"];
     if (params !== undefined) {
       const parsed = interactionSurfaceParams(params);
@@ -86,7 +79,7 @@ function interactionSurfaceOperations(block: DocBlock): InteractionSurfaceOperat
       ...(returns !== undefined ? { returns } : {}),
       ...(operationReturn !== undefined ? { returnShape: operationReturn } : {}),
       ...(typeof exampleCall === "string" && exampleCall.length > 0 ? { exampleCall } : {}),
-      ...(kind !== undefined ? { kind: kind as InteractionSurfaceOperation["kind"] } : {}),
+      ...(kind !== undefined ? { kind } : {}),
     });
   }
   return operations;

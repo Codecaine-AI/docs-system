@@ -2,16 +2,16 @@
 
 import { Type } from "@sinclair/typebox";
 import { defineComponentAction } from "../../define";
-import { cloneField } from "../../shared/field";
+import { FieldSchema, cloneField } from "../../shared/field";
 import type { Field } from "../../shared/field";
 import { operationsPatch } from "../lib";
 import {
   InteractionSurfaceReturnShapeSchema,
+  interactionSurfaceKindLiterals,
   readInteractionSurfaceOperations,
   type InteractionSurfaceParam,
   type InteractionSurfaceOperation,
 } from "../state";
-import { ActionOperationParamSchema } from "./add-operation";
 
 export const updateOperation = defineComponentAction({
   action: "interaction-surface.updateOperation",
@@ -26,18 +26,13 @@ export const updateOperation = defineComponentAction({
           name: Type.Optional(Type.String({ minLength: 1 })),
           description: Type.Optional(Type.Union([Type.String(), Type.Null()])),
           params: Type.Optional(
-            Type.Union([Type.Array(ActionOperationParamSchema), Type.Null()]),
+            Type.Union([Type.Array(FieldSchema), Type.Null()]),
           ),
           returns: Type.Optional(Type.Union([Type.String(), Type.Null()])),
           returnShape: Type.Optional(Type.Union([InteractionSurfaceReturnShapeSchema, Type.Null()])),
           exampleCall: Type.Optional(Type.Union([Type.String({ minLength: 1 }), Type.Null()])),
           kind: Type.Optional(
-            Type.Union([
-              Type.Literal("action"),
-              Type.Literal("query"),
-              Type.Literal("event"),
-              Type.Null(),
-            ]),
+            Type.Union([...interactionSurfaceKindLiterals, Type.Null()]),
           ),
         },
         {

@@ -2,7 +2,7 @@
 
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { Plug, Radio, Search, Zap, type LucideIcon } from "lucide-react";
-import { isCallFormName, type Field } from "@codecaine-ai/docs-model";
+import { isCallFormName, type Field, type InteractionSurfaceKind } from "@codecaine-ai/docs-model";
 import { CodeLines, LinkGroup, type LinkedCodeLine } from "../linked-panels";
 import { DescribedName } from "../described-name";
 import { monoBreaks } from "../mono-breaks";
@@ -25,7 +25,7 @@ export type InteractionSurfaceOperation = {
   returnShape?: { fields: Field[]; example?: string };
   /** Authored code text of one example invocation; never inferred. */
   exampleCall?: string;
-  kind?: "action" | "query" | "event";
+  kind?: InteractionSurfaceKind;
 };
 type OperationKind = NonNullable<InteractionSurfaceOperation["kind"]>;
 

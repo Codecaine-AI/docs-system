@@ -8,6 +8,8 @@ import type { BlockStateDefinition } from "../types";
 
 export const INTERACTION_SURFACE_KINDS = ["action", "query", "event"] as const;
 
+export const interactionSurfaceKindLiterals = INTERACTION_SURFACE_KINDS.map((kind) => Type.Literal(kind));
+
 export type InteractionSurfaceKind = (typeof INTERACTION_SURFACE_KINDS)[number];
 
 /** Operation params are shared recursive Field nodes (see ../shared/field). */
@@ -51,13 +53,7 @@ export const InteractionSurfaceOperationSchema = Type.Object(
     returns: Type.Optional(Type.String()),
     returnShape: Type.Optional(InteractionSurfaceReturnShapeSchema),
     exampleCall: Type.Optional(Type.String()),
-    kind: Type.Optional(
-      Type.Union([
-        Type.Literal("action"),
-        Type.Literal("query"),
-        Type.Literal("event"),
-      ]),
-    ),
+    kind: Type.Optional(Type.Union(interactionSurfaceKindLiterals)),
   },
   { additionalProperties: false },
 );
@@ -75,11 +71,8 @@ export const interactionSurfaceState: BlockStateDefinition = {
   carriesText: false,
 };
 
-function isInteractionSurfaceKind(value: unknown): value is InteractionSurfaceKind {
-  return (
-    typeof value === "string" &&
-    (INTERACTION_SURFACE_KINDS as readonly string[]).includes(value)
-  );
+export function isInteractionSurfaceKind(value: unknown): value is InteractionSurfaceKind {
+  return INTERACTION_SURFACE_KINDS.some((kind) => kind === value);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

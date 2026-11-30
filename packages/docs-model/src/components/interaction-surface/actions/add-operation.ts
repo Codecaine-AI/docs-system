@@ -7,11 +7,10 @@ import type { Field } from "../../shared/field";
 import { operationsPatch } from "../lib";
 import {
   InteractionSurfaceReturnShapeSchema,
+  interactionSurfaceKindLiterals,
   readInteractionSurfaceOperations,
   type InteractionSurfaceOperation,
 } from "../state";
-
-export const ActionOperationParamSchema = FieldSchema;
 
 export const addOperation = defineComponentAction({
   action: "interaction-surface.addOperation",
@@ -27,7 +26,7 @@ export const addOperation = defineComponentAction({
       Type.String({ description: "One-line description of what the operation does." }),
     ),
     params: Type.Optional(
-      Type.Array(ActionOperationParamSchema, {
+      Type.Array(FieldSchema, {
         description:
           "Signature params: [{ name, type?, required?, description?, fields? }] (fields nests recursively).",
       }),
@@ -45,7 +44,7 @@ export const addOperation = defineComponentAction({
     ),
     kind: Type.Optional(
       Type.Union(
-        [Type.Literal("action"), Type.Literal("query"), Type.Literal("event")],
+        interactionSurfaceKindLiterals,
         {
           description:
             'Operation kind: "action" | "query" | "event" (default reading: action).',
