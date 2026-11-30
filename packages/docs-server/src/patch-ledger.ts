@@ -21,7 +21,7 @@ type PatchContent =
   | {
       kind: "doc";
       path: string;
-      /** Standalone documents need an exact file target in addition to their bundle key. */
+      /** Exact file target. Older entries may have only the bundle key. */
       filePath?: string;
       inverse: DocOp[];
       hashAfterApply: string;

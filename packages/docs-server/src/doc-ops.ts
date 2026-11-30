@@ -1,7 +1,7 @@
 import { lintDocument, formatLintReport, titleHeadingFixOps, type LintReport } from "@codecaine-ai/docs-model/lint";
 import { textMeasureReady } from "./text-measure";
 import { randomUUID } from "node:crypto";
-import { basename, dirname, join, relative } from "node:path";
+import { dirname, join, relative, sep } from "node:path";
 
 import type { DocDocument } from "@codecaine-ai/docs-model/doc-schema";
 import { serializeDocDocument, validateDocDocument } from "@codecaine-ai/docs-model/doc-schema";
@@ -192,9 +192,7 @@ export async function applyDocOpsToBundle(
     }
     const hash = createContentHash(serialized);
     const patchId = randomUUID();
-    const filePath = basename(loaded.jsonAbs).toLowerCase() === "doc.json"
-      ? undefined
-      : relative(docsRoot, loaded.jsonAbs);
+    const filePath = relative(docsRoot, loaded.jsonAbs).split(sep).join("/");
     recordDocPatch(patchId, loaded.bundlePath, inverse, hash, docsRoot, filePath);
 
     // Best-effort backlinks re-index — fire-and-forget, must never fail or
