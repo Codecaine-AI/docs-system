@@ -8,7 +8,7 @@ import type { Editor } from "@tiptap/react";
 import { DocsClientProvider, type CanvasEmbedComponent } from "@codecaine-ai/docs-viewer/client";
 
 import { createDocsServeApp } from "../../../src/server";
-import { acceptProposal, applyDocOps, getBundle, listProposals, stageProposal, undoPatch, ApiError } from "../data/api";
+import { acceptProposal, addAnnotation, applyDocOps, getBundle, listProposals, stageProposal, undoPatch, ApiError } from "../data/api";
 import { getSessionId } from "../data/session";
 import { createStandaloneDocsClient } from "../data/client";
 import { StandaloneCanvasEmbed } from "../shared/_components/CanvasEmbed";
@@ -90,6 +90,8 @@ const BUNDLES: Array<[string, string]> = [
   ["99-annotation-destination", "Annotation Destination"],
   ["102-request-source", "Request Source"],
   ["103-request-destination", "Request Destination"],
+  ["100-dismiss-source", "Dismiss Source"],
+  ["101-dismiss-destination", "Dismiss Destination"],
 ];
 
 /**
@@ -460,6 +462,49 @@ it("keeps a destination draft when filing a request on the previous page finishe
     expect(getEditor()?.getText()).toContain("DRAFT Hello from Request Destination");
   } finally {
     await annotation.release();
+    fetch.mockRestore();
+  }
+});
+
+it("does not report the previous page's failed dismissal on the destination's request", async () => {
+  const source = "100-dismiss-source";
+  const destination = "101-dismiss-destination";
+  const request = {
+    target: { kind: "block", blockId: "para-1" },
+    intent: "agent-request",
+    author: "you",
+  } as const;
+  const { annotation } = await addAnnotation(source, { ...request, body: "Source request" });
+  await addAnnotation(destination, { ...request, body: "Destination request" });
+  const dismissal = pausedResponse();
+  const rejected = Promise.withResolvers<number>();
+  const fetch = interceptNavigationRequests((url, init) => {
+    if (url.pathname === `/api/annotations/${annotation.id}/resolve`) {
+      return rawRequest(url.pathname, init).then((response) => {
+        rejected.resolve(response.status);
+        return dismissal.send(response);
+      });
+    }
+  });
+  try {
+    const view = renderDocPage(source);
+    await screen.findByText("Hello from Dismiss Source");
+    fireEvent.click(screen.getByRole("button", { name: "Show AI panel" }));
+    const dismiss = await screen.findByRole("button", { name: "Dismiss R1" });
+    await writeFile(join(docsRoot, source, "annotations.json"), JSON.stringify({
+      schemaVersion: 1,
+      annotations: [],
+    }));
+    fireEvent.click(dismiss);
+    expect(await rejected.promise).toBe(404);
+
+    view.rerenderPath(destination);
+    await screen.findByText("Destination request");
+    await dismissal.release();
+
+    expect(Boolean(screen.queryByText(/^R1: Annotation not found/))).toBe(false);
+  } finally {
+    await dismissal.release();
     fetch.mockRestore();
   }
 });
