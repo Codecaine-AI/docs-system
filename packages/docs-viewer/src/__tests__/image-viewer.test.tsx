@@ -82,4 +82,30 @@ describe("image block", () => {
     expect(figure.querySelector(".docs-image-expand-hint")).toBeNull();
     expect(figure.querySelectorAll("[data-docs-image-expand]")).toHaveLength(2);
   });
+
+  it("returns focus to the header button when Escape closes the viewer it opened", () => {
+    const doc: DocDocument = {
+      schemaVersion: 1,
+      id: "doc",
+      root: "root",
+      blocks: {
+        root: { id: "root", type: "paragraph", props: {}, children: ["image"] },
+        image: { id: "image", type: "image", props: { src: "/overview.png", alt: "Overview" }, children: [] },
+      },
+    };
+    const { getByRole, getAllByRole, queryByRole } = render(<DocBlockRenderer document={doc} />);
+    const [header] = getAllByRole("button", { name: "Open Overview in full-screen viewer" });
+    header!.focus();
+    fireEvent.click(header!);
+    getByRole("button", { name: "Close image viewer" }).focus();
+    expect(getByRole("dialog", { name: "Overview image viewer" })).toBeTruthy();
+
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+
+    expect(queryByRole("dialog", { name: "Overview image viewer" })).toBeNull();
+    expect({
+      returnedToHeader: document.activeElement === header,
+      returnedToImage: !!document.activeElement?.querySelector("img"),
+    }).toEqual({ returnedToHeader: true, returnedToImage: false });
+  });
 });
