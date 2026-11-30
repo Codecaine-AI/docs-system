@@ -148,6 +148,23 @@ test("HTTP edits normalize titles in one save, return the final revision, and un
   expect(await readFile(join(root, "guide/doc.json"), "utf8")).toBe(serializeDocDocument(legacy));
 });
 
+test("an ordinary save preserves a matching opening heading with no level", async () => {
+  const doc = document();
+  const heading = { id: "section", type: "heading", props: {}, text: [{ insert: "Guide" }], children: ["other"] } satisfies DocDocument["blocks"][string];
+  doc.blocks.section = heading;
+  doc.blocks.root.children = ["section", "p"];
+  const root = await setup(doc);
+  const store = createDocsStore(root);
+
+  const saved = await store.applyDocOps("guide", [edit("Changed text.")], await pageHash(root, "guide"));
+  if (!saved.ok) throw new Error(saved.detail);
+  const reloaded = await store.docGet("guide");
+  if (!reloaded.ok) throw new Error(reloaded.detail);
+  expect(reloaded.doc.blocks.section).toEqual(heading);
+  expect(reloaded.doc.blocks.root.children).toEqual(["section", "p"]);
+  expect(reloaded.doc.blocks.p.text).toEqual([{ insert: "Changed text." }]);
+});
+
 test("proposal acceptance corrects a newly introduced title instead of requiring another agent call", async () => {
   const root = await setup();
   const staged = await stageBundleProposal(root, "guide", { summary: "Add title", ops: [{ type: "insertBlock", blockId: "title", parentId: "root", index: 0, blockType: "heading", props: { level: 1 }, text: [{ insert: "Guide" }] }, edit("Updated introduction.")] });
