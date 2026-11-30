@@ -153,6 +153,7 @@ assert(process.env.XDG_STATE_HOME);
 await requireChild(process.env.XDG_STATE_HOME, process.env.CODECAINE_DOCS_STATE_DIR);
 // Guidance embeds its source path in the text and snapshot hash. Use the same
 // path spelling on each Linux worktree while reading that worktree's real code.
+process.chdir(resolve(import.meta.dir, "../.."));
 assert.equal(await realpath("/proc/self/cwd"), resolve(import.meta.dir, "../.."));
 process.env.CODECAINE_DOCS_PACKAGE_ROOT = "/proc/self/cwd/packages/docs-mcp";
 const { stateDirectory } = await import("../../packages/docs-mcp/src/lifecycle");

@@ -1,9 +1,9 @@
 {
   "directory": {
-    "HOME": "home", "TMPDIR": "tmp", "PATH": "bin",
-    "XDG_STATE_HOME": "state", "XDG_CONFIG_HOME": "config", "APPDATA": "appdata", "CLAUDE_CONFIG_DIR": "claude",
+    "HOME": "tmp/home", "TMPDIR": "tmp", "PATH": "bin",
+    "XDG_STATE_HOME": "tmp/state", "XDG_CONFIG_HOME": "config", "APPDATA": "appdata", "CLAUDE_CONFIG_DIR": "claude",
     "CLAUDE_PROJECT_DIR": "workspace", "CODEX_HOME": "codex", "PI_CODING_AGENT_DIR": "pi",
-    "CODECAINE_DOCS_STATE_DIR": "state/codecaine-docs", "CODECAINE_DOCS_GLOBAL_THEMES": "themes",
+    "CODECAINE_DOCS_STATE_DIR": "tmp/state/codecaine-docs", "CODECAINE_DOCS_GLOBAL_THEMES": "themes",
     "CODECAINE_DOCS_CODE_THEMES": "code-themes", "DOCS_ROOT": "docs", "DOCS_SMOKE_ROOT": "docs"
   },
   "file": {

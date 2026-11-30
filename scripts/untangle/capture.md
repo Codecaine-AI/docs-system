@@ -1,11 +1,12 @@
 # Fixture read capture
 
 Run the Linux capture from the repository root through the isolation preflight.
-Use Bun with env files disabled. Supply a fresh HOME and XDG_STATE_HOME below
-TMPDIR and an existing CODECAINE_DOCS_STATE_DIR below XDG_STATE_HOME.
-Capture stdout to a file outside the checkout. Run the same command on each
-revision and compare the files with cmp. The script owns its temporary copy
-of the corpus and removes it on exit.
+The preflight creates a private home and daemon state under its temporary directory.
+Capture stdout outside the checkout, then repeat on the next revision and compare the two files with cmp.
+
+```sh
+bun --no-env-file scripts/untangle/preflight.ts "$PWD/scripts/untangle/capture.ts" > "$TMPDIR/read-capture.json"
+```
 
 The HTTP inventory comes from the standalone app's registered GET routes.
 The MCP inventory comes from the service's tool schemas. Authoring tools

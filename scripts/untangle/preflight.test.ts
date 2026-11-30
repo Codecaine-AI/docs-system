@@ -61,8 +61,8 @@ test("the Bun child sees isolated defaults and cannot load inherited or dotenv c
     const output = await new Response(child.stdout).json();
     expect(await child.exited).toBe(0);
     expect(output).toEqual({
-      cwd: run.root, home: join(run.root, "home"), tmp: join(run.root, "tmp"), docs: join(run.root, "docs"),
-      xdgState: join(run.root, "state"), state: join(run.root, "state", "codecaine-docs"), envFile: join(run.root, "disabled.env"), url: "http://127.0.0.1:65534", port: "0",
+      cwd: run.root, home: join(run.root, "tmp/home"), tmp: join(run.root, "tmp"), docs: join(run.root, "docs"),
+      xdgState: join(run.root, "tmp/state"), state: join(run.root, "tmp/state", "codecaine-docs"), envFile: join(run.root, "disabled.env"), url: "http://127.0.0.1:65534", port: "0",
     });
     expect(probe).toHaveBeenCalledWith({ host: "127.0.0.1", port: 65534 });
   } finally {
