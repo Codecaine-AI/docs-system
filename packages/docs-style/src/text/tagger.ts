@@ -13,6 +13,8 @@ import model from "wink-eng-lite-web-model";
 const nlp = winkNLP(model);
 const its = nlp.its;
 const CODE = "CODESPAN";
+const MASKED_CODE = ` ${CODE} `;
+const CODE_EXPANSION = MASKED_CODE.length - 1;
 
 export interface Token {
   text: string;
@@ -28,27 +30,32 @@ export interface Token {
 }
 
 export function tag(text: string): Token[] {
-  const masked = text.replace(/\u0000/g, ` ${CODE} `);
+  const codeOffsets = new Map<number, number>();
+  const masked = text.replace(/\u0000/g, (_span, start: number) => {
+    codeOffsets.set(start + codeOffsets.size * CODE_EXPANSION + 1, start);
+    return MASKED_CODE;
+  });
   const doc = nlp.readDoc(masked);
   const values = doc.tokens().out(its.value) as string[];
   const tags = doc.tokens().out(its.pos) as string[];
   // wink's typings do not accept its.lemma in out(), but the lite model supports it.
   const lemmas = doc.tokens().out(its.lemma as never) as unknown as string[];
   const tokens: Token[] = [];
-  // Offsets map back to `text`: walk `text` in step with the masked token values.
+  // Match token values in the masked text, where only the inserted positions stand for code.
   let cursor = 0;
+  let expansion = 0;
   values.forEach((value, i) => {
-    if (value === CODE) {
-      const at = text.indexOf("\u0000", cursor);
-      if (at === -1) return;
-      tokens.push({ text: "\u0000", pos: "PROPN", lemma: "\u0000", start: at, end: at + 1, code: true });
-      cursor = at + 1;
+    const at = masked.indexOf(value, cursor);
+    if (at === -1) return;
+    cursor = at + value.length;
+    const codeStart = codeOffsets.get(at);
+    if (codeStart !== undefined) {
+      tokens.push({ text: "\u0000", pos: "PROPN", lemma: "\u0000", start: codeStart, end: codeStart + 1, code: true });
+      expansion += CODE_EXPANSION;
       return;
     }
-    const at = text.indexOf(value, cursor);
-    if (at === -1) return;
-    tokens.push({ text: value, pos: tags[i] ?? "X", lemma: (lemmas[i] ?? value).toLowerCase(), start: at, end: at + value.length });
-    cursor = at + value.length;
+    const start = at - expansion;
+    tokens.push({ text: value, pos: tags[i] ?? "X", lemma: (lemmas[i] ?? value).toLowerCase(), start, end: start + value.length });
   });
   return tokens;
 }

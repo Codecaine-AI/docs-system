@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { applyOps, type DocDocument } from "@codecaine-ai/docs-model";
+import { applyOps, type DeltaSpan, type DocDocument } from "@codecaine-ai/docs-model";
 import { lintRules } from "@codecaine-ai/docs-model/lint";
 import { styleRules } from "../rules";
 import { oneTopicRule } from "../rules/one-topic";
@@ -10,7 +10,7 @@ import { passiveVoiceRule } from "../rules/passive-voice";
 import { blockMarkdown } from "../text";
 import { JudgeUnavailable, type Judge, type JudgeQuestion, type RuleLayer, type StyleFinding, type SweepResult } from "../types";
 import { createFakeVerifier } from "../verify";
-import { docHash, lintPage, loadCorpus, pickPilotPages, planStage, stageOps, sweep } from ".";
+import { docHash, lintPage, lintStyle, loadCorpus, pickPilotPages, planStage, stageOps, sweep } from ".";
 import { coreRule } from "./core-rules";
 import { sectionBlockIds } from "./exempt";
 import { judgedFinding } from "./tier2";
@@ -586,6 +586,28 @@ describe("planStage", () => {
 // ---------------------------------------------------------------------------------------------
 // lintPage and exempt sections
 // ---------------------------------------------------------------------------------------------
+
+describe("lintStyle", () => {
+  test("applies the bold label cap to astral text using the spans' actual marks", () => {
+    const bold = (insert: string): DeltaSpan => ({ insert, attributes: { bold: true } });
+    const reference: DeltaSpan = {
+      insert: "Reference: text",
+      attributes: { reference: { kind: "doc", path: "guide", label: "Reference: text" } },
+    };
+    const { doc } = page(
+      "guide",
+      paragraph("ascii-mixed", bold("A Key File Nam"), "e: The value."),
+      paragraph("astral-mixed", bold("𐐀 Key File Nam"), "e: The value."),
+      paragraph("astral-bold", bold("𐐀 Key "), code("flag: value"), " ", bold("File "), reference, " ", bold("Name:"), " The value."),
+      paragraph("marked-only", code("flag: value"), reference, ": The value."),
+    );
+
+    const labels = lintStyle(doc).filter(({ ruleId }) => ruleId === "structure.label-colon-opener");
+    expect(labels.map(({ blockId, evidence }) => [blockId, evidence])).toEqual([
+      ["astral-bold", "𐐀 Key flag: value File Reference: text Name: The value."],
+    ]);
+  });
+});
 
 describe("lintPage", () => {
   test("drops label-colon findings whose label is a role marker", () => {
