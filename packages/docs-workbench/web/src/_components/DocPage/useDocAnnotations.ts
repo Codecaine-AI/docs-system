@@ -1,7 +1,7 @@
 import type { Dispatch, SetStateAction, RefObject } from "react";
 import { useCallback, useRef } from "react";
 import type { AnnotationTarget, AnnotationIntent, AnnotationsDocument } from "@codecaine-ai/docs-model/annotations-schema";
-import { addAnnotation, resolveAnnotation, addAnnotationReply } from "../../data/api";
+import { addAnnotation } from "../../data/api";
 import { ANNOTATION_AUTHOR } from "./constants";
 
 export function useDocAnnotations({
@@ -11,7 +11,6 @@ export function useDocAnnotations({
   setAnnotations,
   setAnnotationsHash,
   setPaneError,
-  setIsAnnotationSubmitting
 }: {
   path: string;
   annotationsHash: string | null;
@@ -19,7 +18,6 @@ export function useDocAnnotations({
   setAnnotations: Dispatch<SetStateAction<AnnotationsDocument | null>>;
   setAnnotationsHash: Dispatch<SetStateAction<string | null>>;
   setPaneError: Dispatch<SetStateAction<string | null>>;
-  setIsAnnotationSubmitting: Dispatch<SetStateAction<boolean>>;
 }) {
   // ---------------------------------------------------------------------
   // Annotations
@@ -30,7 +28,6 @@ export function useDocAnnotations({
 
   const handleAddAnnotation = useCallback(
     async (input: { target: AnnotationTarget; body: string; intent: AnnotationIntent }) => {
-      setIsAnnotationSubmitting(true);
       try {
         const response = await addAnnotation(path, {
           ...input,
@@ -45,50 +42,10 @@ export function useDocAnnotations({
         // failure in Plannotator's composer (it catches and displays).
         void fetchBundleRef.current();
         throw annotationError;
-      } finally {
-        setIsAnnotationSubmitting(false);
       }
     },
     [path],
   );
 
-  const handleResolveAnnotation = useCallback(
-    async (annotationId: string) => {
-      try {
-        const response = await resolveAnnotation(path, annotationId, annotationsHashRef.current);
-        setAnnotations(response.annotations);
-        setAnnotationsHash(response.hash);
-        setPaneError(null);
-      } catch (resolveError) {
-        setPaneError(
-          resolveError instanceof Error ? resolveError.message : "Failed to resolve annotation.",
-        );
-        void fetchBundleRef.current();
-      }
-    },
-    [path],
-  );
-
-  const handleAddReply = useCallback(
-    async (annotationId: string, body: string) => {
-      try {
-        const response = await addAnnotationReply(
-          path,
-          annotationId,
-          body,
-          annotationsHashRef.current,
-        );
-        setAnnotations(response.annotations);
-        setAnnotationsHash(response.hash);
-        setPaneError(null);
-      } catch (replyError) {
-        setPaneError(replyError instanceof Error ? replyError.message : "Failed to add reply.");
-        void fetchBundleRef.current();
-        throw replyError;
-      }
-    },
-    [path],
-  );
-
-  return { handleAddAnnotation, handleResolveAnnotation, handleAddReply };
+  return { handleAddAnnotation };
 }

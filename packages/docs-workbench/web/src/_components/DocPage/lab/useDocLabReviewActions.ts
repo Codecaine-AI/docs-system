@@ -1,10 +1,10 @@
 import { useCallback } from "react";
-import { rejectProposal, addAnnotationReply, resolveAnnotation, undoPatch } from "../../../data/api";
+import { rejectProposal, addAnnotationReply, undoPatch } from "../../../data/api";
 import { errorMessage } from "./error-message";
 import type { DocLabActionContext } from "./types";
 
 export function useDocLabReviewActions(context: DocLabActionContext) {
-	const { path, requestsRef, stagedRef, clearAliasError, setAliasError, proposalsRef, proposalsHashRef, annotationsHashRef, docHashRef, refreshBundleRef, refetchProposalsRef, proposals, setProposals, undoable, setUndoable } = context;
+	const { path, requestsRef, stagedRef, clearAliasError, setAliasError, proposalsRef, proposalsHashRef, annotationsHashRef, docHashRef, refreshBundleRef, refetchProposalsRef, setProposals, undoable, setUndoable } = context;
 	const onRejectWithFeedback = useCallback(async (alias: string, note: string) => {
 		const request = requestsRef.current.find((row) => row.alias === alias);
 		if (!request?.annotationId) {
