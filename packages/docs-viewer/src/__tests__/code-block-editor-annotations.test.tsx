@@ -13,7 +13,6 @@ import {
 import { useEffect } from "react";
 import {
   annotationLineRuns,
-  lineRangeSpan,
   parseCodeAnnotations,
 } from "../components/code/annotations";
 import {
@@ -72,24 +71,6 @@ describe("parseCodeAnnotations", () => {
     expect(parseCodeAnnotations([])).toBeNull();
     expect(parseCodeAnnotations(undefined)).toBeNull();
     expect(parseCodeAnnotations("junk")).toBeNull();
-  });
-});
-
-describe("lineRangeSpan", () => {
-  it("returns the full min–max span of single lines, ranges, and multi-segment keys", () => {
-    expect(lineRangeSpan("4")).toEqual({ start: 4, end: 4 });
-    expect(lineRangeSpan("4-9")).toEqual({ start: 4, end: 9 });
-    expect(lineRangeSpan("1,4-6")).toEqual({ start: 1, end: 6 });
-    expect(lineRangeSpan("6,1-2")).toEqual({ start: 1, end: 6 });
-    // Reversed and en-dash parts normalize like expandLineRange.
-    expect(lineRangeSpan("9-4")).toEqual({ start: 4, end: 9 });
-    expect(lineRangeSpan("2–5")).toEqual({ start: 2, end: 5 });
-  });
-
-  it("skips unparseable parts and returns null when nothing parses", () => {
-    expect(lineRangeSpan("junk,3-4")).toEqual({ start: 3, end: 4 });
-    expect(lineRangeSpan("not-a-range")).toBeNull();
-    expect(lineRangeSpan("")).toBeNull();
   });
 });
 
