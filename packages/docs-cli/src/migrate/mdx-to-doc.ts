@@ -156,14 +156,12 @@ function segmentMdx(content: string): Segment[] {
 // ---------------------------------------------------------------------------
 
 /**
- * Mints a stable, human-scannable block id: `b-<slug>-<n>`. Deterministic
- * given the same input document (slug derived from text content + a
- * per-document running counter keeps ids stable across re-runs as long as
- * the source doesn't change — that's the migration re-run contract).
+ * Mints a stable block id: `b-<doc-slug>-<hint-slug>-<counter>`.
+ * The counter advances for every block, so repeated hints still get unique
+ * ids. The same input document gets the same ids on each migration.
  */
 function makeIdMinter(docSlug: string) {
   let counter = 0;
-  const seen = new Set<string>();
   return (hint: string): string => {
     counter += 1;
     const slug =
@@ -172,14 +170,7 @@ function makeIdMinter(docSlug: string) {
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-+|-+$/g, "")
         .slice(0, 40) || "block";
-    let candidate = `b-${docSlug}-${slug}-${counter}`;
-    let bump = 0;
-    while (seen.has(candidate)) {
-      bump += 1;
-      candidate = `b-${docSlug}-${slug}-${counter}-${bump}`;
-    }
-    seen.add(candidate);
-    return candidate;
+    return `b-${docSlug}-${slug}-${counter}`;
   };
 }
 
