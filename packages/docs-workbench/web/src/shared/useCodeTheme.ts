@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { CodeTheme, CodeThemeListEntry } from "@codecaine-ai/docs-model/code-theme";
 
 import {
@@ -52,10 +52,14 @@ export function useCodeTheme(): { theme: CodeTheme | null; controls: CodeThemeCo
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<CodeThemeStatus | null>(null);
 
+  const activeWriteVersion = useRef(0);
+
   const refresh = useCallback(async () => {
     if (IS_STATIC) return;
+    const readVersion = activeWriteVersion.current;
     const [active, list] = await Promise.allSettled([getActiveCodeTheme(), getCodeThemes()]);
-    if (active.status === "fulfilled") {
+    // A read started before a successful write may still carry the old theme.
+    if (active.status === "fulfilled" && readVersion === activeWriteVersion.current) {
       setTheme(active.value.codeTheme);
       setActiveId(active.value.id);
     }
@@ -74,6 +78,7 @@ export function useCodeTheme(): { theme: CodeTheme | null; controls: CodeThemeCo
     setStatus(null);
     void setActiveCodeTheme(id)
       .then((active) => {
+        activeWriteVersion.current += 1;
         setTheme(active.codeTheme);
         setActiveId(active.id);
       })
@@ -87,6 +92,7 @@ export function useCodeTheme(): { theme: CodeTheme | null; controls: CodeThemeCo
     void importCodeThemeFromEditor("auto")
       .then(async ({ codeTheme, warnings }) => {
         const active = await setActiveCodeTheme(codeTheme.id);
+        activeWriteVersion.current += 1;
         setTheme(active.codeTheme);
         setActiveId(active.id);
         setStatus({
