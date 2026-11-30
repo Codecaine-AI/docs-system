@@ -1,3 +1,4 @@
+import { watch } from "node:fs";
 import { access, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -11,9 +12,12 @@ import {
 } from "@codecaine-ai/docs-model/doc-schema";
 
 import { undo_patch } from "../../agent-tools";
+import { addBundleAnnotationReply } from "../../doc-ops";
 import type { DocsChangeEvent } from "../../docs-events";
 import { collectBundlePaths, walkDocsDir } from "../../docs-tree";
 import { getStoredPatch } from "../../patch-ledger";
+import { withPathLock } from "../../path-mutex";
+import { stageBundleProposal } from "../../proposal-ops";
 import { createDocsRoutes } from "../../routes";
 import { createDocsStore } from "../../store";
 import {
@@ -117,6 +121,39 @@ describe("multi-document change-set operations", () => {
     });
     expect(response.status).toBe(201);
     return response.json();
+  }
+
+  async function addHeadingAnnotation(path: string): Promise<string> {
+    const response = await postJson("/api/annotations", {
+      path,
+      target: { kind: "block", blockId: "h1" },
+      body: "Update the heading",
+      intent: "agent-request",
+      author: "tester",
+    });
+    expect(response.status).toBe(201);
+    const { annotation } = await response.json();
+    return annotation.id;
+  }
+
+  function pauseAnnotationAttachment(path: string) {
+    const dir = join(docsRoot, path);
+    let unlock = () => {};
+    const blocked = new Promise<void>((resolve) => { unlock = resolve; });
+    const hold = withPathLock(join(dir, "annotations.json"), () => blocked);
+    let reached = () => {};
+    const written = new Promise<void>((resolve) => { reached = resolve; });
+    const watcher = watch(dir, (_event, name) => {
+      if (name === "proposals.json") reached();
+    });
+    return {
+      written,
+      async release() {
+        watcher.close();
+        unlock();
+        await hold;
+      },
+    };
   }
 
   async function createChangeSet(
@@ -425,6 +462,137 @@ describe("multi-document change-set operations", () => {
     const record = await readChangeSetRecord(docsRoot, staged.changeset.id);
     expect(record.ok && record.changeset).toMatchObject({ status: "open" });
     if (record.ok) expect(record.changeset.compoundPatchId).toBeUndefined();
+  });
+
+  test.each([
+    { position: "on the first entry", withPrefix: false },
+    { position: "after an applied prefix", withPrefix: true },
+  ])("accept restores document and sidecar bytes when a linked annotation disappears $position", async ({ withPrefix }) => {
+    const entries: Entry[] = [];
+    if (withPrefix) {
+      const path = "10-a";
+      await writeDoc(path, document(path, 2));
+      const annotationId = await addHeadingAnnotation(path);
+      // The first proposal leaves the document hash unchanged, so both proposals can apply.
+      for (const level of [2, 3]) {
+        const { proposal } = await stage(path, level, "Update the heading", annotationId);
+        entries.push({ path, proposal_id: proposal.id });
+      }
+    }
+    const path = "20-b";
+    await writeDoc(path);
+    const { proposal } = await stage(path, 2, "Update the heading", await addHeadingAnnotation(path));
+    entries.push({ path, proposal_id: proposal.id });
+    const { changeset } = await createChangeSet("Update the heading", entries);
+    await writeFile(join(docsRoot, path, "annotations.json"), '{"schemaVersion":1,"annotations":[]}');
+    // Exercise compact proposals independently from the linked prefix annotation.
+    if (!withPrefix) {
+      const abs = join(docsRoot, path, "proposals.json");
+      await writeFile(abs, JSON.stringify(JSON.parse(await readFile(abs, "utf8"))));
+    }
+    const files = [...new Set(entries.map((entry) => entry.path))].flatMap((docPath) =>
+      ["annotations.json", "doc.json", "proposals.json"].map((name) => join(docsRoot, docPath, name)),
+    );
+    const before = await Promise.all(files.map((file) => readFile(file)));
+
+    const response = await postJson(`/api/changesets/${changeset.id}/accept`, {
+      session_id: "changeset-test",
+    });
+    expect(response.status).toBe(404);
+    const after = await Promise.all(files.map((file) => readFile(file)));
+    expect(files.filter((_, index) => !after[index].equals(before[index]))).toEqual([]);
+
+    const record = await readChangeSetRecord(docsRoot, changeset.id);
+    expect(record.ok && record.changeset).toMatchObject({ status: "open" });
+    if (record.ok) expect(record.changeset.compoundPatchId).toBeUndefined();
+    const failure = await response.json();
+    expect(failure).toMatchObject({
+      failed_entry: { path, proposal_id: proposal.id },
+      rolled_back: true,
+      results: entries.map((entry) => ({
+        doc_path: entry.path,
+        proposal_id: entry.proposal_id,
+        ok: entry.path !== path,
+        rolled_back: true,
+      })),
+    });
+    expect(failure.rollback_failures).toBeUndefined();
+  });
+
+  test.each([
+    { scenario: "after one accepted proposal", repeat: false },
+    { scenario: "when intervening proposal bytes match an earlier write", repeat: true },
+  ])("accept preserves intervening writes and reports sidecar conflicts $scenario", async ({ repeat }) => {
+    const prefix = "10-a";
+    const failed = "20-b";
+    const originalDoc = await writeDoc(prefix, document(prefix, 2));
+    const failedDoc = await writeDoc(failed);
+    const annotationId = await addHeadingAnnotation(prefix);
+    const first = await stage(prefix, 2, "Update the heading", annotationId);
+    const second = repeat ? await stage(prefix, 3, "Update the heading again", annotationId) : undefined;
+    const next = await stage(failed, 2, "Update the heading", await addHeadingAnnotation(failed));
+    const { changeset } = await createChangeSet("Update headings", [
+      { path: prefix, proposal_id: first.proposal.id },
+      ...(second ? [{ path: prefix, proposal_id: second.proposal.id }] : []),
+      { path: failed, proposal_id: next.proposal.id },
+    ]);
+    const failedAnnotations = join(docsRoot, failed, "annotations.json");
+    await writeFile(failedAnnotations, '{"schemaVersion":1,"annotations":[]}');
+
+    const prefixPause = repeat ? pauseAnnotationAttachment(prefix) : undefined;
+    const failurePause = pauseAnnotationAttachment(failed);
+    const response = postJson(`/api/changesets/${changeset.id}/accept`, { session_id: "changeset-test" });
+    const prematureFinish = response.then(() => { throw new Error("Accept finished before the blocked entry"); });
+    const sidecars = [join(docsRoot, prefix, "annotations.json"), join(docsRoot, prefix, "proposals.json")];
+    let intervening: Buffer[];
+    try {
+      let earlierBytes: Buffer | undefined;
+      if (prefixPause) {
+        await Promise.race([prefixPause.written, prematureFinish]);
+        earlierBytes = await readFile(sidecars[1]);
+        await prefixPause.release();
+      }
+      await Promise.race([failurePause.written, prematureFinish]);
+      // These writers share the per-file mutexes and can run outside the store lock.
+      const reply = await addBundleAnnotationReply(docsRoot, prefix, annotationId, {
+        body: "Keep this reply",
+        author: "reviewer",
+      });
+      expect(reply.ok).toBe(true);
+      if (earlierBytes) {
+        await withPathLock(sidecars[1], () => writeFile(sidecars[1], earlierBytes));
+      } else {
+        const staged = await stageBundleProposal(docsRoot, prefix, {
+          ops: [{ type: "updateBlock", blockId: "h1", props: { level: 3 } }],
+          summary: "Keep this proposal",
+        });
+        expect(staged.ok).toBe(true);
+      }
+      intervening = await Promise.all(sidecars.map((file) => readFile(file)));
+    } finally {
+      await prefixPause?.release();
+      await failurePause.release();
+      await response;
+    }
+
+    const result = await response;
+    expect(result.status).toBe(404);
+    const rolledBackPrefix = { doc_path: prefix, rolled_back: false };
+    const prefixConflicts = (proposalId: string) => [
+      { kind: "annotation", doc_path: prefix, proposal_id: proposalId },
+      { kind: "proposal", doc_path: prefix, proposal_id: proposalId },
+    ];
+    expect(await result.json()).toMatchObject({
+      rolled_back: false,
+      results: [rolledBackPrefix, ...(second ? [rolledBackPrefix] : []), { doc_path: failed, rolled_back: true }],
+      rollback_failures: [
+        ...(second ? prefixConflicts(second.proposal.id) : []),
+        ...prefixConflicts(first.proposal.id),
+      ],
+    });
+    expect(await Promise.all(sidecars.map((file) => readFile(file)))).toEqual(intervening);
+    expect(await readFile(join(docsRoot, prefix, "doc.json"), "utf8")).toBe(originalDoc);
+    expect(await readFile(join(docsRoot, failed, "doc.json"), "utf8")).toBe(failedDoc);
   });
 
   test("create, delete, and move tree operations run at their declared positions", async () => {
