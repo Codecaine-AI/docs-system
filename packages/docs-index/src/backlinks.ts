@@ -2,7 +2,7 @@ import { Database } from "bun:sqlite";
 import { dirname, join } from "node:path";
 import type { DeltaSpan, DocDocument } from "@codecaine-ai/docs-model/doc-schema";
 import type { CanvasDocumentWithLinks } from "./canvas-links";
-import { normalizeDocRefPath } from "./ref-match";
+import { candidateStoredForms, normalizeDocRefPath } from "./ref-match";
 import { docsFs } from "./safe-path";
 
 /**
@@ -70,8 +70,12 @@ function initializeBacklinksDb(db: Database): Database {
         for (const row of rows) update.run(normalizeDocRefPath(row.target_path), row.rowid);
       }).immediate();
     }
-    db.exec(`CREATE INDEX IF NOT EXISTS idx_backlinks_target_doc_path
-             ON backlinks(target_doc_path) WHERE target_doc_path IS NOT NULL`);
+    db.exec(`
+      CREATE INDEX IF NOT EXISTS idx_backlinks_target_doc_path
+        ON backlinks(target_doc_path) WHERE target_doc_path IS NOT NULL;
+      CREATE INDEX IF NOT EXISTS idx_backlinks_unkeyed_docs
+        ON backlinks(target_doc_path) WHERE target_kind = 'doc' AND target_doc_path IS NULL;
+    `);
     return db;
   } catch (error) {
     db.close();
@@ -151,32 +155,27 @@ export function removeForSource(db: Database, sourcePath: string): void {
  * only (that's a separate concern owned elsewhere).
  */
 export function queryInbound(db: Database, targetPath: string): BacklinkRow[] {
-  return queryByTarget(db, "target_path", targetPath);
+  return db.query<StoredBacklinkRow, [string]>(
+    `SELECT ${BACKLINK_COLUMNS} FROM backlinks WHERE target_path = ? ORDER BY rowid`,
+  ).all(targetPath).map(toBacklinkRow);
 }
 
-function queryByTarget(
-  db: Database,
-  column: "target_path" | "target_doc_path",
-  path: string,
-): BacklinkRow[] {
-  const rows = db
-    .query(
-      `SELECT source_path, source_block_id, target_kind, target_path,
-              target_symbol, target_line, target_section, updated_at
-       FROM backlinks WHERE ${column} = ?`,
-    )
-    .all(path) as Array<{
-    source_path: string;
-    source_block_id: string;
-    target_kind: string;
-    target_path: string;
-    target_symbol: string | null;
-    target_line: number | null;
-    target_section: string | null;
-    updated_at: string;
-  }>;
+const BACKLINK_COLUMNS = `source_path, source_block_id, target_kind, target_path,
+                          target_symbol, target_line, target_section, updated_at`;
 
-  return rows.map((row) => ({
+type StoredBacklinkRow = {
+  source_path: string;
+  source_block_id: string;
+  target_kind: string;
+  target_path: string;
+  target_symbol: string | null;
+  target_line: number | null;
+  target_section: string | null;
+  updated_at: string;
+};
+
+function toBacklinkRow(row: StoredBacklinkRow): BacklinkRow {
+  return {
     sourcePath: row.source_path,
     sourceBlockId: row.source_block_id,
     targetKind: row.target_kind === "doc" ? "doc" : "source",
@@ -185,30 +184,48 @@ function queryByTarget(
     targetLine: row.target_line,
     targetSection: row.target_section,
     updatedAt: row.updated_at,
-  }));
+  };
 }
 
 /**
- * Looks up the exact path and the canonical identity of document targets.
- * Stored paths remain verbatim in the result. Repeated identical references
- * from the same block appear once.
+ * Returns exact matches first, then legacy aliases of either kind in their
+ * historical order, then any additional document matches by canonical path.
+ * Each row keeps its raw target path.
  */
 export function queryInboundTolerant(db: Database, targetPath: string): BacklinkRow[] {
-  const rows = [
-    ...queryInbound(db, targetPath),
-    ...queryByTarget(db, "target_doc_path", normalizeDocRefPath(targetPath)),
-  ];
+  const canonical = normalizeDocRefPath(targetPath);
+  const forms = [...new Set([targetPath, ...candidateStoredForms(canonical)])];
+  const formOrder = new Map(forms.map((form, index) => [form, index]));
+  const rows = db.query<StoredBacklinkRow & { target_doc_path: string | null }, string[]>(
+    `SELECT ${BACKLINK_COLUMNS}, target_doc_path
+     FROM backlinks
+     WHERE target_path IN (${forms.map(() => "?").join(", ")})
+        OR target_doc_path = ?
+        OR (target_kind = 'doc' AND target_doc_path IS NULL)
+     ORDER BY rowid`,
+  ).all(...forms, canonical);
+
+  // Older writers omit the canonical key even after the schema is upgraded.
+  const matches = rows.filter((row) =>
+    formOrder.has(row.target_path) ||
+    row.target_doc_path !== null ||
+    normalizeDocRefPath(row.target_path) === canonical
+  );
+  matches.sort((a, b) =>
+    (formOrder.get(a.target_path) ?? forms.length) - (formOrder.get(b.target_path) ?? forms.length)
+  );
+
   const seen = new Set<string>();
-  return rows.filter((row) => {
-    const key = JSON.stringify([
+  return matches.map(toBacklinkRow).filter((row) => {
+    const key = [
       row.sourcePath,
       row.sourceBlockId,
       row.targetKind,
       row.targetPath,
       row.targetSymbol ?? "",
-      row.targetLine,
+      row.targetLine ?? "",
       row.targetSection ?? "",
-    ]);
+    ].join("::");
     if (seen.has(key)) return false;
     seen.add(key);
     return true;

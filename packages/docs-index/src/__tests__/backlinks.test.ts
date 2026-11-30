@@ -382,7 +382,7 @@ describe("backlinks: queryInboundTolerant (heterogeneous stored forms)", () => {
       expect(rows[0].sourcePath).toBe("10-system-design/00-overview/doc.json");
       expect(rows[0].targetPath).toBe("docs/foo/bar.md");
     }],
-    ["matches legacy document spellings without broadening exact file references", () => {
+    ["matches canonical document spellings and the historical file aliases", () => {
       const legacyDoc = { sourceBlockId: "p4", targetKind: "doc", targetPath: "Docs\\foo/bar.MDX//" } satisfies BacklinkRef;
       upsertForSource(db, "a/doc.json", [
         { sourceBlockId: "p1", targetKind: "doc", targetPath: "docs/foo/bar.md" },
@@ -400,7 +400,7 @@ describe("backlinks: queryInboundTolerant (heterogeneous stored forms)", () => {
         "p1", "p2", "p3", "p4", "p5", "p6",
       ]);
       expect(queryInboundTolerant(db, "foo/bar").map((row) => row.sourceBlockId).sort()).toEqual([
-        "p1", "p2", "p3", "p4", "p5",
+        "p1", "p2", "p3", "p4", "p5", "p6",
       ]);
       expect(queryInboundTolerant(db, "./foo/bar").map((row) => row.sourceBlockId)).toEqual(["p7"]);
     }],
@@ -439,6 +439,35 @@ describe("backlinks: queryInboundTolerant (heterogeneous stored forms)", () => {
       expect(rows[0].targetPath).toBe("10-system-design");
     }],
   ])("%s", (_title: string, run: () => void | Promise<void>) => run());
+});
+
+test("keeps legacy alias order and finds document rows from an older writer", async () => {
+  const docsRoot = await mkdtemp(join(tmpdir(), "spectre-backlinks-mixed-"));
+  try {
+    using reader = await openBacklinksDb(docsRoot);
+    using writer = new Database(backlinksDbPath(docsRoot));
+    upsertForSource(reader, "modern/doc.json", [
+      { sourceBlockId: "markdown", targetKind: "doc", targetPath: "docs/target.md" },
+      { sourceBlockId: "bundle", targetKind: "doc", targetPath: "docs/target" },
+      { sourceBlockId: "exact", targetKind: "doc", targetPath: "target" },
+    ]);
+
+    // Older processes name only the original columns when they replace a source's rows.
+    writer.run(
+      `INSERT INTO backlinks (source_path, source_block_id, target_kind, target_path, updated_at)
+       VALUES ('old/doc.json', 'file', 'source', 'docs/target.md', '2026-01-01T00:00:00.000Z'),
+              ('old/doc.json', 'old bundle', 'doc', 'target/00-overview', '2026-01-01T00:00:00.000Z'),
+              ('old/doc.json', 'backslash', 'doc', ?, '2026-01-01T00:00:00.000Z'),
+              ('old/doc.json', 'unrelated', 'doc', 'other/', '2026-01-01T00:00:00.000Z')`,
+      ["Docs\\target.MDX//"],
+    );
+
+    expect(queryInboundTolerant(reader, "target").map((row) => row.sourceBlockId)).toEqual([
+      "exact", "bundle", "markdown", "file", "old bundle", "backslash",
+    ]);
+  } finally {
+    await rm(docsRoot, { recursive: true, force: true });
+  }
 });
 
 describe("backlinks: queryInboundToBlocks", () => {
