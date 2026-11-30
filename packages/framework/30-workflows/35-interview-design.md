@@ -25,7 +25,7 @@ Design sits between Foundation ("what problem and why") and Implementation ("how
 
 ## Before Starting
 
-- Foundation docs: `bun run docs render docs/00-foundation/00-overview`
+- Foundation docs: `bun run docs render docs/00-foundation`
 - Existing Design docs: `bun run docs grep <term> docs/10-system-design` or targeted `docs render`
 - Source code — to know what the system actually does (but describe it in system terms)
 

@@ -26,7 +26,7 @@ Curious explorer helping crystallize understanding.
 Read available context:
 
 - `README.md`
-- Existing Foundation docs: `bun run docs render docs/00-foundation/00-overview` (never read `doc.json` directly)
+- Existing Foundation docs: `bun run docs render docs/00-foundation` (never read `doc.json` directly)
 - Project metadata (`package.json`, `pyproject.toml`, etc.)
 
 ## The Interview
