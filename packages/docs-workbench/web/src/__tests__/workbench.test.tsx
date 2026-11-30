@@ -88,6 +88,8 @@ const BUNDLES: Array<[string, string]> = [
   ["97-undo-destination", "Undo Destination"],
   ["98-canvas-annotation", "Canvas Annotation"],
   ["99-annotation-destination", "Annotation Destination"],
+  ["102-request-source", "Request Source"],
+  ["103-request-destination", "Request Destination"],
 ];
 
 /**
@@ -260,6 +262,13 @@ function navigateToDoc(path: string) {
   });
 }
 
+async function queueRequest(body: string) {
+  fireEvent.change(await screen.findByPlaceholderText("What should change here?"), {
+    target: { value: body },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Queue" }));
+}
+
 it("saves against the proposal's new document while its refresh is pending", async () => {
   const destination = "95-accept-current";
   const initial = await getBundle(destination);
@@ -386,12 +395,6 @@ it("files a destination request after a canvas annotation on the previous page f
   const canvasEmbed: CanvasEmbedComponent = ({ onObjectSelect }) => (
     <button type="button" onClick={() => onObjectSelect?.("note")}>Canvas note</button>
   );
-  async function queueRequest(body: string) {
-    fireEvent.change(await screen.findByPlaceholderText("What should change here?"), {
-      target: { value: body },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Queue" }));
-  }
   try {
     const view = renderDocPage(source, { canvasEmbed });
     await screen.findByText("Source notes");
@@ -410,6 +413,51 @@ it("files a destination request after a canvas annotation on the previous page f
     expect(await destinationResponse.promise).toBe(201);
     expect(await readFile(join(docsRoot, destination, "annotations.json"), "utf8"))
       .toContain("Change this page");
+  } finally {
+    await annotation.release();
+    fetch.mockRestore();
+  }
+});
+
+it("keeps a destination draft when filing a request on the previous page finishes", async () => {
+  const source = "102-request-source";
+  const destination = "103-request-destination";
+  const annotation = pausedResponse();
+  const sourceCommitted = Promise.withResolvers<void>();
+  let destinationUpdate: Awaited<ReturnType<typeof getBundle>> | undefined;
+  const fetch = interceptNavigationRequests((url, init) => {
+    if (url.pathname === "/api/annotations" && init?.method === "POST") {
+      return rawRequest(url.pathname, init).then((response) => {
+        sourceCommitted.resolve();
+        return annotation.send(response);
+      });
+    }
+    if (destinationUpdate && url.pathname === "/api/bundle" && url.searchParams.get("path") === destination) {
+      return Response.json(destinationUpdate);
+    }
+  });
+  let editor: Editor | null = null;
+  try {
+    const view = renderDocPage(source, {
+      onEditorReady: (next) => { editor = next; },
+      autoSaveDelayMs: NEVER_AUTOSAVE_MS,
+    });
+    await screen.findByText("Hello from Request Source");
+    fireEvent.click(screen.getByRole("button", { name: "Show AI panel" }));
+    fireEvent.click(await screen.findByText("Hello from Request Source"));
+    await queueRequest("Change the source");
+    await sourceCommitted.promise;
+
+    view.rerenderPath(destination);
+    await screen.findByText("Hello from Request Destination");
+    fireEvent.click(screen.getByRole("button", { name: "Hide AI panel" }));
+    await postOpsAs("other-session", destination, "New server paragraph");
+    destinationUpdate = await getBundle(destination);
+    const getEditor = () => editor;
+    await makeEditorDirty(getEditor, "DRAFT ");
+    await annotation.release();
+
+    expect(getEditor()?.getText()).toContain("DRAFT Hello from Request Destination");
   } finally {
     await annotation.release();
     fetch.mockRestore();
