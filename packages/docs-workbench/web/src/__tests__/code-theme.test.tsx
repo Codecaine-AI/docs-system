@@ -174,6 +174,78 @@ describe("useCodeTheme", () => {
     expect(result.current.controls.themes).toEqual([]);
   });
 
+  it.each([
+    { readStarts: "before selection", readArrives: "before success" },
+    { readStarts: "before selection", readArrives: "after success" },
+    { readStarts: "during selection", readArrives: "before success" },
+    { readStarts: "during selection", readArrives: "after success" },
+  ])("keeps a saved selection when a focus read starts $readStarts and arrives $readArrives", async ({
+    readStarts,
+    readArrives,
+  }) => {
+    let saved = DARK_PLUS_CODE_THEME;
+    let holdRead = false;
+    const releaseRead = Promise.withResolvers<void>();
+    const releaseWrite = Promise.withResolvers<void>();
+    globalThis.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === "api/code-themes") {
+        return Response.json({
+          codeThemes: [DARK_PLUS_CODE_THEME, LIGHT_PLUS_CODE_THEME, CURSOR_THEME].map(codeThemeListEntry),
+        });
+      }
+      if (url === "api/code-themes/active") {
+        if (init?.method === "PUT") {
+          const { id } = JSON.parse(String(init.body));
+          if (id !== "light-plus") return new Response("unknown theme", { status: 400 });
+          await releaseWrite.promise;
+          saved = LIGHT_PLUS_CODE_THEME;
+        }
+        const response = Response.json({ id: saved.id, codeTheme: saved });
+        if (init?.method !== "PUT" && holdRead) await releaseRead.promise;
+        return response;
+      }
+      return new Response("unexpected", { status: 500 });
+    }) as unknown as typeof fetch;
+
+    const { result } = renderHook(() => useCodeTheme());
+    await settle();
+    expect(result.current.controls.activeId).toBe("dark-plus");
+
+    const focus = () => act(() => window.dispatchEvent(new Event("focus")));
+    const select = () => act(() => result.current.controls.onSelect("light-plus"));
+    holdRead = true;
+    if (readStarts === "before selection") {
+      focus();
+      select();
+    } else {
+      select();
+      focus();
+    }
+
+    if (readArrives === "before success") {
+      releaseRead.resolve();
+      await settle();
+      expect(result.current.controls.activeId).toBe("dark-plus");
+    }
+    releaseWrite.resolve();
+    await settle();
+    expect(result.current.controls.busy).toBe(false);
+    expect(result.current.controls.activeId).toBe("light-plus");
+
+    releaseRead.resolve();
+    await settle();
+    expect(result.current.controls.activeId).toBe("light-plus");
+    expect(result.current.theme?.roles.keyword).toBe("#0000FF");
+
+    saved = CURSOR_THEME;
+    holdRead = false;
+    focus();
+    await settle();
+    expect(result.current.controls.activeId).toBe("cursor-dark-plus");
+    expect(result.current.theme?.roles.keyword).toBe("#111111");
+  });
+
   it("loads the active theme, then imports from the editor and activates the result", async () => {
     let active = DARK_PLUS_CODE_THEME;
     const calls: string[] = [];
