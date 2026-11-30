@@ -2,7 +2,7 @@ import { Database } from "bun:sqlite";
 import { dirname, join } from "node:path";
 import type { DeltaSpan, DocDocument } from "@codecaine-ai/docs-model/doc-schema";
 import type { CanvasDocumentWithLinks } from "./canvas-links";
-import { candidateStoredForms, normalizeDocRefPath } from "./ref-match";
+import { normalizeDocRefPath } from "./ref-match";
 import { docsFs } from "./safe-path";
 
 /**
@@ -26,7 +26,8 @@ CREATE TABLE IF NOT EXISTS backlinks (
   target_symbol TEXT,
   target_line INTEGER,
   target_section TEXT,
-  updated_at TEXT NOT NULL
+  updated_at TEXT NOT NULL,
+  target_doc_path TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_backlinks_target_path ON backlinks(target_path);
 CREATE INDEX IF NOT EXISTS idx_backlinks_source_path ON backlinks(source_path);
@@ -52,6 +53,32 @@ export type BacklinkRow = {
   updatedAt: string;
 };
 
+function initializeBacklinksDb(db: Database): Database {
+  try {
+    db.exec(SCHEMA_SQL);
+    const hasDocPath = db.query(
+      `SELECT 1 FROM pragma_table_info('backlinks') WHERE name = 'target_doc_path'`,
+    );
+    if (!hasDocPath.get()) {
+      db.transaction(() => {
+        if (hasDocPath.get()) return;
+        db.exec("ALTER TABLE backlinks ADD COLUMN target_doc_path TEXT");
+        const rows = db.query<{ rowid: number; target_path: string }, []>(
+          "SELECT rowid, target_path FROM backlinks WHERE target_kind = 'doc'",
+        ).all();
+        const update = db.prepare("UPDATE backlinks SET target_doc_path = ? WHERE rowid = ?");
+        for (const row of rows) update.run(normalizeDocRefPath(row.target_path), row.rowid);
+      }).immediate();
+    }
+    db.exec(`CREATE INDEX IF NOT EXISTS idx_backlinks_target_doc_path
+             ON backlinks(target_doc_path) WHERE target_doc_path IS NOT NULL`);
+    return db;
+  } catch (error) {
+    db.close();
+    throw error;
+  }
+}
+
 /**
  * Opens the backlinks sqlite database.
  *
@@ -66,17 +93,13 @@ export type BacklinkRow = {
  */
 export async function openBacklinksDb(dbPathOrDocsRoot: string): Promise<Database> {
   if (dbPathOrDocsRoot === ":memory:") {
-    const db = new Database(":memory:");
-    db.exec(SCHEMA_SQL);
-    return db;
+    return initializeBacklinksDb(new Database(":memory:"));
   }
   const dbPath = backlinksDbPath(dbPathOrDocsRoot);
   // The index lives inside the docs root: its folder and file go through the chokepoint.
   const fs = docsFs(dbPathOrDocsRoot);
   await fs.mkdir(dirname(dbPath), { recursive: true });
-  const db = new Database(fs.guard(dbPath, "write").canonical, { create: true });
-  db.exec(SCHEMA_SQL);
-  return db;
+  return initializeBacklinksDb(new Database(fs.guard(dbPath, "write").canonical, { create: true }));
 }
 
 /** Derives the on-disk backlinks db path for a given docsRoot. */
@@ -93,8 +116,8 @@ export function upsertForSource(db: Database, sourcePath: string, refs: Backlink
   const insertStmt = db.prepare(
     `INSERT INTO backlinks (
       source_path, source_block_id, target_kind, target_path,
-      target_symbol, target_line, target_section, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      target_symbol, target_line, target_section, updated_at, target_doc_path
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
 
   const run = db.transaction((rows: BacklinkRef[]) => {
@@ -110,6 +133,7 @@ export function upsertForSource(db: Database, sourcePath: string, refs: Backlink
         ref.targetLine ?? null,
         ref.targetSection ?? null,
         updatedAt,
+        ref.targetKind === "doc" ? normalizeDocRefPath(ref.targetPath) : null,
       );
     }
   });
@@ -127,13 +151,21 @@ export function removeForSource(db: Database, sourcePath: string): void {
  * only (that's a separate concern owned elsewhere).
  */
 export function queryInbound(db: Database, targetPath: string): BacklinkRow[] {
+  return queryByTarget(db, "target_path", targetPath);
+}
+
+function queryByTarget(
+  db: Database,
+  column: "target_path" | "target_doc_path",
+  path: string,
+): BacklinkRow[] {
   const rows = db
     .query(
       `SELECT source_path, source_block_id, target_kind, target_path,
               target_symbol, target_line, target_section, updated_at
-       FROM backlinks WHERE target_path = ?`,
+       FROM backlinks WHERE ${column} = ?`,
     )
-    .all(targetPath) as Array<{
+    .all(path) as Array<{
     source_path: string;
     source_block_id: string;
     target_kind: string;
@@ -157,40 +189,30 @@ export function queryInbound(db: Database, targetPath: string): BacklinkRow[] {
 }
 
 /**
- * Tolerant inbound lookup: the index stores `target_path` verbatim (whatever
- * raw string was in the reference at index time — heterogeneous
- * pre-migration forms like `docs/foo/bar.md` coexist with canonical bundle
- * paths), so an exact-match `queryInbound` misses rows stored under an
- * equivalent alias. This helper normalizes `targetPath` to its canonical
- * bundle form (ref-match.ts), queries every accepted stored alias
- * (`candidateStoredForms`) PLUS the verbatim input (so exact `source`-kind
- * targets like repo file paths still hit), and unions the results, deduped
- * on (sourcePath, sourceBlockId, targetPath).
+ * Looks up the exact path and the canonical identity of document targets.
+ * Stored paths remain verbatim in the result. Repeated identical references
+ * from the same block appear once.
  */
 export function queryInboundTolerant(db: Database, targetPath: string): BacklinkRow[] {
-  const forms = new Set<string>([
-    targetPath,
-    ...candidateStoredForms(normalizeDocRefPath(targetPath)),
-  ]);
+  const rows = [
+    ...queryInbound(db, targetPath),
+    ...queryByTarget(db, "target_doc_path", normalizeDocRefPath(targetPath)),
+  ];
   const seen = new Set<string>();
-  const out: BacklinkRow[] = [];
-  for (const form of forms) {
-    for (const row of queryInbound(db, form)) {
-      const key = [
-        row.sourcePath,
-        row.sourceBlockId,
-        row.targetKind,
-        row.targetPath,
-        row.targetSymbol ?? "",
-        row.targetLine ?? "",
-        row.targetSection ?? "",
-      ].join("::");
-      if (seen.has(key)) continue;
-      seen.add(key);
-      out.push(row);
-    }
-  }
-  return out;
+  return rows.filter((row) => {
+    const key = JSON.stringify([
+      row.sourcePath,
+      row.sourceBlockId,
+      row.targetKind,
+      row.targetPath,
+      row.targetSymbol ?? "",
+      row.targetLine,
+      row.targetSection ?? "",
+    ]);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 /**
