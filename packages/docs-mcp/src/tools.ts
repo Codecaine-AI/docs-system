@@ -220,13 +220,15 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
     return store;
   }
   function tool(name: string, description: string, schema: TObject,
-    run: (args: Record<string, any>, store: DocsStore, ctx: DocsToolCallContext) => Promise<Record<string, unknown>>): DocsTool {
+    run: (args: Record<string, any>, store: DocsStore, ctx: DocsToolCallContext) => Promise<Record<string, unknown>>,
+    options: { rootBundleSelector?: boolean } = {}): DocsTool {
     return { name, description, inputSchema: jsonSchema(schema), execute: async (args, ctx = {}) => {
       try {
         if (!Value.Check(schema, args)) {
           return response({ ...failure("Tool arguments failed validation."), issues: [...Value.Errors(schema, args)].map((error) => ({ path: error.path, message: valueErrorMessage(error) })) });
         }
-        const input = args as Record<string, any>;
+        const validated = args as Record<string, any>;
+        const input = options.rootBundleSelector && validated.path === "" ? { ...validated, path: "doc.json" } : validated;
         const store = await storeFor(input);
         if (name.startsWith("docs_change") || name.startsWith("docs_proposal")) {
           await confined(store.docsRoot,resolve(store.docsRoot,".changesets"));
@@ -323,7 +325,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
     tool("docs_read", "Read the document, rendered markdown, stable block IDs, revision hash, and current writing findings. Use its hash as expected_hash on every edit.", obj(target), async (args, store) => {
       const result = await store.docGet(args.path);
       return result.ok ? { ...result, expected_hash: result.hash, lint: lintDocument(result.doc, { phase: "complete" }) } : result;
-    }),
+    }, { rootBundleSelector: true }),
     tool("docs_check", "Run final document validation and writing checks. Inspect blocking findings and resolve them before claiming the task is complete. With task_id, style violations the task introduced fail the check and appear in style_gate. Each Canvas and Sequence block reports its lint findings in components. With task_id, findings fail the check only on blocks the task touched, marked touched_by_task. Sequence lint warnings never fail it. An unreadable block always fails.", obj(target), async (args, store, ctx) => {
       const result = await store.docGet(args.path);
       if (!result.ok) return result;
@@ -432,7 +434,8 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
     tool("docs_component_create", "Create a validated Canvas or Sequence sidecar for a page. src is page-relative, for example ./assets/canvases/<name>.canvas.json or ./assets/sequences/<name>.sequence.json; a bare assets/... src is normalized to ./assets/.... Insert the typed component block with the returned src. Refuses overwrite.",
       obj({...writeTarget,component:Type.Union([Type.Literal("canvas"),Type.Literal("sequence")]),src:str,document:record}),async(args,store,ctx)=>{
         const src=canonicalBundleSrc(args.src);
-        const docPath=`${normalizeBundlePath(args.path)}/doc.json`;
+        const bundlePath=normalizeBundlePath(args.path);
+        const docPath=bundlePath ? `${bundlePath}/doc.json` : "doc.json";
         const rel=args.component==="canvas"?resolveCanvasSidecarRelativePath(docPath,src,store.docsRoot):resolveSequenceSidecarRelativePath(docPath,src,store.docsRoot);
         if(!rel)return failure("Invalid sidecar path.");await confined(store.docsRoot,resolve(store.docsRoot,rel));
         const result=args.component==="canvas"?await store.createCanvasSidecar({docPath,src,canvas:args.document,originalHash:args.expected_hash,insertMdx:false}):await store.createSequenceSidecar({docPath,src,sequence:args.document,originalHash:args.expected_hash});
@@ -447,7 +450,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
         if(ctx.taskId&&key&&canvasBaseline(ctx,args.project,key)===undefined)context.taskCanvasBaselines?.set(ctx.taskId,`${args.project}:${key}`,empty);
         const findings=canvasFindings(board);
         return {component_findings:findingList(findings),...(findings.length?{next:FIX_COMPONENT_NEXT}:{}),...result,src};
-      }),
+      }, { rootBundleSelector: true }),
     tool("docs_proposals", "List staged proposals and stale status for a page.",obj(target),(args,store)=>store.proposals(args.path)),
     tool("docs_proposal_stage", "Stage typed document operations for review instead of applying them. Uses the current page hash. Sidecar edits use component tools.",
       obj({...writeTarget,summary:str,ops:Type.Array(opSchema,{minItems:1,maxItems:1000})}),
