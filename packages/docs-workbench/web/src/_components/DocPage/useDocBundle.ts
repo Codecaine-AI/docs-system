@@ -11,6 +11,8 @@ import type { BundleState, WorkbenchMode } from "./types";
 import { canvasBlockIdsForSrc } from "./utils";
 import { cssEscape } from "./dom";
 
+const fullBundle = Symbol("pending bundle refresh");
+
 /** The same document apart from its title. */
 function sameExceptTitle(a: unknown, b: unknown): boolean {
   const strip = (doc: unknown) => JSON.stringify({ ...(doc as Record<string, unknown>), title: undefined });
@@ -82,9 +84,10 @@ export function useDocBundle({
   const expectedHashRef = useMemo(() => ({ current: undefined as string | undefined }), [path]);
   const pathRef = useRef(path);
   pathRef.current = path;
-  /** The server title a skipped or failed keepDraft refresh left out of the bundle, or null.
-   * State, not a ref: a failed refresh while the editor is clean still schedules the retry. */
-  const [pendingTitle, setPendingTitle] = useState<string | null>(null);
+  // A title edit can finish through a save reply. Other refreshes also carry
+  // body and annotation changes, so they need a fresh bundle after editing.
+  const [pendingRefresh, setPendingRefresh] = useState<string | typeof fullBundle | null>(null);
+  const pendingPath = useRef(path);
   const retryingRef = useRef(false);
   const fetchBundle = useCallback(
     /**
@@ -111,12 +114,13 @@ export function useDocBundle({
           const fetchedTitle = (payload.doc as { title?: string } | null)?.title;
           const ownTitle = options.submittedTitle === undefined || fetchedTitle === options.submittedTitle;
           if (live.doc && ownTitle && sameExceptTitle(payload.doc, live.doc)) expectedHashRef.current = payload.doc_hash;
-          setPendingTitle(fetchedTitle ?? null);
+          pendingPath.current = path;
+          setPendingRefresh(options.submittedTitle === undefined ? fullBundle : fetchedTitle ?? fullBundle);
           return;
         }
         expectedHashRef.current = payload.doc_hash;
         setBundle({ doc: payload.doc as DocDocument, hash: payload.doc_hash });
-        setPendingTitle(null);
+        setPendingRefresh(null);
         setAnnotations(payload.annotations ?? { schemaVersion: 1, annotations: [] });
         setAnnotationsHash(payload.annotations_hash);
         setError(null);
@@ -125,7 +129,8 @@ export function useDocBundle({
         // A keepDraft refresh follows a write that already landed: on failure the page
         // stays as it is, so the editor and any draft stay mounted.
         if (options?.keepDraft) {
-          setPendingTitle(options.submittedTitle ?? null);
+          pendingPath.current = path;
+          setPendingRefresh(options.submittedTitle ?? fullBundle);
           return;
         }
         // A reload from the stale banner that fails keeps the page and the editor, so the
@@ -180,20 +185,20 @@ export function useDocBundle({
   }>({ path, doc: null, mode, saveState });
   liveStateRef.current = { path, doc: bundle?.doc ?? null, mode, saveState };
 
-  // Once the editor is clean, a title that a keepDraft refresh left out comes in.
-  // A body save reply that already carries it clears the wait without a refetch.
+  // A body save reply can supply a pending title. A full bundle refresh also
+  // reconciles the server body and annotations when the editor releases its draft.
   useEffect(() => {
-    if (pendingTitle === null || (mode === "edit" && saveState !== "saved")) return;
-    if (bundle?.doc?.title === pendingTitle) {
-      setPendingTitle(null);
+    if (pendingPath.current !== path || pendingRefresh === null || (mode === "edit" && saveState !== "saved")) return;
+    if (bundle?.doc?.title === pendingRefresh) {
+      setPendingRefresh(null);
       return;
     }
     if (retryingRef.current) return;
     retryingRef.current = true;
     // The retry keeps a draft too: body edits can start again while it runs. A failed
-    // retry sets the same pending title, so it does not loop.
-    void fetchBundle({ keepDraft: true, submittedTitle: pendingTitle }).finally(() => { retryingRef.current = false; });
-  }, [pendingTitle, mode, saveState, bundle, fetchBundle]);
+    // retry keeps the same pending value, so it does not loop.
+    void fetchBundle({ keepDraft: true, submittedTitle: pendingRefresh === fullBundle ? undefined : pendingRefresh }).finally(() => { retryingRef.current = false; });
+  }, [path, pendingRefresh, mode, saveState, bundle, fetchBundle]);
 
   useEffect(() => {
     if (isStatic) return;

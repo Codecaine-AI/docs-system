@@ -1262,6 +1262,11 @@ describe("change-set refresh", () => {
 
       expect(getEditor()?.getText()).toBe(draftText);
       expect(saveStateAttr()).toBe("dirty");
+
+      fireEvent.click(screen.getByRole("button", { name: "Show AI panel" }));
+      await screen.findByRole("button", { name: "Undo change-set" });
+      await screen.findByText("Group text for group-current");
+      expect(screen.queryByText("Hello from Current group")).toBeNull();
     } finally {
       await pending.close();
     }
