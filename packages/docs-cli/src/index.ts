@@ -196,8 +196,10 @@ export type StaleLink = {
  *
  * In a knowledge base, a code link on a page in a Codebase's docs folder
  * resolves against the replica of the Codebase's repo, on its default
- * branch (codebase-docs.ts). A replica this machine cannot read skips those
- * links rather than reporting them.
+ * branch (codebase-docs.ts). A link that leaves the repo (an absolute path or
+ * one with `..` out of it) is not a repo link and is not reported. When this
+ * machine cannot read the replica, each link is reported as not checked, with
+ * the reason.
  */
 export async function linksCheckCommand(docsRootArg?: string, env: Record<string, string | undefined> = process.env): Promise<StaleLink[]> {
   const docsRoot = resolveDocsRoot(docsRootArg);
@@ -256,6 +258,9 @@ export async function linksCheckCommand(docsRootArg?: string, env: Record<string
     // kind === "source" on a Codebase page of a knowledge base: the replica's default branch.
     const codebase = await codeLinkCheck(row.source_path);
     if (codebase) {
+      // A replica this machine cannot read checks nothing: each link says so, so the run is never reported clean.
+      const outside = codebase.outside.some((each) => each.blockId === row.source_block_id && each.path === row.target_path);
+      if (!codebase.checked && !outside) stale.push({ sourcePath: row.source_path, sourceBlockId: row.source_block_id, targetPath: row.target_path, reason: `Not checked: ${codebase.reason}` });
       const missing = codebase.missing.find((each) => each.blockId === row.source_block_id && each.path === row.target_path);
       if (missing) stale.push({ sourcePath: row.source_path, sourceBlockId: row.source_block_id, targetPath: row.target_path, reason: missing.reason });
       continue;

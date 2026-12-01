@@ -23,7 +23,7 @@ beforeAll(async () => {
   await writeFile(path.join(kb, "areas/apps/codebases/demo/entity.json"), JSON.stringify({ id: ID, type: "codebase", path: "codebases/demo", defaultBranch: "main" }));
   await writeFile(path.join(kb, "areas/apps/codebases/demo/docs/guide/doc.json"), JSON.stringify({
     schemaVersion: 1, id: "guide", title: "Guide", root: "root",
-    blocks: { root: { id: "root", type: "paragraph", props: {}, children: ["p"] }, p: { id: "p", type: "paragraph", props: {}, children: [], text: [link("src/a.ts"), link("src/renamed.ts")] } },
+    blocks: { root: { id: "root", type: "paragraph", props: {}, children: ["p"] }, p: { id: "p", type: "paragraph", props: {}, children: [], text: [link("src/a.ts"), link("src/renamed.ts"), link("/Users/someone/workspace/knowledge-base/areas/apps/docs")] } },
   }));
   const replica = path.join(ws, "codebases/demo");
   await mkdir(path.join(replica, "src"), { recursive: true });
@@ -38,4 +38,10 @@ test("links check reports a Codebase page's code link that the replica's default
   const stale = await linksCheckCommand(path.join(ws, "knowledge-base"), {});
   expect(stale.map((each) => each.targetPath)).toEqual(["src/renamed.ts"]);
   expect(stale[0]!.reason).toContain("is not on main of the replica");
+});
+
+test("a replica this machine cannot read is never reported clean: each repo link says why it was not checked", async () => {
+  const stale = await linksCheckCommand(path.join(ws, "knowledge-base"), { CODECAINE_DOCS_CODEBASE_WORKSPACE: path.join(ws, "nowhere") });
+  expect(stale.map((each) => each.targetPath).sort()).toEqual(["src/a.ts", "src/renamed.ts"]);
+  for (const each of stale) expect(each.reason).toStartWith("Not checked: ");
 });
