@@ -285,5 +285,31 @@ test('reads keep working under a write fence: docs_backlinks on a root whose ind
     const backlinks = await call('docs_backlinks', { project, path: 'alpha' });
     expect(backlinks.ok).toBe(true);
     expect(existsSync(join(root, '.index/backlinks.db'))).toBe(false);
+    // The rewrite changes a page behind the fence: beta now references alpha. Once the fence goes, backlinks see it.
+    await writeFile(join(root, 'beta/doc.json'), JSON.stringify({ ...page('beta', 'See alpha.'), blocks: { root: { id: 'root', type: 'paragraph', props: {}, children: ['p'] }, p: { id: 'p', type: 'paragraph', props: {}, children: [], text: [{ insert: 'alpha', attributes: { reference: { kind: 'doc', path: 'alpha' } } }] } } }));
+    await rm(join(root, DOCS_WRITE_FENCE));
+    const after = await call('docs_backlinks', { project, path: 'alpha' });
+    expect(JSON.stringify(after)).toContain('beta');
+    expect(existsSync(join(root, '.index/backlinks.db'))).toBe(true);
+  } finally { service.close(); }
+});
+
+test('only a regular file is a write fence, and no docs write can make anything under the root .index folder', async () => {
+  const root = await knowledgeRoot('live');
+  process.env.CODECAINE_DOCS_REQUIRED_ROOTS = root;
+  const { service, call, project } = await open(root);
+  try {
+    // A folder at the fence path is no fence.
+    await mkdir(join(root, DOCS_WRITE_FENCE), { recursive: true });
+    expect((await tryWrite(call, project!)).ok).toBe(true);
+    await rm(join(root, DOCS_WRITE_FENCE), { recursive: true });
+    // A page bundle or file under .index/ is refused, so a client cannot make one.
+    await expect(docsFs(root).mkdir('.index/docs-write-fence')).rejects.toMatchObject({ status: 403 });
+    await expect(docsFs(root).writeFile('.index/docs-write-fence', '{}')).rejects.toMatchObject({ status: 403 });
+    const task = (await call('docs_begin')).task_id;
+    await call('docs_guidance', { task_id: task, topic: 'style' });
+    const created = await call('docs_create', { task_id: task, project, path: '.index/docs-write-fence', title: 'Fence', expected_absent: true });
+    expect(created.ok).toBe(false);
+    expect(existsSync(join(root, DOCS_WRITE_FENCE))).toBe(false);
   } finally { service.close(); }
 });

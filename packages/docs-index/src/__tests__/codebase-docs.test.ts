@@ -63,7 +63,9 @@ describe("Codebase docs", () => {
     await mkdir(twin, { recursive: true });
     await writeFile(join(twin, "entity.json"), JSON.stringify({ id: ID, type: "codebase", title: "Twin" }));
     try {
-      expect(() => createCodebaseIndex().lookup(fixture.kb, ID)).toThrow(ID);
+      expect(() => createCodebaseIndex().lookup(fixture.kb, ID)).toThrow(`${ID} is in 2 entity folders of the knowledge base: areas/apps/codebases/demo, areas/apps/codebases/twin.`);
+      // The refusal names knowledge-root-relative folders only, never the server's disk path.
+      try { createCodebaseIndex().lookup(fixture.kb, ID); } catch (error) { expect(String(error)).not.toContain(fixture.ws); }
     } finally {
       await rm(twin, { recursive: true, force: true });
     }

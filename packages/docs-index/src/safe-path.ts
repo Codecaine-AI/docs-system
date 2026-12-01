@@ -289,6 +289,10 @@ function excludedByPolicy(docsRoot: string, rel: string): boolean {
  * Resolves and checks one target. `target` is absolute (under the served
  * root, lexically or canonically) or root-relative. Never throws.
  */
+const READ_INTENTS: ReadonlySet<DocsPathIntent> = new Set(["read", "inspect"]);
+/** The files below the root .index/ that a docs write may make: the backlinks index (backlinks.ts). */
+const SERVER_INDEX_FILES: ReadonlySet<string> = new Set([".index/backlinks.db"]);
+
 export function checkDocsPath(docsRoot: string, target: string, intent: DocsPathIntent = "read"): DocsPathCheck {
   const shown = typeof target === "string" ? target : String(target);
   // A write to a lost or changed root is refused first, so a preflight refuses it before any write starts.
@@ -312,6 +316,11 @@ export function checkDocsPath(docsRoot: string, target: string, intent: DocsPath
   const shownRel = rel || ".";
   if (rel === "" && ROOT_FORBIDDEN_INTENTS.has(intent)) {
     return refusal(400, "unsafe", shownRel, "The docs root itself cannot be written, removed or renamed.");
+  }
+  // .index/ at the root is the server's own: its backlinks index and the write fence. A docs write may make the
+  // folder and the index file, and nothing else there, so no page or folder can pose as the fence.
+  if (!READ_INTENTS.has(intent) && rel.startsWith(".index/") && !SERVER_INDEX_FILES.has(rel)) {
+    return refusal(403, "unsafe", rel, `The root .index folder belongs to the docs server and takes no docs writes: ${rel}`);
   }
   const abs = rel === "" ? rootAbs : join(rootAbs, ...rel.split("/"));
 

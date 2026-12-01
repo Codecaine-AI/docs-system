@@ -157,7 +157,8 @@ export function createCodebaseIndex() {
     lookup(root: string, id: string): CodebaseDocs | undefined {
       const scan = scanOf(root);
       const twice = scan.duplicates.get(id);
-      if (twice) throw new Error(`Codebase ${id} is in ${twice.length} entity folders under ${root}: ${twice.join(", ")}. Keep one.`);
+      // The folders are knowledge-root-relative: a remote client never sees the server's disk layout.
+      if (twice) throw new Error(`Codebase ${id} is in ${twice.length} entity folders of the knowledge base: ${twice.join(", ")}. Keep one.`);
       return scan.byId.get(id);
     },
     /** The Codebase whose docs folder holds the page at `pagePath` (knowledge-root-relative), or undefined. */

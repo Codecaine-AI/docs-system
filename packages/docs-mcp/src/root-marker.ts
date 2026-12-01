@@ -16,7 +16,7 @@
 // The nearest marker at or above a docs root always counts. When no listed root holds it (no listed root, or a copy
 // deeper inside a listed root), role mirror opens the project read-only, and role live or backup, or a marker that is
 // not valid, refuses it, so this server can never write a live root or a copy by accident.
-import { readFileSync, statSync } from 'node:fs';
+import { lstatSync, readFileSync, statSync } from 'node:fs';
 import { delimiter, dirname, join } from 'node:path';
 import { inside, realOrResolved } from './paths';
 
@@ -82,12 +82,15 @@ function nearestMarker(docsRoot: string, env: NodeJS.ProcessEnv) {
 /** The write fence file of a knowledge root (see the module comment). */
 export const DOCS_WRITE_FENCE = join('.index', 'docs-write-fence');
 
-/** The fence file that holds writes to this docs root, or null: the nearest marker folder's .index/docs-write-fence. */
+/**
+ * The fence file that holds writes to this docs root, or null: the nearest marker folder's .index/docs-write-fence,
+ * as a regular file. A folder or a symlink there is no fence (no docs write can make one: safe-path keeps .index/).
+ */
 export function writeFence(docsRoot: string, env: NodeJS.ProcessEnv = process.env): string | null {
  const nearest = nearestMarker(realOrResolved(docsRoot), env);
  if (!nearest) return null;
  const file = join(nearest.folder, DOCS_WRITE_FENCE);
- try { statSync(file); return file; } catch (error: any) { return error?.code === 'ENOENT' || error?.code === 'ENOTDIR' ? null : file; }
+ try { return lstatSync(file).isFile() ? file : null; } catch (error: any) { return error?.code === 'ENOENT' || error?.code === 'ENOTDIR' ? null : file; }
 }
 
 /** How this server may open a docs root, read at each call so a lost or changed marker or a write fence counts at once. */
