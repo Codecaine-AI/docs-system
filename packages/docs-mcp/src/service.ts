@@ -83,8 +83,15 @@ async function recordCallTiming(line:Record<string,unknown>){
 /** registryFile: the supervisor's projects.json. A rewrite that no longer lists a cached workspace's projects unchanged, or lists a project under it that its discovery lacks, drops that workspace's discovery (see the discovery cache rule). */
 /** Tasks expire after taskIdleMs without a call naming them (CODECAINE_DOCS_TASK_IDLE_MS, default 30 min) or taskMaxAgeMs after docs_begin (CODECAINE_DOCS_TASK_MAX_AGE_MS, default 12 h); a task inside a call never expires. now, maxTasks and maxRetired (tombstones kept, default 5,000) are for tests. */
 export function createInteractionService(options: { managed?: boolean; projectIds?: Map<string, string>; registryFile?: string; watchFs?: boolean; globalThemesRoot?: string; codeThemesRoot?: string; judgmentEngine?: JudgmentEngine | null; now?: () => number; taskIdleMs?: number; taskMaxAgeMs?: number; maxTasks?: number; maxRetired?: number } = {}) {
- // With listed roots, each write through docsFs reads the root marker first, so no write reaches a lost or changed root (503).
- setDocsRootWriteCheck(requiredRoots().length?docsRoot=>{const refused=writeRefusal(rootAccess(docsRoot));return refused?.status===503?refused.detail:null;}:null);
+ // Each write through docsFs checks the root again at the write itself: with listed roots no write reaches a lost or
+ // changed root (503), and no write lands once a write fence appears, even one that passed the entry check before it.
+ const listedRoots=requiredRoots().length>0;
+ setDocsRootWriteCheck(docsRoot=>{
+  const access=rootAccess(docsRoot);const refused=writeRefusal(access);
+  if(!refused)return null;
+  if(access.open&&access.reason==='fence')return refused.detail;
+  return listedRoots&&refused.status===503?refused.detail:null;
+ });
  const startupFingerprint=options.managed && process.env.CODECAINE_DOCS_BUILD ? Promise.resolve(process.env.CODECAINE_DOCS_BUILD) : implementationFingerprint();
  const projects=new Map<string,DocsProject>();
  const workspaces=new Map<string,Set<string>>();

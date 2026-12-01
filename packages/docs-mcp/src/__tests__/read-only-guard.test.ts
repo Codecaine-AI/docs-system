@@ -256,3 +256,19 @@ test('a write fence on a live root refuses each write with 403 while it is there
     expect((await tryWrite(call, project!)).ok).toBe(true);
   } finally { service.close(); }
 });
+
+test('a save that passed the entry check before the fence appeared is refused at the page write itself', async () => {
+  const root = await knowledgeRoot('live');
+  process.env.CODECAINE_DOCS_REQUIRED_ROOTS = root;
+  const { service } = await open(root);
+  try {
+    const before = await readFile(join(root, 'alpha/doc.json'), 'utf8');
+    // The entry check passed; the fence appears while the save waits (on its page history version, say).
+    await mkdir(join(root, '.index'), { recursive: true });
+    await writeFile(join(root, DOCS_WRITE_FENCE), JSON.stringify({ kind: 'docs-write-fence' }));
+    await expect(docsFs(root).writeFile('alpha/doc.json', JSON.stringify(page('alpha', 'Late write.')))).rejects.toThrow('fenced for a one-time rewrite');
+    expect(await readFile(join(root, 'alpha/doc.json'), 'utf8')).toBe(before);
+    await rm(join(root, DOCS_WRITE_FENCE));
+    await docsFs(root).writeFile('alpha/doc.json', JSON.stringify(page('alpha', 'After the fence.')));
+  } finally { service.close(); }
+});
