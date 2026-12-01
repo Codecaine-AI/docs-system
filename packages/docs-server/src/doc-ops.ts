@@ -34,6 +34,7 @@ import {
 import { indexDocSourceBestEffort } from "./backlinks-cache";
 import { deleteStoredPatch, recordDocPatch } from "./patch-ledger";
 import { restoreFileWrite, type SidecarWrite } from "./sidecar-rollback";
+import { currentDocWriter, isDocHistoryWriteError, recordDocVersion } from "./doc-history";
 
 /**
  * The docs mutation core: apply typed DocOps to a bundle's doc.json, and
@@ -182,6 +183,18 @@ export async function applyDocOpsToBundle(
     }
 
     const serialized = serializeDocDocument(validated.document);
+    // The version goes to the page history before the page changes (doc-history.ts gives the order).
+    // A failed history write fails the save; recordDocVersion logs the reason.
+    try {
+      await recordDocVersion(docsRoot, loaded.bundlePath, serialized, {
+        writer: currentDocWriter(sessionId ? `session ${sessionId}` : "docs-server"),
+        ops: [...(normalizationOps.length ? [...ops, ...normalizationOps] : ops)],
+        previous: loaded.rawBytes,
+      });
+    } catch (error) {
+      if (isDocHistoryWriteError(error)) return { ok: false, status: error.status, detail: error.message };
+      throw error;
+    }
     // Through the docs-root chokepoint: re-checked inside the path lock, at the write.
     try {
       await docsFs(docsRoot).atomicWrite(loaded.jsonAbs, serialized);

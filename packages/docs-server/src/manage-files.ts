@@ -13,6 +13,7 @@ import { withPathLock } from './path-mutex';
 import { draftLockStore } from './draft-locks';
 import { extractManagedRefs, holdsManagedRefs, isDoc, resolveAssetTarget } from './managed-refs';
 import { referenceCache } from './reference-cache';
+import { docPagePathOfFile, recordDocFileVersion, recordMovedPages } from './doc-history';
 
 export type ManageFilesInput = {
   kind: 'page' | 'asset' | 'title'; path: string; to?: string; title?: string;
@@ -85,6 +86,12 @@ async function streamHash(fs:ReturnType<typeof docsFs>,p:string):Promise<string|
 }
 /** A kernel copy between two guarded paths; neither file passes through memory. */
 const copy=async(fs:ReturnType<typeof docsFs>,from:string,to:string)=>copyFile(fs.guard(from,'read').canonical,fs.guard(to,'write').canonical);
+/** A rollback copy back into the corpus: a doc.json page put back records its version first. Best effort: the bytes going back matter more, and the next save records them as recovered. */
+const copyBack=async(root:string,fs:ReturnType<typeof docsFs>,from:string,to:string)=>{
+  const dest=join(root,relative(root,join(root,to)));
+  if(docPagePathOfFile(root,dest)!==null)await recordDocFileVersion(root,dest,await fs.readFile(from)).catch(()=>undefined);
+  await copy(fs,from,to);
+};
 /** One read-set file of a plan: its content hash and the hash of what the plan writes there. */
 type PlanEntry = { path:string; content:string|null; output:string|null };
 type Plan = { ok:true; hash:string; entries:PlanEntry[]; moving:string[]; children:string[]; outputs:Map<string,Buffer>; affected:Set<string> };
@@ -281,6 +288,9 @@ export async function manageFiles(root:string,input:ManageFilesInput):Promise<Re
       await fs.writeFile(join(journal,'manifest.json'),JSON.stringify(manifest,null,2));
       let relocated=false;
       try{
+        // History first: the moved pages' versions at their new paths, and each rewritten page's version, before any change.
+        if(input.to)await recordMovedPages(root,input.path,input.to);
+        for(const [file,bytes] of outputs){if(!input.to&&input.kind!=='title'&&moving.includes(file))continue;await recordDocFileVersion(root,join(root,map(file)),bytes);}
         if(input.to){await fs.mkdir(dirname(join(root,input.to)),{recursive:true});await fs.rename(join(root,input.path),join(root,input.to));relocated=true;}
         else if(input.kind!=='title'){await fs.rename(join(root,input.path),join(journal,'deleted'));relocated=true;}
         for(const [file,bytes] of outputs){if(!input.to&&input.kind!=='title'&&moving.includes(file))continue;await fs.atomicWrite(join(root,map(file)),bytes.toString());}
@@ -299,7 +309,7 @@ export async function manageFiles(root:string,input:ManageFilesInput):Promise<Re
           // A rollback never writes through a link that appeared during the apply: it stops and keeps the journal.
           await confined(root,input.path,input.to,...[...affected,...[...affected].map(map)]);
           if(relocated){if(input.to)await fs.rename(join(root,input.to),join(root,input.path));else await fs.rename(join(journal,'deleted'),join(root,input.path));}
-          for(const file of affected){await fs.mkdir(dirname(join(root,file)),{recursive:true});await copy(fs,join(journal,'backup',file),join(root,file));}
+          for(const file of affected){await fs.mkdir(dirname(join(root,file)),{recursive:true});await copyBack(root,fs,join(journal,'backup',file),join(root,file));}
           await reindex(root,[...affected,...[...affected].map(map)]);
           await fs.writeFile(join(journal,'manifest.json'),JSON.stringify({...manifest,status:'rolled-back'},null,2));
           if(error instanceof ReferenceAppeared)return {...failure(REFERENCE_APPEARED,409),changed_paths:error.paths,rolled_back:true,recovery_journal:relative(root,journal)};
@@ -413,14 +423,15 @@ export async function restoreManagedFiles(root:string,id:string,preview=true,exp
     let renamed=false;const written:string[]=[];
     const undoRestore=async()=>{
      await confined(root,...restorePaths,...written);
-     for(const file of written){if(await fs.lexists(join(undo,file)))await copy(fs,join(undo,file),file);else await fs.rm(file,{force:true});}
+     for(const file of written){if(await fs.lexists(join(undo,file)))await copyBack(root,fs,join(undo,file),file);else await fs.rm(file,{force:true});}
      if(renamed)await fs.rename(join(root,input.path),join(root,input.to!));
      await reindex(root,Object.keys(afterHashes));
     };
     try{
-     if(input.to){await fs.mkdir(dirname(join(root,input.path)),{recursive:true});await fs.rename(join(root,input.to),join(root,input.path));renamed=true;}
-     else if(input.kind!=='title'){await fs.mkdir(dirname(join(root,input.path)),{recursive:true});await fs.rename(join(journal,'deleted'),join(root,input.path));}
-     for(const [file,bytes] of backups){written.push(file);await fs.mkdir(dirname(join(root,file)),{recursive:true});await fs.writeFile(join(root,file),bytes);}
+     // History first: the pages coming back get their versions at their restored paths before the rename.
+     if(input.to){await recordMovedPages(root,input.to,input.path);await fs.mkdir(dirname(join(root,input.path)),{recursive:true});await fs.rename(join(root,input.to),join(root,input.path));renamed=true;}
+     else if(input.kind!=='title'){await recordMovedPages(root,join(journal,'deleted'),input.path);await fs.mkdir(dirname(join(root,input.path)),{recursive:true});await fs.rename(join(journal,'deleted'),join(root,input.path));}
+     for(const [file,bytes] of backups){written.push(file);await fs.mkdir(dirname(join(root,file)),{recursive:true});await recordDocFileVersion(root,join(root,file),bytes);await fs.writeFile(join(root,file),bytes);}
      await reindex(root,Object.keys(afterHashes));
      // Nothing outside the restored files may still point at the location the restore emptied.
      if(input.to){

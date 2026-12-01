@@ -1,0 +1,34 @@
+// Child process for doc-history.test.ts and changeset-apply-journal.test.ts: a process that dies at a doc.json write.
+// It replaces the filesystem rename with one that kills this process (SIGKILL, no cleanup) right before
+// the Nth rename onto a doc.json, the moment an atomic page write would make its bytes live. Everything
+// written before that rename (history, journal, earlier pages) stays on disk, as after a power cut.
+//
+//   bun crash-at-doc-write.ts <docs root> save <page path> <ops json> <expected hash>
+//   bun crash-at-doc-write.ts <docs root> accept <change-set id> <n>
+const [root, mode, target, arg, expected] = process.argv.slice(2) as [string, string, string, string, string | undefined];
+const killAt = mode === "accept" ? Number(arg) : 1;
+
+const fsp = require("node:fs/promises") as typeof import("node:fs/promises");
+const rename = fsp.rename;
+let docRenames = 0;
+fsp.rename = (async (from: Parameters<typeof rename>[0], to: Parameters<typeof rename>[1]) => {
+  if (String(to).endsWith("/doc.json")) {
+    docRenames += 1;
+    if (docRenames === killAt) process.kill(process.pid, "SIGKILL");
+  }
+  return rename(from, to);
+}) as typeof rename;
+
+// Every module loads after the patch, so each one sees the patched rename.
+const { useHarfBuzz } = await import("@codecaine-ai/text-measure/headless");
+await useHarfBuzz();
+const { applyDocOpsToBundle } = await import("../../doc-ops");
+const { acceptChangeSet } = await import("../../changesets/changeset-ops");
+
+if (mode === "save") {
+  await applyDocOpsToBundle(root, target, JSON.parse(arg), expected);
+} else {
+  await acceptChangeSet(root, target, { resolvedBy: "pr-merged" });
+}
+// Reaching here means no doc.json rename hit the kill point.
+console.log("finished");

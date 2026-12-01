@@ -24,7 +24,8 @@
     "./component-lints": "./src/component-lints.ts",
     "./docs-tree": "./src/docs-tree.ts",
     "./code-themes": "./src/code-themes.ts",
-    "./editor-themes": "./src/editor-themes.ts"
+    "./editor-themes": "./src/editor-themes.ts",
+    "./doc-history": "./src/doc-history.ts"
   },
   "scripts": {
     "test": "bun test src"

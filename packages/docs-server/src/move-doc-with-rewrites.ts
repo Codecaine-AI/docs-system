@@ -5,6 +5,10 @@ import { docsFs } from "@codecaine-ai/docs-index/safe-path";
 import { getBacklinksDb } from "./backlinks-cache";
 import { loadDocWithHash } from "./bundle";
 import { applyDocOpsToBundle } from "./doc-ops";
+import { recordMovedPages } from "./doc-history";
+import { resolveDocBundleJsonPath } from "@codecaine-ai/docs-index/paths";
+import { lstat } from "node:fs/promises";
+import { dirname } from "node:path";
 
 /** Binds the docs-index move to the server's rewrite and backlink operations. */
 export async function moveDocWithRewrites(
@@ -13,6 +17,15 @@ export async function moveDocWithRewrites(
   to: string,
 ): Promise<MoveDocResult> {
   const backlinksDb = await getBacklinksDb(docsRoot);
+  // The moved pages' versions at their new paths go to the history before the rename.
+  // Only for a move that can land: a taken destination refuses in moveDocBundle and records nothing.
+  const fromJson = resolveDocBundleJsonPath(docsRoot, from);
+  const toJson = resolveDocBundleJsonPath(docsRoot, to);
+  if (fromJson && toJson) {
+    const bundle = (json: string) => (json.toLowerCase().endsWith("/doc.json") ? dirname(json) : json);
+    const free = await lstat(bundle(toJson)).then(() => false, () => true);
+    if (free) await recordMovedPages(docsRoot, bundle(fromJson), bundle(toJson));
+  }
   return moveDocBundle(docsRoot, from, to, {
     applyDocOps: (docsRootArg, path, ops, expectedHash) =>
       applyDocOpsToBundle(docsRootArg, path, ops, expectedHash, undefined),

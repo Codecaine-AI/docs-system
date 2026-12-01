@@ -19,6 +19,7 @@ import { checkDocsPath, docsFs, isDocsPathRefusal, realDocsRootPath } from "@cod
 import { normalizeBundlePath } from "@codecaine-ai/docs-server/bundle";
 import { isUploadTempName } from "@codecaine-ai/docs-server/confine";
 import { createDocsStore, type DocsStore } from "@codecaine-ai/docs-server/store";
+import { withDocWriter } from "@codecaine-ai/docs-server/doc-history";
 import {
   resolveCanvasSidecarRelativePath, resolveCanvasSidecarRootRelativePath,
   resolveSequenceSidecarRelativePath, resolveSequenceSidecarRootRelativePath,
@@ -234,7 +235,8 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
           await confined(store.docsRoot,resolve(store.docsRoot,".changesets"));
           for (const entry of input.entries ?? []) await storeFor({project:input.project,path:entry.docPath});
         }
-        return response(await run(input, store, ctx));
+        // Each page version this call records names the task (or the adapter) as its writer.
+        return response(await withDocWriter(ctx.taskId ? `task ${ctx.taskId}` : "docs-mcp", () => run(input, store, ctx)));
       } catch (error) { return response(failure(error instanceof Error ? error.message : String(error), isDocsPathRefusal(error) ? error.status : 400)); }
     } };
   }

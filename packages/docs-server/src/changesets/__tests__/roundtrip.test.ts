@@ -73,6 +73,8 @@ async function files(root: string): Promise<Record<string, string>> {
       const abs = join(dir, entry.name);
       const rel = relative(root, abs).replaceAll("\\", "/");
       if (rel === ".index" || rel.startsWith(".index/")) continue;
+      // The page history only grows; the corpus is what goes back.
+      if (rel === ".doc-history" || rel.startsWith(".doc-history/")) continue;
       if (entry.isDirectory()) await walk(abs);
       else result[rel] = Buffer.from(await readFile(abs)).toString("base64");
     }

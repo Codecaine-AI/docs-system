@@ -35,7 +35,7 @@ async function tree(dir = ""): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
   for (const entry of await readdir(join(root, dir), { withFileTypes: true })) {
     const path = dir ? `${dir}/${entry.name}` : entry.name;
-    if (!dir && [".changesets", ".index"].includes(entry.name)) continue;
+    if (!dir && [".changesets", ".index", ".doc-history"].includes(entry.name)) continue;
     if (entry.isDirectory()) Object.assign(out, await tree(path));
     else out[path] = await readFile(join(root, path), "utf8");
   }
