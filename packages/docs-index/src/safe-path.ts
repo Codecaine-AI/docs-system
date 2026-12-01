@@ -318,8 +318,10 @@ export function checkDocsPath(docsRoot: string, target: string, intent: DocsPath
     return refusal(400, "unsafe", shownRel, "The docs root itself cannot be written, removed or renamed.");
   }
   // .index/ at the root is the server's own: its backlinks index and the write fence. A docs write may make the
-  // folder and the index file, and nothing else there, so no page or folder can pose as the fence.
-  if (!READ_INTENTS.has(intent) && rel.startsWith(".index/") && !SERVER_INDEX_FILES.has(rel)) {
+  // folder and the index file, and nothing else there, so no page or folder can pose as the fence, and the folder
+  // itself is never written, removed or renamed, so no writer can remove a fence with it.
+  const serverIndex = rel === ".index" ? intent !== "mkdir" : rel.startsWith(".index/") && !SERVER_INDEX_FILES.has(rel);
+  if (!READ_INTENTS.has(intent) && serverIndex) {
     return refusal(403, "unsafe", rel, `The root .index folder belongs to the docs server and takes no docs writes: ${rel}`);
   }
   const abs = rel === "" ? rootAbs : join(rootAbs, ...rel.split("/"));

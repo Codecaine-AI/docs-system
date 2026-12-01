@@ -306,6 +306,13 @@ test('only a regular file is a write fence, and no docs write can make anything 
     // A page bundle or file under .index/ is refused, so a client cannot make one.
     await expect(docsFs(root).mkdir('.index/docs-write-fence')).rejects.toMatchObject({ status: 403 });
     await expect(docsFs(root).writeFile('.index/docs-write-fence', '{}')).rejects.toMatchObject({ status: 403 });
+    // The folder itself is never removed or renamed, so no writer can take a fence away with it.
+    await writeFile(join(root, DOCS_WRITE_FENCE), JSON.stringify({ kind: 'docs-write-fence' }));
+    await rm(join(root, DOCS_WRITE_FENCE));
+    await expect(docsFs(root).rm('.index', { recursive: true, force: true })).rejects.toMatchObject({ status: 403 });
+    await expect(docsFs(root).rename('.index', 'moved-index')).rejects.toMatchObject({ status: 403 });
+    await expect(docsFs(root).rename('alpha', '.index')).rejects.toMatchObject({ status: 403 });
+    expect(existsSync(join(root, '.index'))).toBe(true);
     const task = (await call('docs_begin')).task_id;
     await call('docs_guidance', { task_id: task, topic: 'style' });
     const created = await call('docs_create', { task_id: task, project, path: '.index/docs-write-fence', title: 'Fence', expected_absent: true });
