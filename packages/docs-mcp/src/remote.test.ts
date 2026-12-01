@@ -43,3 +43,14 @@ test('a remote reply drops the server file path and keeps its image, and a local
   expect(remote.content).toEqual([{ type: 'text', text: JSON.stringify({ ok: true, program: 'seq' }) }, reply.content[1]!]);
   expect(clientReply(reply, { remote: false, workspace: '/home/u/kb' })).toBe(reply);
 });
+
+test('hybrid routing: a call that names a Codebase id goes to the central server, on its default workspace', () => {
+  const hybrid = settings({ CODECAINE_DOCS_REMOTE_PATH_MAP: '/home/u/kb=/srv/kb', CODECAINE_DOCS_REMOTE_WORKSPACE: '/srv', CODECAINE_DOCS_REMOTE_PROJECTS: 'kb-1' });
+  expect(routeCall(hybrid, '/home/u/repo', { codebase: 'ent_TEST0000000000000000000001' })).toEqual({ remote: true, workspace: '/srv' });
+  // A local workspace argument does not keep the call local: only the central server maps the id.
+  expect(routeCall(hybrid, '/home/u/repo', { codebase: 'ent_TEST0000000000000000000001', workspace: '/home/u/repo' })).toEqual({ remote: true, workspace: '/srv' });
+  expect(routeCall(hybrid, '/home/u/repo', { codebase: 'ent_TEST0000000000000000000001', workspace: '/home/u/kb' })).toEqual({ remote: true, workspace: '/srv/kb' });
+  // A value that is no ent_ id routes as before.
+  expect(routeCall(hybrid, '/home/u/repo', { codebase: 'knowledge-system' })).toEqual({ remote: false, workspace: '/home/u/repo' });
+  expect(routeCall(null, '/home/u/repo', { codebase: 'ent_TEST0000000000000000000001' })).toEqual({ remote: false, workspace: '/home/u/repo' });
+});

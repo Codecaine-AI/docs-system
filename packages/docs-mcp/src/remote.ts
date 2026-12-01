@@ -57,6 +57,9 @@ export function mapPath(settings: RemoteSettings, path: string): string | undefi
 
 export type Route = { remote: boolean; workspace: string };
 
+/** A Codebase id: an ent_ id, which only the knowledge base on the central server maps to its docs folder. */
+const isCodebaseId = (value: unknown) => typeof value === 'string' && /^ent_[A-Za-z0-9]+$/.test(value);
+
 /** A workspace that routes remote: its mapped path, or itself when it is already a remote path. */
 function remoteWorkspace(settings: RemoteSettings, workspace: string): string | undefined {
  const mapped = mapPath(settings, workspace);
@@ -68,6 +71,8 @@ function remoteWorkspace(settings: RemoteSettings, workspace: string): string | 
 /**
  * The route of one call. `workspace` is the current workspace, `localWorkspace` the client's own one (default: the same).
  * - A call with a remembered task route follows its task.
+ * - In hybrid mode, a call that names a Codebase ent_ id (the docs_capabilities codebase argument) goes remote: the
+ *   central server holds the knowledge base, whose Codebase entity files map the id to its docs folder.
  * - A named workspace (the docs_capabilities argument) routes by that path.
  * - In hybrid mode (a remote project list), a call that names a listed project goes remote, a call that names another
  *   project stays local on the local workspace, and a call with no project routes by the current workspace.
@@ -79,6 +84,10 @@ export function routeCall(settings: RemoteSettings | null, workspace: string, ar
  if (!settings) return { remote: false, workspace: current };
  if (options.known) return options.known;
  const hybrid = settings.projects.length > 0;
+ if (hybrid && isCodebaseId(args.codebase)) {
+  const named = typeof args.workspace === 'string' ? remoteWorkspace(settings, resolve(args.workspace)) : undefined;
+  return { remote: true, workspace: named ?? settings.workspace ?? remoteWorkspace(settings, current) ?? current };
+ }
  if (typeof args.workspace === 'string') {
   const named = resolve(args.workspace);
   const remote = remoteWorkspace(settings, named);
