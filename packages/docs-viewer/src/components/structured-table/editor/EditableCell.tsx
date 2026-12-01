@@ -252,9 +252,9 @@ function cellKeymap(handlers: RefObject<CellHandlers | null>) {
  * - italic/strike re-register WITHOUT markdown typing shortcuts (DocItalic/
  *   DocStrike — bold + inline code are the only auto-converting marks, per
  *   the main editor's policy);
- * - link keeps autolink/openOnClick off like the main editor (EditingCell
- *   opens a clicked link itself, in idle and live cells alike), but
- *   linkOnPaste ON: the main editor turns it off only because its own
+ * - link keeps autolink/openOnClick off like the main editor, so a click on
+ *   a link bubbles to the host as a main-editor link's does (EditingCell
+ *   opens it only when no host takes the click), but linkOnPaste ON: the main editor turns it off only because its own
  *   LinkEditor paste plugin owns paste-URL-over-selection, and cells have no
  *   link UI in v1 — the stock extension supplies the same Notion semantics.
  * Everything block-level is disabled; `undoRedo: false` is load-bearing (see
@@ -538,20 +538,20 @@ function EditingCell({
       onKeyDown={(event) => event.stopPropagation()}
       onPaste={(event) => event.stopPropagation()}
       onMouseDown={(event) => event.stopPropagation()}
-      // A press on a link opens the link and never starts the edit: the
-      // capture phase runs before the live editor's own mousedown, so no
-      // caret lands and no focus moves. A press anywhere else edits.
+      // A press on a link never starts the edit: the capture phase runs
+      // before the live editor's own mousedown, so no caret lands and no
+      // focus moves. A press anywhere else edits.
       onMouseDownCapture={(event) => {
         if (event.button !== 0 || !cellLinkAt(event.target)) return;
         event.preventDefault();
         event.stopPropagation();
       }}
+      // The click on a link bubbles on untouched, so a host that listens
+      // above the editor can open the link its own way.
       onClickCapture={(event) => {
         const link = cellLinkAt(event.target);
         if (!link || event.button !== 0) return;
-        event.preventDefault();
-        event.stopPropagation();
-        openCellLink(link);
+        openCellLinkUnlessTaken(event.nativeEvent, link);
       }}
       // A mouse resting HOVER_DWELL_MS on the cell mounts the editor BEFORE
       // the click, so the click's caret placement, drag selection and
@@ -627,10 +627,30 @@ function cellLinkAt(target: EventTarget | null): HTMLAnchorElement | null {
   return (target as Element).closest<HTMLAnchorElement>("a[href]");
 }
 
-/** Open a cell link the way a read-mode cell does: a new tab, with no opener. */
-function openCellLink(link: HTMLAnchorElement) {
+/**
+ * Open a cell link the way a read-mode cell does (a new tab, with no opener),
+ * unless a host takes the click first. A host takes it as it takes a
+ * main-editor link's click: it calls preventDefault and opens the link its own
+ * way, such as a relative doc link in a side peek.
+ *
+ * The check runs on the window, the last stop of the click. The listener is
+ * added while the click is still on its way there, so it runs after every
+ * listener a host has on the path. A click that a host stops short of the
+ * window leaves the listener behind: the next click is another event, which
+ * the listener ignores as it removes itself.
+ */
+function openCellLinkUnlessTaken(click: MouseEvent, link: HTMLAnchorElement) {
   const view = link.ownerDocument.defaultView ?? globalThis;
-  view.open(link.href, "_blank", "noopener,noreferrer");
+  view.addEventListener(
+    "click",
+    (event) => {
+      if (event !== click || event.defaultPrevented) return;
+      // An idle cell is not contenteditable, so the browser would follow the link in this tab.
+      event.preventDefault();
+      view.open(link.href, "_blank", "noopener,noreferrer");
+    },
+    { once: true },
+  );
 }
 
 /**

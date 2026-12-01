@@ -308,6 +308,88 @@ describe("lazy structured-table cell editors", () => {
     }
   });
 
+  describe("a link click under a host that listens on the editor's element", () => {
+    const value: TableCell = [{ insert: "see " }, { insert: "detail", attributes: { link: "../20-detail" } }];
+    let opened: string[] = [];
+    let realOpen: typeof window.open;
+    let host: HTMLElement;
+
+    beforeEach(() => {
+      opened = [];
+      realOpen = window.open;
+      window.open = ((url: string) => {
+        opened.push(url);
+        return null;
+      }) as typeof window.open;
+      host = document.body.appendChild(document.createElement("div"));
+    });
+
+    afterEach(() => {
+      window.open = realOpen;
+      cleanup();
+      host.remove();
+    });
+
+    /** Mounts one edit-mode cell with the host element as the React root, the way a host app mounts the editor. */
+    function linkInHost(): { element: HTMLElement; link: () => Element } {
+      const { container } = render(
+        <EditableCell value={value} editable ariaLabel="Cell" onCommit={noop} onNavigate={noop} registerElement={noop} />,
+        { container: host },
+      );
+      const element = cells(container)[0]!;
+      return { element, link: () => element.querySelector("a[href]")! };
+    }
+
+    it("leaves the link to a host that takes the click, in idle and live cells", () => {
+      const taken: Array<string | null> = [];
+      host.addEventListener("click", (event) => {
+        const anchor = (event.target as Element).closest("a[href]");
+        if (!anchor) return;
+        event.preventDefault();
+        taken.push(anchor.getAttribute("href"));
+      });
+      const { element, link } = linkInHost();
+
+      act(() => {
+        fireEvent.pointerDown(link(), { pointerType: "mouse", clientX: 0, clientY: 0 });
+        fireEvent.mouseDown(link());
+        fireEvent.click(link());
+      });
+      expect(taken).toEqual(["../20-detail"]);
+      expect(opened).toEqual([]);
+      expect(getCellEditor(element)).toBeUndefined();
+
+      act(() => {
+        ensureCellEditor(element);
+      });
+      act(() => {
+        fireEvent.mouseDown(link());
+        fireEvent.click(link());
+      });
+      expect(taken).toEqual(["../20-detail", "../20-detail"]);
+      expect(opened).toEqual([]);
+      expect(document.activeElement).not.toBe(element);
+    });
+
+    it("opens the link in a new tab, and keeps this tab on its page, when the host sees the click and leaves it", () => {
+      let seen = 0;
+      host.addEventListener("click", () => {
+        seen += 1;
+      });
+      const { element, link } = linkInHost();
+
+      let followedHere = true;
+      act(() => {
+        fireEvent.mouseDown(link());
+        followedHere = fireEvent.click(link());
+      });
+      expect(seen).toBe(1);
+      expect(opened).toEqual([(link() as HTMLAnchorElement).href]);
+      expect(followedHere).toBe(false);
+      expect(getCellEditor(element)).toBeUndefined();
+    });
+  });
+
   it("redraws an idle cell when its value changes", () => {
     const props = { editable: true, ariaLabel: "Cell", onCommit: noop, onNavigate: noop, registerElement: noop };
     const { container, rerender } = render(<EditableCell value="one" {...props} />);
