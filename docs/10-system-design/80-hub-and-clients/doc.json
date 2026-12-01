@@ -187,7 +187,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The codebase replica job on services-01 fetches each repo from GitHub every 15 minutes and fast-forwards its default branch. The central Docs server serves the docs of each replica as a read-only project."
+          "insert": "The codebase replica job on services-01 fetches every branch and pull request head of each repo from GitHub every 15 minutes. It fast-forwards only the default branch. The central Docs server serves the docs of each replica as a read-only project."
         }
       ],
       "children": []
@@ -326,6 +326,7 @@
       ],
       "children": [
         "hc-r-hybrid-1",
+        "902862c7-6726-45c1-b810-5c9eaf7c2a2d",
         "hc-r-hybrid-2",
         "hc-r-hybrid-3"
       ]
@@ -343,6 +344,54 @@
         },
         {
           "insert": " lists the project ids that go to the remote server, such as the knowledge-base project."
+        }
+      ],
+      "children": []
+    },
+    "902862c7-6726-45c1-b810-5c9eaf7c2a2d": {
+      "id": "902862c7-6726-45c1-b810-5c9eaf7c2a2d",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "The word "
+        },
+        {
+          "insert": "central",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in that list sends each project that the central server lists at "
+        },
+        {
+          "insert": "GET /api/projects",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to the remote server."
+        }
+      ],
+      "children": [
+        "44b0d72c-a21e-4a8e-bfe5-6b83ee48cf51"
+      ]
+    },
+    "44b0d72c-a21e-4a8e-bfe5-6b83ee48cf51": {
+      "id": "44b0d72c-a21e-4a8e-bfe5-6b83ee48cf51",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "centralProjects",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " asks when a call names a project that the list does not have, and keeps the answer for 60 seconds. When an ask fails, it uses its last answer, or none, and the call goes to the local daemon."
         }
       ],
       "children": []
@@ -632,7 +681,41 @@
       "props": {},
       "text": [
         {
-          "insert": "A read-only server refuses each write. The refusal names the central site in "
+          "insert": "A read-only server refuses each write with 403."
+        }
+      ],
+      "children": [
+        "4d87cbf3-e840-41a3-8e1a-70b0d956028e",
+        "7c18fe7e-fa51-4763-97b0-c01def11fead"
+      ]
+    },
+    "4d87cbf3-e840-41a3-8e1a-70b0d956028e": {
+      "id": "4d87cbf3-e840-41a3-8e1a-70b0d956028e",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "A project in a git repo below a mirror marker is a Codebase replica. Its refusal names the repo and says to edit a checkout of the repo and open a pull request."
+        }
+      ],
+      "children": []
+    },
+    "7c18fe7e-fa51-4763-97b0-c01def11fead": {
+      "id": "7c18fe7e-fa51-4763-97b0-c01def11fead",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "The refusal for another mirror project, or for "
+        },
+        {
+          "insert": "CODECAINE_DOCS_READ_ONLY=1",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", names the central site in "
         },
         {
           "insert": "CODECAINE_DOCS_CENTRAL_SITE",
