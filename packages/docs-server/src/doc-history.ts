@@ -370,14 +370,15 @@ export async function recordMovedPages(
     }
   };
   await walk(from);
+  let recorded = 0;
   for (const file of files) {
     const destination = join(to, relative(from, file));
     // Guarded like every docs read: a page excluded from the project (at its source or its destination), or one
     // reached through a link, never gets its bytes copied into the history.
-    const inRoot = (abs: string) => !relative(root, abs).startsWith("..");
-    if (inRoot(file) && !checkDocsPath(root, file, "read").ok) continue;
+    // The source must be readable through the chokepoint too: one outside the root (lexically or on disk) is refused.
+    if (!checkDocsPath(root, file, "read").ok) continue;
     if (!checkDocsPath(root, destination, "read").ok) continue;
-    await recordDocFileVersion(root, destination, await readFile(file), meta);
+    if (await recordDocFileVersion(root, destination, await readFile(file), meta)) recorded += 1;
   }
-  return files.length;
+  return recorded;
 }

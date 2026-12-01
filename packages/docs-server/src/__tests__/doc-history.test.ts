@@ -8,7 +8,7 @@ import { serializeDocDocument, type DocDocument } from "@codecaine-ai/docs-model
 import { checkDocsPath } from "@codecaine-ai/docs-index/safe-path";
 
 import { getBacklinksDb } from "../backlinks-cache";
-import { listDocVersions, readDocVersionBytes, recordDocVersion } from "../doc-history";
+import { listDocVersions, readDocVersionBytes, recordDocVersion, recordMovedPages } from "../doc-history";
 import { seedDocHistory } from "../seed-doc-history";
 import { createDocsStore } from "../store";
 import { manageFiles } from "../manage-files";
@@ -170,4 +170,13 @@ test("a move refused for an excluded child page records nothing in the history",
   expect(moved.ok).toBe(false);
   expect(await listDocVersions(root, "moved/secret")).toEqual([]);
   expect(await listDocVersions(root, "moved")).toEqual([]);
+});
+
+test("a moved source outside the docs root is never copied into the history", async () => {
+  const root = await setup();
+  const outside = await mkdtemp(join(tmpdir(), "doc-history-source-")); roots.push(outside);
+  await mkdir(join(outside, "page"));
+  await writeFile(join(outside, "page/doc.json"), serializeDocDocument(guide("Outside text.")));
+  expect(await recordMovedPages(root, join(outside, "page"), join(root, "landed"))).toBe(0);
+  expect(await listDocVersions(root, "landed")).toEqual([]);
 });

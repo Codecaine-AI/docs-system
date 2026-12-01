@@ -20,23 +20,32 @@ import {
 
 /**
  * The apply journal of one change-set accept: `.changesets/<id>.journal.json`.
- * acceptChangeSet writes it before its first page write and marks each entry
- * done after that entry's page write. A clean accept (applied, or rolled back
- * in process) deletes it. A journal left behind means the process stopped in
- * the middle of an apply; the docs server recovers it when it starts:
+ * acceptChangeSet writes it before its first page write, and marks each step
+ * in it: each entry done after its page write, each tree op before it runs
+ * (started) and after (done), the annotation moves before (started) and after
+ * (done). A clean accept (applied, or rolled back in process) deletes it. A
+ * journal left behind means the process stopped mid-apply; the docs server
+ * recovers it at start, before any store write.
  *
- * - every entry and tree op done: the record goes to `applied`, the journal goes.
- * - otherwise: each page the apply changed goes back to the bytes it had
- *   before (its history version at the base), its proposal goes back to
- *   staged, the record stays `open`, and the journal goes. The next accept
- *   runs the whole change-set again.
+ * The one rule of recovery: it puts back only what it can prove byte for byte
+ * from the journal and the page history, and everything else becomes a
+ * recorded `conflict` for a person. It never reports `applied` for a step it
+ * cannot see finished.
  *
- * A page counts as changed by the apply when its live bytes are not the
- * bytes before AND its newest history version was written by this
- * change-set (`changeset <id>`); the history records a version before each
- * page write, so a cut between the version and the page write leaves the
- * page as it was. A page another writer changed since, or an applied tree
- * op, cannot be put back safely: the record keeps a `conflict` for a person.
+ * - Every step done (entries, tree ops, annotation moves): the record goes to
+ *   `applied`, the journal goes.
+ * - Otherwise each page goes back to its exact bytes before the apply (the
+ *   history blob of its raw hash) when its live bytes are a version this
+ *   change-set wrote; its proposal goes back to staged. A page move that ran
+ *   goes back when the page is only at its destination and every link
+ *   rewrite of the move back succeeds. The record stays `open`, and the next
+ *   accept runs the whole change-set again.
+ * - Conflicts: a page someone changed since (live bytes this change-set never
+ *   wrote), a create or delete that began, a move that cannot go back cleanly,
+ *   and annotation moves that began but are not marked done (their sidecars'
+ *   state is not in the journal).
+ * - The journal goes only when nothing is left to put back; a recovery that
+ *   stops part way runs again at the next start and ends the same way.
  */
 
 export type ChangeSetJournalEntry = {
@@ -60,6 +69,8 @@ export type ChangeSetJournal = {
   treeOpsDone: number[];
   /** Indexes into the record's treeOps whose run began (written before each op runs). */
   treeOpsStarted?: number[];
+  /** The annotation moves began (written before applyAnnotationMigrations runs). */
+  migrationsStarted?: boolean;
   /** The annotation moves ran (applyAnnotationMigrations). Absent in a journal from before it: read as false. */
   migrationsDone?: boolean;
 };
@@ -163,7 +174,12 @@ async function moveBack(docsRoot: string, from: string, to: string): Promise<str
   if (!atFrom && atTo) {
     const { moveDocWithRewrites } = await import("../move-doc-with-rewrites");
     const moved = await moveDocWithRewrites(docsRoot, to, from).catch((error: unknown) => ({ ok: false as const, detail: error instanceof Error ? error.message : String(error) }));
-    return moved.ok ? undefined : `${to} could not move back to ${from}: ${"detail" in moved ? moved.detail : "refused"}`;
+    if (!moved.ok) return `${to} could not move back to ${from}: ${moved.detail}`;
+    // The page is back, but a link rewrite that failed leaves a referrer pointing at the wrong place.
+    if (moved.failures.length > 0) {
+      return `${to} moved back to ${from}, but ${moved.failures.length} link rewrite(s) failed: ${moved.failures.map((failure) => `${failure.sourcePath} (${failure.reason})`).join(", ")}. A person must fix those links.`;
+    }
+    return undefined;
   }
   return `The page move ${from} -> ${to} stopped part way; a person must check both paths.`;
 }
@@ -240,6 +256,9 @@ export async function recoverChangeSetJournal(docsRoot: string, id: string): Pro
     } else {
       problems.push(`A ${op.kind} of ${op.docPath} ran before the stop; a person must check it.`);
     }
+  }
+  if (journal.migrationsStarted === true && journal.migrationsDone !== true) {
+    problems.push("The annotation moves began before the stop; their sidecars are not in the journal, so a person must check the annotations.");
   }
   for (const entry of [...journal.entries].reverse()) {
     if (entry.preAccepted) continue;

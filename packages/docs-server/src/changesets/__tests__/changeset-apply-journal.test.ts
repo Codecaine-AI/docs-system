@@ -11,6 +11,7 @@ import { getBundleProposals, stageBundleProposal } from "../../proposal-ops";
 import { createDocsRoutes } from "../../routes";
 import { createDocsStore } from "../../store";
 import { pageHash } from "../../__tests__/fixtures/page-hash";
+import { indexDocSourceBestEffort } from "../../backlinks-cache";
 import { acceptChangeSet } from "../changeset-ops";
 import { recoverChangeSetJournals } from "../changeset-journal";
 import { readChangeSetRecord } from "../changesets-sidecar";
@@ -316,4 +317,51 @@ test.each([["http://github.com/o/r/pull/1"], ["javascript:alert(1)"], ["https:no
   expect((await post(app, `/api/changesets/${id}/bind`, { pr_url: prUrl })).status).toBe(400);
   const record = await readChangeSetRecord(root, id);
   expect(record.ok && record.changeset.prUrl).toBeUndefined();
+});
+
+/** A change-set with alpha, beta and a move legacy -> moved, its accept stopped right after the move. */
+async function stoppedAfterMove() {
+  const world = await setup();
+  const { root, store, id } = world;
+  await mkdir(join(root, "legacy"));
+  await writeFile(join(root, "legacy", "doc.json"), serializeDocDocument(doc("legacy", "The legacy page opens here.")));
+  const record = await readChangeSetRecord(root, id);
+  if (!record.ok) throw new Error(record.detail);
+  const staged = await store.changesetStage({ summary: "With a move", sessionId: "ses-demo", entries: record.changeset.entries, treeOps: [{ kind: "move-doc", from: "legacy", to: "moved", position: 1 }] });
+  if (!staged.ok) throw new Error(staged.detail);
+  const apply = crashChild(root, "accept-after-rename", staged.changeset.id, "/moved");
+  await apply.exited;
+  expect(apply.signalCode).toBe("SIGKILL");
+  return { ...world, moveId: staged.changeset.id };
+}
+
+test("a page move back whose link rewrite fails is a recorded conflict, not a clean restore", async () => {
+  const { root, moveId } = await stoppedAfterMove();
+  // A page that links to the moved page, indexed, then broken on disk: the move back cannot rewrite it.
+  const referrer = doc("ref", "See the moved page.");
+  referrer.blocks.p!.text = [{ insert: "See the moved page.", attributes: { reference: { kind: "doc", path: "moved" } } }];
+  await mkdir(join(root, "ref"));
+  await writeFile(join(root, "ref", "doc.json"), serializeDocDocument(referrer));
+  await indexDocSourceBestEffort(root, "ref/doc.json", referrer);
+  await writeFile(join(root, "ref", "doc.json"), "{ not json");
+
+  const outcomes = await recoverChangeSetJournals(root);
+  expect(outcomes.map((r) => r.outcome)).toContain("conflict");
+  const record = await readChangeSetRecord(root, moveId);
+  expect(record.ok && record.changeset.conflict?.detail).toContain("link rewrite(s) failed");
+});
+
+test("annotation moves that began and are not marked done are a recorded conflict at recovery", async () => {
+  const { root, id } = await setup();
+  const record = await readChangeSetRecord(root, id);
+  if (!record.ok) throw new Error(record.detail);
+  await writeFile(join(root, ".changesets", `${id}.json`), `${JSON.stringify({ ...record.changeset, annotationMigrations: [{ fromDocPath: "alpha", toDocPath: "beta", blockIds: ["p"] }] }, null, 2)}\n`);
+  await writeFile(join(root, ".changesets", `${id}.journal.json`), JSON.stringify({
+    id, startedAt: "2026-12-02T14:05:11Z", resolvedBy: "pr-merged", treeOpsDone: [], migrationsStarted: true, migrationsDone: false,
+    entries: record.changeset.entries.map((entry) => ({ ...entry, baseHash: null, beforeHash: null, done: true })),
+  }));
+  expect((await recoverChangeSetJournals(root)).map((r) => r.outcome)).toEqual(["conflict"]);
+  const after = await readChangeSetRecord(root, id);
+  expect(after.ok && after.changeset).toMatchObject({ status: "open" });
+  expect(after.ok && after.changeset.conflict?.detail).toContain("annotation moves began");
 });

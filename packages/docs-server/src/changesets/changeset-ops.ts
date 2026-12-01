@@ -898,6 +898,12 @@ async function acceptChangeSetLocked(
     }
 
     const compoundPatchId = randomUUID();
+    if (preparedMigrations.length > 0) {
+      // Started first: a stop inside the moves is a conflict at recovery, never a silent apply.
+      journal.migrationsStarted = true;
+      const progress = await journalProgress();
+      if (progress) return rollback(resultFailure(500, progress, record, results));
+    }
     const migrated = await applyAnnotationMigrations(docsRoot, preparedMigrations);
     if (!migrated.ok) {
       return rollback(resultFailure(migrated.status, migrated.detail, record, results));
