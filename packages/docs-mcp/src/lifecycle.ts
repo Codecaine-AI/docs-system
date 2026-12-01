@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { spawn } from 'node:child_process';
-import { endpoint, remoteSettings, type RemoteSettings } from './remote';
+import { endpoint, isHybrid, remoteSettings, type RemoteSettings } from './remote';
 
 export const PACKAGE_ROOT = process.env.CODECAINE_DOCS_PACKAGE_ROOT ?? resolve(import.meta.dir, '..');
 export const CLI_PATH = join(PACKAGE_ROOT, 'src/cli.ts');
@@ -53,7 +53,7 @@ export async function daemonHealthy(state: DaemonState|null): Promise<boolean> {
 }
 export async function ensureDaemon(): Promise<DaemonState> {
  // Remote mode with no remote project list sends every call to the remote server, so no caller may start a local daemon.
- const settings=remoteSettings();if(settings&&!settings.projects.length)return ensureRemote(remoteState(settings)!);
+ const settings=remoteSettings();if(settings&&!isHybrid(settings))return ensureRemote(remoteState(settings)!);
  let state=await readDaemonState(); if(await daemonHealthy(state)) {
   if(state!.packageRoot!==PACKAGE_ROOT) throw new Error('Another Docs System checkout owns the service. Run its stop command before switching installations.');
   return state!;

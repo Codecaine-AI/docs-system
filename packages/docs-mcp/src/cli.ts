@@ -8,7 +8,7 @@ import { startMcp } from './mcp';
 import { runDaemon } from './daemon';
 import { daemonFetch, ensureDaemon, readDaemonState, daemonHealthy, stopDaemon, PACKAGE_ROOT, stateDirectory, implementationFingerprint, routeState } from './lifecycle';
 import { isFileUpload, uploadAssetFile } from './asset-upload';
-import { clientReply, endpoint, remoteSettings, routeCall, routedArguments, taskRoutes } from './remote';
+import { centralProjects, clientReply, endpoint, remoteSettings, routeCall, routedArguments, settingsForCall, taskRoutes, type RemoteSettings } from './remote';
 import { installClients, doctorClients, restoreInstallation } from './install';
 import { loadGuidance } from './guidance';
 import { guidanceManifest } from './guidance-manifest';
@@ -24,6 +24,8 @@ const args=process.argv.slice(2);const command=args.shift()??'help';
 function option(name:string,fallback?:string){const i=args.indexOf(name);return i>=0?args[i+1]:fallback;}
 const workspace=resolve(option('--workspace',process.env.CLAUDE_PROJECT_DIR||process.cwd())!);
 const out=(value:unknown)=>console.log(JSON.stringify(value,null,2));
+/** With `central`, the central server's project list, kept briefly in a file across CLI processes (remote.ts centralProjects). */
+const centralLookup=(remote:RemoteSettings|null)=>remote?.central?centralProjects(remote,{file:join(stateDirectory(),'central-projects.json')}):undefined;
 /** The CLI prints JSON, so each image of a reply goes to a file on this machine, and the reply names that file. */
 async function savedImages(result:any){
  if(!Array.isArray(result?.content)||!result.content.some((item:any)=>item.type==='image'))return result;
@@ -72,7 +74,8 @@ try{
    // The remote route (remote.ts) never starts a local daemon. tools asks the remote server whenever remote mode is on.
    // A call with a task_id follows the route of its docs_begin, which this file keeps across CLI processes.
    const remote=remoteSettings();const tasks=taskRoutes(remote?join(stateDirectory(),'remote-tasks.json'):undefined);
-   const route=command==='tools'?{remote:!!remote,workspace}:routeCall(remote,workspace,toolArgs,{known:tasks.get(toolArgs.task_id)});
+   const known=tasks.get(toolArgs.task_id);
+   const route=command==='tools'?{remote:!!remote,workspace}:routeCall(known?remote:await settingsForCall(remote,toolArgs,centralLookup(remote)),workspace,toolArgs,{known});
    const state=await routeState(route.remote);
    // A file_path upload reads the file on this machine and streams it to the server of the route.
    if(command==='call'&&isFileUpload(name,toolArgs)){const result=await uploadAssetFile(state,toolArgs,workspace);out(result);if(result.isError)process.exitCode=1;break;}
@@ -98,7 +101,8 @@ try{
   case 'guidance':{const snapshot=await loadGuidance();out({snapshotId:snapshot.snapshotId,components:snapshot.components,sources:snapshot.sources});break;}
   case 'ui':{
    // ui routes like a tool call: a mapped or remote project opens the remote server, never a local daemon.
-   const route=routeCall(remoteSettings(),workspace,option('--project')?{project:option('--project')}:{});
+   const remote=remoteSettings();const uiArgs=option('--project')?{project:option('--project')}:{};
+   const route=routeCall(await settingsForCall(remote,uiArgs,centralLookup(remote)),workspace,uiArgs);
    const state=await routeState(route.remote);const projects=await capabilityProjects(state,route.workspace);
    const id=option('--project')??(projects.length===1?projects[0].id:undefined);
    const project=projects.find((p:any)=>p.id===id||p.name===id);if(!project)throw new Error(`Choose --project from: ${projects.map((p:any)=>p.id).join(', ')}`);
