@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { daemonFetch, routeState, type DaemonState } from './lifecycle';
 import { isFileUpload, uploadAssetFile } from './asset-upload';
-import { clientReply, remoteSettings, routeCall, routedArguments, taskRoutes } from './remote';
+import { capabilitiesPageRoute, clientReply, remoteSettings, routeCall, routedArguments, taskRoutes, type Route } from './remote';
 import { identityFromEnv, newRunId } from '@codecaine-ai/action-log';
 import manifest from '../package.json';
 import { INSTRUCTIONS } from './instructions';
@@ -24,10 +24,12 @@ export async function startMcp(initialWorkspace:string){
  if(!remote)await connect(false);
  const identity={runId:newRunId(),...identityFromEnv()};
  const server=new Server({name:'docs-system',version:manifest.version},{capabilities:{tools:{},resources:{}},instructions:INSTRUCTIONS});
+ // The route of the last docs_capabilities first page: its cursor pages follow it (capabilitiesPageRoute).
+ let capabilitiesRoute:Route|undefined;
  const call=async(name:string,args:Record<string,unknown>={})=>{
   await rootsReady;
   // A call with a task_id follows its task. A guidance read with no task follows the latest task, so a remote task never starts a local daemon.
-  const known=tasks.get(args.task_id)??(name==='docs_guidance'&&args.task_id===undefined?tasks.latest():undefined);
+  const known=tasks.get(args.task_id)??(name==='docs_guidance'&&args.task_id===undefined?tasks.latest():undefined)??capabilitiesPageRoute(name,args,capabilitiesRoute);
   const route=routeCall(remote,workspace,args,{localWorkspace,known});
   // A file_path upload reads the file here, on the client, and streams it to the server of the route.
   if(isFileUpload(name,args)){
@@ -38,6 +40,7 @@ export async function startMcp(initialWorkspace:string){
   if(!response.ok)throw new Error(`Docs service error: ${response.status}`);
   const result=clientReply(await response.json() as any,route);
   if(name==='docs_begin'&&typeof result.structuredContent?.task_id==='string')tasks.set(result.structuredContent.task_id,route);
+  if(name==='docs_capabilities'&&args.cursor===undefined)capabilitiesRoute=route;
   if(name==='docs_capabilities'&&!result.isError&&typeof result.structuredContent?.scope?.workspace==='string'){
    // A remote reply names the server path. Keep the client path, which routes to it again. A local reply also sets the local workspace.
    if(route.remote)workspace=typeof args.workspace==='string'?resolve(args.workspace):workspace;

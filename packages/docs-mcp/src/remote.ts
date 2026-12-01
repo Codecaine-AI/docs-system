@@ -103,6 +103,17 @@ export function routeCall(settings: RemoteSettings | null, workspace: string, ar
  return hybrid ? { remote: false, workspace: current } : { remote: true, workspace: settings.workspace ?? current };
 }
 
+/**
+ * The route a call follows from an earlier docs_capabilities lookup, or undefined. A docs_capabilities page that
+ * names only a cursor belongs to the page set of the last first page, so it goes to the same server: a Codebase id
+ * lookup that went remote from an unmapped local workspace keeps its later pages there.
+ */
+export function capabilitiesPageRoute(name: string, args: Record<string, unknown>, lastFirstPage: Route | undefined): Route | undefined {
+ if (name !== 'docs_capabilities' || args.cursor === undefined) return undefined;
+ if (args.codebase !== undefined || args.workspace !== undefined) return undefined;
+ return lastFirstPage;
+}
+
 /** The arguments of a call: a docs_capabilities workspace goes as its routed path, and the docs_begin project hint stays on the client. */
 export function routedArguments(name: string, route: Route, args: Record<string, unknown>): Record<string, unknown> {
  let out = args;
