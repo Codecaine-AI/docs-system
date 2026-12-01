@@ -1,10 +1,11 @@
 import { afterEach, expect, test } from 'bun:test';
+import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, readdir, realpath, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { createInteractionService } from '../service';
 import { CLI_PATH } from '../lifecycle';
-import { ROOT_MARKER } from '../root-marker';
+import { DOCS_WRITE_FENCE, ROOT_MARKER } from '../root-marker';
 import { docsFs } from '@codecaine-ai/docs-index/safe-path';
 
 const SETTINGS = ['CODECAINE_DOCS_READ_ONLY', 'CODECAINE_DOCS_REQUIRED_ROOTS', 'CODECAINE_DOCS_CENTRAL_SITE', 'CODECAINE_DOCS_ROOT_ID'];
@@ -236,5 +237,86 @@ test('a project API write to a project whose marker was missing at discovery ans
     expect(post.status).toBe(503);
     expect((await post.json() as any).detail).toContain('The docs root is lost or changed');
     expect((await ui('GET')).status).toBe(404);
+  } finally { service.close(); }
+});
+
+test('a write fence on a live root refuses each write with 403 while it is there, and writes go through again once it goes', async () => {
+  const root = await knowledgeRoot('live');
+  process.env.CODECAINE_DOCS_REQUIRED_ROOTS = root;
+  const { service, call, project } = await open(root);
+  try {
+    await mkdir(join(root, '.index'), { recursive: true });
+    await writeFile(join(root, DOCS_WRITE_FENCE), JSON.stringify({ kind: 'docs-write-fence' }));
+    const refused = await tryWrite(call, project!);
+    expect(refused).toMatchObject({ ok: false, status: 403 });
+    expect(refused.detail).toContain('fenced for a one-time rewrite');
+    const ui = await service.uiRequest(project!, new Request(`http://127.0.0.1/projects/${project}/api/title`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ path: 'alpha', title: 'New' }) }));
+    expect(ui.status).toBe(403);
+    expect((await call('docs_read', { project, path: 'alpha' })).markdown).toContain('Alpha text.');
+    await rm(join(root, DOCS_WRITE_FENCE));
+    expect((await tryWrite(call, project!)).ok).toBe(true);
+  } finally { service.close(); }
+});
+
+test('a save that passed the entry check before the fence appeared is refused at the page write itself', async () => {
+  const root = await knowledgeRoot('live');
+  process.env.CODECAINE_DOCS_REQUIRED_ROOTS = root;
+  const { service } = await open(root);
+  try {
+    const before = await readFile(join(root, 'alpha/doc.json'), 'utf8');
+    // The entry check passed; the fence appears while the save waits (on its page history version, say).
+    await mkdir(join(root, '.index'), { recursive: true });
+    await writeFile(join(root, DOCS_WRITE_FENCE), JSON.stringify({ kind: 'docs-write-fence' }));
+    // The same 403 as the entry check, not the 503 of a lost root.
+    await expect(docsFs(root).writeFile('alpha/doc.json', JSON.stringify(page('alpha', 'Late write.')))).rejects.toMatchObject({ status: 403, reason: 'fenced', message: expect.stringContaining('fenced for a one-time rewrite') });
+    expect(await readFile(join(root, 'alpha/doc.json'), 'utf8')).toBe(before);
+    await rm(join(root, DOCS_WRITE_FENCE));
+    await docsFs(root).writeFile('alpha/doc.json', JSON.stringify(page('alpha', 'After the fence.')));
+  } finally { service.close(); }
+});
+
+test('reads keep working under a write fence: docs_backlinks on a root whose index was not opened yet', async () => {
+  const root = await knowledgeRoot('live');
+  process.env.CODECAINE_DOCS_REQUIRED_ROOTS = root;
+  const { service, call, project } = await open(root);
+  try {
+    await mkdir(join(root, '.index'), { recursive: true });
+    await writeFile(join(root, DOCS_WRITE_FENCE), JSON.stringify({ kind: 'docs-write-fence' }));
+    const backlinks = await call('docs_backlinks', { project, path: 'alpha' });
+    expect(backlinks.ok).toBe(true);
+    expect(existsSync(join(root, '.index/backlinks.db'))).toBe(false);
+    // The rewrite changes a page behind the fence: beta now references alpha. Once the fence goes, backlinks see it.
+    await writeFile(join(root, 'beta/doc.json'), JSON.stringify({ ...page('beta', 'See alpha.'), blocks: { root: { id: 'root', type: 'paragraph', props: {}, children: ['p'] }, p: { id: 'p', type: 'paragraph', props: {}, children: [], text: [{ insert: 'alpha', attributes: { reference: { kind: 'doc', path: 'alpha' } } }] } } }));
+    await rm(join(root, DOCS_WRITE_FENCE));
+    const after = await call('docs_backlinks', { project, path: 'alpha' });
+    expect(JSON.stringify(after)).toContain('beta');
+    expect(existsSync(join(root, '.index/backlinks.db'))).toBe(true);
+  } finally { service.close(); }
+});
+
+test('only a regular file is a write fence, and no docs write can make anything under the root .index folder', async () => {
+  const root = await knowledgeRoot('live');
+  process.env.CODECAINE_DOCS_REQUIRED_ROOTS = root;
+  const { service, call, project } = await open(root);
+  try {
+    // A folder at the fence path is no fence.
+    await mkdir(join(root, DOCS_WRITE_FENCE), { recursive: true });
+    expect((await tryWrite(call, project!)).ok).toBe(true);
+    await rm(join(root, DOCS_WRITE_FENCE), { recursive: true });
+    // A page bundle or file under .index/ is refused, so a client cannot make one.
+    await expect(docsFs(root).mkdir('.index/docs-write-fence')).rejects.toMatchObject({ status: 403 });
+    await expect(docsFs(root).writeFile('.index/docs-write-fence', '{}')).rejects.toMatchObject({ status: 403 });
+    // The folder itself is never removed or renamed, so no writer can take a fence away with it.
+    await writeFile(join(root, DOCS_WRITE_FENCE), JSON.stringify({ kind: 'docs-write-fence' }));
+    await rm(join(root, DOCS_WRITE_FENCE));
+    await expect(docsFs(root).rm('.index', { recursive: true, force: true })).rejects.toMatchObject({ status: 403 });
+    await expect(docsFs(root).rename('.index', 'moved-index')).rejects.toMatchObject({ status: 403 });
+    await expect(docsFs(root).rename('alpha', '.index')).rejects.toMatchObject({ status: 403 });
+    expect(existsSync(join(root, '.index'))).toBe(true);
+    const task = (await call('docs_begin')).task_id;
+    await call('docs_guidance', { task_id: task, topic: 'style' });
+    const created = await call('docs_create', { task_id: task, project, path: '.index/docs-write-fence', title: 'Fence', expected_absent: true });
+    expect(created.ok).toBe(false);
+    expect(existsSync(join(root, DOCS_WRITE_FENCE))).toBe(false);
   } finally { service.close(); }
 });

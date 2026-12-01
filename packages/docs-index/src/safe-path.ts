@@ -97,7 +97,9 @@ export type DocsPathRefusalReason =
   | "unresolvable"
   | "policy-invalid"
   /** The served root lost its root marker, or the marker changed (503). */
-  | "root-lost";
+  | "root-lost"
+  /** The served root holds a write fence: every write is refused for now (403). */
+  | "fenced";
 
 export type DocsPathTarget = {
   /** Lexical absolute path under the served root. */
@@ -287,11 +289,15 @@ function excludedByPolicy(docsRoot: string, rel: string): boolean {
  * Resolves and checks one target. `target` is absolute (under the served
  * root, lexically or canonically) or root-relative. Never throws.
  */
+const READ_INTENTS: ReadonlySet<DocsPathIntent> = new Set(["read", "inspect"]);
+/** The files below the root .index/ that a docs write may make: the backlinks index (backlinks.ts). */
+const SERVER_INDEX_FILES: ReadonlySet<string> = new Set([".index/backlinks.db"]);
+
 export function checkDocsPath(docsRoot: string, target: string, intent: DocsPathIntent = "read"): DocsPathCheck {
   const shown = typeof target === "string" ? target : String(target);
   // A write to a lost or changed root is refused first, so a preflight refuses it before any write starts.
   const lost = intent === "read" || intent === "inspect" ? null : rootWriteCheck?.(docsRoot);
-  if (lost) return refusal(503, "root-lost", shown, lost);
+  if (lost) return typeof lost === "string" ? refusal(503, "root-lost", shown, lost) : refusal(lost.status, lost.status === 403 ? "fenced" : "root-lost", shown, lost.detail);
   if (typeof target !== "string" || target.includes("\0")) {
     return refusal(400, "unsafe", shown, `Invalid docs path: ${shown}`);
   }
@@ -310,6 +316,13 @@ export function checkDocsPath(docsRoot: string, target: string, intent: DocsPath
   const shownRel = rel || ".";
   if (rel === "" && ROOT_FORBIDDEN_INTENTS.has(intent)) {
     return refusal(400, "unsafe", shownRel, "The docs root itself cannot be written, removed or renamed.");
+  }
+  // .index/ at the root is the server's own: its backlinks index and the write fence. A docs write may make the
+  // folder and the index file, and nothing else there, so no page or folder can pose as the fence, and the folder
+  // itself is never written, removed or renamed, so no writer can remove a fence with it.
+  const serverIndex = rel === ".index" ? intent !== "mkdir" : rel.startsWith(".index/") && !SERVER_INDEX_FILES.has(rel);
+  if (!READ_INTENTS.has(intent) && serverIndex) {
+    return refusal(403, "unsafe", rel, `The root .index folder belongs to the docs server and takes no docs writes: ${rel}`);
   }
   const abs = rel === "" ? rootAbs : join(rootAbs, ...rel.split("/"));
 
@@ -561,11 +574,12 @@ export type DocsFs = {
 
 /**
  * A process-wide check that a docs root may still take writes: null lets the write go on, a message refuses it
- * with 503. A server that knows its root markers sets it, so a write never reaches a lost or changed root, such
+ * with 503, and `{ status, detail }` refuses it with that status (403 under a write fence). A server that knows its root markers sets it, so a write never reaches a lost or changed root, such
  * as an empty mount point. Unset by default: every write goes on as before.
  */
-let rootWriteCheck: ((docsRoot: string) => string | null) | null = null;
-export function setDocsRootWriteCheck(check: ((docsRoot: string) => string | null) | null): void {
+export type DocsRootWriteRefusal = string | { status: 403 | 503; detail: string };
+let rootWriteCheck: ((docsRoot: string) => DocsRootWriteRefusal | null) | null = null;
+export function setDocsRootWriteCheck(check: ((docsRoot: string) => DocsRootWriteRefusal | null) | null): void {
   rootWriteCheck = check;
 }
 

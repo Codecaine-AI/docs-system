@@ -15,6 +15,8 @@ import {
   canonicalBundleSrc, classifyBlockSrc, resolveBundleRelativeSrc,
 } from "@codecaine-ai/docs-model/bundle-src";
 import { isExcludedOnDiskUnderDocsRoot, resolveDocBundleJsonPath } from "@codecaine-ai/docs-index/paths";
+import { extractDocRefs } from "@codecaine-ai/docs-index/backlinks";
+import type { CodeLink, CodeLinkReport } from "@codecaine-ai/docs-index/codebase-docs";
 import { checkDocsPath, docsFs, isDocsPathRefusal, realDocsRootPath } from "@codecaine-ai/docs-index/safe-path";
 import { normalizeBundlePath } from "@codecaine-ai/docs-server/bundle";
 import { isUploadTempName } from "@codecaine-ai/docs-server/confine";
@@ -59,6 +61,8 @@ export interface DocsToolContext {
   judgmentEngine?: JudgmentEngine;
   /** The sequence quality lints, reported as warnings that never block. Defaults to the installed sequence package's; null turns them off. */
   sequenceLinter?: SequenceLinter | null;
+  /** The code link check of a page in a Codebase's docs folder, against the replica of its repo. undefined: the page is in none. */
+  codeLinks?: (docsRoot: string, pagePath: string, links: CodeLink[]) => Promise<CodeLinkReport | undefined>;
 }
 
 const str = Type.String({ minLength: 1 });
@@ -328,7 +332,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
       const result = await store.docGet(args.path);
       return result.ok ? { ...result, expected_hash: result.hash, lint: lintDocument(result.doc, { phase: "complete" }) } : result;
     }, { rootBundleSelector: true }),
-    tool("docs_check", "Run final document validation and writing checks. Inspect blocking findings and resolve them before claiming the task is complete. With task_id, style violations the task introduced fail the check and appear in style_gate. Each Canvas and Sequence block reports its lint findings in components. With task_id, findings fail the check only on blocks the task touched, marked touched_by_task. Sequence lint warnings never fail it. An unreadable block always fails.", obj(target), async (args, store, ctx) => {
+    tool("docs_check", "Run final document validation and writing checks. Inspect blocking findings and resolve them before claiming the task is complete. With task_id, style violations the task introduced fail the check and appear in style_gate. Each Canvas and Sequence block reports its lint findings in components. With task_id, findings fail the check only on blocks the task touched, marked touched_by_task. Sequence lint warnings never fail it. An unreadable block always fails. On a page in a Codebase's docs folder, code_links lists each code link whose file the replica's default branch does not have, and each one fails the check.", obj(target), async (args, store, ctx) => {
       const result = await store.docGet(args.path);
       if (!result.ok) return result;
       const lint = lintDocument(result.doc, { phase: "complete" });
@@ -356,9 +360,12 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
       // Judged findings on blocks the task changed join the gate. Unavailable judgment is reported and never blocks.
       const judged = style_gate && context.judgmentEngine ? await judgedStyleGate({ engine: context.judgmentEngine, baseline: baseline ?? null, doc: result.doc }) : undefined;
       if (judged?.available) style_gate!.push(...judged.gate);
+      // A page in a Codebase's docs folder: each code link must name a file or folder on the replica's default branch.
+      const links = extractDocRefs(result.doc).filter((ref) => ref.targetKind === "source").map((ref) => ({ blockId: ref.sourceBlockId, path: ref.targetPath }));
+      const code_links = context.codeLinks ? await context.codeLinks(store.docsRoot, String(args.path).replace(/\/doc\.json$/, "").replace(/\/+$/, ""), links) : undefined;
       // An unreadable block always fails: the page cannot load it, whoever broke it.
-      const ok = lint.blocking.length === 0 && components.every((entry) => entry.ok || (entry.touched_by_task === false && !("detail" in entry))) && !style_gate?.length;
-      return { ok, structurally_valid: true, hash: result.hash, lint, components,
+      const ok = lint.blocking.length === 0 && components.every((entry) => entry.ok || (entry.touched_by_task === false && !("detail" in entry))) && !style_gate?.length && !code_links?.missing.length;
+      return { ok, structurally_valid: true, hash: result.hash, lint, components, ...(code_links ? { code_links } : {}),
         ...(style_gate ? { style_gate } : {}), ...(judged && !judged.available ? { judgment: { available: false, reason: judged.reason } } : {}) };
     }),
     tool("docs_create", "Create a new blank documentation bundle through the existing tree service. Refuses an existing destination. Write the whole page in one docs_apply_ops batch, since each extra write rereads the whole task. Then run docs_check.", obj({ ...target, title: str, expected_absent: Type.Literal(true) }), async (args, store, ctx) => {

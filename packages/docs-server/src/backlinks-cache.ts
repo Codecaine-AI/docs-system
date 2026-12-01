@@ -38,9 +38,19 @@ export function getBacklinksDb(docsRoot: string): Promise<Database> {
   return pending;
 }
 
+/** True when a backlinks db for `docsRoot` is open or opening. */
+export function hasBacklinksDb(docsRoot: string): boolean {
+  return backlinksDbByDocsRoot.has(canonicalDocsRoot(docsRoot));
+}
+
 /** Registers an externally-opened backlinks db for `docsRoot` (see module doc). */
 export function primeBacklinksDb(docsRoot: string, db: Promise<Database>): void {
-  backlinksDbByDocsRoot.set(canonicalDocsRoot(docsRoot), db);
+  const key = canonicalDocsRoot(docsRoot);
+  backlinksDbByDocsRoot.set(key, db);
+  // A failed open is never cached: the next read opens again (a write fence that came back during the open, say).
+  void db.catch(() => {
+    if (backlinksDbByDocsRoot.get(key) === db) backlinksDbByDocsRoot.delete(key);
+  });
 }
 
 /**

@@ -285,6 +285,7 @@ export {
   indexCanvasSourceBestEffort,
   indexDocSourceBestEffort,
   primeBacklinksDb,
+  hasBacklinksDb,
 } from "./backlinks-cache";
 
 // Store + routes

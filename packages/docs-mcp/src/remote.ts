@@ -57,6 +57,9 @@ export function mapPath(settings: RemoteSettings, path: string): string | undefi
 
 export type Route = { remote: boolean; workspace: string };
 
+/** A Codebase id: an ent_ id, which only the knowledge base on the central server maps to its docs folder. */
+const isCodebaseId = (value: unknown) => typeof value === 'string' && /^ent_[A-Za-z0-9]+$/.test(value);
+
 /** A workspace that routes remote: its mapped path, or itself when it is already a remote path. */
 function remoteWorkspace(settings: RemoteSettings, workspace: string): string | undefined {
  const mapped = mapPath(settings, workspace);
@@ -68,6 +71,8 @@ function remoteWorkspace(settings: RemoteSettings, workspace: string): string | 
 /**
  * The route of one call. `workspace` is the current workspace, `localWorkspace` the client's own one (default: the same).
  * - A call with a remembered task route follows its task.
+ * - In hybrid mode, a call that names a Codebase ent_ id (the docs_capabilities codebase argument) goes remote: the
+ *   central server holds the knowledge base, whose Codebase entity files map the id to its docs folder.
  * - A named workspace (the docs_capabilities argument) routes by that path.
  * - In hybrid mode (a remote project list), a call that names a listed project goes remote, a call that names another
  *   project stays local on the local workspace, and a call with no project routes by the current workspace.
@@ -79,6 +84,10 @@ export function routeCall(settings: RemoteSettings | null, workspace: string, ar
  if (!settings) return { remote: false, workspace: current };
  if (options.known) return options.known;
  const hybrid = settings.projects.length > 0;
+ if (hybrid && isCodebaseId(args.codebase)) {
+  const named = typeof args.workspace === 'string' ? remoteWorkspace(settings, resolve(args.workspace)) : undefined;
+  return { remote: true, workspace: named ?? settings.workspace ?? remoteWorkspace(settings, current) ?? current };
+ }
  if (typeof args.workspace === 'string') {
   const named = resolve(args.workspace);
   const remote = remoteWorkspace(settings, named);
@@ -92,6 +101,17 @@ export function routeCall(settings: RemoteSettings | null, workspace: string, ar
  }
  if (routed) return { remote: true, workspace: routed };
  return hybrid ? { remote: false, workspace: current } : { remote: true, workspace: settings.workspace ?? current };
+}
+
+/**
+ * The route a call follows from an earlier docs_capabilities lookup, or undefined. A docs_capabilities page that
+ * names only a cursor belongs to the page set of the last first page, so it goes to the same server: a Codebase id
+ * lookup that went remote from an unmapped local workspace keeps its later pages there.
+ */
+export function capabilitiesPageRoute(name: string, args: Record<string, unknown>, lastFirstPage: Route | undefined): Route | undefined {
+ if (name !== 'docs_capabilities' || args.cursor === undefined) return undefined;
+ if (args.codebase !== undefined || args.workspace !== undefined) return undefined;
+ return lastFirstPage;
 }
 
 /** The arguments of a call: a docs_capabilities workspace goes as its routed path, and the docs_begin project hint stays on the client. */

@@ -8,10 +8,15 @@
 //  - CODECAINE_DOCS_ROOT_ID: the marker id that each listed root must carry. Unlisted markers are not checked for it.
 //  - CODECAINE_DOCS_READ_ONLY=1: every project opens read-only.
 //  - CODECAINE_DOCS_CENTRAL_SITE: the central site that a read-only refusal names, such as a host name.
+// The write fence: a root whose marker folder holds `.index/docs-write-fence` opens read-only while the file is
+// there. A one-time script that rewrites the knowledge base on disk (such as the Codebase doc reference rewrite of
+// knowledge-system) puts it there before its first write and removes it after its last, so this server refuses each
+// write in between without a restart. Any file there counts, readable or not: a fence left by a killed run keeps
+// writes refused until a run finishes or a person removes it.
 // The nearest marker at or above a docs root always counts. When no listed root holds it (no listed root, or a copy
 // deeper inside a listed root), role mirror opens the project read-only, and role live or backup, or a marker that is
 // not valid, refuses it, so this server can never write a live root or a copy by accident.
-import { readFileSync, statSync } from 'node:fs';
+import { lstatSync, readFileSync, statSync } from 'node:fs';
 import { delimiter, dirname, join } from 'node:path';
 import { inside, realOrResolved } from './paths';
 
@@ -74,8 +79,28 @@ function nearestMarker(docsRoot: string, env: NodeJS.ProcessEnv) {
  }
 }
 
-/** How this server may open a docs root, read at each call so a lost or changed marker counts at once. */
+/** The write fence file of a knowledge root (see the module comment). */
+export const DOCS_WRITE_FENCE = join('.index', 'docs-write-fence');
+
+/**
+ * The fence file that holds writes to this docs root, or null: the nearest marker folder's .index/docs-write-fence,
+ * as a regular file. A folder or a symlink there is no fence (no docs write can make one: safe-path keeps .index/).
+ */
+export function writeFence(docsRoot: string, env: NodeJS.ProcessEnv = process.env): string | null {
+ const nearest = nearestMarker(realOrResolved(docsRoot), env);
+ if (!nearest) return null;
+ const file = join(nearest.folder, DOCS_WRITE_FENCE);
+ try { return lstatSync(file).isFile() ? file : null; } catch (error: any) { return error?.code === 'ENOENT' || error?.code === 'ENOTDIR' ? null : file; }
+}
+
+/** How this server may open a docs root, read at each call so a lost or changed marker or a write fence counts at once. */
 export function rootAccess(docsRoot: string, env: NodeJS.ProcessEnv = process.env): RootAccess {
+ const access = markerAccess(docsRoot, env);
+ if (access.open && !access.readOnly && writeFence(docsRoot, env)) return { open: true, readOnly: true, reason: 'fence' };
+ return access;
+}
+
+function markerAccess(docsRoot: string, env: NodeJS.ProcessEnv): RootAccess {
  const real = realOrResolved(docsRoot);
  const setting = readOnlySetting(env);
  const writable: RootAccess = setting ? { open: true, readOnly: true, reason: 'setting' } : { open: true, readOnly: false };
@@ -103,6 +128,7 @@ export function readOnlyMessage(access: RootAccess, env: NodeJS.ProcessEnv = pro
  const site = env.CODECAINE_DOCS_CENTRAL_SITE?.trim();
  const where = site ? ` Make the change through ${/^https?:\/\//.test(site) ? site : `https://${site}`}.` : ' Make the change through the central docs server.';
  if (!access.open) return `This docs server refuses the project: ${access.reason}.`;
+ if (access.reason === 'fence') return `The knowledge base is fenced for a one-time rewrite (${DOCS_WRITE_FENCE} at its root), so this docs server refuses each write until the rewrite ends. Try again after it.`;
  if (access.reason === 'mirror') return `This copy of the knowledge base is a read-only mirror, so this docs server refuses each write.${where}`;
  return `This docs server is read-only (CODECAINE_DOCS_READ_ONLY=1), so it refuses each write.${where}`;
 }

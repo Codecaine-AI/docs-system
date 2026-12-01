@@ -18,7 +18,8 @@
     "./paths": "./src/paths.ts",
     "./project-policy": "./src/project-policy.ts",
     "./subtree-guard": "./src/subtree-guard.ts",
-    "./safe-path": "./src/safe-path.ts"
+    "./safe-path": "./src/safe-path.ts",
+    "./codebase-docs": "./src/codebase-docs.ts"
   },
   "dependencies": {
     "@codecaine-ai/canvas": "workspace:*",

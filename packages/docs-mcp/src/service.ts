@@ -17,10 +17,13 @@ import { textMeasureBackend, textMeasureReady, watchDocsRoot } from '@codecaine-
 import { defaultJudgmentEngine } from './jev-engine';
 import type { JudgmentEngine } from './lint-feedback';
 import { openBacklinksDb, rescanAll } from '@codecaine-ai/docs-index/backlinks';
-import { primeBacklinksDb } from '@codecaine-ai/docs-server';
+import { hasBacklinksDb, primeBacklinksDb } from '@codecaine-ai/docs-server';
 import { ROOT_MARKER, requiredRoots, rootAccess, writeRefusal } from './root-marker';
 import { setDocsRootWriteCheck } from '@codecaine-ai/docs-index/safe-path';
 import { TASK_ID_HEADER, assetUploadRequest, assetUploadKind } from './asset-upload';
+import { checkCodeLinks, createCodebaseIndex, createReplicaTrees, isEntityId, isKnowledgeRoot } from '@codecaine-ai/docs-index/codebase-docs';
+import { realOrResolved } from './paths';
+import { existsSync } from 'node:fs';
 
 const reply = (data: Record<string,unknown>, error=false):DocsToolResult => ({content:[{type:'text',text:JSON.stringify(data)}],structuredContent:data,...(error?{isError:true}:{})});
 const schema=(properties:Record<string,unknown>,required:string[]=[])=>({type:'object',properties,required,additionalProperties:false});
@@ -80,8 +83,16 @@ async function recordCallTiming(line:Record<string,unknown>){
 /** registryFile: the supervisor's projects.json. A rewrite that no longer lists a cached workspace's projects unchanged, or lists a project under it that its discovery lacks, drops that workspace's discovery (see the discovery cache rule). */
 /** Tasks expire after taskIdleMs without a call naming them (CODECAINE_DOCS_TASK_IDLE_MS, default 30 min) or taskMaxAgeMs after docs_begin (CODECAINE_DOCS_TASK_MAX_AGE_MS, default 12 h); a task inside a call never expires. now, maxTasks and maxRetired (tombstones kept, default 5,000) are for tests. */
 export function createInteractionService(options: { managed?: boolean; projectIds?: Map<string, string>; registryFile?: string; watchFs?: boolean; globalThemesRoot?: string; codeThemesRoot?: string; judgmentEngine?: JudgmentEngine | null; now?: () => number; taskIdleMs?: number; taskMaxAgeMs?: number; maxTasks?: number; maxRetired?: number } = {}) {
- // With listed roots, each write through docsFs reads the root marker first, so no write reaches a lost or changed root (503).
- setDocsRootWriteCheck(requiredRoots().length?docsRoot=>{const refused=writeRefusal(rootAccess(docsRoot));return refused?.status===503?refused.detail:null;}:null);
+ // Each write through docsFs checks the root again at the write itself: with listed roots no write reaches a lost or
+ // changed root (503), and no write lands once a write fence appears, even one that passed the entry check before it.
+ const listedRoots=requiredRoots().length>0;
+ setDocsRootWriteCheck(docsRoot=>{
+  const access=rootAccess(docsRoot);const refused=writeRefusal(access);
+  if(!refused)return null;
+  // The fence answers 403 at the write, as at the entry check.
+  if(access.open&&access.reason==='fence')return {status:403,detail:refused.detail};
+  return listedRoots&&refused.status===503?refused.detail:null;
+ });
  const startupFingerprint=options.managed && process.env.CODECAINE_DOCS_BUILD ? Promise.resolve(process.env.CODECAINE_DOCS_BUILD) : implementationFingerprint();
  const projects=new Map<string,DocsProject>();
  const workspaces=new Map<string,Set<string>>();
@@ -138,6 +149,9 @@ export function createInteractionService(options: { managed?: boolean; projectId
  const sweeper=setInterval(sweep,SWEEP_EVERY_MS);sweeper.unref?.();
  const watchers=new Map<string,ReturnType<typeof watchDocsRoot>>();
  const treeWatches=new Map<string,()=>void>();
+ // The Codebase entity files of each knowledge root (codebase-docs.ts): reused while unchanged, dropped on each rescan.
+ const codebases=createCodebaseIndex();
+ const replicaTrees=createReplicaTrees();
  const tools=createDocsTools({resolveProject:async(id)=>{
   const project=projects.get(id);if(!project)throw new Error('Unknown project. Call docs_capabilities for the active workspace first.');return project;
  },
@@ -145,7 +159,9 @@ export function createInteractionService(options: { managed?: boolean; projectId
  taskBaselines:{get:(taskId:string,key:string)=>tasks.get(taskId)?.baselines.get(key),set:(taskId:string,key:string,doc:DocDocument|null)=>{tasks.get(taskId)?.baselines.set(key,doc);}},
  // First-touch Canvas sidecars per task, freed with the task: docs_check marks these boards touched_by_task.
  taskCanvasBaselines:{get:(taskId:string,key:string)=>tasks.get(taskId)?.canvasBaselines.get(key),set:(taskId:string,key:string,board:TaskCanvasBaseline)=>{tasks.get(taskId)?.canvasBaselines.set(key,board);}},
- judgmentEngine:options.judgmentEngine===null?undefined:options.judgmentEngine??defaultJudgmentEngine()});
+ judgmentEngine:options.judgmentEngine===null?undefined:options.judgmentEngine??defaultJudgmentEngine(),
+ // A page in a Codebase's docs folder: its code links resolve against the replica of the Codebase's repo.
+ codeLinks:(docsRoot,pagePath,links)=>checkCodeLinks(codebases,replicaTrees,docsRoot,pagePath,links)});
  /**
   * The discovery cache rule. A workspace's discovery is reused while the files it was read from
   * (members.json and package.json at the workspace, codecaine.docs.json at each folder in
@@ -169,10 +185,20 @@ export function createInteractionService(options: { managed?: boolean; projectId
  const memoryBacklinks=new Set<string>();
  /** Project id to the 503 refusal of a project the last scan refused because its root marker is missing or not valid. */
  const closedProjects=new Map<string,string>();
- /** A read-only root keeps its backlinks index in memory, so a read writes no .index/backlinks.db below it. Checked at discovery and before each backlinks read, since a root can turn read-only later. */
+ /** A read-only root keeps its backlinks index in memory (a fenced root keeps a file index it already opened, and opens none while fenced), so a read writes no .index/backlinks.db below it. Checked at discovery and before each backlinks read, since a root can turn read-only later. */
+ /** Roots whose in-memory index stands in only while a write fence holds: once the fence goes, the file index takes over again, rebuilt, since the rewrite changed pages behind it. */
+ const fenceMemory=new Set<string>();
  const memoryBacklinksIfReadOnly=(docsRoot:string)=>{
   const access=rootAccess(docsRoot);
-  if((!access.open||access.readOnly)&&!memoryBacklinks.has(docsRoot)){memoryBacklinks.add(docsRoot);primeBacklinksDb(docsRoot,openBacklinksDb(':memory:').then(async db=>{await rescanAll(docsRoot,db);return db;}));}
+  if(fenceMemory.has(docsRoot)&&access.open&&!access.readOnly){
+   fenceMemory.delete(docsRoot);memoryBacklinks.delete(docsRoot);
+   primeBacklinksDb(docsRoot,openBacklinksDb(docsRoot).then(async db=>{await rescanAll(docsRoot,db);return db;}));
+   return;
+  }
+  if((!access.open||(access.readOnly&&(access.reason!=='fence'||!hasBacklinksDb(docsRoot))))&&!memoryBacklinks.has(docsRoot)){
+   memoryBacklinks.add(docsRoot);if(access.open&&access.reason==='fence')fenceMemory.add(docsRoot);
+   primeBacklinksDb(docsRoot,openBacklinksDb(':memory:').then(async db=>{await rescanAll(docsRoot,db);return db;}));
+  }
  };
  type CachedDiscovery={discovery:Discovery,signatures:Map<string,string>};
  /** next: the one rescan queued behind a running scan, shared by every rescan that arrives while it waits. */
@@ -225,6 +251,8 @@ export function createInteractionService(options: { managed?: boolean; projectId
    return true;
   });
   for (const project of discovery.projects) project.id = options.projectIds?.get(project.docsRoot) ?? project.id;
+  // A rescan reads each knowledge root's Codebase entity files again on its next lookup.
+  for (const project of discovery.projects) if (isKnowledgeRoot(project.docsRoot)) codebases.invalidate(project.docsRoot);
   // Every store, watcher and resolver of a docs root honors its project's exclude globs.
   for(const project of discovery.projects)setDocsRootExclude(project.docsRoot,project.exclude);
   // Listed before the watchers open: the loop below yields, and another scan's release pass must see these roots as live.
@@ -278,7 +306,7 @@ export function createInteractionService(options: { managed?: boolean; projectId
   catch(error){if(discoveries.get(key)===entry)discoveries.delete(key);throw error;}
  }
  const metadataTools=[
-  {name:'docs_capabilities',description:'The capabilities index: the project ids and names of the workspace, discovery warnings, versions, the guidance snapshot, the tool order, and each guidance topic with its size and the writes it unlocks. Call first, and use a returned project ID. A page holds at most 4,096 bytes. Pass next_cursor as cursor for the next page.',inputSchema:schema({workspace:{...string,description:'Absolute active workspace path. Defaults to the connected client workspace.'},cursor:{...string,description:'next_cursor from the previous page.'}})},
+  {name:'docs_capabilities',description:'The capabilities index: the project ids and names of the workspace, discovery warnings, versions, the guidance snapshot, the tool order, and each guidance topic with its size and the writes it unlocks. Call first, and use a returned project ID. A page holds at most 4,096 bytes. Pass next_cursor as cursor for the next page. Pass codebase, a Codebase ent_ id, to get the project and the folder of its docs.',inputSchema:schema({workspace:{...string,description:'Absolute active workspace path. Defaults to the connected client workspace.'},cursor:{...string,description:'next_cursor from the previous page.'},codebase:{...string,description:'A Codebase ent_ id. The reply adds codebase: the knowledge base project and the folder that hold its docs. In remote mode the call goes to the central server.'}})},
   {name:'docs_begin',description:'Begin documentation authoring. Pins the current guidance snapshot and returns task_id, snapshot_id and topics_read. Read docs_guidance topic "style" with task_id before your first edit. Writes are refused until you do. No background agent starts.',inputSchema:schema({thread_id:{...string,description:'Your T3 thread id, when the harness does not pass T3CODE_THREAD_ID. Binds this server run to that thread in the action log.'},project:{...string,description:'Optional. The project id you will edit. In remote mode the client uses it to pick the server of the task.'}})},
   {name:'docs_guidance',description:'Read maintained guidance one topic at a time. Supply task_id to read the task\'s pinned snapshot. Without topic or component it lists topics and sizes. Reading topic "style" with task_id is required once per task before the first edit. Pass component for one component\'s full reference.',inputSchema:schema({task_id:string,topic:{type:'string',enum:[...GUIDANCE_TOPICS,'standards'],description:'Guidance topic. "standards" lists the per-page standards topics. "all" is the full unsplit text.'},component:string})},
  ];
@@ -294,7 +322,28 @@ export function createInteractionService(options: { managed?: boolean; projectId
   * continue across pages in that order, and next_cursor is the offset of the next item, or null on the last page.
   * A page holds at least one item, so paging always ends.
   */
- async function capabilities(discovery:Discovery,cursor:unknown){
+ /**
+  * The docs folder of a Codebase, by its ent_ id: the knowledge base project whose Codebase entity file holds the id,
+  * and the entity's docs/ folder in it. Several knowledge roots hold the id (the live root and a test copy): the one
+  * CODECAINE_DOCS_REQUIRED_ROOTS lists wins. An id that no Codebase entity file holds is refused by name.
+  */
+ function codebaseDocs(discovery:Discovery,id:unknown){
+  if(!isEntityId(id))throw new Error(`codebase must be a Codebase ent_ id, not ${JSON.stringify(id)}.`);
+  const roots=discovery.projects.filter(p=>isKnowledgeRoot(p.docsRoot));
+  if(!roots.length)throw new Error(`Workspace ${discovery.workspace} has no knowledge base project, so Codebase ${id} cannot be found here. Call docs_capabilities with codebase on the central docs server.`);
+  const found=roots.flatMap(project=>{const docs=codebases.lookup(project.docsRoot,id);return docs?[{project,docs}]:[];});
+  if(!found.length)throw new Error(`${id} is not a Codebase: no Codebase entity file in ${roots.map(p=>p.id).join(', ')} holds it.`);
+  const required=new Set(requiredRoots());
+  const listed=found.filter(f=>required.has(realOrResolved(f.project.docsRoot)));
+  const pick=listed.length===1?listed[0]:found.length===1?found[0]:undefined;
+  if(!pick)throw new Error(`Codebase ${id} is in ${found.length} knowledge base projects (${found.map(f=>f.project.id).join(', ')}), and CODECAINE_DOCS_REQUIRED_ROOTS names none of them alone.`);
+  const {project,docs}=pick;
+  return {id:docs.id,title:docs.title,project:project.id,folder:docs.docsFolder,exists:existsSync(join(project.docsRoot,docs.docsFolder)),
+   repo:{path:docs.repoPath,default_branch:docs.defaultBranch,url:docs.repoUrl},
+   // A git-owned Codebase: its docs still live in the repo until they move.
+   ...(docs.docsRoot&&docs.repoPath?{repo_docs:`${docs.repoPath}/${docs.docsRoot}`,note:'The docs of this Codebase still live in its repo (repo_docs). Edit them there until they move to folder.'}:{})};
+ }
+ async function capabilities(discovery:Discovery,cursor:unknown,codebase?:Record<string,unknown>){
   const snapshot=await loadGuidance();const listed=listTools();
   const writes=listed.map(t=>t.name).filter(name=>!MUTATION_READS.has(name)&&!metadataTools.some(t=>t.name===name));
   const items:(readonly ['topics'|'projects'|'warnings',unknown])[]=[
@@ -308,7 +357,7 @@ export function createInteractionService(options: { managed?: boolean; projectId
   if(offset<0||offset>=items.length)throw new Error('Unknown cursor. Call docs_capabilities without a cursor for the first page.');
   const page=(end:number,next_cursor:string|null)=>{
    const pick=(list:string)=>items.slice(offset,end).filter(([name])=>name===list).map(([,value])=>value);
-   return {ok:true,protocol_version:'1',server_version:manifest.version,tool_contract_hash:`sha256:${createHash('sha256').update(JSON.stringify(listed)).digest('hex')}`,guidance_snapshot:snapshot.snapshotId,scope:{workspace:discovery.workspace},guidance_tool:CAPABILITIES.guidance_tool,entry_tool:CAPABILITIES.entry_tool,completion_tools:CAPABILITIES.completion_tools,operations:CAPABILITIES.operations,topics:pick('topics'),discovery_tools:CAPABILITIES.discovery_tools,projects:pick('projects'),warnings:pick('warnings'),next_cursor};
+   return {ok:true,...(codebase?{codebase}:{}),protocol_version:'1',server_version:manifest.version,tool_contract_hash:`sha256:${createHash('sha256').update(JSON.stringify(listed)).digest('hex')}`,guidance_snapshot:snapshot.snapshotId,scope:{workspace:discovery.workspace},guidance_tool:CAPABILITIES.guidance_tool,entry_tool:CAPABILITIES.entry_tool,completion_tools:CAPABILITIES.completion_tools,operations:CAPABILITIES.operations,topics:pick('topics'),discovery_tools:CAPABILITIES.discovery_tools,projects:pick('projects'),warnings:pick('warnings'),next_cursor};
   };
   // Measure with the widest cursor, so the page still fits once next_cursor is set.
   const fits=(end:number)=>Buffer.byteLength(JSON.stringify(page(end,`${gen}:${items.length}`)))+CALL_ID_BYTES<=CAPABILITIES_PAGE_BYTES;
@@ -334,7 +383,7 @@ export function createInteractionService(options: { managed?: boolean; projectId
    await textMeasureReady();
    // The first docs_capabilities page rescans. A later page keeps the scan of its first page, so one page set stays consistent.
    const discovery=await discover(name==='docs_capabilities' && typeof args.workspace==='string'?args.workspace:workspace,name==='docs_capabilities'&&args.cursor===undefined);
-   if(name==='docs_capabilities')return reply(await capabilities(discovery,args.cursor));
+   if(name==='docs_capabilities')return reply(await capabilities(discovery,args.cursor,args.codebase===undefined?undefined:codebaseDocs(discovery,args.codebase)));
    if(name==='docs_begin'){
     if(!options.managed && await startupFingerprint!==await implementationFingerprint())throw new Error('Implementation changed. Stop and restart the Docs service before beginning a new task.');
     const occupiedSlots=tasks.size+pendingTaskStarts;
