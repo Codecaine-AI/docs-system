@@ -177,10 +177,10 @@ export function createInteractionService(options: { managed?: boolean; projectId
  const memoryBacklinks=new Set<string>();
  /** Project id to the 503 refusal of a project the last scan refused because its root marker is missing or not valid. */
  const closedProjects=new Map<string,string>();
- /** A read-only root keeps its backlinks index in memory, so a read writes no .index/backlinks.db below it. Checked at discovery and before each backlinks read, since a root can turn read-only later. */
+ /** A read-only root keeps its backlinks index in memory (a write fence is brief, so a fenced root keeps its file index), so a read writes no .index/backlinks.db below it. Checked at discovery and before each backlinks read, since a root can turn read-only later. */
  const memoryBacklinksIfReadOnly=(docsRoot:string)=>{
   const access=rootAccess(docsRoot);
-  if((!access.open||access.readOnly)&&!memoryBacklinks.has(docsRoot)){memoryBacklinks.add(docsRoot);primeBacklinksDb(docsRoot,openBacklinksDb(':memory:').then(async db=>{await rescanAll(docsRoot,db);return db;}));}
+  if((!access.open||(access.readOnly&&access.reason!=='fence'))&&!memoryBacklinks.has(docsRoot)){memoryBacklinks.add(docsRoot);primeBacklinksDb(docsRoot,openBacklinksDb(':memory:').then(async db=>{await rescanAll(docsRoot,db);return db;}));}
  };
  type CachedDiscovery={discovery:Discovery,signatures:Map<string,string>};
  /** next: the one rescan queued behind a running scan, shared by every rescan that arrives while it waits. */

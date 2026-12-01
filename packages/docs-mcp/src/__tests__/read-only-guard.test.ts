@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { createInteractionService } from '../service';
 import { CLI_PATH } from '../lifecycle';
-import { ROOT_MARKER } from '../root-marker';
+import { DOCS_WRITE_FENCE, ROOT_MARKER } from '../root-marker';
 import { docsFs } from '@codecaine-ai/docs-index/safe-path';
 
 const SETTINGS = ['CODECAINE_DOCS_READ_ONLY', 'CODECAINE_DOCS_REQUIRED_ROOTS', 'CODECAINE_DOCS_CENTRAL_SITE', 'CODECAINE_DOCS_ROOT_ID'];
@@ -236,5 +236,23 @@ test('a project API write to a project whose marker was missing at discovery ans
     expect(post.status).toBe(503);
     expect((await post.json() as any).detail).toContain('The docs root is lost or changed');
     expect((await ui('GET')).status).toBe(404);
+  } finally { service.close(); }
+});
+
+test('a write fence on a live root refuses each write with 403 while it is there, and writes go through again once it goes', async () => {
+  const root = await knowledgeRoot('live');
+  process.env.CODECAINE_DOCS_REQUIRED_ROOTS = root;
+  const { service, call, project } = await open(root);
+  try {
+    await mkdir(join(root, '.index'), { recursive: true });
+    await writeFile(join(root, DOCS_WRITE_FENCE), JSON.stringify({ kind: 'docs-write-fence' }));
+    const refused = await tryWrite(call, project!);
+    expect(refused).toMatchObject({ ok: false, status: 403 });
+    expect(refused.detail).toContain('fenced for a one-time rewrite');
+    const ui = await service.uiRequest(project!, new Request(`http://127.0.0.1/projects/${project}/api/title`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ path: 'alpha', title: 'New' }) }));
+    expect(ui.status).toBe(403);
+    expect((await call('docs_read', { project, path: 'alpha' })).markdown).toContain('Alpha text.');
+    await rm(join(root, DOCS_WRITE_FENCE));
+    expect((await tryWrite(call, project!)).ok).toBe(true);
   } finally { service.close(); }
 });
