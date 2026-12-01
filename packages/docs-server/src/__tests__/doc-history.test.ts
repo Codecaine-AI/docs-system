@@ -8,7 +8,7 @@ import { serializeDocDocument, type DocDocument } from "@codecaine-ai/docs-model
 import { checkDocsPath } from "@codecaine-ai/docs-index/safe-path";
 
 import { getBacklinksDb } from "../backlinks-cache";
-import { listDocVersions } from "../doc-history";
+import { listDocVersions, recordDocVersion } from "../doc-history";
 import { seedDocHistory } from "../seed-doc-history";
 import { createDocsStore } from "../store";
 import { manageFiles } from "../manage-files";
@@ -125,4 +125,14 @@ test(".doc-history is never part of the docs project", async () => {
   for (const path of [".doc-history/pages/guide/versions.jsonl", "guide/.doc-history/x", ".DOC-HISTORY/blobs"]) {
     expect(checkDocsPath(root, path, "write")).toMatchObject({ ok: false, status: 403 });
   }
+});
+
+test("the history format is the contract knowledge-system writes too: the same literal case", async () => {
+  const root = await mkdtemp(join(tmpdir(), "doc-history-contract-")); roots.push(root);
+  await recordDocVersion(root, "sessions/demo/10-align", '{"x":1}\n', { writer: "seed", now: new Date("2026-12-02T14:05:11.000Z") });
+  const hash = "bb157861a164e35cdde9d726b0af9ce2765a8f530c35d9e45732b94ee65e9557";
+  expect(await readFile(join(root, ".doc-history/blobs/bb", hash), "utf8")).toBe('{"x":1}\n');
+  expect(await readFile(join(root, ".doc-history/pages/sessions/demo/10-align/versions.jsonl"), "utf8")).toBe(
+    `{"path":"sessions/demo/10-align","hash":"${hash}","at":"2026-12-02T14:05:11.000Z","writer":"seed","ops":null,"prevHash":null}\n`,
+  );
 });
