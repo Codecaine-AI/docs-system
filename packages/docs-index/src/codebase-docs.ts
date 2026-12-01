@@ -1,0 +1,290 @@
+/**
+ * Codebase docs in a knowledge base: the Codebase entity files, their docs folders and the replica that their code
+ * links resolve against.
+ *
+ * A knowledge base keeps each Codebase as an entity file `<place>/codebases/<slug>/entity.json` with
+ * `type: "codebase"`, an `ent_` id and the repo fields `path` (relative to the workspace that holds the knowledge
+ * base, such as `codebases/lascari-ai/knowledge-system`) and `defaultBranch`. The Codebase's docs are the folder
+ * `<place>/codebases/<slug>/docs` of the knowledge base project. A Place is `areas/<a>`, `areas/<a>/areas/<s>` or
+ * `infrastructure/<i>`. While the entity keeps `docsRoot`, its docs still live in the repo (`<path>/<docsRoot>`).
+ *
+ * A code link (`reference.kind === "source"`) on a page in a Codebase's docs folder names a repo-relative path. It
+ * resolves against the replica of the linked repo: `<codebase workspace>/<path>` on the default branch. The
+ * codebase workspace is CODECAINE_DOCS_CODEBASE_WORKSPACE, else the folder that holds the knowledge root (on the
+ * central server, /Volumes/Services-NVMe holds both knowledge-base/ and the codebases/ replica).
+ */
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { dirname, isAbsolute, join, resolve } from "node:path";
+
+/** The knowledge root marker: a folder that holds it is a knowledge base. */
+export const KNOWLEDGE_ROOT_MARKER = ".knowledge-root.json";
+/** The folder of a Place that holds its Codebase entity folders. */
+export const CODEBASE_ENTITY_FOLDER = "codebases";
+/** The docs folder inside a Codebase entity folder. */
+export const CODEBASE_DOCS_FOLDER = "docs";
+const ENTITY_FILE = "entity.json";
+
+/** An `ent_` id: the shape of every knowledge-base entity id. */
+export const isEntityId = (value: unknown): value is string => typeof value === "string" && /^ent_[A-Za-z0-9]{6,64}$/.test(value);
+
+export type CodebaseDocs = {
+  id: string;
+  title: string | null;
+  /** The entity folder, relative to the knowledge root: `<place>/codebases/<slug>`. */
+  entityFolder: string;
+  /** The docs folder, relative to the knowledge root: `<entityFolder>/docs`. */
+  docsFolder: string;
+  /** The repo path relative to the codebase workspace, or null when the Codebase names none. */
+  repoPath: string | null;
+  defaultBranch: string | null;
+  repoUrl: string | null;
+  /** Set while the docs still live in the repo (`<repoPath>/<docsRoot>`): a git-owned Codebase. */
+  docsRoot: string | null;
+};
+
+const text = (value: unknown): string | null => (typeof value === "string" && value !== "" ? value : null);
+const signature = (path: string) => {
+  try {
+    const s = statSync(path);
+    return `${s.mtimeMs}:${s.size}`;
+  } catch {
+    return "missing";
+  }
+};
+const folders = (abs: string): string[] => {
+  try {
+    return readdirSync(abs, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith(".")).map((e) => e.name).sort();
+  } catch {
+    return [];
+  }
+};
+
+/** True when `folder` holds a knowledge root marker. */
+export const isKnowledgeRoot = (folder: string) => {
+  try {
+    return statSync(join(folder, KNOWLEDGE_ROOT_MARKER)).isFile();
+  } catch {
+    return false;
+  }
+};
+
+/** The Place folders that can own Codebases, relative to the root, with every folder read to find them. */
+function placeFolders(root: string, read: string[]): string[] {
+  const out: string[] = [];
+  read.push(join(root, "areas"), join(root, "infrastructure"));
+  for (const area of folders(join(root, "areas"))) {
+    out.push(`areas/${area}`);
+    read.push(join(root, "areas", area), join(root, "areas", area, "areas"));
+    for (const sub of folders(join(root, "areas", area, "areas"))) {
+      out.push(`areas/${area}/areas/${sub}`);
+      read.push(join(root, "areas", area, "areas", sub));
+    }
+  }
+  for (const infra of folders(join(root, "infrastructure"))) {
+    out.push(`infrastructure/${infra}`);
+    read.push(join(root, "infrastructure", infra));
+  }
+  return out;
+}
+
+export type CodebaseScan = {
+  root: string;
+  byId: Map<string, CodebaseDocs>;
+  /** Ids held by more than one entity file: each lookup of one refuses. */
+  duplicates: Map<string, string[]>;
+  /** Every folder and file the scan read, with its mtime and size: a change to any of them changes the result. */
+  signatures: Map<string, string>;
+};
+
+/** Reads every Codebase entity file under `root`. Synchronous and bounded: about 2 stats per Place and Codebase. */
+export function scanCodebases(root: string): CodebaseScan {
+  const read: string[] = [];
+  const byId = new Map<string, CodebaseDocs>();
+  const duplicates = new Map<string, string[]>();
+  for (const place of placeFolders(root, read)) {
+    const codebases = join(root, place, CODEBASE_ENTITY_FOLDER);
+    read.push(codebases);
+    for (const slug of folders(codebases)) {
+      const file = join(codebases, slug, ENTITY_FILE);
+      read.push(join(codebases, slug), file);
+      let entity: Record<string, unknown>;
+      try {
+        entity = JSON.parse(readFileSync(file, "utf8"));
+      } catch {
+        continue;
+      }
+      if (!entity || typeof entity !== "object" || entity.type !== "codebase" || !isEntityId(entity.id)) continue;
+      const entityFolder = `${place}/${CODEBASE_ENTITY_FOLDER}/${slug}`;
+      const docs: CodebaseDocs = {
+        id: entity.id,
+        title: text(entity.title),
+        entityFolder,
+        docsFolder: `${entityFolder}/${CODEBASE_DOCS_FOLDER}`,
+        repoPath: text(entity.path),
+        defaultBranch: text(entity.defaultBranch),
+        repoUrl: text(entity.repoUrl),
+        docsRoot: text(entity.docsRoot),
+      };
+      const first = byId.get(docs.id);
+      if (first) duplicates.set(docs.id, [...(duplicates.get(docs.id) ?? [first.entityFolder]), entityFolder]);
+      else byId.set(docs.id, docs);
+    }
+  }
+  const signatures = new Map<string, string>();
+  for (const path of read) signatures.set(path, signature(path));
+  return { root, byId, duplicates, signatures };
+}
+
+/**
+ * The Codebase index of each knowledge root, cached. A cached scan is reused while every folder and entity file it
+ * read is unchanged (one stat each), and `invalidate` drops it, so the docs server's rescan reads the entity files
+ * again.
+ */
+export function createCodebaseIndex() {
+  const scans = new Map<string, CodebaseScan>();
+  const fresh = (scan: CodebaseScan) => [...scan.signatures].every(([path, sig]) => signature(path) === sig);
+  function scanOf(root: string): CodebaseScan {
+    const key = resolve(root);
+    const cached = scans.get(key);
+    if (cached && fresh(cached)) return cached;
+    const scan = scanCodebases(key);
+    scans.set(key, scan);
+    return scan;
+  }
+  return {
+    scan: scanOf,
+    /** The Codebase with this id under `root`, undefined when none, or an error for an id two entity files hold. */
+    lookup(root: string, id: string): CodebaseDocs | undefined {
+      const scan = scanOf(root);
+      const twice = scan.duplicates.get(id);
+      if (twice) throw new Error(`Codebase ${id} is in ${twice.length} entity folders under ${root}: ${twice.join(", ")}. Keep one.`);
+      return scan.byId.get(id);
+    },
+    /** The Codebase whose docs folder holds the page at `pagePath` (knowledge-root-relative), or undefined. */
+    forPage(root: string, pagePath: string): CodebaseDocs | undefined {
+      const path = pagePath.replaceAll("\\", "/").replace(/^\/+/, "");
+      for (const docs of scanOf(root).byId.values()) if (path === docs.docsFolder || path.startsWith(`${docs.docsFolder}/`)) return docs;
+      return undefined;
+    },
+    /** Drops the cached scan of one root, or of every root. */
+    invalidate(root?: string) {
+      if (root === undefined) scans.clear();
+      else scans.delete(resolve(root));
+    },
+  };
+}
+export type CodebaseIndex = ReturnType<typeof createCodebaseIndex>;
+
+/** The folder that Codebase `path` values are relative to: CODECAINE_DOCS_CODEBASE_WORKSPACE, else the knowledge root's parent. */
+export function codebaseWorkspace(knowledgeRoot: string, env: Record<string, string | undefined> = process.env): string {
+  const set = env.CODECAINE_DOCS_CODEBASE_WORKSPACE?.trim();
+  if (set) {
+    if (!isAbsolute(set)) throw new Error("CODECAINE_DOCS_CODEBASE_WORKSPACE must be an absolute path");
+    return resolve(set);
+  }
+  return dirname(resolve(knowledgeRoot));
+}
+
+/** The replica checkout of a Codebase, or null when the Codebase names no repo path. */
+export function replicaCheckout(knowledgeRoot: string, codebase: CodebaseDocs, env: Record<string, string | undefined> = process.env): string | null {
+  if (!codebase.repoPath || isAbsolute(codebase.repoPath) || codebase.repoPath.split("/").includes("..")) return null;
+  return join(codebaseWorkspace(knowledgeRoot, env), codebase.repoPath);
+}
+
+/** One branch tree of a replica: every file and folder path at that commit. */
+export type ReplicaTree = { checkout: string; branch: string; commit: string; paths: Set<string> };
+
+async function git(checkout: string, args: string[]): Promise<{ ok: boolean; out: string }> {
+  try {
+    const proc = Bun.spawn(["git", "-C", checkout, ...args], { stdout: "pipe", stderr: "ignore", env: { ...process.env, GIT_OPTIONAL_LOCKS: "0" } });
+    const out = await new Response(proc.stdout).text();
+    return { ok: (await proc.exited) === 0, out };
+  } catch {
+    return { ok: false, out: "" };
+  }
+}
+
+/**
+ * The replica trees, cached by commit: a lookup costs one `git rev-parse`, and the tree is listed again only when
+ * the default branch moved.
+ */
+export function createReplicaTrees() {
+  const trees = new Map<string, ReplicaTree>();
+  return {
+    /** The tree of `branch` in `checkout`, or the reason it cannot be read. The local branch first, then origin's. */
+    async tree(checkout: string, branch: string): Promise<{ tree: ReplicaTree } | { problem: string }> {
+      let commit: string | null = null;
+      let ref = branch;
+      for (const candidate of [branch, `origin/${branch}`]) {
+        const parsed = await git(checkout, ["rev-parse", "--verify", "--quiet", `${candidate}^{commit}`]);
+        if (parsed.ok && parsed.out.trim()) {
+          commit = parsed.out.trim();
+          ref = candidate;
+          break;
+        }
+      }
+      if (!commit) return { problem: `The replica ${checkout} has no branch ${branch} (is it a git checkout?)` };
+      const key = `${checkout}\0${branch}`;
+      const cached = trees.get(key);
+      if (cached?.commit === commit) return { tree: cached };
+      const listed = await git(checkout, ["ls-tree", "-r", "-t", "--name-only", "-z", commit]);
+      if (!listed.ok) return { problem: `The replica ${checkout} cannot list ${ref}` };
+      const tree: ReplicaTree = { checkout, branch: ref, commit, paths: new Set(listed.out.split("\0").filter(Boolean)) };
+      trees.set(key, tree);
+      return { tree };
+    },
+  };
+}
+export type ReplicaTrees = ReturnType<typeof createReplicaTrees>;
+
+/** A code link target as a tree path: no leading ./ or /, no trailing /, and a #L12 anchor dropped. */
+export function codeLinkTreePath(target: string): string {
+  return target.replaceAll("\\", "/").replace(/#.*$/, "").replace(/^(\.\/)+/, "").replace(/^\/+/, "").replace(/\/+$/, "");
+}
+
+/** True when the tree holds the code link's file or folder. */
+export const treeHas = (tree: ReplicaTree, target: string) => {
+  const path = codeLinkTreePath(target);
+  return path === "" || tree.paths.has(path);
+};
+
+/** One code link of a page. */
+export type CodeLink = { blockId: string; path: string };
+/** A code link that the replica default branch does not have. */
+export type MissingCodeLink = CodeLink & { reason: string };
+/**
+ * The code link check of one page in a Codebase's docs folder. `checked: false` when the page is in no Codebase's
+ * docs folder (undefined is returned instead), or its replica cannot be read: then `reason` says why, and no link
+ * is reported missing.
+ */
+export type CodeLinkReport =
+  | { codebase: string; checked: true; replica: string; branch: string; commit: string; links: number; missing: MissingCodeLink[] }
+  | { codebase: string; checked: false; reason: string; links: number; missing: [] };
+
+/**
+ * Checks the code links of the page at `pagePath` (knowledge-root-relative) against the replica of its Codebase's
+ * repo on the default branch. undefined when `knowledgeRoot` is no knowledge root or the page is in no Codebase's
+ * docs folder: such a page keeps the repo-relative check of its own project.
+ */
+export async function checkCodeLinks(
+  index: CodebaseIndex,
+  trees: ReplicaTrees,
+  knowledgeRoot: string,
+  pagePath: string,
+  links: readonly CodeLink[],
+  env: Record<string, string | undefined> = process.env,
+): Promise<CodeLinkReport | undefined> {
+  if (!isKnowledgeRoot(knowledgeRoot)) return undefined;
+  const codebase = index.forPage(knowledgeRoot, pagePath);
+  if (!codebase) return undefined;
+  const checkout = replicaCheckout(knowledgeRoot, codebase, env);
+  if (!checkout) return { codebase: codebase.id, checked: false, reason: `Codebase ${codebase.id} names no repo path, so its code links cannot be checked.`, links: links.length, missing: [] };
+  const branch = codebase.defaultBranch ?? "main";
+  const read = await trees.tree(checkout, branch);
+  if ("problem" in read) return { codebase: codebase.id, checked: false, reason: `${read.problem}. Code links are not checked on this machine.`, links: links.length, missing: [] };
+  const { tree } = read;
+  const missing = links
+    .filter((link) => !treeHas(tree, link.path))
+    .map((link) => ({ ...link, reason: `${link.path} is not on ${tree.branch} of the replica ${checkout} (commit ${tree.commit.slice(0, 12)}).` }));
+  return { codebase: codebase.id, checked: true, replica: checkout, branch: tree.branch, commit: tree.commit, links: links.length, missing };
+}

@@ -6,6 +6,7 @@ import { validateDocDocument } from "@codecaine-ai/docs-model/doc-schema";
 import { projectToMarkdown } from "@codecaine-ai/docs-model/project-markdown";
 import { openBacklinksDb, rescanAll } from "@codecaine-ai/docs-index/backlinks";
 import { normalizeDocRefPath } from "@codecaine-ai/docs-index/ref-match";
+import { checkCodeLinks, createCodebaseIndex, createReplicaTrees } from "@codecaine-ai/docs-index/codebase-docs";
 
 export type GrepMatch = { path: string; line: number; text: string };
 
@@ -192,8 +193,13 @@ export type StaleLink = {
  * post-migration bundle form exists on disk — that ambiguity is expected
  * and not itself a finding. Only references matching NEITHER form are
  * reported.
+ *
+ * In a knowledge base, a code link on a page in a Codebase's docs folder
+ * resolves against the replica of the Codebase's repo, on its default
+ * branch (codebase-docs.ts). A replica this machine cannot read skips those
+ * links rather than reporting them.
  */
-export async function linksCheckCommand(docsRootArg?: string): Promise<StaleLink[]> {
+export async function linksCheckCommand(docsRootArg?: string, env: Record<string, string | undefined> = process.env): Promise<StaleLink[]> {
   const docsRoot = resolveDocsRoot(docsRootArg);
   const repoRoot = path.resolve(docsRoot, "..");
   const db = await openBacklinksDb(docsRoot);
@@ -212,6 +218,20 @@ export async function linksCheckCommand(docsRootArg?: string): Promise<StaleLink
   }>;
 
   const stale: StaleLink[] = [];
+  const codebases = createCodebaseIndex();
+  const trees = createReplicaTrees();
+  /** Each source page's Codebase replica check, once per page. undefined: the page is in no Codebase's docs folder. */
+  const pageChecks = new Map<string, Promise<Awaited<ReturnType<typeof checkCodeLinks>>>>();
+  const codeLinkCheck = (sourcePath: string) => {
+    let check = pageChecks.get(sourcePath);
+    if (!check) {
+      const page = sourcePath.replace(/\/doc\.json$/, "");
+      const links = rows.filter((each) => each.source_path === sourcePath && each.target_kind === "source").map((each) => ({ blockId: each.source_block_id, path: each.target_path }));
+      check = checkCodeLinks(codebases, trees, docsRoot, page, links, env);
+      pageChecks.set(sourcePath, check);
+    }
+    return check;
+  };
   for (const row of rows) {
     if (row.target_kind === "doc") {
       const canonical = normalizeDocRefPath(row.target_path);
@@ -230,6 +250,14 @@ export async function linksCheckCommand(docsRootArg?: string): Promise<StaleLink
           reason: `No bundle or file found for doc reference (checked ${canonical}/doc.json, ${canonical}.md, ${canonical}.mdx)`,
         });
       }
+      continue;
+    }
+
+    // kind === "source" on a Codebase page of a knowledge base: the replica's default branch.
+    const codebase = await codeLinkCheck(row.source_path);
+    if (codebase) {
+      const missing = codebase.missing.find((each) => each.blockId === row.source_block_id && each.path === row.target_path);
+      if (missing) stale.push({ sourcePath: row.source_path, sourceBlockId: row.source_block_id, targetPath: row.target_path, reason: missing.reason });
       continue;
     }
 
