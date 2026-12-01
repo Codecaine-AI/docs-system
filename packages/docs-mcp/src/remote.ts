@@ -55,16 +55,25 @@ export function remoteSettings(env: NodeJS.ProcessEnv = process.env): RemoteSett
  return { url: url.href, token, pathMap, workspace: workspace && resolve(workspace), projects, central: projects.length < named.length };
 }
 
-/** How long a central project list counts before a call that needs it asks again. */
+/** How long a central project list counts before a call that needs it asks again. A failed ask counts as long. */
 export const CENTRAL_PROJECTS_TTL_MS = 60_000;
 const CENTRAL_ASK_TIMEOUT_MS = 5_000;
+/** The most docs_capabilities pages one ask reads, so a server that repeats a cursor cannot loop the client. */
+const CENTRAL_MAX_PAGES = 50;
 
-type CentralCache = { at: number; url: string; ids: string[] };
+/** `failed`: the last ask failed, and `ids` is the last good list (or none). */
+type CentralCache = { at: number; url: string; ids: string[]; failed?: true };
+
+/** The remote workspace of a central ask: CODECAINE_DOCS_REMOTE_WORKSPACE, else the first remote path of the path map. */
+const centralWorkspace = (settings: RemoteSettings) => settings.workspace ?? settings.pathMap[0]?.[1];
 
 /**
- * The project ids of the central server, from its GET /api/projects (the supervisor's registry), so a new corpus on it
- * routes remote with no hand list. Kept for CENTRAL_PROJECTS_TTL_MS in memory, and in `file` when given (the CLI runs
- * one process per call). An ask that fails keeps the last list it has, else gives none: those calls stay local.
+ * The project ids of the central server, so a new corpus on it routes remote with no hand list. It asks the central
+ * server's docs_capabilities through POST /rpc (the one path a gateway passes for tool calls), on the remote workspace,
+ * with the bridge's bearer token, and reads every page until next_cursor is null.
+ * A list is kept for CENTRAL_PROJECTS_TTL_MS in memory, and in `file` when given (the CLI runs one process per call).
+ * A failed ask is kept as long, so a hung server costs one timeout per TTL: it keeps the last good list, else gives
+ * none, and those calls stay local.
  */
 export function centralProjects(settings: RemoteSettings, options: { file?: string; fetch?: typeof fetch; now?: () => number } = {}) {
  const now = options.now ?? Date.now, get = options.fetch ?? fetch;
@@ -72,27 +81,47 @@ export function centralProjects(settings: RemoteSettings, options: { file?: stri
  if (options.file) {
   try {
    const saved = JSON.parse(readFileSync(options.file, 'utf8')) as CentralCache;
-   if (saved.url === settings.url && Array.isArray(saved.ids) && typeof saved.at === 'number') cache = { at: saved.at, url: saved.url, ids: saved.ids.filter(id => typeof id === 'string') };
+   if (saved.url === settings.url && Array.isArray(saved.ids) && typeof saved.at === 'number') cache = { at: saved.at, url: saved.url, ids: saved.ids.filter(id => typeof id === 'string'), ...(saved.failed ? { failed: true as const } : {}) };
   } catch {}
  }
+ const keep = (next: CentralCache) => {
+  cache = next;
+  if (!options.file) return;
+  try { mkdirSync(dirname(options.file), { recursive: true, mode: 0o700 }); writeFileSync(options.file, JSON.stringify(next), { mode: 0o600 }); } catch {}
+ };
+ const page = async (workspace: string, cursor: string | undefined, signal: AbortSignal) => {
+  const response = await get(endpoint(settings.url, '/rpc'), {
+   method: 'POST',
+   headers: { 'content-type': 'application/json', ...(settings.token ? { authorization: `Bearer ${settings.token}` } : {}) },
+   body: JSON.stringify({ workspace, name: 'docs_capabilities', arguments: cursor === undefined ? {} : { cursor } }),
+   signal,
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const body = await response.json() as { isError?: boolean; structuredContent?: { projects?: { id?: unknown }[]; next_cursor?: unknown } };
+  const data = body.structuredContent;
+  if (body.isError || !Array.isArray(data?.projects)) throw new Error('no projects list');
+  return { ids: data.projects.map(p => p?.id).filter((id): id is string => typeof id === 'string'), next: typeof data.next_cursor === 'string' ? data.next_cursor : undefined };
+ };
  let pending: Promise<string[]> | undefined;
  const ask = async (): Promise<string[]> => {
   try {
-   const response = await get(endpoint(settings.url, '/api/projects'), {
-    headers: settings.token ? { authorization: `Bearer ${settings.token}` } : {},
-    signal: AbortSignal.timeout(CENTRAL_ASK_TIMEOUT_MS),
-   });
-   if (!response.ok) throw new Error(`HTTP ${response.status}`);
-   const body = await response.json() as { projects?: { id?: unknown }[] };
-   if (!Array.isArray(body.projects)) throw new Error('no projects list');
-   cache = { at: now(), url: settings.url, ids: body.projects.map(p => p?.id).filter((id): id is string => typeof id === 'string') };
-   if (options.file) {
-    try { mkdirSync(dirname(options.file), { recursive: true, mode: 0o700 }); writeFileSync(options.file, JSON.stringify(cache), { mode: 0o600 }); } catch {}
+   const workspace = centralWorkspace(settings);
+   if (!workspace) throw new Error('no remote workspace');
+   const signal = AbortSignal.timeout(CENTRAL_ASK_TIMEOUT_MS);
+   const ids: string[] = [];
+   let cursor: string | undefined;
+   for (let pages = 0; ; pages++) {
+    if (pages === CENTRAL_MAX_PAGES) throw new Error('too many pages');
+    const result = await page(workspace, cursor, signal);
+    ids.push(...result.ids);
+    if (result.next === undefined) break;
+    cursor = result.next;
    }
-   return cache.ids;
+   keep({ at: now(), url: settings.url, ids: [...new Set(ids)] });
   } catch {
-   return cache?.ids ?? [];
+   keep({ at: now(), url: settings.url, ids: cache?.ids ?? [], failed: true });
   }
+  return cache!.ids;
  };
  return (): Promise<string[]> => {
   if (cache && now() - cache.at < CENTRAL_PROJECTS_TTL_MS) return Promise.resolve(cache.ids);

@@ -363,24 +363,91 @@
           }
         },
         {
-          "insert": " in that list sends each project that the central server lists at "
+          "insert": " in that list sends each project that the central server's "
         },
         {
-          "insert": "GET /api/projects",
+          "insert": "docs_capabilities",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " to the remote server."
+          "insert": " lists to the remote server."
         }
       ],
       "children": [
-        "44b0d72c-a21e-4a8e-bfe5-6b83ee48cf51"
+        "hc-central-ask",
+        "hc-central-ttl",
+        "hc-central-fail"
       ]
     },
-    "44b0d72c-a21e-4a8e-bfe5-6b83ee48cf51": {
-      "id": "44b0d72c-a21e-4a8e-bfe5-6b83ee48cf51",
+    "hc-central-ask": {
+      "id": "hc-central-ask",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "When a call names a project that the list does not have, "
+        },
+        {
+          "insert": "centralProjects",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " asks the central server. It sends "
+        },
+        {
+          "insert": "docs_capabilities",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " through "
+        },
+        {
+          "insert": "POST /rpc",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " on "
+        },
+        {
+          "insert": "CODECAINE_DOCS_REMOTE_WORKSPACE",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", or on the first remote path of "
+        },
+        {
+          "insert": "CODECAINE_DOCS_REMOTE_PATH_MAP",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and follows "
+        },
+        {
+          "insert": "next_cursor",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to the last page."
+        }
+      ],
+      "children": []
+    },
+    "hc-central-ttl": {
+      "id": "hc-central-ttl",
       "type": "list-item",
       "props": {},
       "text": [
@@ -391,7 +458,18 @@
           }
         },
         {
-          "insert": " asks when a call names a project that the list does not have, and keeps the answer for 60 seconds. When an ask fails, it uses its last answer, or none, and the call goes to the local daemon."
+          "insert": " keeps the result of each ask for 60 seconds, and a failed ask counts as a result."
+        }
+      ],
+      "children": []
+    },
+    "hc-central-fail": {
+      "id": "hc-central-fail",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "After a failed ask, it uses its last good list, or none, and a call for a project outside that list goes to the local daemon."
         }
       ],
       "children": []
