@@ -1,0 +1,148 @@
+import { afterEach, expect, test } from "bun:test";
+import { access, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { serializeDocDocument, type DocDocument } from "@codecaine-ai/docs-model/doc-schema";
+
+import { getBacklinksDb } from "../../backlinks-cache";
+import { listDocVersions } from "../../doc-history";
+import { getBundleProposals, stageBundleProposal } from "../../proposal-ops";
+import { createDocsRoutes } from "../../routes";
+import { createDocsStore } from "../../store";
+import { pageHash } from "../../__tests__/fixtures/page-hash";
+import { acceptChangeSet } from "../changeset-ops";
+import { recoverChangeSetJournals } from "../changeset-journal";
+import { readChangeSetRecord } from "../changesets-sidecar";
+
+const roots: string[] = [];
+afterEach(async () => {
+  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
+});
+
+function doc(id: string, text: string): DocDocument {
+  return {
+    schemaVersion: 1, id, title: id, root: "root", blocks: {
+      root: { id: "root", type: "paragraph", props: {}, children: ["p"] },
+      p: { id: "p", type: "paragraph", props: {}, children: [], text: [{ insert: text }] },
+    },
+  };
+}
+const edit = (text: string) => ({ type: "updateBlock" as const, blockId: "p", text: [{ insert: text }] });
+const page = (root: string, path: string) => readFile(join(root, path, "doc.json"));
+const exists = (path: string) => access(path).then(() => true, () => false);
+
+/** Two pages, a proposal staged on each, and one change-set staged on a Session branch. */
+async function setup() {
+  const root = await mkdtemp(join(tmpdir(), "changeset-journal-")); roots.push(root);
+  for (const path of ["alpha", "beta"]) {
+    await mkdir(join(root, path));
+    await writeFile(join(root, path, "doc.json"), serializeDocDocument(doc(path, `The ${path} page opens here.`)));
+  }
+  await getBacklinksDb(root);
+  const proposals: string[] = [];
+  for (const path of ["alpha", "beta"]) {
+    const staged = await stageBundleProposal(root, path, { ops: [edit(`The ${path} page changes on the branch.`)], summary: `Edit ${path}` });
+    if (!staged.ok) throw new Error(staged.detail);
+    proposals.push(staged.proposal.id);
+  }
+  const store = createDocsStore(root);
+  const created = await store.changesetStage({
+    summary: "Branch docs",
+    sessionId: "ses-demo",
+    branch: "ks/demo",
+    entries: [{ docPath: "alpha", proposalId: proposals[0]! }, { docPath: "beta", proposalId: proposals[1]! }],
+  });
+  if (!created.ok) throw new Error(created.detail);
+  const before = { alpha: await page(root, "alpha"), beta: await page(root, "beta") };
+  return { root, store, app: createDocsRoutes(store), id: created.changeset.id, before };
+}
+
+const post = (app: ReturnType<typeof createDocsRoutes>, path: string, body: unknown) =>
+  app.handle(new Request(`http://docs${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }));
+
+test("a merged change-set applies each entry once and records a version per page; a repeated accept changes nothing", async () => {
+  const { root, app, id } = await setup();
+  expect((await post(app, `/api/changesets/${id}/bind`, { pr_url: "https://github.com/o/r/pull/215" })).status).toBe(200);
+
+  expect((await post(app, `/api/changesets/${id}/accept`, { resolved_by: "pr-merged" })).status).toBe(200);
+  const applied = await readChangeSetRecord(root, id);
+  expect(applied.ok && applied.changeset).toMatchObject({ status: "applied", resolvedBy: "pr-merged", prUrl: "https://github.com/o/r/pull/215", branch: "ks/demo", sessionId: "ses-demo" });
+  for (const path of ["alpha", "beta"]) {
+    expect((await listDocVersions(root, path)).at(-1)?.writer).toBe(`changeset ${id}`);
+    expect((await page(root, path)).toString()).toContain("changes on the branch");
+  }
+  expect(await exists(join(root, ".changesets", `${id}.journal.json`))).toBe(false);
+
+  const after = { alpha: await page(root, "alpha"), beta: await page(root, "beta") };
+  const again = await post(app, `/api/changesets/${id}/accept`, { resolved_by: "pr-merged" });
+  expect(again.status).toBe(409);
+  expect({ alpha: await page(root, "alpha"), beta: await page(root, "beta") }).toEqual(after);
+  expect(await listDocVersions(root, "alpha")).toHaveLength(2);
+});
+
+test("a stale base answers 409, keeps the change-set open with the conflict, and overwrites no page", async () => {
+  const { root, store, app, id } = await setup();
+  // A newer edit to beta lands on the live page after the branch staged its proposal.
+  expect((await store.applyDocOps("beta", [edit("Someone else edited beta.")], await pageHash(root, "beta"))).ok).toBe(true);
+  const live = { alpha: await page(root, "alpha"), beta: await page(root, "beta") };
+
+  const refused = await post(app, `/api/changesets/${id}/accept`, { resolved_by: "pr-merged" });
+  expect(refused.status).toBe(409);
+  const body = await refused.json() as { conflict: { pages: Array<{ doc_path: string }> } };
+  expect(body.conflict.pages.map((p) => p.doc_path)).toEqual(["beta"]);
+  expect({ alpha: await page(root, "alpha"), beta: await page(root, "beta") }).toEqual(live);
+  const record = await readChangeSetRecord(root, id);
+  expect(record.ok && record.changeset.status).toBe("open");
+  expect(record.ok && record.changeset.conflict?.pages.map((p) => p.docPath)).toEqual(["beta"]);
+});
+
+test("a restart after the first page write puts that page back and keeps the change-set open for the next accept", async () => {
+  const { root, id, before } = await setup();
+  const child = Bun.spawn(["bun", join(import.meta.dir, "../../__tests__/fixtures/crash-at-doc-write.ts"), root, "accept", id, "2"], { stdout: "pipe", stderr: "pipe" });
+  await child.exited;
+  expect(child.signalCode).toBe("SIGKILL");
+  // The stop left alpha applied, beta untouched, and the journal on disk.
+  expect((await page(root, "alpha")).equals(before.alpha)).toBe(false);
+  expect(await page(root, "beta")).toEqual(before.beta);
+  expect(await exists(join(root, ".changesets", `${id}.journal.json`))).toBe(true);
+
+  // The docs server starts again.
+  expect((await recoverChangeSetJournals(root)).map((r) => r.outcome)).toEqual(["restored"]);
+  expect(await page(root, "alpha")).toEqual(before.alpha);
+  expect(await exists(join(root, ".changesets", `${id}.journal.json`))).toBe(false);
+  const record = await readChangeSetRecord(root, id);
+  expect(record.ok && record.changeset.status).toBe("open");
+  const proposals = await getBundleProposals(root, "alpha");
+  expect(proposals.ok && proposals.proposals[0]!.status).toBe("staged");
+
+  const accepted = await acceptChangeSet(root, id, { resolvedBy: "pr-merged" });
+  expect(accepted.ok).toBe(true);
+  for (const path of ["alpha", "beta"]) expect((await page(root, path)).toString()).toContain("changes on the branch");
+});
+
+test("a journal whose every entry is done recovers as applied", async () => {
+  const { root, id } = await setup();
+  const accepted = await acceptChangeSet(root, id, { resolvedBy: "pr-merged" });
+  expect(accepted.ok).toBe(true);
+  // The stop came after the last page write and before the record said applied.
+  const record = await readChangeSetRecord(root, id);
+  if (!record.ok) throw new Error(record.detail);
+  await writeFile(join(root, ".changesets", `${id}.json`), `${JSON.stringify({ ...record.changeset, status: "open", resolvedAt: undefined, resolvedBy: undefined }, null, 2)}\n`);
+  await writeFile(join(root, ".changesets", `${id}.journal.json`), JSON.stringify({
+    id, startedAt: "2026-12-02T14:05:11Z", resolvedBy: "pr-merged", treeOpsDone: [],
+    entries: record.changeset.entries.map((entry) => ({ ...entry, baseHash: null, beforeHash: null, done: true })),
+  }));
+  expect((await recoverChangeSetJournals(root)).map((r) => r.outcome)).toEqual(["applied"]);
+  const recovered = await readChangeSetRecord(root, id);
+  expect(recovered.ok && recovered.changeset).toMatchObject({ status: "applied", resolvedBy: "pr-merged" });
+});
+
+test.each([["pr-closed"], ["session-done"], ["person"]] as const)("a reject records resolvedBy %s and drops the change-set", async (resolvedBy) => {
+  const { root, app, id, before } = await setup();
+  expect((await post(app, `/api/changesets/${id}/reject`, { resolved_by: resolvedBy })).status).toBe(200);
+  const record = await readChangeSetRecord(root, id);
+  expect(record.ok && record.changeset).toMatchObject({ status: "declined", resolvedBy });
+  expect(await page(root, "alpha")).toEqual(before.alpha);
+  expect((await post(app, `/api/changesets/${id}/bind`, { pr_url: "https://github.com/o/r/pull/1" })).status).toBe(409);
+});

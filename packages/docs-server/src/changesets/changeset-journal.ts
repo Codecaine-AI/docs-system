@@ -1,0 +1,252 @@
+import { join } from "node:path";
+
+import { resolveDocBundleJsonPath } from "@codecaine-ai/docs-index/paths";
+import { canonicalPathKey, docsFs } from "@codecaine-ai/docs-index/safe-path";
+
+import { normalizeBundlePath } from "../bundle";
+import { listDocVersions, readDocVersionBytes, recordDocVersion, sha256Hex } from "../doc-history";
+import { withPathLock } from "../path-mutex";
+import {
+  changeSetsDirectoryAbs,
+  isValidChangeSetId,
+  readChangeSetRecord,
+  writeChangeSetRecord,
+  type DocChangeSet,
+  type DocChangeSetResolvedBy,
+} from "./changesets-sidecar";
+
+/**
+ * The apply journal of one change-set accept: `.changesets/<id>.journal.json`.
+ * acceptChangeSet writes it before its first page write and marks each entry
+ * done after that entry's page write. A clean accept (applied, or rolled back
+ * in process) deletes it. A journal left behind means the process stopped in
+ * the middle of an apply; the docs server recovers it when it starts:
+ *
+ * - every entry and tree op done: the record goes to `applied`, the journal goes.
+ * - otherwise: each page the apply changed goes back to the bytes it had
+ *   before (its history version at the base), its proposal goes back to
+ *   staged, the record stays `open`, and the journal goes. The next accept
+ *   runs the whole change-set again.
+ *
+ * A page counts as changed by the apply when its live bytes are not the
+ * bytes before AND its newest history version was written by this
+ * change-set (`changeset <id>`); the history records a version before each
+ * page write, so a cut between the version and the page write leaves the
+ * page as it was. A page another writer changed since, or an applied tree
+ * op, cannot be put back safely: the record keeps a `conflict` for a person.
+ */
+
+export type ChangeSetJournalEntry = {
+  docPath: string;
+  proposalId: string;
+  /** The page hash the proposal was staged on (docs_read form). */
+  baseHash: string | null;
+  /** SHA-256 of the raw doc.json bytes before the apply; null for a page that did not exist. */
+  beforeHash: string | null;
+  done: boolean;
+  /** Accepted before this apply began: recovery leaves its page and proposal alone. */
+  preAccepted?: boolean;
+};
+
+export type ChangeSetJournal = {
+  id: string;
+  startedAt: string;
+  resolvedBy: DocChangeSetResolvedBy;
+  entries: ChangeSetJournalEntry[];
+  /** Indexes into the record's treeOps that ran. */
+  treeOpsDone: number[];
+};
+
+export function changeSetWriterName(id: string): string {
+  return `changeset ${id}`;
+}
+
+export function changeSetJournalAbs(docsRoot: string, id: string): string | null {
+  if (!isValidChangeSetId(id)) return null;
+  return join(changeSetsDirectoryAbs(docsRoot), `${id}.journal.json`);
+}
+
+export function isChangeSetJournalFileName(name: string): boolean {
+  return name.endsWith(".journal.json");
+}
+
+export async function writeChangeSetJournal(docsRoot: string, journal: ChangeSetJournal): Promise<void> {
+  const abs = changeSetJournalAbs(docsRoot, journal.id);
+  if (!abs) throw new Error(`Invalid change-set id: ${journal.id}`);
+  await docsFs(docsRoot).atomicWrite(abs, `${JSON.stringify(journal, null, 2)}\n`);
+}
+
+export async function deleteChangeSetJournal(docsRoot: string, id: string): Promise<void> {
+  const abs = changeSetJournalAbs(docsRoot, id);
+  if (!abs) return;
+  await docsFs(docsRoot).rm(abs, { force: true });
+}
+
+function isJournal(value: unknown): value is ChangeSetJournal {
+  if (!value || typeof value !== "object") return false;
+  const journal = value as Record<string, unknown>;
+  return typeof journal.id === "string" &&
+    typeof journal.startedAt === "string" &&
+    typeof journal.resolvedBy === "string" &&
+    Array.isArray(journal.entries) &&
+    Array.isArray(journal.treeOpsDone);
+}
+
+export type ChangeSetRecovery = {
+  id: string;
+  outcome: "applied" | "restored" | "conflict" | "skipped";
+  detail?: string;
+};
+
+/** Puts one page back to its bytes before the apply. Undefined on success, else why it could not. */
+async function restorePage(docsRoot: string, id: string, entry: ChangeSetJournalEntry): Promise<string | undefined> {
+  const jsonAbs = resolveDocBundleJsonPath(docsRoot, entry.docPath);
+  if (!jsonAbs) return `Invalid docs path: ${entry.docPath}`;
+  return withPathLock(jsonAbs, async () => {
+    const fs = docsFs(docsRoot);
+    let live: Buffer | null;
+    try {
+      live = await fs.readFile(jsonAbs);
+    } catch {
+      live = null;
+    }
+    const liveHash = live === null ? null : sha256Hex(live);
+    if (liveHash === entry.beforeHash) return undefined;
+    const pagePath = normalizeBundlePath(entry.docPath);
+    const newest = (await listDocVersions(docsRoot, pagePath)).at(-1);
+    if (newest?.writer !== changeSetWriterName(id)) {
+      return `${entry.docPath} changed after the interrupted apply; it was left as it is.`;
+    }
+    if (entry.beforeHash === null) return `${entry.docPath} did not exist before the apply; it was left as it is.`;
+    const before = await readDocVersionBytes(docsRoot, entry.beforeHash);
+    if (!before) return `The history has no bytes for ${entry.docPath} at ${entry.beforeHash}.`;
+    await recordDocVersion(docsRoot, pagePath, before, { writer: "recovered", ops: null, previous: live });
+    await fs.atomicWrite(jsonAbs, before);
+    return undefined;
+  });
+}
+
+/** Sets one accepted proposal back to staged, so the next accept applies it again. */
+async function reopenProposalFile(docsRoot: string, docPath: string, proposalId: string): Promise<string | undefined> {
+  const jsonAbs = resolveDocBundleJsonPath(docsRoot, docPath);
+  if (!jsonAbs) return `Invalid docs path: ${docPath}`;
+  const sidecarAbs = join(jsonAbs, "..", "proposals.json");
+  return withPathLock(sidecarAbs, async () => {
+    const fs = docsFs(docsRoot);
+    try {
+      const parsed = JSON.parse(await fs.readFile(sidecarAbs, "utf8")) as { proposals?: Array<Record<string, unknown>> };
+      if (!Array.isArray(parsed.proposals)) return `Proposals sidecar failed schema validation: ${docPath}`;
+      let changed = false;
+      const proposals = parsed.proposals.map((proposal) => {
+        if (proposal?.id !== proposalId || proposal.status !== "accepted") return proposal;
+        changed = true;
+        const reopened = { ...proposal, status: "staged" };
+        delete (reopened as Record<string, unknown>).resolvedAt;
+        return reopened;
+      });
+      if (changed) await fs.atomicWrite(sidecarAbs, `${JSON.stringify({ ...parsed, proposals }, null, 2)}\n`);
+      return undefined;
+    } catch (error) {
+      return `Could not reopen proposal ${proposalId} of ${docPath}: ${error instanceof Error ? error.message : String(error)}`;
+    }
+  });
+}
+
+/** Recovers one journal (see the module comment). */
+export async function recoverChangeSetJournal(docsRoot: string, id: string): Promise<ChangeSetRecovery> {
+  const abs = changeSetJournalAbs(docsRoot, id);
+  if (!abs) return { id, outcome: "skipped", detail: "invalid id" };
+  let journal: unknown;
+  try {
+    journal = JSON.parse(await docsFs(docsRoot).readFile(abs, "utf8"));
+  } catch (error) {
+    return { id, outcome: "skipped", detail: `unreadable journal: ${error instanceof Error ? error.message : String(error)}` };
+  }
+  if (!isJournal(journal) || journal.id !== id) return { id, outcome: "skipped", detail: "the journal failed schema validation" };
+  const loaded = await readChangeSetRecord(docsRoot, id);
+  if (!loaded.ok) return { id, outcome: "skipped", detail: loaded.detail };
+  const record = loaded.changeset;
+  const now = new Date().toISOString();
+
+  if (record.status === "applied") {
+    await deleteChangeSetJournal(docsRoot, id);
+    return { id, outcome: "applied" };
+  }
+  const allDone = journal.entries.every((entry) => entry.done) &&
+    journal.treeOpsDone.length === record.treeOps.length;
+  if (allDone) {
+    const applied: DocChangeSet = { ...record, status: "applied", resolvedAt: now, resolvedBy: journal.resolvedBy };
+    delete applied.conflict;
+    const written = await writeChangeSetRecord(docsRoot, applied);
+    if (!written.ok) return { id, outcome: "skipped", detail: written.detail };
+    await deleteChangeSetJournal(docsRoot, id);
+    return { id, outcome: "applied" };
+  }
+
+  const problems: string[] = [];
+  if (journal.treeOpsDone.length > 0) {
+    problems.push(`${journal.treeOpsDone.length} page tree change(s) ran before the stop; a person must check them.`);
+  }
+  for (const entry of [...journal.entries].reverse()) {
+    if (entry.preAccepted) continue;
+    const detail = await restorePage(docsRoot, id, entry);
+    if (detail) {
+      problems.push(detail);
+      continue;
+    }
+    const reopened = await reopenProposalFile(docsRoot, entry.docPath, entry.proposalId);
+    if (reopened) problems.push(reopened);
+  }
+  const kept: DocChangeSet = { ...record, status: "open" };
+  if (problems.length > 0) {
+    kept.conflict = {
+      at: now,
+      detail: `An apply stopped part way, and recovery could not put every page back: ${problems.join(" ")}`,
+      pages: journal.entries.filter((entry) => entry.baseHash !== null).map((entry) => ({
+        docPath: entry.docPath,
+        baseHash: entry.baseHash!,
+        liveHash: null,
+      })),
+    };
+  }
+  const written = await writeChangeSetRecord(docsRoot, kept);
+  if (!written.ok) return { id, outcome: "skipped", detail: written.detail };
+  await deleteChangeSetJournal(docsRoot, id);
+  return problems.length > 0 ? { id, outcome: "conflict", detail: problems.join(" ") } : { id, outcome: "restored" };
+}
+
+/** Recovers every journal under `.changesets/`. Logs one line per journal. */
+export async function recoverChangeSetJournals(docsRoot: string): Promise<ChangeSetRecovery[]> {
+  let names: string[];
+  try {
+    names = (await docsFs(docsRoot).readdirEntries(changeSetsDirectoryAbs(docsRoot)))
+      .filter((entry) => entry.isFile() && isChangeSetJournalFileName(entry.name))
+      .map((entry) => entry.name);
+  } catch {
+    return [];
+  }
+  const results: ChangeSetRecovery[] = [];
+  for (const name of names.sort()) {
+    const id = name.slice(0, -".journal.json".length);
+    const result = await recoverChangeSetJournal(docsRoot, id);
+    console.error(`[docs-changesets] recovered the apply journal of ${id}: ${result.outcome}${result.detail ? ` (${result.detail})` : ""}`);
+    results.push(result);
+  }
+  return results;
+}
+
+const recoveries = new Map<string, Promise<ChangeSetRecovery[]>>();
+
+/** Runs journal recovery once per docs root in this process (the docs server start). Never rejects. */
+export function ensureChangeSetRecovery(docsRoot: string): Promise<ChangeSetRecovery[]> {
+  const key = canonicalPathKey(docsRoot);
+  let pending = recoveries.get(key);
+  if (!pending) {
+    pending = recoverChangeSetJournals(docsRoot).catch((error: unknown) => {
+      console.error(`[docs-changesets] journal recovery failed: ${error instanceof Error ? error.message : String(error)}`);
+      return [];
+    });
+    recoveries.set(key, pending);
+  }
+  return pending;
+}

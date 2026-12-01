@@ -27,11 +27,30 @@ export type DocChangeSetAnnotationMigration = {
   remap?: Record<string, string>;
 };
 
+/** Who closed a change-set: a person, its pull request (merged or closed), or its Session reaching done with no PR. */
+export type DocChangeSetResolvedBy = "person" | "pr-merged" | "pr-closed" | "session-done";
+
+export const DOC_CHANGESET_RESOLVED_BY: readonly DocChangeSetResolvedBy[] = ["person", "pr-merged", "pr-closed", "session-done"];
+
+/** Why the last accept refused: each page whose live hash is not the base its proposal was staged on. */
+export type DocChangeSetConflict = {
+  at: string;
+  detail: string;
+  pages: Array<{ docPath: string; baseHash: string; liveHash: string | null }>;
+};
+
 export type DocChangeSet = {
   id: string;
   summary: string;
   status: DocChangeSetStatus;
   sessionId?: string;
+  /** The code branch the change-set was staged on (a Session branch). */
+  branch?: string;
+  /** The pull request of that branch, once bound. */
+  prUrl?: string;
+  /** Set when an accept found a stale base; the status stays open. Cleared by a later accept that applies. */
+  conflict?: DocChangeSetConflict;
+  resolvedBy?: DocChangeSetResolvedBy;
   annotationId?: string;
   annotationDocPath?: string;
   alias?: string;
@@ -46,6 +65,7 @@ export type DocChangeSet = {
 export type CreateDocChangeSetInput = {
   summary: string;
   sessionId?: string;
+  branch?: string;
   annotationId?: string;
   annotationDocPath?: string;
   alias?: string;
@@ -137,6 +157,17 @@ function isValidAnnotationMigration(
   );
 }
 
+function isValidConflict(value: unknown): value is DocChangeSetConflict {
+  return isRecord(value) &&
+    typeof value.at === "string" &&
+    typeof value.detail === "string" &&
+    Array.isArray(value.pages) &&
+    value.pages.every((page) => isRecord(page) &&
+      typeof page.docPath === "string" &&
+      typeof page.baseHash === "string" &&
+      (page.liveHash === null || typeof page.liveHash === "string"));
+}
+
 /** Runtime schema guard used for every record loaded from or written to disk. */
 export function isDocChangeSet(value: unknown): value is DocChangeSet {
   if (!isRecord(value)) return false;
@@ -146,6 +177,8 @@ export function isDocChangeSet(value: unknown): value is DocChangeSet {
     return false;
   }
   if (!isOptionalString(value, "sessionId") ||
+      !isOptionalString(value, "branch") ||
+      !isOptionalString(value, "prUrl") ||
       !isOptionalString(value, "annotationId") ||
       !isOptionalString(value, "alias") ||
       !isOptionalString(value, "resolvedAt")) {
@@ -156,6 +189,11 @@ export function isDocChangeSet(value: unknown): value is DocChangeSet {
        !isSafeRelativePath(value.annotationDocPath))) {
     return false;
   }
+  if (value.resolvedBy !== undefined &&
+      !DOC_CHANGESET_RESOLVED_BY.includes(value.resolvedBy as DocChangeSetResolvedBy)) {
+    return false;
+  }
+  if (value.conflict !== undefined && !isValidConflict(value.conflict)) return false;
   if (value.compoundPatchId !== undefined &&
       (typeof value.compoundPatchId !== "string" || value.compoundPatchId.length === 0)) {
     return false;
@@ -232,7 +270,8 @@ export async function listChangeSetRecords(
   try {
     const entries = await docsFs(docsRoot).readdirEntries(changeSetsDirectoryAbs(docsRoot));
     filenames = entries
-      .filter((entry) => entry.isFile() && entry.name.endsWith(".json"))
+      // An apply journal (`<id>.journal.json`) is not a record.
+      .filter((entry) => entry.isFile() && entry.name.endsWith(".json") && !entry.name.endsWith(".journal.json"))
       .map((entry) => entry.name)
       .sort();
   } catch (error) {
@@ -292,6 +331,7 @@ export async function createChangeSetRecord(
     summary: input.summary,
     status: "open",
     ...(input.sessionId === undefined ? {} : { sessionId: input.sessionId }),
+    ...(input.branch === undefined ? {} : { branch: input.branch }),
     ...(input.annotationId === undefined ? {} : { annotationId: input.annotationId }),
     ...(input.annotationDocPath === undefined
       ? {}

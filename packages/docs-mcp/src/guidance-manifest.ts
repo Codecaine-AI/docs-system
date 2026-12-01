@@ -488,7 +488,7 @@ export async function guidanceManifest(): Promise<ManifestUnit[]> {
 }
 
 /** Writes that skip the style gate: tree, annotation, review-decision, undo and restore writes. An asset upload adds page content, so it takes the gate. */
-export const STYLE_GATE_EXEMPT: ReadonlySet<string> = new Set(["docs_create", "docs_move", "docs_delete", "docs_set_title", "docs_annotation_write", "docs_proposal_decide", "docs_changeset_stage", "docs_changeset_decide", "docs_undo", "docs_management_restore"]);
+export const STYLE_GATE_EXEMPT: ReadonlySet<string> = new Set(["docs_create", "docs_move", "docs_delete", "docs_set_title", "docs_annotation_write", "docs_proposal_decide", "docs_changeset_stage", "docs_changeset_bind", "docs_changeset_decide", "docs_undo", "docs_management_restore", "docs_history_restore"]);
 /** The writes that also need topic sequence-writing, each with the arguments that make a call a sequence write. */
 const SEQUENCE_WRITES: Readonly<Record<string, (args: Record<string, unknown>) => boolean>> = {
   docs_sequence_set_program: () => true,

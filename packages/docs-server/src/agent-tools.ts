@@ -1157,6 +1157,28 @@ export async function changeset_stage(
   return createChangeSet(docsRoot, input);
 }
 
+/** Binds an open change-set staged on a branch to that branch's pull request. */
+export async function changeset_bind(docsRoot: string, id: string, prUrl: string) {
+  const { bindChangeSetPullRequest } = await import("./changesets/changeset-ops");
+  return bindChangeSetPullRequest(docsRoot, id, prUrl);
+}
+
+// ---------------------------------------------------------------------------
+// doc_history / doc_history_restore
+// ---------------------------------------------------------------------------
+
+/** The saved versions of one page, newest first. */
+export async function doc_history(docsRoot: string, docPath: string) {
+  const { listDocHistory } = await import("./doc-history-ops");
+  return listDocHistory(docsRoot, docPath);
+}
+
+/** Restores a page to one version's bytes as a new version (writer `restore`). */
+export async function doc_history_restore(docsRoot: string, docPath: string, hash: string, expectedHash?: string, actor?: string) {
+  const { restoreDocVersion } = await import("./doc-history-ops");
+  return restoreDocVersion(docsRoot, docPath, hash, expectedHash, actor);
+}
+
 /** Stages one identity-preserving cross-document block move. */
 export async function move_blocks(
   docsRoot: string,
