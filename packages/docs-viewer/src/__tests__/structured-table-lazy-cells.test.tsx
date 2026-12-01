@@ -36,6 +36,9 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  // Bun 1.4 stops running real 0 ms timers when the last fake-clock advance had a callback that set
+  // a 0 ms timer, as a dwell that mounts an editor does. One more advance puts the clock right.
+  if (jest.isFakeTimers()) jest.advanceTimersByTime(0);
   jest.useRealTimers();
   delete (globalThis as { requestIdleCallback?: unknown }).requestIdleCallback;
   delete (globalThis as { cancelIdleCallback?: unknown }).cancelIdleCallback;
@@ -306,6 +309,223 @@ describe("lazy structured-table cell editors", () => {
     } finally {
       window.open = realOpen;
     }
+  });
+
+  describe("a link click under a host that listens on the editor's element", () => {
+    const value: TableCell = [{ insert: "see " }, { insert: "detail", attributes: { link: "../20-detail" } }];
+    let opened: string[] = [];
+    let realOpen: typeof window.open;
+    let host: HTMLElement;
+
+    beforeEach(() => {
+      opened = [];
+      realOpen = window.open;
+      window.open = ((url: string) => {
+        opened.push(url);
+        return null;
+      }) as typeof window.open;
+      host = document.body.appendChild(document.createElement("div"));
+    });
+
+    afterEach(() => {
+      window.open = realOpen;
+      cleanup();
+      host.remove();
+    });
+
+    /** Mounts one edit-mode cell with the host element as the React root, the way a host app mounts the editor. */
+    function linkInHost(): { element: HTMLElement; link: () => Element } {
+      const { container } = render(
+        <EditableCell value={value} editable ariaLabel="Cell" onCommit={noop} onNavigate={noop} registerElement={noop} />,
+        { container: host },
+      );
+      const element = cells(container)[0]!;
+      return { element, link: () => element.querySelector("a[href]")! };
+    }
+
+    it("leaves the link to a host that takes the click, in idle and live cells", () => {
+      const taken: Array<string | null> = [];
+      host.addEventListener("click", (event) => {
+        const anchor = (event.target as Element).closest("a[href]");
+        if (!anchor) return;
+        event.preventDefault();
+        taken.push(anchor.getAttribute("href"));
+      });
+      const { element, link } = linkInHost();
+
+      act(() => {
+        fireEvent.pointerDown(link(), { pointerType: "mouse", clientX: 0, clientY: 0 });
+        fireEvent.mouseDown(link());
+        fireEvent.click(link());
+      });
+      expect(taken).toEqual(["../20-detail"]);
+      expect(opened).toEqual([]);
+      expect(getCellEditor(element)).toBeUndefined();
+
+      act(() => {
+        ensureCellEditor(element);
+      });
+      act(() => {
+        fireEvent.mouseDown(link());
+        fireEvent.click(link());
+      });
+      expect(taken).toEqual(["../20-detail", "../20-detail"]);
+      expect(opened).toEqual([]);
+      expect(document.activeElement).not.toBe(element);
+    });
+
+    it("opens the link in a new tab, and keeps this tab on its page, when the host sees the click and leaves it", () => {
+      let seen = 0;
+      host.addEventListener("click", () => {
+        seen += 1;
+      });
+      const { element, link } = linkInHost();
+
+      let followedHere = true;
+      act(() => {
+        fireEvent.mouseDown(link());
+        followedHere = fireEvent.click(link());
+      });
+      expect(seen).toBe(1);
+      expect(opened).toEqual([(link() as HTMLAnchorElement).href]);
+      expect(followedHere).toBe(false);
+      expect(getCellEditor(element)).toBeUndefined();
+    });
+
+    /** A click as the browser sends it: `auxclick` for the middle button, `click` for the main one. */
+    function linkClick(init: MouseEventInit): MouseEvent {
+      return new MouseEvent(init.button === 1 ? "auxclick" : "click", { bubbles: true, cancelable: true, ...init });
+    }
+
+    it("gives a middle click on a link to the host and starts no edit, in idle and live cells", () => {
+      const taken: Array<string | null> = [];
+      host.addEventListener("auxclick", (event) => {
+        const anchor = (event.target as Element).closest("a[href]");
+        if (!anchor) return;
+        event.preventDefault();
+        taken.push(anchor.getAttribute("href"));
+      });
+      const { element, link } = linkInHost();
+
+      let pressLeftToBrowser = true;
+      act(() => {
+        fireEvent.pointerDown(link(), { pointerType: "mouse", button: 1, clientX: 0, clientY: 0 });
+        pressLeftToBrowser = fireEvent.mouseDown(link(), { button: 1 });
+        fireEvent(link(), linkClick({ button: 1 }));
+      });
+      // A cancelled press moves no focus, so the idle cell keeps its link for the auxclick.
+      expect(pressLeftToBrowser).toBe(false);
+      expect(getCellEditor(element)).toBeUndefined();
+      expect(taken).toEqual(["../20-detail"]);
+      expect(opened).toEqual([]);
+
+      act(() => {
+        ensureCellEditor(element);
+      });
+      act(() => {
+        pressLeftToBrowser = fireEvent.mouseDown(link(), { button: 1 });
+        fireEvent(link(), linkClick({ button: 1 }));
+      });
+      expect(pressLeftToBrowser).toBe(false);
+      expect(taken).toEqual(["../20-detail", "../20-detail"]);
+      expect(opened).toEqual([]);
+      expect(document.activeElement).not.toBe(element);
+    });
+
+    it.each([
+      { click: "a ⌘-click", init: { button: 0, metaKey: true }, opens: true },
+      { click: "a Ctrl-click", init: { button: 0, ctrlKey: true }, opens: true },
+      { click: "a middle click", init: { button: 1 }, opens: true },
+      { click: "a Shift-click", init: { button: 0, shiftKey: true }, opens: false },
+      { click: "an Alt-click", init: { button: 0, altKey: true }, opens: false },
+      { click: "a Shift middle click", init: { button: 1, shiftKey: true }, opens: false },
+    ])("$click that the host leaves opens the link: $opens, in idle and live cells", ({ init, opens }) => {
+      const { element, link } = linkInHost();
+      const href = (link() as HTMLAnchorElement).href;
+
+      let leftToBrowser = true;
+      act(() => {
+        fireEvent.mouseDown(link(), { button: init.button });
+        leftToBrowser = fireEvent(link(), linkClick(init));
+      });
+      expect(opened).toEqual(opens ? [href] : []);
+      // An idle cell is not editable: the browser would follow the link itself, a Shift-click into a new window.
+      expect(leftToBrowser).toBe(false);
+      expect(getCellEditor(element)).toBeUndefined();
+
+      act(() => {
+        ensureCellEditor(element);
+      });
+      act(() => {
+        fireEvent.mouseDown(link(), { button: init.button });
+        leftToBrowser = fireEvent(link(), linkClick(init));
+      });
+      expect(opened).toEqual(opens ? [href, href] : []);
+      expect(leftToBrowser).toBe(false);
+      expect(document.activeElement).not.toBe(element);
+    });
+
+    it("opens nothing on a click that a host leaves to a text selection over the link", () => {
+      const { element, link } = linkInHost();
+      act(() => {
+        ensureCellEditor(element);
+      });
+      window.getSelection()!.selectAllChildren(element);
+
+      let leftToBrowser = true;
+      act(() => {
+        fireEvent.mouseDown(link());
+        leftToBrowser = fireEvent.click(link());
+      });
+      expect(opened).toEqual([]);
+      expect(leftToBrowser).toBe(false);
+
+      // With the selection gone, the same click opens the link.
+      window.getSelection()!.removeAllRanges();
+      act(() => {
+        fireEvent.mouseDown(link());
+        fireEvent.click(link());
+      });
+      expect(opened).toEqual([(link() as HTMLAnchorElement).href]);
+    });
+
+    it("leaves no listener on the window once a click that a host stopped is over", async () => {
+      host.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+      });
+      const { link } = linkInHost();
+
+      // The click listeners on the window, as the browser holds them, and the moment the last one comes off.
+      const onWindow = new Set<EventListenerOrEventListenerObject>();
+      const realAdd = window.addEventListener;
+      const realRemove = window.removeEventListener;
+      let letGo = () => {};
+      const released = new Promise<void>((resolve) => {
+        letGo = resolve;
+      });
+      window.addEventListener = ((type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions) => {
+        if (type === "click") onWindow.add(listener);
+        realAdd.call(window, type, listener, options);
+      }) as typeof window.addEventListener;
+      window.removeEventListener = ((type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions) => {
+        realRemove.call(window, type, listener, options);
+        if (type === "click" && onWindow.delete(listener) && onWindow.size === 0) letGo();
+      }) as typeof window.removeEventListener;
+      try {
+        act(() => {
+          fireEvent.mouseDown(link());
+          fireEvent.click(link());
+        });
+        // The host stopped the click, so it never came to the window. The cell waits there until the click is over.
+        expect(onWindow.size).toBe(1);
+        await released;
+        expect(opened).toEqual([]);
+      } finally {
+        window.addEventListener = realAdd;
+        window.removeEventListener = realRemove;
+      }
+    });
   });
 
   it("redraws an idle cell when its value changes", () => {

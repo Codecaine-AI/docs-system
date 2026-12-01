@@ -252,9 +252,9 @@ function cellKeymap(handlers: RefObject<CellHandlers | null>) {
  * - italic/strike re-register WITHOUT markdown typing shortcuts (DocItalic/
  *   DocStrike — bold + inline code are the only auto-converting marks, per
  *   the main editor's policy);
- * - link keeps autolink/openOnClick off like the main editor (EditingCell
- *   opens a clicked link itself, in idle and live cells alike), but
- *   linkOnPaste ON: the main editor turns it off only because its own
+ * - link keeps autolink/openOnClick off like the main editor, so a click on
+ *   a link bubbles to the host as a main-editor link's does (settleCellLinkClick
+ *   opens it only when no host takes the click), but linkOnPaste ON: the main editor turns it off only because its own
  *   LinkEditor paste plugin owns paste-URL-over-selection, and cells have no
  *   link UI in v1 — the stock extension supplies the same Notion semantics.
  * Everything block-level is disabled; `undoRedo: false` is load-bearing (see
@@ -538,21 +538,21 @@ function EditingCell({
       onKeyDown={(event) => event.stopPropagation()}
       onPaste={(event) => event.stopPropagation()}
       onMouseDown={(event) => event.stopPropagation()}
-      // A press on a link opens the link and never starts the edit: the
-      // capture phase runs before the live editor's own mousedown, so no
-      // caret lands and no focus moves. A press anywhere else edits.
+      // A press on a link never starts the edit: the capture phase runs
+      // before the live editor's own mousedown, so no caret lands and no
+      // focus moves. That holds for the two buttons that open a link, the
+      // main one and the middle one: a focus would mount the editor over an
+      // idle cell's link before its click arrives. A press anywhere else edits.
       onMouseDownCapture={(event) => {
-        if (event.button !== 0 || !cellLinkAt(event.target)) return;
+        if (event.button > 1 || !cellLinkAt(event.target)) return;
         event.preventDefault();
         event.stopPropagation();
       }}
-      onClickCapture={(event) => {
-        const link = cellLinkAt(event.target);
-        if (!link || event.button !== 0) return;
-        event.preventDefault();
-        event.stopPropagation();
-        openCellLink(link);
-      }}
+      // The click on a link (`auxclick` for the middle button) bubbles on
+      // untouched, so a host that listens above the editor can open the link
+      // its own way.
+      onClickCapture={(event) => settleCellLinkClick(event.nativeEvent)}
+      onAuxClickCapture={(event) => settleCellLinkClick(event.nativeEvent)}
       // A mouse resting HOVER_DWELL_MS on the cell mounts the editor BEFORE
       // the click, so the click's caret placement, drag selection and
       // double-click are the browser's own. Passing over never mounts.
@@ -627,10 +627,53 @@ function cellLinkAt(target: EventTarget | null): HTMLAnchorElement | null {
   return (target as Element).closest<HTMLAnchorElement>("a[href]");
 }
 
-/** Open a cell link the way a read-mode cell does: a new tab, with no opener. */
-function openCellLink(link: HTMLAnchorElement) {
+/**
+ * True for the clicks that open a link, in the main editor of a host that
+ * opens links and here: the main button, alone or with ⌘ or Ctrl, and the
+ * middle button. Shift and Alt extend or change a text selection, so a click
+ * with either one opens nothing. Nor does a click on a link that a text
+ * selection covers: a host leaves that click to the selection, so the cell
+ * must not open the link behind the host's back.
+ */
+function clickOpensLink(click: MouseEvent, link: HTMLAnchorElement): boolean {
+  if (click.shiftKey || click.altKey) return false;
+  const selection = link.ownerDocument.getSelection();
+  return !selection || selection.isCollapsed || !selection.containsNode(link, true);
+}
+
+/**
+ * Settle a click on a cell link once every host listener has seen it. A host
+ * takes the click as it takes a main-editor link's click: it calls
+ * preventDefault and opens the link its own way, such as a relative doc link
+ * in a side peek.
+ *
+ * A click that no host took never reaches the browser's own handling. An idle
+ * cell is not contenteditable, so the browser would follow the link in this
+ * tab, or in a new window on a Shift-click. The cell opens the link itself, in
+ * a new tab with no opener as a read-mode cell does, and only for the clicks
+ * that open a link (clickOpensLink).
+ *
+ * The check runs on the window, the last stop of the click. The listener is
+ * added while the click is still on its way there, so it runs after every
+ * listener a host has on the path. It is removed when it has seen the click,
+ * or right after the dispatch when a host stopped the click short of the
+ * window, so it never outlives its click.
+ */
+function settleCellLinkClick(click: MouseEvent) {
+  const link = cellLinkAt(click.target);
+  // The main button sends `click` and the middle one `auxclick`. Any other button opens no link.
+  if (!link || click.button !== (click.type === "auxclick" ? 1 : 0)) return;
   const view = link.ownerDocument.defaultView ?? globalThis;
-  view.open(link.href, "_blank", "noopener,noreferrer");
+  const settle = (event: Event) => {
+    if (event !== click) return;
+    stopWaiting();
+    if (event.defaultPrevented) return;
+    event.preventDefault();
+    if (clickOpensLink(click, link)) view.open(link.href, "_blank", "noopener,noreferrer");
+  };
+  const stopWaiting = () => view.removeEventListener(click.type, settle);
+  view.addEventListener(click.type, settle);
+  setTimeout(stopWaiting, 0);
 }
 
 /**
