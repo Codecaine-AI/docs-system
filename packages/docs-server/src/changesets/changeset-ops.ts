@@ -1102,8 +1102,10 @@ export async function bindChangeSetPullRequest(
   prUrl: string,
 ): Promise<BindChangeSetResult> {
   const url = prUrl.trim();
-  // Only an https URL: the app renders pr_url as a link, so no other scheme (javascript:, data:, http:) may land.
-  if (!/^https:\/\/[^\s/]+\/\S*$/i.test(url)) return { ok: false, status: 400, detail: "pr_url must be an https:// URL." };
+  // Only a GitHub pull request URL: the app renders pr_url as a link, so no other scheme, host or userinfo may land.
+  if (!isGitHubPullRequestUrl(url)) {
+    return { ok: false, status: 400, detail: "pr_url must be a GitHub pull request URL, https://github.com/<owner>/<repo>/pull/<number>." };
+  }
   await ensureChangeSetRecovery(docsRoot);
   return withChangeSetLock(docsRoot, id, async (): Promise<BindChangeSetResult> => {
     const loaded = await readChangeSetRecord(docsRoot, id);
@@ -1207,3 +1209,11 @@ export async function undoChangeSet(
 // Preserve the sidecar failure in the public type graph for consumers that
 // want to distinguish schema/I/O errors without importing the sidecar module.
 export type { ChangeSetSidecarFailure, CreateDocChangeSetInput };
+
+/** True for https://github.com/<owner>/<repo>/pull/<number> with no userinfo, port, query or fragment. */
+export function isGitHubPullRequestUrl(value: string): boolean {
+  let url: URL;
+  try { url = new URL(value); } catch { return false; }
+  return url.protocol === "https:" && url.host === "github.com" && url.username === "" && url.password === ""
+    && url.search === "" && url.hash === "" && /^\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/pull\/[1-9][0-9]*$/.test(url.pathname);
+}

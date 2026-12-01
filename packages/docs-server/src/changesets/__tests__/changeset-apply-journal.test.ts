@@ -312,7 +312,10 @@ test("a restart after a page move of the apply moves the page back, and the next
   expect(await exists(join(root, "moved", "doc.json"))).toBe(true);
 });
 
-test.each([["http://github.com/o/r/pull/1"], ["javascript:alert(1)"], ["https:no-host"]])("bind refuses a pr_url that is not an https URL: %s", async (prUrl) => {
+test.each([
+  ["http://github.com/o/r/pull/1"], ["javascript:alert(1)"], ["https:no-host"],
+  ["https://github.com@evil.example/o/r/pull/1"], ["https://evil.example/o/r/pull/1"], ["https://github.com/o/r/issues/1"],
+])("bind refuses a pr_url that is not a GitHub pull request URL: %s", async (prUrl) => {
   const { root, app, id } = await setup();
   expect((await post(app, `/api/changesets/${id}/bind`, { pr_url: prUrl })).status).toBe(400);
   const record = await readChangeSetRecord(root, id);
