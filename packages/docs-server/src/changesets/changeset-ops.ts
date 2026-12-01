@@ -36,12 +36,26 @@ import {
   type ChangeSetSidecarFailure,
   type CreateDocChangeSetInput,
   type DocChangeSet,
+  type DocChangeSetConflict,
   type DocChangeSetEntry,
+  type DocChangeSetResolvedBy,
   type PositionedDocChangeSetTreeOp,
 } from "./changesets-sidecar";
 import { createContentHash } from "../content-hash";
 import { rollbackSidecarWrite, type SidecarWrite } from "../sidecar-rollback";
 import { applyAnnotationMigrations, prepareAnnotationMigrations } from "./annotation-migrations";
+import { loadDocBundle } from "../bundle";
+import { sha256Hex, withDocWriter } from "../doc-history";
+import {
+  changeSetWriterName,
+  deleteChangeSetJournal,
+  changeSetJournalAbs,
+  ensureChangeSetRecovery,
+  ownProcessStart,
+  restorePage,
+  writeChangeSetJournal,
+  type ChangeSetJournal,
+} from "./changeset-journal";
 import { executeTreeOp, type TreeOpInverse } from "./tree-ops";
 
 export type DocChangeSetEntryView = {
@@ -107,6 +121,8 @@ export type ChangeSetRollbackFailure = {
 export type AcceptChangeSetOptions = {
   sessionId?: string;
   publishChange?: (event: DocsChangeEvent) => void;
+  /** Who accepts: a person (default), or the merge of the change-set's pull request. */
+  resolvedBy?: DocChangeSetResolvedBy;
 };
 
 export type AcceptChangeSetResult =
@@ -123,6 +139,7 @@ export type AcceptChangeSetResult =
       results: ChangeSetAcceptStepResult[];
       rolledBack: boolean;
       rollbackFailures?: ChangeSetRollbackFailure[];
+      conflict?: DocChangeSetConflict;
     });
 
 export type RejectChangeSetEntryResult = {
@@ -458,18 +475,91 @@ function resultFailure(
   };
 }
 
+/** One lock per change-set record: accept, reject and bind read, change and write it under it. */
+function withChangeSetLock<T>(docsRoot: string, id: string, fn: () => Promise<T>): Promise<T> {
+  return withPathLock(join(resolve(docsRoot), CHANGESETS_DIRECTORY, `.record-lock--${id}`), fn);
+}
+
+/**
+ * Every check an entry's accept would make, before the first write: the page and its proposals sidecar read, the
+ * proposal exists, it is staged (or accepted earlier), and its base is the live page. A page a tree op of the
+ * change-set makes or moves is skipped (its proposal is staged against that page). `refusal` is the first entry
+ * that cannot apply for a reason other than a stale base.
+ */
+async function preflightEntries(
+  docsRoot: string,
+  record: DocChangeSet,
+): Promise<{ stale: DocChangeSetConflict["pages"]; refusal?: { entry: DocChangeSetEntry; status: number; detail: string; page: DocChangeSetConflict["pages"][number] } }> {
+  const treePaths = new Set(record.treeOps.flatMap((op) => treeMutationPaths(op).map(normalizedPath)));
+  const stale: DocChangeSetConflict["pages"] = [];
+  let refusal: { entry: DocChangeSetEntry; status: number; detail: string; page: DocChangeSetConflict["pages"][number] } | undefined;
+  for (const entry of record.entries) {
+    if (treePaths.has(normalizedPath(entry.docPath))) continue;
+    const live = await loadDocBundle(docsRoot, entry.docPath);
+    const liveHash = "error" in live ? null : live.docHash;
+    const listed = await getBundleProposals(docsRoot, entry.docPath);
+    if (!listed.ok) {
+      refusal ??= { entry, status: listed.status, detail: listed.detail, page: { docPath: entry.docPath, baseHash: "", liveHash } };
+      continue;
+    }
+    const proposal = listed.proposals.find((candidate) => candidate.id === entry.proposalId);
+    if (!proposal) {
+      refusal ??= { entry, status: 404, detail: `Proposal not found: ${entry.proposalId}`, page: { docPath: entry.docPath, baseHash: "", liveHash } };
+      continue;
+    }
+    if (proposal.status === "accepted") continue;
+    if (proposal.status !== "staged") {
+      refusal ??= { entry, status: 409, detail: `Proposal is already ${proposal.status}.`, page: { docPath: entry.docPath, baseHash: proposal.baseHash, liveHash } };
+      continue;
+    }
+    if (proposal.stale) stale.push({ docPath: entry.docPath, baseHash: proposal.baseHash, liveHash });
+  }
+  return { stale, ...(refusal ? { refusal } : {}) };
+}
+
+/** The journal entries of an apply: each entry's base and the raw hash of its page before any write. */
+async function journalEntries(docsRoot: string, record: DocChangeSet): Promise<ChangeSetJournal["entries"]> {
+  const entries: ChangeSetJournal["entries"] = [];
+  for (const entry of record.entries) {
+    const listed = await getBundleProposals(docsRoot, entry.docPath);
+    const proposal = listed.ok ? listed.proposals.find((candidate) => candidate.id === entry.proposalId) : undefined;
+    const live = await loadDocBundle(docsRoot, entry.docPath);
+    entries.push({
+      docPath: entry.docPath,
+      proposalId: entry.proposalId,
+      baseHash: proposal?.baseHash ?? null,
+      beforeHash: "error" in live ? null : sha256Hex(live.rawBytes),
+      // Accepted before this run (the per-page escape hatch): done, and never reopened by recovery.
+      done: proposal?.status === "accepted",
+      ...(proposal?.status === "accepted" ? { preAccepted: true } : {}),
+    });
+  }
+  return entries;
+}
+
 export async function acceptChangeSet(
   docsRoot: string,
   id: string,
   options: AcceptChangeSetOptions = {},
 ): Promise<AcceptChangeSetResult> {
+  // A journal a stopped process left behind is recovered before any new apply.
+  await ensureChangeSetRecovery(docsRoot);
   const initial = await readChangeSetRecord(docsRoot, id);
   if (!initial.ok) {
     return { ...initial, results: [], rolledBack: true };
   }
+  return withChangeSetLock(docsRoot, id, () =>
+    withDocWriter(changeSetWriterName(id), () => acceptChangeSetLocked(docsRoot, id, initial.changeset, options)));
+}
 
+async function acceptChangeSetLocked(
+  docsRoot: string,
+  id: string,
+  initial: DocChangeSet,
+  options: AcceptChangeSetOptions,
+): Promise<AcceptChangeSetResult> {
   // One patch batch: the ledger drops none of this accept's inverses while it runs, so rollback can undo every step.
-  return withOrderedSentinelLocks(docsRoot, lockPaths(initial.changeset), () => withPatchBatch(docsRoot, async (keepPatch) => {
+  return withOrderedSentinelLocks(docsRoot, lockPaths(initial), () => withPatchBatch(docsRoot, async (keepPatch) => {
     const loaded = await readChangeSetRecord(docsRoot, id);
     if (!loaded.ok) return { ...loaded, results: [], rolledBack: true };
     const record = loaded.changeset;
@@ -481,6 +571,42 @@ export async function acceptChangeSet(
         results: [],
         rolledBack: true,
       };
+    }
+
+    // A journal recovery kept (its conflict needs a person) is never replaced: the conflict stays on record.
+    const kept = changeSetJournalAbs(docsRoot, record.id);
+    if (kept && (await docsFs(docsRoot).readFile(kept).then(() => true, () => false))) {
+      return {
+        ok: false,
+        status: 409,
+        detail: "A recovery kept this change-set's journal: a person must resolve its conflict (or reject it) first.",
+        ...(record.conflict ? { conflict: record.conflict } : {}),
+        results: [],
+        rolledBack: true,
+      };
+    }
+
+    // A stale base, or any other refusal an entry would meet, refuses the whole accept before the first write:
+    // the change-set stays open with a conflict, and no page changes.
+    const { stale, refusal } = await preflightEntries(docsRoot, record);
+    if (refusal) {
+      const conflict: DocChangeSetConflict = {
+        at: new Date().toISOString(),
+        detail: `${refusal.entry.docPath}: ${refusal.detail}`,
+        pages: [refusal.page],
+      };
+      await writeChangeSetRecord(docsRoot, { ...record, conflict });
+      return { ok: false, status: refusal.status, detail: refusal.detail, conflict, failedEntry: refusal.entry, results: [], rolledBack: true };
+    }
+    if (stale.length > 0) {
+      const conflict: DocChangeSetConflict = {
+        at: new Date().toISOString(),
+        detail: `${stale.length} page(s) changed since the change-set was staged: ${stale.map((page) => page.docPath).join(", ")}.`,
+        pages: stale,
+      };
+      await writeChangeSetRecord(docsRoot, { ...record, conflict });
+      const failedEntry = record.entries.find((entry) => entry.docPath === stale[0]!.docPath);
+      return { ok: false, status: 409, detail: "stale-proposal", conflict, ...(failedEntry ? { failedEntry } : {}), results: [], rolledBack: true };
     }
 
     const preparedMigrations = await prepareAnnotationMigrations(
@@ -497,6 +623,35 @@ export async function acceptChangeSet(
     const changedIdsByPath = new Map<string, Set<string>>();
     const appliedProposalRefs: AppliedProposalRef[] = [];
 
+    // The apply journal goes to disk before the first page write (changeset-journal.ts).
+    const journal: ChangeSetJournal = {
+      id: record.id,
+      startedAt: new Date().toISOString(),
+      resolvedBy: options.resolvedBy ?? "person",
+      entries: await journalEntries(docsRoot, record),
+      treeOpsDone: [],
+      treeOpsStarted: [],
+      migrationsDone: false,
+      owner: { pid: process.pid, startedAt: new Date().toISOString(), processStart: ownProcessStart() ?? undefined },
+    };
+    try {
+      await writeChangeSetJournal(docsRoot, journal);
+    } catch (error) {
+      return { ok: false, status: isDocsPathRefusal(error) ? error.status : 500, detail: `Could not write the apply journal: ${error instanceof Error ? error.message : String(error)}`, results: [], rolledBack: true };
+    }
+
+    /** Writes the journal's progress; the failure's detail, or undefined. */
+    const journalProgress = async (): Promise<string | undefined> => {
+      try {
+        await writeChangeSetJournal(docsRoot, journal);
+        return undefined;
+      } catch (error) {
+        const detail = `Could not write the apply journal: ${error instanceof Error ? error.message : String(error)}`;
+        console.error(`[docs-changesets] ${record.id}: ${detail}`);
+        return detail;
+      }
+    };
+
     const notePathMutation = (path: string, changedIds: string[] = []) => {
       const existing = changedIdsByPath.get(path) ?? new Set<string>();
       for (const changedId of changedIds) existing.add(changedId);
@@ -507,6 +662,9 @@ export async function acceptChangeSet(
       failure: AcceptChangeSetResult,
     ): Promise<AcceptChangeSetResult> => {
       if (failure.ok) return failure;
+      // Marked before the first undo: a stop inside the rollback is never recovered as an apply.
+      journal.rollingBack = true;
+      await journalProgress();
       const rollbackFailures: ChangeSetRollbackFailure[] = [];
       // Once a later write conflicts, matching an older snapshot cannot prove ownership.
       const blockedSidecars = new Set<string>();
@@ -570,10 +728,30 @@ export async function acceptChangeSet(
         }
         results[step.resultIndex].rolledBack = rollbackFailures.length === failuresBeforeStep;
       }
+      // Undo by inverse ops can serialize a page differently (key order), which would leave every base stale:
+      // each page this accept wrote goes back to its exact bytes before the accept, from the page history.
+      for (const entry of [...journal.entries].reverse()) {
+        if (entry.preAccepted) continue;
+        const detail = await restorePage(docsRoot, record.id, entry).catch((error: unknown) => error instanceof Error ? error.message : String(error));
+        if (detail) rollbackFailures.push({ kind: "entry", docPath: entry.docPath, proposalId: entry.proposalId, detail });
+      }
+      // A full rollback spends the journal; a partial one keeps it, so the next start puts the pages back.
+      if (rollbackFailures.length === 0) await deleteChangeSetJournal(docsRoot, record.id).catch(() => undefined);
+      let conflict: DocChangeSetConflict | undefined;
+      if (failure.status === 409 && failure.detail === "stale-proposal" && failure.failedEntry) {
+        const page = failure.failedEntry.docPath;
+        conflict = { at: new Date().toISOString(), detail: `${page} changed since the change-set was staged.`, pages: [{ docPath: page, baseHash: "", liveHash: null }] };
+        const listed = await getBundleProposals(docsRoot, page);
+        const proposal = listed.ok ? listed.proposals.find((candidate) => candidate.id === failure.failedEntry!.proposalId) : undefined;
+        const live = await loadDocBundle(docsRoot, page);
+        conflict.pages[0] = { docPath: page, baseHash: proposal?.baseHash ?? "", liveHash: "error" in live ? null : live.docHash };
+        await writeChangeSetRecord(docsRoot, { ...record, conflict });
+      }
       return {
         ...failure,
         rolledBack: rollbackFailures.length === 0,
         ...(rollbackFailures.length > 0 ? { rollbackFailures } : {}),
+        ...(conflict ? { conflict } : {}),
       };
     };
 
@@ -600,7 +778,18 @@ export async function acceptChangeSet(
           });
           return rollback(resultFailure(423, detail, record, results, undefined, op));
         }
-        const executed = await executeTreeOp(docsRoot, op);
+        // The intent goes to the journal before the op runs: a stop during or right after it is seen at recovery.
+        journal.treeOpsStarted = [...(journal.treeOpsStarted ?? []), treeIndex];
+        {
+          const progress = await journalProgress();
+          if (progress) return rollback(resultFailure(500, progress, record, results, undefined, op));
+        }
+        // A tree op that throws (after earlier page writes) still goes through the rollback.
+        const executed = await executeTreeOp(docsRoot, op).catch((error: unknown): Awaited<ReturnType<typeof executeTreeOp>> => ({
+          ok: false as const,
+          status: isDocsPathRefusal(error) ? error.status : 500,
+          detail: error instanceof Error ? error.message : String(error),
+        }));
         const resultIndex = results.length;
         if (!executed.ok) {
           results.push({
@@ -630,13 +819,22 @@ export async function acceptChangeSet(
         const patchId = randomUUID();
         recordTreePatch(patchId, executed.inverse, docsRoot);
         patchIds.push(patchId);
+        journal.treeOpsDone.push(treeIndex);
+        // Register the step for rollback before the progress write, so a failed write also undoes this op.
         applied.push({ kind: "tree-op", resultIndex, patchId, inverse: executed.inverse });
         for (const path of treeMutationPaths(op)) notePathMutation(path);
+        // A progress write that fails rolls back every step so far: no page stays changed with the record open.
+        const progress = await journalProgress();
+        if (progress) return rollback(resultFailure(500, progress, record, results, undefined, op));
       }
 
       if (position === record.entries.length) continue;
       const entry = record.entries[position];
-      const listed = await getBundleProposals(docsRoot, entry.docPath);
+      const listed = await getBundleProposals(docsRoot, entry.docPath).catch((error: unknown) => ({
+        ok: false as const,
+        status: isDocsPathRefusal(error) ? error.status : 500,
+        detail: error instanceof Error ? error.message : String(error),
+      }));
       if (!listed.ok) {
         results.push({
           kind: "entry",
@@ -717,6 +915,9 @@ export async function acceptChangeSet(
         lint: accepted.lint,
       });
       patchIds.push(accepted.patchId);
+      journal.entries[position]!.done = true;
+      const progress = await journalProgress();
+      if (progress) return rollback(resultFailure(500, progress, record, results, entry));
       appliedProposalRefs.push({
         patchId: accepted.patchId,
         docPath: entry.docPath,
@@ -726,15 +927,28 @@ export async function acceptChangeSet(
     }
 
     const compoundPatchId = randomUUID();
+    if (preparedMigrations.length > 0) {
+      // Started first: a stop inside the moves is a conflict at recovery, never a silent apply.
+      journal.migrationsStarted = true;
+      const progress = await journalProgress();
+      if (progress) return rollback(resultFailure(500, progress, record, results));
+    }
     const migrated = await applyAnnotationMigrations(docsRoot, preparedMigrations);
     if (!migrated.ok) {
       return rollback(resultFailure(migrated.status, migrated.detail, record, results));
     }
+    // Register the annotation moves for rollback before the progress write, so a failed write also undoes them.
     const migrationPatchId = migrated.files.length > 0 ? randomUUID() : undefined;
     if (migrationPatchId) {
       recordSidecarPatch(migrationPatchId, migrated.files, docsRoot);
       patchIds.push(migrationPatchId);
       applied.push({ kind: "sidecars", patchId: migrationPatchId, paths: migrated.files.map((file) => resolve(docsRoot, file.path)) });
+    }
+    // The annotation moves are a step of the apply too: recovery calls the apply done only after this mark.
+    journal.migrationsDone = true;
+    {
+      const progress = await journalProgress();
+      if (progress) return rollback(resultFailure(500, progress, record, results));
     }
 
     let annotationFailure: { status: number; detail: string } | undefined;
@@ -772,13 +986,17 @@ export async function acceptChangeSet(
       ...record,
       status: "applied",
       resolvedAt: new Date().toISOString(),
+      resolvedBy: journal.resolvedBy,
       compoundPatchId,
     };
+    delete resolved.conflict;
     const written = await writeChangeSetRecord(docsRoot, resolved);
     if (!written.ok) {
       deleteStoredPatch(compoundPatchId, docsRoot);
       return rollback(resultFailure(written.status, written.detail, record, results));
     }
+    // Applied: the journal is spent. A stop before this line is recovered as "every entry done".
+    await deleteChangeSetJournal(docsRoot, record.id).catch(() => undefined);
     if (migrationPatchId && annotationWrite) {
       // Normal undo still treats migration and the final annotation attachment as one patch.
       const path = relative(resolve(docsRoot), annotationWrite.path).split(sep).join("/");
@@ -840,7 +1058,16 @@ export async function acceptChangeSet(
 export async function rejectChangeSet(
   docsRoot: string,
   id: string,
-  options: { sessionId?: string } = {},
+  options: { sessionId?: string; resolvedBy?: DocChangeSetResolvedBy } = {},
+): Promise<RejectChangeSetResult> {
+  await ensureChangeSetRecovery(docsRoot);
+  return withChangeSetLock(docsRoot, id, () => rejectChangeSetLocked(docsRoot, id, options));
+}
+
+async function rejectChangeSetLocked(
+  docsRoot: string,
+  id: string,
+  options: { sessionId?: string; resolvedBy?: DocChangeSetResolvedBy },
 ): Promise<RejectChangeSetResult> {
   const loaded = await readChangeSetRecord(docsRoot, id);
   if (!loaded.ok) return loaded;
@@ -881,12 +1108,45 @@ export async function rejectChangeSet(
     ...loaded.changeset,
     status: "declined",
     resolvedAt: new Date().toISOString(),
+    resolvedBy: options.resolvedBy ?? "person",
   };
+  // A declined change-set holds no open conflict.
+  delete declined.conflict;
   const written = await writeChangeSetRecord(docsRoot, declined);
   if (!written.ok) return { ...written, results };
+  // A journal kept for a person (a conflict) is spent: the change-set will not apply again.
+  await deleteChangeSetJournal(docsRoot, id).catch(() => undefined);
   const enriched = await enrichChangeSet(docsRoot, declined);
   if (!enriched.ok) return { ...enriched, results };
   return { ok: true, changeset: enriched.changeset, results };
+}
+
+export type BindChangeSetResult =
+  | { ok: true; changeset: DocChangeSetView }
+  | ChangeSetFailure;
+
+/** Binds an open change-set to the pull request of its branch. */
+export async function bindChangeSetPullRequest(
+  docsRoot: string,
+  id: string,
+  prUrl: string,
+): Promise<BindChangeSetResult> {
+  const url = prUrl.trim();
+  // Only a GitHub pull request URL: the app renders pr_url as a link, so no other scheme, host or userinfo may land.
+  if (!isGitHubPullRequestUrl(url)) {
+    return { ok: false, status: 400, detail: "pr_url must be a GitHub pull request URL, https://github.com/<owner>/<repo>/pull/<number>." };
+  }
+  await ensureChangeSetRecovery(docsRoot);
+  return withChangeSetLock(docsRoot, id, async (): Promise<BindChangeSetResult> => {
+    const loaded = await readChangeSetRecord(docsRoot, id);
+    if (!loaded.ok) return loaded;
+    if (loaded.changeset.status !== "open") {
+      return { ok: false, status: 409, detail: `Change-set is already ${loaded.changeset.status}.` };
+    }
+    const written = await writeChangeSetRecord(docsRoot, { ...loaded.changeset, prUrl: url });
+    if (!written.ok) return written;
+    return enrichChangeSet(docsRoot, written.changeset);
+  });
 }
 
 function deriveAppliedProposalRefs(record: DocChangeSet, patchIds: string[]): AppliedProposalRef[] {
@@ -954,6 +1214,7 @@ export async function undoChangeSet(
 
   const reopened: DocChangeSet = { ...record, status: "open" };
   delete reopened.resolvedAt;
+  delete reopened.resolvedBy;
   delete reopened.compoundPatchId;
   const written = await writeChangeSetRecord(docsRoot, reopened);
   if (!written.ok) {
@@ -978,3 +1239,11 @@ export async function undoChangeSet(
 // Preserve the sidecar failure in the public type graph for consumers that
 // want to distinguish schema/I/O errors without importing the sidecar module.
 export type { ChangeSetSidecarFailure, CreateDocChangeSetInput };
+
+/** True for https://github.com/<owner>/<repo>/pull/<number> with no userinfo, port, query or fragment. */
+export function isGitHubPullRequestUrl(value: string): boolean {
+  let url: URL;
+  try { url = new URL(value); } catch { return false; }
+  return url.protocol === "https:" && url.host === "github.com" && url.username === "" && url.password === ""
+    && url.search === "" && url.hash === "" && /^\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/pull\/[1-9][0-9]*$/.test(url.pathname);
+}

@@ -233,11 +233,12 @@ test("a change-set of more than MAX_PATCHES_PER_ROOT steps whose last step fails
     treeOps: [...created, "guide"].map((docPath) => ({ kind: "create-doc" as const, docPath, title: docPath, position: 0 })),
   });
   if (!staged.ok) throw new Error(staged.detail);
-  const before = (await readdir(docsRoot)).sort();
+  const corpus = async () => (await readdir(docsRoot)).filter((name) => name !== ".doc-history").sort();
+  const before = await corpus();
 
   const accepted = await acceptChangeSet(docsRoot, staged.changeset.id, { sessionId: "ledger-test" });
   expect(accepted).toMatchObject({ ok: false, rolledBack: true });
   expect(accepted.ok === false && accepted.rollbackFailures).toBeFalsy();
   expect(accepted.results.filter((result) => result.ok && !result.rolledBack)).toEqual([]);
-  expect((await readdir(docsRoot)).sort()).toEqual(before);
+  expect(await corpus()).toEqual(before);
 }, 60_000);

@@ -73,6 +73,8 @@ async function files(root: string): Promise<Record<string, string>> {
       const abs = join(dir, entry.name);
       const rel = relative(root, abs).replaceAll("\\", "/");
       if (rel === ".index" || rel.startsWith(".index/")) continue;
+      // The page history only grows; the corpus is what goes back.
+      if (rel === ".doc-history" || rel.startsWith(".doc-history/")) continue;
       if (entry.isDirectory()) await walk(abs);
       else result[rel] = Buffer.from(await readFile(abs)).toString("base64");
     }
@@ -246,11 +248,16 @@ test("failed accept rolls create, delete, and move back to the exact pre-accept 
     if (accepted.ok) return;
     expect(accepted).toMatchObject({ status: 409, rolledBack: true });
     expect(accepted.rollbackFailures).toBeUndefined();
-    expect(await files(root)).toEqual(beforeFiles);
+    // Every corpus file is as it was; only the record changed, to keep the conflict.
+    const recordFile = `.changesets/${id}.json`;
+    const { [recordFile]: _recordAfter, ...afterFiles } = await files(root);
+    const { [recordFile]: _recordBefore, ...corpusBefore } = beforeFiles;
+    expect(afterFiles).toEqual(corpusBefore);
     expect(await indexRows(root)).toEqual(beforeRows);
     expect(await readdir(root)).not.toContain("nested");
     const record = await readChangeSetRecord(root, id);
     expect(record.ok && record.changeset.status).toBe("open");
+    expect(record.ok && record.changeset.conflict?.pages.map((page) => page.docPath)).toEqual(["30-c"]);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

@@ -203,6 +203,7 @@ export async function restoreBackups(backupDir: string, log: (line: string) => v
     log(`conflict ${page || "."}: ${reason}`);
   };
   const { atomicWriteFile } = await import("@codecaine-ai/docs-server");
+  const { recordDocFileVersion } = await import("@codecaine-ai/docs-server/doc-history");
   for (const entry of applied.applied ?? []) {
     let current: string;
     try {
@@ -218,6 +219,13 @@ export async function restoreBackups(backupDir: string, log: (line: string) => v
     const backup = await readFile(entry.backup, "utf8");
     if (sha256(backup) !== entry.beforeHash) {
       conflict(entry.page, entry.doc, "the backup does not match the hash the apply recorded");
+      continue;
+    }
+    // The put-back is a save: its version goes to the page history first (writer `restore`).
+    try {
+      await recordDocFileVersion(applied.docsRoot, entry.doc, backup, { writer: "restore", previous: current });
+    } catch (error) {
+      conflict(entry.page, entry.doc, `the page history could not record the restore: ${messageOf(error)}`);
       continue;
     }
     await atomicWriteFile(entry.doc, backup);

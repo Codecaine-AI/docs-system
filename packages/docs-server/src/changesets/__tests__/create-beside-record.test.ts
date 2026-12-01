@@ -39,6 +39,8 @@ async function treeBytes(rel: string): Promise<Record<string, string>> {
     try { entries = await readdir(join(docsRoot, dir), { withFileTypes: true }); } catch { return; }
     for (const entry of entries) {
       const path = `${dir}/${entry.name}`;
+      // The page history only grows; the corpus is what goes back.
+      if (entry.name === ".doc-history") continue;
       if (entry.isDirectory()) { out[`${path}/`] = "dir"; await walk(path); }
       else out[path] = createHash("sha256").update(await readFile(join(docsRoot, path))).digest("hex");
     }
@@ -136,7 +138,8 @@ describe("create-doc beside a record file", () => {
     if (!created.ok) throw new Error(created.detail);
     const replayed = await replayTreeOpInverse(docsRoot, created.inverse);
     expect(replayed.ok).toBe(true);
-    expect(await readdir(docsRoot)).toEqual([]);
+    // Only the page history stays: the created page's version is kept.
+    expect((await readdir(docsRoot)).filter((name) => name !== ".doc-history")).toEqual([]);
   });
 
   test("pending proposals beside the record file are restored by undo", async () => {

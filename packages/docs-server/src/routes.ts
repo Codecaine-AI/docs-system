@@ -167,6 +167,9 @@ function toSnakeCaseWire(value: unknown): unknown {
  *   POST /api/changesets/:id/accept         -> { changeset, patch_id } | 404/409/423
  *   POST /api/changesets/:id/reject         -> { changeset } | 404/409/423
  *   POST /api/changesets/:id/undo           -> { changeset } | 404/409/423
+ *   POST /api/changesets/:id/bind           -> { changeset } | 400/404/409 (body { pr_url })
+ *   GET  /api/history?path=                 -> { path, live_hash, versions } (newest first)
+ *   POST /api/history/restore               -> { path, hash, version } | 404/409/422/423
  *   POST /api/draft-lock/acquire            -> { ok, lock } | 423 { ok:false, reason, heldBy }
  *   POST /api/draft-lock/heartbeat          -> same as acquire
  *   POST /api/draft-lock/release            -> { ok: true }
@@ -1042,6 +1045,7 @@ export function createDocsRoutes(
         const result = await store.changesetStage({
           summary: body.summary,
           sessionId: body.session_id,
+          branch: body.branch,
           annotationId: body.annotation_id,
           annotationDocPath: body.annotation_doc_path,
           alias: body.alias,
@@ -1081,6 +1085,7 @@ export function createDocsRoutes(
         body: t.Object({
           summary: t.String({ minLength: 1 }),
           session_id: t.Optional(t.String({ minLength: 1 })),
+          branch: t.Optional(t.String({ minLength: 1 })),
           annotation_id: t.Optional(t.String({ minLength: 1 })),
           annotation_doc_path: t.Optional(t.String({ minLength: 1 })),
           alias: t.Optional(t.String({ minLength: 1 })),
@@ -1123,9 +1128,21 @@ export function createDocsRoutes(
       },
     )
     .post(
+      "/api/changesets/:id/bind",
+      async ({ params, body, set }) => {
+        const result = await store.changesetBind(params.id, body.pr_url);
+        if (!result.ok) {
+          set.status = result.status;
+          return { detail: result.detail };
+        }
+        return { changeset: toSnakeCaseWire(result.changeset) };
+      },
+      { body: t.Object({ pr_url: t.String({ minLength: 1 }) }) },
+    )
+    .post(
       "/api/changesets/:id/accept",
       async ({ params, body, set }) => {
-        const result = await store.changesetAccept(params.id, body.session_id);
+        const result = await store.changesetAccept(params.id, body.session_id, body.resolved_by);
         if (!result.ok) {
           set.status = result.status;
           return {
@@ -1143,6 +1160,7 @@ export function createDocsRoutes(
             ...(result.rollbackFailures
               ? { rollback_failures: toSnakeCaseWire(result.rollbackFailures) }
               : {}),
+            ...(result.conflict ? { conflict: toSnakeCaseWire(result.conflict) } : {}),
           };
         }
         return {
@@ -1153,19 +1171,52 @@ export function createDocsRoutes(
             : {}),
         };
       },
-      { body: t.Object({ session_id: t.Optional(t.String({ minLength: 1 })) }) },
+      { body: t.Object({ session_id: t.Optional(t.String({ minLength: 1 })), resolved_by: t.Optional(t.Union([t.Literal("person"), t.Literal("pr-merged"), t.Literal("pr-closed"), t.Literal("session-done")])) }) },
     )
     .post(
       "/api/changesets/:id/reject",
       async ({ params, body, set }) => {
-        const result = await store.changesetReject(params.id, body.session_id);
+        const result = await store.changesetReject(params.id, body.session_id, body.resolved_by);
         if (!result.ok) {
           set.status = result.status;
           return { detail: result.detail };
         }
         return { changeset: toSnakeCaseWire(result.changeset) };
       },
-      { body: t.Object({ session_id: t.Optional(t.String({ minLength: 1 })) }) },
+      { body: t.Object({ session_id: t.Optional(t.String({ minLength: 1 })), resolved_by: t.Optional(t.Union([t.Literal("person"), t.Literal("pr-merged"), t.Literal("pr-closed"), t.Literal("session-done")])) }) },
+    )
+
+    // -- page history ----------------------------------------------------------------
+    .get(
+      "/api/history",
+      async ({ query, set }) => {
+        const result = await store.history(query.path);
+        if (!result.ok) {
+          set.status = result.status;
+          return { detail: result.detail };
+        }
+        return { path: result.path, live_hash: result.liveHash, versions: toSnakeCaseWire(result.versions) };
+      },
+      { query: t.Object({ path: t.String() }) },
+    )
+    .post(
+      "/api/history/restore",
+      async ({ body, set }) => {
+        const result = await store.historyRestore(body.path, body.hash, body.expected_hash, body.session_id);
+        if (!result.ok) {
+          set.status = result.status;
+          return { detail: result.detail, current_hash: result.current_hash, expected_hash: result.expected_hash };
+        }
+        return { path: result.path, hash: result.hash, restored_from: result.restoredFrom, version: toSnakeCaseWire(result.version) };
+      },
+      {
+        body: t.Object({
+          path: t.String(),
+          hash: t.String({ minLength: 64, maxLength: 64 }),
+          expected_hash: t.Optional(t.String({ minLength: 1 })),
+          session_id: t.Optional(t.String({ minLength: 1 })),
+        }),
+      },
     )
     .post(
       "/api/changesets/:id/undo",

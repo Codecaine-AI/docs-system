@@ -15,6 +15,7 @@ import type { DocDocument } from "@codecaine-ai/docs-model/doc-schema";
 import { serializeDocDocument } from "@codecaine-ai/docs-model/doc-schema";
 
 import { moveDocWithRewrites } from "../move-doc-with-rewrites";
+import { recordDocFileVersion } from "../doc-history";
 import type { DocChangeSetTreeOp } from "./changesets-sidecar";
 
 /** One byte-for-byte file captured before a bundle deletion. */
@@ -352,6 +353,8 @@ export async function createDocBundle(
     };
 
     try {
+      // The new page's first version goes to the history before the page is written.
+      await recordDocFileVersion(docsRoot, target.jsonAbs, serialized, { previous: null });
       await fs.atomicWrite(target.jsonAbs, serialized);
     } catch (error) {
       const restored = await restoreCreatedDocBundle(docsRoot, inverse);
@@ -575,6 +578,7 @@ function hasSafeSnapshotPaths(directories: string[], files: DeletedBundleFile[])
  * Files `preserve` accepts are neither removed nor written.
  */
 async function restoreBundleContents(
+  docsRoot: string,
   fs: DocsFs,
   bundleAbs: string,
   directories: string[],
@@ -624,6 +628,9 @@ async function restoreBundleContents(
         if (!stat.isFile()) await fs.rm(fileAbs, { recursive: true });
       }
       await fs.mkdir(dirname(fileAbs), { recursive: true });
+      await recordDocFileVersion(docsRoot, fileAbs, file.bytes, {
+        previous: (await pathExists(fs, fileAbs)) ? await fs.readFile(fileAbs) : null,
+      });
       await fs.writeFile(fileAbs, file.bytes);
     }
     return null;
@@ -750,6 +757,7 @@ async function restoreCreatedDocBundle(
       }
       const records = new Set(inverse.recordFiles);
       const failure = await restoreBundleContents(
+        docsRoot,
         fs,
         target.bundleAbs,
         inverse.directories,
@@ -817,6 +825,11 @@ async function restoreDeletedDocBundle(
       const fileAbs = join(tempAbs, file.relativePath);
       await fs.mkdir(dirname(fileAbs), { recursive: true });
       await fs.writeFile(fileAbs, file.bytes);
+    }
+    // The restored pages' versions go to the history before the bundle is back in place.
+    for (const file of inverse.files) {
+      // The destination was checked free above: a restored page has no bytes to replace.
+      await recordDocFileVersion(docsRoot, join(target.bundleAbs, file.relativePath), file.bytes, { previous: null });
     }
     await fs.rename(tempAbs, target.bundleAbs);
   } catch (error) {

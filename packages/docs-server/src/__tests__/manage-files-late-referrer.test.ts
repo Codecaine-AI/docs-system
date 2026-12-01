@@ -35,7 +35,7 @@ async function tree(dir = ""): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
   for (const entry of await readdir(join(root, dir), { withFileTypes: true })) {
     const path = dir ? `${dir}/${entry.name}` : entry.name;
-    if (!dir && [".changesets", ".index"].includes(entry.name)) continue;
+    if (!dir && [".changesets", ".index", ".doc-history"].includes(entry.name)) continue;
     if (entry.isDirectory()) Object.assign(out, await tree(path));
     else out[path] = await readFile(join(root, path), "utf8");
   }
@@ -94,6 +94,9 @@ test("a referrer that appears after the scan inside the locks rolls the move bac
   expect(after).toEqual({ ...before, "late/doc.json": after["late/doc.json"] });
   const manifest = JSON.parse(await readFile(join(root, result.recovery_journal, "manifest.json"), "utf8"));
   expect(manifest.status).toBe("rolled-back");
+  // The rollback's put-back is recorded at the page's own path, never under a doubled absolute path.
+  expect((await readdir(join(root, ".doc-history/pages"))).sort()).toEqual(["late", "moved", "page"]);
+  expect(await readFile(join(root, ".doc-history/pages/page/versions.jsonl"), "utf8")).toContain('"path":"page"');
 });
 
 test("a referrer that appears after the restore's scan inside the locks rolls the restore back byte for byte", async () => {

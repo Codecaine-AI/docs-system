@@ -144,8 +144,12 @@ describe("multi-document change-set operations", () => {
     const hold = withPathLock(join(dir, "annotations.json"), () => blocked);
     let reached = () => {};
     const written = new Promise<void>((resolve) => { reached = resolve; });
+    // Resolve only once the accept wrote proposals.json: a late file event from staging must not count.
     const watcher = watch(dir, (_event, name) => {
-      if (name === "proposals.json") reached();
+      if (name !== "proposals.json") return;
+      readFile(join(dir, "proposals.json"), "utf8")
+        .then((text) => { if (text.includes('"accepted"')) reached(); })
+        .catch(() => {});
     });
     return {
       written,
@@ -427,7 +431,7 @@ describe("multi-document change-set operations", () => {
       .toBe("staged");
   });
 
-  test("a stale third entry rolls back the accepted prefix byte-for-byte without a compound patch", async () => {
+  test("a stale third entry refuses the accept before any write, keeps the change-set open and records the conflict", async () => {
     const aBefore = await writeDoc("10-a");
     const bBefore = await writeDoc("20-b");
     await writeDoc("30-c");
@@ -454,14 +458,14 @@ describe("multi-document change-set operations", () => {
       failed_entry: { path: "30-c", proposal_id: c.proposal.id },
       rolled_back: true,
     });
-    expect(failed.results.length).toBeGreaterThanOrEqual(3);
-    expect(JSON.stringify(failed.results)).toContain(a.proposal.id);
-    expect(JSON.stringify(failed.results)).toContain(b.proposal.id);
+    // The stale base is found before the first write: no entry applied, so none needed a rollback.
+    expect(failed.results).toEqual([]);
+    expect(failed.conflict.pages.map((page: any) => page.doc_path)).toEqual(["30-c"]);
     expect(await readFile(join(docsRoot, "10-a", "doc.json"), "utf8")).toBe(aBefore);
     expect(await readFile(join(docsRoot, "20-b", "doc.json"), "utf8")).toBe(bBefore);
 
     const record = await readChangeSetRecord(docsRoot, staged.changeset.id);
-    expect(record.ok && record.changeset).toMatchObject({ status: "open" });
+    expect(record.ok && record.changeset).toMatchObject({ status: "open", conflict: { pages: [{ docPath: "30-c" }] } });
     if (record.ok) expect(record.changeset.compoundPatchId).toBeUndefined();
   });
 

@@ -14,6 +14,7 @@ import {
   resolveCanvasSidecarRootRelativePath,
   type DocsFormat,
 } from "./confine";
+import { isDocHistoryWriteError, recordDocFileVersion } from "./doc-history";
 import { withPathLock } from "./path-mutex";
 import { createContentHash } from "./content-hash";
 import { draftLockStore, type DraftLockInfo } from "./draft-locks";
@@ -826,6 +827,14 @@ export async function createCanvasSidecar(
         input.src,
         input.insertAfter,
       );
+      // A doc.json page rewrite records its version first (a no-op for an MDX page).
+      try {
+        await recordDocFileVersion(docsRoot, loadedDoc.fileAbs, nextContent, { previous: loadedDoc.content });
+      } catch (error) {
+        // A failed history write fails the save with a typed 500, before the page changes.
+        if (isDocHistoryWriteError(error)) return { ok: false, status: error.status, detail: error.message };
+        throw error;
+      }
       await fs.atomicWrite(loadedDoc.fileAbs, nextContent);
       response.mdx_content = nextContent;
       response.mdx_content_hash = createContentHash(nextContent);
@@ -900,6 +909,12 @@ export async function deleteCanvasSidecar(
     }
     const nextContent = removeCanvasReferenceFromContent(loaded.docContent, canvasId, input.src);
     if (nextContent !== loaded.docContent) {
+      try {
+        await recordDocFileVersion(docsRoot, loaded.docAbs, nextContent, { previous: loaded.docContent });
+      } catch (error) {
+        if (isDocHistoryWriteError(error)) return { ok: false, status: error.status, detail: error.message };
+        throw error;
+      }
       await fs.atomicWrite(loaded.docAbs, nextContent);
     }
     mdxContentHash = createContentHash(nextContent);

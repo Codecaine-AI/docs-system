@@ -33,6 +33,15 @@
         "hc-offline-lead",
         "hc-offline-marker",
         "hc-offline-refuse",
+        "hc-hist-h",
+        "hc-hist-lead",
+        "hc-hist-tree",
+        "hc-hist-p1",
+        "hc-hist-p2",
+        "hc-cs-h",
+        "hc-cs-lead",
+        "hc-cs-table",
+        "hc-cs-p",
         "hc-why-h",
         "hc-why"
       ]
@@ -633,6 +642,232 @@
         },
         {
           "insert": " when it is set."
+        }
+      ],
+      "children": []
+    },
+    "hc-hist-h": {
+      "id": "hc-hist-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Page History"
+        }
+      ],
+      "children": []
+    },
+    "hc-hist-lead": {
+      "id": "hc-hist-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Each save of a page records a version before the save returns success. "
+        },
+        {
+          "insert": "recordDocVersion",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "packages/docs-server/src/doc-history.ts",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " writes the history in "
+        },
+        {
+          "insert": ".doc-history/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " at the docs project root."
+        }
+      ],
+      "children": []
+    },
+    "hc-hist-tree": {
+      "id": "hc-hist-tree",
+      "type": "file-tree",
+      "props": {
+        "entries": [
+          {
+            "path": ".doc-history/blobs/<first 2 hash characters>/<hash>",
+            "note": "The saved doc.json bytes, once for each SHA-256 hash"
+          },
+          {
+            "path": ".doc-history/pages/<page path>/versions.jsonl",
+            "note": "One version record for each save, oldest first"
+          }
+        ]
+      },
+      "children": []
+    },
+    "hc-hist-p1": {
+      "id": "hc-hist-p1",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The history write comes before the page write, so a failed history write fails the save and the page keeps its old bytes. A save that finds page bytes with no version first records those bytes with writer "
+        },
+        {
+          "insert": "recovered",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". This covers a crash between the two writes and a write by a tool that keeps no history."
+        }
+      ],
+      "children": []
+    },
+    "hc-hist-p2": {
+      "id": "hc-hist-p2",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "docs_history",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " lists the versions of a page. "
+        },
+        {
+          "insert": "docs_history_restore",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " saves an old version as a new version with writer "
+        },
+        {
+          "insert": "restore",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and every older version stays. The tree, search and backlinks skip "
+        },
+        {
+          "insert": ".doc-history/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". The MacBook mirror leaves it out, and the NAS nightly copy keeps it."
+        }
+      ],
+      "children": []
+    },
+    "hc-cs-h": {
+      "id": "hc-cs-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Changesets on a Code Branch"
+        }
+      ],
+      "children": []
+    },
+    "hc-cs-lead": {
+      "id": "hc-cs-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "An agent on a code branch stages its doc edits as a changeset, and the changeset applies when the pull request of the branch merges. The Knowledge server calls the accept and reject routes after each pull request poll, before it closes a merged Session."
+        }
+      ],
+      "children": []
+    },
+    "hc-cs-table": {
+      "id": "hc-cs-table",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Event",
+          "Call",
+          "Result"
+        ],
+        "rows": [
+          [
+            "The agent stages on the branch",
+            "docs_changeset_stage with session_id and branch",
+            "Status open. Each entry keeps the live page hash as its base."
+          ],
+          [
+            "The pull request opens",
+            "docs_changeset_bind with pr_url",
+            "Status open, with the pull request URL"
+          ],
+          [
+            "The pull request merges, and every base matches its page",
+            "The accept route",
+            "The pages change under the journal .changesets/<id>.journal.json. Status applied, with a version for each page."
+          ],
+          [
+            "The pull request merges, and a page changed after staging",
+            "The accept route",
+            "409, and no page changes. Status open, with a conflict. The Knowledge server tries again after 10 minutes."
+          ],
+          [
+            "The pull request closes without a merge",
+            "The reject route",
+            "Status declined, resolvedBy pr-closed"
+          ],
+          [
+            "The Session reaches done with no pull request bound",
+            "The reject route",
+            "Status declined, resolvedBy session-done"
+          ],
+          [
+            "A person declines it",
+            "docs_changeset_decide",
+            "Status declined, resolvedBy person"
+          ]
+        ],
+        "title": "Changeset events"
+      },
+      "children": []
+    },
+    "hc-cs-p": {
+      "id": "hc-cs-p",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "When the Docs server opens a docs root, "
+        },
+        {
+          "insert": "ensureChangeSetRecovery",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " reads each journal that an apply left. A journal with every entry done sets the status applied. A journal with some entries done puts each edited page back to its base version and keeps the status open. A page create, delete or move that was done stays, and the changeset records a conflict for a person."
         }
       ],
       "children": []

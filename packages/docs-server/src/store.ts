@@ -1,3 +1,4 @@
+import { listDocHistory, restoreDocVersion, type ListDocHistoryResult, type RestoreDocVersionResult } from "./doc-history-ops";
 import { manageFiles, restoreManagedFiles, listManagedAssets, type ManageFilesInput } from "./manage-files";
 import { addStoreLockWait } from "./call-timing";
 import { randomUUID } from "node:crypto";
@@ -132,12 +133,15 @@ import { getBacklinksDb } from "./backlinks-cache";
 import { moveDocWithRewrites } from "./move-doc-with-rewrites";
 import {
   acceptChangeSet,
+  bindChangeSetPullRequest,
   createChangeSet,
   getChangeSet,
   listChangeSets,
   rejectChangeSet,
   undoChangeSet,
 } from "./changesets/changeset-ops";
+import { ensureChangeSetRecovery } from "./changesets/changeset-journal";
+import type { DocChangeSetResolvedBy } from "./changesets/changesets-sidecar";
 
 export { treeIndex, type TreeSnapshot } from "./tree-index";
 
@@ -211,8 +215,14 @@ export interface DocsStore {
     input?: RejectBundleProposalInput,
   ): Promise<RejectBundleProposalResult>;
   changesetStage(input: Parameters<typeof createChangeSet>[1]): ReturnType<typeof createChangeSet>;
-  changesetAccept(id: string, sessionId?: string): ReturnType<typeof acceptChangeSet>;
-  changesetReject(id: string, sessionId?: string): ReturnType<typeof rejectChangeSet>;
+  changesetAccept(id: string, sessionId?: string, resolvedBy?: DocChangeSetResolvedBy): ReturnType<typeof acceptChangeSet>;
+  changesetReject(id: string, sessionId?: string, resolvedBy?: DocChangeSetResolvedBy): ReturnType<typeof rejectChangeSet>;
+  /** Binds an open change-set to its branch's pull request. */
+  changesetBind(id: string, prUrl: string): ReturnType<typeof bindChangeSetPullRequest>;
+  /** The versions of one page in its history, newest first. */
+  history(path: string): Promise<ListDocHistoryResult>;
+  /** Restores a page to one version's bytes, as a new version (writer `restore`). */
+  historyRestore(path: string, hash: string, expectedHash?: string, sessionId?: string): Promise<RestoreDocVersionResult>;
   changesetUndo(id: string, sessionId?: string): ReturnType<typeof undoChangeSet>;
   forwardCanvasAction(
     path: string,
@@ -624,6 +634,9 @@ export function createDocsStore(docsRoot: string, options: { exclude?: readonly 
   const root = canonicalDocsRoot(docsRoot);
   if (options.exclude !== undefined) setDocsRootExclude(root, options.exclude);
   loadDocsRootExcludePolicy(root);
+  // The docs server start: an apply journal a stopped process left behind is recovered (once per root per process).
+  // Every store write waits for it below, so no write runs between a recovery's page restore and its proposal reopen.
+  const recovery = ensureChangeSetRecovery(root);
   // Change events are channeled per resolved docs root, so every store (and
   // every host) bound to the same tree shares one event stream.
   const channel = root;
@@ -687,9 +700,10 @@ export function createDocsStore(docsRoot: string, options: { exclude?: readonly 
       }
       return result;
     },
-    changesetAccept: async (id, sessionId) => {
+    changesetAccept: async (id, sessionId, resolvedBy) => {
       const result = await acceptChangeSet(root, id, {
         sessionId,
+        resolvedBy,
         publishChange: (event: DocsChangeEvent) => publishDocsChangeEvent(channel, event),
       });
       // A tree op moved, created or deleted a bundle; a failed accept may have run one and rolled it back.
@@ -699,8 +713,8 @@ export function createDocsStore(docsRoot: string, options: { exclude?: readonly 
       if (touchedTree) treeIndex.invalidate(root);
       return result;
     },
-    changesetReject: async (id, sessionId) => {
-      const result = await rejectChangeSet(root, id, { sessionId });
+    changesetReject: async (id, sessionId, resolvedBy) => {
+      const result = await rejectChangeSet(root, id, { sessionId, resolvedBy });
       if (result.ok) {
         publishDocsChangeEvent(channel, {
           path: "",
@@ -709,6 +723,17 @@ export function createDocsStore(docsRoot: string, options: { exclude?: readonly 
           actor: sessionId ?? result.changeset.sessionId ?? "anonymous",
         });
       }
+      return result;
+    },
+    changesetBind: async (id, prUrl) => {
+      const result = await bindChangeSetPullRequest(root, id, prUrl);
+      if (result.ok) publishDocsChangeEvent(channel, { path: "", changedIds: [], patchId: `changeset-${id}`, actor: "anonymous" });
+      return result;
+    },
+    history: (path) => listDocHistory(root, path),
+    historyRestore: async (path, hash, expectedHash, sessionId) => {
+      const result = await restoreDocVersion(root, path, hash, expectedHash, sessionId);
+      if (result.ok) publishDocsChangeEvent(channel, { path: result.path, changedIds: [], patchId: `restore-${result.version.hash}`, actor: sessionId ?? "anonymous" });
       return result;
     },
     changesetUndo: async (id, sessionId) => {
@@ -817,7 +842,9 @@ export function createDocsStore(docsRoot: string, options: { exclude?: readonly 
     (store as any)[key] = (...args: any[]) => {
       // The tool call this runs in (if any) is charged the time from lock request to grant.
       const requested = performance.now();
-      return withPathLock(join(root, ".changesets", ".store-operation-lock"), () => {
+      // The lock is requested at once (callers queue in call order); inside it, the write waits for recovery.
+      return withPathLock(join(root, ".changesets", ".store-operation-lock"), async () => {
+        await recovery;
         addStoreLockWait(performance.now() - requested);
         return operation(...args);
       });
