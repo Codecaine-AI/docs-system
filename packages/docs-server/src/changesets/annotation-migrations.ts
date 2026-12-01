@@ -67,36 +67,6 @@ async function restoreRaw(docsRoot: string, abs: string, content: string | null)
   }
 }
 
-/**
- * The annotation sidecars the migrations will touch, each with its bytes now (null: no file), relative to the docs
- * root. The apply journals these before the moves run, so a stop inside them is put back byte for byte.
- */
-export async function annotationSidecarsBefore(
-  docsRoot: string,
-  migrations: DocChangeSetAnnotationMigration[],
-): Promise<Array<{ path: string; before: string | null }>> {
-  const root = resolve(docsRoot);
-  const seen = new Set<string>();
-  const out: Array<{ path: string; before: string | null }> = [];
-  for (const migration of migrations) {
-    for (const docPath of [migration.fromDocPath, migration.toDocPath]) {
-      const abs = annotationsAbs(docsRoot, docPath);
-      if (!abs || seen.has(abs)) continue;
-      seen.add(abs);
-      out.push({ path: relative(root, abs).split(sep).join("/"), before: await readRaw(docsRoot, abs) });
-    }
-  }
-  return out;
-}
-
-/** Puts one sidecar back to `before` (null: removes it), under its path lock. A missing bundle folder is left alone. */
-export async function restoreAnnotationSidecar(docsRoot: string, path: string, before: string | null): Promise<void> {
-  const abs = resolve(docsRoot, path);
-  const folder = await docsFs(docsRoot).lstat(dirname(abs)).then(() => true, () => false);
-  if (!folder) return;
-  await withPathLock(abs, () => restoreRaw(docsRoot, abs, before));
-}
-
 /** Capture sources before tree ops; merge deletes its source before migration. */
 export async function prepareAnnotationMigrations(
   docsRoot: string,

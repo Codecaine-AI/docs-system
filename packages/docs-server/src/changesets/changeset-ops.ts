@@ -43,7 +43,7 @@ import {
 } from "./changesets-sidecar";
 import { createContentHash } from "../content-hash";
 import { rollbackSidecarWrite, type SidecarWrite } from "../sidecar-rollback";
-import { annotationSidecarsBefore, applyAnnotationMigrations, prepareAnnotationMigrations } from "./annotation-migrations";
+import { applyAnnotationMigrations, prepareAnnotationMigrations } from "./annotation-migrations";
 import { loadDocBundle } from "../bundle";
 import { sha256Hex, withDocWriter } from "../doc-history";
 import {
@@ -766,7 +766,12 @@ async function acceptChangeSetLocked(
           const progress = await journalProgress();
           if (progress) return rollback(resultFailure(500, progress, record, results, undefined, op));
         }
-        const executed = await executeTreeOp(docsRoot, op);
+        // A tree op that throws (after earlier page writes) still goes through the rollback.
+        const executed = await executeTreeOp(docsRoot, op).catch((error: unknown): Awaited<ReturnType<typeof executeTreeOp>> => ({
+          ok: false as const,
+          status: isDocsPathRefusal(error) ? error.status : 500,
+          detail: error instanceof Error ? error.message : String(error),
+        }));
         const resultIndex = results.length;
         if (!executed.ok) {
           results.push({
@@ -807,7 +812,11 @@ async function acceptChangeSetLocked(
 
       if (position === record.entries.length) continue;
       const entry = record.entries[position];
-      const listed = await getBundleProposals(docsRoot, entry.docPath);
+      const listed = await getBundleProposals(docsRoot, entry.docPath).catch((error: unknown) => ({
+        ok: false as const,
+        status: isDocsPathRefusal(error) ? error.status : 500,
+        detail: error instanceof Error ? error.message : String(error),
+      }));
       if (!listed.ok) {
         results.push({
           kind: "entry",
@@ -901,9 +910,8 @@ async function acceptChangeSetLocked(
 
     const compoundPatchId = randomUUID();
     if (preparedMigrations.length > 0) {
-      // Started first, with the bytes of every sidecar the moves touch: a stop inside them is put back exactly.
+      // Started first: a stop inside the moves is a conflict at recovery, never a silent apply.
       journal.migrationsStarted = true;
-      journal.migrationSidecars = await annotationSidecarsBefore(docsRoot, record.annotationMigrations ?? []);
       const progress = await journalProgress();
       if (progress) return rollback(resultFailure(500, progress, record, results));
     }

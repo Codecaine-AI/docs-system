@@ -6,7 +6,6 @@ import { canonicalPathKey, docsFs } from "@codecaine-ai/docs-index/safe-path";
 import { validateDocDocument } from "@codecaine-ai/docs-model/doc-schema";
 
 import { indexDocSourceBestEffort } from "../backlinks-cache";
-import { restoreAnnotationSidecar } from "./annotation-migrations";
 import { normalizeBundlePath } from "../bundle";
 import { listDocVersions, readDocVersionBytes, recordDocVersion, sha256Hex } from "../doc-history";
 import { withPathLock } from "../path-mutex";
@@ -42,9 +41,9 @@ import {
  *   rewrite of the move back succeeds. The record stays `open`, and the next
  *   accept runs the whole change-set again.
  * - Conflicts: a page someone changed since (live bytes this change-set never
- *   wrote), a create or delete that began, and a move that cannot go back
- *   cleanly. Annotation moves that began and are not marked done go back to
- *   the sidecar bytes the journal took before they ran.
+ *   wrote), a create or delete that began, a move that cannot go back
+ *   cleanly, and annotation moves that began but are not marked done (their
+ *   sidecars' state is not in the journal). A conflict keeps the journal.
  * - The journal goes only when nothing is left to put back; a recovery that
  *   stops part way runs again at the next start and ends the same way. A move
  *   back is marked before its rename, so one stopped inside is a conflict.
@@ -81,8 +80,6 @@ export type ChangeSetJournal = {
   owner?: { pid: number; startedAt: string };
   /** The annotation moves began (written before applyAnnotationMigrations runs). */
   migrationsStarted?: boolean;
-  /** The bytes of each annotation sidecar before the moves (null: no file), written with migrationsStarted. */
-  migrationSidecars?: Array<{ path: string; before: string | null }>;
   /** The annotation moves ran (applyAnnotationMigrations). Absent in a journal from before it: read as false. */
   migrationsDone?: boolean;
 };
@@ -322,18 +319,7 @@ export async function recoverChangeSetJournal(docsRoot: string, id: string): Pro
     }
   }
   if (journal.migrationsStarted === true && journal.migrationsDone !== true) {
-    if (journal.migrationSidecars) {
-      // The journal holds each sidecar's bytes before the moves: put them back exactly.
-      for (const sidecar of [...journal.migrationSidecars].reverse()) {
-        try {
-          await restoreAnnotationSidecar(docsRoot, sidecar.path, sidecar.before);
-        } catch (error) {
-          problems.push(`${sidecar.path} could not go back to its bytes before the annotation moves: ${error instanceof Error ? error.message : String(error)}`);
-        }
-      }
-    } else {
-      problems.push("The annotation moves began before the stop; their sidecars are not in the journal, so a person must check the annotations.");
-    }
+    problems.push("The annotation moves began before the stop; their sidecars are not in the journal, so a person must check the annotations.");
   }
   for (const entry of [...journal.entries].reverse()) {
     if (entry.preAccepted) continue;

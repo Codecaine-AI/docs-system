@@ -431,7 +431,7 @@ test("recovery in a second process skips the journal of an apply whose process s
   expect(await page(root, "alpha")).toEqual(before.alpha);
 });
 
-test("a stop in the middle of the annotation moves puts every sidecar back to its exact bytes", async () => {
+test("a stop in the middle of the annotation moves is a recorded conflict, and the journal stays", async () => {
   const { root, store, id, before } = await setup();
   const alphaNotes = `${JSON.stringify({ schemaVersion: 1, annotations: [{ id: "ann-1", target: { kind: "block", blockId: "p" }, body: "Check this.", intent: "note", author: "ford", status: "open", createdAt: "2026-12-01T00:00:00.000Z" }] }, null, 2)}\n`;
   await writeFile(join(root, "alpha", "annotations.json"), alphaNotes);
@@ -445,9 +445,10 @@ test("a stop in the middle of the annotation moves puts every sidecar back to it
   expect(apply.signalCode).toBe("SIGKILL");
   expect(await readFile(join(root, "alpha", "annotations.json"), "utf8")).not.toBe(alphaNotes);
 
-  expect((await recoverChangeSetJournals(root)).map((r) => r.outcome)).toEqual(["restored"]);
-  expect(await readFile(join(root, "alpha", "annotations.json"), "utf8")).toBe(alphaNotes);
-  expect(await exists(join(root, "beta", "annotations.json"))).toBe(false);
+  expect((await recoverChangeSetJournals(root)).map((r) => r.outcome)).toEqual(["conflict"]);
+  const after = await readChangeSetRecord(root, staged.changeset.id);
+  expect(after.ok && after.changeset).toMatchObject({ status: "open" });
+  expect(after.ok && after.changeset.conflict?.detail).toContain("annotation moves began");
   expect(await page(root, "alpha")).toEqual(before.alpha);
-  expect(await exists(join(root, ".changesets", `${staged.changeset.id}.journal.json`))).toBe(false);
+  expect(await exists(join(root, ".changesets", `${staged.changeset.id}.journal.json`))).toBe(true);
 });
