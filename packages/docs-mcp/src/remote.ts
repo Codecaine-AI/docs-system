@@ -57,7 +57,8 @@ export function remoteSettings(env: NodeJS.ProcessEnv = process.env): RemoteSett
 
 /** How long a central project list counts before a call that needs it asks again. A failed ask counts as long. */
 export const CENTRAL_PROJECTS_TTL_MS = 60_000;
-const CENTRAL_ASK_TIMEOUT_MS = 5_000;
+/** How long one docs_capabilities page of a central ask can take. A live page takes about 2 s. */
+const CENTRAL_PAGE_TIMEOUT_MS = 5_000;
 /** The most docs_capabilities pages one ask reads, so a server that repeats a cursor cannot loop the client. */
 const CENTRAL_MAX_PAGES = 50;
 
@@ -72,7 +73,7 @@ const centralWorkspace = (settings: RemoteSettings) => settings.workspace ?? set
  * server's docs_capabilities through POST /rpc (the one path a gateway passes for tool calls), on the remote workspace,
  * with the bridge's bearer token, and reads every page until next_cursor is null.
  * A list is kept for CENTRAL_PROJECTS_TTL_MS in memory, and in `file` when given (the CLI runs one process per call).
- * A failed ask is kept as long, so a hung server costs one timeout per TTL: it keeps the last good list, else gives
+ * Each page has its own timeout. A failed ask is kept as long, so a hung server costs one timeout per TTL: it keeps the last good list, else gives
  * none, and those calls stay local.
  */
 export function centralProjects(settings: RemoteSettings, options: { file?: string; fetch?: typeof fetch; now?: () => number } = {}) {
@@ -89,12 +90,12 @@ export function centralProjects(settings: RemoteSettings, options: { file?: stri
   if (!options.file) return;
   try { mkdirSync(dirname(options.file), { recursive: true, mode: 0o700 }); writeFileSync(options.file, JSON.stringify(next), { mode: 0o600 }); } catch {}
  };
- const page = async (workspace: string, cursor: string | undefined, signal: AbortSignal) => {
+ const page = async (workspace: string, cursor: string | undefined) => {
   const response = await get(endpoint(settings.url, '/rpc'), {
    method: 'POST',
    headers: { 'content-type': 'application/json', ...(settings.token ? { authorization: `Bearer ${settings.token}` } : {}) },
    body: JSON.stringify({ workspace, name: 'docs_capabilities', arguments: cursor === undefined ? {} : { cursor } }),
-   signal,
+   signal: AbortSignal.timeout(CENTRAL_PAGE_TIMEOUT_MS),
   });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const body = await response.json() as { isError?: boolean; structuredContent?: { projects?: { id?: unknown }[]; next_cursor?: unknown } };
@@ -107,12 +108,11 @@ export function centralProjects(settings: RemoteSettings, options: { file?: stri
   try {
    const workspace = centralWorkspace(settings);
    if (!workspace) throw new Error('no remote workspace');
-   const signal = AbortSignal.timeout(CENTRAL_ASK_TIMEOUT_MS);
    const ids: string[] = [];
    let cursor: string | undefined;
    for (let pages = 0; ; pages++) {
     if (pages === CENTRAL_MAX_PAGES) throw new Error('too many pages');
-    const result = await page(workspace, cursor, signal);
+    const result = await page(workspace, cursor);
     ids.push(...result.ids);
     if (result.next === undefined) break;
     cursor = result.next;
