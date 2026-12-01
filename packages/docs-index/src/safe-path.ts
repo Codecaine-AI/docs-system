@@ -97,7 +97,9 @@ export type DocsPathRefusalReason =
   | "unresolvable"
   | "policy-invalid"
   /** The served root lost its root marker, or the marker changed (503). */
-  | "root-lost";
+  | "root-lost"
+  /** The served root holds a write fence: every write is refused for now (403). */
+  | "fenced";
 
 export type DocsPathTarget = {
   /** Lexical absolute path under the served root. */
@@ -291,7 +293,7 @@ export function checkDocsPath(docsRoot: string, target: string, intent: DocsPath
   const shown = typeof target === "string" ? target : String(target);
   // A write to a lost or changed root is refused first, so a preflight refuses it before any write starts.
   const lost = intent === "read" || intent === "inspect" ? null : rootWriteCheck?.(docsRoot);
-  if (lost) return refusal(503, "root-lost", shown, lost);
+  if (lost) return typeof lost === "string" ? refusal(503, "root-lost", shown, lost) : refusal(lost.status, lost.status === 403 ? "fenced" : "root-lost", shown, lost.detail);
   if (typeof target !== "string" || target.includes("\0")) {
     return refusal(400, "unsafe", shown, `Invalid docs path: ${shown}`);
   }
@@ -561,11 +563,12 @@ export type DocsFs = {
 
 /**
  * A process-wide check that a docs root may still take writes: null lets the write go on, a message refuses it
- * with 503. A server that knows its root markers sets it, so a write never reaches a lost or changed root, such
+ * with 503, and `{ status, detail }` refuses it with that status (403 under a write fence). A server that knows its root markers sets it, so a write never reaches a lost or changed root, such
  * as an empty mount point. Unset by default: every write goes on as before.
  */
-let rootWriteCheck: ((docsRoot: string) => string | null) | null = null;
-export function setDocsRootWriteCheck(check: ((docsRoot: string) => string | null) | null): void {
+export type DocsRootWriteRefusal = string | { status: 403 | 503; detail: string };
+let rootWriteCheck: ((docsRoot: string) => DocsRootWriteRefusal | null) | null = null;
+export function setDocsRootWriteCheck(check: ((docsRoot: string) => DocsRootWriteRefusal | null) | null): void {
   rootWriteCheck = check;
 }
 

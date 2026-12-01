@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
+import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, readdir, realpath, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
@@ -266,9 +267,23 @@ test('a save that passed the entry check before the fence appeared is refused at
     // The entry check passed; the fence appears while the save waits (on its page history version, say).
     await mkdir(join(root, '.index'), { recursive: true });
     await writeFile(join(root, DOCS_WRITE_FENCE), JSON.stringify({ kind: 'docs-write-fence' }));
-    await expect(docsFs(root).writeFile('alpha/doc.json', JSON.stringify(page('alpha', 'Late write.')))).rejects.toThrow('fenced for a one-time rewrite');
+    // The same 403 as the entry check, not the 503 of a lost root.
+    await expect(docsFs(root).writeFile('alpha/doc.json', JSON.stringify(page('alpha', 'Late write.')))).rejects.toMatchObject({ status: 403, reason: 'fenced', message: expect.stringContaining('fenced for a one-time rewrite') });
     expect(await readFile(join(root, 'alpha/doc.json'), 'utf8')).toBe(before);
     await rm(join(root, DOCS_WRITE_FENCE));
     await docsFs(root).writeFile('alpha/doc.json', JSON.stringify(page('alpha', 'After the fence.')));
+  } finally { service.close(); }
+});
+
+test('reads keep working under a write fence: docs_backlinks on a root whose index was not opened yet', async () => {
+  const root = await knowledgeRoot('live');
+  process.env.CODECAINE_DOCS_REQUIRED_ROOTS = root;
+  const { service, call, project } = await open(root);
+  try {
+    await mkdir(join(root, '.index'), { recursive: true });
+    await writeFile(join(root, DOCS_WRITE_FENCE), JSON.stringify({ kind: 'docs-write-fence' }));
+    const backlinks = await call('docs_backlinks', { project, path: 'alpha' });
+    expect(backlinks.ok).toBe(true);
+    expect(existsSync(join(root, '.index/backlinks.db'))).toBe(false);
   } finally { service.close(); }
 });

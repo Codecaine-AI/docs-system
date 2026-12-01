@@ -17,7 +17,7 @@ import { textMeasureBackend, textMeasureReady, watchDocsRoot } from '@codecaine-
 import { defaultJudgmentEngine } from './jev-engine';
 import type { JudgmentEngine } from './lint-feedback';
 import { openBacklinksDb, rescanAll } from '@codecaine-ai/docs-index/backlinks';
-import { primeBacklinksDb } from '@codecaine-ai/docs-server';
+import { hasBacklinksDb, primeBacklinksDb } from '@codecaine-ai/docs-server';
 import { ROOT_MARKER, requiredRoots, rootAccess, writeRefusal } from './root-marker';
 import { setDocsRootWriteCheck } from '@codecaine-ai/docs-index/safe-path';
 import { TASK_ID_HEADER, assetUploadRequest, assetUploadKind } from './asset-upload';
@@ -89,7 +89,8 @@ export function createInteractionService(options: { managed?: boolean; projectId
  setDocsRootWriteCheck(docsRoot=>{
   const access=rootAccess(docsRoot);const refused=writeRefusal(access);
   if(!refused)return null;
-  if(access.open&&access.reason==='fence')return refused.detail;
+  // The fence answers 403 at the write, as at the entry check.
+  if(access.open&&access.reason==='fence')return {status:403,detail:refused.detail};
   return listedRoots&&refused.status===503?refused.detail:null;
  });
  const startupFingerprint=options.managed && process.env.CODECAINE_DOCS_BUILD ? Promise.resolve(process.env.CODECAINE_DOCS_BUILD) : implementationFingerprint();
@@ -184,10 +185,10 @@ export function createInteractionService(options: { managed?: boolean; projectId
  const memoryBacklinks=new Set<string>();
  /** Project id to the 503 refusal of a project the last scan refused because its root marker is missing or not valid. */
  const closedProjects=new Map<string,string>();
- /** A read-only root keeps its backlinks index in memory (a write fence is brief, so a fenced root keeps its file index), so a read writes no .index/backlinks.db below it. Checked at discovery and before each backlinks read, since a root can turn read-only later. */
+ /** A read-only root keeps its backlinks index in memory (a fenced root keeps a file index it already opened, and opens none while fenced), so a read writes no .index/backlinks.db below it. Checked at discovery and before each backlinks read, since a root can turn read-only later. */
  const memoryBacklinksIfReadOnly=(docsRoot:string)=>{
   const access=rootAccess(docsRoot);
-  if((!access.open||(access.readOnly&&access.reason!=='fence'))&&!memoryBacklinks.has(docsRoot)){memoryBacklinks.add(docsRoot);primeBacklinksDb(docsRoot,openBacklinksDb(':memory:').then(async db=>{await rescanAll(docsRoot,db);return db;}));}
+  if((!access.open||(access.readOnly&&(access.reason!=='fence'||!hasBacklinksDb(docsRoot))))&&!memoryBacklinks.has(docsRoot)){memoryBacklinks.add(docsRoot);primeBacklinksDb(docsRoot,openBacklinksDb(':memory:').then(async db=>{await rescanAll(docsRoot,db);return db;}));}
  };
  type CachedDiscovery={discovery:Discovery,signatures:Map<string,string>};
  /** next: the one rescan queued behind a running scan, shared by every rescan that arrives while it waits. */
