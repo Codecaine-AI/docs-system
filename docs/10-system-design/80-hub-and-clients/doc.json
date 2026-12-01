@@ -19,6 +19,9 @@
         "hc-kinds-lead",
         "hc-kinds-table",
         "hc-replica",
+        "hc-code-links",
+        "hc-code-links-skip",
+        "hc-code-links-unread",
         "hc-rule-h",
         "hc-rule-lead",
         "hc-r-remote",
@@ -143,7 +146,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A client reaches three kinds of docs project. The kind sets which server answers and whether a write can land."
+          "insert": "A client reaches four kinds of docs project. The kind sets which server answers and whether a write can land."
         }
       ],
       "children": []
@@ -166,10 +169,78 @@
             "Writable through the docs tools"
           ],
           [
+            "Codebase docs",
+            "The docs folder of each Codebase entity in the knowledge base on services-01",
+            "The central Docs server, through docs.lascari.dev",
+            [
+              {
+                "insert": "Writable through the docs tools. Call "
+              },
+              {
+                "insert": "docs_capabilities",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " with "
+              },
+              {
+                "insert": "codebase",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " set to the Codebase "
+              },
+              {
+                "insert": "ent_",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " id to get the project and the docs folder."
+              }
+            ]
+          ],
+          [
             "Codebase replica docs",
             "A read-only clone of each repo on services-01",
             "The central Docs server, through docs.lascari.dev",
-            "Read-only. Edit the docs in a repo checkout and open a PR. The hub shows the change after the merge to main."
+            [
+              {
+                "insert": "Read-only. A Codebase whose entity keeps "
+              },
+              {
+                "insert": "docsRoot",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ", such as docs-system, keeps its docs in the repo, and "
+              },
+              {
+                "insert": "docs_capabilities",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " returns them as "
+              },
+              {
+                "insert": "repo_docs",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ". Edit those docs in a repo checkout and open a PR. The hub shows the change after the merge to the default branch."
+              }
+            ]
           ],
           [
             "Local checkout docs",
@@ -188,6 +259,75 @@
       "text": [
         {
           "insert": "The codebase replica job on services-01 fetches every branch and pull request head of each repo from GitHub every 15 minutes. It fast-forwards only the default branch. The central Docs server serves the docs of each replica as a read-only project."
+        }
+      ],
+      "children": []
+    },
+    "hc-code-links": {
+      "id": "hc-code-links",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "A code link on a page in a Codebase's docs folder names a path in the repo of that Codebase. The link resolves against the replica of that repo, on its default branch. "
+        },
+        {
+          "insert": "docs_check",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " calls "
+        },
+        {
+          "insert": "checkCodeLinks",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " ("
+        },
+        {
+          "insert": "packages/docs-index/src/codebase-docs.ts",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ") and fails each code link whose file or folder is not on that branch."
+        }
+      ],
+      "children": []
+    },
+    "hc-code-links-skip": {
+      "id": "hc-code-links-skip",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "A link with an absolute path, a home path, or a path that leaves the repo is listed as outside the repo and never fails the check."
+        }
+      ],
+      "children": []
+    },
+    "hc-code-links-unread": {
+      "id": "hc-code-links-unread",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "When the server cannot read the replica, "
+        },
+        {
+          "insert": "checkCodeLinks",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " reports the links as not checked, with the reason, and fails none of them."
         }
       ],
       "children": []
@@ -1052,7 +1192,7 @@
       "props": {},
       "text": [
         {
-          "insert": "One central server gives every machine the same knowledge-base docs and one write authority, so two machines never edit two copies. Repo docs stay in git, so a repo change still goes through a PR. The local daemon keeps checkout edits on the machine that holds the checkout."
+          "insert": "One central server gives every machine the same knowledge-base docs and one write authority, so two machines never edit two copies. Most Codebases keep their docs in the knowledge base, so an agent edits them through the docs tools with no PR. A Codebase that keeps its docs in git, such as docs-system, changes them through a PR. The local daemon keeps checkout edits on the machine that holds the checkout."
         }
       ],
       "children": []
