@@ -82,6 +82,33 @@ test('a mirror root serves every read and metadata tool, refuses each write with
   expect(await manifest(root)).toEqual(before);
 });
 
+test('a project in a git repo below a mirror marker is a repo replica: its 403 names the repo and says to open a pull request', async () => {
+  process.env.CODECAINE_DOCS_CENTRAL_SITE = 'knowledge.example.test';
+  // The replica root holds only the marker and the repo folders, as replica.py keeps it.
+  const replica = await realpath(await mkdtemp(join(tmpdir(), 'docs-replica-'))); temps.push(replica);
+  await writeFile(join(replica, ROOT_MARKER), JSON.stringify({ kind: 'knowledge-root', id: 'codebase-replica', role: 'mirror' }));
+  const repo = join(replica, 'apps', 'pen-plotter');
+  await mkdir(join(repo, '.git'), { recursive: true });
+  await writeFile(join(repo, '.git', 'config'), '[core]\n\tbare = false\n[remote "origin"]\n\turl = git@github.com:Lascari-AI/pen-plotter.git\n\tfetch = +refs/heads/*:refs/remotes/origin/*\n');
+  await writeFile(join(repo, 'codecaine.docs.json'), JSON.stringify({ name: 'pen-plotter', docsRoot: '.' }));
+  await mkdir(join(repo, 'alpha'), { recursive: true });
+  await writeFile(join(repo, 'alpha', 'doc.json'), JSON.stringify(page('alpha', 'Alpha text.')));
+  const named = await open(repo);
+  try {
+    const refused = await tryWrite(named.call, named.project!);
+    expect(refused).toMatchObject({ ok: false, status: 403 });
+    expect(refused.detail).toBe('This project is the read-only replica of the repo Lascari-AI/pen-plotter, so this docs server refuses each write. Edit the docs in a checkout of Lascari-AI/pen-plotter and open a pull request.');
+  } finally { named.service.close(); }
+  // An origin that is not github.com is never named: the refusal names the folder below the marker.
+  await writeFile(join(repo, '.git', 'config'), '[remote "origin"]\n\turl = https://user:secret@git.example.test/pen-plotter.git\n');
+  const folder = await open(repo);
+  try {
+    const refused = await tryWrite(folder.call, folder.project!);
+    expect(refused.detail).toContain('the repo apps/pen-plotter,');
+    expect(refused.detail).not.toContain('secret');
+  } finally { folder.service.close(); }
+});
+
 test('CODECAINE_DOCS_READ_ONLY=1 refuses writes on a root with no marker, and the same root writes without it', async () => {
   const root = await knowledgeRoot();
   process.env.CODECAINE_DOCS_READ_ONLY = '1';

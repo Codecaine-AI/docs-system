@@ -16,8 +16,10 @@
 // The nearest marker at or above a docs root always counts. When no listed root holds it (no listed root, or a copy
 // deeper inside a listed root), role mirror opens the project read-only, and role live or backup, or a marker that is
 // not valid, refuses it, so this server can never write a live root or a copy by accident.
+// A project inside a git repo below a mirror marker (a repo of the Codebase replica) is a read-only copy of that repo:
+// its refusal names the repo and says to edit the docs in a checkout of it and open a pull request.
 import { lstatSync, readFileSync, statSync } from 'node:fs';
-import { delimiter, dirname, join } from 'node:path';
+import { delimiter, dirname, join, relative } from 'node:path';
 import { inside, realOrResolved } from './paths';
 
 export const ROOT_MARKER = '.knowledge-root.json';
@@ -25,8 +27,11 @@ export const ROOT_MARKER = '.knowledge-root.json';
 export const ROOT_MARKER_EXIT = 78;
 export type RootRole = 'live' | 'mirror' | 'backup';
 export type RootMarker = { kind: 'knowledge-root'; id: string; role: RootRole; name?: string; created?: string };
-/** open false: the server refuses the project. readOnly: each write is refused with 403. */
-export type RootAccess = { open: false; reason: string } | { open: true; readOnly: boolean; reason?: string };
+/**
+ * open false: the server refuses the project. readOnly: each write is refused with 403. `repo`: a mirror project inside
+ * a git repo below the marker, named as owner/repo from its github.com origin, else by its folder below the marker.
+ */
+export type RootAccess = { open: false; reason: string } | { open: true; readOnly: boolean; reason?: string; repo?: string };
 
 const ROLES: RootRole[] = ['live', 'mirror', 'backup'];
 export const requiredRoots = (env: NodeJS.ProcessEnv = process.env) => (env.CODECAINE_DOCS_REQUIRED_ROOTS ?? '').split(delimiter).map(s => s.trim()).filter(Boolean).map(realOrResolved);
@@ -111,7 +116,7 @@ function markerAccess(docsRoot: string, env: NodeJS.ProcessEnv): RootAccess {
   const found = readRootMarker(listed, env)!;
   if ('problem' in found) return { open: false, reason: found.problem };
   if (found.marker.role === 'backup') return { open: false, reason: `${listed} is a backup copy; no docs server opens it` };
-  return found.marker.role === 'mirror' ? { open: true, readOnly: true, reason: 'mirror' } : writable;
+  return found.marker.role === 'mirror' ? { open: true, readOnly: true, reason: 'mirror', ...repoBelow(real, listed) } : writable;
  }
  if (listed && !(nearest && inside(listed, nearest.folder))) return { open: false, reason: `${listed} is a required root and has no ${ROOT_MARKER}` };
  if (!nearest) return writable;
@@ -120,7 +125,28 @@ function markerAccess(docsRoot: string, env: NodeJS.ProcessEnv): RootAccess {
  if ('problem' in found) return { open: false, reason: found.problem };
  if (found.marker.role === 'backup') return { open: false, reason: `${folder} is a backup copy; no docs server opens it` };
  if (found.marker.role === 'live') return { open: false, reason: `${folder} is a live root, and CODECAINE_DOCS_REQUIRED_ROOTS does not name it` };
- return { open: true, readOnly: true, reason: 'mirror' };
+ return { open: true, readOnly: true, reason: 'mirror', ...repoBelow(real, folder) };
+}
+
+const GITHUB_ORIGIN = /^(?:https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?\/?$/;
+
+/**
+ * The git repo that holds a docs root below a mirror marker folder: the nearest folder at or above the docs root, and
+ * below the marker folder, with a .git folder. Named owner/repo from the github.com url of its origin, else by its
+ * folder relative to the marker. No other url is named, so a url with a token never reaches a refusal.
+ */
+function repoBelow(docsRoot: string, markerFolder: string): { repo?: string } {
+ for (let folder = docsRoot; folder !== markerFolder && inside(markerFolder, folder); folder = dirname(folder)) {
+  try { if (!lstatSync(join(folder, '.git')).isDirectory()) continue; } catch { continue; }
+  let origin: RegExpExecArray | null = null;
+  try {
+   const config = readFileSync(join(folder, '.git', 'config'), 'utf8');
+   const url = /\[remote "origin"\]([^[]*)/.exec(config)?.[1]?.match(/^\s*url\s*=\s*(\S+)\s*$/m)?.[1];
+   origin = url ? GITHUB_ORIGIN.exec(url) : null;
+  } catch {}
+  return { repo: origin ? `${origin[1]}/${origin[2]}` : relative(markerFolder, folder) };
+ }
+ return {};
 }
 
 /** The refusal text of a write under the read-only guard. */
@@ -129,6 +155,7 @@ export function readOnlyMessage(access: RootAccess, env: NodeJS.ProcessEnv = pro
  const where = site ? ` Make the change through ${/^https?:\/\//.test(site) ? site : `https://${site}`}.` : ' Make the change through the central docs server.';
  if (!access.open) return `This docs server refuses the project: ${access.reason}.`;
  if (access.reason === 'fence') return `The knowledge base is fenced for a one-time rewrite (${DOCS_WRITE_FENCE} at its root), so this docs server refuses each write until the rewrite ends. Try again after it.`;
+ if (access.reason === 'mirror' && access.repo) return `This project is the read-only replica of the repo ${access.repo}, so this docs server refuses each write. Edit the docs in a checkout of ${access.repo} and open a pull request.`;
  if (access.reason === 'mirror') return `This copy of the knowledge base is a read-only mirror, so this docs server refuses each write.${where}`;
  return `This docs server is read-only (CODECAINE_DOCS_READ_ONLY=1), so it refuses each write.${where}`;
 }
