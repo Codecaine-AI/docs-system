@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { daemonFetch, routeState, type DaemonState } from './lifecycle';
 import { isFileUpload, uploadAssetFile } from './asset-upload';
-import { capabilitiesPageRoute, clientReply, remoteSettings, routeCall, routedArguments, taskRoutes, type Route } from './remote';
+import { capabilitiesPageRoute, centralProjects, clientReply, isHybrid, remoteSettings, routeCall, routedArguments, settingsForCall, taskRoutes, type Route } from './remote';
 import { identityFromEnv, newRunId } from '@codecaine-ai/action-log';
 import manifest from '../package.json';
 import { INSTRUCTIONS } from './instructions';
@@ -14,7 +14,9 @@ export async function startMcp(initialWorkspace:string){
  // workspace: the current one, which a docs_capabilities call sets. localWorkspace: the client's own one, for local projects in hybrid mode.
  let workspace=resolve(initialWorkspace);let localWorkspace=workspace;let rootsReady:Promise<void>=Promise.resolve();
  // Each call takes the remote route or the local one (remote.ts). The remote route never starts a local daemon.
- const remote=remoteSettings();const hybrid=!!remote?.projects.length;const servers=new Map<boolean,Promise<DaemonState>>();const tasks=taskRoutes();
+ const remote=remoteSettings();const hybrid=isHybrid(remote);const servers=new Map<boolean,Promise<DaemonState>>();const tasks=taskRoutes();
+ // With `central`, the central server's projects route remote too: asked when a call names a project, kept briefly.
+ const central=remote?.central?centralProjects(remote):undefined;
  const connect=(isRemote:boolean)=>{let pending=servers.get(isRemote);if(!pending){pending=routeState(isRemote);servers.set(isRemote,pending);pending.catch(()=>servers.delete(isRemote));}return pending;};
  /** One request to the server of a route. A failed remote request drops its cache entry, so the next call checks /health again. */
  const fetchOn=async(isRemote:boolean,path:string,body?:unknown)=>{
@@ -30,7 +32,7 @@ export async function startMcp(initialWorkspace:string){
   await rootsReady;
   // A call with a task_id follows its task. A guidance read with no task follows the latest task, so a remote task never starts a local daemon.
   const known=tasks.get(args.task_id)??(name==='docs_guidance'&&args.task_id===undefined?tasks.latest():undefined)??capabilitiesPageRoute(name,args,capabilitiesRoute);
-  const route=routeCall(remote,workspace,args,{localWorkspace,known});
+  const route=routeCall(known?remote:await settingsForCall(remote,args,central),workspace,args,{localWorkspace,known});
   // A file_path upload reads the file here, on the client, and streams it to the server of the route.
   if(isFileUpload(name,args)){
    try{return await uploadAssetFile(await connect(route.remote),args,localWorkspace);}

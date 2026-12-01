@@ -13,9 +13,21 @@ export interface RemoteSettings {
  pathMap: [local: string, remote: string][];
  /** CODECAINE_DOCS_REMOTE_WORKSPACE: the remote workspace of a call with no mapped path. */
  workspace?: string;
- /** CODECAINE_DOCS_REMOTE_PROJECTS: project ids that use the remote route (hybrid mode). Empty: every call uses it. */
+ /**
+  * CODECAINE_DOCS_REMOTE_PROJECTS: project ids that use the remote route (hybrid mode). Empty: every call uses it.
+  * The word `central` in the list is no id: it sets `central`, and the ids that follow it are an override that routes
+  * remote even when the central server does not list them.
+  */
  projects: string[];
+ /** `central` in CODECAINE_DOCS_REMOTE_PROJECTS: hybrid mode, with each project the central server lists (centralProjects). */
+ central: boolean;
 }
+
+/** The word in CODECAINE_DOCS_REMOTE_PROJECTS that asks the central server for its projects at call time. */
+export const CENTRAL_WORD = 'central';
+
+/** Hybrid mode: a remote project list, or `central`. Off: every call is remote. */
+export const isHybrid = (settings: RemoteSettings | null) => !!settings && (settings.projects.length > 0 || settings.central);
 
 const list = (value: string | undefined) => (value ?? '').split(delimiter).map(s => s.trim()).filter(Boolean);
 
@@ -38,7 +50,94 @@ export function remoteSettings(env: NodeJS.ProcessEnv = process.env): RemoteSett
  });
  const workspace = env.CODECAINE_DOCS_REMOTE_WORKSPACE?.trim() || undefined;
  if (workspace && !isAbsolute(workspace)) throw new Error('CODECAINE_DOCS_REMOTE_WORKSPACE must be an absolute path');
- return { url: url.href, token, pathMap, workspace: workspace && resolve(workspace), projects: list(env.CODECAINE_DOCS_REMOTE_PROJECTS?.replaceAll(',', delimiter)) };
+ const named = list(env.CODECAINE_DOCS_REMOTE_PROJECTS?.replaceAll(',', delimiter));
+ const projects = named.filter(id => id !== CENTRAL_WORD);
+ return { url: url.href, token, pathMap, workspace: workspace && resolve(workspace), projects, central: projects.length < named.length };
+}
+
+/** How long a central project list counts before a call that needs it asks again. A failed ask counts as long. */
+export const CENTRAL_PROJECTS_TTL_MS = 60_000;
+/** How long one docs_capabilities page of a central ask can take. A live page takes about 2 s. */
+const CENTRAL_PAGE_TIMEOUT_MS = 5_000;
+/** The most docs_capabilities pages one ask reads, so a server that repeats a cursor cannot loop the client. */
+const CENTRAL_MAX_PAGES = 50;
+
+/** `failed`: the last ask failed, and `ids` is the last good list (or none). */
+type CentralCache = { at: number; url: string; ids: string[]; failed?: true };
+
+/** The remote workspace of a central ask: CODECAINE_DOCS_REMOTE_WORKSPACE, else the first remote path of the path map. */
+const centralWorkspace = (settings: RemoteSettings) => settings.workspace ?? settings.pathMap[0]?.[1];
+
+/**
+ * The project ids of the central server, so a new corpus on it routes remote with no hand list. It asks the central
+ * server's docs_capabilities through POST /rpc (the one path a gateway passes for tool calls), on the remote workspace,
+ * with the bridge's bearer token, and reads every page until next_cursor is null.
+ * A list is kept for CENTRAL_PROJECTS_TTL_MS in memory, and in `file` when given (the CLI runs one process per call).
+ * Each page has its own timeout. A failed ask is kept as long, so a hung server costs one timeout per TTL: it keeps the last good list, else gives
+ * none, and those calls stay local.
+ */
+export function centralProjects(settings: RemoteSettings, options: { file?: string; fetch?: typeof fetch; now?: () => number } = {}) {
+ const now = options.now ?? Date.now, get = options.fetch ?? fetch;
+ let cache: CentralCache | undefined;
+ if (options.file) {
+  try {
+   const saved = JSON.parse(readFileSync(options.file, 'utf8')) as CentralCache;
+   if (saved.url === settings.url && Array.isArray(saved.ids) && typeof saved.at === 'number') cache = { at: saved.at, url: saved.url, ids: saved.ids.filter(id => typeof id === 'string'), ...(saved.failed ? { failed: true as const } : {}) };
+  } catch {}
+ }
+ const keep = (next: CentralCache) => {
+  cache = next;
+  if (!options.file) return;
+  try { mkdirSync(dirname(options.file), { recursive: true, mode: 0o700 }); writeFileSync(options.file, JSON.stringify(next), { mode: 0o600 }); } catch {}
+ };
+ const page = async (workspace: string, cursor: string | undefined) => {
+  const response = await get(endpoint(settings.url, '/rpc'), {
+   method: 'POST',
+   headers: { 'content-type': 'application/json', ...(settings.token ? { authorization: `Bearer ${settings.token}` } : {}) },
+   body: JSON.stringify({ workspace, name: 'docs_capabilities', arguments: cursor === undefined ? {} : { cursor } }),
+   signal: AbortSignal.timeout(CENTRAL_PAGE_TIMEOUT_MS),
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const body = await response.json() as { isError?: boolean; structuredContent?: { projects?: { id?: unknown }[]; next_cursor?: unknown } };
+  const data = body.structuredContent;
+  if (body.isError || !Array.isArray(data?.projects)) throw new Error('no projects list');
+  return { ids: data.projects.map(p => p?.id).filter((id): id is string => typeof id === 'string'), next: typeof data.next_cursor === 'string' ? data.next_cursor : undefined };
+ };
+ let pending: Promise<string[]> | undefined;
+ const ask = async (): Promise<string[]> => {
+  try {
+   const workspace = centralWorkspace(settings);
+   if (!workspace) throw new Error('no remote workspace');
+   const ids: string[] = [];
+   let cursor: string | undefined;
+   for (let pages = 0; ; pages++) {
+    if (pages === CENTRAL_MAX_PAGES) throw new Error('too many pages');
+    const result = await page(workspace, cursor);
+    ids.push(...result.ids);
+    if (result.next === undefined) break;
+    cursor = result.next;
+   }
+   keep({ at: now(), url: settings.url, ids: [...new Set(ids)] });
+  } catch {
+   keep({ at: now(), url: settings.url, ids: cache?.ids ?? [], failed: true });
+  }
+  return cache!.ids;
+ };
+ return (): Promise<string[]> => {
+  if (cache && now() - cache.at < CENTRAL_PROJECTS_TTL_MS) return Promise.resolve(cache.ids);
+  pending ??= ask().finally(() => { pending = undefined; });
+  return pending;
+ };
+}
+
+/**
+ * The settings one call routes by. With `central`, a call that names a project the list does not have asks the
+ * central server (through `lookup`, cached), and a project it lists joins the list. Every other call routes as is.
+ */
+export async function settingsForCall(settings: RemoteSettings | null, args: Record<string, unknown>, lookup?: () => Promise<string[]>): Promise<RemoteSettings | null> {
+ if (!settings?.central || !lookup || typeof args.project !== 'string' || settings.projects.includes(args.project)) return settings;
+ const ids = await lookup();
+ return ids.includes(args.project) ? { ...settings, projects: [...settings.projects, args.project] } : settings;
 }
 
 /** An endpoint below a base URL, keeping the base path: https://host/docs + /rpc is https://host/docs/rpc. */
@@ -74,8 +173,9 @@ function remoteWorkspace(settings: RemoteSettings, workspace: string): string | 
  * - In hybrid mode, a call that names a Codebase ent_ id (the docs_capabilities codebase argument) goes remote: the
  *   central server holds the knowledge base, whose Codebase entity files map the id to its docs folder.
  * - A named workspace (the docs_capabilities argument) routes by that path.
- * - In hybrid mode (a remote project list), a call that names a listed project goes remote, a call that names another
- *   project stays local on the local workspace, and a call with no project routes by the current workspace.
+ * - In hybrid mode (a remote project list, or `central`), a call that names a listed project goes remote, a call that
+ *   names another project stays local on the local workspace, and a call with no project routes by the current
+ *   workspace. With `central`, the caller adds the central server's projects first (settingsForCall).
  * - With no remote project list, every call is remote.
  * A remote call sends a mapped path, a remote path, or the default remote workspace.
  */
@@ -83,7 +183,7 @@ export function routeCall(settings: RemoteSettings | null, workspace: string, ar
  const current = resolve(workspace), local = resolve(options.localWorkspace ?? workspace);
  if (!settings) return { remote: false, workspace: current };
  if (options.known) return options.known;
- const hybrid = settings.projects.length > 0;
+ const hybrid = isHybrid(settings);
  if (hybrid && isCodebaseId(args.codebase)) {
   const named = typeof args.workspace === 'string' ? remoteWorkspace(settings, resolve(args.workspace)) : undefined;
   return { remote: true, workspace: named ?? settings.workspace ?? remoteWorkspace(settings, current) ?? current };

@@ -1,5 +1,8 @@
 import { expect, test } from 'bun:test';
-import { capabilitiesPageRoute, clientReply, endpoint, mapPath, remoteSettings, routeCall } from './remote';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { capabilitiesPageRoute, CENTRAL_PROJECTS_TTL_MS, centralProjects, clientReply, endpoint, isHybrid, mapPath, remoteSettings, routeCall, settingsForCall } from './remote';
 
 const settings = (env: Record<string, string>) => remoteSettings({ CODECAINE_DOCS_REMOTE_URL: 'https://docs.example.test', ...env })!;
 
@@ -67,4 +70,109 @@ test('a docs_capabilities cursor page follows the route of the last first page, 
   expect(capabilitiesPageRoute('docs_capabilities', {}, first)).toBeUndefined();
   expect(capabilitiesPageRoute('docs_capabilities', { cursor: '1:5', workspace: '/home/u/repo' }, first)).toBeUndefined();
   expect(capabilitiesPageRoute('docs_read', { cursor: '1:5' }, first)).toBeUndefined();
+});
+
+test('the word central in the project list is hybrid mode with no hand list, and the ids beside it stay an override', () => {
+  const only = settings({ CODECAINE_DOCS_REMOTE_PROJECTS: 'central' });
+  expect([only.central, only.projects, isHybrid(only)]).toEqual([true, [], true]);
+  const mixed = settings({ CODECAINE_DOCS_REMOTE_PROJECTS: 'central,kb-1' });
+  expect([mixed.central, mixed.projects]).toEqual([true, ['kb-1']]);
+  const listed = settings({ CODECAINE_DOCS_REMOTE_PROJECTS: 'kb-1' });
+  expect([listed.central, isHybrid(listed)]).toEqual([false, true]);
+  expect(isHybrid(settings({}))).toBe(false);
+  // Hybrid with no list: a call with no project stays on the local workspace, never on the remote server.
+  expect(routeCall(only, '/home/u/repo', {})).toEqual({ remote: false, workspace: '/home/u/repo' });
+});
+
+/**
+ * A fake central server that answers POST /rpc docs_capabilities in pages of one project each, with next_cursor.
+ * `asks` holds each request, and `down` makes it fail.
+ */
+function centralServer(ids: string[]) {
+  const asks: { url: string; auth: string | null; body: any }[] = [];
+  const server = { ids, down: false, asks };
+  const fetcher = (async (input: URL | RequestInfo, init?: RequestInit) => {
+    const body = JSON.parse(String(init?.body ?? '{}'));
+    asks.push({ url: String(input), auth: new Headers(init?.headers).get('authorization'), body });
+    if (init?.method !== 'POST' || !String(input).endsWith('/rpc') || body.name !== 'docs_capabilities') return new Response('not found', { status: 404 });
+    if (server.down) return new Response('down', { status: 502 });
+    const at = body.arguments?.cursor === undefined ? 0 : Number(body.arguments.cursor);
+    const projects = server.ids.slice(at, at + 1).map(id => ({ id, name: id }));
+    const next_cursor = at + 1 < server.ids.length ? String(at + 1) : null;
+    return Response.json({ structuredContent: { scope: { workspace: body.workspace }, projects, next_cursor } });
+  }) as typeof fetch;
+  return { server, fetcher };
+}
+
+test('hybrid with central: a project the central server lists routes remote at call time, with no hand list', async () => {
+  const central = settings({ CODECAINE_DOCS_REMOTE_WORKSPACE: '/srv', CODECAINE_DOCS_REMOTE_PROJECTS: 'central,pinned-1' });
+  const { server, fetcher } = centralServer(['kb-1', 'new-corpus-2']);
+  const lookup = centralProjects(central, { fetch: fetcher });
+  const route = async (project: string) => routeCall(await settingsForCall(central, { project }, lookup), '/home/u/repo', { project });
+  expect(await route('new-corpus-2')).toEqual({ remote: true, workspace: '/srv' });
+  expect(await route('local-3')).toEqual({ remote: false, workspace: '/home/u/repo' });
+  // A listed id routes remote with no ask, even when the central server does not list it.
+  expect(await route('pinned-1')).toEqual({ remote: true, workspace: '/srv' });
+  // One ask reads both pages of docs_capabilities on the remote workspace, following next_cursor.
+  expect(server.asks.map(a => [a.url, a.body])).toEqual([
+    ['https://docs.example.test/rpc', { workspace: '/srv', name: 'docs_capabilities', arguments: {} }],
+    ['https://docs.example.test/rpc', { workspace: '/srv', name: 'docs_capabilities', arguments: { cursor: '1' } }],
+  ]);
+  // A call that names no project asks nothing.
+  expect(await settingsForCall(central, {}, lookup)).toBe(central);
+  expect(server.asks).toHaveLength(2);
+});
+
+test('the central project list is kept for its TTL, asked again after it, and a failed ask keeps the last list for a TTL', async () => {
+  let clock = 1_000_000;
+  const central = settings({ CODECAINE_DOCS_REMOTE_WORKSPACE: '/srv', CODECAINE_DOCS_REMOTE_PROJECTS: 'central' });
+  const { server, fetcher } = centralServer(['kb-1']);
+  const lookup = centralProjects(central, { fetch: fetcher, now: () => clock });
+  expect(await lookup()).toEqual(['kb-1']);
+  server.ids = ['kb-1', 'added-2'];
+  clock += CENTRAL_PROJECTS_TTL_MS - 1;
+  expect(await lookup()).toEqual(['kb-1']);
+  clock += 2;
+  expect(await lookup()).toEqual(['kb-1', 'added-2']);
+  expect(server.asks).toHaveLength(3);
+  server.down = true;
+  clock += CENTRAL_PROJECTS_TTL_MS;
+  expect(await lookup()).toEqual(['kb-1', 'added-2']);
+  expect(server.asks).toHaveLength(4);
+  // The failure is kept for a TTL: the next calls use the last good list and ask nothing.
+  clock += CENTRAL_PROJECTS_TTL_MS - 1;
+  expect(await lookup()).toEqual(['kb-1', 'added-2']);
+  expect(server.asks).toHaveLength(4);
+  // A first ask that fails gives no list: each project call stays local.
+  expect(await centralProjects(central, { fetch: fetcher })()).toEqual([]);
+  // With no remote workspace there is nothing to ask.
+  const before = server.asks.length;
+  expect(await centralProjects(settings({ CODECAINE_DOCS_REMOTE_PROJECTS: 'central' }), { fetch: fetcher })()).toEqual([]);
+  expect(server.asks).toHaveLength(before);
+});
+
+test('the CLI keeps the central list in a file across processes, for the same server only, and sends the token', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'central-projects-'));
+  try {
+    const tokenFile = join(dir, 'token');
+    await Bun.write(tokenFile, 'tok\n');
+    const file = join(dir, 'state', 'central-projects.json');
+    const central = settings({ CODECAINE_DOCS_REMOTE_WORKSPACE: '/srv', CODECAINE_DOCS_REMOTE_PROJECTS: 'central', CODECAINE_DOCS_REMOTE_TOKEN_FILE: tokenFile });
+    const { server, fetcher } = centralServer(['kb-1']);
+    expect(await centralProjects(central, { fetch: fetcher, file })()).toEqual(['kb-1']);
+    expect(server.asks[0]!.auth).toBe('Bearer tok');
+    // The next process reads the file within the TTL and asks nothing.
+    expect(await centralProjects(central, { fetch: fetcher, file })()).toEqual(['kb-1']);
+    expect(server.asks).toHaveLength(1);
+    // Another server's list is not used.
+    const other = remoteSettings({ CODECAINE_DOCS_REMOTE_URL: 'https://other.example.test', CODECAINE_DOCS_REMOTE_WORKSPACE: '/srv', CODECAINE_DOCS_REMOTE_PROJECTS: 'central' })!;
+    expect(await centralProjects(other, { fetch: fetcher, file })()).toEqual(['kb-1']);
+    expect(server.asks.map(a => a.url)).toEqual(['https://docs.example.test/rpc', 'https://other.example.test/rpc']);
+    // A failed ask is kept in the file too: the next process within the TTL keeps the last good list and asks nothing.
+    server.down = true;
+    const later = () => Date.now() + CENTRAL_PROJECTS_TTL_MS;
+    expect(await centralProjects(other, { fetch: fetcher, file, now: later })()).toEqual(['kb-1']);
+    expect(await centralProjects(other, { fetch: fetcher, file, now: later })()).toEqual(['kb-1']);
+    expect(server.asks).toHaveLength(3);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
