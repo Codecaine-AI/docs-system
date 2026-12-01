@@ -58,6 +58,8 @@ export type ChangeSetJournal = {
   entries: ChangeSetJournalEntry[];
   /** Indexes into the record's treeOps that ran. */
   treeOpsDone: number[];
+  /** Indexes into the record's treeOps whose run began (written before each op runs). */
+  treeOpsStarted?: number[];
   /** The annotation moves ran (applyAnnotationMigrations). Absent in a journal from before it: read as false. */
   migrationsDone?: boolean;
 };
@@ -149,6 +151,23 @@ export async function restorePage(docsRoot: string, id: string, entry: ChangeSet
   });
 }
 
+/** Moves a page an interrupted apply moved back to where it was. Undefined when it is back (or never moved). */
+async function moveBack(docsRoot: string, from: string, to: string): Promise<string | undefined> {
+  const fromJson = resolveDocBundleJsonPath(docsRoot, from);
+  const toJson = resolveDocBundleJsonPath(docsRoot, to);
+  if (!fromJson || !toJson) return `Invalid docs path in a page move: ${from} -> ${to}`;
+  const there = (abs: string) => docsFs(docsRoot).readFile(abs).then(() => true, () => false);
+  const atFrom = await there(fromJson);
+  const atTo = await there(toJson);
+  if (atFrom && !atTo) return undefined;
+  if (!atFrom && atTo) {
+    const { moveDocWithRewrites } = await import("../move-doc-with-rewrites");
+    const moved = await moveDocWithRewrites(docsRoot, to, from).catch((error: unknown) => ({ ok: false as const, detail: error instanceof Error ? error.message : String(error) }));
+    return moved.ok ? undefined : `${to} could not move back to ${from}: ${"detail" in moved ? moved.detail : "refused"}`;
+  }
+  return `The page move ${from} -> ${to} stopped part way; a person must check both paths.`;
+}
+
 /** Sets one accepted proposal back to staged, so the next accept applies it again. */
 async function reopenProposalFile(docsRoot: string, docPath: string, proposalId: string): Promise<string | undefined> {
   const jsonAbs = resolveDocBundleJsonPath(docsRoot, docPath);
@@ -209,8 +228,18 @@ export async function recoverChangeSetJournal(docsRoot: string, id: string): Pro
   }
 
   const problems: string[] = [];
-  if (journal.treeOpsDone.length > 0) {
-    problems.push(`${journal.treeOpsDone.length} page tree change(s) ran before the stop; a person must check them.`);
+  // Tree ops that began, last first. A page move goes back (with its link rewrites) when the page is only at its
+  // destination; a create or a delete needs a person.
+  const started = [...new Set([...(journal.treeOpsStarted ?? []), ...journal.treeOpsDone])].sort((a, b) => b - a);
+  for (const index of started) {
+    const op = record.treeOps[index];
+    if (!op) continue;
+    if (op.kind === "move-doc") {
+      const detail = await moveBack(docsRoot, op.from, op.to);
+      if (detail) problems.push(detail);
+    } else {
+      problems.push(`A ${op.kind} of ${op.docPath} ran before the stop; a person must check it.`);
+    }
   }
   for (const entry of [...journal.entries].reverse()) {
     if (entry.preAccepted) continue;

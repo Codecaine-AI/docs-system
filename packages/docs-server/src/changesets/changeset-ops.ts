@@ -615,6 +615,7 @@ async function acceptChangeSetLocked(
       resolvedBy: options.resolvedBy ?? "person",
       entries: await journalEntries(docsRoot, record),
       treeOpsDone: [],
+      treeOpsStarted: [],
       migrationsDone: false,
     };
     try {
@@ -757,6 +758,12 @@ async function acceptChangeSetLocked(
             detail,
           });
           return rollback(resultFailure(423, detail, record, results, undefined, op));
+        }
+        // The intent goes to the journal before the op runs: a stop during or right after it is seen at recovery.
+        journal.treeOpsStarted = [...(journal.treeOpsStarted ?? []), treeIndex];
+        {
+          const progress = await journalProgress();
+          if (progress) return rollback(resultFailure(500, progress, record, results, undefined, op));
         }
         const executed = await executeTreeOp(docsRoot, op);
         const resultIndex = results.length;

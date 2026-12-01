@@ -286,3 +286,27 @@ test("recovery reindexes the backlinks of each page it puts back", async () => {
   await recoverChangeSetJournals(root);
   expect((await store.backlinks("beta")).map((row) => row.sourcePath)).not.toContain("alpha/doc.json");
 });
+
+test("a restart after a page move of the apply moves the page back, and the next accept applies the whole change-set", async () => {
+  const { root, store, id, before } = await setup();
+  await mkdir(join(root, "legacy"));
+  const legacy = serializeDocDocument(doc("legacy", "The legacy page opens here."));
+  await writeFile(join(root, "legacy", "doc.json"), legacy);
+  const record = await readChangeSetRecord(root, id);
+  if (!record.ok) throw new Error(record.detail);
+  const staged = await store.changesetStage({ summary: "With a move", sessionId: "ses-demo", entries: record.changeset.entries, treeOps: [{ kind: "move-doc", from: "legacy", to: "moved", position: 1 }] });
+  if (!staged.ok) throw new Error(staged.detail);
+  const apply = crashChild(root, "accept-after-rename", staged.changeset.id, "/moved");
+  await apply.exited;
+  expect(apply.signalCode).toBe("SIGKILL");
+  expect(await exists(join(root, "moved", "doc.json"))).toBe(true);
+
+  expect((await recoverChangeSetJournals(root)).map((r) => r.outcome)).toContain("restored");
+  expect((await readFile(join(root, "legacy", "doc.json"))).toString()).toBe(legacy);
+  expect(await exists(join(root, "moved"))).toBe(false);
+  expect(await page(root, "alpha")).toEqual(before.alpha);
+
+  const accepted = await acceptChangeSet(root, staged.changeset.id, { resolvedBy: "pr-merged" });
+  expect(accepted.ok).toBe(true);
+  expect(await exists(join(root, "moved", "doc.json"))).toBe(true);
+});

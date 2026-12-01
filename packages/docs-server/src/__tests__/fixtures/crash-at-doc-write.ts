@@ -8,10 +8,12 @@
 //   bun crash-at-doc-write.ts <docs root> recover <change-set id> <n>   (journal recovery, as at a server start)
 //   bun crash-at-doc-write.ts <docs root> fail-journal <change-set id> <n>   (no kill: the Nth journal write fails
 //     with EIO, as a full disk would, and the accept's answer is printed as JSON)
+//   bun crash-at-doc-write.ts <docs root> accept-after-rename <change-set id> <path suffix>   (the accept dies right
+//     after the rename onto a path that ends with the suffix, such as a page folder a move-doc tree op moves)
 //   bun crash-at-doc-write.ts <docs root> store-accept <page path> <proposal id>   (no kill: a fresh process
 //     opens a store and at once accepts one proposal through it; prints the answer as JSON)
 const [root, mode, target, arg, expected] = process.argv.slice(2) as [string, string, string, string, string | undefined];
-const killAt = mode === "save" ? 1 : mode === "store-accept" ? 0 : Number(arg);
+const killAt = mode === "save" ? 1 : mode === "store-accept" || mode === "accept-after-rename" ? 0 : Number(arg);
 
 const fsp = require("node:fs/promises") as typeof import("node:fs/promises");
 const rename = fsp.rename;
@@ -21,6 +23,10 @@ fsp.rename = (async (from: Parameters<typeof rename>[0], to: Parameters<typeof r
   if (mode === "fail-journal" && String(to).endsWith(".journal.json")) {
     journalRenames += 1;
     if (journalRenames === killAt) throw Object.assign(new Error("EIO: i/o error, rename"), { code: "EIO" });
+  }
+  if (mode === "accept-after-rename" && String(to).endsWith(arg)) {
+    await rename(from, to);
+    process.kill(process.pid, "SIGKILL");
   }
   if (mode !== "fail-journal" && String(to).endsWith("/doc.json")) {
     docRenames += 1;
@@ -48,6 +54,7 @@ if (mode === "save") {
   console.log(JSON.stringify(await acceptChangeSet(root, target, { resolvedBy: "pr-merged" })));
   process.exit(0);
 } else {
+  // accept, accept-after-rename
   await acceptChangeSet(root, target, { resolvedBy: "pr-merged" });
 }
 // Reaching here means no doc.json rename hit the kill point.
