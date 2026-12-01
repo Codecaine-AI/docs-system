@@ -1094,7 +1094,8 @@ export async function bindChangeSetPullRequest(
   prUrl: string,
 ): Promise<BindChangeSetResult> {
   const url = prUrl.trim();
-  if (!/^https?:\/\/\S+$/i.test(url)) return { ok: false, status: 400, detail: "pr_url must be an http(s) URL." };
+  // Only an https URL: the app renders pr_url as a link, so no other scheme (javascript:, data:, http:) may land.
+  if (!/^https:\/\/[^\s/]+\/\S*$/i.test(url)) return { ok: false, status: 400, detail: "pr_url must be an https:// URL." };
   await ensureChangeSetRecovery(docsRoot);
   return withChangeSetLock(docsRoot, id, async (): Promise<BindChangeSetResult> => {
     const loaded = await readChangeSetRecord(docsRoot, id);
