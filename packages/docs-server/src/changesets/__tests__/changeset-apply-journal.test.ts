@@ -33,7 +33,7 @@ const page = (root: string, path: string) => readFile(join(root, path, "doc.json
 const exists = (path: string) => access(path).then(() => true, () => false);
 
 /** Two pages, a proposal staged on each, and one change-set staged on a Session branch. */
-async function setup(options: { handWritten?: boolean } = {}) {
+async function setup(options: { handWritten?: boolean; alphaLinksTo?: string } = {}) {
   const root = await mkdtemp(join(tmpdir(), "changeset-journal-")); roots.push(root);
   for (const path of ["alpha", "beta"]) {
     await mkdir(join(root, path));
@@ -45,7 +45,11 @@ async function setup(options: { handWritten?: boolean } = {}) {
   await getBacklinksDb(root);
   const proposals: string[] = [];
   for (const path of ["alpha", "beta"]) {
-    const staged = await stageBundleProposal(root, path, { ops: [edit(`The ${path} page changes on the branch.`)], summary: `Edit ${path}` });
+    const text = `The ${path} page changes on the branch.`;
+    const ops = path === "alpha" && options.alphaLinksTo
+      ? [{ type: "updateBlock" as const, blockId: "p", text: [{ insert: text, attributes: { reference: { kind: "doc", path: options.alphaLinksTo } } }] }]
+      : [edit(text)];
+    const staged = await stageBundleProposal(root, path, { ops, summary: `Edit ${path}` });
     if (!staged.ok) throw new Error(staged.detail);
     proposals.push(staged.proposal.id);
   }
@@ -210,4 +214,75 @@ test("a decline clears a conflict the change-set held", async () => {
   const record = await readChangeSetRecord(root, id);
   expect(record.ok && record.changeset.status).toBe("declined");
   expect(record.ok && record.changeset.conflict).toBeUndefined();
+});
+
+const crashChild = (root: string, mode: string, id: string, n: string) =>
+  Bun.spawn(["bun", join(import.meta.dir, "../../__tests__/fixtures/crash-at-doc-write.ts"), root, mode, id, n], { stdout: "pipe", stderr: "pipe" });
+
+test("a journal write that fails after a page changed rolls the whole accept back", async () => {
+  const { root, id, before } = await setup({ handWritten: true });
+  // Journal write 1 starts the apply; write 2 marks alpha done, after alpha's page write. It fails.
+  const child = crashChild(root, "fail-journal", id, "2");
+  const out = await new Response(child.stdout).text();
+  expect(await child.exited).toBe(0);
+  const answer = JSON.parse(out.trim().split("\n").at(-1)!);
+  expect(answer).toMatchObject({ ok: false, status: 500, rolledBack: true });
+  expect(await page(root, "alpha")).toEqual(before.alpha);
+  expect(await page(root, "beta")).toEqual(before.beta);
+  const record = await readChangeSetRecord(root, id);
+  expect(record.ok && record.changeset.status).toBe("open");
+});
+
+test("a stop after every page write but before the annotation moves is not an applied change-set", async () => {
+  const { root, id } = await setup();
+  const record = await readChangeSetRecord(root, id);
+  if (!record.ok) throw new Error(record.detail);
+  await writeFile(join(root, ".changesets", `${id}.json`), `${JSON.stringify({ ...record.changeset, annotationMigrations: [{ fromDocPath: "alpha", toDocPath: "beta", blockIds: ["p"] }] }, null, 2)}\n`);
+  await writeFile(join(root, ".changesets", `${id}.journal.json`), JSON.stringify({
+    id, startedAt: "2026-12-02T14:05:11Z", resolvedBy: "pr-merged", treeOpsDone: [], migrationsDone: false,
+    entries: record.changeset.entries.map((entry) => ({ ...entry, baseHash: null, beforeHash: null, done: true })),
+  }));
+  expect((await recoverChangeSetJournals(root)).map((r) => r.outcome)).not.toContain("applied");
+  const after = await readChangeSetRecord(root, id);
+  expect(after.ok && after.changeset.status).toBe("open");
+});
+
+test("recovery keeps a page someone edited after the interrupted apply, and records the conflict", async () => {
+  const { root, id } = await setup();
+  const apply = crashChild(root, "accept", id, "2");
+  await apply.exited;
+  expect(apply.signalCode).toBe("SIGKILL");
+  const edited = `${JSON.stringify(doc("alpha", "Ford edited alpha by hand."), null, 2)}\n`;
+  await writeFile(join(root, "alpha", "doc.json"), edited);
+  expect((await recoverChangeSetJournals(root)).map((r) => r.outcome)).toEqual(["conflict"]);
+  expect((await page(root, "alpha")).toString()).toBe(edited);
+  const record = await readChangeSetRecord(root, id);
+  expect(record.ok && record.changeset.conflict?.detail).toContain("alpha changed after the interrupted apply");
+});
+
+test("a store write waits for journal recovery at start, so it never lands between a restore and its proposal reopen", async () => {
+  const { root, id, before } = await setup();
+  const apply = crashChild(root, "accept", id, "2");
+  await apply.exited;
+  expect(apply.signalCode).toBe("SIGKILL");
+  const record = await readChangeSetRecord(root, id);
+  if (!record.ok) throw new Error(record.detail);
+  // A new process: a fresh store, and at once a write on the page the stopped apply changed.
+  const child = crashChild(root, "store-accept", "alpha", record.changeset.entries[0]!.proposalId);
+  const out = await new Response(child.stdout).text();
+  expect(await child.exited).toBe(0);
+  expect(JSON.parse(out.trim().split("\n").at(-1)!).ok).toBe(true);
+  expect((await page(root, "alpha")).equals(before.alpha)).toBe(false);
+  const proposals = await getBundleProposals(root, "alpha");
+  expect(proposals.ok && proposals.proposals[0]!.status).toBe("accepted");
+});
+
+test("recovery reindexes the backlinks of each page it puts back", async () => {
+  const { root, id } = await setup({ alphaLinksTo: "beta" });
+  const apply = crashChild(root, "accept", id, "2");
+  await apply.exited;
+  expect(apply.signalCode).toBe("SIGKILL");
+  const store = createDocsStore(root);
+  await recoverChangeSetJournals(root);
+  expect((await store.backlinks("beta")).map((row) => row.sourcePath)).not.toContain("alpha/doc.json");
 });

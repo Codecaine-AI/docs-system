@@ -635,7 +635,8 @@ export function createDocsStore(docsRoot: string, options: { exclude?: readonly 
   if (options.exclude !== undefined) setDocsRootExclude(root, options.exclude);
   loadDocsRootExcludePolicy(root);
   // The docs server start: an apply journal a stopped process left behind is recovered (once per root per process).
-  void ensureChangeSetRecovery(root);
+  // Every store write waits for it below, so no write runs between a recovery's page restore and its proposal reopen.
+  const recovery = ensureChangeSetRecovery(root);
   // Change events are channeled per resolved docs root, so every store (and
   // every host) bound to the same tree shares one event stream.
   const channel = root;
@@ -841,7 +842,9 @@ export function createDocsStore(docsRoot: string, options: { exclude?: readonly 
     (store as any)[key] = (...args: any[]) => {
       // The tool call this runs in (if any) is charged the time from lock request to grant.
       const requested = performance.now();
-      return withPathLock(join(root, ".changesets", ".store-operation-lock"), () => {
+      // The lock is requested at once (callers queue in call order); inside it, the write waits for recovery.
+      return withPathLock(join(root, ".changesets", ".store-operation-lock"), async () => {
+        await recovery;
         addStoreLockWait(performance.now() - requested);
         return operation(...args);
       });

@@ -1,9 +1,11 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash, randomUUID } from "node:crypto";
-import { lstat, mkdir, open, readdir, readFile, rename, unlink } from "node:fs/promises";
+import { constants } from "node:fs";
+import { lstat, mkdir, open, readdir, readFile, realpath, rename, unlink } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 import { DOC_HISTORY_DIRECTORY } from "@codecaine-ai/docs-index/paths";
+import { checkDocsPath } from "@codecaine-ai/docs-index/safe-path";
 
 import { withPathLock } from "./path-mutex";
 
@@ -125,8 +127,52 @@ export function docPagePathOfFile(docsRoot: string, file: string): string | null
   return normalizeHistoryPagePath(page);
 }
 
+/**
+ * The history is written with plain fs calls, not through the docs-root chokepoint (which refuses .doc-history as
+ * excluded). So every history path is confined here: no component from `<root>/.doc-history` down to the target may
+ * be a symbolic link, and the real path of the deepest existing folder must stay inside the real history folder.
+ * Files open with O_NOFOLLOW. A planted link (in .doc-history, a page folder or a blob) is refused, never followed.
+ */
+async function confineHistoryPath(docsRoot: string, target: string): Promise<void> {
+  const history = join(resolve(docsRoot), DOC_HISTORY_DIRECTORY);
+  const rel = relative(history, target);
+  if (rel.startsWith("..") || isAbsolute(rel)) throw new Error(`history path outside ${DOC_HISTORY_DIRECTORY}: ${target}`);
+  let current = history;
+  let deepest = resolve(docsRoot);
+  for (const part of ["", ...rel.split(sep).filter(Boolean)]) {
+    if (part) current = join(current, part);
+    const info = await lstat(current).catch((error: NodeJS.ErrnoException) => {
+      if (error.code === "ENOENT") return null;
+      throw error;
+    });
+    if (!info) break;
+    if (info.isSymbolicLink()) throw new Error(`refusing a symbolic link in the page history: ${relative(resolve(docsRoot), current)}`);
+    if (info.isDirectory()) deepest = current;
+  }
+  const realRoot = await realpath(resolve(docsRoot));
+  const realDeepest = await realpath(deepest);
+  const realHistory = join(realRoot, DOC_HISTORY_DIRECTORY);
+  if (realDeepest !== realRoot && realDeepest !== realHistory && !realDeepest.startsWith(`${realHistory}${sep}`)) {
+    throw new Error(`the page history leads outside the docs root: ${relative(resolve(docsRoot), deepest)}`);
+  }
+}
+
+const WRITE_FLAGS = {
+  wx: constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW,
+  a: constants.O_WRONLY | constants.O_CREAT | constants.O_APPEND | constants.O_NOFOLLOW,
+} as const;
+
+async function readNoFollow(abs: string): Promise<Buffer> {
+  const handle = await open(abs, constants.O_RDONLY | constants.O_NOFOLLOW);
+  try {
+    return await handle.readFile();
+  } finally {
+    await handle.close();
+  }
+}
+
 async function syncedWrite(abs: string, bytes: string | Uint8Array, flag: "wx" | "a"): Promise<void> {
-  const handle = await open(abs, flag, 0o644);
+  const handle = await open(abs, WRITE_FLAGS[flag], 0o644);
   try {
     await handle.writeFile(bytes);
     await handle.sync();
@@ -138,8 +184,10 @@ async function syncedWrite(abs: string, bytes: string | Uint8Array, flag: "wx" |
 /** Writes the blob for `bytes` once. A blob already there (same hash, same bytes) is kept. */
 async function writeBlob(docsRoot: string, hash: string, bytes: string | Uint8Array): Promise<void> {
   const abs = docVersionBlobAbs(docsRoot, hash)!;
+  await confineHistoryPath(docsRoot, abs);
   if (await lstat(abs).then((info) => info.isFile(), () => false)) return;
   await mkdir(dirname(abs), { recursive: true });
+  await confineHistoryPath(docsRoot, abs);
   const temp = `${abs}.tmp-${randomUUID()}`;
   try {
     await syncedWrite(temp, bytes, "wx");
@@ -174,9 +222,10 @@ function parseVersions(text: string): DocVersion[] {
   return versions;
 }
 
-async function readVersionsText(abs: string): Promise<string> {
+async function readVersionsText(docsRoot: string, abs: string): Promise<string> {
+  await confineHistoryPath(docsRoot, abs);
   try {
-    return await readFile(abs, "utf8");
+    return (await readNoFollow(abs)).toString("utf8");
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return "";
     throw error;
@@ -187,7 +236,7 @@ async function readVersionsText(abs: string): Promise<string> {
 export async function listDocVersions(docsRoot: string, pagePath: string): Promise<DocVersion[]> {
   const page = normalizeHistoryPagePath(pagePath);
   if (page === null) return [];
-  return parseVersions(await readVersionsText(versionsFileAbs(docsRoot, page)));
+  return parseVersions(await readVersionsText(docsRoot, versionsFileAbs(docsRoot, page)));
 }
 
 /** The stored bytes of a version, or null when the history has no blob for `hash`. */
@@ -195,9 +244,12 @@ export async function readDocVersionBytes(docsRoot: string, hash: string): Promi
   const abs = docVersionBlobAbs(docsRoot, hash);
   if (!abs) return null;
   try {
-    return await readFile(abs);
+    // A refused path (a planted link) reads as no stored bytes: nothing outside the history is ever read.
+    await confineHistoryPath(docsRoot, abs);
+    return await readNoFollow(abs);
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === "ENOENT" || code === "ELOOP" || code === undefined) return null;
     throw error;
   }
 }
@@ -234,7 +286,7 @@ export async function recordDocVersion(
   const file = versionsFileAbs(docsRoot, page);
   return withPathLock(file, async () => {
     try {
-      const text = await readVersionsText(file);
+      const text = await readVersionsText(docsRoot, file);
       const versions = parseVersions(text);
       let last = versions.at(-1)?.hash ?? null;
       const at = (meta.now ?? new Date()).toISOString();
@@ -260,6 +312,7 @@ export async function recordDocVersion(
       };
       lines.push(version);
       await mkdir(dirname(file), { recursive: true });
+      await confineHistoryPath(docsRoot, file);
       // A torn last line from a crash: the new line starts on its own line.
       const lead = text.length > 0 && !text.endsWith("\n") ? "\n" : "";
       await syncedWrite(file, lead + lines.map((line) => `${JSON.stringify(line)}\n`).join(""), "a");
@@ -319,6 +372,11 @@ export async function recordMovedPages(
   await walk(from);
   for (const file of files) {
     const destination = join(to, relative(from, file));
+    // Guarded like every docs read: a page excluded from the project (at its source or its destination), or one
+    // reached through a link, never gets its bytes copied into the history.
+    const inRoot = (abs: string) => !relative(root, abs).startsWith("..");
+    if (inRoot(file) && !checkDocsPath(root, file, "read").ok) continue;
+    if (!checkDocsPath(root, destination, "read").ok) continue;
     await recordDocFileVersion(root, destination, await readFile(file), meta);
   }
   return files.length;

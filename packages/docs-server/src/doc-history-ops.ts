@@ -29,7 +29,12 @@ export async function listDocHistory(docsRoot: string, path: string): Promise<Li
   const loaded = await loadDocBundle(docsRoot, path);
   if ("error" in loaded) return { ok: false, status: loaded.error.status, detail: loaded.error.detail };
   const liveHash = sha256Hex(loaded.rawBytes);
-  const versions = await listDocVersions(docsRoot, loaded.bundlePath);
+  let versions: DocVersion[];
+  try {
+    versions = await listDocVersions(docsRoot, loaded.bundlePath);
+  } catch (error) {
+    return { ok: false, status: 500, detail: `The page history cannot be read: ${error instanceof Error ? error.message : String(error)}` };
+  }
   const views = versions.map(({ ops, ...version }, index): DocVersionView => ({
     ...version,
     version: index + 1,
@@ -72,7 +77,7 @@ export async function restoreDocVersion(
     }
     const locked = draftLockStore.forRoot(docsRoot).checkForMutation({ kind: "doc", path: loaded.bundlePath }, sessionId);
     if (locked.blocked) return { ok: false, status: 423, detail: "Draft in progress — another session is editing this file." };
-    const known = (await listDocVersions(docsRoot, loaded.bundlePath)).some((version) => version.hash === versionHash);
+    const known = (await listDocVersions(docsRoot, loaded.bundlePath).catch(() => [] as DocVersion[])).some((version) => version.hash === versionHash);
     if (!known) return { ok: false, status: 404, detail: `No version ${versionHash} in the history of ${loaded.bundlePath || "the root page"}.` };
     const bytes = await readDocVersionBytes(docsRoot, versionHash);
     if (!bytes) return { ok: false, status: 404, detail: `The stored bytes of version ${versionHash} are missing.` };

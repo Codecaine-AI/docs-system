@@ -6,14 +6,23 @@
 //   bun crash-at-doc-write.ts <docs root> save <page path> <ops json> <expected hash>
 //   bun crash-at-doc-write.ts <docs root> accept <change-set id> <n>
 //   bun crash-at-doc-write.ts <docs root> recover <change-set id> <n>   (journal recovery, as at a server start)
+//   bun crash-at-doc-write.ts <docs root> fail-journal <change-set id> <n>   (no kill: the Nth journal write fails
+//     with EIO, as a full disk would, and the accept's answer is printed as JSON)
+//   bun crash-at-doc-write.ts <docs root> store-accept <page path> <proposal id>   (no kill: a fresh process
+//     opens a store and at once accepts one proposal through it; prints the answer as JSON)
 const [root, mode, target, arg, expected] = process.argv.slice(2) as [string, string, string, string, string | undefined];
-const killAt = mode === "save" ? 1 : Number(arg);
+const killAt = mode === "save" ? 1 : mode === "store-accept" ? 0 : Number(arg);
 
 const fsp = require("node:fs/promises") as typeof import("node:fs/promises");
 const rename = fsp.rename;
 let docRenames = 0;
+let journalRenames = 0;
 fsp.rename = (async (from: Parameters<typeof rename>[0], to: Parameters<typeof rename>[1]) => {
-  if (String(to).endsWith("/doc.json")) {
+  if (mode === "fail-journal" && String(to).endsWith(".journal.json")) {
+    journalRenames += 1;
+    if (journalRenames === killAt) throw Object.assign(new Error("EIO: i/o error, rename"), { code: "EIO" });
+  }
+  if (mode !== "fail-journal" && String(to).endsWith("/doc.json")) {
     docRenames += 1;
     if (docRenames === killAt) process.kill(process.pid, "SIGKILL");
   }
@@ -31,6 +40,13 @@ if (mode === "save") {
 } else if (mode === "recover") {
   const { recoverChangeSetJournals } = await import("../../changesets/changeset-journal");
   await recoverChangeSetJournals(root);
+} else if (mode === "store-accept") {
+  const { createDocsStore } = await import("../../store");
+  console.log(JSON.stringify(await createDocsStore(root).acceptProposal(target, arg, {})));
+  process.exit(0);
+} else if (mode === "fail-journal") {
+  console.log(JSON.stringify(await acceptChangeSet(root, target, { resolvedBy: "pr-merged" })));
+  process.exit(0);
 } else {
   await acceptChangeSet(root, target, { resolvedBy: "pr-merged" });
 }

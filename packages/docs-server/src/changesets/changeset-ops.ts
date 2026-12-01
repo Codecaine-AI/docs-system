@@ -615,12 +615,25 @@ async function acceptChangeSetLocked(
       resolvedBy: options.resolvedBy ?? "person",
       entries: await journalEntries(docsRoot, record),
       treeOpsDone: [],
+      migrationsDone: false,
     };
     try {
       await writeChangeSetJournal(docsRoot, journal);
     } catch (error) {
       return { ok: false, status: isDocsPathRefusal(error) ? error.status : 500, detail: `Could not write the apply journal: ${error instanceof Error ? error.message : String(error)}`, results: [], rolledBack: true };
     }
+
+    /** Writes the journal's progress; the failure's detail, or undefined. */
+    const journalProgress = async (): Promise<string | undefined> => {
+      try {
+        await writeChangeSetJournal(docsRoot, journal);
+        return undefined;
+      } catch (error) {
+        const detail = `Could not write the apply journal: ${error instanceof Error ? error.message : String(error)}`;
+        console.error(`[docs-changesets] ${record.id}: ${detail}`);
+        return detail;
+      }
+    };
 
     const notePathMutation = (path: string, changedIds: string[] = []) => {
       const existing = changedIdsByPath.get(path) ?? new Set<string>();
@@ -776,7 +789,9 @@ async function acceptChangeSetLocked(
         recordTreePatch(patchId, executed.inverse, docsRoot);
         patchIds.push(patchId);
         journal.treeOpsDone.push(treeIndex);
-        await writeChangeSetJournal(docsRoot, journal);
+        // A progress write that fails rolls back every step so far: no page stays changed with the record open.
+        const progress = await journalProgress();
+        if (progress) return rollback(resultFailure(500, progress, record, results, undefined, op));
         applied.push({ kind: "tree-op", resultIndex, patchId, inverse: executed.inverse });
         for (const path of treeMutationPaths(op)) notePathMutation(path);
       }
@@ -865,7 +880,8 @@ async function acceptChangeSetLocked(
       });
       patchIds.push(accepted.patchId);
       journal.entries[position]!.done = true;
-      await writeChangeSetJournal(docsRoot, journal);
+      const progress = await journalProgress();
+      if (progress) return rollback(resultFailure(500, progress, record, results, entry));
       appliedProposalRefs.push({
         patchId: accepted.patchId,
         docPath: entry.docPath,
@@ -878,6 +894,12 @@ async function acceptChangeSetLocked(
     const migrated = await applyAnnotationMigrations(docsRoot, preparedMigrations);
     if (!migrated.ok) {
       return rollback(resultFailure(migrated.status, migrated.detail, record, results));
+    }
+    // The annotation moves are a step of the apply too: recovery calls the apply done only after this mark.
+    journal.migrationsDone = true;
+    {
+      const progress = await journalProgress();
+      if (progress) return rollback(resultFailure(500, progress, record, results));
     }
     const migrationPatchId = migrated.files.length > 0 ? randomUUID() : undefined;
     if (migrationPatchId) {

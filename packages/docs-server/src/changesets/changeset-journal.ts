@@ -3,6 +3,9 @@ import { join } from "node:path";
 import { resolveDocBundleJsonPath } from "@codecaine-ai/docs-index/paths";
 import { canonicalPathKey, docsFs } from "@codecaine-ai/docs-index/safe-path";
 
+import { validateDocDocument } from "@codecaine-ai/docs-model/doc-schema";
+
+import { indexDocSourceBestEffort } from "../backlinks-cache";
 import { normalizeBundlePath } from "../bundle";
 import { listDocVersions, readDocVersionBytes, recordDocVersion, sha256Hex } from "../doc-history";
 import { withPathLock } from "../path-mutex";
@@ -55,6 +58,8 @@ export type ChangeSetJournal = {
   entries: ChangeSetJournalEntry[];
   /** Indexes into the record's treeOps that ran. */
   treeOpsDone: number[];
+  /** The annotation moves ran (applyAnnotationMigrations). Absent in a journal from before it: read as false. */
+  migrationsDone?: boolean;
 };
 
 export function changeSetWriterName(id: string): string {
@@ -131,6 +136,15 @@ export async function restorePage(docsRoot: string, id: string, entry: ChangeSet
     if (!before) return `The history has no bytes for ${entry.docPath} at ${entry.beforeHash}.`;
     await recordDocVersion(docsRoot, pagePath, before, { writer: "recovered", ops: null, previous: live });
     await fs.atomicWrite(jsonAbs, before);
+    // The backlinks index read the applied page: it gets the put-back page before recovery reports done.
+    const validated = (() => {
+      try {
+        return validateDocDocument(JSON.parse(before.toString("utf8")));
+      } catch {
+        return null;
+      }
+    })();
+    if (validated?.ok) await indexDocSourceBestEffort(docsRoot, `${pagePath}/doc.json`, validated.document);
     return undefined;
   });
 }
@@ -181,8 +195,10 @@ export async function recoverChangeSetJournal(docsRoot: string, id: string): Pro
     await deleteChangeSetJournal(docsRoot, id);
     return { id, outcome: "applied" };
   }
+  // Every step, the annotation moves included: a stop after the last page write and before the moves is not done.
   const allDone = journal.entries.every((entry) => entry.done) &&
-    journal.treeOpsDone.length === record.treeOps.length;
+    journal.treeOpsDone.length === record.treeOps.length &&
+    (journal.migrationsDone === true || (record.annotationMigrations ?? []).length === 0);
   if (allDone) {
     const applied: DocChangeSet = { ...record, status: "applied", resolvedAt: now, resolvedBy: journal.resolvedBy };
     delete applied.conflict;

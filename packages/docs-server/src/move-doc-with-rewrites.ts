@@ -8,7 +8,8 @@ import { applyDocOpsToBundle } from "./doc-ops";
 import { isDocHistoryWriteError, recordMovedPages } from "./doc-history";
 import { resolveDocBundleJsonPath } from "@codecaine-ai/docs-index/paths";
 import { lstat } from "node:fs/promises";
-import { dirname } from "node:path";
+import { dirname, relative, resolve, sep } from "node:path";
+import { guardWholeFolderOperation } from "@codecaine-ai/docs-index/subtree-guard";
 
 /** Binds the docs-index move to the server's rewrite and backlink operations. */
 export async function moveDocWithRewrites(
@@ -24,7 +25,11 @@ export async function moveDocWithRewrites(
   if (fromJson && toJson) {
     const bundle = (json: string) => (json.toLowerCase().endsWith("/doc.json") ? dirname(json) : json);
     const free = await lstat(bundle(toJson)).then(() => false, () => true);
-    if (free) {
+    // The move's whole-folder checks first: a move moveDocBundle would refuse (an excluded or record file in the
+    // folder) records nothing, so no refused page's bytes reach the history.
+    const rel = (abs: string) => relative(resolve(docsRoot), abs).split(sep).join("/");
+    const guarded = free && (await guardWholeFolderOperation(docsRoot, rel(bundle(fromJson)), { operation: "move", destination: rel(bundle(toJson)) })).ok;
+    if (guarded) {
       try {
         await recordMovedPages(docsRoot, bundle(fromJson), bundle(toJson));
       } catch (error) {

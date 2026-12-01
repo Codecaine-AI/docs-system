@@ -1,6 +1,6 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -8,7 +8,7 @@ import { serializeDocDocument, type DocDocument } from "@codecaine-ai/docs-model
 import { checkDocsPath } from "@codecaine-ai/docs-index/safe-path";
 
 import { getBacklinksDb } from "../backlinks-cache";
-import { listDocVersions, recordDocVersion } from "../doc-history";
+import { listDocVersions, readDocVersionBytes, recordDocVersion } from "../doc-history";
 import { seedDocHistory } from "../seed-doc-history";
 import { createDocsStore } from "../store";
 import { manageFiles } from "../manage-files";
@@ -135,4 +135,39 @@ test("the history format is the contract knowledge-system writes too: the same l
   expect(await readFile(join(root, ".doc-history/pages/sessions/demo/10-align/versions.jsonl"), "utf8")).toBe(
     `{"path":"sessions/demo/10-align","hash":"${hash}","at":"2026-12-02T14:05:11.000Z","writer":"seed","ops":null,"prevHash":null}\n`,
   );
+});
+
+test("a symbolic link planted in .doc-history is refused: no save writes, and no restore reads, outside the root", async () => {
+  const root = await setup();
+  const outside = await mkdtemp(join(tmpdir(), "doc-history-outside-")); roots.push(outside);
+  await mkdir(join(root, ".doc-history"));
+  await symlink(outside, join(root, ".doc-history", "pages"));
+  const before = await page(root);
+  const logged = spyOn(console, "error").mockImplementation(() => undefined);
+  try {
+    const saved = await createDocsStore(root).applyDocOps("guide", [edit("Through the link.")], await pageHash(root, "guide"));
+    expect(saved).toMatchObject({ ok: false, status: 500 });
+  } finally {
+    logged.mockRestore();
+  }
+  expect(await readdir(outside)).toEqual([]);
+  expect(await page(root)).toEqual(before);
+
+  // A blob that is a link to a file outside reads as no stored bytes.
+  await writeFile(join(outside, "secret"), "outside bytes");
+  const hash = "a".repeat(64);
+  await mkdir(join(root, ".doc-history/blobs/aa"), { recursive: true });
+  await symlink(join(outside, "secret"), join(root, ".doc-history/blobs/aa", hash));
+  expect(await readDocVersionBytes(root, hash)).toBeNull();
+});
+
+test("a move refused for an excluded child page records nothing in the history", async () => {
+  const root = await setup();
+  await mkdir(join(root, "guide/secret"));
+  await writeFile(join(root, "guide/secret/doc.json"), serializeDocDocument(guide("Frozen text.")));
+  await writeFile(join(root, "codecaine.docs.json"), JSON.stringify({ name: "kb", docsRoot: ".", exclude: ["guide/secret/**"] }));
+  const moved = await createDocsStore(root).moveDoc("guide", "moved");
+  expect(moved.ok).toBe(false);
+  expect(await listDocVersions(root, "moved/secret")).toEqual([]);
+  expect(await listDocVersions(root, "moved")).toEqual([]);
 });
