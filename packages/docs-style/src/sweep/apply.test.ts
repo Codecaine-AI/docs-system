@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { afterAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { access, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
@@ -137,5 +138,8 @@ describe("restoreBackups", () => {
     expect(await readFile(disk.docFile("a"), "utf8")).toBe(originals.a);
     expect(await readFile(disk.docFile("b"), "utf8")).toBe(serializeDocDocument(edited.doc));
     expect(originals.b).not.toBe(serializeDocDocument(edited.doc));
+    // The put-back of page a is a version in the page history, with the restored bytes.
+    const versions = (await readFile(path.join(disk.docs, ".doc-history/pages/a/versions.jsonl"), "utf8")).trim().split("\n").map((line) => JSON.parse(line));
+    expect(versions.at(-1)).toMatchObject({ writer: "restore", hash: createHash("sha256").update(originals.a).digest("hex") });
   });
 });

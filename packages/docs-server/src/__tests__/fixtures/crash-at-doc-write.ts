@@ -5,8 +5,9 @@
 //
 //   bun crash-at-doc-write.ts <docs root> save <page path> <ops json> <expected hash>
 //   bun crash-at-doc-write.ts <docs root> accept <change-set id> <n>
+//   bun crash-at-doc-write.ts <docs root> recover <change-set id> <n>   (journal recovery, as at a server start)
 const [root, mode, target, arg, expected] = process.argv.slice(2) as [string, string, string, string, string | undefined];
-const killAt = mode === "accept" ? Number(arg) : 1;
+const killAt = mode === "save" ? 1 : Number(arg);
 
 const fsp = require("node:fs/promises") as typeof import("node:fs/promises");
 const rename = fsp.rename;
@@ -27,6 +28,9 @@ const { acceptChangeSet } = await import("../../changesets/changeset-ops");
 
 if (mode === "save") {
   await applyDocOpsToBundle(root, target, JSON.parse(arg), expected);
+} else if (mode === "recover") {
+  const { recoverChangeSetJournals } = await import("../../changesets/changeset-journal");
+  await recoverChangeSetJournals(root);
 } else {
   await acceptChangeSet(root, target, { resolvedBy: "pr-merged" });
 }

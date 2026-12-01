@@ -33,11 +33,14 @@ const page = (root: string, path: string) => readFile(join(root, path, "doc.json
 const exists = (path: string) => access(path).then(() => true, () => false);
 
 /** Two pages, a proposal staged on each, and one change-set staged on a Session branch. */
-async function setup() {
+async function setup(options: { handWritten?: boolean } = {}) {
   const root = await mkdtemp(join(tmpdir(), "changeset-journal-")); roots.push(root);
   for (const path of ["alpha", "beta"]) {
     await mkdir(join(root, path));
-    await writeFile(join(root, path, "doc.json"), serializeDocDocument(doc(path, `The ${path} page opens here.`)));
+    // handWritten: the bytes a person or another writer saved (key order `children` before `text`), not the
+    // canonical serialization. A rollback must still put back these exact bytes.
+    const page = doc(path, `The ${path} page opens here.`);
+    await writeFile(join(root, path, "doc.json"), options.handWritten ? `${JSON.stringify(page, null, 2)}\n` : serializeDocDocument(page));
   }
   await getBacklinksDb(root);
   const proposals: string[] = [];
@@ -145,4 +148,66 @@ test.each([["pr-closed"], ["session-done"], ["person"]] as const)("a reject reco
   expect(record.ok && record.changeset).toMatchObject({ status: "declined", resolvedBy });
   expect(await page(root, "alpha")).toEqual(before.alpha);
   expect((await post(app, `/api/changesets/${id}/bind`, { pr_url: "https://github.com/o/r/pull/1" })).status).toBe(409);
+});
+
+test("a restart during recovery finishes it: the page goes back to its exact bytes, then the journal goes", async () => {
+  const { root, id, before } = await setup({ handWritten: true });
+  const crash = (mode: string, n: string) =>
+    Bun.spawn(["bun", join(import.meta.dir, "../../__tests__/fixtures/crash-at-doc-write.ts"), root, mode, id, n], { stdout: "pipe", stderr: "pipe" });
+  const apply = crash("accept", "2");
+  await apply.exited;
+  expect(apply.signalCode).toBe("SIGKILL");
+  expect((await page(root, "alpha")).equals(before.alpha)).toBe(false);
+
+  // The first recovery stops after it recorded alpha's bytes before the apply, right before it writes the page.
+  const recovery = crash("recover", "1");
+  await recovery.exited;
+  expect(recovery.signalCode).toBe("SIGKILL");
+  expect((await page(root, "alpha")).equals(before.alpha)).toBe(false);
+  expect(await exists(join(root, ".changesets", `${id}.journal.json`))).toBe(true);
+
+  expect((await recoverChangeSetJournals(root)).map((r) => r.outcome)).toEqual(["restored"]);
+  expect(await page(root, "alpha")).toEqual(before.alpha);
+  expect(await page(root, "beta")).toEqual(before.beta);
+  expect(await exists(join(root, ".changesets", `${id}.journal.json`))).toBe(false);
+  const proposals = await getBundleProposals(root, "alpha");
+  expect(proposals.ok && proposals.proposals[0]!.status).toBe("staged");
+  const record = await readChangeSetRecord(root, id);
+  expect(record.ok && record.changeset.status).toBe("open");
+});
+
+test("an entry that cannot apply (a rejected proposal) refuses the accept before any write, with the conflict on the record", async () => {
+  const { root, store, id, before } = await setup({ handWritten: true });
+  const record = await readChangeSetRecord(root, id);
+  if (!record.ok) throw new Error(record.detail);
+  expect((await store.rejectProposal("beta", record.changeset.entries[1]!.proposalId)).ok).toBe(true);
+
+  const refused = await acceptChangeSet(root, id, { resolvedBy: "pr-merged" });
+  expect(refused).toMatchObject({ ok: false, status: 409, detail: "Proposal is already rejected." });
+  expect(await page(root, "alpha")).toEqual(before.alpha);
+  const after = await readChangeSetRecord(root, id);
+  expect(after.ok && after.changeset).toMatchObject({ status: "open", conflict: { detail: "beta: Proposal is already rejected.", pages: [{ docPath: "beta" }] } });
+});
+
+test("a rollback after a later entry fails puts every applied page back to its exact bytes", async () => {
+  const { root, store, id, before } = await setup({ handWritten: true });
+  // Another session holds a draft lock on beta: its write refuses after alpha's applied.
+  expect(store.locks.acquire({ kind: "doc", path: "beta" }, "another-session").ok).toBe(true);
+
+  const refused = await acceptChangeSet(root, id, { resolvedBy: "pr-merged" });
+  expect(refused).toMatchObject({ ok: false, status: 423, rolledBack: true });
+  expect(await page(root, "alpha")).toEqual(before.alpha);
+  expect(await exists(join(root, ".changesets", `${id}.journal.json`))).toBe(false);
+  const proposals = await getBundleProposals(root, "alpha");
+  expect(proposals.ok && proposals.proposals[0]!.status).toBe("staged");
+});
+
+test("a decline clears a conflict the change-set held", async () => {
+  const { root, store, app, id } = await setup();
+  expect((await store.applyDocOps("beta", [edit("Someone else edited beta.")], await pageHash(root, "beta"))).ok).toBe(true);
+  expect((await post(app, `/api/changesets/${id}/accept`, { resolved_by: "pr-merged" })).status).toBe(409);
+  expect((await post(app, `/api/changesets/${id}/reject`, { resolved_by: "pr-closed" })).status).toBe(200);
+  const record = await readChangeSetRecord(root, id);
+  expect(record.ok && record.changeset.status).toBe("declined");
+  expect(record.ok && record.changeset.conflict).toBeUndefined();
 });

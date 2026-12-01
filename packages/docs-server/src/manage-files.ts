@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { constants as fsConstants } from 'node:fs';
 import { copyFile, lstat, open } from 'node:fs/promises';
-import { dirname, extname, join, relative, sep } from 'node:path';
+import { dirname, extname, isAbsolute, join, relative, sep } from 'node:path';
 import { canonicalBundleSrc } from '@codecaine-ai/docs-model/bundle-src';
 import { validateDocDocument, serializeDocDocument } from '@codecaine-ai/docs-model/doc-schema';
 import { rescanSources } from '@codecaine-ai/docs-index/backlinks';
@@ -88,8 +88,9 @@ async function streamHash(fs:ReturnType<typeof docsFs>,p:string):Promise<string|
 const copy=async(fs:ReturnType<typeof docsFs>,from:string,to:string)=>copyFile(fs.guard(from,'read').canonical,fs.guard(to,'write').canonical);
 /** A rollback copy back into the corpus: a doc.json page put back records its version first. Best effort: the bytes going back matter more, and the next save records them as recovered. */
 const copyBack=async(root:string,fs:ReturnType<typeof docsFs>,from:string,to:string)=>{
-  const dest=join(root,relative(root,join(root,to)));
-  if(docPagePathOfFile(root,dest)!==null)await recordDocFileVersion(root,dest,await fs.readFile(from)).catch(()=>undefined);
+  // `to` is root-relative or absolute (a rollback passes join(root, file)): join would double an absolute path.
+  const dest=isAbsolute(to)?to:join(root,to);
+  if(docPagePathOfFile(root,dest)!==null)await recordDocFileVersion(root,dest,await fs.readFile(from),{previous:await fs.readFile(dest).catch(()=>undefined)}).catch(()=>undefined);
   await copy(fs,from,to);
 };
 /** One read-set file of a plan: its content hash and the hash of what the plan writes there. */
@@ -290,7 +291,7 @@ export async function manageFiles(root:string,input:ManageFilesInput):Promise<Re
       try{
         // History first: the moved pages' versions at their new paths, and each rewritten page's version, before any change.
         if(input.to)await recordMovedPages(root,input.path,input.to);
-        for(const [file,bytes] of outputs){if(!input.to&&input.kind!=='title'&&moving.includes(file))continue;await recordDocFileVersion(root,join(root,map(file)),bytes);}
+        for(const [file,bytes] of outputs){if(!input.to&&input.kind!=='title'&&moving.includes(file))continue;await recordDocFileVersion(root,join(root,map(file)),bytes,{previous:await fs.readFile(join(root,map(file))).catch(()=>undefined)});}
         if(input.to){await fs.mkdir(dirname(join(root,input.to)),{recursive:true});await fs.rename(join(root,input.path),join(root,input.to));relocated=true;}
         else if(input.kind!=='title'){await fs.rename(join(root,input.path),join(journal,'deleted'));relocated=true;}
         for(const [file,bytes] of outputs){if(!input.to&&input.kind!=='title'&&moving.includes(file))continue;await fs.atomicWrite(join(root,map(file)),bytes.toString());}
@@ -424,14 +425,14 @@ export async function restoreManagedFiles(root:string,id:string,preview=true,exp
     const undoRestore=async()=>{
      await confined(root,...restorePaths,...written);
      for(const file of written){if(await fs.lexists(join(undo,file)))await copyBack(root,fs,join(undo,file),file);else await fs.rm(file,{force:true});}
-     if(renamed)await fs.rename(join(root,input.path),join(root,input.to!));
+     if(renamed){await recordMovedPages(root,input.path,input.to!).catch(()=>undefined);await fs.rename(join(root,input.path),join(root,input.to!));}
      await reindex(root,Object.keys(afterHashes));
     };
     try{
      // History first: the pages coming back get their versions at their restored paths before the rename.
      if(input.to){await recordMovedPages(root,input.to,input.path);await fs.mkdir(dirname(join(root,input.path)),{recursive:true});await fs.rename(join(root,input.to),join(root,input.path));renamed=true;}
      else if(input.kind!=='title'){await recordMovedPages(root,join(journal,'deleted'),input.path);await fs.mkdir(dirname(join(root,input.path)),{recursive:true});await fs.rename(join(journal,'deleted'),join(root,input.path));}
-     for(const [file,bytes] of backups){written.push(file);await fs.mkdir(dirname(join(root,file)),{recursive:true});await recordDocFileVersion(root,join(root,file),bytes);await fs.writeFile(join(root,file),bytes);}
+     for(const [file,bytes] of backups){written.push(file);await fs.mkdir(dirname(join(root,file)),{recursive:true});await recordDocFileVersion(root,join(root,file),bytes,{previous:await fs.readFile(join(root,file)).catch(()=>undefined)});await fs.writeFile(join(root,file),bytes);}
      await reindex(root,Object.keys(afterHashes));
      // Nothing outside the restored files may still point at the location the restore emptied.
      if(input.to){

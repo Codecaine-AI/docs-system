@@ -628,7 +628,9 @@ async function restoreBundleContents(
         if (!stat.isFile()) await fs.rm(fileAbs, { recursive: true });
       }
       await fs.mkdir(dirname(fileAbs), { recursive: true });
-      await recordDocFileVersion(docsRoot, fileAbs, file.bytes);
+      await recordDocFileVersion(docsRoot, fileAbs, file.bytes, {
+        previous: (await pathExists(fs, fileAbs)) ? await fs.readFile(fileAbs) : null,
+      });
       await fs.writeFile(fileAbs, file.bytes);
     }
     return null;
@@ -826,7 +828,8 @@ async function restoreDeletedDocBundle(
     }
     // The restored pages' versions go to the history before the bundle is back in place.
     for (const file of inverse.files) {
-      await recordDocFileVersion(docsRoot, join(target.bundleAbs, file.relativePath), file.bytes);
+      // The destination was checked free above: a restored page has no bytes to replace.
+      await recordDocFileVersion(docsRoot, join(target.bundleAbs, file.relativePath), file.bytes, { previous: null });
     }
     await fs.rename(tempAbs, target.bundleAbs);
   } catch (error) {

@@ -50,6 +50,7 @@ import {
   changeSetWriterName,
   deleteChangeSetJournal,
   ensureChangeSetRecovery,
+  restorePage,
   writeChangeSetJournal,
   type ChangeSetJournal,
 } from "./changeset-journal";
@@ -477,23 +478,41 @@ function withChangeSetLock<T>(docsRoot: string, id: string, fn: () => Promise<T>
   return withPathLock(join(resolve(docsRoot), CHANGESETS_DIRECTORY, `.record-lock--${id}`), fn);
 }
 
-/** The staged entries whose proposal base is not the live page (a page a tree op of the change-set makes is skipped). */
-async function staleEntries(
+/**
+ * Every check an entry's accept would make, before the first write: the page and its proposals sidecar read, the
+ * proposal exists, it is staged (or accepted earlier), and its base is the live page. A page a tree op of the
+ * change-set makes or moves is skipped (its proposal is staged against that page). `refusal` is the first entry
+ * that cannot apply for a reason other than a stale base.
+ */
+async function preflightEntries(
   docsRoot: string,
   record: DocChangeSet,
-): Promise<DocChangeSetConflict["pages"]> {
+): Promise<{ stale: DocChangeSetConflict["pages"]; refusal?: { entry: DocChangeSetEntry; status: number; detail: string; page: DocChangeSetConflict["pages"][number] } }> {
   const treePaths = new Set(record.treeOps.flatMap((op) => treeMutationPaths(op).map(normalizedPath)));
   const stale: DocChangeSetConflict["pages"] = [];
+  let refusal: { entry: DocChangeSetEntry; status: number; detail: string; page: DocChangeSetConflict["pages"][number] } | undefined;
   for (const entry of record.entries) {
     if (treePaths.has(normalizedPath(entry.docPath))) continue;
-    const listed = await getBundleProposals(docsRoot, entry.docPath);
-    if (!listed.ok) continue;
-    const proposal = listed.proposals.find((candidate) => candidate.id === entry.proposalId);
-    if (!proposal || proposal.status !== "staged" || !proposal.stale) continue;
     const live = await loadDocBundle(docsRoot, entry.docPath);
-    stale.push({ docPath: entry.docPath, baseHash: proposal.baseHash, liveHash: "error" in live ? null : live.docHash });
+    const liveHash = "error" in live ? null : live.docHash;
+    const listed = await getBundleProposals(docsRoot, entry.docPath);
+    if (!listed.ok) {
+      refusal ??= { entry, status: listed.status, detail: listed.detail, page: { docPath: entry.docPath, baseHash: "", liveHash } };
+      continue;
+    }
+    const proposal = listed.proposals.find((candidate) => candidate.id === entry.proposalId);
+    if (!proposal) {
+      refusal ??= { entry, status: 404, detail: `Proposal not found: ${entry.proposalId}`, page: { docPath: entry.docPath, baseHash: "", liveHash } };
+      continue;
+    }
+    if (proposal.status === "accepted") continue;
+    if (proposal.status !== "staged") {
+      refusal ??= { entry, status: 409, detail: `Proposal is already ${proposal.status}.`, page: { docPath: entry.docPath, baseHash: proposal.baseHash, liveHash } };
+      continue;
+    }
+    if (proposal.stale) stale.push({ docPath: entry.docPath, baseHash: proposal.baseHash, liveHash });
   }
-  return stale;
+  return { stale, ...(refusal ? { refusal } : {}) };
 }
 
 /** The journal entries of an apply: each entry's base and the raw hash of its page before any write. */
@@ -552,8 +571,18 @@ async function acceptChangeSetLocked(
       };
     }
 
-    // A stale base on any page refuses the whole accept before the first write: the change-set stays open with a conflict.
-    const stale = await staleEntries(docsRoot, record);
+    // A stale base, or any other refusal an entry would meet, refuses the whole accept before the first write:
+    // the change-set stays open with a conflict, and no page changes.
+    const { stale, refusal } = await preflightEntries(docsRoot, record);
+    if (refusal) {
+      const conflict: DocChangeSetConflict = {
+        at: new Date().toISOString(),
+        detail: `${refusal.entry.docPath}: ${refusal.detail}`,
+        pages: [refusal.page],
+      };
+      await writeChangeSetRecord(docsRoot, { ...record, conflict });
+      return { ok: false, status: refusal.status, detail: refusal.detail, conflict, failedEntry: refusal.entry, results: [], rolledBack: true };
+    }
     if (stale.length > 0) {
       const conflict: DocChangeSetConflict = {
         at: new Date().toISOString(),
@@ -665,6 +694,13 @@ async function acceptChangeSetLocked(
           }
         }
         results[step.resultIndex].rolledBack = rollbackFailures.length === failuresBeforeStep;
+      }
+      // Undo by inverse ops can serialize a page differently (key order), which would leave every base stale:
+      // each page this accept wrote goes back to its exact bytes before the accept, from the page history.
+      for (const entry of [...journal.entries].reverse()) {
+        if (entry.preAccepted) continue;
+        const detail = await restorePage(docsRoot, record.id, entry).catch((error: unknown) => error instanceof Error ? error.message : String(error));
+        if (detail) rollbackFailures.push({ kind: "entry", docPath: entry.docPath, proposalId: entry.proposalId, detail });
       }
       // A full rollback spends the journal; a partial one keeps it, so the next start puts the pages back.
       if (rollbackFailures.length === 0) await deleteChangeSetJournal(docsRoot, record.id).catch(() => undefined);
@@ -1009,6 +1045,8 @@ async function rejectChangeSetLocked(
     resolvedAt: new Date().toISOString(),
     resolvedBy: options.resolvedBy ?? "person",
   };
+  // A declined change-set holds no open conflict.
+  delete declined.conflict;
   const written = await writeChangeSetRecord(docsRoot, declined);
   if (!written.ok) return { ...written, results };
   const enriched = await enrichChangeSet(docsRoot, declined);

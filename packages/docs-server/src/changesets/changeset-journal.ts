@@ -98,8 +98,12 @@ export type ChangeSetRecovery = {
   detail?: string;
 };
 
-/** Puts one page back to its bytes before the apply. Undefined on success, else why it could not. */
-async function restorePage(docsRoot: string, id: string, entry: ChangeSetJournalEntry): Promise<string | undefined> {
+/**
+ * Puts one page back to its exact bytes before the apply (the history blob of `beforeHash`), when its live bytes are
+ * this change-set's. A page already at those bytes is left alone, so a rerun is a no-op. Undefined on success, else
+ * why it could not.
+ */
+export async function restorePage(docsRoot: string, id: string, entry: ChangeSetJournalEntry): Promise<string | undefined> {
   const jsonAbs = resolveDocBundleJsonPath(docsRoot, entry.docPath);
   if (!jsonAbs) return `Invalid docs path: ${entry.docPath}`;
   return withPathLock(jsonAbs, async () => {
@@ -113,8 +117,13 @@ async function restorePage(docsRoot: string, id: string, entry: ChangeSetJournal
     const liveHash = live === null ? null : sha256Hex(live);
     if (liveHash === entry.beforeHash) return undefined;
     const pagePath = normalizeBundlePath(entry.docPath);
-    const newest = (await listDocVersions(docsRoot, pagePath)).at(-1);
-    if (newest?.writer !== changeSetWriterName(id)) {
+    // The live bytes are this change-set's when this change-set recorded a version with them. Not "the newest
+    // version": a recovery stopped after it recorded the base bytes (as `recovered`) and before the page write
+    // must finish on the next start, so the check holds however often recovery runs.
+    const owned = (await listDocVersions(docsRoot, pagePath)).some(
+      (version) => version.writer === changeSetWriterName(id) && version.hash === liveHash,
+    );
+    if (!owned) {
       return `${entry.docPath} changed after the interrupted apply; it was left as it is.`;
     }
     if (entry.beforeHash === null) return `${entry.docPath} did not exist before the apply; it was left as it is.`;
@@ -211,7 +220,8 @@ export async function recoverChangeSetJournal(docsRoot: string, id: string): Pro
   }
   const written = await writeChangeSetRecord(docsRoot, kept);
   if (!written.ok) return { id, outcome: "skipped", detail: written.detail };
-  await deleteChangeSetJournal(docsRoot, id);
+  // The journal goes only once every page is back: a recovery that could not finish runs again at the next start.
+  if (problems.length === 0) await deleteChangeSetJournal(docsRoot, id);
   return problems.length > 0 ? { id, outcome: "conflict", detail: problems.join(" ") } : { id, outcome: "restored" };
 }
 

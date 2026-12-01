@@ -5,7 +5,7 @@ import { docsFs } from "@codecaine-ai/docs-index/safe-path";
 import { getBacklinksDb } from "./backlinks-cache";
 import { loadDocWithHash } from "./bundle";
 import { applyDocOpsToBundle } from "./doc-ops";
-import { recordMovedPages } from "./doc-history";
+import { isDocHistoryWriteError, recordMovedPages } from "./doc-history";
 import { resolveDocBundleJsonPath } from "@codecaine-ai/docs-index/paths";
 import { lstat } from "node:fs/promises";
 import { dirname } from "node:path";
@@ -24,7 +24,15 @@ export async function moveDocWithRewrites(
   if (fromJson && toJson) {
     const bundle = (json: string) => (json.toLowerCase().endsWith("/doc.json") ? dirname(json) : json);
     const free = await lstat(bundle(toJson)).then(() => false, () => true);
-    if (free) await recordMovedPages(docsRoot, bundle(fromJson), bundle(toJson));
+    if (free) {
+      try {
+        await recordMovedPages(docsRoot, bundle(fromJson), bundle(toJson));
+      } catch (error) {
+        // A failed history write fails the move with a typed 500, before anything moves.
+        if (isDocHistoryWriteError(error)) return { ok: false, status: error.status, detail: error.message };
+        throw error;
+      }
+    }
   }
   return moveDocBundle(docsRoot, from, to, {
     applyDocOps: (docsRootArg, path, ops, expectedHash) =>
