@@ -796,11 +796,12 @@ async function acceptChangeSetLocked(
         recordTreePatch(patchId, executed.inverse, docsRoot);
         patchIds.push(patchId);
         journal.treeOpsDone.push(treeIndex);
+        // Register the step for rollback before the progress write, so a failed write also undoes this op.
+        applied.push({ kind: "tree-op", resultIndex, patchId, inverse: executed.inverse });
+        for (const path of treeMutationPaths(op)) notePathMutation(path);
         // A progress write that fails rolls back every step so far: no page stays changed with the record open.
         const progress = await journalProgress();
         if (progress) return rollback(resultFailure(500, progress, record, results, undefined, op));
-        applied.push({ kind: "tree-op", resultIndex, patchId, inverse: executed.inverse });
-        for (const path of treeMutationPaths(op)) notePathMutation(path);
       }
 
       if (position === record.entries.length) continue;
@@ -908,17 +909,18 @@ async function acceptChangeSetLocked(
     if (!migrated.ok) {
       return rollback(resultFailure(migrated.status, migrated.detail, record, results));
     }
-    // The annotation moves are a step of the apply too: recovery calls the apply done only after this mark.
-    journal.migrationsDone = true;
-    {
-      const progress = await journalProgress();
-      if (progress) return rollback(resultFailure(500, progress, record, results));
-    }
+    // Register the annotation moves for rollback before the progress write, so a failed write also undoes them.
     const migrationPatchId = migrated.files.length > 0 ? randomUUID() : undefined;
     if (migrationPatchId) {
       recordSidecarPatch(migrationPatchId, migrated.files, docsRoot);
       patchIds.push(migrationPatchId);
       applied.push({ kind: "sidecars", patchId: migrationPatchId, paths: migrated.files.map((file) => resolve(docsRoot, file.path)) });
+    }
+    // The annotation moves are a step of the apply too: recovery calls the apply done only after this mark.
+    journal.migrationsDone = true;
+    {
+      const progress = await journalProgress();
+      if (progress) return rollback(resultFailure(500, progress, record, results));
     }
 
     let annotationFailure: { status: number; detail: string } | undefined;

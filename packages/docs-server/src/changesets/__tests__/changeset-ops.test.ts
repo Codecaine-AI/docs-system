@@ -144,8 +144,12 @@ describe("multi-document change-set operations", () => {
     const hold = withPathLock(join(dir, "annotations.json"), () => blocked);
     let reached = () => {};
     const written = new Promise<void>((resolve) => { reached = resolve; });
+    // Resolve only once the accept wrote proposals.json: a late file event from staging must not count.
     const watcher = watch(dir, (_event, name) => {
-      if (name === "proposals.json") reached();
+      if (name !== "proposals.json") return;
+      readFile(join(dir, "proposals.json"), "utf8")
+        .then((text) => { if (text.includes('"accepted"')) reached(); })
+        .catch(() => {});
     });
     return {
       written,
