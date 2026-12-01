@@ -42,6 +42,11 @@ const { useHarfBuzz } = await import("@codecaine-ai/text-measure/headless");
 await useHarfBuzz();
 const { applyDocOpsToBundle } = await import("../../doc-ops");
 const { acceptChangeSet } = await import("../../changesets/changeset-ops");
+// LOCK_PATH=<page>: another session holds a draft lock on that page in this process, so its write refuses (423).
+if (process.env.LOCK_PATH) {
+  const { draftLockStore } = await import("../../draft-locks");
+  draftLockStore.forRoot(root).acquire({ kind: "doc", path: process.env.LOCK_PATH }, "another-session");
+}
 
 if (mode === "save") {
   await applyDocOpsToBundle(root, target, JSON.parse(arg), expected);

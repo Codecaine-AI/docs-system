@@ -13,7 +13,7 @@ import { createDocsStore } from "../../store";
 import { pageHash } from "../../__tests__/fixtures/page-hash";
 import { indexDocSourceBestEffort } from "../../backlinks-cache";
 import { acceptChangeSet, rejectChangeSet } from "../changeset-ops";
-import { recoverChangeSetJournals } from "../changeset-journal";
+import { processStartStamp, recoverChangeSetJournals } from "../changeset-journal";
 import { readChangeSetRecord } from "../changesets-sidecar";
 
 const roots: string[] = [];
@@ -217,8 +217,8 @@ test("a decline clears a conflict the change-set held", async () => {
   expect(record.ok && record.changeset.conflict).toBeUndefined();
 });
 
-const crashChild = (root: string, mode: string, id: string, n: string) =>
-  Bun.spawn(["bun", join(import.meta.dir, "../../__tests__/fixtures/crash-at-doc-write.ts"), root, mode, id, n], { stdout: "pipe", stderr: "pipe" });
+const crashChild = (root: string, mode: string, id: string, n: string, env: Record<string, string> = {}) =>
+  Bun.spawn(["bun", join(import.meta.dir, "../../__tests__/fixtures/crash-at-doc-write.ts"), root, mode, id, n], { stdout: "pipe", stderr: "pipe", env: { ...process.env, ...env } });
 
 test("a journal write that fails after a page changed rolls the whole accept back", async () => {
   const { root, id, before } = await setup({ handWritten: true });
@@ -354,7 +354,7 @@ test("a page move back whose link rewrite fails is a recorded conflict, not a cl
   expect(record.ok && record.changeset.conflict?.detail).toContain("link rewrite(s) failed");
 });
 
-test("annotation moves that began with no sidecar bytes in the journal (an older journal) are a recorded conflict at recovery", async () => {
+test("annotation moves that began and are not marked done are a recorded conflict at recovery", async () => {
   const { root, id } = await setup();
   const record = await readChangeSetRecord(root, id);
   if (!record.ok) throw new Error(record.detail);
@@ -418,7 +418,7 @@ test("recovery in a second process skips the journal of an apply whose process s
   try {
     const file = join(root, ".changesets", `${id}.journal.json`);
     const journal = JSON.parse(await readFile(file, "utf8"));
-    await writeFile(file, JSON.stringify({ ...journal, owner: { pid: live.pid, startedAt: journal.startedAt } }));
+    await writeFile(file, JSON.stringify({ ...journal, owner: { pid: live.pid, startedAt: journal.startedAt, processStart: processStartStamp(live.pid) } }));
     expect((await recoverChangeSetJournals(root)).map((r) => r.outcome)).toEqual(["skipped"]);
     expect(await page(root, "alpha")).toEqual(applied);
     expect(await exists(file)).toBe(true);
@@ -431,7 +431,7 @@ test("recovery in a second process skips the journal of an apply whose process s
   expect(await page(root, "alpha")).toEqual(before.alpha);
 });
 
-test("a stop in the middle of the annotation moves is a recorded conflict, and the journal stays", async () => {
+test("a stop in the middle of the annotation moves is a recorded conflict, the journal stays, and the next accept cannot erase it", async () => {
   const { root, store, id, before } = await setup();
   const alphaNotes = `${JSON.stringify({ schemaVersion: 1, annotations: [{ id: "ann-1", target: { kind: "block", blockId: "p" }, body: "Check this.", intent: "note", author: "ford", status: "open", createdAt: "2026-12-01T00:00:00.000Z" }] }, null, 2)}\n`;
   await writeFile(join(root, "alpha", "annotations.json"), alphaNotes);
@@ -451,4 +451,72 @@ test("a stop in the middle of the annotation moves is a recorded conflict, and t
   expect(after.ok && after.changeset.conflict?.detail).toContain("annotation moves began");
   expect(await page(root, "alpha")).toEqual(before.alpha);
   expect(await exists(join(root, ".changesets", `${staged.changeset.id}.journal.json`))).toBe(true);
+  // The next accept refuses while that journal is kept, so the recorded conflict is never erased.
+  expect(await acceptChangeSet(root, staged.changeset.id, { resolvedBy: "pr-merged" })).toMatchObject({ ok: false, status: 409 });
+  const kept = await readChangeSetRecord(root, staged.changeset.id);
+  expect(kept.ok && kept.changeset.conflict?.detail).toContain("annotation moves began");
+});
+
+test("a reused pid is not the journal's owner: recovery runs when the start time differs", async () => {
+  const { root, id, before } = await setup();
+  const apply = crashChild(root, "accept", id, "2");
+  await apply.exited;
+  expect(apply.signalCode).toBe("SIGKILL");
+  const other = Bun.spawn(["sleep", "30"]);
+  try {
+    const file = join(root, ".changesets", `${id}.journal.json`);
+    const journal = JSON.parse(await readFile(file, "utf8"));
+    // The pid runs, but it is another process than the one that wrote the journal.
+    await writeFile(file, JSON.stringify({ ...journal, owner: { pid: other.pid, startedAt: journal.startedAt, processStart: "Mon Jan  1 00:00:00 2001" } }));
+    expect((await recoverChangeSetJournals(root)).map((r) => r.outcome)).toEqual(["restored"]);
+    expect(await page(root, "alpha")).toEqual(before.alpha);
+  } finally {
+    other.kill();
+    await other.exited;
+  }
+});
+
+test("a stop inside an accept's own rollback, after the page move back, is a conflict that the next accept cannot erase", async () => {
+  const { root, store, id } = await setup();
+  await mkdir(join(root, "legacy"));
+  await writeFile(join(root, "legacy", "doc.json"), serializeDocDocument(doc("legacy", "The legacy page opens here.")));
+  const record = await readChangeSetRecord(root, id);
+  if (!record.ok) throw new Error(record.detail);
+  const staged = await store.changesetStage({ summary: "With a move", sessionId: "ses-demo", entries: record.changeset.entries, treeOps: [{ kind: "move-doc", from: "legacy", to: "moved", position: 1 }] });
+  if (!staged.ok) throw new Error(staged.detail);
+  // beta is locked by another session: the accept moves legacy, refuses at beta, and rolls back. It dies right
+  // after the rollback renamed moved back to legacy, before that move's link rewrites.
+  const apply = crashChild(root, "accept-after-rename", staged.changeset.id, "/legacy", { LOCK_PATH: "beta" });
+  await apply.exited;
+  expect(apply.signalCode).toBe("SIGKILL");
+  expect(await exists(join(root, "legacy", "doc.json"))).toBe(true);
+
+  expect((await recoverChangeSetJournals(root)).map((r) => r.outcome)).toEqual(["conflict"]);
+  const journal = join(root, ".changesets", `${staged.changeset.id}.journal.json`);
+  expect(await exists(journal)).toBe(true);
+  const kept = await readChangeSetRecord(root, staged.changeset.id);
+  expect(kept.ok && kept.changeset.conflict?.detail).toContain("stopped before it could finish");
+
+  // The next accept (a merged PR's next poll) refuses while the journal is kept: the conflict stays.
+  const again = await acceptChangeSet(root, staged.changeset.id, { resolvedBy: "pr-merged" });
+  expect(again).toMatchObject({ ok: false, status: 409 });
+  const after = await readChangeSetRecord(root, staged.changeset.id);
+  expect(after.ok && after.changeset).toMatchObject({ status: "open" });
+  expect(after.ok && after.changeset.conflict?.detail).toContain("stopped before it could finish");
+});
+
+test("an all-done journal whose pages are back at their bytes before the apply is not recovered as applied", async () => {
+  const { root, id, before } = await setup();
+  const record = await readChangeSetRecord(root, id);
+  if (!record.ok) throw new Error(record.detail);
+  // As after a failed final write and a rollback that put the pages back but could not drop the journal.
+  const sha = (bytes: Buffer) => new Bun.CryptoHasher("sha256").update(bytes).digest("hex");
+  await writeFile(join(root, ".changesets", `${id}.journal.json`), JSON.stringify({
+    id, startedAt: "2026-12-02T14:05:11Z", resolvedBy: "pr-merged", treeOpsDone: [], migrationsDone: true,
+    entries: record.changeset.entries.map((entry) => ({ ...entry, baseHash: null, beforeHash: sha(entry.docPath === "alpha" ? before.alpha : before.beta), done: true })),
+  }));
+  expect((await recoverChangeSetJournals(root)).map((r) => r.outcome)).not.toContain("applied");
+  const after = await readChangeSetRecord(root, id);
+  expect(after.ok && after.changeset.status).toBe("open");
+  expect(await page(root, "alpha")).toEqual(before.alpha);
 });

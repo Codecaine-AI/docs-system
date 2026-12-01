@@ -48,7 +48,13 @@ import {
  *   stops part way runs again at the next start and ends the same way. A move
  *   back is marked before its rename, so one stopped inside is a conflict.
  * - A declined change-set is never reopened: its journal just goes. A journal
- *   whose owner process still runs (a live apply elsewhere) is skipped.
+ *   whose owner process still runs (same pid and start time) is skipped.
+ * - An accept's own rollback marks the journal `rollingBack` before its first
+ *   undo: such a journal is never answered applied, and a page move found only
+ *   at its source is a conflict. An all-done journal is answered applied only
+ *   when the live pages, the proposals and the moves prove it.
+ * - While a journal is kept, accept answers 409: the recorded conflict stays
+ *   until a person resolves it (a reject drops the journal).
  */
 
 export type ChangeSetJournalEntry = {
@@ -76,8 +82,13 @@ export type ChangeSetJournal = {
   moveBackStarted?: number[];
   /** Indexes of page moves whose move back finished with every link rewrite (written right after). */
   moveBackDone?: number[];
-  /** The process that writes this journal: a recovery in another process skips it while that process lives. */
-  owner?: { pid: number; startedAt: string };
+  /**
+   * The process that writes this journal, with its start time as `ps` reports it: a recovery in another process skips
+   * the journal only while a process with that pid AND that start time runs (a reused pid is not the owner).
+   */
+  owner?: { pid: number; startedAt: string; processStart?: string };
+  /** The accept's in-process rollback began (written before its first undo): recovery never reports it applied. */
+  rollingBack?: boolean;
   /** The annotation moves began (written before applyAnnotationMigrations runs). */
   migrationsStarted?: boolean;
   /** The annotation moves ran (applyAnnotationMigrations). Absent in a journal from before it: read as false. */
@@ -208,13 +219,67 @@ async function moveBack(
   return `The page move ${from} -> ${to} stopped part way; a person must check both paths.`;
 }
 
-/** True while a process with this pid runs (signal 0 checks, sends nothing). */
-function processAlive(pid: number): boolean {
+/** The start time of a running process as `ps -o lstart=` prints it, or null when no such process runs. */
+export function processStartStamp(pid: number): string | null {
   try {
-    process.kill(pid, 0);
-    return true;
-  } catch (error) {
-    return (error as NodeJS.ErrnoException).code === "EPERM";
+    const run = Bun.spawnSync(["ps", "-o", "lstart=", "-p", String(pid)], { stdout: "pipe", stderr: "ignore" });
+    const text = run.stdout.toString().trim();
+    return run.exitCode === 0 && text ? text : null;
+  } catch {
+    return null;
+  }
+}
+
+let ownStart: string | null | undefined;
+/** This process's start stamp (cached): the journal's owner mark. */
+export function ownProcessStart(): string | null {
+  if (ownStart === undefined) ownStart = processStartStamp(process.pid);
+  return ownStart;
+}
+
+/** True while the journal's owner runs: the same pid with the same start time. A journal with no start stamp: never. */
+function ownerAlive(owner: { pid: number; processStart?: string }): boolean {
+  if (!owner.processStart) return false;
+  return processStartStamp(owner.pid) === owner.processStart;
+}
+
+/**
+ * Before recovery calls a journal applied: every entry this apply wrote holds bytes this change-set wrote with its
+ * proposal accepted, and every page move is at its destination only. A failed final write followed by a rollback
+ * leaves a journal with every step marked done and the pages put back; this check refuses to call that applied.
+ */
+async function appliedProven(docsRoot: string, id: string, journal: ChangeSetJournal, record: DocChangeSet): Promise<boolean> {
+  for (const entry of journal.entries) {
+    if (entry.preAccepted) continue;
+    const jsonAbs = resolveDocBundleJsonPath(docsRoot, entry.docPath);
+    if (!jsonAbs) return false;
+    const live = await docsFs(docsRoot).readFile(jsonAbs).catch(() => null);
+    if (!live) return false;
+    const hash = sha256Hex(live);
+    const versions = await listDocVersions(docsRoot, normalizeBundlePath(entry.docPath)).catch(() => []);
+    if (!versions.some((version) => version.writer === changeSetWriterName(id) && version.hash === hash)) return false;
+    const listed = await getProposalStatus(docsRoot, entry.docPath, entry.proposalId);
+    if (listed !== "accepted") return false;
+  }
+  for (const op of record.treeOps) {
+    if (op.kind !== "move-doc") continue;
+    const there = async (path: string) => {
+      const abs = resolveDocBundleJsonPath(docsRoot, path);
+      return abs ? docsFs(docsRoot).readFile(abs).then(() => true, () => false) : false;
+    };
+    if ((await there(op.from)) || !(await there(op.to))) return false;
+  }
+  return true;
+}
+
+async function getProposalStatus(docsRoot: string, docPath: string, proposalId: string): Promise<string | null> {
+  const jsonAbs = resolveDocBundleJsonPath(docsRoot, docPath);
+  if (!jsonAbs) return null;
+  try {
+    const parsed = JSON.parse(await docsFs(docsRoot).readFile(join(jsonAbs, "..", "proposals.json"), "utf8")) as { proposals?: Array<{ id?: string; status?: string }> };
+    return parsed.proposals?.find((proposal) => proposal.id === proposalId)?.status ?? null;
+  } catch {
+    return null;
   }
 }
 
@@ -261,7 +326,7 @@ export async function recoverChangeSetJournal(docsRoot: string, id: string): Pro
   const now = new Date().toISOString();
 
   // A live apply in another process owns this journal: its own rollback or finish handles it.
-  if (journal.owner && journal.owner.pid !== process.pid && processAlive(journal.owner.pid)) {
+  if (journal.owner && journal.owner.pid !== process.pid && ownerAlive(journal.owner)) {
     return { id, outcome: "skipped", detail: `the apply of process ${journal.owner.pid} is still running` };
   }
   if (record.status === "applied") {
@@ -277,7 +342,8 @@ export async function recoverChangeSetJournal(docsRoot: string, id: string): Pro
   const allDone = journal.entries.every((entry) => entry.done) &&
     journal.treeOpsDone.length === record.treeOps.length &&
     (journal.migrationsDone === true || (record.annotationMigrations ?? []).length === 0);
-  if (allDone) {
+  // A rollback that began is never an apply, and an all-done journal is applied only when the disk shows it.
+  if (allDone && journal.rollingBack !== true && (await appliedProven(docsRoot, id, journal, record))) {
     const applied: DocChangeSet = { ...record, status: "applied", resolvedAt: now, resolvedBy: journal.resolvedBy };
     delete applied.conflict;
     const written = await writeChangeSetRecord(docsRoot, applied);
@@ -295,7 +361,9 @@ export async function recoverChangeSetJournal(docsRoot: string, id: string): Pro
     if (!op) continue;
     if (op.kind === "move-doc") {
       if ((journal.moveBackDone ?? []).includes(index)) continue;
-      const begunBefore = (journal.moveBackStarted ?? []).includes(index);
+      // A rollback that began may have stopped inside its own move back (after the rename, before the link
+      // rewrites): a page only at its source then proves nothing, as after a recovery's own move back.
+      const begunBefore = (journal.moveBackStarted ?? []).includes(index) || journal.rollingBack === true;
       const markStarted = async (): Promise<string | undefined> => {
         if (begunBefore) return undefined;
         journal.moveBackStarted = [...(journal.moveBackStarted ?? []), index];

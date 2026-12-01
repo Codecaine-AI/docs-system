@@ -49,7 +49,9 @@ import { sha256Hex, withDocWriter } from "../doc-history";
 import {
   changeSetWriterName,
   deleteChangeSetJournal,
+  changeSetJournalAbs,
   ensureChangeSetRecovery,
+  ownProcessStart,
   restorePage,
   writeChangeSetJournal,
   type ChangeSetJournal,
@@ -571,6 +573,19 @@ async function acceptChangeSetLocked(
       };
     }
 
+    // A journal recovery kept (its conflict needs a person) is never replaced: the conflict stays on record.
+    const kept = changeSetJournalAbs(docsRoot, record.id);
+    if (kept && (await docsFs(docsRoot).readFile(kept).then(() => true, () => false))) {
+      return {
+        ok: false,
+        status: 409,
+        detail: "A recovery kept this change-set's journal: a person must resolve its conflict (or reject it) first.",
+        ...(record.conflict ? { conflict: record.conflict } : {}),
+        results: [],
+        rolledBack: true,
+      };
+    }
+
     // A stale base, or any other refusal an entry would meet, refuses the whole accept before the first write:
     // the change-set stays open with a conflict, and no page changes.
     const { stale, refusal } = await preflightEntries(docsRoot, record);
@@ -617,7 +632,7 @@ async function acceptChangeSetLocked(
       treeOpsDone: [],
       treeOpsStarted: [],
       migrationsDone: false,
-      owner: { pid: process.pid, startedAt: new Date().toISOString() },
+      owner: { pid: process.pid, startedAt: new Date().toISOString(), processStart: ownProcessStart() ?? undefined },
     };
     try {
       await writeChangeSetJournal(docsRoot, journal);
@@ -647,6 +662,9 @@ async function acceptChangeSetLocked(
       failure: AcceptChangeSetResult,
     ): Promise<AcceptChangeSetResult> => {
       if (failure.ok) return failure;
+      // Marked before the first undo: a stop inside the rollback is never recovered as an apply.
+      journal.rollingBack = true;
+      await journalProgress();
       const rollbackFailures: ChangeSetRollbackFailure[] = [];
       // Once a later write conflicts, matching an older snapshot cannot prove ownership.
       const blockedSidecars = new Set<string>();
