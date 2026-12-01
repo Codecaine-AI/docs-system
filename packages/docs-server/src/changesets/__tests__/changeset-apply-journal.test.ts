@@ -217,8 +217,8 @@ test("a decline clears a conflict the change-set held", async () => {
   expect(record.ok && record.changeset.conflict).toBeUndefined();
 });
 
-const crashChild = (root: string, mode: string, id: string, n: string, env: Record<string, string> = {}) =>
-  Bun.spawn(["bun", join(import.meta.dir, "../../__tests__/fixtures/crash-at-doc-write.ts"), root, mode, id, n], { stdout: "pipe", stderr: "pipe", env: { ...process.env, ...env } });
+const crashChild = (root: string, mode: string, id: string, n: string, flags: string[] = []) =>
+  Bun.spawn(["bun", join(import.meta.dir, "../../__tests__/fixtures/crash-at-doc-write.ts"), root, mode, id, n, ...flags], { stdout: "pipe", stderr: "pipe" });
 
 test("a journal write that fails after a page changed rolls the whole accept back", async () => {
   const { root, id, before } = await setup({ handWritten: true });
@@ -486,7 +486,7 @@ test("a stop inside an accept's own rollback, after the page move back, is a con
   if (!staged.ok) throw new Error(staged.detail);
   // beta is locked by another session: the accept moves legacy, refuses at beta, and rolls back. It dies right
   // after the rollback renamed moved back to legacy, before that move's link rewrites.
-  const apply = crashChild(root, "accept-after-rename", staged.changeset.id, "/legacy", { LOCK_PATH: "beta" });
+  const apply = crashChild(root, "accept-after-rename", staged.changeset.id, "/legacy", ["--lock=beta"]);
   await apply.exited;
   expect(apply.signalCode).toBe("SIGKILL");
   expect(await exists(join(root, "legacy", "doc.json"))).toBe(true);
