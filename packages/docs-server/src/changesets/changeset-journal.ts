@@ -6,6 +6,7 @@ import { canonicalPathKey, docsFs } from "@codecaine-ai/docs-index/safe-path";
 import { validateDocDocument } from "@codecaine-ai/docs-model/doc-schema";
 
 import { indexDocSourceBestEffort } from "../backlinks-cache";
+import { restoreAnnotationSidecar } from "./annotation-migrations";
 import { normalizeBundlePath } from "../bundle";
 import { listDocVersions, readDocVersionBytes, recordDocVersion, sha256Hex } from "../doc-history";
 import { withPathLock } from "../path-mutex";
@@ -41,11 +42,14 @@ import {
  *   rewrite of the move back succeeds. The record stays `open`, and the next
  *   accept runs the whole change-set again.
  * - Conflicts: a page someone changed since (live bytes this change-set never
- *   wrote), a create or delete that began, a move that cannot go back cleanly,
- *   and annotation moves that began but are not marked done (their sidecars'
- *   state is not in the journal).
+ *   wrote), a create or delete that began, and a move that cannot go back
+ *   cleanly. Annotation moves that began and are not marked done go back to
+ *   the sidecar bytes the journal took before they ran.
  * - The journal goes only when nothing is left to put back; a recovery that
- *   stops part way runs again at the next start and ends the same way.
+ *   stops part way runs again at the next start and ends the same way. A move
+ *   back is marked before its rename, so one stopped inside is a conflict.
+ * - A declined change-set is never reopened: its journal just goes. A journal
+ *   whose owner process still runs (a live apply elsewhere) is skipped.
  */
 
 export type ChangeSetJournalEntry = {
@@ -69,8 +73,16 @@ export type ChangeSetJournal = {
   treeOpsDone: number[];
   /** Indexes into the record's treeOps whose run began (written before each op runs). */
   treeOpsStarted?: number[];
+  /** Indexes of page moves whose move back a recovery began (written before the rename back). */
+  moveBackStarted?: number[];
+  /** Indexes of page moves whose move back finished with every link rewrite (written right after). */
+  moveBackDone?: number[];
+  /** The process that writes this journal: a recovery in another process skips it while that process lives. */
+  owner?: { pid: number; startedAt: string };
   /** The annotation moves began (written before applyAnnotationMigrations runs). */
   migrationsStarted?: boolean;
+  /** The bytes of each annotation sidecar before the moves (null: no file), written with migrationsStarted. */
+  migrationSidecars?: Array<{ path: string; before: string | null }>;
   /** The annotation moves ran (applyAnnotationMigrations). Absent in a journal from before it: read as false. */
   migrationsDone?: boolean;
 };
@@ -163,15 +175,30 @@ export async function restorePage(docsRoot: string, id: string, entry: ChangeSet
 }
 
 /** Moves a page an interrupted apply moved back to where it was. Undefined when it is back (or never moved). */
-async function moveBack(docsRoot: string, from: string, to: string): Promise<string | undefined> {
+async function moveBack(
+  docsRoot: string,
+  from: string,
+  to: string,
+  begunBefore: boolean,
+  markStarted: () => Promise<string | undefined>,
+): Promise<string | undefined> {
   const fromJson = resolveDocBundleJsonPath(docsRoot, from);
   const toJson = resolveDocBundleJsonPath(docsRoot, to);
   if (!fromJson || !toJson) return `Invalid docs path in a page move: ${from} -> ${to}`;
   const there = (abs: string) => docsFs(docsRoot).readFile(abs).then(() => true, () => false);
   const atFrom = await there(fromJson);
   const atTo = await there(toJson);
-  if (atFrom && !atTo) return undefined;
+  if (atFrom && !atTo) {
+    // Only at its source: never moved, or a move back an earlier recovery began. That one may have stopped between
+    // the rename back and its link rewrites, which the journal cannot prove done: a person checks the links.
+    return begunBefore
+      ? `A recovery moved ${to} back to ${from} and stopped before it could finish; links to ${to} may still point there. A person must check them.`
+      : undefined;
+  }
   if (!atFrom && atTo) {
+    // Marked before the rename back, so a stop inside the move back is seen at the next start.
+    const unmarked = await markStarted();
+    if (unmarked) return unmarked;
     const { moveDocWithRewrites } = await import("../move-doc-with-rewrites");
     const moved = await moveDocWithRewrites(docsRoot, to, from).catch((error: unknown) => ({ ok: false as const, detail: error instanceof Error ? error.message : String(error) }));
     if (!moved.ok) return `${to} could not move back to ${from}: ${moved.detail}`;
@@ -182,6 +209,16 @@ async function moveBack(docsRoot: string, from: string, to: string): Promise<str
     return undefined;
   }
   return `The page move ${from} -> ${to} stopped part way; a person must check both paths.`;
+}
+
+/** True while a process with this pid runs (signal 0 checks, sends nothing). */
+function processAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === "EPERM";
+  }
 }
 
 /** Sets one accepted proposal back to staged, so the next accept applies it again. */
@@ -226,9 +263,18 @@ export async function recoverChangeSetJournal(docsRoot: string, id: string): Pro
   const record = loaded.changeset;
   const now = new Date().toISOString();
 
+  // A live apply in another process owns this journal: its own rollback or finish handles it.
+  if (journal.owner && journal.owner.pid !== process.pid && processAlive(journal.owner.pid)) {
+    return { id, outcome: "skipped", detail: `the apply of process ${journal.owner.pid} is still running` };
+  }
   if (record.status === "applied") {
     await deleteChangeSetJournal(docsRoot, id);
     return { id, outcome: "applied" };
+  }
+  // A declined change-set stays declined: a person rejected it, and its conflict is already on record.
+  if (record.status === "declined") {
+    await deleteChangeSetJournal(docsRoot, id);
+    return { id, outcome: "skipped", detail: "declined" };
   }
   // Every step, the annotation moves included: a stop after the last page write and before the moves is not done.
   const allDone = journal.entries.every((entry) => entry.done) &&
@@ -251,14 +297,43 @@ export async function recoverChangeSetJournal(docsRoot: string, id: string): Pro
     const op = record.treeOps[index];
     if (!op) continue;
     if (op.kind === "move-doc") {
-      const detail = await moveBack(docsRoot, op.from, op.to);
-      if (detail) problems.push(detail);
+      if ((journal.moveBackDone ?? []).includes(index)) continue;
+      const begunBefore = (journal.moveBackStarted ?? []).includes(index);
+      const markStarted = async (): Promise<string | undefined> => {
+        if (begunBefore) return undefined;
+        journal.moveBackStarted = [...(journal.moveBackStarted ?? []), index];
+        try {
+          await writeChangeSetJournal(docsRoot, journal);
+          return undefined;
+        } catch (error) {
+          return `The move back of ${op.to} could not be journaled: ${error instanceof Error ? error.message : String(error)}`;
+        }
+      };
+      const detail = await moveBack(docsRoot, op.from, op.to, begunBefore, markStarted);
+      if (detail) {
+        problems.push(detail);
+      } else {
+        // Done, links included: a later start after a stop elsewhere in this recovery skips it.
+        journal.moveBackDone = [...(journal.moveBackDone ?? []), index];
+        await writeChangeSetJournal(docsRoot, journal).catch(() => undefined);
+      }
     } else {
       problems.push(`A ${op.kind} of ${op.docPath} ran before the stop; a person must check it.`);
     }
   }
   if (journal.migrationsStarted === true && journal.migrationsDone !== true) {
-    problems.push("The annotation moves began before the stop; their sidecars are not in the journal, so a person must check the annotations.");
+    if (journal.migrationSidecars) {
+      // The journal holds each sidecar's bytes before the moves: put them back exactly.
+      for (const sidecar of [...journal.migrationSidecars].reverse()) {
+        try {
+          await restoreAnnotationSidecar(docsRoot, sidecar.path, sidecar.before);
+        } catch (error) {
+          problems.push(`${sidecar.path} could not go back to its bytes before the annotation moves: ${error instanceof Error ? error.message : String(error)}`);
+        }
+      }
+    } else {
+      problems.push("The annotation moves began before the stop; their sidecars are not in the journal, so a person must check the annotations.");
+    }
   }
   for (const entry of [...journal.entries].reverse()) {
     if (entry.preAccepted) continue;

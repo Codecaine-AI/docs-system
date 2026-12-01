@@ -10,10 +10,12 @@
 //     with EIO, as a full disk would, and the accept's answer is printed as JSON)
 //   bun crash-at-doc-write.ts <docs root> accept-after-rename <change-set id> <path suffix>   (the accept dies right
 //     after the rename onto a path that ends with the suffix, such as a page folder a move-doc tree op moves)
+//   bun crash-at-doc-write.ts <docs root> recover-after-rename <change-set id> <path suffix>   (journal recovery, which
+//     dies right after the rename onto a path that ends with the suffix)
 //   bun crash-at-doc-write.ts <docs root> store-accept <page path> <proposal id>   (no kill: a fresh process
 //     opens a store and at once accepts one proposal through it; prints the answer as JSON)
 const [root, mode, target, arg, expected] = process.argv.slice(2) as [string, string, string, string, string | undefined];
-const killAt = mode === "save" ? 1 : mode === "store-accept" || mode === "accept-after-rename" ? 0 : Number(arg);
+const killAt = mode === "save" ? 1 : mode === "store-accept" || mode === "accept-after-rename" || mode === "recover-after-rename" ? 0 : Number(arg);
 
 const fsp = require("node:fs/promises") as typeof import("node:fs/promises");
 const rename = fsp.rename;
@@ -24,7 +26,7 @@ fsp.rename = (async (from: Parameters<typeof rename>[0], to: Parameters<typeof r
     journalRenames += 1;
     if (journalRenames === killAt) throw Object.assign(new Error("EIO: i/o error, rename"), { code: "EIO" });
   }
-  if (mode === "accept-after-rename" && String(to).endsWith(arg)) {
+  if ((mode === "accept-after-rename" || mode === "recover-after-rename") && String(to).endsWith(arg)) {
     await rename(from, to);
     process.kill(process.pid, "SIGKILL");
   }
@@ -43,7 +45,7 @@ const { acceptChangeSet } = await import("../../changesets/changeset-ops");
 
 if (mode === "save") {
   await applyDocOpsToBundle(root, target, JSON.parse(arg), expected);
-} else if (mode === "recover") {
+} else if (mode === "recover" || mode === "recover-after-rename") {
   const { recoverChangeSetJournals } = await import("../../changesets/changeset-journal");
   await recoverChangeSetJournals(root);
 } else if (mode === "store-accept") {

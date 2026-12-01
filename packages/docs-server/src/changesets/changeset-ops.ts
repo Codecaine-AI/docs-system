@@ -43,7 +43,7 @@ import {
 } from "./changesets-sidecar";
 import { createContentHash } from "../content-hash";
 import { rollbackSidecarWrite, type SidecarWrite } from "../sidecar-rollback";
-import { applyAnnotationMigrations, prepareAnnotationMigrations } from "./annotation-migrations";
+import { annotationSidecarsBefore, applyAnnotationMigrations, prepareAnnotationMigrations } from "./annotation-migrations";
 import { loadDocBundle } from "../bundle";
 import { sha256Hex, withDocWriter } from "../doc-history";
 import {
@@ -617,6 +617,7 @@ async function acceptChangeSetLocked(
       treeOpsDone: [],
       treeOpsStarted: [],
       migrationsDone: false,
+      owner: { pid: process.pid, startedAt: new Date().toISOString() },
     };
     try {
       await writeChangeSetJournal(docsRoot, journal);
@@ -900,8 +901,9 @@ async function acceptChangeSetLocked(
 
     const compoundPatchId = randomUUID();
     if (preparedMigrations.length > 0) {
-      // Started first: a stop inside the moves is a conflict at recovery, never a silent apply.
+      // Started first, with the bytes of every sidecar the moves touch: a stop inside them is put back exactly.
       journal.migrationsStarted = true;
+      journal.migrationSidecars = await annotationSidecarsBefore(docsRoot, record.annotationMigrations ?? []);
       const progress = await journalProgress();
       if (progress) return rollback(resultFailure(500, progress, record, results));
     }
@@ -1086,6 +1088,8 @@ async function rejectChangeSetLocked(
   delete declined.conflict;
   const written = await writeChangeSetRecord(docsRoot, declined);
   if (!written.ok) return { ...written, results };
+  // A journal kept for a person (a conflict) is spent: the change-set will not apply again.
+  await deleteChangeSetJournal(docsRoot, id).catch(() => undefined);
   const enriched = await enrichChangeSet(docsRoot, declined);
   if (!enriched.ok) return { ...enriched, results };
   return { ok: true, changeset: enriched.changeset, results };
