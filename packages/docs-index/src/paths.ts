@@ -198,6 +198,24 @@ export function docsRootExclude(docsRoot: string): readonly string[] {
 }
 
 /**
+ * The page history folder (`.doc-history/` at a docs project root): the docs
+ * server's version store. It is never part of the docs project, whatever the
+ * project's own `exclude` says: the tree, search, backlinks, every resolver and
+ * the whole-folder guard treat it as excluded, so no docs operation reads,
+ * writes, lists or carries it. Only the history store writes there.
+ */
+export const DOC_HISTORY_DIRECTORY = ".doc-history";
+
+/** True when one segment of the root-relative `relPath` is `.doc-history`, in any spelling a folding volume opens as it. */
+export function isDocHistoryPath(relPath: string): boolean {
+  return normalizeDocsRelativePath(relPath).split("/").some(isDocHistorySegment);
+}
+
+function isDocHistorySegment(name: string): boolean {
+  return FOLDS.some((fold) => fold(name) === DOC_HISTORY_DIRECTORY);
+}
+
+/**
  * True when the docsRoot-relative `relPath` is excluded from the project at
  * `docsRoot`, or from an enclosing project (for example a knowledge base with
  * `"docsRoot": "."`) whose globs reach into the folder `docsRoot` serves.
@@ -206,6 +224,7 @@ export function isExcludedUnderDocsRoot(docsRoot: string, relPath: string): bool
   const key = resolve(docsRoot);
   const explicit = excludeByDocsRoot.get(key);
   const normalized = normalizeDocsRelativePath(relPath);
+  if (normalized.split("/").some(isDocHistorySegment)) return true;
   for (const scope of diskPolicyScopes(key)) {
     if (scope.prefix === "") {
       if (!explicit && isExcludedDocPath(normalized, scope.exclude)) return true;
@@ -315,6 +334,7 @@ export function snapshotDocsRootExclude(docsRoot: string): DocsExcludeSnapshot {
   if (explicit) add("", explicit);
   return {
     excludesChild(parentRel, name) {
+      if (isDocHistorySegment(name)) return true;
       const rel = parentRel ? `${parentRel}/${name}` : name;
       // The full test reads a backslash as a separator, which moves the segment boundaries.
       if (rel.includes("\\")) {
