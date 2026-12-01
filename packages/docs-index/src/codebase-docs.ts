@@ -13,8 +13,8 @@
  * codebase workspace is CODECAINE_DOCS_CODEBASE_WORKSPACE, else the folder that holds the knowledge root (on the
  * central server, /Volumes/Services-NVMe holds both knowledge-base/ and the codebases/ replica).
  */
-import { readFileSync, readdirSync, statSync } from "node:fs";
-import { dirname, isAbsolute, join, resolve } from "node:path";
+import { lstatSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
+import { dirname, isAbsolute, join, posix, resolve, sep } from "node:path";
 
 /** The knowledge root marker: a folder that holds it is a knowledge base. */
 export const KNOWLEDGE_ROOT_MARKER = ".knowledge-root.json";
@@ -162,7 +162,9 @@ export function createCodebaseIndex() {
     },
     /** The Codebase whose docs folder holds the page at `pagePath` (knowledge-root-relative), or undefined. */
     forPage(root: string, pagePath: string): CodebaseDocs | undefined {
-      const path = pagePath.replaceAll("\\", "/").replace(/^\/+/, "");
+      // One form for every spelling the bundle loader accepts: no ./ or empty segments, no leading or trailing /.
+      const path = posix.normalize(pagePath.replaceAll("\\", "/").replace(/^\/+/, "")).replace(/^(\.\/)+/, "").replace(/\/+$/, "");
+      if (path === ".." || path.startsWith("../")) return undefined;
       for (const docs of scanOf(root).byId.values()) if (path === docs.docsFolder || path.startsWith(`${docs.docsFolder}/`)) return docs;
       return undefined;
     },
@@ -185,10 +187,35 @@ export function codebaseWorkspace(knowledgeRoot: string, env: Record<string, str
   return dirname(resolve(knowledgeRoot));
 }
 
-/** The replica checkout of a Codebase, or null when the Codebase names no repo path. */
-export function replicaCheckout(knowledgeRoot: string, codebase: CodebaseDocs, env: Record<string, string | undefined> = process.env): string | null {
-  if (!codebase.repoPath || isAbsolute(codebase.repoPath) || codebase.repoPath.split("/").includes("..")) return null;
-  return join(codebaseWorkspace(knowledgeRoot, env), codebase.repoPath);
+/**
+ * The replica checkout of a Codebase, or why there is none. The entity's repo path must name a folder inside the
+ * codebase workspace with no symlink on the way: an entity file is data, so it never aims git anywhere else.
+ */
+export function replicaCheckout(knowledgeRoot: string, codebase: CodebaseDocs, env: Record<string, string | undefined> = process.env): { checkout: string } | { problem: string } {
+  const repoPath = codebase.repoPath;
+  if (!repoPath) return { problem: `Codebase ${codebase.id} names no repo path` };
+  const parts = repoPath.replaceAll("\\", "/").split("/").filter((part) => part !== "" && part !== ".");
+  if (isAbsolute(repoPath) || parts.length === 0 || parts.includes("..")) return { problem: `Codebase ${codebase.id} has a repo path outside the codebase workspace` };
+  const workspace = codebaseWorkspace(knowledgeRoot, env);
+  let real: string;
+  try {
+    real = realpathSync(workspace);
+  } catch {
+    return { problem: `The codebase workspace of Codebase ${codebase.id} is not on this machine` };
+  }
+  let at = real;
+  for (const part of parts) {
+    at = join(at, part);
+    let info;
+    try {
+      info = lstatSync(at);
+    } catch {
+      return { problem: `The replica ${repoPath} is not on this machine` };
+    }
+    if (info.isSymbolicLink()) return { problem: `The replica path ${repoPath} goes through a symlink, which the check never follows` };
+    if (!info.isDirectory()) return { problem: `The replica ${repoPath} is not a folder` };
+  }
+  return at === real || at.startsWith(real + sep) ? { checkout: at } : { problem: `The replica ${repoPath} is outside the codebase workspace` };
 }
 
 /** One branch tree of a replica: every file and folder path at that commit. */
@@ -223,12 +250,12 @@ export function createReplicaTrees() {
           break;
         }
       }
-      if (!commit) return { problem: `The replica ${checkout} has no branch ${branch} (is it a git checkout?)` };
+      if (!commit) return { problem: `The replica has no branch ${branch} (is it a git checkout?)` };
       const key = `${checkout}\0${branch}`;
       const cached = trees.get(key);
       if (cached?.commit === commit) return { tree: cached };
       const listed = await git(checkout, ["ls-tree", "-r", "-t", "--name-only", "-z", commit]);
-      if (!listed.ok) return { problem: `The replica ${checkout} cannot list ${ref}` };
+      if (!listed.ok) return { problem: `The replica cannot list ${ref}` };
       const tree: ReplicaTree = { checkout, branch: ref, commit, paths: new Set(listed.out.split("\0").filter(Boolean)) };
       trees.set(key, tree);
       return { tree };
@@ -252,14 +279,26 @@ export const treeHas = (tree: ReplicaTree, target: string) => {
 export type CodeLink = { blockId: string; path: string };
 /** A code link that the replica default branch does not have. */
 export type MissingCodeLink = CodeLink & { reason: string };
+
+/**
+ * True for a code link that names no path inside the repo: an absolute path (into the knowledge base or another
+ * repo), a home path, or one whose `..` leaves the repo. The repo tree can never hold it, so the check lists it
+ * apart, as `outside`, and it never fails the page.
+ */
+export function leavesRepo(target: string): boolean {
+  const path = target.replaceAll("\\", "/").replace(/#.*$/, "");
+  if (path.startsWith("/") || path.startsWith("~") || /^[a-zA-Z]:\//.test(path)) return true;
+  const normal = posix.normalize(path);
+  return normal === ".." || normal.startsWith("../");
+}
 /**
  * The code link check of one page in a Codebase's docs folder. `checked: false` when the page is in no Codebase's
  * docs folder (undefined is returned instead), or its replica cannot be read: then `reason` says why, and no link
  * is reported missing.
  */
 export type CodeLinkReport =
-  | { codebase: string; checked: true; replica: string; branch: string; commit: string; links: number; missing: MissingCodeLink[] }
-  | { codebase: string; checked: false; reason: string; links: number; missing: [] };
+  | { codebase: string; checked: true; replica: string; branch: string; commit: string; links: number; missing: MissingCodeLink[]; outside: CodeLink[] }
+  | { codebase: string; checked: false; reason: string; links: number; missing: []; outside: CodeLink[] };
 
 /**
  * Checks the code links of the page at `pagePath` (knowledge-root-relative) against the replica of its Codebase's
@@ -277,14 +316,18 @@ export async function checkCodeLinks(
   if (!isKnowledgeRoot(knowledgeRoot)) return undefined;
   const codebase = index.forPage(knowledgeRoot, pagePath);
   if (!codebase) return undefined;
-  const checkout = replicaCheckout(knowledgeRoot, codebase, env);
-  if (!checkout) return { codebase: codebase.id, checked: false, reason: `Codebase ${codebase.id} names no repo path, so its code links cannot be checked.`, links: links.length, missing: [] };
+  // Paths are relative to the codebase workspace in every reply: a remote client never sees the server's disk layout.
+  const outside = links.filter((link) => leavesRepo(link.path));
+  const inRepo = links.filter((link) => !leavesRepo(link.path));
+  const found = replicaCheckout(knowledgeRoot, codebase, env);
+  if ("problem" in found) return { codebase: codebase.id, checked: false, reason: `${found.problem}, so its code links are not checked on this machine.`, links: links.length, missing: [], outside };
   const branch = codebase.defaultBranch ?? "main";
-  const read = await trees.tree(checkout, branch);
-  if ("problem" in read) return { codebase: codebase.id, checked: false, reason: `${read.problem}. Code links are not checked on this machine.`, links: links.length, missing: [] };
+  const read = await trees.tree(found.checkout, branch);
+  if ("problem" in read) return { codebase: codebase.id, checked: false, reason: `${read.problem}. Code links are not checked on this machine.`, links: links.length, missing: [], outside };
   const { tree } = read;
-  const missing = links
+  const replica = codebase.repoPath as string;
+  const missing = inRepo
     .filter((link) => !treeHas(tree, link.path))
-    .map((link) => ({ ...link, reason: `${link.path} is not on ${tree.branch} of the replica ${checkout} (commit ${tree.commit.slice(0, 12)}).` }));
-  return { codebase: codebase.id, checked: true, replica: checkout, branch: tree.branch, commit: tree.commit, links: links.length, missing };
+    .map((link) => ({ ...link, reason: `${link.path} is not on ${tree.branch} of the replica ${replica} (commit ${tree.commit.slice(0, 12)}).` }));
+  return { codebase: codebase.id, checked: true, replica, branch: tree.branch, commit: tree.commit, links: links.length, missing, outside };
 }

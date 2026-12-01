@@ -23,6 +23,8 @@ const page: DocDocument = {
       { insert: "a.ts", attributes: { reference: { kind: "source", path: "src/a.ts" } } },
       { insert: " and the old one was " },
       { insert: "gone.ts", attributes: { reference: { kind: "source", path: "src/gone.ts" } } },
+      { insert: ", and " },
+      { insert: "a page", attributes: { reference: { kind: "source", path: "/Users/someone/workspace/knowledge-base/areas/apps/docs" } } },
       { insert: "." },
     ] },
   },
@@ -38,6 +40,13 @@ async function workspace() {
   await writeFile(join(kb, "areas/apps/entity.json"), JSON.stringify({ id: AREA_ID, type: "area", title: "Apps" }));
   await writeFile(join(kb, "areas/apps/codebases/demo/entity.json"), JSON.stringify({ id: ID, type: "codebase", title: "Demo", path: "codebases/demo", defaultBranch: "main" }));
   await writeFile(join(kb, "areas/apps/codebases/demo/docs/guide/doc.json"), serializeDocDocument(page));
+  // A page whose only code links leave the repo: an absolute path into the knowledge base and one into another repo.
+  const outside: DocDocument = { ...page, id: "outside", blocks: { ...page.blocks, body: { ...page.blocks.body!, text: [
+    { insert: "kb", attributes: { reference: { kind: "source", path: "/Users/someone/workspace/knowledge-base/areas/apps/docs" } } },
+    { insert: " other", attributes: { reference: { kind: "source", path: "/Users/someone/workspace/codebases/other/src/x.ts" } } },
+  ] } } };
+  await mkdir(join(kb, "areas/apps/codebases/demo/docs/outside"), { recursive: true });
+  await writeFile(join(kb, "areas/apps/codebases/demo/docs/outside/doc.json"), serializeDocDocument(outside));
   const replica = join(ws, "codebases/demo");
   await mkdir(join(replica, "src"), { recursive: true });
   await writeFile(join(replica, "src/a.ts"), "export {};\n");
@@ -76,7 +85,21 @@ describe("Codebase docs by id", () => {
     const { projects } = await service.discover(fixture.kb);
     const checked = await call("docs_check", { project: projects[0]!.id, path: "areas/apps/codebases/demo/docs/guide" });
     expect(checked.ok).toBe(false);
-    expect(checked.code_links).toMatchObject({ codebase: ID, checked: true, branch: "main", links: 2 });
+    expect(checked.code_links).toMatchObject({ codebase: ID, checked: true, replica: "codebases/demo", branch: "main", links: 3 });
     expect(checked.code_links.missing).toEqual([{ blockId: "body", path: "src/gone.ts", reason: expect.stringContaining("src/gone.ts is not on main") }]);
+    expect(checked.code_links.outside.map((link: any) => link.path)).toEqual(["/Users/someone/workspace/knowledge-base/areas/apps/docs"]);
+    // The reply names no path of this machine.
+    expect(JSON.stringify(checked.code_links)).not.toContain(fixture.ws);
+    // An alternate spelling of the page path gets the same check.
+    const alternate = await call("docs_check", { project: projects[0]!.id, path: "./areas/apps/codebases/demo/docs/guide" });
+    expect(alternate.code_links?.missing).toEqual(checked.code_links.missing);
+  });
+
+  test("code links that leave the repo are listed apart and never fail docs_check", async () => {
+    const { projects } = await service.discover(fixture.kb);
+    const checked = await call("docs_check", { project: projects[0]!.id, path: "areas/apps/codebases/demo/docs/outside" });
+    expect(checked.code_links).toMatchObject({ checked: true, links: 2, missing: [] });
+    expect(checked.code_links.outside).toHaveLength(2);
+    expect(checked.ok).toBe(true);
   });
 });

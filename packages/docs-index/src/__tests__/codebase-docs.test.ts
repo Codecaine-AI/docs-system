@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { checkCodeLinks, codebaseWorkspace, createCodebaseIndex, createReplicaTrees, scanCodebases } from "../codebase-docs";
@@ -54,6 +54,8 @@ describe("Codebase docs", () => {
     expect(index.lookup(fixture.kb, AREA_ID)).toBeUndefined();
     expect(index.forPage(fixture.kb, "areas/apps/codebases/demo/docs/guide")?.id).toBe(ID);
     expect(index.forPage(fixture.kb, "areas/apps/codebases/demo-2/docs/guide")).toBeUndefined();
+    // Every spelling the bundle loader accepts finds the same Codebase.
+    for (const alt of ["./areas/apps/codebases/demo/docs/guide", "areas//apps/./codebases/demo/docs/guide/", "areas/x/../apps/codebases/demo/docs/guide"]) expect(index.forPage(fixture.kb, alt)?.id).toBe(ID);
   });
 
   test("an id in two entity folders is refused by name", async () => {
@@ -72,15 +74,38 @@ describe("Codebase docs", () => {
       { blockId: "b1", path: "src/a.ts" },
       { blockId: "b2", path: "src/" },
       { blockId: "b3", path: "src/untracked.ts" },
+      { blockId: "b4", path: "/Users/someone/workspace/knowledge-base/areas/apps/docs" },
+      { blockId: "b5", path: "../other-repo/src/x.ts" },
+      { blockId: "b6", path: "~/workspace/codebases/other/README.md" },
     ], {});
-    expect(report).toMatchObject({ codebase: ID, checked: true, replica: fixture.replica, branch: "main", links: 3 });
+    // The replica is named by its workspace-relative repo path, never by this machine's absolute path.
+    expect(report).toMatchObject({ codebase: ID, checked: true, replica: "codebases/demo", branch: "main", links: 6 });
     expect(report!.missing.map((link) => link.path)).toEqual(["src/untracked.ts"]);
+    expect(JSON.stringify(report)).not.toContain(fixture.ws);
+    // A link that leaves the repo is listed apart and is never missing.
+    expect(report!.outside.map((link) => link.blockId)).toEqual(["b4", "b5", "b6"]);
   });
 
   test("a page outside every Codebase docs folder, or a root that is no knowledge base, is not checked here", async () => {
     const index = createCodebaseIndex(), trees = createReplicaTrees();
     expect(await checkCodeLinks(index, trees, fixture.kb, "areas/apps/notes", [{ blockId: "b", path: "x" }], {})).toBeUndefined();
     expect(await checkCodeLinks(index, trees, fixture.replica, "areas/apps/codebases/demo/docs/guide", [{ blockId: "b", path: "x" }], {})).toBeUndefined();
+  });
+
+  test("an entity repo path through a symlink, or out of the codebase workspace, never aims git there", async () => {
+    const elsewhere = await mkdtemp(join(tmpdir(), "codebase-docs-elsewhere-"));
+    try {
+      await mkdir(join(fixture.ws, "links"), { recursive: true });
+      await symlink(fixture.replica, join(fixture.ws, "links/demo"));
+      for (const path of ["links/demo", "../" + elsewhere.split("/").at(-1), elsewhere]) {
+        await writeFile(join(fixture.kb, "areas/apps/codebases/demo/entity.json"), JSON.stringify({ id: ID, type: "codebase", title: "Demo", path, defaultBranch: "main" }));
+        const report = await checkCodeLinks(createCodebaseIndex(), createReplicaTrees(), fixture.kb, "areas/apps/codebases/demo/docs/guide", [{ blockId: "b", path: "src/gone.ts" }], {});
+        expect(report).toMatchObject({ checked: false, missing: [] });
+      }
+    } finally {
+      await writeFile(join(fixture.kb, "areas/apps/codebases/demo/entity.json"), JSON.stringify({ id: ID, type: "codebase", title: "Demo", path: "codebases/demo", defaultBranch: "main" }));
+      await rm(elsewhere, { recursive: true, force: true });
+    }
   });
 
   test("a replica this machine does not have reports the reason and no missing link", async () => {
