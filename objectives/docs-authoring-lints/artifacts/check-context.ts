@@ -4,7 +4,6 @@ import { context as writer } from "../../../../agent-kernel/catalog/docs-writer/
 import type { AgentContextResolver, LoadedMap, SpawnContext } from "@codecaine-ai/agent-kernel/context";
 let previous: string | undefined;
 for (const [name, context] of [["docs-writer", writer], ["docs-lab-editor", editor]] as const) {
-  // TODO(port:A-CALLBACK): map callback: convertible: no await or throw in try, no runner in reach, no returned Promise
   const loaded: LoadedMap = await Promise.all(context.loaders.map(async decl => {
     if (typeof decl !== "object" || !("path" in decl)) throw Error("Expected file loader");
     const content = await readFile(String(decl.path), "utf8");
