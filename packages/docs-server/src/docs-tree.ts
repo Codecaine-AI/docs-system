@@ -52,7 +52,7 @@ const YIELD_AFTER_MS = 8;
 /** When the walk hands the event loop back: a pending yield when one is due, else undefined. */
 export type DocsWalkYield = () => Promise<void> | undefined;
 
-// TODO(port:A-FN): walkDocsDir: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: no failure of its own; a listing error rejects unchanged, and the tree index retries on it.
 /** `yieldIfDue` is the 8 ms pacer unless the caller brings its own (a test that changes the disk while the walk yields). */
 export async function walkDocsDir(
   absRoot: string,
@@ -90,7 +90,7 @@ function pacer(): DocsWalkYield {
   };
 }
 
-// TODO(port:A-FN): walkListed: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: it yields to the event loop through the caller's Promise pacer; no failure of its own.
 async function walkListed(context: Walk, dir: DocsListedDir): Promise<{ nodes: DocsTreeNode[]; isBundle: boolean }> {
   const due = context.yieldIfDue();
   if (due) await due;

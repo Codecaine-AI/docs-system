@@ -130,7 +130,7 @@ export const SEQUENCE_IMAGE_MAX_EDGE = 1568;
 /** The largest PNG a tool result carries. Model image limits sit near 5 MB, and base64 adds a third. */
 export const SEQUENCE_IMAGE_MAX_BYTES = 3 * 1024 * 1024;
 
-// TODO(port:A-FN): renderSequencePng: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: a CPU render with no failure of its own; an MCP tool awaits it.
 /**
  * Render a saved sequence to a PNG that a tool result carries as image content, so an
  * agent on any machine sees the diagram. A small diagram scales up to 2x for legibility,
@@ -153,7 +153,7 @@ export async function renderSequencePng(sequence: SequenceDocument): Promise<Ren
   }
 }
 
-// TODO(port:A-FN): renderSequenceSvgFile: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: one atomicWriteFile call; its I/O error rejects unchanged.
 /**
  * Render a saved sequence to an SVG file the server owns, outside the docs
  * root so no render becomes a corpus asset. The path is stable for a docs

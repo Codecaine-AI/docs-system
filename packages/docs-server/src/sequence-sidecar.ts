@@ -66,7 +66,7 @@ export const SequenceSidecarByDocPathError = Schema.Struct({
 })
 export type SequenceSidecarByDocPathError = typeof SequenceSidecarByDocPathError.Type
 
-// TODO(port:A-FN): loadSequenceSidecarByDocPath: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+// Stays async: it never fails; every failure is a returned { error } result.
 /**
  * Loads a sequence sidecar resolved RELATIVE TO a referencing doc's own
  * directory, together with the referencing doc's content — mirrors
@@ -148,7 +148,7 @@ export function sequenceSidecarResponse(loaded: SequenceSidecarByDocPathLoadResu
   };
 }
 
-// TODO(port:A-FN): writeSequenceSidecarFile: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: refusals are a returned result; one atomic write whose I/O error rejects unchanged.
 async function writeSequenceSidecarFile(
   docsRoot: string,
   sequenceRelPath: string,
@@ -201,13 +201,13 @@ export type SaveSequenceSidecarResult =
       held_by?: DraftLockInfo;
     };
 
-// TODO(port:A-FN): saveSequenceSidecar: it returns `withPathLock(keyLookup.sequenceAbs, async ():...`, which may be a Promise
 /**
  * Whole-document save of an EXISTING doc-relative sequence sidecar with the
  * full mutation contract: hash precondition (409) -> draft-lock precondition
  * (423) -> validate -> atomic persist. The read-check-write sequence runs
  * inside `withPathLock` keyed on the sidecar's absolute path.
  */
+// Stays async: a route handler; every expected failure is a returned result.
 export async function saveSequenceSidecar(
   docsRoot: string,
   input: SaveSequenceSidecarInput,
@@ -220,7 +220,7 @@ export async function saveSequenceSidecar(
     return { ok: false, status: keyLookup.error.status, detail: keyLookup.error.detail };
   }
 
-  // TODO(port:A-CALLBACK): withPathLock callback: convertible: no await or throw in try, no runner in reach, no returned Promise
+  // Stays async: withPathLock (path-mutex.ts) takes a Promise callback; every refusal is a returned result.
   return withPathLock(keyLookup.sequenceAbs, async (): Promise<SaveSequenceSidecarResult> => {
     const loaded = await loadSequenceSidecarByDocPath(docsRoot, input.docPath, input.src);
     if ("error" in loaded) {
@@ -288,7 +288,6 @@ export type CreateSequenceSidecarResult =
       held_by?: DraftLockInfo;
     };
 
-// TODO(port:A-FN): createSequenceSidecar: it returns `withPathLock(sequenceAbs, async (): Promise<C...`, which may be a Promise
 /**
  * Creates a NEW doc-relative sequence sidecar (409 when it already exists).
  * The exists-check + write runs inside the path lock so two concurrent
@@ -296,6 +295,7 @@ export type CreateSequenceSidecarResult =
  * yet" check. (No MDX-reference insertion: sequence blocks live in doc.json
  * bundles only.)
  */
+// Stays async: a route handler; every expected failure is a returned result.
 export async function createSequenceSidecar(
   docsRoot: string,
   input: CreateSequenceSidecarInput,
@@ -332,7 +332,7 @@ export async function createSequenceSidecar(
     };
   }
 
-  // TODO(port:A-CALLBACK): withPathLock callback: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+  // Stays async: withPathLock (path-mutex.ts) takes a Promise callback; every refusal is a returned result.
   return withPathLock(sequenceAbs, async (): Promise<CreateSequenceSidecarResult> => {
     const fs = docsFs(docsRoot);
     // The target, inside the lock and before the first write.
@@ -390,8 +390,8 @@ export type DeleteSequenceSidecarInput = typeof DeleteSequenceSidecarInput.Type
 export const DeleteSequenceSidecarResult = Schema.Union([Schema.Struct({ ok: Schema.mutableKey(Schema.Literal(true)), response: Schema.mutableKey(Schema.Struct({ path: Schema.mutableKey(Schema.String), sequence_path: Schema.mutableKey(Schema.String), deleted: Schema.mutableKey(Schema.Literal(true)) })) }), Schema.Struct({ ok: Schema.mutableKey(Schema.Literal(false)), status: Schema.mutableKey(Schema.Number), detail: Schema.mutableKey(Schema.String) })])
 export type DeleteSequenceSidecarResult = typeof DeleteSequenceSidecarResult.Type
 
-// TODO(port:A-FN): deleteSequenceSidecar: convertible: no await or throw in try, no runner in reach, no returned Promise
 /** Deletes a doc-relative sequence sidecar. */
+// Stays async: a route handler; every expected failure is a returned result.
 export async function deleteSequenceSidecar(
   docsRoot: string,
   input: DeleteSequenceSidecarInput,

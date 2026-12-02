@@ -189,7 +189,7 @@ export function watchDocsRoot(
 /** Each file as `mtime:size`, and each folder as `dir`: an empty folder that appears or goes changes the snapshot too. */
 type Snapshot = Map<string, string>;
 
-// TODO(port:A-FN): scanTree: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+// Stays async: it never fails; an unreadable folder or a raced file is left out of the snapshot.
 /** Recursive mtime+size scan, skipping dot/node_modules dirs (same ignore set
  * as the mapping — the mapping still runs on every reported path). */
 async function scanTree(docsRoot: string, relDir = "", into: Snapshot = new Map()): Promise<Snapshot> {
@@ -235,7 +235,7 @@ export function startPollingScan(
   let timer: ReturnType<typeof setTimeout> | undefined;
   let previous: Snapshot | null = null;
 
-  // TODO(port:A-CALLBACK): tick: it uses `tick` where the rule cannot yield an Effect, and a runner must not run inside an Effect
+  // Stays async: a setTimeout callback that never fails (scanTree swallows its errors).
   const tick = async () => {
     const current = await scanTree(docsRoot);
     if (stopped) return;

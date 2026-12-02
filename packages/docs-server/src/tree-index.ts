@@ -122,9 +122,9 @@ type Entry = {
   lastFingerprint?: string;
   dirty: boolean;
   closed: boolean;
-  inflight?: Promise<TreeSnapshot>;
+  inflight?: Promise<TreeSnapshot> | undefined;
   /** Set by `invalidate`: settles once a build that started after it ends, either way. */
-  awaited?: Promise<void>;
+  awaited?: Promise<void> | undefined;
   quietTimer?: unknown;
   retryTimer?: unknown;
   retryMs: number;
@@ -176,37 +176,36 @@ export function createTreeIndex(options: TreeIndexOptions = {}): TreeIndex {
     if (entry.inflight) return entry.inflight;
     clearTimers(entry);
     entry.dirty = false;
-    // TODO(port:A-CALLBACK): callback: it returns `Object.freeze({ tree, revision: treeRevision(...`, which may be a Promise
+    // Stays async: the tree index is Promise-based single-flight state; the walk is the only failure and it rejects unchanged.
     const run = (async (): Promise<TreeSnapshot> => {
       const current = fingerprint(entry.key);
       entry.lastFingerprint = current;
       const tree = deepFreeze(await walk(entry.key));
       return Object.freeze({ tree, revision: treeRevision(tree), builtAt: now() });
     })();
-    const settled = run.then(
-      (snapshot) => {
-        entry.inflight = undefined;
-        if (entry.closed) return snapshot;
-        entry.snapshot = snapshot;
-        entry.builds += 1;
-        entry.retryMs = retryMinMs;
-        // A change that landed during the build: rebuild once, now.
-        if (entry.dirty) startBuild(entry);
-        return snapshot;
-      },
-      (error: unknown) => {
-        entry.inflight = undefined;
-        if (entry.closed) throw error;
-        entry.failures += 1;
-        entry.dirty = true;
-        entry.retryTimer = setTimer(() => {
-          entry.retryTimer = undefined;
-          startBuild(entry);
-        }, entry.retryMs);
-        entry.retryMs = Math.min(entry.retryMs * 2, retryMaxMs);
-        throw error;
-      },
-    );
+    // A failed build: this handler runs before `settled` rejects with the walk's own error, so a caller
+    // that sees the rejection sees the retry already scheduled.
+    void run.then(undefined, () => {
+      entry.inflight = undefined;
+      if (entry.closed) return;
+      entry.failures += 1;
+      entry.dirty = true;
+      entry.retryTimer = setTimer(() => {
+        entry.retryTimer = undefined;
+        startBuild(entry);
+      }, entry.retryMs);
+      entry.retryMs = Math.min(entry.retryMs * 2, retryMaxMs);
+    });
+    const settled = run.then((snapshot) => {
+      entry.inflight = undefined;
+      if (entry.closed) return snapshot;
+      entry.snapshot = snapshot;
+      entry.builds += 1;
+      entry.retryMs = retryMinMs;
+      // A change that landed during the build: rebuild once, now.
+      if (entry.dirty) startBuild(entry);
+      return snapshot;
+    });
     entry.inflight = settled;
     return settled;
   };
@@ -264,7 +263,7 @@ export function createTreeIndex(options: TreeIndexOptions = {}): TreeIndex {
     });
   };
 
-  // TODO(port:A-CALLBACK): snapshot: it returns `Object.freeze({ tree, revision: treeRevision(...`, which may be a Promise
+  // Stays async: it joins the Promise single-flight build; no failure of its own.
   const snapshot = async (root: string): Promise<TreeSnapshot> => {
     const key = canonicalPathKey(root);
     const entry = entries.get(key);
@@ -279,7 +278,7 @@ export function createTreeIndex(options: TreeIndexOptions = {}): TreeIndex {
     return build(entry);
   };
 
-  // TODO(port:A-CALLBACK): tree: it uses `tree` where the rule cannot yield an Effect, and a runner must not run inside an Effect
+  // Stays async: TreeIndex is a Promise interface that store.ts awaits; no failure of its own.
   return {
     watch(root) {
       const key = canonicalPathKey(root);

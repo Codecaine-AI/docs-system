@@ -14,7 +14,8 @@ import {
   resolveAssetRootRelativePath,
 } from "./confine";
 import { normalizeBundlePath } from "./bundle";
-import { Schema } from "effect"
+import { Data, Effect, Schema } from "effect"
+import { FsError, runFsPromise, tryFs, trySyncFs } from "./fs-effect";
 
 // TODO(port:S-ALIAS) UploadBytes stays a TypeScript type: it uses the type Uint8Array, which has no Schema here.
 /**
@@ -39,47 +40,65 @@ const WriteFailure = Schema.Struct({
 })
 type WriteFailure = typeof WriteFailure.Type
 
-/** Thrown inside the stream copy when the bytes pass the cap. */
-class AssetTooLargeError extends Error {}
+/** The bytes passed the cap while they were written. */
+class AssetTooLarge extends Data.TaggedError("AssetTooLarge")<{}> {}
 
-// TODO(port:A-FN): writeTemp: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
-/** Writes `bytes` to `tempCanonical`, refusing past `maxBytes`. Returns the byte count. */
-async function writeTemp(tempCanonical: string, bytes: UploadBytes, maxBytes: number): Promise<number> {
-  if (bytes instanceof Uint8Array) {
-    if (bytes.byteLength > maxBytes) throw new AssetTooLargeError();
-    await fsp.writeFile(tempCanonical, bytes, { flag: "wx" });
-    return bytes.byteLength;
-  }
-  const handle = await fsp.open(tempCanonical, "wx");
+/** The disk took fewer bytes than the upload sent. */
+class AssetShortWrite extends Data.TaggedError("AssetShortWrite")<{ readonly message: string }> {}
+
+/** Reads `bytes` chunk by chunk into `handle`, refusing past `maxBytes`. Returns the byte count. */
+const copyStream = Effect.fn("copyStream")(function* (
+  handle: fsp.FileHandle,
+  bytes: ReadableStream<Uint8Array>,
+  maxBytes: number,
+) {
   let size = 0;
-  try {
-    const reader = bytes.getReader();
-    try {
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        size += value.byteLength;
-        if (size > maxBytes) throw new AssetTooLargeError();
-        // write() can take fewer bytes than asked (a disk or file-size limit): loop until the chunk is on disk,
-        // so a short write fails instead of publishing a truncated asset.
-        for (let offset = 0; offset < value.byteLength; ) {
-          const { bytesWritten } = await handle.write(value, offset, value.byteLength - offset);
-          if (bytesWritten <= 0) throw new Error(`asset upload: the disk took no bytes at offset ${size - value.byteLength + offset}`);
-          offset += bytesWritten;
+  yield* Effect.acquireUseRelease(
+    Effect.sync(() => bytes.getReader()),
+    (reader) =>
+      Effect.gen(function* () {
+        for (;;) {
+          const { done, value } = yield* tryFs(() => reader.read());
+          if (done) break;
+          size += value.byteLength;
+          if (size > maxBytes) return yield* new AssetTooLarge();
+          // write() can take fewer bytes than asked (a disk or file-size limit): loop until the chunk is on disk,
+          // so a short write fails instead of publishing a truncated asset.
+          for (let offset = 0; offset < value.byteLength; ) {
+            const { bytesWritten } = yield* tryFs(() => handle.write(value, offset, value.byteLength - offset));
+            if (bytesWritten <= 0) {
+              return yield* new AssetShortWrite({
+                message: `asset upload: the disk took no bytes at offset ${size - value.byteLength + offset}`,
+              });
+            }
+            offset += bytesWritten;
+          }
         }
-      }
-    } finally {
-      reader.releaseLock();
-    }
-    const onDisk = (await handle.stat()).size;
-    if (onDisk !== size) throw new Error(`asset upload: ${onDisk} of ${size} bytes reached the disk`);
-  } finally {
-    await handle.close();
+      }),
+    (reader) => Effect.sync(() => reader.releaseLock()),
+  );
+  const onDisk = (yield* tryFs(() => handle.stat())).size;
+  if (onDisk !== size) {
+    return yield* new AssetShortWrite({ message: `asset upload: ${onDisk} of ${size} bytes reached the disk` });
   }
   return size;
-}
+});
 
-// TODO(port:A-FN): writeUploadedAsset: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+/** Writes `bytes` to `tempCanonical`, refusing past `maxBytes`. Returns the byte count. */
+const writeTemp = Effect.fn("writeTemp")(function* (tempCanonical: string, bytes: UploadBytes, maxBytes: number) {
+  if (bytes instanceof Uint8Array) {
+    if (bytes.byteLength > maxBytes) return yield* new AssetTooLarge();
+    yield* tryFs(() => fsp.writeFile(tempCanonical, bytes, { flag: "wx" }));
+    return bytes.byteLength;
+  }
+  return yield* Effect.acquireUseRelease(
+    tryFs(() => fsp.open(tempCanonical, "wx")),
+    (handle) => copyStream(handle, bytes, maxBytes),
+    // A failed close fails the write, as the old `finally` did.
+    (handle) => tryFs(() => handle.close()),
+  );
+});
+
 /**
  * Creates `targetDirAbs`, picks a free name and writes the bytes, refusing
  * before any change when the chokepoint refuses the folder or the file.
@@ -87,16 +106,16 @@ async function writeTemp(tempCanonical: string, bytes: UploadBytes, maxBytes: nu
  * place, so a reader never sees a partial asset. A failed write, an
  * over-cap stream included, removes the temp file.
  */
-async function writeUploadedAsset(
+const writeUploadedAsset = Effect.fn("writeUploadedAsset")(function* (
   fs: DocsFs,
   targetDirAbs: string,
   sanitizedName: string,
   bytes: UploadBytes,
   maxBytes: number,
   tooLarge: string,
-): Promise<{ ok: true; finalName: string; size: number } | WriteFailure> {
+) {
   const folder = fs.preflight([{ path: targetDirAbs, intent: "mkdir" }]);
-  if (!folder.ok) return { ok: false, status: folder.status, detail: folder.detail };
+  if (!folder.ok) return failure(folder.status, folder.detail);
   const taken = (candidate: string) => fs.existsSync(join(targetDirAbs, candidate));
   const firstName = uniquifyAssetFilename(sanitizedName, taken);
   const tempAbs = join(targetDirAbs, `${firstName}.tmp-${randomUUID()}`);
@@ -104,29 +123,40 @@ async function writeUploadedAsset(
     { path: join(targetDirAbs, firstName), intent: "write" },
     { path: tempAbs, intent: "write" },
   ]);
-  if (!file.ok) return { ok: false, status: file.status, detail: file.detail };
+  if (!file.ok) return failure(file.status, file.detail);
   let tempCanonical: string | undefined;
-  try {
-    await fs.mkdir(targetDirAbs, { recursive: true });
-    await sweepStaleUploadTemps(fs, targetDirAbs);
-    tempCanonical = fs.guard(tempAbs, "write").canonical;
-    const size = await writeTemp(tempCanonical, bytes, maxBytes);
+  const written = Effect.gen(function* () {
+    yield* tryFs(() => fs.mkdir(targetDirAbs, { recursive: true }));
+    yield* tryFs(() => sweepStaleUploadTemps(fs, targetDirAbs));
+    const temp = (yield* trySyncFs(() => fs.guard(tempAbs, "write"))).canonical;
+    tempCanonical = temp;
+    const size = yield* writeTemp(temp, bytes, maxBytes);
     // Another upload can take the name while the bytes stream, so pick again right before the rename.
     const finalName = uniquifyAssetFilename(sanitizedName, taken);
-    await fs.rename(tempAbs, join(targetDirAbs, finalName));
-    return { ok: true, finalName, size };
-  } catch (error) {
-    if (tempCanonical) await fsp.unlink(tempCanonical).catch(() => undefined);
-    if (error instanceof AssetTooLargeError) return { ok: false, status: 413, detail: tooLarge };
-    if (isDocsPathRefusal(error)) return { ok: false, status: error.status, detail: error.message };
-    throw error;
-  }
+    yield* tryFs(() => fs.rename(tempAbs, join(targetDirAbs, finalName)));
+    const done: { ok: true; finalName: string; size: number } = { ok: true, finalName, size };
+    return done;
+  });
+  return yield* written.pipe(
+    Effect.onError(() => {
+      const temp = tempCanonical;
+      return temp ? Effect.ignore(tryFs(() => fsp.unlink(temp))) : Effect.void;
+    }),
+    Effect.catchTag("AssetTooLarge", () => Effect.succeed(failure(413, tooLarge))),
+    Effect.catchTag("FsError", (error) =>
+      isDocsPathRefusal(error.cause) ? Effect.succeed(failure(error.cause.status, error.cause.message)) : Effect.fail(error),
+    ),
+  );
+});
+
+function failure(status: number, detail: string): WriteFailure {
+  return { ok: false, status, detail };
 }
 
 /** A temp older than this belongs to no live upload: the longest upload streams 64 MiB. */
 export const STALE_UPLOAD_TEMP_MS = 15 * 60 * 1000;
 
-// TODO(port:A-FN): sweepStaleUploadTemps: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+// Stays async: cleanup only; it never fails.
 /**
  * Removes upload temps older than STALE_UPLOAD_TEMP_MS from `dirAbs`. A failed upload removes its own temp, but when
  * the page moves while the bytes stream, the temp moves with the bundle and the upload can no longer find it. The
@@ -146,7 +176,7 @@ async function sweepStaleUploadTemps(fs: DocsFs, dirAbs: string, now = Date.now(
   }
 }
 
-// TODO(port:A-FN): uploadBytes: it returns `typeof file.stream === "function" ? file.stre...`, which may be a Promise
+// Stays async: the caller's arrayBuffer() is a Promise; its rejection passes through unchanged.
 /** The bytes of an upload input: its stream when it has one, else its buffer. */
 async function uploadBytes(file: UploadDocAssetInput["file"]): Promise<UploadBytes> {
   return typeof file.stream === "function" ? file.stream() : new Uint8Array(await file.arrayBuffer());
@@ -209,8 +239,8 @@ export type UploadDocAssetInput = {
 export const UploadDocAssetResult = Schema.Union([Schema.Struct({ ok: Schema.mutableKey(Schema.Literal(true)), response: Schema.mutableKey(Schema.Struct({ src: Schema.mutableKey(Schema.String), path: Schema.mutableKey(Schema.String), document_path: Schema.mutableKey(Schema.String), content_type: Schema.mutableKey(Schema.String), size: Schema.mutableKey(Schema.Number), filename: Schema.mutableKey(Schema.String) })) }), Schema.Struct({ ok: Schema.mutableKey(Schema.Literal(false)), status: Schema.mutableKey(Schema.Number), detail: Schema.mutableKey(Schema.String) })])
 export type UploadDocAssetResult = typeof UploadDocAssetResult.Type
 
-// TODO(port:A-FN): uploadDocAsset: it awaits inside the operand of another await
 /** Uploads an asset into a doc bundle's assets folder (see module doc). */
+// Stays async: a route handler; every expected failure is a returned result, and writeUploadedAsset runs once here.
 export async function uploadDocAsset(
   docsRoot: string,
   input: UploadDocAssetInput,
@@ -239,10 +269,10 @@ export async function uploadDocAsset(
   // The cap applies to the ACTUAL bytes as they are written: `file.size` is
   // caller-supplied metadata and may under-report; never trust it past the read.
   // Excluded folders, and folders a symbolic link carries out of the root, never receive an asset.
-  const written = await writeUploadedAsset(
+  const written = await runFsPromise(writeUploadedAsset(
     fs, targetDirAbs, sanitizedName, await uploadBytes(file), MAX_ASSET_BYTES,
     `Asset exceeds size cap of ${MAX_ASSET_BYTES} bytes: ${file.name}`,
-  );
+  ));
   if (!written.ok) return written;
   const { finalName } = written;
   const bundlePath = normalizeBundlePath(input.bundlePath);
@@ -265,7 +295,6 @@ export async function uploadDocAsset(
 export const UploadDocVideoAssetResult = UploadDocAssetResult
 export type UploadDocVideoAssetResult = typeof UploadDocVideoAssetResult.Type
 
-// TODO(port:A-FN): uploadDocVideoAsset: it awaits inside the operand of another await
 /**
  * Uploads a VIDEO asset into a doc bundle's `assets/videos/` folder — the
  * strict sibling of `uploadDocAsset` backing the editor's drop-a-video-file
@@ -285,6 +314,7 @@ export type UploadDocVideoAssetResult = typeof UploadDocVideoAssetResult.Type
  * Returns the same wire shape as the generic upload; `src` is the
  * bundle-relative `./assets/videos/<name>` a `video` block's props carry.
  */
+// Stays async: a route handler; every expected failure is a returned result, and writeUploadedAsset runs once here.
 export async function uploadDocVideoAsset(
   docsRoot: string,
   input: UploadDocAssetInput,
@@ -328,10 +358,10 @@ export async function uploadDocVideoAsset(
   const sanitizedName = sanitizeAssetFilename(rawName);
   // The cap applies to the ACTUAL bytes as they are written — `file.size` is caller metadata.
   // Excluded folders, and folders a symbolic link carries out of the root, never receive an asset.
-  const written = await writeUploadedAsset(
+  const written = await runFsPromise(writeUploadedAsset(
     fs, targetDirAbs, sanitizedName, await uploadBytes(file), MAX_VIDEO_ASSET_BYTES,
     `Video exceeds size cap of ${MAX_VIDEO_ASSET_BYTES} bytes: ${rawName}`,
-  );
+  ));
   if (!written.ok) return written;
   const { finalName } = written;
   const bundlePath = normalizeBundlePath(input.bundlePath);
@@ -355,7 +385,7 @@ export async function uploadDocVideoAsset(
 export const ReadDocAssetResult = Schema.Union([Schema.Struct({ ok: Schema.mutableKey(Schema.Literal(true)), assetAbs: Schema.mutableKey(Schema.String), contentType: Schema.mutableKey(Schema.String) }), Schema.Struct({ ok: Schema.mutableKey(Schema.Literal(false)), status: Schema.mutableKey(Schema.Number), detail: Schema.mutableKey(Schema.String) })])
 export type ReadDocAssetResult = typeof ReadDocAssetResult.Type
 
-// TODO(port:A-FN): readDocAsset: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+// Stays async: it never fails; every failure is a returned result.
 /**
  * Resolves + validates a docs-ROOT-relative asset path for serving.
  * Rechecks the matching upload cap on read. Video uploads allow larger

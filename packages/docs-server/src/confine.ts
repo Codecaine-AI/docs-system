@@ -107,7 +107,7 @@ export function resolveCanvasSidecarRootRelativePath(
   return canvasRelPath;
 }
 
-// TODO(port:A-FN): isCanonicalTargetExcluded: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async for its callers: the check is sync and never fails; refusal is the returned value.
 /**
  * True when the docs-root chokepoint refuses to write the docs-root-relative
  * target: excluded lexically or at its canonical location, a canonical escape
@@ -117,7 +117,7 @@ export async function isCanonicalTargetExcluded(docsRoot: string, relPath: strin
   return !checkDocsPath(docsRoot, relPath, "write").ok;
 }
 
-// TODO(port:A-FN): resolveCanvasSidecarRootRelativeWritePath: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async for its callers: the check is sync and never fails; refusal is the returned value.
 /**
  * Write-safe canvas resolver: the lexical checks, then the chokepoint's write
  * check (canonical target inside the served root, outside every governing
@@ -189,7 +189,7 @@ export function resolveSequenceSidecarRootRelativePath(
   return sequenceRelPath;
 }
 
-// TODO(port:A-FN): resolveSequenceSidecarRootRelativeWritePath: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async for its callers: the check is sync and never fails; refusal is the returned value.
 /**
  * Write-safe sequence resolver — the sequence counterpart of
  * `resolveCanvasSidecarRootRelativeWritePath`: canonicalizes the target's

@@ -62,7 +62,7 @@ export const DocBundleLoadError = Schema.Struct({
 })
 export type DocBundleLoadError = typeof DocBundleLoadError.Type
 
-// TODO(port:A-FN): loadDocBundle: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+// Stays async: it never fails; every failure is a returned { error } result.
 /**
  * Loads + validates a doc bundle's `doc.json` together with its sibling
  * `annotations.json`, if present, from the SAME bundle folder.
@@ -165,7 +165,7 @@ export async function loadDocBundle(
   };
 }
 
-// TODO(port:A-FN): loadDocWithHash: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: it only reshapes the loadDocBundle result; no failure of its own.
 /** A page and its content hash, for a caller that reads before it writes (the move-doc link rewrite). */
 export async function loadDocWithHash(
   docsRoot: string,
@@ -196,7 +196,7 @@ export const DocProjectionResult = Schema.Struct({
 })
 export type DocProjectionResult = typeof DocProjectionResult.Type
 
-// TODO(port:A-FN): loadDocProjection: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: it only maps the loadDocBundle result; no failure of its own.
 /** Loads a bundle's doc.json and projects it to markdown (read-only). */
 export async function loadDocProjection(
   docsRoot: string,
@@ -219,7 +219,7 @@ type AnnotationsSidecarReadResult =
   | { ok: true; annotations: AnnotationsDocument; hash: null; raw: null }
   | { error: { status: number; detail: string } };
 
-// TODO(port:A-FN): readAnnotationsSidecar: it has overloads
+// Stays async: overloaded, and it never fails; every failure is a returned { error } result.
 /**
  * Reads + validates a bundle's `annotations.json` sidecar directly (the GET
  * annotations route uses this rather than `loadDocBundle`, since fetching
@@ -229,12 +229,10 @@ type AnnotationsSidecarReadResult =
 export async function readAnnotationsSidecar(
   annotationsAbs: string,
 ): Promise<AnnotationsSidecarReadResult>;
-// TODO(port:A-FN): readAnnotationsSidecar: it has overloads
 export async function readAnnotationsSidecar(
   docsRoot: string,
   annotationsAbs: string,
 ): Promise<AnnotationsSidecarReadResult>;
-// TODO(port:A-FN): readAnnotationsSidecar: it has overloads
 export async function readAnnotationsSidecar(
   first: string,
   second?: string,
@@ -273,19 +271,17 @@ export async function readAnnotationsSidecar(
   return { ok: true, annotations: validated.document, hash: createContentHash(content), raw };
 }
 
-// TODO(port:A-FN): writeAnnotationsSidecar: it has overloads
+// Stays async: overloaded; one atomic write whose I/O error rejects unchanged.
 /** Atomically persists an annotations document; returns content + hash. */
 export async function writeAnnotationsSidecar(
   annotationsAbs: string,
   document: AnnotationsDocument,
 ): Promise<{ content: string; hash: string }>;
-// TODO(port:A-FN): writeAnnotationsSidecar: it has overloads
 export async function writeAnnotationsSidecar(
   docsRoot: string,
   annotationsAbs: string,
   document: AnnotationsDocument,
 ): Promise<{ content: string; hash: string }>;
-// TODO(port:A-FN): writeAnnotationsSidecar: it has overloads
 export async function writeAnnotationsSidecar(
   first: string,
   second: string | AnnotationsDocument,

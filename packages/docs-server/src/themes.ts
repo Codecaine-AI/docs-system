@@ -3,8 +3,9 @@ import { mkdir, readdir, readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 
-import { atomicWriteFile } from "./atomic-write";
-import { Schema } from "effect"
+import { atomicWriteFileEffect } from "./atomic-write";
+import { runFsPromise, tryFs } from "./fs-effect";
+import { Data, Effect, Schema } from "effect"
 
 /**
  * Repo theme folders (docs/20-implementation/40-theming): custom themes
@@ -95,7 +96,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
-// TODO(port:A-FN): readJsonFile: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+// Stays async: it never fails; an unreadable or invalid file is null.
 async function readJsonFile(path: string): Promise<Record<string, unknown> | null> {
   try {
     const parsed: unknown = JSON.parse(await readFile(path, "utf8"));
@@ -105,7 +106,7 @@ async function readJsonFile(path: string): Promise<Record<string, unknown> | nul
   }
 }
 
-// TODO(port:A-FN): listRepoThemes: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+// Stays async: it never fails; a missing folder or file is left out of the list.
 /** Lists the repo's theme folders (those with a readable theme.json). */
 export async function listRepoThemes(themesRoot: string): Promise<ThemeListEntry[]> {
   let entries;
@@ -126,7 +127,7 @@ export async function listRepoThemes(themesRoot: string): Promise<ThemeListEntry
   return themes.sort((a, b) => a.id.localeCompare(b.id));
 }
 
-// TODO(port:A-FN): listThemes: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: it never fails, and it only adds the global entry to listRepoThemes.
 /**
  * The full catalogue a host serves: the global theme FIRST when a global
  * root is configured (listed even before its theme.json exists, so a client
@@ -141,7 +142,7 @@ export async function listThemes(
   return [{ id: GLOBAL_THEME_ID, name: GLOBAL_THEME_NAME, global: true }, ...repo];
 }
 
-// TODO(port:A-FN): readRepoTheme: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+// Stays async: it never fails; an absent or invalid theme is null.
 /** Reads one theme folder into a single wire payload; null when absent/invalid. */
 export async function readRepoTheme(
   themesRoot: string,
@@ -167,25 +168,32 @@ export async function readRepoTheme(
   return { id, manifest, components };
 }
 
-// TODO(port:A-FN): writeRepoTheme: convertible: no await or throw in try, no runner in reach, no returned Promise
+/** writeRepoTheme refuses a theme id that is not a strict slug. */
+export class InvalidThemeId extends Data.TaggedError("InvalidThemeId")<{ readonly message: string }> {}
+
 /**
  * Writes (creates or replaces) a theme folder: theme.json plus one file per
  * provided component. Existing component files NOT in the payload are left
  * in place — a save is additive, deletion is a filesystem operation.
  */
-export async function writeRepoTheme(
+export const writeRepoThemeEffect = Effect.fn("writeRepoTheme")(function* (
   themesRoot: string,
   payload: ThemeFilePayload,
-): Promise<void> {
-  if (!isValidThemeId(payload.id)) throw new Error(`Invalid theme id: ${payload.id}`);
+) {
+  if (!isValidThemeId(payload.id)) return yield* new InvalidThemeId({ message: `Invalid theme id: ${payload.id}` });
   const dir = join(themesRoot, payload.id);
-  await mkdir(join(dir, "components"), { recursive: true });
-  await atomicWriteFile(join(dir, "theme.json"), `${JSON.stringify(payload.manifest, null, 2)}\n`);
+  yield* tryFs(() => mkdir(join(dir, "components"), { recursive: true }));
+  yield* atomicWriteFileEffect(join(dir, "theme.json"), `${JSON.stringify(payload.manifest, null, 2)}\n`);
   for (const [component, tokens] of Object.entries(payload.components ?? {})) {
     if (!isValidThemeId(component)) continue;
-    await atomicWriteFile(
+    yield* atomicWriteFileEffect(
       join(dir, "components", `${component}.json`),
       `${JSON.stringify(tokens, null, 2)}\n`,
     );
   }
+});
+
+/** The Promise facade of writeRepoThemeEffect: it rejects with InvalidThemeId or the original I/O error. */
+export function writeRepoTheme(themesRoot: string, payload: ThemeFilePayload): Promise<void> {
+  return runFsPromise(writeRepoThemeEffect(themesRoot, payload));
 }

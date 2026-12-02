@@ -5,7 +5,10 @@ import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
 import type { TextMateRule, VscodeThemeData } from "@codecaine-ai/docs-model/code-theme";
-import { Schema } from "effect"
+import { Data, Effect, Schema } from "effect"
+
+import { type FsError, runFsPromise, tryFs, trySyncFs } from "./fs-effect";
+import { invariant } from "./lib/invariant";
 
 /**
  * Editor theme discovery for code-theme imports (code-themes.ts).
@@ -102,7 +105,7 @@ export function parseJsonc(text: string): unknown {
     }
     if (ch === ",") {
       let next = index + 1;
-      while (next < out.length && /\s/.test(out[next])) next += 1;
+      while (next < out.length && /\s/.test(out.charAt(next))) next += 1;
       if (out[next] === "}" || out[next] === "]") {
         index += 1;
         continue;
@@ -118,7 +121,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
-// TODO(port:A-FN): readEditorColorThemeSetting: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+// Stays async: it never fails; an absent or unreadable setting is undefined.
 /** Reads `workbench.colorTheme` from the editor's settings.json (undefined when absent/unreadable). */
 export async function readEditorColorThemeSetting(
   editor: EditorId,
@@ -148,7 +151,7 @@ function queryColorThemeData(dbPath: string): VscodeThemeData | null {
   }
 }
 
-// TODO(port:A-FN): readStateDbColorTheme: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+// Stays async: no failure of its own; a failed copy rejects with the original I/O error.
 /**
  * Reads `colorThemeData` from a state DB, read-only. A running editor may
  * hold the DB locked; on any open/query failure the DB (plus its WAL) is
@@ -178,72 +181,92 @@ export type EditorThemeSnapshot = {
   dbPath: string;
   data: VscodeThemeData;
   /** settings.json `workbench.colorTheme`, when set. */
-  settingsTheme?: string;
+  settingsTheme?: string | undefined;
   warnings: string[];
 };
 
-// TODO(port:A-FN): readActiveEditorTheme: convertible: no await or throw in try, no runner in reach, no returned Promise
+/** No editor state or stored color theme to import: the message tells the user what is missing. */
+export class EditorThemeNotFound extends Data.TaggedError("EditorThemeNotFound")<{ readonly message: string }> {}
+
+/** A theme file that cannot be read or used: the message names the file and the reason. */
+export class ThemeFileError extends Data.TaggedError("ThemeFileError")<{ readonly message: string }> {}
+
 /**
  * The active theme of `editor` (or, for `auto`, Cursor when installed,
- * else VS Code). Throws a user-facing error when nothing is found.
+ * else VS Code). Fails with a user-facing EditorThemeNotFound when nothing is found.
  */
-export async function readActiveEditorTheme(
+export const readActiveEditorThemeEffect = Effect.fn("readActiveEditorTheme")(function* (
   from: EditorId | "auto",
   environment?: EditorEnvironment,
-): Promise<EditorThemeSnapshot> {
+) {
   const candidates: EditorId[] = from === "auto" ? installedEditors(environment) : [from];
   if (candidates.length === 0) {
-    throw new Error(
-      `No VS Code or Cursor state found (looked for ${editorStateDbPath("cursor", environment)} and ${editorStateDbPath("vscode", environment)}).`,
-    );
+    return yield* new EditorThemeNotFound({
+      message: `No VS Code or Cursor state found (looked for ${editorStateDbPath("cursor", environment)} and ${editorStateDbPath("vscode", environment)}).`,
+    });
   }
   const editor = candidates[0];
+  invariant(editor !== undefined, "readActiveEditorTheme: a non-empty candidate list has a first editor");
   const dbPath = editorStateDbPath(editor, environment);
   if (!existsSync(dbPath)) {
-    throw new Error(`${EDITOR_LABELS[editor]} state DB not found at ${dbPath}.`);
+    return yield* new EditorThemeNotFound({ message: `${EDITOR_LABELS[editor]} state DB not found at ${dbPath}.` });
   }
-  const data = await readStateDbColorTheme(dbPath);
+  const data = yield* tryFs(() => readStateDbColorTheme(dbPath));
   if (!data) {
-    throw new Error(
-      `${EDITOR_LABELS[editor]} has no stored color theme yet (${dbPath} has no colorThemeData). Open the editor once, then retry.`,
-    );
+    return yield* new EditorThemeNotFound({
+      message: `${EDITOR_LABELS[editor]} has no stored color theme yet (${dbPath} has no colorThemeData). Open the editor once, then retry.`,
+    });
   }
   const warnings: string[] = [];
-  const settingsTheme = await readEditorColorThemeSetting(editor, environment);
+  const settingsTheme = yield* tryFs(() => readEditorColorThemeSetting(editor, environment));
   if (settingsTheme && data.settingsId && settingsTheme !== data.settingsId) {
     warnings.push(
       `${EDITOR_LABELS[editor]} settings.json names "${settingsTheme}" but the active theme is "${data.settingsId}" (auto light/dark switching?). Imported the active theme.`,
     );
   }
-  return { editor, dbPath, data, settingsTheme, warnings };
+  const snapshot: EditorThemeSnapshot = { editor, dbPath, data, settingsTheme, warnings };
+  return snapshot;
+});
+
+/** The Promise facade of readActiveEditorThemeEffect. */
+export function readActiveEditorTheme(
+  from: EditorId | "auto",
+  environment?: EditorEnvironment,
+): Promise<EditorThemeSnapshot> {
+  return runFsPromise(readActiveEditorThemeEffect(from, environment));
 }
 
 const MAX_INCLUDE_DEPTH = 16;
 
-// TODO(port:A-FN): loadThemeFile: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Loads a theme file, resolving `include` chains (included rules first,
  * the including file's colors override) and `tokenColors` given as a path
  * to a JSON file. An exported `colorThemeData` JSON (themeTokenColors) is
  * returned as-is. `.tmTheme` (plist) token files are not supported.
  */
-export async function loadThemeFile(path: string, depth = 0): Promise<VscodeThemeData> {
-  if (depth > MAX_INCLUDE_DEPTH) throw new Error(`Theme include chain too deep at ${path}.`);
+export const loadThemeFileEffect: (
+  path: string,
+  depth?: number,
+) => Effect.Effect<VscodeThemeData, ThemeFileError | FsError> = Effect.fn("loadThemeFile")(function* (
+  path: string,
+  depth = 0,
+) {
+  if (depth > MAX_INCLUDE_DEPTH) return yield* new ThemeFileError({ message: `Theme include chain too deep at ${path}.` });
   const absolute = resolve(path);
-  let parsed: unknown;
-  try {
-    parsed = parseJsonc(await readFile(absolute, "utf8"));
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    throw new Error(`Cannot read theme file ${absolute}: ${reason}`);
-  }
-  if (!isRecord(parsed)) throw new Error(`Theme file ${absolute} is not a JSON object.`);
+  const parsed: unknown = yield* Effect.tryPromise({
+    try: async () => parseJsonc(await readFile(absolute, "utf8")),
+    catch: (error) => {
+      const reason = error instanceof Error ? error.message : String(error);
+      return new ThemeFileError({ message: `Cannot read theme file ${absolute}: ${reason}` });
+    },
+  });
+  if (!isRecord(parsed)) return yield* new ThemeFileError({ message: `Theme file ${absolute} is not a JSON object.` });
   const theme = parsed as VscodeThemeData & { include?: unknown; tokenColors?: unknown };
   if (Array.isArray(theme.themeTokenColors)) return theme;
 
   let base: VscodeThemeData = {};
   if (typeof theme.include === "string") {
-    base = await loadThemeFile(join(dirname(absolute), theme.include), depth + 1);
+    base = yield* loadThemeFileEffect(join(dirname(absolute), theme.include), depth + 1);
   }
 
   let ownRules: TextMateRule[] = [];
@@ -252,9 +275,12 @@ export async function loadThemeFile(path: string, depth = 0): Promise<VscodeThem
   } else if (typeof theme.tokenColors === "string") {
     const tokenPath = join(dirname(absolute), theme.tokenColors);
     if (!tokenPath.endsWith(".json")) {
-      throw new Error(`Theme ${absolute} uses a .tmTheme token file (${theme.tokenColors}); only JSON themes are supported.`);
+      return yield* new ThemeFileError({
+        message: `Theme ${absolute} uses a .tmTheme token file (${theme.tokenColors}); only JSON themes are supported.`,
+      });
     }
-    const tokens = parseJsonc(await readFile(tokenPath, "utf8"));
+    const text = yield* tryFs(() => readFile(tokenPath, "utf8"));
+    const tokens = yield* trySyncFs(() => parseJsonc(text));
     ownRules = Array.isArray(tokens)
       ? (tokens as TextMateRule[])
       : isRecord(tokens) && Array.isArray(tokens.tokenColors)
@@ -262,16 +288,26 @@ export async function loadThemeFile(path: string, depth = 0): Promise<VscodeThem
         : [];
   }
 
-  return {
-    name: typeof theme.name === "string" ? theme.name : base.name,
-    type: typeof theme.type === "string" ? theme.type : base.type,
+  // A value that neither file sets stays absent, as an unset key.
+  const name = typeof theme.name === "string" ? theme.name : base.name;
+  const type = typeof theme.type === "string" ? theme.type : base.type;
+  const semanticHighlighting =
+    typeof theme.semanticHighlighting === "boolean" ? theme.semanticHighlighting : base.semanticHighlighting;
+  const loaded: VscodeThemeData = {
+    ...(name !== undefined ? { name } : {}),
+    ...(type !== undefined ? { type } : {}),
     tokenColors: [...(base.tokenColors ?? []), ...ownRules],
     colors: { ...(base.colors ?? {}), ...(isRecord(theme.colors) ? (theme.colors as Record<string, string>) : {}) },
-    semanticHighlighting:
-      typeof theme.semanticHighlighting === "boolean" ? theme.semanticHighlighting : base.semanticHighlighting,
+    ...(semanticHighlighting !== undefined ? { semanticHighlighting } : {}),
     semanticTokenColors: {
       ...(base.semanticTokenColors ?? {}),
       ...(isRecord(theme.semanticTokenColors) ? theme.semanticTokenColors : {}),
     },
   };
+  return loaded;
+});
+
+/** The Promise facade of loadThemeFileEffect. */
+export function loadThemeFile(path: string, depth = 0): Promise<VscodeThemeData> {
+  return runFsPromise(loadThemeFileEffect(path, depth));
 }

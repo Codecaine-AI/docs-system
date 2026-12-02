@@ -15,10 +15,11 @@ import {
   type CodeThemeRole,
 } from "@codecaine-ai/docs-model/code-theme";
 
-import { atomicWriteFile } from "./atomic-write";
-import { loadThemeFile, readActiveEditorTheme, type EditorEnvironment } from "./editor-themes";
+import { atomicWriteFileEffect } from "./atomic-write";
+import { loadThemeFileEffect, readActiveEditorThemeEffect, type EditorEnvironment } from "./editor-themes";
+import { runFsPromise, tryFs } from "./fs-effect";
 import { docsStateDirectory } from "./themes";
-import { Schema } from "effect"
+import { Data, Effect, Schema } from "effect"
 
 /**
  * Code themes — the CENTRAL code style (docs-model code-theme.ts), stored
@@ -62,12 +63,24 @@ export function resolveCodeThemesRoot(): string {
   return codeThemesRootFor(docsStateDirectory());
 }
 
-export function codeThemePath(root: string, id: string): string {
-  if (!isValidCodeThemeId(id)) throw new Error(`Invalid code theme id: ${id}`);
+/** A code theme id that is not a lowercase slug. */
+export class InvalidCodeThemeId extends Data.TaggedError("InvalidCodeThemeId")<{ readonly message: string }> {}
+/** A code theme id that a built-in or the active pointer owns. */
+export class ReservedCodeThemeId extends Data.TaggedError("ReservedCodeThemeId")<{ readonly message: string }> {}
+/** writeActiveCodeTheme names a code theme that does not exist. */
+export class CodeThemeNotFound extends Data.TaggedError("CodeThemeNotFound")<{ readonly message: string }> {}
+
+export const codeThemePathEffect = Effect.fn("codeThemePath")(function* (root: string, id: string) {
+  if (!isValidCodeThemeId(id)) return yield* new InvalidCodeThemeId({ message: `Invalid code theme id: ${id}` });
   return join(root, `${id}.json`);
+});
+
+/** The sync facade of codeThemePathEffect: it throws InvalidCodeThemeId for an id that is not a slug. */
+export function codeThemePath(root: string, id: string): string {
+  return Effect.runSync(codeThemePathEffect(root, id));
 }
 
-// TODO(port:A-FN): readStoredCodeTheme: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+// Stays async: it never fails; an absent or invalid theme is null.
 /** Reads one stored (non-built-in) code theme; null when absent or invalid. */
 export async function readStoredCodeTheme(root: string, id: string): Promise<CodeTheme | null> {
   if (!isValidCodeThemeId(id) || isReservedCodeThemeId(id)) return null;
@@ -78,7 +91,7 @@ export async function readStoredCodeTheme(root: string, id: string): Promise<Cod
   }
 }
 
-// TODO(port:A-FN): readCodeTheme: it returns `root ? readStoredCodeTheme(root, id) : null`, which may be a Promise
+// Stays async: it never fails; it picks a built-in or readStoredCodeTheme.
 /** A built-in by id, else the stored theme (when a root is configured). */
 export async function readCodeTheme(root: string | undefined, id: string): Promise<CodeTheme | null> {
   const builtin = builtinCodeTheme(id);
@@ -86,7 +99,7 @@ export async function readCodeTheme(root: string | undefined, id: string): Promi
   return root ? readStoredCodeTheme(root, id) : null;
 }
 
-// TODO(port:A-FN): listCodeThemes: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+// Stays async: it never fails; a missing folder lists the built-ins only.
 /** Built-ins first, then stored themes sorted by id. */
 export async function listCodeThemes(root: string | undefined): Promise<CodeThemeListEntry[]> {
   const entries = BUILTIN_CODE_THEMES.map(codeThemeListEntry);
@@ -108,20 +121,26 @@ export async function listCodeThemes(root: string | undefined): Promise<CodeThem
   return [...entries, ...stored];
 }
 
-// TODO(port:A-FN): writeCodeTheme: convertible: no await or throw in try, no runner in reach, no returned Promise
 /** Writes (creates or replaces) `<root>/<id>.json`. Built-in ids are refused. */
-export async function writeCodeTheme(root: string, theme: CodeTheme): Promise<string> {
-  if (isReservedCodeThemeId(theme.id)) throw new Error(`Code theme id "${theme.id}" is reserved.`);
-  const path = codeThemePath(root, theme.id);
-  await mkdir(root, { recursive: true });
-  await atomicWriteFile(path, `${JSON.stringify(theme, null, 2)}\n`);
+export const writeCodeThemeEffect = Effect.fn("writeCodeTheme")(function* (root: string, theme: CodeTheme) {
+  if (isReservedCodeThemeId(theme.id)) {
+    return yield* new ReservedCodeThemeId({ message: `Code theme id "${theme.id}" is reserved.` });
+  }
+  const path = yield* codeThemePathEffect(root, theme.id);
+  yield* tryFs(() => mkdir(root, { recursive: true }));
+  yield* atomicWriteFileEffect(path, `${JSON.stringify(theme, null, 2)}\n`);
   return path;
+});
+
+/** The Promise facade of writeCodeThemeEffect. */
+export function writeCodeTheme(root: string, theme: CodeTheme): Promise<string> {
+  return runFsPromise(writeCodeThemeEffect(root, theme));
 }
 
 // TODO(port:S-STRUCT) ActiveCodeTheme stays a TypeScript type: it uses the imported type CodeTheme.
 export type ActiveCodeTheme = { id: string; codeTheme: CodeTheme };
 
-// TODO(port:A-FN): readActiveCodeTheme: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+// Stays async: it never fails; every failure falls back to Dark+.
 /**
  * The active code theme. Falls back to Dark+ when no root is configured,
  * `active.json` is missing or malformed, or it names a deleted theme.
@@ -142,14 +161,19 @@ export async function readActiveCodeTheme(root: string | undefined): Promise<Act
   return { id: DEFAULT_ACTIVE_CODE_THEME_ID, codeTheme: DARK_PLUS_CODE_THEME };
 }
 
-// TODO(port:A-FN): writeActiveCodeTheme: convertible: no await or throw in try, no runner in reach, no returned Promise
-/** Points `active.json` at `id`; throws when no such code theme exists. */
-export async function writeActiveCodeTheme(root: string, id: string): Promise<ActiveCodeTheme> {
-  const codeTheme = await readCodeTheme(root, id);
-  if (!codeTheme) throw new Error(`No code theme named ${JSON.stringify(id)}.`);
-  await mkdir(root, { recursive: true });
-  await atomicWriteFile(join(root, `${ACTIVE_FILE_ID}.json`), `${JSON.stringify({ id }, null, 2)}\n`);
-  return { id, codeTheme };
+/** Points `active.json` at `id`; fails with CodeThemeNotFound when no such code theme exists. */
+export const writeActiveCodeThemeEffect = Effect.fn("writeActiveCodeTheme")(function* (root: string, id: string) {
+  const codeTheme = yield* tryFs(() => readCodeTheme(root, id));
+  if (!codeTheme) return yield* new CodeThemeNotFound({ message: `No code theme named ${JSON.stringify(id)}.` });
+  yield* tryFs(() => mkdir(root, { recursive: true }));
+  yield* atomicWriteFileEffect(join(root, `${ACTIVE_FILE_ID}.json`), `${JSON.stringify({ id }, null, 2)}\n`);
+  const active: ActiveCodeTheme = { id, codeTheme };
+  return active;
+});
+
+/** The Promise facade of writeActiveCodeThemeEffect. */
+export function writeActiveCodeTheme(root: string, id: string): Promise<ActiveCodeTheme> {
+  return runFsPromise(writeActiveCodeThemeEffect(root, id));
 }
 
 export const CodeThemeImportSource = Schema.Union([Schema.Literal("cursor"), Schema.Literal("vscode"), Schema.Literal("auto"), Schema.Struct({ path: Schema.mutableKey(Schema.String) })])
@@ -166,8 +190,8 @@ export function parseCodeThemeImportSource(from: string | undefined): CodeThemeI
 export type ImportCodeThemeOptions = {
   root: string;
   from: CodeThemeImportSource;
-  id?: string;
-  name?: string;
+  id?: string | undefined;
+  name?: string | undefined;
   /** Test seam for platform paths (editor discovery). */
   environment?: EditorEnvironment;
   now?: () => Date;
@@ -181,44 +205,44 @@ export type ImportCodeThemeResult = {
   /** Editor DB or theme file read. */
   sourcePath: string;
   /** settings.json `workbench.colorTheme`, for editor imports. */
-  settingsTheme?: string;
+  settingsTheme?: string | undefined;
   warnings: string[];
 };
 
-// TODO(port:A-FN): importCodeTheme: convertible: no await or throw in try, no runner in reach, no returned Promise
 /**
  * Imports the active editor theme (or a theme file) into the central store.
  * Default id: `<editor>-<slug(label)>` (e.g. `cursor-dark-plus`), or
  * `slug(name)` for files (`-imported` appended when that is a built-in id).
  * Re-importing the same theme replaces the file.
  */
-export async function importCodeTheme(options: ImportCodeThemeOptions): Promise<ImportCodeThemeResult> {
+export const importCodeThemeEffect = Effect.fn("importCodeTheme")(function* (options: ImportCodeThemeOptions) {
   const importedAt = (options.now?.() ?? new Date()).toISOString();
+  const name = options.name !== undefined ? { name: options.name } : {};
   let result: ReturnType<typeof importVscodeTheme>;
   let sourcePath: string;
   let settingsTheme: string | undefined;
   let warnings: string[] = [];
 
   if (typeof options.from === "object") {
-    const data = await loadThemeFile(options.from.path);
+    const data = yield* loadThemeFileEffect(options.from.path);
     const label = data.label ?? data.name ?? options.from.path.split(/[\\/]/).pop()?.replace(/\.jsonc?$/i, "") ?? "theme";
     const slug = slugifyCodeThemeId(label);
     const id = options.id ?? (isReservedCodeThemeId(slug) ? `${slug.slice(0, 55)}-imported` : slug);
-    validateTargetId(id);
+    yield* validateTargetId(id);
     result = importVscodeTheme(data, {
       id,
-      name: options.name,
+      ...name,
       source: { editor: "file", path: options.from.path, importedAt },
     });
     sourcePath = options.from.path;
   } else {
-    const snapshot = await readActiveEditorTheme(options.from, options.environment);
+    const snapshot = yield* readActiveEditorThemeEffect(options.from, options.environment);
     const label = snapshot.data.label ?? snapshot.data.settingsId ?? "theme";
     const id = options.id ?? `${snapshot.editor}-${slugifyCodeThemeId(label)}`.slice(0, 64);
-    validateTargetId(id);
+    yield* validateTargetId(id);
     result = importVscodeTheme(snapshot.data, {
       id,
-      name: options.name,
+      ...name,
       source: { editor: snapshot.editor, importedAt },
     });
     sourcePath = snapshot.dbPath;
@@ -226,11 +250,21 @@ export async function importCodeTheme(options: ImportCodeThemeOptions): Promise<
     warnings = snapshot.warnings;
   }
 
-  const path = await writeCodeTheme(options.root, result.theme);
-  return { theme: result.theme, path, provenance: result.provenance, sourcePath, settingsTheme, warnings };
+  const path = yield* writeCodeThemeEffect(options.root, result.theme);
+  const imported: ImportCodeThemeResult = { theme: result.theme, path, provenance: result.provenance, sourcePath, settingsTheme, warnings };
+  return imported;
+});
+
+/** The Promise facade of importCodeThemeEffect: it rejects with the tagged error, whose message the routes show. */
+export function importCodeTheme(options: ImportCodeThemeOptions): Promise<ImportCodeThemeResult> {
+  return runFsPromise(importCodeThemeEffect(options));
 }
 
-function validateTargetId(id: string): void {
-  if (!isValidCodeThemeId(id)) throw new Error("Code theme id must be a lowercase slug ([a-z0-9-], max 64 chars).");
-  if (isReservedCodeThemeId(id)) throw new Error(`Code theme id "${id}" is reserved; pass a different --id.`);
-}
+const validateTargetId = Effect.fn("validateTargetId")(function* (id: string) {
+  if (!isValidCodeThemeId(id)) {
+    return yield* new InvalidCodeThemeId({ message: "Code theme id must be a lowercase slug ([a-z0-9-], max 64 chars)." });
+  }
+  if (isReservedCodeThemeId(id)) {
+    return yield* new ReservedCodeThemeId({ message: `Code theme id "${id}" is reserved; pass a different --id.` });
+  }
+});
