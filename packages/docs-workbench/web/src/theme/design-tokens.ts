@@ -1,4 +1,5 @@
 import { flat, type BaseTokenPath } from "@codecaine-ai/design-system";
+import { invariant } from "../../../src/lib/invariant";
 
 /**
  * Design-token numbers for code that needs a value, not a CSS reference.
@@ -14,8 +15,7 @@ import { flat, type BaseTokenPath } from "@codecaine-ai/design-system";
 export function dsNumber(path: BaseTokenPath, unit: "px" | "ch" | "em" | "ms" | ""): number {
   const value = String(flat.base[path]);
   const match = /^(-?\d*\.?\d+)([a-z%]*)$/.exec(value);
-  if (!match || match[2] !== unit) {
-    throw new Error(`design token ${path} is "${value}", not a ${unit || "unitless"} number`);
-  }
+  // A token with the wrong unit is a design-system bug, caught at module load.
+  invariant(match && match[2] === unit, `design token ${path} is "${value}", not a ${unit || "unitless"} number`);
   return Number(match[1]);
 }

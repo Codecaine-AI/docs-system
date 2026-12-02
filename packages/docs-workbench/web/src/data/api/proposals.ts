@@ -74,7 +74,7 @@ function normalizeProposalMutation<T extends { proposals: DocProposal[] }>(
   } as T;
 }
 
-// TODO(port:A-FN): listProposals: it returns `fetchJson( `api/proposals?path=${encodeURICom...`, which may be a Promise
+// Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
 export async function listProposals(path: string): Promise<ListProposalsResponse> {
   assertWritable("Loading proposals");
   return fetchJson(
@@ -82,7 +82,7 @@ export async function listProposals(path: string): Promise<ListProposalsResponse
   );
 }
 
-// TODO(port:A-FN): stageProposal: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
 export async function stageProposal(
   path: string,
   input: {
@@ -109,7 +109,7 @@ export async function stageProposal(
   return normalizeProposalMutation(response);
 }
 
-// TODO(port:A-FN): acceptProposal: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
 export async function acceptProposal(
   path: string,
   proposalId: string,
@@ -127,7 +127,7 @@ export async function acceptProposal(
   return normalizeProposalMutation(response);
 }
 
-// TODO(port:A-FN): rejectProposal: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
 export async function rejectProposal(
   path: string,
   proposalId: string,

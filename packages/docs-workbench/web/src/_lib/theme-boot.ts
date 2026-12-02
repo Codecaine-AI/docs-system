@@ -1,30 +1,44 @@
-import { ApiError, GLOBAL_THEME_ID, getTheme } from "../data/api";
+import { Data, Effect } from "effect";
+import { ApiError, GLOBAL_THEME_ID } from "../data/api";
+import { getThemeEffect } from "../data/api/themes";
 import { BUILTIN_THEMES, readThemeDefinition, resolveThemeChain, type ThemeDefinition, type ThemeManifest } from "../theme/theme-folders";
 import type { StyleRailSettings } from "../shared/style-rail-settings";
 
-// TODO(port:A-FN): resolveThemeById: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+/** A fetched theme payload could not be read or flattened. */
+class ThemeReadError extends Data.TaggedError("ThemeReadError")<{ readonly cause: unknown }> {}
+
+/** Reads and flattens a fetched payload; null when it holds no theme definition. */
+const readFetchedTheme = (id: string, theme: unknown) =>
+  Effect.try({
+    try: () => {
+      const definition = readThemeDefinition(id, theme, "repo");
+      return definition ? flattenTheme(definition) : null;
+    },
+    catch: (cause) => new ThemeReadError({ cause }),
+  });
+
 /**
  * Resolve a theme id to its flattened definition: built-ins from the
  * compiled-in catalogue, anything else fetched from the repo's themes/
  * folder via the server. Base chains resolve against BUILT-INS only (a repo
  * theme basing on another repo theme is a documented v1 limitation).
  */
-export async function resolveThemeById(id: string): Promise<ThemeDefinition | null> {
+export function resolveThemeById(id: string): Promise<ThemeDefinition | null> {
   // Repo folder FIRST: the active theme folder is the durable rail authority
   // and overrides the compiled-in fallback of the same id.
-  let definition: ThemeDefinition | null = null;
-  try {
-    // Static exports generate data/theme.json behind this same helper. Do not
-    // skip it merely because there is no live theme route: the exported repo
-    // theme is still the durable authority for that build.
-    const { theme } = await getTheme(id);
-    definition = readThemeDefinition(theme.id, theme, "repo");
-  } catch {
-    definition = null;
-  }
-  definition ??= BUILTIN_THEMES.find((theme) => theme.id === id) ?? null;
-  if (!definition) return null;
-  return flattenTheme(definition);
+  // Static exports generate data/theme.json behind this same helper. Do not
+  // skip it merely because there is no live theme route: the exported repo
+  // theme is still the durable authority for that build.
+  return Effect.runPromise(
+    getThemeEffect(id).pipe(
+      Effect.flatMap(({ theme }) =>
+        Effect.try({ try: () => readThemeDefinition(theme.id, theme, "repo"), catch: (cause) => new ThemeReadError({ cause }) }),
+      ),
+      Effect.orElseSucceed(() => null),
+      Effect.map((definition) => definition ?? BUILTIN_THEMES.find((theme) => theme.id === id) ?? null),
+      Effect.map((definition) => (definition ? flattenTheme(definition) : null)),
+    ),
+  );
 }
 
 /**
@@ -40,23 +54,22 @@ export function stockGlobalTheme(): ThemeDefinition {
   };
 }
 
-// TODO(port:A-FN): resolveGlobalTheme: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Reads the shared global theme. A 404 means "not created yet": render stock
  * and let the first change create it (`writable`). Any OTHER failure also
  * renders stock but is NOT writable — a transient error must never let this
  * tab overwrite the one theme every project shares with stock-plus-one-knob.
  */
-export async function resolveGlobalTheme(): Promise<{ theme: ThemeDefinition; writable: boolean }> {
-  try {
-    const { theme } = await getTheme(GLOBAL_THEME_ID);
-    const definition = readThemeDefinition(GLOBAL_THEME_ID, theme, "repo");
-    if (definition) return { theme: flattenTheme(definition), writable: true };
-    return { theme: stockGlobalTheme(), writable: false };
-  } catch (error) {
-    const missing = error instanceof ApiError && error.status === 404;
-    return { theme: stockGlobalTheme(), writable: missing };
-  }
+export function resolveGlobalTheme(): Promise<{ theme: ThemeDefinition; writable: boolean }> {
+  return Effect.runPromise(
+    getThemeEffect(GLOBAL_THEME_ID).pipe(
+      Effect.flatMap(({ theme }) => readFetchedTheme(GLOBAL_THEME_ID, theme)),
+      Effect.map((theme) => (theme ? { theme, writable: true } : { theme: stockGlobalTheme(), writable: false })),
+      Effect.catch((error) =>
+        Effect.succeed({ theme: stockGlobalTheme(), writable: error instanceof ApiError && error.status === 404 }),
+      ),
+    ),
+  );
 }
 
 export function flattenTheme(definition: ThemeDefinition): ThemeDefinition {

@@ -14,6 +14,7 @@
  * static host and from a subpath — combined with `base: "./"` in the vite
  * config and hash-based navigation.
  */
+import { Data, Effect } from "effect";
 
 /**
  * Build-time static flag. `__DOCS_STATIC__` is a vite `define`; the `typeof`
@@ -24,52 +25,70 @@ export const IS_STATIC: boolean =
   typeof __DOCS_STATIC__ !== "undefined" ? __DOCS_STATIC__ : false;
 
 /** Error carrying the HTTP status + parsed body, so callers can branch on 409/423/404. */
-export class ApiError extends Error {
+export class ApiError extends Data.TaggedError("ApiError")<{
+  readonly message: string;
   readonly status: number;
   readonly payload: Record<string, unknown> | null;
-
+}> {
   constructor(message: string, status: number, payload: Record<string, unknown> | null = null) {
-    super(message);
-    this.name = "ApiError";
-    this.status = status;
-    this.payload = payload;
+    super({ message, status, payload });
   }
 }
 
-// TODO(port:A-FN): parseErrorPayload: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
-async function parseErrorPayload(response: Response): Promise<Record<string, unknown> | null> {
-  try {
-    const body = (await response.json()) as Record<string, unknown>;
-    return body;
-  } catch {
-    return null;
-  }
+/** The request never got an HTTP answer, or its body was not JSON. The message is the platform's. */
+export class ApiRequestError extends Data.TaggedError("ApiRequestError")<{
+  readonly message: string;
+  readonly cause: unknown;
+}> {}
+
+const request = <A>(run: () => Promise<A>) =>
+  Effect.tryPromise({
+    try: run,
+    catch: (cause) => new ApiRequestError({ message: cause instanceof Error ? cause.message : String(cause), cause }),
+  });
+
+/** The JSON error body of a failed response, or null when it has none. */
+const parseErrorPayload = (response: Response) =>
+  request(() => response.json() as Promise<Record<string, unknown>>).pipe(Effect.orElseSucceed(() => null));
+
+/** Fetches JSON; a non-2xx answer fails with ApiError carrying the server's `detail`. */
+export const fetchJsonEffect = <T>(url: string, init?: RequestInit): Effect.Effect<T, ApiError | ApiRequestError> =>
+  Effect.gen(function* () {
+    const response = yield* request(() => fetch(url, init));
+    if (!response.ok) {
+      const payload = yield* parseErrorPayload(response);
+      const detail =
+        payload && typeof payload.detail === "string" ? payload.detail : `${response.status}`;
+      return yield* new ApiError(detail, response.status, payload);
+    }
+    return yield* request(() => response.json() as Promise<T>);
+  });
+
+/** Promise facade of fetchJsonEffect for the React app; rejects with ApiError. */
+export function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
+  return Effect.runPromise(fetchJsonEffect<T>(url, init));
 }
 
-// TODO(port:A-FN): fetchJson: convertible: no await or throw in try, no runner in reach, no returned Promise
-export async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, init);
-  if (!response.ok) {
-    const payload = await parseErrorPayload(response);
-    const detail =
-      payload && typeof payload.detail === "string" ? payload.detail : `${response.status}`;
-    throw new ApiError(detail, response.status, payload);
-  }
-  return (await response.json()) as T;
-}
-
-export function postJson<T>(url: string, body: unknown): Promise<T> {
-  return fetchJson<T>(url, {
+export const postJsonEffect = <T>(url: string, body: unknown) =>
+  fetchJsonEffect<T>(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
+
+export function postJson<T>(url: string, body: unknown): Promise<T> {
+  return Effect.runPromise(postJsonEffect<T>(url, body));
 }
 
+/** Fails with ApiError 405 in a static export, which has no write routes. */
+export const assertWritableEffect = (operation: string): Effect.Effect<void, ApiError> =>
+  IS_STATIC
+    ? Effect.fail(new ApiError(`${operation} is unavailable in a static docs export.`, 405))
+    : Effect.void;
+
+/** Sync facade of assertWritableEffect; throws ApiError 405 in a static export. */
 export function assertWritable(operation: string): void {
-  if (IS_STATIC) {
-    throw new ApiError(`${operation} is unavailable in a static docs export.`, 405);
-  }
+  Effect.runSync(assertWritableEffect(operation));
 }
 
 /** Encodes a docs-root-relative path for use as URL path segments. */

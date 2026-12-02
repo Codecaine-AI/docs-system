@@ -44,9 +44,9 @@ export function selectionToTarget(selection: PlannotatorSelection): AnnotationTa
   return {
     kind: "canvas-object",
     canvasSrc: selection.canvasSrc,
-    objectId: selection.objectId,
-    connectionId: selection.connectionId,
-    region: selection.region,
+    ...(selection.objectId !== undefined ? { objectId: selection.objectId } : {}),
+    ...(selection.connectionId !== undefined ? { connectionId: selection.connectionId } : {}),
+    ...(selection.region !== undefined ? { region: selection.region } : {}),
   };
 }
 

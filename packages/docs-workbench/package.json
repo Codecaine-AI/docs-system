@@ -12,8 +12,9 @@
     "./pdf-export": "./src/pdf-export.ts"
   },
   "scripts": {
-    "app": "electron electron/main.cjs",
-    "app:dev": "electron electron/main.cjs --dev",
+    "build:electron": "bun build src/electron/main.ts --target node --format esm --external electron --outfile electron/dist/main.mjs",
+    "app": "bun run build:electron && electron electron/main.cjs",
+    "app:dev": "bun run build:electron && electron electron/main.cjs --dev",
     "build:web": "vite build web",
     "build:web:static": "DOCS_STATIC=1 vite build web",
     "test": "bun test src web/src"

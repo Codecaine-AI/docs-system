@@ -47,7 +47,7 @@ function subscribeViaFetchStream(
   let stopped = false;
   let activeReader: ReadableStreamDefaultReader<Uint8Array> | null = null;
 
-  // TODO(port:A-CALLBACK): consume: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+  // Stays async: a browser stream loop that the returned unsubscribe stops; every failure means "reconnect".
   const consume = async () => {
     while (!stopped) {
       try {
@@ -55,8 +55,13 @@ function subscribeViaFetchStream(
           signal: controller.signal,
           headers: { Accept: "text/event-stream" },
         });
-        if (!response.ok || !response.body) throw new Error(`SSE connect failed: ${response.status}`);
-        const reader = response.body.getReader();
+        // A refused connect (non-2xx or no body) waits for the reconnect delay like a dropped one.
+        const reader = response.ok ? response.body?.getReader() : undefined;
+        if (reader === undefined) {
+          if (stopped) return;
+          await new Promise((resolvePromise) => setTimeout(resolvePromise, 1000));
+          continue;
+        }
         activeReader = reader;
         if (stopped) {
           await reader.cancel().catch(() => {});

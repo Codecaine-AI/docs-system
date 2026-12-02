@@ -14,13 +14,13 @@ import { getSessionId } from "../session";
 // TODO(port:S-STRUCT) AnnotationsPayload stays a TypeScript type: it uses the imported type AnnotationsDocument.
 export type AnnotationsPayload = { annotations: AnnotationsDocument; hash: string | null };
 
-// TODO(port:A-FN): getAnnotations: it returns `fetchJson(`api/annotations?path=${encodeURICo...`, which may be a Promise
+// Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
 export async function getAnnotations(path: string): Promise<AnnotationsPayload> {
   assertWritable("Loading annotations");
   return fetchJson(`api/annotations?path=${encodeURIComponent(bundlePathOf(path))}`);
 }
 
-// TODO(port:A-FN): addAnnotation: it returns `postJson(`api/annotations`, { path: bundlePat...`, which may be a Promise
+// Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
 export async function addAnnotation(
   path: string,
   input: {
@@ -43,7 +43,7 @@ export async function addAnnotation(
   });
 }
 
-// TODO(port:A-FN): resolveAnnotation: it returns `postJson(`api/annotations/${encodeURIComponen...`, which may be a Promise
+// Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
 export async function resolveAnnotation(
   path: string,
   annotationId: string,
@@ -59,7 +59,7 @@ export async function resolveAnnotation(
   });
 }
 
-// TODO(port:A-FN): addAnnotationReply: it returns `postJson(`api/annotations/${encodeURIComponen...`, which may be a Promise
+// Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
 export async function addAnnotationReply(
   path: string,
   annotationId: string,

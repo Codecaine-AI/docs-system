@@ -111,10 +111,9 @@ export function deriveDocEditRequests({
 			target,
 			body: annotation.body,
 			status,
-			note:
-				status === "declined" && typeof annotation.resolution === "string"
-					? annotation.resolution
-					: undefined,
+			...(status === "declined" && typeof annotation.resolution === "string"
+				? { note: annotation.resolution }
+				: {}),
 			disposition: target.kind === "doc" ? "global" : "batch",
 			thread: (annotation.replies ?? []).map((reply) => ({
 				id: reply.id,
