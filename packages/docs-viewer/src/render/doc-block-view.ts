@@ -70,8 +70,8 @@ export type DocSequenceEmbed = {
 type H = Html.H<DocBlockRendererMessage>;
 
 /**
- * The host's side of the read renderer: what a React host gave through props
- * and `DocsClientProvider`. The values are functions and objects, so the
+ * The host's side of the read renderer: the embeds and callbacks the host
+ * gives. The values are functions and objects, so the
  * `host` prop compares by identity: keep one object while nothing in it
  * changes.
  */
