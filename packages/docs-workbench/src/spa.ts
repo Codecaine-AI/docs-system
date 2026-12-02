@@ -101,7 +101,10 @@ export interface EnsureSpaBuiltOptions {
   log?: ((message: string) => void) | undefined;
 }
 
-/** `vite build` failed or produced no index.html. The message carries the build output. */
+/**
+ * `vite build` failed or produced no index.html. The message carries the build output.
+ * @public It is in the error type of runExportEffect and runServeEffect, so the declaration output must name it.
+ */
 export class SpaBuildError extends Data.TaggedError("SpaBuildError")<{ readonly message: string }> {}
 
 /**

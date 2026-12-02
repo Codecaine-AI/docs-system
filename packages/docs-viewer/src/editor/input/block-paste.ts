@@ -37,7 +37,7 @@ import { NODE_TYPE_TO_BLOCK_TYPE } from "../core/schema";
  */
 
 /** The pasted slice's children as a run of complete top-level doc blocks, or null when this paste is not block-shaped (defer to PM). */
-export function blockRun(slice: Slice): Fragment | null {
+function blockRun(slice: Slice): Fragment | null {
   const { content } = slice;
   if (content.childCount === 0) return null;
   for (let i = 0; i < content.childCount; i++) {
@@ -55,7 +55,7 @@ export function blockRun(slice: Slice): Fragment | null {
  * the slice is not a block run (caller falls through to PM's default paste).
  * Exported for tests — this is the entire R2-D16 paste semantic.
  */
-export function pasteBlocksTr(state: EditorState, slice: Slice): Transaction | null {
+function pasteBlocksTr(state: EditorState, slice: Slice): Transaction | null {
   const blocks = blockRun(slice);
   if (!blocks) return null;
   let tr = state.tr;

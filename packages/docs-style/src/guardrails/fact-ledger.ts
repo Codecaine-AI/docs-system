@@ -12,16 +12,16 @@ import type { GuardrailResult } from "../types";
 import { afterProse, excerpt, wordPattern, type RewriteText } from "./prose";
 import { Schema } from "effect"
 
-export const FactKind = Schema.Literals(["code", "reference", "link", "number", "path", "term", "name", "quote"])
-export type FactKind = typeof FactKind.Type
+const FactKind = Schema.Literals(["code", "reference", "link", "number", "path", "term", "name", "quote"])
+type FactKind = typeof FactKind.Type
 
 /** One fact the rewrite must keep. */
-export const Fact = Schema.Struct({
+const Fact = Schema.Struct({
   kind: Schema.mutableKey(FactKind),
   /** The fact as written in the original block. */
   text: Schema.mutableKey(Schema.String)
 })
-export type Fact = typeof Fact.Type
+type Fact = typeof Fact.Type
 
 // ---------------------------------------------------------------------------------------------
 // Span facts: read from the span marks, because proseText hides code and reference text.
@@ -142,7 +142,7 @@ function unique(facts: readonly Fact[]): Fact[] {
  * Every fact code can find in one block's text, each listed once: code spans, reference targets,
  * link targets, numbers with units, paths and file names, glossary terms, names, and quotes.
  */
-export function factLedger(spans: readonly DeltaSpan[]): Fact[] {
+function factLedger(spans: readonly DeltaSpan[]): Fact[] {
   const prose = proseText(spans);
   const facts: Fact[] = [
     ...spanFacts(spans),

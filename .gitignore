@@ -20,3 +20,6 @@ docs-migrate-report.json
 # Playwright e2e output (fixture roots live under test-results/)
 test-results/
 playwright-report/
+
+# The pinned @effect/ui tarball: `bun run mirror` downloads it.
+.mirror/

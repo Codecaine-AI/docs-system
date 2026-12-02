@@ -22,7 +22,7 @@
  */
 
 /** The shipped state of the switch. */
-export const SHOW_STYLE_RAIL_COLOR_CONTROLS = false;
+const SHOW_STYLE_RAIL_COLOR_CONTROLS = false;
 
 let colorControls = SHOW_STYLE_RAIL_COLOR_CONTROLS;
 

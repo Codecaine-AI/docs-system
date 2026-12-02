@@ -1,8 +1,11 @@
 import { Data, Effect } from "effect";
-import { ApiError, GLOBAL_THEME_ID } from "../data/api";
+import { ApiError, GLOBAL_THEME_ID, getServeConfig } from "../data/api";
 import { getThemeEffect } from "../data/api/themes";
-import { BUILTIN_THEMES, readThemeDefinition, resolveThemeChain, type ThemeDefinition, type ThemeManifest } from "../theme/theme-folders";
-import type { StyleRailSettings } from "../shared/style-rail-settings";
+import { projectStorage, setGlobalThemeActive, themeStorage } from "../data/project-storage";
+import { applyThemeCss, BUILTIN_THEMES, readThemeDefinition, resolveThemeChain, type ThemeDefinition, type ThemeManifest } from "../theme/theme-folders";
+import { setStyleRailBaseline, type StyleRailSettings } from "../shared/style-rail-settings";
+import { THEME_FOLDER_KEY, THEME_STORAGE_KEY } from "./constants";
+import { loadStyleRailSettings } from "./style-rail-storage";
 
 /** A fetched theme payload could not be read or flattened. */
 class ThemeReadError extends Data.TaggedError("ThemeReadError")<{ readonly cause: unknown }> {}
@@ -23,7 +26,7 @@ const readFetchedTheme = (id: string, theme: unknown) =>
  * folder via the server. Base chains resolve against BUILT-INS only (a repo
  * theme basing on another repo theme is a documented v1 limitation).
  */
-export function resolveThemeById(id: string): Promise<ThemeDefinition | null> {
+function resolveThemeById(id: string): Promise<ThemeDefinition | null> {
   // Repo folder FIRST: the active theme folder is the durable rail authority
   // and overrides the compiled-in fallback of the same id.
   // Static exports generate data/theme.json behind this same helper. Do not
@@ -45,7 +48,7 @@ export function resolveThemeById(id: string): Promise<ThemeDefinition | null> {
  * The shared GLOBAL theme, as it renders before anyone has saved it: stock
  * rail settings and no token files. The first rail change writes it.
  */
-export function stockGlobalTheme(): ThemeDefinition {
+function stockGlobalTheme(): ThemeDefinition {
   return {
     id: GLOBAL_THEME_ID,
     source: "builtin",
@@ -60,7 +63,7 @@ export function stockGlobalTheme(): ThemeDefinition {
  * renders stock but is NOT writable — a transient error must never let this
  * tab overwrite the one theme every project shares with stock-plus-one-knob.
  */
-export function resolveGlobalTheme(): Promise<{ theme: ThemeDefinition; writable: boolean }> {
+function resolveGlobalTheme(): Promise<{ theme: ThemeDefinition; writable: boolean }> {
   return Effect.runPromise(
     getThemeEffect(GLOBAL_THEME_ID).pipe(
       Effect.flatMap(({ theme }) => readFetchedTheme(GLOBAL_THEME_ID, theme)),
@@ -72,7 +75,7 @@ export function resolveGlobalTheme(): Promise<{ theme: ThemeDefinition; writable
   );
 }
 
-export function flattenTheme(definition: ThemeDefinition): ThemeDefinition {
+function flattenTheme(definition: ThemeDefinition): ThemeDefinition {
   const resolved = resolveThemeChain(definition, (baseId) =>
     BUILTIN_THEMES.find((theme) => theme.id === baseId),
   );
@@ -136,3 +139,136 @@ export function applyTheme(dark: boolean) {
   document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
 }
 
+
+/**
+ * What a theme load decided: the theme now applied (its CSS is installed and
+ * its railDefaults are the rail baseline), the settings and light/dark it
+ * puts in play, and the payload signature it counts as already written.
+ */
+export type ThemeLoad = {
+  theme: ThemeDefinition | null;
+  themeId: string;
+  settings: StyleRailSettings;
+  dark: boolean;
+  /** JSON of `themeWritePayload` for the loaded look: a save with this signature is a no-op. */
+  lastPersisted: string;
+};
+
+export type ThemeBoot = ThemeLoad & {
+  locked: boolean;
+  globalTheme: boolean;
+  writable: boolean;
+};
+
+/**
+ * Theme-folder boot, gated on the serve config so the locked/unlocked branch
+ * is decided before any theme state applies.
+ *
+ * The first thing that happens either way is installing the resolved theme's
+ * railDefaults as the rail BASELINE: from here on "default" means the repo
+ * file, not the compiled-in stock constant. That single call is what carries
+ * the repo's style settings to a locked serve, a static export, and any
+ * browser that has never seen this rail.
+ *
+ * A repo/export theme with railDefaults is authoritative in both unlocked and
+ * locked hosts. localStorage is used only when no repo-side settings exist,
+ * which keeps it useful as an offline/first-frame cache without making it a
+ * competing source of truth. Locked hosts always ignore it.
+ */
+export async function bootTheme(isStatic: boolean): Promise<ThemeBoot> {
+  const { themeLocked: serverLocked, globalTheme: useGlobal } = await getServeConfig();
+  // A static export is a theme CONSUMER exactly like a locked serve: the
+  // exported theme is law, and no reader-side state persists.
+  const locked = isStatic || serverLocked;
+  // Decide the cache scope FIRST so every read below (and every later write)
+  // targets the shared keys when the global theme is on. A locked host
+  // persists nothing, including this flag.
+  setGlobalThemeActive(useGlobal, !locked);
+  // Re-read the per-project pick rather than trusting the initial state: the
+  // first frame may have guessed "global" from the last visit.
+  const requestedThemeId = useGlobal
+    ? GLOBAL_THEME_ID
+    : locked
+      ? "default"
+      : projectStorage.getItem(THEME_FOLDER_KEY) ?? "default";
+  const cachedDark = themeStorage.getItem(THEME_STORAGE_KEY) === "dark";
+  const { theme: resolved, writable } = useGlobal
+    ? await resolveGlobalTheme()
+    : { theme: await resolveThemeById(requestedThemeId), writable: true };
+  applyThemeCss(resolved);
+  const themeId = resolved?.id ?? requestedThemeId;
+  const baseline = setStyleRailBaseline(resolved?.manifest.railDefaults);
+  const repoSettingsAreAuthoritative = resolved?.source === "repo" && resolved.manifest.railDefaults !== undefined;
+  // Under the global theme the server copy is the ONLY authority (stock until
+  // it exists): the shared cache just paints the first frame, and a stale
+  // per-project cache is never even read.
+  const settings = locked || useGlobal || repoSettingsAreAuthoritative ? baseline : loadStyleRailSettings();
+  // A static site never reads the origin's cache (GitHub Pages shares one
+  // origin across every project site): the export decides.
+  const dark = useGlobal || isStatic
+    ? resolved?.manifest.dark ?? false
+    : (locked || resolved?.source === "repo") && resolved?.manifest.dark !== undefined
+      ? resolved.manifest.dark
+      : cachedDark;
+  return {
+    locked,
+    globalTheme: useGlobal,
+    writable,
+    theme: resolved,
+    themeId,
+    settings,
+    dark,
+    lastPersisted: JSON.stringify(themeWritePayload(settings, dark, themeId, resolved ?? undefined)),
+  };
+}
+
+/**
+ * Live inherit (locked serves only): the primary app auto-saves rail tuning
+ * to themes/default, so tab-back re-fetches and re-applies the theme. The
+ * baseline is re-installed too, not just the knobs: the repo file is the
+ * authority on this serve, so "default" must track it.
+ */
+export async function inheritTheme(globalTheme: boolean, dark: boolean): Promise<ThemeLoad> {
+  const themeId = globalTheme ? GLOBAL_THEME_ID : "default";
+  const resolved = globalTheme ? (await resolveGlobalTheme()).theme : await resolveThemeById("default");
+  applyThemeCss(resolved);
+  const settings = setStyleRailBaseline(resolved?.manifest.railDefaults);
+  const nextDark = resolved?.manifest.dark ?? dark;
+  return {
+    theme: resolved,
+    themeId,
+    settings,
+    dark: nextDark,
+    lastPersisted: JSON.stringify(themeWritePayload(settings, nextDark, themeId, resolved ?? undefined)),
+  };
+}
+
+/**
+ * Selecting a theme rebases the rail on THAT theme's saved settings: its
+ * railDefaults become both the running knobs and the baseline, so the Reset
+ * button and the override dots follow the selection. Null when the theme does
+ * not resolve (nothing changes then).
+ */
+export async function selectTheme(id: string, dark: boolean): Promise<(ThemeLoad & { writable: boolean | null }) | null> {
+  let writable: boolean | null = null;
+  const resolved = id === GLOBAL_THEME_ID
+    ? await resolveGlobalTheme().then((result) => {
+      writable = result.writable;
+      return result.theme;
+    })
+    : await resolveThemeById(id);
+  if (!resolved) return null;
+  applyThemeCss(resolved);
+  const settings = setStyleRailBaseline(resolved.manifest.railDefaults);
+  const nextDark = resolved.manifest.dark ?? dark;
+  // The global theme is chosen by the host, not remembered per project.
+  if (id !== GLOBAL_THEME_ID) projectStorage.setItem(THEME_FOLDER_KEY, id);
+  return {
+    theme: resolved,
+    themeId: id,
+    settings,
+    dark: nextDark,
+    writable,
+    lastPersisted: JSON.stringify(themeWritePayload(settings, nextDark, resolved.id, resolved)),
+  };
+}

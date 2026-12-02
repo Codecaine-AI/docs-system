@@ -50,7 +50,7 @@ const UNCHANGED = "model returned the block unchanged";
 
 // Port note (S-STRUCT): RestoredBlock stays a TypeScript type: it uses the imported type DeltaSpan.
 /** One block of a rewrite, as restoreSpans returns it. Depth 0 is the lead; 1 and 2 are bullets. */
-export interface RestoredBlock {
+interface RestoredBlock {
   spans: DeltaSpan[];
   depth: number;
 }
@@ -142,7 +142,7 @@ interface RequestPlan {
 }
 
 /** Builds the model request for one masked block. */
-export function planRequest(job: RewriteJob, markdown: string, tokens: readonly ProtectedToken[]): RequestPlan {
+function planRequest(job: RewriteJob, markdown: string, tokens: readonly ProtectedToken[]): RequestPlan {
   const units = maskedSentences(markdown, tokens);
   const placed = new Map<string, string>();
   // A trigger without a sentence covers the whole block, so every sentence may change.

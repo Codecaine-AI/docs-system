@@ -17,6 +17,7 @@
     "external/sequence/packages/sequence"
   ],
   "scripts": {
+    "mirror": "gh release download effect-ui-9a74c82 -R Codecaine-AI/stack-port -D .mirror --skip-existing && shasum -a 256 -c mirror.sha256",
     "docs": "bun packages/docs-cli/src/index.ts",
     "docs:canvas": "bun packages/docs-cli/src/index.ts serve --root ../canvas/docs --dev",
     "test": "bun scripts/test-packages.ts",
@@ -27,6 +28,8 @@
     "@types/bun": "latest",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "effect": "4.1.6",
+    "fflate": "^0.8.2",
     "react": "^19",
     "react-dom": "^19",
     "typescript": "7.0.2"

@@ -8,7 +8,7 @@ class BundleFailed extends Data.TaggedError('BundleFailed')<{ readonly entry: st
 const root = import.meta.dir;
 await rm(`${root}/dist`, {recursive:true,force:true});
 await mkdir(`${root}/dist/browser`, {recursive:true});
-const entries = [['publish.tsx','node','dist/node'],['search.ts','browser','dist'],['search-widget.ts','browser','dist/browser'],['viewers.tsx','browser','dist/browser'],['editor.tsx','browser','dist/browser']] as const;
+const entries = [['publish.ts','node','dist/node'],['search.ts','browser','dist'],['search-widget.ts','browser','dist/browser'],['viewers.ts','browser','dist/browser'],['editor.ts','browser','dist/browser']] as const;
 // The bundles, one at a time; the first failure stops the build.
 await Effect.runPromise(Effect.forEach(entries, ([entry, target, outdir]) =>
   Effect.tryPromise({

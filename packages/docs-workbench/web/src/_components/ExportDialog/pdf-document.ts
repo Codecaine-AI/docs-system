@@ -1,5 +1,3 @@
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { resolveBundleAssetSrc } from "@codecaine-ai/docs-viewer/bundle-src";
 import { validateDocDocument } from "@codecaine-ai/docs-model/doc-schema";
 import { DOCS_DEFAULT_FONTS } from "@codecaine-ai/docs-model/layout";
@@ -8,9 +6,11 @@ import { validateInteractiveCanvasDocument } from "@codecaine-ai/canvas/schema";
 import { renderSequenceSvgString, validateSequenceDocument, type SequenceDocument } from "@codecaine-ai/sequence";
 import { assetUrl, getBundle, getCanvasBySrc, getSequenceBySrc } from "../../data/api";
 import { loadDocsFonts } from "../../shared/docs-fonts";
+import { Effect } from "effect";
 import { scopeSvgIds } from "./inline-svg";
-import { PdfDocument } from "./_components/PdfDocument";
-import { PdfDiagram } from "./_components/PdfDiagram";
+import { PdfExportFailure, attempt } from "./pdf-export-failure";
+import { pdfDocumentHost, renderPdfDocumentHtml } from "./_components/PdfDocument";
+import { PDF_DIAGRAM_ATTRIBUTE } from "./_components/PdfDiagram";
 
 /**
  * Print typography is fixed, whatever the theme or style rail picked: the
@@ -81,7 +81,7 @@ export type PrintContext = {
   css: string;
   faces: PrintFontFace[];
   /** Cancels the export: font downloads stop and buildPdfHtml rejects with the abort reason. */
-  signal?: AbortSignal;
+  signal?: AbortSignal | undefined;
   files: Map<string, Promise<string | null>>;
   /** Faces that could not be embedded ("IBM Plex Mono 600"): their text prints in a fallback font. */
   missingFonts: Set<string>;
@@ -217,20 +217,20 @@ async function pageFaces(html: string, faces: PrintFontFace[]): Promise<PrintFon
   });
 }
 
-async function downloadFont(url: URL, exportSignal: AbortSignal | undefined): Promise<string> {
+function downloadFont(url: URL, exportSignal: AbortSignal | undefined): Promise<string> {
+  if (exportSignal?.aborted) return Promise.reject(exportSignal.reason);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(new Error(`timed out after ${FONT_TIMEOUT_MS}ms`)), FONT_TIMEOUT_MS);
   const cancel = () => controller.abort(exportSignal?.reason);
   exportSignal?.addEventListener("abort", cancel, { once: true });
-  try {
-    exportSignal?.throwIfAborted();
-    const response = await untilAborted(fetch(url, { signal: controller.signal }), controller.signal);
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return await untilAborted(response.blob().then(blobToDataUrl), controller.signal);
-  } finally {
-    clearTimeout(timer);
-    exportSignal?.removeEventListener("abort", cancel);
-  }
+  return untilAborted(fetch(url, { signal: controller.signal }), controller.signal)
+    .then(response => response.ok
+      ? untilAborted(response.blob().then(blobToDataUrl), controller.signal)
+      : Promise.reject(new PdfExportFailure({ message: `HTTP ${response.status}` })))
+    .finally(() => {
+      clearTimeout(timer);
+      exportSignal?.removeEventListener("abort", cancel);
+    });
 }
 
 /**
@@ -243,10 +243,8 @@ async function embeddedFontFaces(faces: PrintFontFace[], context: PrintContext):
     if (face.url.protocol === "data:") return face.rule;
     let file = context.files.get(face.url.href);
     if (!file) {
-      file = downloadFont(face.url, context.signal).catch((error: unknown) => {
-        if (context.signal?.aborted) throw error;
-        return null;
-      });
+      // A canceled export rejects; any other failure leaves the face out.
+      file = downloadFont(face.url, context.signal).catch((error: unknown) => (context.signal?.aborted ? Promise.reject(error) : null));
       context.files.set(face.url.href, file);
     }
     const data = await file;
@@ -266,47 +264,57 @@ async function embeddedFontFaces(faces: PrintFontFace[], context: PrintContext):
  * the export is canceled, whichever step is waiting.
  */
 export function buildPdfHtml(path: string, context: PrintContext): Promise<string> {
-  return untilAborted(snapshotPage(path, context), context.signal);
+  return untilAborted(Effect.runPromise(snapshotPage(path, context), { signal: context.signal }), context.signal);
 }
 
-async function snapshotPage(path: string, context: PrintContext): Promise<string> {
-  const { doc } = await getBundle(path);
+const snapshotPage = (path: string, context: PrintContext) => Effect.gen(function*() {
+  const { doc } = yield* attempt(() => getBundle(path));
   const parsed = validateDocDocument(doc);
-  if (!parsed.ok) throw new Error(`Cannot export invalid page: ${path}`);
+  if (!parsed.ok) return yield* new PdfExportFailure({ message: `Cannot export invalid page: ${path}` });
   const documentModel = parsed.document;
   // Diagrams are laid out here, so measure with the faces the PDF paints.
-  await loadDocsFonts();
+  yield* attempt(() => loadDocsFonts());
   /** Diagram SVG markup by `src:view`, inlined so its text paints in the embedded faces. */
   const diagrams = new Map<string, string>();
   for (const block of Object.values(documentModel.blocks)) {
     if (block.type !== "canvas" && block.type !== "sequence") continue;
     const src = typeof block.props.src === "string" ? resolveBundleAssetSrc(path, block.props.src) : "";
-    if (!src) throw new Error(`“${documentModel.title}” has a ${block.type} without a saved sidecar. Save the diagram into this page before exporting.`);
+    if (!src) return yield* new PdfExportFailure({ message: `“${documentModel.title}” has a ${block.type} without a saved sidecar. Save the diagram into this page before exporting.` });
     const key = `${src}:${String(block.props.view ?? "")}`;
     if (block.type === "canvas") {
-      const result = validateInteractiveCanvasDocument((await getCanvasBySrc(src)).canvas);
-      if (!result.ok) throw new Error(`Invalid canvas in ${path}`);
+      const result = validateInteractiveCanvasDocument((yield* attempt(() => getCanvasBySrc(src))).canvas);
+      if (!result.ok) return yield* new PdfExportFailure({ message: `Invalid canvas in ${path}` });
       diagrams.set(key, renderDocumentToSvg(result.document, { fit: "content", padding: 24,
         ...(typeof block.props.view === "string" ? { sectionId: block.props.view } : {}),
       }).svg);
     } else {
-      const sequence = (await getSequenceBySrc(src)).sequence;
+      const sequence = (yield* attempt(() => getSequenceBySrc(src))).sequence;
       const result = validateSequenceDocument(sequence);
-      if (!result.ok) throw new Error(`Invalid sequence in ${path}`);
+      if (!result.ok) return yield* new PdfExportFailure({ message: `Invalid sequence in ${path}` });
       diagrams.set(key, renderSequenceSvgString(sequence as SequenceDocument));
     }
   }
-  let diagramCount = 0;
-  const Diagram = ({ src, title, view }: { src?: string; title?: string; view?: string }) => {
-    const svg = diagrams.get(`${src}:${view ?? ""}`);
-    if (svg === undefined) throw new Error(`Missing diagram in ${path}`);
-    diagramCount += 1;
-    return createElement(PdfDiagram, { title, svg: scopeSvgIds(svg, `pdf-diagram-${diagramCount}-`) });
-  };
-  const markup = renderToStaticMarkup(createElement(PdfDocument, {
-    documentModel, path, Diagram, resolveAssetSrc: src => assetUrl(resolveBundleAssetSrc(path, src)),
-  }));
+  const markup = yield* renderPdfDocumentHtml({
+    documentModel, path, host: pdfDocumentHost(src => assetUrl(resolveBundleAssetSrc(path, src))),
+  });
   const output = new DOMParser().parseFromString(markup, "text/html");
+  // The server render marks each component instance with comments for hydration: the print snapshot drops them.
+  const markers = output.createTreeWalker(output.body, NodeFilter.SHOW_COMMENT);
+  const comments: Comment[] = [];
+  while (markers.nextNode()) {
+    const comment = markers.currentNode as Comment;
+    if (/^[[\]]\//.test(comment.data)) comments.push(comment);
+  }
+  comments.forEach(comment => comment.remove());
+  // Each diagram holder gets its SVG, ids scoped per diagram in document order.
+  let diagramCount = 0;
+  for (const holder of Array.from(output.querySelectorAll(`[${PDF_DIAGRAM_ATTRIBUTE}]`))) {
+    const svg = diagrams.get(holder.getAttribute(PDF_DIAGRAM_ATTRIBUTE) ?? "");
+    if (svg === undefined) return yield* new PdfExportFailure({ message: `Missing diagram in ${path}` });
+    diagramCount += 1;
+    holder.removeAttribute(PDF_DIAGRAM_ATTRIBUTE);
+    holder.innerHTML = scopeSvgIds(svg, `pdf-diagram-${diagramCount}-`);
+  }
   for (const block of Object.values(documentModel.blocks)) {
     if (block.type !== "html" && block.type !== "code") continue;
     const host = output.querySelector(`[data-block-id="${CSS.escape(block.id)}"]`);
@@ -345,15 +353,15 @@ async function snapshotPage(path: string, context: PrintContext): Promise<string
   // The printer itself has no network access.
   for (const img of output.querySelectorAll("img")) {
     const src = img.getAttribute("src");
-    if (!src) throw new Error(`Missing image or diagram in ${path}`);
+    if (!src) return yield* new PdfExportFailure({ message: `Missing image or diagram in ${path}` });
     if (src.startsWith("data:")) continue;
     const url = new URL(src, window.location.href);
-    if (url.origin !== window.location.origin) throw new Error(`Save the external image into Docs before exporting: ${src}`);
-    const response = await fetch(url, { signal: context.signal });
-    if (!response.ok) throw new Error(`Cannot load image for PDF: ${src}`);
-    const blob = await response.blob();
-    if (!blob.type.startsWith("image/")) throw new Error(`Invalid image for PDF: ${src}`);
-    img.src = await blobToDataUrl(blob);
+    if (url.origin !== window.location.origin) return yield* new PdfExportFailure({ message: `Save the external image into Docs before exporting: ${src}` });
+    const response = yield* attempt(signal => fetch(url, { signal }));
+    if (!response.ok) return yield* new PdfExportFailure({ message: `Cannot load image for PDF: ${src}` });
+    const blob = yield* attempt(() => response.blob());
+    if (!blob.type.startsWith("image/")) return yield* new PdfExportFailure({ message: `Invalid image for PDF: ${src}` });
+    img.src = yield* attempt(() => blobToDataUrl(blob));
     img.removeAttribute("loading");
     img.removeAttribute("srcset");
   }
@@ -361,12 +369,12 @@ async function snapshotPage(path: string, context: PrintContext): Promise<string
   style.textContent = context.css + "\n" + PDF_CSS;
   output.head.append(style);
   output.title = documentModel.title || "Docs";
-  context.signal?.throwIfAborted();
-  const fonts = await embeddedFontFaces(await pageFaces("<!doctype html>" + output.documentElement.outerHTML, context.faces), context);
+  const faces = yield* attempt(() => pageFaces("<!doctype html>" + output.documentElement.outerHTML, context.faces));
+  const fonts = yield* attempt(() => embeddedFontFaces(faces, context));
   if (fonts) {
     const fontStyle = output.createElement("style");
     fontStyle.textContent = fonts;
     output.head.prepend(fontStyle);
   }
   return "<!doctype html>" + output.documentElement.outerHTML;
-}
+});

@@ -23,7 +23,7 @@ import { Decoration, DecorationSet } from "@tiptap/pm/view";
  * meta-only transaction (`setChangedFlashIds`) — no doc change, so it never
  * fires `onUpdate`/dirty tracking.
  */
-export const changedFlashPluginKey = new PluginKey<ReadonlySet<string>>("docChangedFlash");
+const changedFlashPluginKey = new PluginKey<ReadonlySet<string>>("docChangedFlash");
 
 export const ChangedFlash = Extension.create({
   name: "docChangedFlash",

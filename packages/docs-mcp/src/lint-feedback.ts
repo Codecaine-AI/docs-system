@@ -10,7 +10,7 @@ import { blockMarkdown, listRun, nearestHeading, nextSibling, parentOf, previous
  * Ungated rules are editorial review only: write results report them and docs_check does not
  * block on them. Unlisted rule IDs are ungated. Error rules block through lint.blocking instead.
  */
-export const STYLE_RULE_POLICY: Record<string, { gate: boolean }> = {
+const STYLE_RULE_POLICY: Record<string, { gate: boolean }> = {
   "writing.semicolon": { gate: true },
   "writing.dense-paragraph": { gate: true },
   "structure.list-length": { gate: true },
@@ -38,7 +38,7 @@ export const STYLE_RULE_POLICY: Record<string, { gate: boolean }> = {
   "writing.filler": { gate: false },
 };
 
-export function isGatedStyleRule(ruleId: string): boolean {
+function isGatedStyleRule(ruleId: string): boolean {
   return Object.hasOwn(STYLE_RULE_POLICY, ruleId) && STYLE_RULE_POLICY[ruleId]!.gate;
 }
 
@@ -58,7 +58,7 @@ export interface StyleFindings {
   shown: StyleFinding[];
   omitted: number;
 }
-export const STYLE_FINDINGS_LIMIT = 5;
+const STYLE_FINDINGS_LIMIT = 5;
 const EXCERPT_CHARS = 80;
 
 interface JudgmentRuleBase {
@@ -111,7 +111,7 @@ export interface JudgmentEngine {
    */
   judge(input: { doc: DocDocument; blockIds: string[]; rules: readonly JudgmentRule[] }): Promise<JudgedFinding[]>;
 }
-export const JUDGMENT_GATE_THRESHOLD = 0.85;
+const JUDGMENT_GATE_THRESHOLD = 0.85;
 export const gateThresholdOf = (rule: JudgmentRule) => rule.gateThreshold ?? JUDGMENT_GATE_THRESHOLD;
 
 /** True when the rule judges this block: its type is listed and select, when present, accepts it. */

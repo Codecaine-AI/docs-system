@@ -58,11 +58,11 @@ import { invariant } from "../../lib/invariant"
 // exact Node type so this module stays easy to unit test with plain objects).
 // ---------------------------------------------------------------------------
 
-export const PMMark = Schema.Struct({
+const PMMark = Schema.Struct({
   type: Schema.mutableKey(Schema.String),
   attrs: Schema.mutableKey(Schema.optionalKey(Schema.Record(Schema.String, Schema.mutableKey(Schema.Unknown))))
 })
-export type PMMark = typeof PMMark.Type
+type PMMark = typeof PMMark.Type
 
 // Port note (S-STRUCT): PMNode stays a TypeScript type: it refers to itself, and a recursive Schema needs Schema.suspend.
 export type PMNode = {

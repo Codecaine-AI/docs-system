@@ -26,10 +26,12 @@
     "@codecaine-ai/text-measure": "workspace:*",
     "@codecaine-ai/design-system": "workspace:*",
     "@effect/platform-bun": "4.1.6",
-    "effect": "4.1.6"
+    "effect": "4.1.6",
+    "vite": "^7.3.0"
   },
   "devDependencies": {
     "@types/bun": "latest",
-    "typescript": "7.0.2"
+    "typescript": "7.0.2",
+    "happy-dom": "^20.9.0"
   }
 }

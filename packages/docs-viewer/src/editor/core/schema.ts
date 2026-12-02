@@ -30,7 +30,7 @@ import { DocFileExplorer } from "../../components/file-explorer/editor-nodes";
 import { blockAttrs as sharedBlockAttrs } from "./node-helpers";
 
 export {
-  DocCallout,
+  
   DocCanvas,
   DocCodeBlock,
   DocDivider,
@@ -120,7 +120,7 @@ export const TEXT_BLOCK_TYPES = [
 ] as const satisfies readonly DocBlockType[];
 
 /** Doc-schema block types whose PM representation is a non-editable atom leaf node. */
-export const ATOM_BLOCK_TYPES = [
+const ATOM_BLOCK_TYPES = [
   "divider",
   "image",
   "image-grid",
@@ -174,7 +174,7 @@ export const BLOCK_TYPE_TO_NODE_TYPE: Record<DocBlockType, string> = Object.from
 ) as Record<DocBlockType, string>;
 
 /** Shared attrs every block-carrying node needs; implemented with the shared factories so component modules stay acyclic. */
-export const blockAttrs = sharedBlockAttrs;
+const blockAttrs = sharedBlockAttrs;
 
 /**
  * Wrapper node carrying a text-bearing DocBlock's OWN inline content —

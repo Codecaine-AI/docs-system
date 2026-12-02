@@ -7,7 +7,7 @@ import {
 	deriveDocOutline,
 	type DocEditTarget,
 } from "@codecaine-ai/docs-viewer/lab";
-import { getDocBlockDescriptor } from "@codecaine-ai/docs-viewer";
+import { getDocBlockDescriptor } from "../../../../../../../docs-viewer/src/render/block-registry";
 
 const TARGET_PREVIEW_LENGTH = 42;
 

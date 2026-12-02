@@ -10,8 +10,8 @@
 import { Data, Effect, Redacted, Schema } from "effect";
 import { codecaineSecretEffect, processEnv, tokenGatewayKeyEffect, tokenGatewayUrlEffect, withProcessEnv } from "./env";
 
-export { TOKEN_GATEWAY_DEFAULT_URL } from "./env";
-export const OPENROUTER_URL = "https://openrouter.ai/api/v1";
+;
+const OPENROUTER_URL = "https://openrouter.ai/api/v1";
 export const OPENROUTER_HEADERS = { "HTTP-Referer": "https://github.com/codecaine-ai/docs-system", "X-Title": "codecaine-docs-style" };
 const PROBE_TIMEOUT_MS = 1500;
 /** Defined in baml_src/clients.baml: retries on network, HTTP, and timeout errors. */
@@ -45,10 +45,10 @@ export const Endpoint = Schema.Struct({
 export type Endpoint = typeof Endpoint.Type
 
 /** Neither the gateway nor OpenRouter can serve a call. The message names what is missing. */
-export class NoModelRoute extends Data.TaggedError("NoModelRoute")<{ readonly message: string }> {}
+class NoModelRoute extends Data.TaggedError("NoModelRoute")<{ readonly message: string }> {}
 
 /** The gateway when it answers (or when probe is false), else OpenRouter when a key exists. Fails with NoModelRoute otherwise. */
-export const chooseEndpointEffect = Effect.fn("chooseEndpoint")(function* (options: RouteOptions, purpose: string) {
+const chooseEndpointEffect = Effect.fn("chooseEndpoint")(function* (options: RouteOptions, purpose: string) {
   const gatewayUrl = (options.gatewayUrl ?? (yield* tokenGatewayUrlEffect())).replace(/\/+$/, "");
   const gatewayKey = options.gatewayKey ?? (yield* tokenGatewayKeyEffect());
   if (gatewayKey && (options.probe === false || (yield* answers(gatewayUrl, gatewayKey)))) {

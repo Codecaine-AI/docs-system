@@ -9,12 +9,12 @@ import { Effect, Schema } from "effect"
 /** The reserved id of the shared theme every project renders when the host supports it. */
 export const GLOBAL_THEME_ID = "global";
 
-export const ThemeListEntry = Schema.Struct({
+const ThemeListEntry = Schema.Struct({
   id: Schema.mutableKey(Schema.String),
   name: Schema.mutableKey(Schema.String),
   global: Schema.mutableKey(Schema.optionalKey(Schema.Boolean))
 })
-export type ThemeListEntry = typeof ThemeListEntry.Type
+type ThemeListEntry = typeof ThemeListEntry.Type
 
 export const ThemeWirePayload = Schema.Struct({
   id: Schema.mutableKey(Schema.String),
@@ -25,7 +25,7 @@ export type ThemeWirePayload = typeof ThemeWirePayload.Type
 
 // Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
 /** Repo themes/ catalogue; a static export has one snapshot but no selectable catalogue. */
-export async function getThemes(): Promise<{ themes: ThemeListEntry[] }> {
+async function getThemes(): Promise<{ themes: ThemeListEntry[] }> {
   if (IS_STATIC) return { themes: [] };
   return fetchJson(`api/themes`);
 }
@@ -42,7 +42,7 @@ export const getThemeEffect = (id: string) =>
   fetchJsonEffect<{ theme: ThemeWirePayload }>(IS_STATIC ? `data/theme.json` : `api/themes/${encodeURIComponent(id)}`);
 
 /** Promise facade of getThemeEffect; rejects with ApiError. */
-export function getTheme(id: string): Promise<{ theme: ThemeWirePayload }> {
+function getTheme(id: string): Promise<{ theme: ThemeWirePayload }> {
   return Effect.runPromise(getThemeEffect(id));
 }
 

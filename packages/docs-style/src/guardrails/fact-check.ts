@@ -14,7 +14,7 @@ import { afterMeaningBlocks, type RewriteText } from "./prose";
  * no descriptions fixed both: faithful rewrites scored at most 0.30, and lossy ones at least 0.40.
  * Dropping a label colon is deliberately not named as allowed, because a label can carry context.
  */
-export const FACT_CHECK_QUESTION =
+const FACT_CHECK_QUESTION =
   "Compared with `before`, does `after` drop or change any fact, number, name, condition, or limit, or add a claim, example, or detail that `before` does not state? " +
   "Answer yes when `after` loses or alters a fact, number, name, qualifier, condition, or limit from `before`, or states something `before` does not. " +
   "Answer no when only the wording or shape changed: split sentences, a short lead line that introduces bullets, active voice, or word order.";

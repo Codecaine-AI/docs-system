@@ -24,7 +24,7 @@ function topLevelText(type: string): string {
  * patch.` is prose. `OpsResponse`, `string | null`, `Promise<void>` and `text/event-stream of
  * DocsChangeEvent JSON` are not.
  */
-export function returnsHoldsProse(returns: string): boolean {
+function returnsHoldsProse(returns: string): boolean {
   const text = topLevelText(returns).replace(TYPE_KEYWORDS, " ");
   return /[.;](?:\s|$)/.test(text.trimEnd()) || /\b[a-z]+\s+[a-z]+\s+[a-z]+\b/.test(text);
 }

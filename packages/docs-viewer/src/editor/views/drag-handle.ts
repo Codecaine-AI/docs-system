@@ -34,7 +34,7 @@ import { dragSelectPluginKey } from "./drag-select-state";
  * block's first text line.
  */
 
-export const docDragHandlePluginKey = new PluginKey("docDragHandle");
+const docDragHandlePluginKey = new PluginKey("docDragHandle");
 
 /** Grip glyph: a 2x3 dot grid, drawn as inline SVG so it inherits currentColor. */
 const GRIP_SVG = `<svg width="10" height="16" viewBox="0 0 10 16" fill="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -440,6 +440,8 @@ class DragHandleView {
     this.view.dom.removeEventListener("mousemove", this.onMouseMove);
     this.view.dom.removeEventListener("keydown", this.hide);
     this.handle.removeEventListener("click", this.onClick);
+    this.handle.removeEventListener("dragstart", this.onDragStart);
+    this.handle.removeEventListener("dragend", this.hide);
     this.container.removeEventListener("mouseleave", this.onContainerLeave);
     window.removeEventListener("scroll", this.hide, true);
     this.dragGhost?.remove();

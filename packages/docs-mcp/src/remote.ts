@@ -26,14 +26,17 @@ export interface RemoteSettings {
 }
 
 /** The word in CODECAINE_DOCS_REMOTE_PROJECTS that asks the central server for its projects at call time. */
-export const CENTRAL_WORD = 'central';
+const CENTRAL_WORD = 'central';
 
 /** Hybrid mode: a remote project list, or `central`. Off: every call is remote. */
 export const isHybrid = (settings: RemoteSettings | null) => !!settings && (settings.projects.length > 0 || settings.central);
 
 const list = (value: string | undefined) => (value ?? '').split(delimiter).map(s => s.trim()).filter(Boolean);
 
-/** A remote setting that is set but not valid. The message names the setting. */
+/**
+ * A remote setting that is set but not valid. The message names the setting.
+ * @public It is in the error type of serveStdio (mcp.ts), so the declaration output must name it.
+ */
 export class RemoteSettingsInvalid extends Data.TaggedError('RemoteSettingsInvalid')<{ readonly message: string }> {}
 
 const setting = (name: string) => Config.option(Config.String(name)).pipe(Config.map(Option.getOrUndefined));

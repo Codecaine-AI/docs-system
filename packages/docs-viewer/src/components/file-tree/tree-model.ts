@@ -1,5 +1,3 @@
-"use client";
-
 /**
  * Shared tree model for the file tree and the file explorer: the flat entries become a
  * nested node tree (directories derived from path prefixes), sorted
@@ -26,7 +24,7 @@ export type FileTreeEntry = {
   color?: DocsColor;
 };
 
-export const FILE_TREE_CHANGES: readonly FileTreeChange[] = [
+const FILE_TREE_CHANGES: readonly FileTreeChange[] = [
   "added",
   "removed",
   "modified",

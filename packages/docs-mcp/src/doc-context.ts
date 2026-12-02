@@ -6,7 +6,7 @@ import { deltaToMarkdownInline } from "@codecaine-ai/docs-model/delta-markdown";
 export const blockMarkdown = (block: DocBlock | undefined): string => block ? deltaToMarkdownInline(block.text).trim() : "";
 
 /** Parent of every non-root block. */
-export function parentIndex(doc: DocDocument): Map<string, string> {
+function parentIndex(doc: DocDocument): Map<string, string> {
   const parents = new Map<string, string>();
   for (const block of Object.values(doc.blocks)) for (const child of block.children ?? []) parents.set(child, block.id);
   return parents;
@@ -20,7 +20,7 @@ export function parentOf(doc: DocDocument, id: string): string | undefined {
 }
 
 /** The siblings of a block, in order, including the block itself. */
-export function siblings(doc: DocDocument, id: string): string[] {
+function siblings(doc: DocDocument, id: string): string[] {
   const parent = parentOf(doc, id);
   return parent ? doc.blocks[parent]?.children ?? [] : [];
 }

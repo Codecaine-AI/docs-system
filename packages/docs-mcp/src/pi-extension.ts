@@ -25,7 +25,7 @@ export interface PiExtensionAPI {
 }
 
 /** The bridge failed: it did not connect, a tools page repeated its cursor, the server is gone, or a call failed. */
-export class PiBridgeError extends Data.TaggedError("PiBridgeError")<{ readonly message: string }> {}
+class PiBridgeError extends Data.TaggedError("PiBridgeError")<{ readonly message: string }> {}
 const messageOf = (cause: unknown) => cause instanceof Error ? cause.message : String(cause);
 const attempt = <A>(run: () => Promise<A>) => Effect.tryPromise({ try: run, catch: (cause) => new PiBridgeError({ message: messageOf(cause) }) });
 

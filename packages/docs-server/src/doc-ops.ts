@@ -80,7 +80,7 @@ export function pageHashRequired(env: NodeJS.ProcessEnv = process.env): boolean 
 }
 
 /** A page write the page history or the docs-root chokepoint refused. The save fails with this status and message. */
-export class DocWriteRefused extends Data.TaggedError("DocWriteRefused")<{
+class DocWriteRefused extends Data.TaggedError("DocWriteRefused")<{
   readonly status: number;
   readonly message: string;
 }> {}

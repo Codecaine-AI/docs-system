@@ -98,10 +98,10 @@ export function stackDetailLines(block: DocBlock, blockWidthPx: number): StackDe
  * break point is wider than the line, so it runs out of the card instead of
  * wrapping.
  */
-export type StackDetailVerdict = LayoutVerdict | "overflows-sideways" | "may-overflow-sideways";
+type StackDetailVerdict = LayoutVerdict | "overflows-sideways" | "may-overflow-sideways";
 
 // Port note (S-STRUCT): StackDetailFit stays a TypeScript type: it uses the imported type FitResult.
-export interface StackDetailFit {
+interface StackDetailFit {
   /** The one-line fit: natural width, uncovered characters, reliability. */
   fit: FitResult;
   verdict: StackDetailVerdict;

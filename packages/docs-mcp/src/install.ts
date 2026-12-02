@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { Config, Data, Effect, Option } from "effect";
 import { readSetting } from "./codecaine-env";
 
-export type ClientName = "codex" | "claude" | "pi";
+type ClientName = "codex" | "claude" | "pi";
 export interface InstallOptions {
   clients?: ClientName[];
   write?: boolean;
@@ -19,7 +19,7 @@ export interface InstallOptions {
   claudeConfigFile?: string;
   piDir?: string;
 }
-export interface InstallChange {
+interface InstallChange {
   path: string;
   kind: "config" | "skill" | "extension";
   action: "create" | "update" | "unchanged" | "remove";
@@ -48,7 +48,7 @@ const DEFAULT_PACKAGE_ROOT = fileURLToPath(new URL("../", import.meta.url));
 const digest = (text: string) => createHash("sha256").update(text).digest("hex");
 
 /** The installer refused, or a file step failed. Nothing after the failing step is written. */
-export class InstallError extends Data.TaggedError("InstallError")<{ readonly message: string }> {}
+class InstallError extends Data.TaggedError("InstallError")<{ readonly message: string }> {}
 const fail = (message: string) => new InstallError({ message });
 const messageOf = (cause: unknown) => cause instanceof Error ? cause.message : String(cause);
 /** One file step. Its failure keeps the message of what failed. */

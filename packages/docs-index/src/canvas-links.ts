@@ -16,11 +16,11 @@ import { Schema } from "effect"
  * `validateInteractiveCanvasDocument` (e.g. docs-server's canvas_apply_patch)
  * will strip `links` from the persisted file.
  */
-export const CanvasDocLinkStatus = Schema.Literals(["resolved", "stale", "missing", "unresolved"])
-export type CanvasDocLinkStatus = typeof CanvasDocLinkStatus.Type
+const CanvasDocLinkStatus = Schema.Literals(["resolved", "stale", "missing", "unresolved"])
+type CanvasDocLinkStatus = typeof CanvasDocLinkStatus.Type
 
 // Port note (S-STRUCT): CanvasDocLink stays a TypeScript type: it uses the imported type SpectreRef.
-export type CanvasDocLink = {
+type CanvasDocLink = {
   id: string;
   objectId: string;
   /** Shared reference identity — same record as doc.json `reference` spans. */

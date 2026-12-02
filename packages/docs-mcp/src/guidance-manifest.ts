@@ -22,19 +22,19 @@ export const SCENARIOS = {
   "setup-gap": "Report a missing Docs connection.",
   "draw-sequence": "Draw a sequence diagram from a brief into a sequence block.",
 } as const;
-export type ScenarioId = keyof typeof SCENARIOS;
+type ScenarioId = keyof typeof SCENARIOS;
 
 /** metadata: skill frontmatter. rule, step, link: hand-written prose. */
-export type UnitKind = "metadata" | "rule" | "step" | "link";
+type UnitKind = "metadata" | "rule" | "step" | "link";
 /**
  * Where the unit is served now. A drop to instruments is allowed only for a unit that routes output to another
  * system, and its anchors are phrases of the instruments skill. A drop to skill-folder is allowed only for a unit that
  * maintains the skill folder itself, which goes away with the folder, and it has no anchors. A keep stays in the skill
  * remainder, and is allowed only for a T3 Code thread step of the knowledge-session skill.
  */
-export type Destination = { topic: string } | { drop: "instruments" | "skill-folder"; reason: string } | { keep: string; reason: string };
+type Destination = { topic: string } | { drop: "instruments" | "skill-folder"; reason: string } | { keep: string; reason: string };
 /** Recorded behavior gets a structured assertion: each tool is in tools/list, and the service refuses with this exact text. */
-export type Behavior = { tools?: readonly string[]; refusal?: string };
+type Behavior = { tools?: readonly string[]; refusal?: string };
 export type ManifestUnit = {
   id: string;
   /** The skill the unit comes from. */
@@ -492,7 +492,7 @@ export function guidanceManifest(): ManifestUnit[] {
 }
 
 /** Writes that skip the style gate: tree, annotation, review-decision, undo and restore writes. An asset upload adds page content, so it takes the gate. */
-export const STYLE_GATE_EXEMPT: ReadonlySet<string> = new Set(["docs_create", "docs_move", "docs_delete", "docs_set_title", "docs_annotation_write", "docs_proposal_decide", "docs_changeset_stage", "docs_changeset_bind", "docs_changeset_decide", "docs_undo", "docs_management_restore", "docs_history_restore"]);
+const STYLE_GATE_EXEMPT: ReadonlySet<string> = new Set(["docs_create", "docs_move", "docs_delete", "docs_set_title", "docs_annotation_write", "docs_proposal_decide", "docs_changeset_stage", "docs_changeset_bind", "docs_changeset_decide", "docs_undo", "docs_management_restore", "docs_history_restore"]);
 /** The writes that also need topic sequence-writing, each with the arguments that make a call a sequence write. */
 const SEQUENCE_WRITES: Readonly<Record<string, (args: Record<string, unknown>) => boolean>> = {
   docs_sequence_set_program: () => true,

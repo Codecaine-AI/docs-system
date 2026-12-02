@@ -13,7 +13,7 @@ const notFound = () => respond('Not found', 404);
 const servable = (path: string) => SERVED.some(served => served.endsWith('/') ? path.startsWith(served) : path === served) && !path.includes('\\') && !path.split('/').some(part => !part || part.startsWith('.'));
 
 /** The real folder of the design-system package that an import from `fromDir` resolves. */
-export function designSystemPackage(fromDir: string) {
+function designSystemPackage(fromDir: string) {
   return realpathSync(dirname(Bun.resolveSync('@codecaine-ai/design-system/package.json', fromDir)));
 }
 

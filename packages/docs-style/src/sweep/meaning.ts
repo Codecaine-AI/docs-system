@@ -62,7 +62,7 @@ function meaningVerdict(result: MeaningVerdict): Verdict {
 }
 
 /** The first difference in one line, and how many more there are. */
-export function describeDifferences(differences: readonly MeaningDifference[]): string {
+function describeDifferences(differences: readonly MeaningDifference[]): string {
   const [first, ...rest] = differences;
   if (!first) return "the verifier found a difference but named none";
   const words = first.before && first.after ? `"${first.before}" became "${first.after}"` : first.before ? `dropped "${first.before}"` : `added "${first.after}"`;

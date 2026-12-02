@@ -1,8 +1,5 @@
-"use client";
-
 import type { TableCell } from "@codecaine-ai/docs-model";
 
-// Port note (S-STRUCT): TableData stays a TypeScript type: it uses the imported type TableCell.
 /**
  * The editable grid's data shape. Cells (headers AND body) are docs-model
  * `TableCell` values: a plain string when unmarked (canonical), a DeltaSpan[]

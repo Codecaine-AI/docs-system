@@ -65,7 +65,7 @@ export type TreeIndexOptions = {
 
 // Port note (S-ALIAS): TreeIndexState stays a TypeScript type: it uses the generic type `Readonly<{ dirty: boolean; building: boolean; /** A read waits for the build an `invalidate` started. */ waiting: boolean; builds: number; failures: number; snapshot: TreeSnapshot | undefined; }>`.
 /** What the index knows about one registered root (for tests and diagnostics). */
-export type TreeIndexState = Readonly<{
+type TreeIndexState = Readonly<{
   dirty: boolean;
   building: boolean;
   /** A read waits for the build an `invalidate` started. */
@@ -92,9 +92,9 @@ export interface TreeIndex {
   state(root: string): TreeIndexState | undefined;
 }
 
-export const TREE_INDEX_QUIET_MS = 200;
-export const TREE_INDEX_RETRY_MIN_MS = 1_000;
-export const TREE_INDEX_RETRY_MAX_MS = 10_000;
+const TREE_INDEX_QUIET_MS = 200;
+const TREE_INDEX_RETRY_MIN_MS = 1_000;
+const TREE_INDEX_RETRY_MAX_MS = 10_000;
 
 /** The unquoted sha256 hex of the serialized tree: `treeEtag(tree)` is `"<revision>"`. */
 export function treeRevision(tree: readonly DocsTreeNode[]): string {
@@ -107,7 +107,7 @@ export function treeRevision(tree: readonly DocsTreeNode[]): string {
  * codecaine.docs.json) and the registered globs, which replace the root's own
  * on-disk globs. Throws while the policy is unreadable, as the walk does.
  */
-export function excludePolicyFingerprint(root: string): string {
+function excludePolicyFingerprint(root: string): string {
   const scopes = docsRootPolicyScopes(root).map((scope) => ({ prefix: scope.prefix, exclude: [...scope.exclude] }));
   const explicit = [...docsRootExclude(root)];
   return createHash("sha256").update(JSON.stringify({ explicit, scopes })).digest("hex");

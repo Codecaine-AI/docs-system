@@ -23,7 +23,7 @@ export const ReviewOverlay = Schema.Struct({
 export type ReviewOverlay = typeof ReviewOverlay.Type
 
 /** Every label, in the order the tally lists them. */
-export const REVIEW_LABELS: readonly ReviewLabel[] = [
+const REVIEW_LABELS: readonly ReviewLabel[] = [
   "improved",
   "neutral",
   "lost-context",
@@ -36,10 +36,10 @@ export const REVIEW_LABELS: readonly ReviewLabel[] = [
 const REJECTS: ReadonlySet<string> = new Set(["lost-context", "meaning-changed", "added-slop", "worse-readability"]);
 
 /** good = green, flagged = red, neutral = gray. An unknown label reads as neutral. */
-export const ReviewTone = Schema.Literals(["good", "neutral", "flagged"])
-export type ReviewTone = typeof ReviewTone.Type
+const ReviewTone = Schema.Literals(["good", "neutral", "flagged"])
+type ReviewTone = typeof ReviewTone.Type
 
-export function labelTone(label: string): ReviewTone {
+function labelTone(label: string): ReviewTone {
   if (label === "improved") return "good";
   return REJECTS.has(label) ? "flagged" : "neutral";
 }
@@ -106,7 +106,7 @@ export function reviewerTally(overlay: ReviewOverlay, result: SweepResult): Revi
  * Markdown-ish text as HTML: blank lines split paragraphs, "- " or "* " lines become bullets,
  * `code` and **bold** render. Everything is escaped first.
  */
-export function summaryHtml(text: string): string {
+function summaryHtml(text: string): string {
   let html = "";
   let paragraph: string[] = [];
   let bullets: string[] = [];

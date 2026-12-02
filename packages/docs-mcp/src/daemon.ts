@@ -10,7 +10,7 @@ import { exitOnRootMarkerProblems } from './root-marker';
 import { unlink, mkdir, open, readFile } from 'node:fs/promises';
 
 /** The daemon did not start: another one owns the state directory, or a start step failed. */
-export class DaemonStartFailed extends Data.TaggedError('DaemonStartFailed')<{ readonly message: string }> {}
+class DaemonStartFailed extends Data.TaggedError('DaemonStartFailed')<{ readonly message: string }> {}
 
 /** daemon.lock exists. */
 class LockExists extends Data.TaggedError('LockExists') {}

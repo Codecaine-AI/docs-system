@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it } from "bun:test";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import sampleDoc from "@codecaine-ai/docs-model/fixtures/sample.doc.json";
 import { validateDocDocument } from "@codecaine-ai/docs-model/doc-schema";
-import DocBlockRenderer from "../render/DocBlockRenderer";
-import { DocsClientProvider, type CanvasEmbedProps } from "../client";
+import DocBlockRenderer from "../render/DocBlockRenderer.react";
+import { DocsClientProvider, type CanvasEmbedProps } from "../client.react";
 
 /**
  * Default-embed tests: in Spectre these rendered the REAL CanvasSidecarEmbed
@@ -68,7 +68,7 @@ describe("DocBlockRenderer — callout children", () => {
 });
 
 describe("DocBlockRenderer", () => {
-  it("mounts the full fixture without throwing and renders key content", () => {
+  it("mounts the full fixture without throwing and renders key content", async () => {
     const doc = loadFixture();
     render(
       <DocsClientProvider canvasEmbed={FakeCanvasEmbed}>
@@ -179,6 +179,8 @@ describe("DocBlockRenderer", () => {
     expect(videoCard).toBeTruthy();
     expect(videoCard?.getAttribute("data-video-provider")).toBe("youtube");
     fireEvent.click(videoCard as Element);
+    // Effect UI renders the message's new Model on the next microtask, not inside the click.
+    await Promise.resolve();
     const videoFrame = document.querySelector('[data-doc-block="video"] iframe');
     expect(videoFrame?.getAttribute("src")).toBe(
       "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ",
@@ -204,10 +206,10 @@ describe("DocBlockRenderer", () => {
     expect(embedCalls).toHaveLength(1);
     // Dot-relative src passes through unchanged when no bundlePath is set
     // (in Spectre this is what selects the legacy same-bundle route).
-    expect(embedCalls[0].src).toBe("./assets/canvases/sample.canvas.json");
-    expect(embedCalls[0].view).toBe("container-architecture");
-    expect(embedCalls[0].projectId).toBe("proj-1");
-    expect(embedCalls[0].documentPath).toBe("docs/sample.md");
+    expect(embedCalls[0]?.src).toBe("./assets/canvases/sample.canvas.json");
+    expect(embedCalls[0]?.view).toBe("container-architecture");
+    expect(embedCalls[0]?.projectId).toBe("proj-1");
+    expect(embedCalls[0]?.documentPath).toBe("docs/sample.md");
   });
 
   it("renders the neutral fallback card when no canvas embed component is provided", () => {
@@ -312,7 +314,7 @@ describe("DocBlockRenderer", () => {
       // (twin-retirement safe — in Spectre this is what selects the cross-doc
       // /docs/canvas-by-src route).
       expect(embedCalls).toHaveLength(1);
-      expect(embedCalls[0].src).toBe(
+      expect(embedCalls[0]?.src).toBe(
         "00-foundation/00-overview/assets/canvases/sample.canvas.json",
       );
       // Selection reports the canonical src too.
@@ -354,7 +356,7 @@ describe("DocBlockRenderer", () => {
     );
 
     expect(embedCalls).toHaveLength(1);
-    expect(embedCalls[0].onObjectSelect).toBeUndefined();
+    expect(embedCalls[0]?.onObjectSelect).toBeUndefined();
     // The fake mirrors CanvasStage's convention: objects are marked
     // data-editable only when an onObjectSelect handler is threaded down.
     expect(

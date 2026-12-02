@@ -10,7 +10,7 @@ import * as http from "node:http";
 // ---------------------------------------------------------------------------
 
 /** The BrowserWindow options of the workbench window. */
-export interface WorkbenchWindowOptions {
+interface WorkbenchWindowOptions {
   readonly width: number;
   readonly height: number;
   readonly minWidth: number;
@@ -72,12 +72,12 @@ export class DocsServerLauncher extends Context.Service<DocsServerLauncher, {
 // Errors: each one is one error dialog. Only the runner shows them.
 // ---------------------------------------------------------------------------
 
-export class InvalidServerPort extends Data.TaggedError("InvalidServerPort")<{ readonly received: string }> {}
-export class InvalidUiPort extends Data.TaggedError("InvalidUiPort")<{ readonly received: string }> {}
-export class BunMissing extends Data.TaggedError("BunMissing")<{}> {}
-export class ServerSpawnFailed extends Data.TaggedError("ServerSpawnFailed")<{ readonly message: string }> {}
-export class DocsServerCrashed extends Data.TaggedError("DocsServerCrashed")<{ readonly reason: string }> {}
-export class DocsServerDidNotStart extends Data.TaggedError("DocsServerDidNotStart")<{
+class InvalidServerPort extends Data.TaggedError("InvalidServerPort")<{ readonly received: string }> {}
+class InvalidUiPort extends Data.TaggedError("InvalidUiPort")<{ readonly received: string }> {}
+class BunMissing extends Data.TaggedError("BunMissing")<{}> {}
+class ServerSpawnFailed extends Data.TaggedError("ServerSpawnFailed")<{ readonly message: string }> {}
+class DocsServerCrashed extends Data.TaggedError("DocsServerCrashed")<{ readonly reason: string }> {}
+class DocsServerDidNotStart extends Data.TaggedError("DocsServerDidNotStart")<{
   readonly url: string;
   readonly lastError: string;
 }> {}
@@ -95,7 +95,7 @@ export type WorkbenchError =
 // Config: argv first, then DOCS_DEV, DOCS_ROOT, DOCS_PORT and DOCS_UI_PORT
 // ---------------------------------------------------------------------------
 
-export interface WorkbenchConfig {
+interface WorkbenchConfig {
   readonly dev: boolean;
   readonly docsRoot: string;
   readonly port: number;
@@ -124,7 +124,7 @@ const optionValue = (argv: ReadonlyArray<string>, name: string): string | undefi
 };
 
 /** Decodes argv and the environment. Fails with the error behind the matching dialog. */
-export const readWorkbenchConfig = Effect.fn("readWorkbenchConfig")(function* (argv: ReadonlyArray<string>) {
+const readWorkbenchConfig = Effect.fn("readWorkbenchConfig")(function* (argv: ReadonlyArray<string>) {
   const env = yield* environment.pipe(Effect.orElseSucceed(() => ({
     DOCS_DEV: undefined, DOCS_ROOT: undefined, DOCS_PORT: undefined, DOCS_UI_PORT: undefined,
   })));
@@ -147,11 +147,11 @@ export const readWorkbenchConfig = Effect.fn("readWorkbenchConfig")(function* (a
 });
 
 /** The URL the window loads: the vite UI in dev mode, else the docs server. */
-export const serverUrlOf = (config: WorkbenchConfig) =>
+const serverUrlOf = (config: WorkbenchConfig) =>
   `http://127.0.0.1:${config.uiPort ?? config.port}/`;
 
 /** The `bun` arguments of the docs server, run from the repo root. */
-export const serverArgsOf = (config: WorkbenchConfig): ReadonlyArray<string> => [
+const serverArgsOf = (config: WorkbenchConfig): ReadonlyArray<string> => [
   "packages/docs-cli/src/index.ts",
   "serve",
   "--root",
@@ -166,7 +166,7 @@ export const serverArgsOf = (config: WorkbenchConfig): ReadonlyArray<string> => 
 // Window rules
 // ---------------------------------------------------------------------------
 
-export const WINDOW_OPTIONS: WorkbenchWindowOptions = {
+const WINDOW_OPTIONS: WorkbenchWindowOptions = {
   width: 1440,
   height: 900,
   minWidth: 1280,
@@ -179,7 +179,7 @@ export const WINDOW_OPTIONS: WorkbenchWindowOptions = {
 };
 
 /** The window itself loads only localhost and 127.0.0.1 URLs. Every other URL opens outside. */
-export function isLocalUrl(url: string): boolean {
+function isLocalUrl(url: string): boolean {
   if (!URL.canParse(url)) return false;
   const hostname = new URL(url).hostname;
   return hostname === "localhost" || hostname === "127.0.0.1";
@@ -190,7 +190,7 @@ export function isLocalUrl(url: string): boolean {
 // ---------------------------------------------------------------------------
 
 /** Starts the docs server. Closing the scope sends SIGTERM. */
-export const docsServer = (config: WorkbenchConfig, repoRoot: string) =>
+const docsServer = (config: WorkbenchConfig, repoRoot: string) =>
   Effect.gen(function* () {
     const launcher = yield* DocsServerLauncher;
     return yield* Effect.acquireRelease(
@@ -200,7 +200,7 @@ export const docsServer = (config: WorkbenchConfig, repoRoot: string) =>
   });
 
 /** Fails with the dialog error for an unexpected end of the server process. */
-export const watchServer = (server: ServerProcess) =>
+const watchServer = (server: ServerProcess) =>
   server.exited.pipe(
     Effect.flatMap((exit): Effect.Effect<never, BunMissing | ServerSpawnFailed | DocsServerCrashed> => {
       if (exit._tag === "SpawnFailed") {
@@ -234,10 +234,10 @@ export interface WaitTimings {
   readonly total: Duration.Input;
 }
 
-export const WAIT_TIMINGS: WaitTimings = { retryEvery: "250 millis", requestTimeout: "2 seconds", total: "90 seconds" };
+const WAIT_TIMINGS: WaitTimings = { retryEvery: "250 millis", requestTimeout: "2 seconds", total: "90 seconds" };
 
 /** Polls the URL every 250 ms, each request capped at 2 s, for at most 90 s. */
-export const waitForServer = (url: string, timings: WaitTimings = WAIT_TIMINGS) =>
+const waitForServer = (url: string, timings: WaitTimings = WAIT_TIMINGS) =>
   Effect.gen(function* () {
     const lastError = yield* Ref.make("no response received");
     const attempt = probe(url).pipe(
@@ -274,7 +274,7 @@ export interface WorkbenchInput {
  * first answer and opens one window. Then it runs until the app quits. A
  * quit, an interrupt or a failure closes the scope, which stops the server.
  */
-export const workbenchProgram = (input: WorkbenchInput) =>
+const workbenchProgram = (input: WorkbenchInput) =>
   Effect.gen(function* () {
     const host = yield* ElectronHost;
 
@@ -309,7 +309,7 @@ export const workbenchProgram = (input: WorkbenchInput) =>
   });
 
 /** The title and text of the error dialog for each failure. */
-export const errorDialog = (error: WorkbenchError): { readonly title: string; readonly message: string } => {
+const errorDialog = (error: WorkbenchError): { readonly title: string; readonly message: string } => {
   if (error instanceof InvalidServerPort) {
     return { title: "Invalid docs server port", message: `Expected a port from 1 to 65535, received "${error.received}".` };
   }

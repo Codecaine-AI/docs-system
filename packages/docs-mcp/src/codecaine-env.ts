@@ -20,12 +20,12 @@ const defined = (env: Env): Record<string, string> =>
 const environment = (env?: Env): ConfigProvider.ConfigProvider => ConfigProvider.fromEnv(env ? { env: defined(env) } : undefined);
 
 /** The env file: CODECAINE_ENV_FILE overrides the location, for tests and isolated services. */
-export const codecaineEnvFile = Config.String('CODECAINE_ENV_FILE').pipe(
+const codecaineEnvFile = Config.String('CODECAINE_ENV_FILE').pipe(
  Config.withDefault(join(homedir(), '.config', 'codecaine', 'env')),
 );
 
 /** The path of the env file that env names. */
-export const codecaineEnvPath = (env?: Env): string => Effect.runSync(codecaineEnvFile.parse(environment(env)));
+const codecaineEnvPath = (env?: Env): string => Effect.runSync(codecaineEnvFile.parse(environment(env)));
 
 /** Parse KEY=value lines. Comments, blank lines, malformed lines, and empty values are skipped. */
 export function parseCodecaineEnv(text: string): Record<string, string> {
@@ -44,7 +44,7 @@ export function parseCodecaineEnv(text: string): Record<string, string> {
 }
 
 /** The file's variables. A missing or unreadable file reads as empty. */
-export function readCodecaineEnv(path = codecaineEnvPath()): Record<string, string> {
+function readCodecaineEnv(path = codecaineEnvPath()): Record<string, string> {
  try { return parseCodecaineEnv(readFileSync(path, 'utf8')); } catch { return {}; }
 }
 

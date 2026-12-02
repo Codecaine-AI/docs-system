@@ -12,6 +12,7 @@ import {
 import { docToPM, pmToDoc, diffToOps, type PMNode } from "../core/convert";
 import { ATOM_BLOCK_NODES, TEXT_BLOCK_NODES } from "../core/schema";
 import { DocReference } from "../menus/reference-node";
+import { EffectUiRuntime } from "../views/effect-ui-node-view";
 
 /**
  * Untouched content must survive doc -> PM -> doc without a single changed
@@ -134,6 +135,8 @@ function throughEditor(doc: DocDocument): PMNode {
         trailingNode: false,
         undoRedo: false,
       }),
+      // The reference chip's and the callout's node views run on the editor's Effect UI runtime.
+      EffectUiRuntime,
       ...TEXT_BLOCK_NODES,
       ...ATOM_BLOCK_NODES,
       DocReference,

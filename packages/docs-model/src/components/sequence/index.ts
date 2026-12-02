@@ -14,4 +14,4 @@ export const sequenceComponent: ComponentBundle = {
   agentView: sequenceAgentView,
 };
 
-export { sequenceAgentView, SequenceState, sequenceState, manifest };
+;

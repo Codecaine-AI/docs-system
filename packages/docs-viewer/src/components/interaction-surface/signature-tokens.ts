@@ -14,8 +14,8 @@ import { Schema } from "effect"
  * `?:`) is a property key.
  */
 
-export const SigTypeTokenKind = Schema.Literals(["type-name", "key", "string", "number", "boolean", "null", "keyword", "punct", "space"])
-export type SigTypeTokenKind = typeof SigTypeTokenKind.Type
+const SigTypeTokenKind = Schema.Literals(["type-name", "key", "string", "number", "boolean", "null", "keyword", "punct", "space"])
+type SigTypeTokenKind = typeof SigTypeTokenKind.Type
 
 export const SigTypeToken = Schema.Struct({
   kind: Schema.mutableKey(SigTypeTokenKind),
@@ -77,8 +77,8 @@ function followedByColon(lexemes: readonly string[], from: number): boolean {
  * both: `receiver` a variable or member object, `name` a called function,
  * `key` an object-literal key, literals by type, the rest punctuation.
  */
-export const CallTokenKind = Schema.Literals(["receiver", "name", "key", "string", "number", "boolean", "null", "keyword", "punct", "space"])
-export type CallTokenKind = typeof CallTokenKind.Type
+const CallTokenKind = Schema.Literals(["receiver", "name", "key", "string", "number", "boolean", "null", "keyword", "punct", "space"])
+type CallTokenKind = typeof CallTokenKind.Type
 
 export const CallToken = Schema.Struct({
   kind: Schema.mutableKey(CallTokenKind),

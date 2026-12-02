@@ -1,5 +1,3 @@
-"use client";
-
 import {
   ACTION_REGISTRY,
   checkParams,
@@ -156,7 +154,7 @@ export function stepAt(
 }
 
 /** The sibling list a path PREFIX addresses (`[]` = the roots); read-only, never creates arrays. */
-export function siblingsAt(
+function siblingsAt(
   steps: readonly ProcessOutlineStep[],
   prefix: StepPath,
 ): readonly ProcessOutlineStep[] | undefined {
@@ -225,10 +223,10 @@ export function plainOffsetToRawOffset(raw: string, plainOffset: number): number
 /* -------------------------------------------------------------- planners -- */
 
 /** The text notation `>` uses for a clarification note, as a line prefix. */
-export const NOTE_MARKER = "> ";
+const NOTE_MARKER = "> ";
 
 /** The text notation `=>` uses for a step a real trace event corresponds to. */
-export const TRACE_MARKER = "=> ";
+const TRACE_MARKER = "=> ";
 
 /** Strips a typed line prefix, shifting the caret back with it. */
 function markerTyped(line: LineState, marker: string): LineState | null {

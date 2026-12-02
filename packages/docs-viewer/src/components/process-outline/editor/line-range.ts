@@ -1,6 +1,5 @@
-"use client";
-
 import { serializeProcessOutline, type ProcessOutlineStep } from "@codecaine-ai/docs-model";
+import { Schema } from "effect";
 import {
   documentOrderPaths,
   pathKey,
@@ -9,10 +8,9 @@ import {
   stepAt,
   type OutlineAction,
   type OutlinePlan,
-  type StepPath,
+  StepPath,
 } from "./outline-edit";
 
-// Port note (S-STRUCT): LineRange stays a TypeScript type: it uses the imported type StepPath.
 /**
  * LINE-RANGE selection for the outline — the "drag across a bunch of bullets"
  * half of editing it like a bullet list. Everything here is PURE: a range is
@@ -36,7 +34,8 @@ import {
  */
 
 /** A live line selection: where the drag started, and the line the pointer is on now. */
-export type LineRange = { anchor: StepPath; head: StepPath };
+export const LineRange = Schema.Struct({ anchor: StepPath, head: StepPath });
+export type LineRange = typeof LineRange.Type;
 
 /** True when `path` sits inside (or is) `prefix` — the subtree test. */
 function isDescendant(path: StepPath, prefix: StepPath): boolean {
@@ -84,12 +83,12 @@ export function rangeKeys(paths: readonly StepPath[]): Set<string> {
  * The selected paths that no OTHER selected path contains — the steps a
  * removal (or a copy) actually names, since each one carries its subtree.
  */
-export function topLevelPaths(paths: readonly StepPath[]): StepPath[] {
+function topLevelPaths(paths: readonly StepPath[]): StepPath[] {
   return paths.filter((path) => !paths.some((other) => isDescendant(path, other)));
 }
 
 /** The selected steps as a forest, each with its subtree — what Copy serializes. */
-export function rangeSteps(
+function rangeSteps(
   steps: readonly ProcessOutlineStep[],
   range: LineRange | null,
 ): ProcessOutlineStep[] {

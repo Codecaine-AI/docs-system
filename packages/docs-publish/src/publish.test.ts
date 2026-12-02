@@ -14,7 +14,7 @@ function fixture(block:any={id:'body',type:'paragraph',props:{},text:[{insert:'T
 }
 test('real renderer emits article HTML and only public search entries',()=>{
  fixture(); const r=publishCollection({root,posts:[post,{...post,path:'absent',slug:'draft',draft:true}],basePath:'/project/docs/'});
- expect(r.posts[0].html).toContain('The snake loads after the logo.</p>');expect(r.posts[0].url).toBe('/project/docs/post/');expect(r.searchIndex).toHaveLength(1);expect(r.searchIndex[0].text).not.toContain('secret');
+ expect(r.posts[0]!.html).toContain('The snake loads after the logo.</p>');expect(r.posts[0]!.url).toBe('/project/docs/post/');expect(r.searchIndex).toHaveLength(1);expect(r.searchIndex[0]!.text).not.toContain('secret');
 });
 test('bad dates, duplicate slugs, bad tags and invalid base paths fail',()=>{
  for (const bad of [{date:'2026-02-30'},{slug:'../escape'},{tags:['Bad Tag']}]) expect(()=>publishCollection({root,posts:[{...post,...bad}]})).toThrow();
@@ -62,9 +62,9 @@ test('diagrams publish as fitted images without a source-download placeholder',(
  writeFileSync(join(root,'post/canvas.json'),JSON.stringify({schemaVersion:1,id:'canvas',mode:'diagram',objects:[{id:'box',type:'rectangle',text:'Public diagram',geometry:{x:10,y:10,width:180,height:80}}],connections:[]}));
  fixture({id:'body',type:'canvas',props:{src:'./canvas.json',title:'Public diagram'},children:[]});
  const result=publishCollection({root,posts:[post]});
- expect(result.posts[0].html).toContain('docs-diagram-preview');
- expect(result.posts[0].html).toContain('<img');
- expect(result.posts[0].html).not.toContain('Download diagram source');
+ expect(result.posts[0]!.html).toContain('docs-diagram-preview');
+ expect(result.posts[0]!.html).toContain('<img');
+ expect(result.posts[0]!.html).not.toContain('Download diagram source');
  expect([...result.files.keys()]).toHaveLength(2);
  expect([...result.files.keys()][0]).toEndWith('.svg');
  expect(new TextDecoder().decode([...result.files.values()][0])).toContain('Public diagram');
@@ -78,10 +78,10 @@ test('image grids bundle every image and index headings, captions and alt text',
  fixture({id:'body',type:'image-grid',props:{images,columns:3},children:[]});
  const result=publishCollection({root,posts:[post],basePath:'/project/docs/'});
  expect(result.files.size).toBe(6);
- expect(result.posts[0].html.match(/<img /g)).toHaveLength(6);
- expect(result.posts[0].html).toContain('/project/docs/assets/');
- expect(result.posts[0].html).not.toContain('src="./');
- for(const label of ['Stage 5','Variant 5','Caption 5'])expect(result.searchIndex[0].text).toContain(label);
+ expect(result.posts[0]!.html.match(/<img /g)).toHaveLength(6);
+ expect(result.posts[0]!.html).toContain('/project/docs/assets/');
+ expect(result.posts[0]!.html).not.toContain('src="./');
+ for(const label of ['Stage 5','Variant 5','Caption 5'])expect(result.searchIndex[0]!.text).toContain(label);
  fixture({id:'body',type:'image-grid',props:{images:[{src:'../outside.txt'}]},children:[]});
  expect(()=>publishCollection({root,posts:[post]})).toThrow();
 });
@@ -90,11 +90,11 @@ test('images publish as expand buttons and mark the post as needing viewers.js',
  writeFileSync(join(root,'post/photo.png'),'photo');
  fixture({id:'body',type:'image',props:{src:'./photo.png',alt:'A photo',caption:'Photo caption'},children:[]});
  const [published]=publishCollection({root,posts:[post]}).posts;
- expect(published.html).toContain('data-docs-image-expand');
- expect(published.diagrams).toBe(false);
- expect(published.viewers).toBe(true);
+ expect(published!.html).toContain('data-docs-image-expand');
+ expect(published!.diagrams).toBe(false);
+ expect(published!.viewers).toBe(true);
  fixture();
- expect(publishCollection({root,posts:[post]}).posts[0].viewers).toBe(false);
+ expect(publishCollection({root,posts:[post]}).posts[0]!.viewers).toBe(false);
 });
 
 test('docsThemeHead is the Default theme as a static head, and articles carry the workbench doc surface',()=>{
@@ -102,5 +102,5 @@ test('docsThemeHead is the Default theme as a static head, and articles carry th
  expect(head.htmlAttributes).toEqual({'data-code-panels':'dark'});
  expect(head.css).toContain(':root {');
  expect(head.css).toContain('[data-doc-lane][data-doc-block-type="state-shape"] { max-width: 1120px; --docs-pane-split: 52%; }');
- fixture(); expect(publishCollection({root,posts:[post]}).posts[0].html).toStartWith(`<div class="${DOC_SURFACE_TYPOGRAPHY_CLASSES}">`);
+ fixture(); expect(publishCollection({root,posts:[post]}).posts[0]!.html).toStartWith(`<div class="${DOC_SURFACE_TYPOGRAPHY_CLASSES}">`);
 });

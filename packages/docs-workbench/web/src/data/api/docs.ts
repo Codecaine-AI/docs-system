@@ -186,7 +186,7 @@ export async function setDocTitle(path: string, title: string, expectedHash: str
 
 // Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
 /** Moves/renames a bundle folder; the server rewrites inbound references. */
-export async function moveDoc(
+async function moveDoc(
   fromPath: string,
   toPath: string,
 ): Promise<{ moved: string[]; rewrittenSources: string[]; failures: string[] }> {

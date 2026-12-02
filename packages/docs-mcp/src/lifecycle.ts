@@ -28,14 +28,14 @@ const messageOf = (cause: unknown) => cause instanceof Error ? cause.message : S
 const attempt = <A>(run: () => Promise<A>) => Effect.tryPromise({ try: run, catch: (cause) => new DaemonUnavailable({ message: messageOf(cause) }) });
 
 /** The remote docs server of CODECAINE_DOCS_REMOTE_URL as a daemon state, or null when remote mode is off. */
-export function remoteState(settings: RemoteSettings | null): DaemonState | null {
+function remoteState(settings: RemoteSettings | null): DaemonState | null {
  if (!settings) return null;
  return { url: settings.url, token: settings.token ?? '', pid: 0, packageRoot: '', startedAt: '', remote: true };
 }
 const authorization = (state: DaemonState): Record<string, string> => state.token ? { Authorization: `Bearer ${state.token}` } : {};
 
 /** Remote mode checks /health of the remote server only. It never starts, restarts or kicks a local daemon, so an outage is a tool error. */
-export const ensureRemote = Effect.fn('lifecycle.ensureRemote')(function* (state: DaemonState) {
+const ensureRemote = Effect.fn('lifecycle.ensureRemote')(function* (state: DaemonState) {
  const detail = yield* attempt(() => Bun.fetch(endpoint(state.url, '/health'), { headers: authorization(state), signal: AbortSignal.timeout(5000) })).pipe(
   Effect.flatMap((response) => attempt(() => response.json()).pipe(
    Effect.orElseSucceed(() => ({})),

@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { Data, Effect } from 'effect';
 
 /** A theme in the chain has no folder under themes/. */
-export class ThemeFolderNotFound extends Data.TaggedError('ThemeFolderNotFound')<{ readonly message: string }> {}
+class ThemeFolderNotFound extends Data.TaggedError('ThemeFolderNotFound')<{ readonly message: string }> {}
 
 type RepoTheme = {id: string; raw: {manifest: unknown; components: Record<string, unknown>}};
 
@@ -18,7 +18,7 @@ export function readRepoThemeChain(id: string): RepoTheme[] {
 }
 
 /** `readRepoThemeChain` as an Effect that fails with `ThemeFolderNotFound`. */
-export function readRepoThemeChainEffect(id: string): Effect.Effect<RepoTheme[], ThemeFolderNotFound> {
+function readRepoThemeChainEffect(id: string): Effect.Effect<RepoTheme[], ThemeFolderNotFound> {
   return Effect.suspend(() => {
     const themesRoot = resolve(import.meta.dir, '../../../themes');
     const chain: RepoTheme[] = [];

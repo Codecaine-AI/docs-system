@@ -17,7 +17,7 @@ const CODE_SYNTAX: readonly { pattern: RegExp; label: string; words: string }[] 
 ];
 
 /** A line with its double-quoted strings and its trailing `//` comment removed, so only code is checked. Strings have no escapes, as in the viewer. */
-export function pseudocodeCodePart(line: string): string {
+function pseudocodeCodePart(line: string): string {
   let out = "";
   let inString = false;
   for (let index = 0; index < line.length; index += 1) {
@@ -31,7 +31,7 @@ export function pseudocodeCodePart(line: string): string {
 }
 
 /** The labels of the source-language syntax that one pseudocode line uses, outside its strings and comment. */
-export function pseudocodeSyntaxIn(line: string): string[] {
+function pseudocodeSyntaxIn(line: string): string[] {
   const code = pseudocodeCodePart(line);
   return CODE_SYNTAX.filter((s) => s.pattern.test(code)).map((s) => s.label);
 }

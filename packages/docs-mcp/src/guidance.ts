@@ -21,8 +21,8 @@ import { invariant } from "./lib/invariant";
 
 const PACKAGE_ROOT = readSetting(Config.String("CODECAINE_DOCS_PACKAGE_ROOT").pipe(Config.withDefault(resolve(dirname(fileURLToPath(import.meta.url)), ".."))));
 const REPO_ROOT = resolve(PACKAGE_ROOT, "../..");
-export const GUIDANCE_SCHEMA_VERSION = 1;
-export type GuidanceSource = {
+const GUIDANCE_SCHEMA_VERSION = 1;
+type GuidanceSource = {
   path: string;
   sha256: string;
   kind: "standard" | "style" | "workflow" | "component-doc" | "component-manifest" | "renderer" | "sequence-writing";
@@ -35,7 +35,7 @@ export type GuidanceSnapshot = {
   /** Rendered canonical component chapters, for resources and generated skill references. */
   componentReferences: Record<string, string>;
 };
-export const hashGuidanceContent = (content: string): string => createHash("sha256").update(content).digest("hex");
+const hashGuidanceContent = (content: string): string => createHash("sha256").update(content).digest("hex");
 const runtimeFiles = [
   "packages/docs-model/src/authoring-guidance.ts",
   "packages/docs-model/src/visual-component-guidance.ts",
@@ -49,7 +49,7 @@ export const SEQUENCE_WRITING_SOURCE = "@codecaine-ai/sequence/language#WRITING_
 const sequenceWritingSection = (guide: string): string => `<sequence_writing source="${SEQUENCE_WRITING_SOURCE}">\n${guide.trimEnd()}\n</sequence_writing>`;
 
 /** Guidance could not be read: a file is missing or not a valid doc, a section is missing, or the runtime changed. */
-export class GuidanceInvalid extends Data.TaggedError("GuidanceInvalid")<{ readonly message: string }> {}
+class GuidanceInvalid extends Data.TaggedError("GuidanceInvalid")<{ readonly message: string }> {}
 
 const read = (file: string) =>
   Effect.tryPromise({ try: () => readFile(file, "utf8"), catch: (cause) => new GuidanceInvalid({ message: cause instanceof Error ? cause.message : String(cause) }) });
@@ -120,7 +120,7 @@ export function setServedTextHook(hook?: (text: string) => string): void { serve
 /** Guidance text as docs_guidance serves it. */
 export const servedText = (text: string): string => servedTextHook ? servedTextHook(text) : text;
 /** One component's reference as the generated skill file holds it, from the fields docs_guidance serves for that component. */
-export const componentReferenceText = (component: Pick<ComponentGuidance, "whenToUse" | "example" | "docsPath">, reference: string): string =>
+const componentReferenceText = (component: Pick<ComponentGuidance, "whenToUse" | "example" | "docsPath">, reference: string): string =>
   `${component.whenToUse}\n\nExample: ${component.example}\n\nCanonical document: \`${component.docsPath}\`.\n\n${reference}`;
 
 export type GuidanceTopic = { topic: string; title: string; covers: string; text: string };

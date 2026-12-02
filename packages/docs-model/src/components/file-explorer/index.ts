@@ -16,9 +16,9 @@ export const fileExplorerComponent: ComponentBundle = {
   agentView: fileExplorerAgentView,
 };
 
-export { fileExplorerAgentView } from "./agent-view";
-export { addEntry } from "./actions/add-entry";
-export { removeEntry } from "./actions/remove-entry";
-export { updateEntry } from "./actions/update-entry";
-export { manifest } from "./manifest";
+;
+;
+;
+;
+;
 export * from "./state";

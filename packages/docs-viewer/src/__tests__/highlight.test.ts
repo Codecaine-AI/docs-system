@@ -1,15 +1,12 @@
 import { describe, expect, it } from "bun:test";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import ReactMarkdown from "react-markdown";
-import rehypeHighlight from "rehype-highlight";
 import {
   canonicalLanguage,
   highlightCode,
   highlightCodeTokens,
   prettyPrintIfJson,
-  rehypeHljsRoles,
 } from "../components/code/highlight";
+import { viewHtml } from "../effect-ui/testing/mount";
+import { MarkdownContent } from "../render/markdown";
 
 /** Strip all tags — recovers the (still HTML-escaped) text of a line. */
 function stripTags(html: string): string {
@@ -40,7 +37,7 @@ describe("highlightCode", () => {
     ["preserves empty lines (count and content)", () => {
       const lines = highlightCode("const a = 1;\n\nconst b = 2;", "ts");
       expect(lines.length).toBe(3);
-      expect(stripTags(lines[1])).toBe("");
+      expect(stripTags(lines[1]!)).toBe("");
     }],
   ])("%s", (_title: string, run: () => void | Promise<void>) => run());
 
@@ -53,12 +50,12 @@ describe("highlightCode", () => {
       expect(countMatches(line, /<span/g)).toBe(countMatches(line, /<\/span>/g));
     }
     // Continuation lines of the template string re-open the string span...
-    expect(lines[1].startsWith('<span class="hljs-string">')).toBe(true);
-    expect(lines[2].startsWith('<span class="hljs-string">')).toBe(true);
+    expect(lines[1]!.startsWith('<span class="hljs-string">')).toBe(true);
+    expect(lines[2]!.startsWith('<span class="hljs-string">')).toBe(true);
     // ...and the block comment's continuation re-opens the comment span.
-    expect(lines[4].startsWith('<span class="hljs-comment">')).toBe(true);
+    expect(lines[4]!.startsWith('<span class="hljs-comment">')).toBe(true);
     // The first template-string line closes its still-open span at line end.
-    expect(lines[0].endsWith("</span>")).toBe(true);
+    expect(lines[0]!.endsWith("</span>")).toBe(true);
   });
 
   it.each([
@@ -99,10 +96,10 @@ describe("null literals carry hljs-null so --syntax-null reaches code blocks", (
       expect(line).toContain(
         '<span class="hljs-literal hljs-null"><span class="hljs-keyword">null</span></span>',
       );
-      expect(countMatches(line, /hljs-null/g)).toBe(1);
+      expect(countMatches(line!, /hljs-null/g)).toBe(1);
       expect(line).toContain('<span class="hljs-literal"><span class="hljs-keyword">true</span></span>');
       // The text itself is untouched.
-      expect(stripTags(line)).toBe("{&quot;a&quot;: null, &quot;b&quot;: true, &quot;c&quot;: false}");
+      expect(stripTags(line!)).toBe("{&quot;a&quot;: null, &quot;b&quot;: true, &quot;c&quot;: false}");
     }],
     ["tags if/return/import/from in ts but not const/function", () => {
       const line = highlightCode(
@@ -114,7 +111,7 @@ describe("null literals carry hljs-null so --syntax-null reaches code blocks", (
       }
       expect(line).toContain('<span class="hljs-keyword">const</span>');
       expect(line).toContain('<span class="hljs-keyword">function</span>');
-      expect(countMatches(line, /hljs-control/g)).toBe(4);
+      expect(countMatches(line!, /hljs-control/g)).toBe(4);
     }],
     ["splits built-ins: types get hljs-type, callables stay plain built_in", () => {
       const line = highlightCode("const s: string = String(setTimeout(f));", "ts")[0];
@@ -159,7 +156,7 @@ describe("control-flow keywords carry hljs-control so --syntax-control reaches t
   it("leaves the word `if` inside strings and comments untagged", () => {
     const line = highlightCode('const s = "if return"; // if import', "ts")[0];
     expect(line).not.toContain("hljs-control");
-    expect(stripTags(line)).toBe("const s = &quot;if return&quot;; // if import");
+    expect(stripTags(line!)).toBe("const s = &quot;if return&quot;; // if import");
   });
 
   it("tags python's elif/raise and leaves def alone; SQL keywords stay plain", () => {
@@ -185,13 +182,11 @@ describe("control-flow keywords carry hljs-control so --syntax-control reaches t
 });
 
 describe("rehypeHljsRoles: markdown fenced code gets the same role classes", () => {
-  const render = (markdown: string) =>
-    renderToStaticMarkup(
-      createElement(ReactMarkdown, { rehypePlugins: [rehypeHighlight, rehypeHljsRoles] }, markdown),
-    );
+  // The markdown renderer runs rehype-highlight, then rehypeHljsRoles.
+  const render = (markdown: string) => viewHtml((h) => MarkdownContent(h, markdown));
 
-  it("tags control keywords, built-in types and nulls, leaving strings and comments alone", () => {
-    const html = render(
+  it("tags control keywords, built-in types and nulls, leaving strings and comments alone", async () => {
+    const html = await render(
       '```ts\nimport { a } from "b";\nconst s: string = setTimeout(f) ?? null; // if\nif (s) return "if";\n```',
     );
     for (const word of ["import", "from", "if", "return"]) {
@@ -204,11 +199,11 @@ describe("rehypeHljsRoles: markdown fenced code gets the same role classes", () 
     expect(countMatches(html, /hljs-control/g)).toBe(4);
   });
 
-  it("matches highlight.ts on the JSON null shape and skips SQL", () => {
-    expect(render('```json\n{"a": null, "b": true}\n```')).toContain(
+  it("matches highlight.ts on the JSON null shape and skips SQL", async () => {
+    expect(await render('```json\n{"a": null, "b": true}\n```')).toContain(
       '<span class="hljs-literal hljs-null"><span class="hljs-keyword">null</span></span>',
     );
-    expect(render("```sql\nselect a from t\n```")).not.toContain("hljs-control");
+    expect(await render("```sql\nselect a from t\n```")).not.toContain("hljs-control");
   });
 });
 

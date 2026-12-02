@@ -1,9 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { componentHtml, viewHtml } from "../effect-ui/testing/mount";
 import type { DocBlock, DocDocument } from "@codecaine-ai/docs-model/doc-schema";
 import { DOC_BLOCK_TYPES } from "@codecaine-ai/docs-model/doc-schema";
-import DocBlockRenderer from "../render/DocBlockRenderer";
+import { DocBlockRenderer } from "../render/DocBlockRenderer";
 import { deltaToMarkdown, type DocBlockRenderContext, getDocBlockDescriptor } from "../render/block-registry";
 
 /** Minimal render context — enough to drive descriptors directly. */
@@ -34,7 +33,7 @@ function singleBlockDoc(example: DocBlock): DocDocument {
 }
 
 describe("block registry", () => {
-  it("resolves a descriptor for every doc.json block type", () => {
+  it("resolves a descriptor for every doc.json block type", async () => {
     for (const blockType of DOC_BLOCK_TYPES) {
       const descriptor = getDocBlockDescriptor(blockType);
       expect(descriptor).not.toBeNull();
@@ -47,7 +46,7 @@ describe("block registry", () => {
     }
   });
 
-  it("returns null for unknown and retired block types", () => {
+  it("returns null for unknown and retired block types", async () => {
     expect(getDocBlockDescriptor("wormhole")).toBeNull();
     // Retired types never reach the registry: doc-schema validation coerces
     // them to callout, so the registry must not resurrect descriptors.
@@ -66,10 +65,10 @@ describe("block registry", () => {
   });
 
   it.each([
-    ["appends a body-format hint to the parse-reuse block types' agentDescription", () => {
+    ["appends a body-format hint to the parse-reuse block types' agentDescription", async () => {
       expect(getDocBlockDescriptor("code")?.agentDescription).toContain("annotations");
     }],
-    ["documents the v2 entry fields in the agentDescription", () => {
+    ["documents the v2 entry fields in the agentDescription", async () => {
       const description = getDocBlockDescriptor("file-tree")?.agentDescription ?? "";
       expect(description).toContain("change?");
       expect(description).toContain("renamed");
@@ -84,15 +83,13 @@ describe("file-tree — mdx adapter + tree rendering", () => {
     return singleBlockDoc({ id: "tree-1", type: "file-tree", props, children: [] });
   }
 
-  function renderTree(props: Record<string, unknown>): string {
-    return renderToStaticMarkup(
-      createElement(DocBlockRenderer, { document: fileTreeDoc(props) }),
-    );
+  async function renderTree(props: Record<string, unknown>): Promise<string> {
+    return await componentHtml(DocBlockRenderer, { document: fileTreeDoc(props) });
   }
 
-  function treeDom(props: Record<string, unknown>): HTMLElement {
+  async function treeDom(props: Record<string, unknown>): Promise<HTMLElement> {
     const host = document.createElement("div");
-    host.innerHTML = renderTree(props);
+    host.innerHTML = await renderTree(props);
     return host;
   }
 
@@ -108,8 +105,8 @@ describe("file-tree — mdx adapter + tree rendering", () => {
     });
   }
 
-  it("nests flat paths under derived directories with joined elbow guides", () => {
-    const host = treeDom({
+  it("nests flat paths under derived directories with joined elbow guides", async () => {
+    const host = await treeDom({
       entries: [
         { path: "src/runtime/registry.ts" },
         { path: "src/runtime/dispatch.ts" },
@@ -131,8 +128,8 @@ describe("file-tree — mdx adapter + tree rendering", () => {
     expect(host.textContent).not.toContain("└");
   });
 
-  it("sorts directories before files, then alphabetically", () => {
-    const host = treeDom({
+  it("sorts directories before files, then alphabetically", async () => {
+    const host = await treeDom({
       entries: [{ path: "zeta.ts" }, { path: "alpha.ts" }, { path: "beta/inner.ts" }],
     });
     expect(rowSummaries(host).map((row) => row.split(" ").pop())).toEqual([
@@ -143,8 +140,8 @@ describe("file-tree — mdx adapter + tree rendering", () => {
     ]);
   });
 
-  it("marks each change with a gutter glyph and its word, only on explicit entries", () => {
-    const host = treeDom({
+  it("marks each change with a gutter glyph and its word, only on explicit entries", async () => {
+    const host = await treeDom({
       entries: [
         { path: "src/a.ts", change: "added" },
         { path: "src/b.ts", change: "removed" },
@@ -158,15 +155,15 @@ describe("file-tree — mdx adapter + tree rendering", () => {
     expect(rowSummaries(host)[0]).toBe("- src/");
   });
 
-  it("has no diff gutter when nothing changed", () => {
-    const host = treeDom({ entries: [{ path: "src/lib/doc-ops.ts" }, { path: "README.md" }] });
+  it("has no diff gutter when nothing changed", async () => {
+    const host = await treeDom({ entries: [{ path: "src/lib/doc-ops.ts" }, { path: "README.md" }] });
     expect(host.querySelector("[data-diff]")).toBeNull();
     expect(host.querySelector(".docs-tree__mark")).toBeNull();
     expect(host.querySelector("[data-docs-file-tree-change]")).toBeNull();
   });
 
-  it("shows a renamed entry's old path relative to its new folder, full path in the title", () => {
-    const host = treeDom({
+  it("shows a renamed entry's old path relative to its new folder, full path in the title", async () => {
+    const host = await treeDom({
       entries: [
         { path: "src/agents/planner.ts", change: "renamed", from: "src/agents/orchestrator.ts" },
         { path: "src/flows/lib.ts", change: "renamed", from: "src/waterfall/lib.ts" },
@@ -183,8 +180,8 @@ describe("file-tree — mdx adapter + tree rendering", () => {
     );
   });
 
-  it("filters malformed entries and strips malformed optional fields without crashing", () => {
-    const host = treeDom({
+  it("filters malformed entries and strips malformed optional fields without crashing", async () => {
+    const host = await treeDom({
       entries: [
         null,
         "not an object",
@@ -198,9 +195,9 @@ describe("file-tree — mdx adapter + tree rendering", () => {
     expect(host.querySelector("[data-docs-file-tree-change]")).toBeNull();
   });
 
-  it("renders the empty-tree placeholder when entries are absent or not an array", () => {
+  it("renders the empty-tree placeholder when entries are absent or not an array", async () => {
     for (const props of [{}, { entries: "nope" }, { entries: [] }]) {
-      const html = renderTree(props as Record<string, unknown>);
+      const html = await renderTree(props as Record<string, unknown>);
       expect(html).toContain('data-docs-block-type="file-tree"');
       expect(html).toContain("(no entries)");
     }
@@ -208,7 +205,7 @@ describe("file-tree — mdx adapter + tree rendering", () => {
 });
 
 describe("structured-table / interaction-surface — props-driven descriptors", () => {
-  it("structured-table renders the component from typed props", () => {
+  it("structured-table renders the component from typed props", async () => {
     const doc = singleBlockDoc({
       id: "table-1",
       type: "structured-table",
@@ -220,7 +217,7 @@ describe("structured-table / interaction-surface — props-driven descriptors", 
       },
       children: [],
     });
-    const html = renderToStaticMarkup(createElement(DocBlockRenderer, { document: doc }));
+    const html = await componentHtml(DocBlockRenderer, { document: doc });
     expect(html).toContain('data-doc-block="structured-table"');
     expect(html).toContain('data-docs-block-type="structured-table"');
     expect(html).toContain("Agent roster");
@@ -228,7 +225,7 @@ describe("structured-table / interaction-surface — props-driven descriptors", 
     expect(html).not.toContain("Invalid Structured Table block");
   });
 
-  it("structured-table falls back to the placeholder on malformed columns/rows", () => {
+  it("structured-table falls back to the placeholder on malformed columns/rows", async () => {
     for (const props of [
       {}, // no columns at all
       { columns: ["A"], rows: [[1]] }, // non-string cell
@@ -241,14 +238,14 @@ describe("structured-table / interaction-surface — props-driven descriptors", 
         props: props as Record<string, unknown>,
         children: [],
       });
-      const html = renderToStaticMarkup(createElement(DocBlockRenderer, { document: doc }));
+      const html = await componentHtml(DocBlockRenderer, { document: doc });
       expect(html).toContain("Invalid Structured Table block");
       expect(html).toContain('data-block-id="table-1"');
       expect(html).not.toContain('data-docs-block-type="structured-table"');
     }
   });
 
-  it("interaction-surface renders operation signatures from typed props", () => {
+  it("interaction-surface renders operation signatures from typed props", async () => {
     const doc = singleBlockDoc({
       id: "surface-1",
       type: "interaction-surface",
@@ -270,7 +267,7 @@ describe("structured-table / interaction-surface — props-driven descriptors", 
       },
       children: [],
     });
-    const html = renderToStaticMarkup(createElement(DocBlockRenderer, { document: doc }));
+    const html = await componentHtml(DocBlockRenderer, { document: doc });
     expect(html).toContain('data-doc-block="interaction-surface"');
     expect(html).toContain('data-docs-block-type="interaction-surface"');
     expect(html).toContain('data-interaction-operation="file-tree.addEntry"');
@@ -296,7 +293,7 @@ describe("structured-table / interaction-surface — props-driven descriptors", 
     expect(html).not.toContain("Invalid Interaction Surface block");
   });
 
-  it("interaction-surface falls back to the placeholder on malformed operations", () => {
+  it("interaction-surface falls back to the placeholder on malformed operations", async () => {
     for (const operations of [
       undefined, // absent
       [], // empty
@@ -311,7 +308,7 @@ describe("structured-table / interaction-surface — props-driven descriptors", 
         props: operations === undefined ? {} : { operations },
         children: [],
       });
-      const html = renderToStaticMarkup(createElement(DocBlockRenderer, { document: doc }));
+      const html = await componentHtml(DocBlockRenderer, { document: doc });
       expect(html).toContain("Invalid Interaction Surface block");
       expect(html).toContain('data-block-id="surface-1"');
       expect(html).not.toContain('data-docs-block-type="interaction-surface"');
@@ -330,7 +327,7 @@ describe("code — optional props.annotations", () => {
     });
   }
 
-  it("renders the annotated code block when valid annotations exist", () => {
+  it("renders the annotated code block when valid annotations exist", async () => {
     const doc = codeDoc({
       language: "ts",
       annotations: [
@@ -338,7 +335,7 @@ describe("code — optional props.annotations", () => {
         { lines: "3", note: "The sum." },
       ],
     });
-    const html = renderToStaticMarkup(createElement(DocBlockRenderer, { document: doc }));
+    const html = await componentHtml(DocBlockRenderer, { document: doc });
     expect(html).toContain('data-doc-block="code"');
     expect(html).toContain('data-code-annotations="code-1"');
     expect(html).toContain("Declares the first operand.");
@@ -348,7 +345,7 @@ describe("code — optional props.annotations", () => {
     expect(html).toContain("hljs-keyword");
   });
 
-  it("skips malformed annotation entries but keeps the valid ones", () => {
+  it("skips malformed annotation entries but keeps the valid ones", async () => {
     const doc = codeDoc({
       annotations: [
         { lines: 2, note: "numeric lines — malformed" },
@@ -357,13 +354,13 @@ describe("code — optional props.annotations", () => {
         "not an object",
       ],
     });
-    const html = renderToStaticMarkup(createElement(DocBlockRenderer, { document: doc }));
+    const html = await componentHtml(DocBlockRenderer, { document: doc });
     expect(html).toContain('data-code-annotations="code-1"');
     expect(html).toContain("The second operand.");
     expect(html).not.toContain("malformed");
   });
 
-  it("renders plain code with no notes column when annotations are absent or entirely malformed, one wrapping row per line", () => {
+  it("renders plain code with no notes column when annotations are absent or entirely malformed, one wrapping row per line", async () => {
     for (const props of [
       {},
       { annotations: [] },
@@ -371,7 +368,7 @@ describe("code — optional props.annotations", () => {
       { annotations: "nope" },
     ]) {
       const doc = codeDoc(props as Record<string, unknown>);
-      const html = renderToStaticMarkup(createElement(DocBlockRenderer, { document: doc }));
+      const html = await componentHtml(DocBlockRenderer, { document: doc });
       expect(html).toContain('data-doc-block="code"');
       expect(html).not.toContain("data-code-annotations");
       expect(html).not.toContain("data-code-layout");
@@ -395,34 +392,35 @@ describe("code — syntax highlighting on the plain path", () => {
     });
   }
 
-  it("renders hljs token spans for a declared language", () => {
+  it("renders hljs token spans for a declared language", async () => {
     const doc = codeDoc("const a = 1;", { language: "ts" });
-    const html = renderToStaticMarkup(createElement(DocBlockRenderer, { document: doc }));
+    const html = await componentHtml(DocBlockRenderer, { document: doc });
     expect(html).toContain('data-language="ts"');
     expect(html).toContain('<span class="hljs-keyword">const</span>');
     expect(html).toContain('<span class="hljs-number">1</span>');
     expect(html.replace(/<[^>]+>/g, "")).toContain("const a = 1;");
   });
 
-  it("pretty-prints one-liner JSON into nested form (display only) with tokens", () => {
+  it("pretty-prints one-liner JSON into nested form (display only) with tokens", async () => {
     const doc = codeDoc('{"name":"app","ok":true}', { language: "json" });
-    const html = renderToStaticMarkup(createElement(DocBlockRenderer, { document: doc }));
+    const html = await componentHtml(DocBlockRenderer, { document: doc });
     // Nested multi-line structure, never the one-liner: one row per displayed line (hljs escapes quotes).
-    const rows = [...html.matchAll(/<code class="hljs[^"]*"[^>]*>(.*?)<\/code>/g)].map((m) => m[1]!.replace(/<[^>]+>/g, ""));
-    expect(rows).toEqual(["{", "  &quot;name&quot;: &quot;app&quot;,", "  &quot;ok&quot;: true", "}"]);
+    const rows = [...html.matchAll(/<code class="hljs[^"]*"[^>]*>(.*?)<\/code>/g)].map((m) => m[1]!.replace(/<[^>]+>/g, "").replaceAll("&quot;", '"'));
+    // Effect UI's HTML writer leaves quotes in text unescaped; React's wrote &quot;. The text is the same.
+    expect(rows).toEqual(["{", '  "name": "app",', '  "ok": true', "}"]);
     expect(html).toContain("hljs-attr");
   });
 
-  it("escapes markup in code with no matching grammar", () => {
+  it("escapes markup in code with no matching grammar", async () => {
     const doc = codeDoc('<script>alert("x")</script>', { language: "klingon" });
-    const html = renderToStaticMarkup(createElement(DocBlockRenderer, { document: doc }));
+    const html = await componentHtml(DocBlockRenderer, { document: doc });
     expect(html).not.toContain("<script");
     expect(html).toContain("&lt;script&gt;");
   });
 });
 
 describe("delta projections", () => {
-  it("projects marks to markdown", () => {
+  it("projects marks to markdown", async () => {
     expect(
       deltaToMarkdown([
         { insert: "plain " },
@@ -445,27 +443,23 @@ describe("delta projections", () => {
 
 describe("image block type — resolveAssetSrc (TG7.3)", () => {
   it.each([
-    ["image block resolves its src through ctx.resolveAssetSrc when provided", () => {
+    ["image block resolves its src through ctx.resolveAssetSrc when provided", async () => {
       const descriptor = getDocBlockDescriptor("image");
       expect(descriptor).not.toBeNull();
       const ctx = makeCtx({
         resolveAssetSrc: (src) => `https://api.example.com/asset?path=${encodeURIComponent(src)}`,
       });
-      const html = renderToStaticMarkup(
-        descriptor!.render(block("image", { src: "./assets/images/sample.png", alt: "Sample" }), ctx) as never,
-      );
+      const html = await viewHtml((h) => descriptor!.render(h, block("image", { src: "./assets/images/sample.png", alt: "Sample" }), ctx));
       expect(html).toContain(
         'src="https://api.example.com/asset?path=.%2Fassets%2Fimages%2Fsample.png"',
       );
       expect(html).not.toContain('src="./assets/images/sample.png"');
     }],
-    ["image block falls back to the raw src when resolveAssetSrc is omitted (non-regression)", () => {
+    ["image block falls back to the raw src when resolveAssetSrc is omitted (non-regression)", async () => {
       const descriptor = getDocBlockDescriptor("image");
       expect(descriptor).not.toBeNull();
       const ctx = makeCtx();
-      const html = renderToStaticMarkup(
-        descriptor!.render(block("image", { src: "./assets/images/sample.png" }), ctx) as never,
-      );
+      const html = await viewHtml((h) => descriptor!.render(h, block("image", { src: "./assets/images/sample.png" }), ctx));
       expect(html).toContain('src="./assets/images/sample.png"');
     }],
   ])("%s", (_title: string, run: () => void | Promise<void>) => run());
@@ -473,19 +467,16 @@ describe("image block type — resolveAssetSrc (TG7.3)", () => {
 
 describe("video block type — descriptor", () => {
   it.each([
-    ["renders a provider url as a link card, with title/caption threaded through", () => {
+    ["renders a provider url as a link card, with title/caption threaded through", async () => {
       const descriptor = getDocBlockDescriptor("video");
       expect(descriptor).not.toBeNull();
-      const html = renderToStaticMarkup(
-        descriptor!.render(
-          block("video", {
+      const html = await viewHtml((h) => descriptor!.render(h, block("video", {
             url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
             title: "Docs walkthrough",
             caption: "An external video.",
           }),
           makeCtx(),
-        ) as never,
-      );
+        ));
       expect(html).toContain('data-doc-block="video"');
       // The player loads only when the reader asks (VideoDocsBlock.test.tsx).
       expect(html).not.toContain("<iframe");
@@ -494,11 +485,9 @@ describe("video block type — descriptor", () => {
       expect(html).toContain(">Docs walkthrough<");
       expect(html).toContain("An external video.");
     }],
-    ["renders a link card (never an iframe) for a non-provider url", () => {
+    ["renders a link card (never an iframe) for a non-provider url", async () => {
       const descriptor = getDocBlockDescriptor("video");
-      const html = renderToStaticMarkup(
-        descriptor!.render(block("video", { url: "https://example.com/talk" }), makeCtx()) as never,
-      );
+      const html = await viewHtml((h) => descriptor!.render(h, block("video", { url: "https://example.com/talk" }), makeCtx()));
       expect(html).not.toContain("<iframe");
       expect(html).toContain('href="https://example.com/talk"');
       expect(html).toContain('rel="noopener noreferrer"');
@@ -506,25 +495,21 @@ describe("video block type — descriptor", () => {
   ])("%s", (_title: string, run: () => void | Promise<void>) => run());
 
   it.each([
-    ["resolves a bundle-relative src through ctx.resolveAssetSrc like image (TG7.3)", () => {
+    ["resolves a bundle-relative src through ctx.resolveAssetSrc like image (TG7.3)", async () => {
       const descriptor = getDocBlockDescriptor("video");
       const ctx = makeCtx({
         resolveAssetSrc: (src) => `https://api.example.com/asset?path=${encodeURIComponent(src)}`,
       });
-      const html = renderToStaticMarkup(
-        descriptor!.render(block("video", { src: "./assets/videos/demo.mp4" }), ctx) as never,
-      );
+      const html = await viewHtml((h) => descriptor!.render(h, block("video", { src: "./assets/videos/demo.mp4" }), ctx));
       expect(html).toContain("<video");
       expect(html).toContain(
         'src="https://api.example.com/asset?path=.%2Fassets%2Fvideos%2Fdemo.mp4"',
       );
       expect(html).not.toContain('src="./assets/videos/demo.mp4"');
     }],
-    ["falls back to the raw src when resolveAssetSrc is omitted (non-regression)", () => {
+    ["falls back to the raw src when resolveAssetSrc is omitted (non-regression)", async () => {
       const descriptor = getDocBlockDescriptor("video");
-      const html = renderToStaticMarkup(
-        descriptor!.render(block("video", { src: "./assets/videos/demo.mp4" }), makeCtx()) as never,
-      );
+      const html = await viewHtml((h) => descriptor!.render(h, block("video", { src: "./assets/videos/demo.mp4" }), makeCtx()));
       expect(html).toContain('src="./assets/videos/demo.mp4"');
     }],
   ])("%s", (_title: string, run: () => void | Promise<void>) => run());

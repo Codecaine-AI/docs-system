@@ -20,8 +20,8 @@ const docA: DocDocument = {
   },
 };
 
-const firstRequest = Symbol();
-const secondRequest = Symbol();
+const firstRequest = 1;
+const secondRequest = 2;
 
 function openOn(ref: SpectreRef): DocPeekState {
   return docPeekReducer(CLOSED_PEEK_STATE, { type: "open", ref, requestId: firstRequest });

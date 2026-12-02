@@ -14,7 +14,7 @@ import { afterProse, beforeProse, inflectedPattern, STOP_WORDS, type RewriteText
  * How many content words a rewrite may lose. Zero: on the r2 pilot, every rewrite that lost one
  * either lost information or swapped a word the profile does not ask to swap.
  */
-export const CONTENT_COVERAGE_ALLOWED_MISSING = 0;
+const CONTENT_COVERAGE_ALLOWED_MISSING = 0;
 
 /** Parts of speech that carry content. Pronouns, articles, prepositions, conjunctions, and auxiliaries do not. */
 const CONTENT_POS: ReadonlySet<string> = new Set(["NOUN", "PROPN", "VERB", "ADJ", "ADV", "NUM"]);

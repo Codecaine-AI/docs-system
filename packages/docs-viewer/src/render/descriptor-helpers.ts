@@ -1,4 +1,5 @@
-import { createElement, type ReactNode } from "react";
+import type { Html } from "@effect/ui/html";
+import type { DocView } from "../effect-ui/view";
 import type { DocsMdxBlock, DocsMdxParsedBlock } from "../components/base";
 import type { DeltaSpan, DocBlock, DocBlockType } from "@codecaine-ai/docs-model/doc-schema";
 import { deltaToPlainTextInline, wrapMarkdownMarks } from "@codecaine-ai/docs-model/delta-markdown";
@@ -27,15 +28,39 @@ export function deltaToPlainText(text: DeltaSpan[] | undefined): string {
   return deltaToPlainTextInline(text);
 }
 
-export function el(
+/**
+ * One element from a tag, an attribute bag and children: the Effect UI form of
+ * the `el(tag, props, ...children)` the descriptors used with React.
+ * `key` keys the element, `className` (or `class`) sets its classes, and a
+ * `style` object sets its inline style. Every other entry is a DOM attribute
+ * with its value as a string, and `null`, `undefined` and `false` leave the
+ * attribute out. Handlers do not go here: chain `.on(...)` on a builder.
+ */
+export const El = <M>(
+  h: Html.H<M>,
   tag: string,
-  props: Record<string, unknown> | null,
-  ...children: ReactNode[]
-): ReactNode {
-  return createElement(tag, props, ...children);
+  props: Readonly<Record<string, unknown>> | null,
+  ...children: ReadonlyArray<DocView<M>>
+) => {
+  let builder = h.el(tag);
+  for (const [name, value] of Object.entries(props ?? {})) {
+    if (value === null || value === undefined || value === false) continue;
+    if (name === "key") builder = builder.key(String(value));
+    else if (name === "className" || name === "class") builder = builder.attr("class", String(value));
+    else if (name === "style" && typeof value === "object") builder = builder.attr("style", styleText(value as Record<string, unknown>));
+    else builder = builder.attr(name, String(value));
+  }
+  return builder.children(...children);
 }
 
-export function blockAttrs(block: DocBlock): Record<string, unknown> {
+const styleText = (style: Readonly<Record<string, unknown>>): string =>
+  Object.entries(style)
+    .filter(([, value]) => value !== null && value !== undefined && value !== false && value !== "")
+    .map(([name, value]) => `${name.startsWith("--") ? name : name.replace(/[A-Z]/g, (upper) => `-${upper.toLowerCase()}`)}:${String(value)}`)
+    .join(";");
+
+/** The data attributes every block's own element carries. Pass them to `.attrs(...)`. */
+export function blockAttrs(block: DocBlock): { [name: string]: string } {
   return {
     "data-doc-block": block.type,
     "data-block-id": block.id,
@@ -44,25 +69,18 @@ export function blockAttrs(block: DocBlock): Record<string, unknown> {
   };
 }
 
-export function invalidBlockPlaceholder(
+export const InvalidBlockPlaceholder = <M>(
+  h: Html.H<M>,
   block: DocBlock,
-  ctx: DocBlockRenderContext,
+  ctx: DocBlockRenderContext<M>,
   label: string,
-): ReactNode {
-  return el(
-    "div",
-    { key: block.id, ...blockAttrs(block) },
-    el(
-      "div",
-      {
-        className:
-          "rounded-[var(--radius)] border border-dashed bg-muted/30 p-3 text-[length:var(--ds-font-size-ui-xs)] text-muted-foreground",
-      },
-      `Invalid ${label} block — see agent description for the expected shape.`,
-    ),
-    ctx.renderChildren(block),
+) =>
+  h.div.key(block.id).attrs(blockAttrs(block)).children(
+    h.div
+      .class("rounded-[var(--radius)] border border-dashed bg-muted/30 p-3 text-[length:var(--ds-font-size-ui-xs)] text-muted-foreground")
+      .children(`Invalid ${label} block — see agent description for the expected shape.`),
+    ctx.renderChildren(h, block),
   );
-}
 
 type MdxAdapterOptions = {
   type: DocBlockType;
@@ -80,11 +98,12 @@ export function mdxAdapterDescriptor(options: MdxAdapterOptions): DocBlockDescri
     label: mdxBlock.label,
     agentDescription: mdxBlock.agentDescription,
     patchOps: TEXT_OPS,
-    render: (block, ctx) => {
+    render: (h, block, ctx) => {
       const body = deltaToMarkdown(block.text);
-      const children = ctx.renderChildren(block);
+      const children = ctx.renderChildren(h, block);
       const data = options.data(block, body);
       const rendered = mdxBlock.render(
+        h,
         {
           tag: mdxBlock.tag,
           type: mdxBlock.type,
@@ -94,9 +113,7 @@ export function mdxAdapterDescriptor(options: MdxAdapterOptions): DocBlockDescri
         },
         { renderMarkdown: ctx.renderMarkdown },
       );
-      return el(
-        "div",
-        { key: block.id, ...blockAttrs(block) },
+      return h.div.key(block.id).attrs(blockAttrs(block)).children(
         rendered,
         options.nestChildren ? null : children,
       );
@@ -129,7 +146,7 @@ export function parsedMdxAdapterDescriptor(
     label: mdxBlock.label,
     agentDescription: `${mdxBlock.agentDescription} ${options.bodyHint}`,
     patchOps: TEXT_OPS,
-    render: (block, ctx) => {
+    render: (h, block, ctx) => {
       const body = deltaToMarkdown(block.text);
       const attrs: Record<string, string> = {};
       for (const [key, value] of Object.entries(block.props)) {
@@ -141,17 +158,15 @@ export function parsedMdxAdapterDescriptor(
           attrs[key] = String(value);
         }
       }
-      attrs.id = block.id;
+      attrs["id"] = block.id;
       const parsed = mdxBlock.parse({ tag: mdxBlock.tag, attrs, body, source: body });
       if (!parsed) {
-        return invalidBlockPlaceholder(block, ctx, mdxBlock.label);
+        return InvalidBlockPlaceholder(h, block, ctx, mdxBlock.label);
       }
-      const rendered = mdxBlock.render(parsed, { renderMarkdown: ctx.renderMarkdown });
-      return el(
-        "div",
-        { key: block.id, ...blockAttrs(block) },
+      const rendered = mdxBlock.render(h, parsed, { renderMarkdown: ctx.renderMarkdown });
+      return h.div.key(block.id).attrs(blockAttrs(block)).children(
         rendered,
-        ctx.renderChildren(block),
+        ctx.renderChildren(h, block),
       );
     },
   };

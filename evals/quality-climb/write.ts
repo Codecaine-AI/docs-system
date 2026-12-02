@@ -14,7 +14,7 @@ import { SETS, type Brief } from "./schema";
 import { Config, Console, Data, Effect, Option, Schema } from "effect"
 
 /** A step of the writer round failed: a missing source, a failed write, a refused stop. The message is what the round reports. */
-export class WriterFailure extends Data.TaggedError("WriterFailure")<{ readonly message: string }> {}
+class WriterFailure extends Data.TaggedError("WriterFailure")<{ readonly message: string }> {}
 
 /** Runs a Promise step in the Effect error channel. A rejection becomes a WriterFailure with the same message. */
 const io = <A>(run: () => PromiseLike<A>): Effect.Effect<A, WriterFailure> =>
@@ -28,7 +28,7 @@ const envValue = (name: string): Effect.Effect<string | undefined> =>
   Config.option(Config.String(name)).pipe(Effect.map((value) => Option.getOrUndefined(value) || undefined), Effect.orDie);
 
 export const REPO = resolve(import.meta.dir, "../..");
-export const WRITER = { model: "claude-opus-5-5", effort: "medium" } as const;
+const WRITER = { model: "claude-opus-5-5", effort: "medium" } as const;
 const WRITER_TIMEOUT_MS = 45 * 60_000;
 
 export const WriterMetrics = Schema.Struct({
@@ -59,7 +59,7 @@ export function cleanEnv(extra: Record<string, string> = {}): Record<string, str
  * A settings file holding only the user's API auth, so a child `claude` can run with `--setting-sources ""`:
  * no user CLAUDE.md, hooks, plugins or skills reach the writer or the Opus judge.
  */
-export async function authSettings(dir: string): Promise<string[]> {
+async function authSettings(dir: string): Promise<string[]> {
   const user = JSON.parse(await readFile(join(homedir(), ".claude/settings.json"), "utf8").catch(() => "{}"));
   const auth: Record<string, unknown> = {};
   if (user.apiKeyHelper) auth.apiKeyHelper = user.apiKeyHelper;
@@ -75,7 +75,7 @@ export async function authSettings(dir: string): Promise<string[]> {
  * The daemon reads sibling Core repos at docs-mcp/../../.. (canvas, sequence, annotations). A worktree outside
  * a Core checkout gets that layout as symlinks to its own repo and its external/ submodules.
  */
-export const docsMcpEnvEffect = Effect.fn("docsMcpEnv")(function* (stateDir: string, root = REPO) {
+const docsMcpEnvEffect = Effect.fn("docsMcpEnv")(function* (stateDir: string, root = REPO) {
   const env: Record<string, string> = { CODECAINE_DOCS_STATE_DIR: stateDir };
   if (existsSync(join(root, "../canvas/packages/canvas"))) return env;
   const core = join(root, ".tmp/quality-climb/core-layout");
@@ -105,7 +105,7 @@ export const sourcePaths = (brief: Brief) => brief.sources.map((s) => resolve(SO
  * The checkout that holds SOURCE_REF: this one, or HILL_CLIMB_TARGET when this one lacks it. A climb's builder repo has one
  * root commit and no history, and the climb driver names the target checkout in HILL_CLIMB_TARGET.
  */
-export const sourceRepoEffect = Effect.fn("sourceRepo")(function* () {
+const sourceRepoEffect = Effect.fn("sourceRepo")(function* () {
   const target = yield* envValue("HILL_CLIMB_TARGET");
   const repos = [REPO, target].filter((r): r is string => !!r);
   const repo = repos.find((r) => Bun.spawnSync(["git", "-C", r, "cat-file", "-e", `${SOURCE_REF}^{tree}`]).exitCode === 0);
@@ -117,7 +117,7 @@ export function sourceRepo(): string {
 }
 
 /** Unpacks each repo source of `briefs` that the snapshot lacks from SOURCE_REF. */
-export const freezeSourcesEffect = Effect.fn("freezeSources")(function* (briefs: Brief[]) {
+const freezeSourcesEffect = Effect.fn("freezeSources")(function* (briefs: Brief[]) {
   const missing = [...new Set(briefs.flatMap((b) => b.sources).filter((s) => !isAbsolute(s) && !existsSync(join(SOURCE_ROOT, s))))];
   if (missing.length === 0) return;
   yield* io(() => mkdir(SOURCE_ROOT, { recursive: true }));
@@ -177,7 +177,7 @@ export function parseTranscript(jsonl: string): Omit<WriterMetrics, "briefId" | 
  * Makes the brief's scratch corpus in `pageDir`, runs the writer, and saves writer.jsonl and metrics.json.
  * `systemRoot` is the Docs System checkout whose docs MCP and themes the writer uses (this worktree by default).
  */
-export const writePageEffect = Effect.fn("writePage")(function* (brief: Brief, pageDir: string, stateDir: string, settingsArgs: string[], systemRoot = REPO) {
+const writePageEffect = Effect.fn("writePage")(function* (brief: Brief, pageDir: string, stateDir: string, settingsArgs: string[], systemRoot = REPO) {
   yield* freezeSourcesEffect([brief]);
   const corpus = join(pageDir, "corpus");
   yield* io(() => mkdir(join(corpus, "docs"), { recursive: true }));
@@ -220,7 +220,7 @@ export const writePageEffect = Effect.fn("writePage")(function* (brief: Brief, p
   if (failed) return yield* new WriterFailure({ message: `Writer failed for brief ${brief.id} (exit ${exitCode}, page ${existsSync(pagePath(pageDir, brief)) ? "partial" : "missing"}). See ${join(pageDir, "writer.jsonl")}.` });
   return metrics;
 });
-export async function writePage(brief: Brief, pageDir: string, stateDir: string, settingsArgs: string[], systemRoot = REPO): Promise<WriterMetrics> {
+async function writePage(brief: Brief, pageDir: string, stateDir: string, settingsArgs: string[], systemRoot = REPO): Promise<WriterMetrics> {
   return Effect.runPromise(writePageEffect(brief, pageDir, stateDir, settingsArgs, systemRoot));
 }
 
@@ -231,7 +231,7 @@ export const writtenPageDir = (out: string, brief: Brief) => join(out, brief.set
  * Writes every brief's page into `out`, at most `concurrency` at once, and stops the docs daemon after. Returns the
  * briefs whose write failed, with the reason.
  */
-export const writeAllEffect = Effect.fn("writeAll")(function* (briefs: (Brief & { local?: boolean })[], out: string, concurrency = 3, systemRoot = REPO) {
+const writeAllEffect = Effect.fn("writeAll")(function* (briefs: (Brief & { local?: boolean })[], out: string, concurrency = 3, systemRoot = REPO) {
   const stateDir = Option.getOrElse(yield* Config.option(Config.String("CODECAINE_DOCS_STATE_DIR")).pipe(Effect.orDie), () => join(out, "docs-state"));
   yield* io(() => mkdir(stateDir, { recursive: true }));
   const settings = yield* io(() => authSettings(out));
@@ -258,7 +258,7 @@ export const writeAllEffect = Effect.fn("writeAll")(function* (briefs: (Brief & 
   );
   return failed;
 });
-export async function writeAll(briefs: (Brief & { local?: boolean })[], out: string, concurrency = 3, systemRoot = REPO): Promise<{ briefId: number; error: string }[]> {
+async function writeAll(briefs: (Brief & { local?: boolean })[], out: string, concurrency = 3, systemRoot = REPO): Promise<{ briefId: number; error: string }[]> {
   return Effect.runPromise(writeAllEffect(briefs, out, concurrency, systemRoot));
 }
 

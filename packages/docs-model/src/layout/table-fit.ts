@@ -38,8 +38,8 @@ import { Schema } from "effect"
  */
 
 /** Which cell of the table: the header row or a body row. */
-export const TableCellRow = Schema.Union([Schema.Number, Schema.Literal("header")])
-export type TableCellRow = typeof TableCellRow.Type
+const TableCellRow = Schema.Union([Schema.Number, Schema.Literal("header")])
+type TableCellRow = typeof TableCellRow.Type
 
 // Port note (S-STRUCT): TableCellWidth stays a TypeScript type: it uses the imported type MeasuredText.
 export interface TableCellWidth {

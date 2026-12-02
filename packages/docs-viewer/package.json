@@ -9,17 +9,18 @@
     ".": "./src/index.ts",
     "./viewer-motion": "./src/transitions/useViewerMotion.ts",
     "./pan-zoom": "./src/transitions/usePanZoom.ts",
-    "./page-transition": "./src/transitions/PageTransition.tsx",
+    "./page-transition": "./src/transitions/PageTransition.ts",
     "./client": "./src/client.tsx",
     "./bundle-src": "./src/render/bundle-src.ts",
-    "./doc-block-renderer": "./src/render/DocBlockRenderer.tsx",
-    "./doc-peek-panel": "./src/peek/DocPeekPanel.tsx",
+    "./doc-block-renderer": "./src/render/DocBlockRenderer.ts",
+    "./doc-peek-panel": "./src/peek/DocPeekPanel.ts",
     "./lab": "./src/lab/index.ts",
-    "./plannotator": "./src/annotate/Plannotator.tsx",
-    "./doc-targeting-layer": "./src/annotate/doc-targeting-layer.tsx",
+    "./plannotator": "./src/annotate/Plannotator.ts",
+    "./doc-targeting-layer": "./src/annotate/doc-targeting-layer.ts",
     "./use-transient-highlights": "./src/annotate/useTransientHighlights.ts",
-    "./editor/doc-editor": "./src/editor/DocEditor.tsx",
-    "./ui/cn": "./src/ui/cn.ts"
+    "./editor/doc-editor": "./src/editor/DocEditor.ts",
+    "./ui/cn": "./src/ui/cn.ts",
+    "./react": "./src/render/DocBlockRenderer.react.tsx"
   },
   "peerDependencies": {
     "react": "^19",
@@ -28,7 +29,8 @@
   "dependencies": {
     "@codecaine-ai/annotations": "workspace:*",
     "@codecaine-ai/docs-model": "workspace:*",
-    "@floating-ui/react": "^0.27.19",
+    "@effect/ui": "file:../../.mirror/effect-ui-0.0.0-9a74c82.tgz",
+    "@floating-ui/dom": "^1.8.0",
     "@tiptap/core": "^3.27.1",
     "@tiptap/extension-code": "^3.27.1",
     "@tiptap/extension-italic": "^3.27.1",
@@ -40,22 +42,23 @@
     "clsx": "^2.1.1",
     "effect": "4.1.6",
     "highlight.js": "^11.11.1",
-    "lucide-react": "^0.563.0",
-    "radix-ui": "^1.4.3",
-    "react-markdown": "^10.1.0",
+    "html-url-attributes": "^3.0.0",
+    "property-information": "^7.0.0",
     "rehype-highlight": "^7.0.2",
     "remark-gfm": "^4.0.1",
-    "tailwind-merge": "^3.4.0"
+    "remark-parse": "^11.0.0",
+    "remark-rehype": "^11.0.0",
+    "tailwind-merge": "^3.4.0",
+    "unified": "^11.0.0"
   },
   "devDependencies": {
     "@codecaine-ai/design-system": "workspace:*",
-    "@happy-dom/global-registrator": "^20.9.0",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/react": "^16.3.2",
     "@types/bun": "latest",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "happy-dom": "^20.9.0",
+    "playwright": "^1.58.2",
     "typescript": "7.0.2"
   }
 }

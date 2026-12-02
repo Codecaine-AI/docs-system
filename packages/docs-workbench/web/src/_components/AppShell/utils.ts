@@ -1,25 +1,16 @@
 /** Mod+\ (⌘\ or Ctrl+\). Alt or Shift held means a different shortcut. */
-export function isToggleShortcut(
-  event: Pick<KeyboardEvent, 'key' | 'code' | 'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey'>,
-): boolean {
-  return (
-    (event.metaKey || event.ctrlKey) &&
-    !event.altKey &&
-    !event.shiftKey &&
-    (event.key === '\\' || event.code === 'Backslash')
-  );
+export function isToggleShortcut(key: {
+  readonly key: string;
+  readonly code: string;
+  readonly meta: boolean;
+  readonly ctrl: boolean;
+  readonly alt: boolean;
+  readonly shift: boolean;
+}): boolean {
+  return (key.meta || key.ctrl) && !key.alt && !key.shift && (key.key === "\\" || key.code === "Backslash");
 }
 
 /** Shortcut text for tooltips: ⌘\ on Apple platforms, Ctrl+\ elsewhere. */
 export function shortcutLabel(userAgent: string): string {
-  return /Mac|iPhone|iPad/.test(userAgent) ? '⌘\\' : 'Ctrl+\\';
-}
-
-/**
- * `useSyncExternalStore` subscription for values that are fixed once the page
- * loads. It lets a hook render the server value during hydration and the
- * browser value right after, without a hydration mismatch.
- */
-export function subscribeNever(): () => void {
-  return () => {};
+  return /Mac|iPhone|iPad/.test(userAgent) ? "⌘\\" : "Ctrl+\\";
 }

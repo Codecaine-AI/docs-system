@@ -5,7 +5,7 @@ import type { DocsProject } from '../discovery';
 
 export type Registry = { schemaVersion: 1; workspaces: string[]; projects: DocsProject[] };
 /** The registry file is not a registry, or it could not be read or written. */
-export class RegistryError extends Data.TaggedError('RegistryError')<{ readonly message: string }> {}
+class RegistryError extends Data.TaggedError('RegistryError')<{ readonly message: string }> {}
 /** The registry file does not exist. */
 class NoRegistry extends Data.TaggedError('NoRegistry') {}
 const attempt = <A>(run: () => Promise<A>) => Effect.tryPromise({ try: run, catch: (cause) => new RegistryError({ message: cause instanceof Error ? cause.message : String(cause) }) });

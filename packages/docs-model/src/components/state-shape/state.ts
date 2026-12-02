@@ -15,7 +15,7 @@ export const StateShapeSource = Schema.Struct({
 })
 export type StateShapeSource = typeof StateShapeSource.Type
 
-export const StateShapeSourceSchema = Type.Object(
+const StateShapeSourceSchema = Type.Object(
   {
     path: Type.String({ minLength: 1 }),
     symbol: Type.Optional(Type.String()),

@@ -4,9 +4,9 @@ import { Type } from "@sinclair/typebox";
 import type { DeltaSpan, DocBlock, DocValidationIssue } from "../../doc-schema";
 import { deltaToPlainTextInline } from "../../delta-markdown";
 
-export const PSEUDOCODE_MARKERS = ["+", "-", " "] as const;
+const PSEUDOCODE_MARKERS = ["+", "-", " "] as const;
 
-export type PseudocodeMarker = (typeof PSEUDOCODE_MARKERS)[number];
+type PseudocodeMarker = (typeof PSEUDOCODE_MARKERS)[number];
 
 // Port note (S-STRUCT): PseudocodeLine stays a TypeScript type: it uses PseudocodeMarker, which stays a TypeScript type.
 /** One pseudocode line; `marker` is the diff gutter and is only read when the block has `diff: true`. */

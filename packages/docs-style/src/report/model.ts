@@ -12,11 +12,11 @@ import type { BlockChange, GuardrailId, PageResult, StyleFinding, SweepResult } 
 import { plural, relativeChange, signedPct } from "./html";
 import { Schema } from "effect"
 
-export const Pair = Schema.Struct({
+const Pair = Schema.Struct({
   before: Schema.mutableKey(Schema.Number),
   after: Schema.mutableKey(Schema.Number)
 })
-export type Pair = typeof Pair.Type
+type Pair = typeof Pair.Type
 
 export const ChangeCounts = Schema.Struct({
   /** Autofixes, any status. */

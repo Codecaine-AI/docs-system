@@ -52,7 +52,7 @@ const ViewportRect = Schema.Struct({
 type ViewportRect = typeof ViewportRect.Type
 
 /** Normalized viewport rect spanning two pointer positions. */
-export function normalizedRect(
+function normalizedRect(
   a: { x: number; y: number },
   b: { x: number; y: number },
 ): ViewportRect {
@@ -69,7 +69,7 @@ export function normalizedRect(
  * coordinates), or null when no block is touched. Top-level blocks stack
  * vertically, so the min/max span of the hit blocks IS the contiguous run.
  */
-export function blockRangeForRect(
+function blockRangeForRect(
   view: EditorView,
   rect: ViewportRect,
 ): { from: number; to: number } | null {
