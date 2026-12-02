@@ -16,6 +16,9 @@ function unclassifiedReads(source: string, file: string): string[] {
   collect(/\benv\s*\??\.\s*([A-Z][A-Z0-9_]*)\b/g);
   collect(/\b(?:env|environ)\s*(?:\?\.)?\s*\[\s*["'`]([A-Z][A-Z0-9_]*)["'`]\s*\]/g);
   collect(/\b(?:getenv|environ\.get|codecaineEnv|env)\(\s*["']([A-Z][A-Z0-9_]*)["']/g);
+  // Effect Config reads, and the docs-mcp helpers that wrap one Config read of a named variable.
+  collect(/\bConfig\.[A-Za-z]+\(\s*["']([A-Z][A-Z0-9_]*)["']/g);
+  collect(/\b(?:setting|optionalSetting|envSetting)\(\s*["']([A-Z][A-Z0-9_]*)["']/g);
   for (const [, alias] of source.matchAll(/\b(?:const|let)\s+([A-Za-z_]\w*)\s*=\s*(?:Bun|process)\.env\s*[;\n]/g)) {
     collect(new RegExp(`\\b${alias}\\s*\\??\\.\\s*([A-Z][A-Z0-9_]*)\\b`, "g"));
     collect(new RegExp(`\\b${alias}\\s*\\[\\s*["']([A-Z][A-Z0-9_]*)["']\\s*\\]`, "g"));
