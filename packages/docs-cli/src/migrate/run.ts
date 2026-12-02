@@ -27,6 +27,7 @@
 import { mkdirSync, readFileSync, writeFileSync, existsSync, copyFileSync, readdirSync, statSync, rmSync } from "node:fs";
 import { dirname, join, relative, basename, extname } from "node:path";
 import { mdxToDoc } from "./mdx-to-doc";
+import { invariant } from "../lib/invariant";
 import { serializeDocDocument, validateDocDocument } from "@codecaine-ai/docs-model/doc-schema";
 import { Schema } from "effect"
 
@@ -119,7 +120,9 @@ function walkSourceFiles(dir: string): { sources: string[]; twinsSkipped: string
         SOURCE_EXTENSIONS.indexOf(extname(a) as (typeof SOURCE_EXTENSIONS)[number]) -
         SOURCE_EXTENSIONS.indexOf(extname(b) as (typeof SOURCE_EXTENSIONS)[number]),
     );
-    sources.push(group[0]);
+    const preferred = group[0];
+    invariant(preferred !== undefined, "a stem group always holds at least one file");
+    sources.push(preferred);
     twinsSkipped.push(...group.slice(1));
   }
   sources.sort();
@@ -162,6 +165,7 @@ function copyLocalAssets(sourceAbsPath: string, bundleDir: string, repoRoot: str
 
   for (const match of content.matchAll(assetRefRe)) {
     const relPath = match[1]; // e.g. ./assets/canvases/foo.canvas.json
+    invariant(relPath !== undefined, "assetRefRe always captures group 1");
     if (seen.has(relPath)) continue;
     seen.add(relPath);
     const sourceAssetPath = join(sourceDir, relPath);
@@ -217,7 +221,10 @@ export function runMigration(options: RunOptions): MigrationReport {
       const validation = validateDocDocument(doc);
       if (!validation.ok) {
         const issueText = validation.issues.map((issue) => `${issue.path}: ${issue.message}`).join("; ");
-        throw new Error(`validateDocDocument failed: ${issueText}`);
+        const message = `validateDocDocument failed: ${issueText}`;
+        failed.push({ sourcePath: repoRelSource, error: message });
+        if (verbose) console.log(`[docs-migrate] FAIL  ${repoRelSource}: ${message}`);
+        continue;
       }
 
       const bundleDir = bundleDirFor(sourceAbsPath);

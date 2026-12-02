@@ -1,6 +1,6 @@
 import { isExcludedUnderDocsRoot } from "./paths";
-import { checkDocsPath, docsFs, isDocsPathRefusal } from "./safe-path";
-import { Schema } from "effect"
+import { checkDocsPath, docsFs, docsFsFailure, type DocsFsError } from "./safe-path";
+import { Effect, Schema } from "effect"
 
 /**
  * Whole-folder guard for operations that delete, move, rename or merge a doc
@@ -89,7 +89,6 @@ function listed(paths: string[]): string {
   return paths.length > MAX_LISTED ? `${shown}, and ${paths.length - MAX_LISTED} more` : shown;
 }
 
-// TODO(port:A-FN): guardWholeFolderOperation: convertible: no await or throw in try, no runner in reach, no returned Promise
 /**
  * Inspects the folder `folderRel` (docs-root-relative) before a whole-folder
  * operation. `destination` is the folder's docs-root-relative destination for
@@ -103,6 +102,16 @@ export async function guardWholeFolderOperation(
   folderRel: string,
   options: { operation: string; destination?: string },
 ): Promise<WholeFolderGuardResult> {
+  return Effect.runPromise(guardWholeFolderOperationEffect(docsRoot, folderRel, options));
+}
+
+/** `guardWholeFolderOperation` as an Effect: a refusal is a result, a failed listing is a `DocsFsError`. */
+export const guardWholeFolderOperationEffect = Effect.fn("guardWholeFolderOperation")(function* (
+  docsRoot: string,
+  folderRel: string,
+  options: { operation: string; destination?: string },
+) {
+  type Result = WholeFolderGuardResult;
   const folder = folderRel.replaceAll("\\", "/").replace(/^\.\/+/, "").replace(/\/+$/, "");
   const destination = options.destination?.replaceAll("\\", "/").replace(/^\.\/+/, "").replace(/\/+$/, "");
   const findings: WholeFolderGuardFindings = { records: [], excluded: [], excludedAtDestination: [] };
@@ -113,7 +122,7 @@ export async function guardWholeFolderOperation(
   const source = checkDocsPath(docsRoot, folder, "rename-from");
   if (!source.ok) {
     if (source.reason !== "excluded") {
-      return { ok: false, status: source.status, detail: `Cannot ${options.operation} ${folder}: ${source.detail}`, findings };
+      return { ok: false, status: source.status, detail: `Cannot ${options.operation} ${folder}: ${source.detail}`, findings } satisfies Result as Result;
     }
     findings.excluded.push(folder);
   }
@@ -122,7 +131,7 @@ export async function guardWholeFolderOperation(
     const target = checkDocsPath(docsRoot, destination, "rename-to");
     if (!target.ok) {
       if (target.reason !== "excluded") {
-        return { ok: false, status: target.status, detail: `Cannot ${options.operation} ${folder} to ${destination}: ${target.detail}`, findings };
+        return { ok: false, status: target.status, detail: `Cannot ${options.operation} ${folder} to ${destination}: ${target.detail}`, findings } satisfies Result as Result;
       }
       findings.excludedAtDestination.push(destination);
     } else {
@@ -133,20 +142,14 @@ export async function guardWholeFolderOperation(
     base !== undefined && isExcludedUnderDocsRoot(docsRoot, `${base}${suffix}`);
 
   const fs = docsFs(docsRoot);
-  // TODO(port:A-CALLBACK): walk: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
-  const walk = async (dirRel: string): Promise<void> => {
-    let entries;
-    try {
-      entries = await fs.readdirClassified(dirRel);
-    } catch (error) {
-      if (isDocsPathRefusal(error)) {
+  const walk = (dirRel: string): Effect.Effect<void, DocsFsError> => Effect.gen(function* () {
+    const entries = yield* Effect.tryPromise({ try: () => fs.readdirClassified(dirRel), catch: docsFsFailure("readdir") }).pipe(
+      Effect.catchTag("DocsPathRefusedError", () => Effect.sync(() => {
         findings.excluded.push(dirRel);
-        return;
-      }
-      const code = (error as NodeJS.ErrnoException).code;
-      if (code === "ENOENT" || code === "ENOTDIR") return;
-      throw error;
-    }
+        return [];
+      })),
+      Effect.catchIf((error) => error.code === "ENOENT" || error.code === "ENOTDIR", () => Effect.succeed([])),
+    );
     for (const item of entries) {
       const rel = item.rel;
       // Judged at the stored names too: a caller's `Places/Area/TASKS` spelling of `places/area/tasks`
@@ -164,10 +167,10 @@ export async function guardWholeFolderOperation(
         continue;
       }
       // Dirent types come from lstat: a symbolic link is an entry, never a folder to enter.
-      if (item.entry.isDirectory()) await walk(rel);
+      if (item.entry.isDirectory()) yield* walk(rel);
     }
-  };
-  if (findings.excluded.length === 0) await walk(folder);
+  });
+  if (findings.excluded.length === 0) yield* walk(folder);
 
   if (findings.excluded.length > 0 || findings.excludedAtDestination.length > 0) {
     const parts = [
@@ -181,7 +184,7 @@ export async function guardWholeFolderOperation(
       status: 403,
       detail: `Cannot ${options.operation} ${folder} as a whole folder: ${parts.join("; ")}.`,
       findings,
-    };
+    } satisfies Result as Result;
   }
   if (findings.records.length > 0) {
     return {
@@ -192,7 +195,7 @@ export async function guardWholeFolderOperation(
         `(${listed(findings.records)}). Records belong to their own stores; move or remove them with the ` +
         `knowledge-base tools first.`,
       findings,
-    };
+    } satisfies Result as Result;
   }
-  return { ok: true, findings };
-}
+  return { ok: true, findings } satisfies Result as Result;
+});

@@ -112,7 +112,7 @@ describe("mdxToDoc — golden sample", () => {
   });
 
   it("carries frontmatter (minus title) into root block props", () => {
-    const root = doc.blocks[doc.root];
+    const root = doc.blocks[doc.root]!;
     expect(root.props.covers).toBe("A representative sample document.");
     expect(root.props.type).toBe("overview");
     expect(root.props.format).toBe("mdx");
@@ -120,7 +120,7 @@ describe("mdxToDoc — golden sample", () => {
 
   it("builds heading, paragraph, list, code, blockquote-as-paragraph, divider blocks in document order", () => {
     const order = docBlockOrder(doc).filter((id) => id !== doc.root);
-    const blockTypes = order.map((id) => doc.blocks[id].type);
+    const blockTypes = order.map((id) => doc.blocks[id]!.type);
     expect(blockTypes).toEqual([
       "heading", // Sample Doc
       "paragraph", // bold/italic/link paragraph
@@ -141,8 +141,8 @@ describe("mdxToDoc — golden sample", () => {
 
   it("parses inline marks and the doc-reference link in the paragraph", () => {
     const order = docBlockOrder(doc).filter((id) => id !== doc.root);
-    const paragraphId = order[1];
-    const paragraph = doc.blocks[paragraphId];
+    const paragraphId = order[1]!;
+    const paragraph = doc.blocks[paragraphId]!;
     expect(paragraph.text).toEqual([
       { insert: "This is a " },
       { insert: "bold", attributes: { bold: true } },
@@ -161,11 +161,11 @@ describe("mdxToDoc — golden sample", () => {
 
   it("nests list items via children (Nested item under Second item)", () => {
     const order = docBlockOrder(doc).filter((id) => id !== doc.root);
-    const secondItemId = order[4];
-    const secondItem = doc.blocks[secondItemId];
+    const secondItemId = order[4]!;
+    const secondItem = doc.blocks[secondItemId]!;
     expect(secondItem.text?.map((s) => s.insert).join("")).toBe("Second item");
     expect(secondItem.children.length).toBe(1);
-    const nested = doc.blocks[secondItem.children[0]];
+    const nested = doc.blocks[secondItem.children[0]!]!;
     expect(nested.type).toBe("list-item");
     expect(nested.text?.map((s) => s.insert).join("")).toBe("Nested item");
   });
@@ -174,16 +174,16 @@ describe("mdxToDoc — golden sample", () => {
     const order = docBlockOrder(doc).filter((id) => id !== doc.root);
     // Decision has no first-class block type anymore — it migrates to a
     // callout with the retired type name as props.kind (coercion parity).
-    const decision = doc.blocks[order[10]];
+    const decision = doc.blocks[order[10]!]!;
     expect(decision.type).toBe("callout");
     expect(decision.props).toEqual({ kind: "decision", status: "accepted", title: "Ship it" });
     expect(decision.text?.map((s) => s.insert).join("")).toBe("We decided to ship the sample.");
 
-    const callout = doc.blocks[order[11]];
+    const callout = doc.blocks[order[11]!]!;
     expect(callout.type).toBe("callout");
     expect(callout.props).toEqual({ tone: "info", title: "Heads up" });
 
-    const canvas = doc.blocks[order[12]];
+    const canvas = doc.blocks[order[12]!]!;
     expect(canvas.type).toBe("canvas");
     expect(canvas.props.src).toBe("./assets/canvases/sample.canvas.json");
     expect(canvas.props.title).toBe("Sample Canvas");
@@ -191,7 +191,7 @@ describe("mdxToDoc — golden sample", () => {
 
   it("falls back unmapped MDX components to a raw code block and warns", () => {
     const order = docBlockOrder(doc).filter((id) => id !== doc.root);
-    const fallback = doc.blocks[order[13]];
+    const fallback = doc.blocks[order[13]!]!;
     expect(fallback.type).toBe("code");
     expect(fallback.props.language).toBe("mdx");
     expect(fallback.props.mdxTag).toBe("Mermaid");
@@ -203,7 +203,7 @@ describe("mdxToDoc — golden sample", () => {
 
   it("preserves fenced code language and exact source text", () => {
     const order = docBlockOrder(doc).filter((id) => id !== doc.root);
-    const code = doc.blocks[order[7]];
+    const code = doc.blocks[order[7]!]!;
     expect(code.type).toBe("code");
     expect(code.props.language).toBe("ts");
     expect(code.text).toEqual([{ insert: "const x = 1;" }]);
@@ -230,14 +230,14 @@ it("preserves historical block IDs for repeated labels, sanitized labels, and ne
   const { doc } = mdxToDoc(source, "docs/07-Migration-IDs.mdx");
 
   expect(doc.root).toBe("b-07-migration-ids-root-8");
-  expect(doc.blocks[doc.root].children).toEqual([
+  expect(doc.blocks[doc.root]!.children).toEqual([
     "b-07-migration-ids-deploy-verify-1",
     "b-07-migration-ids-deploy-verify-2",
     "b-07-migration-ids-deploy-verify-3",
     "b-07-migration-ids-block-4",
     "b-07-migration-ids-deploy-verify-5",
   ]);
-  expect(doc.blocks["b-07-migration-ids-deploy-verify-5"].children).toEqual([
+  expect(doc.blocks["b-07-migration-ids-deploy-verify-5"]!.children).toEqual([
     "b-07-migration-ids-deploy-verify-6",
     "b-07-migration-ids-deploy-verify-7",
   ]);

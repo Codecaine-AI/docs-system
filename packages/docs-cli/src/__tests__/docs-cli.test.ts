@@ -133,7 +133,7 @@ describe("installed framework examples", () => {
       if (!name.endsWith(".md")) continue;
       const markdown = await readFile(path.join(cookbook, name), "utf8");
       for (const [, target] of markdown.matchAll(/`(\.\.\/30-workflows\/[^\s`]+\.md)`/g)) {
-        const bundle = await stat(path.join(cookbook, target)).catch(() => null);
+        const bundle = await stat(path.join(cookbook, target!)).catch(() => null);
         if (!bundle?.isFile()) missing.push(`${name}: ${target}`);
       }
     }
@@ -141,7 +141,7 @@ describe("installed framework examples", () => {
   });
 
   test("render examples open the documented section bundles from a project root", async () => {
-    const sections = [
+    const sections: Array<[string, string]> = [
       ["00-foundation", "Foundation Overview"],
       ["30-implementation", "Implementation Overview"],
     ];
@@ -161,8 +161,8 @@ describe("installed framework examples", () => {
         if (!name.endsWith(".md")) continue;
         const markdown = await readFile(path.join(dir, name), "utf8");
         for (const [, target] of markdown.matchAll(/`bun run docs render (docs\/[^\s`]+)`/g)) {
-          const result = Bun.spawnSync(["bun", "run", "docs", "render", target], { cwd: tempDir });
-          if (result.exitCode === 0) rendered.add(result.stdout.toString().split("\n")[0]);
+          const result = Bun.spawnSync(["bun", "run", "docs", "render", target!], { cwd: tempDir });
+          if (result.exitCode === 0) rendered.add(result.stdout.toString().split("\n")[0]!);
           else failures.push(`${name}: ${result.stderr.toString().trim()}`);
         }
       }

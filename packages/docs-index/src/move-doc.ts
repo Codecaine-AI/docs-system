@@ -13,9 +13,22 @@ import {
 } from "./backlinks";
 import { normalizeDocRefPath, rewriteDocRefPath, sameDocRef } from "./ref-match";
 import { isSafeRelativePath, resolveDocBundleJsonPath } from "./paths";
-import { checkDocsPath, docsFs, isDocsPathRefusal } from "./safe-path";
-import { guardWholeFolderOperation } from "./subtree-guard";
-import { Schema } from "effect"
+import { checkDocsPath, docsFs, docsFsFailure } from "./safe-path";
+import { guardWholeFolderOperationEffect } from "./subtree-guard";
+import { Data, Effect, Schema } from "effect"
+
+/** A caller-supplied step of a move (load, save or apply) rejected; `message` is its error's. */
+export class MoveDocStepError extends Data.TaggedError("MoveDocStepError")<{
+  readonly step: string;
+  readonly message: string;
+  readonly cause: unknown;
+}> {}
+
+const depStep = <A>(step: string, run: () => Promise<A>): Effect.Effect<A, MoveDocStepError> =>
+  Effect.tryPromise({
+    try: run,
+    catch: (cause) => new MoveDocStepError({ step, message: cause instanceof Error ? cause.message : String(cause), cause }),
+  });
 
 /**
  * Move-doc (D27, CP7 TG7.2): moves a doc bundle folder and rewrites every
@@ -146,7 +159,6 @@ function buildCanvasRewrite(
   return { changed, canvas: changed ? { ...canvas, links } : canvas };
 }
 
-// TODO(port:A-FN): moveDocBundle: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Moves a doc bundle folder from `fromPath` to `toPath` (both docs-root
  * relative bundle paths) and rewrites every inbound reference discovered via
@@ -158,13 +170,24 @@ export async function moveDocBundle(
   toPath: string,
   deps: MoveDocDeps,
 ): Promise<MoveDocResult> {
+  return Effect.runPromise(moveDocBundleEffect(docsRoot, fromPath, toPath, deps));
+}
+
+/** `moveDocBundle` as an Effect: a refusal is a result, a failed filesystem call or caller step is a failure. */
+export const moveDocBundleEffect = Effect.fn("moveDocBundle")(function* (
+  docsRoot: string,
+  fromPath: string,
+  toPath: string,
+  deps: MoveDocDeps,
+) {
+  type Result = MoveDocResult;
   if (!isSafeRelativePath(fromPath) || !isSafeRelativePath(toPath)) {
-    return { ok: false, status: 400, detail: "fromPath and toPath must be safe relative paths." };
+    return { ok: false, status: 400, detail: "fromPath and toPath must be safe relative paths." } satisfies Result as Result;
   }
   const canonicalFrom = normalizeDocRefPath(fromPath);
   const canonicalTo = normalizeDocRefPath(toPath);
   if (canonicalFrom === canonicalTo) {
-    return { ok: false, status: 400, detail: "fromPath and toPath resolve to the same bundle." };
+    return { ok: false, status: 400, detail: "fromPath and toPath resolve to the same bundle." } satisfies Result as Result;
   }
 
   // Reuse the shared bundle resolver for docs-root confinement (resolves
@@ -173,17 +196,17 @@ export async function moveDocBundle(
   const fromJsonAbs = resolveDocBundleJsonPath(docsRoot, canonicalFrom);
   const toJsonAbs = resolveDocBundleJsonPath(docsRoot, canonicalTo);
   if (!fromJsonAbs || !toJsonAbs) {
-    return { ok: false, status: 400, detail: "Path escapes the docs directory." };
+    return { ok: false, status: 400, detail: "Path escapes the docs directory." } satisfies Result as Result;
   }
   const fromAbs = dirname(fromJsonAbs);
   const toAbs = dirname(toJsonAbs);
   // Every filesystem access goes through the docs-root chokepoint (safe-path.ts).
   const fs = docsFs(docsRoot);
-  if (!(await fs.exists(fromJsonAbs))) {
-    return { ok: false, status: 404, detail: `No doc bundle found at ${fromPath}` };
+  if (!(yield* Effect.tryPromise({ try: () => fs.exists(fromJsonAbs), catch: docsFsFailure("stat") }))) {
+    return { ok: false, status: 404, detail: `No doc bundle found at ${fromPath}` } satisfies Result as Result;
   }
-  if (await fs.lexists(toAbs)) {
-    return { ok: false, status: 409, detail: `A path already exists at ${toPath}` };
+  if (yield* Effect.tryPromise({ try: () => fs.lexists(toAbs), catch: docsFsFailure("lstat") })) {
+    return { ok: false, status: 409, detail: `A path already exists at ${toPath}` } satisfies Result as Result;
   }
   // The rename and the folder it lands in, at their canonical locations, before any change.
   const preflight = fs.preflight([
@@ -191,16 +214,16 @@ export async function moveDocBundle(
     { path: toAbs, intent: "rename-to" },
     { path: dirname(toAbs), intent: "mkdir" },
   ]);
-  if (!preflight.ok) return { ok: false, status: preflight.status, detail: preflight.detail };
+  if (!preflight.ok) return { ok: false, status: preflight.status, detail: preflight.detail } satisfies Result as Result;
   // The rename carries the whole physical folder: refuse before it when the
   // folder holds a knowledge-base record file or an excluded path, or when
   // part of it would land on an excluded path.
   const rootAbs = resolve(docsRoot);
-  const guard = await guardWholeFolderOperation(docsRoot, relative(rootAbs, fromAbs).split(sep).join("/"), {
+  const guard = yield* guardWholeFolderOperationEffect(docsRoot, relative(rootAbs, fromAbs).split(sep).join("/"), {
     operation: "move",
     destination: relative(rootAbs, toAbs).split(sep).join("/"),
   });
-  if (!guard.ok) return { ok: false, status: guard.status, detail: guard.detail };
+  if (!guard.ok) return { ok: false, status: guard.status, detail: guard.detail } satisfies Result as Result;
 
   // Discover every inbound reference under any accepted on-disk alias, and
   // preflight every source a rewrite would write BEFORE the move: a stale
@@ -243,13 +266,16 @@ export async function moveDocBundle(
 
   // 1. Move the bundle folder (the chokepoint re-checks both ends, and every
   //    descendant against the exclusion policy, at the system call).
-  try {
-    await fs.mkdir(dirname(toAbs), { recursive: true });
-    await fs.rename(fromAbs, toAbs);
-  } catch (error) {
-    if (isDocsPathRefusal(error)) return { ok: false, status: error.status, detail: error.message };
-    throw error;
-  }
+  const refused = yield* Effect.gen(function* () {
+    yield* Effect.tryPromise({ try: () => fs.mkdir(dirname(toAbs), { recursive: true }), catch: docsFsFailure("mkdir") });
+    yield* Effect.tryPromise({ try: () => fs.rename(fromAbs, toAbs), catch: docsFsFailure("rename") });
+    return undefined;
+  }).pipe(
+    Effect.catchTag("DocsPathRefusedError", (error) =>
+      Effect.succeed({ ok: false, status: error.status, detail: error.message } satisfies Result as Result),
+    ),
+  );
+  if (refused) return refused;
 
   // 2. Rewrite every inbound reference.
   for (const { sourcePath, effectiveSourcePath, movedWithBundle } of plannedSources) {
@@ -260,14 +286,14 @@ export async function moveDocBundle(
         failures.push({ sourcePath: effectiveSourcePath, reason: recheck.detail });
         continue;
       }
-      const loaded = await deps.loadCanvas(docsRoot, effectiveSourcePath);
+      const loaded = yield* depStep("loadCanvas", () => deps.loadCanvas(docsRoot, effectiveSourcePath));
       if (!loaded.ok) {
         failures.push({ sourcePath: effectiveSourcePath, reason: loaded.reason });
         continue;
       }
       const { changed, canvas } = buildCanvasRewrite(loaded.canvas, canonicalFrom, canonicalTo);
       if (!changed) continue;
-      const saved = await deps.saveCanvas(docsRoot, effectiveSourcePath, canvas);
+      const saved = yield* depStep("saveCanvas", () => deps.saveCanvas(docsRoot, effectiveSourcePath, canvas));
       if (!saved.ok) {
         failures.push({ sourcePath: effectiveSourcePath, reason: saved.reason });
         continue;
@@ -289,14 +315,14 @@ export async function moveDocBundle(
     }
     // A fresh read and its hash for every source. The rewrite sends that hash,
     // so a concurrent edit after the read gets 409 and lands in failures[].
-    const current = await deps.loadDoc(docsRoot, bundlePath);
+    const current = yield* depStep("loadDoc", () => deps.loadDoc(docsRoot, bundlePath));
     if (!current.ok) {
       failures.push({ sourcePath: effectiveSourcePath, reason: current.detail });
       continue;
     }
     const ops = buildDocRewriteOps(current.doc, canonicalFrom, canonicalTo);
     if (!ops) continue;
-    const applied = await deps.applyDocOps(docsRoot, bundlePath, ops, current.hash, deps.projectId);
+    const applied = yield* depStep("applyDocOps", () => deps.applyDocOps(docsRoot, bundlePath, ops, current.hash, deps.projectId));
     if (!applied.ok) {
       failures.push({ sourcePath: effectiveSourcePath, reason: applied.detail });
       continue;
@@ -308,18 +334,17 @@ export async function moveDocBundle(
 
   // 3. Re-index the moved doc itself under its new path.
   removeForSource(deps.backlinksDb, `${canonicalFrom}/doc.json`);
-  try {
-    const movedRaw = await fs.readFile(join(toAbs, "doc.json"), "utf8");
-    const movedDoc = JSON.parse(movedRaw) as DocDocument;
+  // Defensive only — the file was just moved successfully above, so a failed read or parse is skipped.
+  yield* Effect.gen(function* () {
+    const movedRaw = yield* Effect.tryPromise({ try: () => fs.readFile(join(toAbs, "doc.json"), "utf8"), catch: docsFsFailure("readFile") });
+    const movedDoc = (yield* Effect.try({ try: () => JSON.parse(movedRaw), catch: docsFsFailure("parse") })) as DocDocument;
     upsertForSource(deps.backlinksDb, `${canonicalTo}/doc.json`, extractDocRefs(movedDoc));
-  } catch {
-    // Defensive only — the file was just moved successfully above.
-  }
+  }).pipe(Effect.ignore);
 
   return {
     ok: true,
     moved: { fromPath: canonicalFrom, toPath: canonicalTo },
     rewrittenSources,
     failures,
-  };
-}
+  } satisfies Result as Result;
+});
