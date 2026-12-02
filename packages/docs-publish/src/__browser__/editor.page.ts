@@ -23,7 +23,9 @@ const doc = (id: string, body: string, ref?: typeof reference) => ({
 const bundles: Record<string, unknown> = { proof: doc('proof', 'Main doc', reference), 'guides/target': doc('target', 'Hello from the target') };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 const saved: Array<unknown> = [];
+const realFetch = window.fetch.bind(window);
 window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+  if (!String(input).startsWith('/api/')) return realFetch(input, init);
   const [route = '', query = ''] = String(input).replace(/^\/api\//, '').split('?');
   if (route === 'bundle') {
     const found = bundles[new URLSearchParams(query).get('path') ?? ''];
@@ -44,11 +46,11 @@ let statuses: Array<DraftEditorStatus> = [];
 let navigations: Array<string> = [];
 
 const api = {
-  mount: async (options: { peek?: boolean; slot?: boolean } = {}) => {
+  mount: async (options: { api?: string; peek?: boolean; slot?: boolean } = {}) => {
     statuses = [];
     navigations = [];
     handle = await mountDraftEditor(container, {
-      api: '/api',
+      api: options.api ?? '/api',
       path: 'proof',
       onStatus: (status) => void statuses.push(status),
       onNavigate: (ref) => void navigations.push(ref.path),
@@ -56,6 +58,7 @@ const api = {
       ...(options.slot ? { peekContainer: slot } : {}),
     });
   },
+  reload: () => handle?.reload(),
   flush: () => handle?.flush(),
   destroy: async () => {
     await handle?.destroy();

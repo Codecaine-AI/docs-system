@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test';
 import { fireEvent, waitFor } from '@testing-library/dom';
 import type { Editor } from '@tiptap/core';
 import sampleDoc from '../../docs-model/src/__fixtures__/sample.doc.json';
@@ -108,6 +108,24 @@ describe('mountDraftEditor handle', () => {
     handle = null;
     expect(await beforeNextTask(destroying)).toBe('settled');
     expect(requests).not.toContain('ops');
+  });
+
+  it('reports a teardown failure and resolves destroy()', async () => {
+    await mount();
+    const removeChild = container.removeChild.bind(container);
+    const removal = spyOn(container, 'removeChild').mockImplementationOnce(child => {
+      removeChild(child);
+      throw new Error('editor teardown failed');
+    });
+
+    const mounted = handle!;
+    handle = null;
+    try {
+      await expect(mounted.destroy()).resolves.toBeUndefined();
+      expect(warnings.join('\n')).toContain('editor teardown failed');
+    } finally {
+      removal.mockRestore();
+    }
   });
 
   it('a failing final save still resolves destroy(), logging the reason', async () => {

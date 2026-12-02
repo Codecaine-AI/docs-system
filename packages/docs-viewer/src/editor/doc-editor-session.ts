@@ -433,7 +433,8 @@ export class DocEditorSession implements RegisteredEditor {
     this.baseDoc = document;
     this.cancelPendingAutoSave();
     this.firstPendingEditAt = null;
-    this.editor.commands.setContent(docContent(document));
+    this.editor.commands.setContent(docContent(document), { emitUpdate: false });
+    this.pmDoc = this.editor.state.doc;
     this.setDirty(false);
     // Clearing the error also UNPAUSES auto-save after a 409: the host's
     // reload delivered a fresh doc, so the next edit may schedule again.
