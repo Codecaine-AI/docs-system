@@ -3,7 +3,7 @@ import { Html } from "@effect/ui/html";
 import type { DocOp } from "@codecaine-ai/docs-model/doc-ops";
 import type { DocBlock, DocDocument } from "@codecaine-ai/docs-model/doc-schema";
 import { Schema } from "effect";
-import { Fragment, flatView, type DocNode, type DocView } from "../effect-ui/view";
+import { flatView, type DocNode, type DocView } from "../effect-ui/view";
 import type { AppEmbedHost, DocBlockDescriptor, DocBlockRenderContext } from "./block-registry";
 import { docBlockLaneName, docBlockLayoutClasses } from "./block-layout";
 import { resolveBundleCanvasSrc, resolveBundleSequenceSrc } from "./bundle-src";
@@ -229,14 +229,6 @@ const DocBlockRendererDef = Html.component({
   events: DocBlockRendererEvents,
 });
 
-const DocBlockRendererContentDef = Html.component({
-  name: "DocBlockRendererContent",
-  props: DocBlockRendererProps,
-  model: Schema.Null,
-  message: DocBlockRendererMessage,
-  events: DocBlockRendererEvents,
-});
-
 /**
  * The read renderer over a block lookup: `<div data-doc-id data-doc-root>` with
  * the page's lanes inside.
@@ -255,18 +247,4 @@ export const makeDocBlockRenderer = (lookup: DocBlockLookup) =>
         .attrs({ "data-doc-id": doc.id, "data-doc-root": doc.root })
         .children(DocBlockLanes(h, lookup));
     },
-  });
-
-/**
- * The page's lanes with no element around them, for a host that renders the
- * `<div data-doc-id data-doc-root>` itself: the React mount entry
- * (DocBlockRenderer.react.tsx) mounts this inside that element.
- */
-export const makeDocBlockRendererContent = (lookup: DocBlockLookup) =>
-  DocBlockRendererContentDef.make({
-    init: () => null,
-    update: {
-      SelectedCanvasObject: ($, selected) => $.emit(DocBlockRendererEvents.SelectedCanvasObject(selected)),
-    },
-    view: (h) => Fragment(h, { slots: { children: DocBlockLanes(h, lookup) } }),
   });

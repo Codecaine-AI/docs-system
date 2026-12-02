@@ -383,8 +383,7 @@ const INITIAL_SAVE: SaveSnapshotData = { dirty: false, saving: false, saveError:
 /**
  * The editor without its root element: the save row and banners, the editor's
  * element, and the open menu. `DocEditor` puts it in its
- * `<div data-doc-editor-root>`, and the React mount entry
- * mounts it inside the root element it renders.
+ * `<div data-doc-editor-root>`.
  */
 export const DocEditorContentNoDeps = DocEditorContentDef.make({
   init: () => ({
@@ -591,7 +590,7 @@ const DocEditorDef = Html.component({
 /**
  * The block editor: `<div data-doc-editor-root class="relative">` with the
  * editor inside. An Effect UI host declares it as a child:
- * `DocEditor(h, { props, onEmit })`. A React host has no editor entry: the package's one React mount entry is "./react", the read surface.
+ * `DocEditor(h, { props, onEmit })`.
  */
 export const DocEditor = DocEditorDef.make({
   init: () => null,

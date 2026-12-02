@@ -19,8 +19,7 @@
     "./doc-targeting-layer": "./src/annotate/doc-targeting-layer.ts",
     "./use-transient-highlights": "./src/annotate/useTransientHighlights.ts",
     "./editor/doc-editor": "./src/editor/DocEditor.ts",
-    "./ui/cn": "./src/ui/cn.ts",
-    "./react": "./src/render/DocBlockRenderer.react.tsx"
+    "./ui/cn": "./src/ui/cn.ts"
   },
   "peerDependencies": {
     "react": "^19",
@@ -54,7 +53,6 @@
   "devDependencies": {
     "@codecaine-ai/design-system": "workspace:*",
     "@testing-library/dom": "^10.4.1",
-    "@testing-library/react": "^16.3.2",
     "@types/bun": "latest",
     "@types/react": "^19",
     "@types/react-dom": "^19",
