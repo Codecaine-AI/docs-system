@@ -2,7 +2,7 @@
 
 import type { DocDocument } from "@codecaine-ai/docs-model/doc-schema";
 import { useId, useMemo, useRef } from "react";
-import { useCanvasEmbed, useSequenceEmbed } from "../client";
+import { useCanvasEmbed, useSequenceEmbed } from "../client.react";
 import { ReactSlot, useEffectUiMount, useReactSlots } from "../effect-ui/react-mount";
 import type { DocBlockRenderContext } from "./block-registry";
 import {

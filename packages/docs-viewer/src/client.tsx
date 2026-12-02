@@ -1,5 +1,3 @@
-"use client";
-
 /**
  * Host-integration seam for @codecaine-ai/docs-viewer.
  *
@@ -8,7 +6,16 @@
  * shapes deliberately mirror Spectre's `lib/projects-api` functions the
  * components called before extraction), and canvas embedding is expressed as
  * the `CanvasEmbedComponent` slot (the prop surface of Spectre's
- * `CanvasSidecarEmbed`). Hosts wire both through `DocsClientProvider`.
+ * `CanvasSidecarEmbed`).
+ *
+ * An Effect UI host provides the client as the `DocsBackend` service:
+ * `DocsBackend.layer(client)`, or `DocsBackend.layerStandalone` for a viewer
+ * with no backend. A component never reads the service itself: the Command
+ * that loads data captures it when its Layer is built (see peek/). Canvas and
+ * sequence embeds reach an Effect UI renderer through `DocBlockRendererHost`
+ * (render/doc-block-view.ts). A React host still wires both through
+ * `DocsClientProvider` of client.react.tsx, which this module does not
+ * import, so the "./client" subpath stays React-free.
  *
  * Mutation-capable methods are OPTIONAL on `DocsClient`: a read-only client
  * simply omits them and the components degrade gracefully (e.g. DocEditor
@@ -19,7 +26,7 @@
  * plain full navigation from reference chips instead of an inline preview.
  */
 
-import { createContext, useContext, type ComponentType, type ReactNode } from "react";
+import { Context, Layer } from "effect";
 
 // ---------------------------------------------------------------------------
 // Shared backend shapes (mirrored from Spectre lib/projects-api)
@@ -134,23 +141,6 @@ export type CanvasEmbedProps = {
   onObjectSelect?: (objectId: string) => void;
 };
 
-export type CanvasEmbedComponent = ComponentType<CanvasEmbedProps>;
-
-/** Neutral fallback rendered where a canvas would embed when no `CanvasEmbedComponent` is provided. */
-export function CanvasEmbedUnavailable({ title, src }: { title?: string; src?: string }) {
-  return (
-    <div
-      data-canvas-embed-unavailable="true"
-      className="rounded-[var(--radius)] border border-dashed bg-muted/30 p-4 text-[length:var(--ds-font-size-ui-lg)] text-muted-foreground"
-    >
-      <div className="font-medium">Canvas embed unavailable</div>
-      <div className="mt-0.5 text-[length:var(--ds-font-size-ui-xs)]">
-        {title ?? "Interactive canvas"}
-        {src ? ` (${src})` : ""} — no canvas renderer is wired into this viewer.
-      </div>
-    </div>
-  );
-}
 
 // ---------------------------------------------------------------------------
 // Sequence embed slot
@@ -171,75 +161,23 @@ export type SequenceEmbedProps = {
   title?: string;
 };
 
-export type SequenceEmbedComponent = ComponentType<SequenceEmbedProps>;
-
-/** Neutral fallback rendered where a sequence diagram would embed when no `SequenceEmbedComponent` is provided. */
-export function SequenceEmbedUnavailable({ title, src }: { title?: string; src?: string }) {
-  return (
-    <div
-      data-sequence-embed-unavailable="true"
-      className="rounded-[var(--radius)] border border-dashed bg-muted/30 p-4 text-[length:var(--ds-font-size-ui-lg)] text-muted-foreground"
-    >
-      <div className="font-medium">Sequence embed unavailable</div>
-      <div className="mt-0.5 text-[length:var(--ds-font-size-ui-xs)]">
-        {title ?? "Sequence diagram"}
-        {src ? ` (${src})` : ""} — no sequence renderer is wired into this viewer.
-      </div>
-    </div>
-  );
-}
-
 // ---------------------------------------------------------------------------
-// Provider + hooks
+// Effect UI: the DocsBackend service
 // ---------------------------------------------------------------------------
 
-type DocsIntegrationContextValue = {
-  client: DocsClient | null;
-  canvasEmbed: CanvasEmbedComponent | null;
-  sequenceEmbed: SequenceEmbedComponent | null;
-};
-
-const DocsIntegrationContext = createContext<DocsIntegrationContextValue>({
-  client: null,
-  canvasEmbed: null,
-  sequenceEmbed: null,
-});
-
-export function DocsClientProvider({
-  client,
-  canvasEmbed,
-  sequenceEmbed,
-  children,
-}: {
-  client?: DocsClient | null;
-  canvasEmbed?: CanvasEmbedComponent | null;
-  sequenceEmbed?: SequenceEmbedComponent | null;
-  children: ReactNode;
-}) {
-  return (
-    <DocsIntegrationContext.Provider
-      value={{
-        client: client ?? null,
-        canvasEmbed: canvasEmbed ?? null,
-        sequenceEmbed: sequenceEmbed ?? null,
-      }}
-    >
-      {children}
-    </DocsIntegrationContext.Provider>
-  );
+/**
+ * The host's DocsClient for Effect UI components, or null when the viewer
+ * runs standalone. Provide it once near the root of the tree; the Commands
+ * that read the backend capture it in their Layers.
+ */
+export class DocsBackend extends Context.Service<DocsBackend, {
+  readonly client: DocsClient | null;
+}>()("docs-viewer/DocsBackend") {
+  /** A backend for `client`. */
+  static readonly layer = (client: DocsClient | null): Layer.Layer<DocsBackend> => Layer.succeed(this, { client });
+  /** No backend: reads degrade as they do with no DocsClient (peeks become full navigation). */
+  static readonly layerStandalone: Layer.Layer<DocsBackend> = Layer.succeed(this, { client: null });
 }
 
-/** The host-provided DocsClient, or null when rendering fully standalone. */
-export function useDocsClient(): DocsClient | null {
-  return useContext(DocsIntegrationContext).client;
-}
-
-/** The host-provided canvas embed component, or null (fallback card renders). */
-export function useCanvasEmbed(): CanvasEmbedComponent | null {
-  return useContext(DocsIntegrationContext).canvasEmbed;
-}
-
-/** The host-provided sequence embed component, or null (fallback card renders). */
-export function useSequenceEmbed(): SequenceEmbedComponent | null {
-  return useContext(DocsIntegrationContext).sequenceEmbed;
-}
+/** The neutral "embed unavailable" cards, drawn where no canvas or sequence renderer is wired. */
+export { CanvasEmbedUnavailable, SequenceEmbedUnavailable } from "./render/embed-unavailable";

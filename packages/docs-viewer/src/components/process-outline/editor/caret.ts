@@ -1,5 +1,3 @@
-"use client";
-
 /**
  * Caret plumbing for the outline's step-line islands. Each island is a plain
  * contenteditable span holding ONE text node, so every offset here is a plain
@@ -94,5 +92,27 @@ function measure(element: HTMLElement, container: Node, offset: number): number 
     return probe.toString().length;
   } catch {
     return null;
+  }
+}
+
+/**
+ * Focuses the line-range holder without scrolling and selects its contents.
+ * The holder holds focus so the browser has something to fire copy/cut at and
+ * the range keys land somewhere; a live selection is what makes the copy event
+ * fire at all in browsers that refuse to copy an empty selection.
+ */
+export function holdRangeSelection(holder: HTMLElement): void {
+  const doc = holder.ownerDocument;
+  if (doc.activeElement !== holder) holder.focus({ preventScroll: true });
+  const selection = doc.defaultView?.getSelection?.();
+  if (!selection) return;
+  try {
+    const range = doc.createRange();
+    range.selectNodeContents(holder);
+    selection.removeAllRanges();
+    selection.addRange(range);
+  } catch {
+    // Selecting the holder is an affordance for the clipboard, not a
+    // requirement: the copy handler writes the text itself.
   }
 }

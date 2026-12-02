@@ -1,8 +1,6 @@
-"use client";
-
 /**
  * Aggregator for the rich-text component's ProseMirror editor nodes — each
- * sub-component lives in its own file (paragraph.tsx, heading.tsx, ...)
+ * sub-component lives in its own file (paragraph.ts, heading.ts, ...)
  * holding BOTH its editor node and its read-surface descriptor, so
  * adjusting one block type touches exactly one file. This module's export
  * set is pinned to exactly the block nodes by editor-nodes-sync.test.ts

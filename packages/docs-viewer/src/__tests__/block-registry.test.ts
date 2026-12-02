@@ -405,8 +405,9 @@ describe("code — syntax highlighting on the plain path", () => {
     const doc = codeDoc('{"name":"app","ok":true}', { language: "json" });
     const html = await componentHtml(DocBlockRenderer, { document: doc });
     // Nested multi-line structure, never the one-liner: one row per displayed line (hljs escapes quotes).
-    const rows = [...html.matchAll(/<code class="hljs[^"]*"[^>]*>(.*?)<\/code>/g)].map((m) => m[1]!.replace(/<[^>]+>/g, ""));
-    expect(rows).toEqual(["{", "  &quot;name&quot;: &quot;app&quot;,", "  &quot;ok&quot;: true", "}"]);
+    const rows = [...html.matchAll(/<code class="hljs[^"]*"[^>]*>(.*?)<\/code>/g)].map((m) => m[1]!.replace(/<[^>]+>/g, "").replaceAll("&quot;", '"'));
+    // Effect UI's HTML writer leaves quotes in text unescaped; React's wrote &quot;. The text is the same.
+    expect(rows).toEqual(["{", '  "name": "app",', '  "ok": true', "}"]);
     expect(html).toContain("hljs-attr");
   });
 

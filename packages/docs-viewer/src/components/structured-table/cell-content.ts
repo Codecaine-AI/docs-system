@@ -1,9 +1,8 @@
-"use client";
-
 import type { DeltaSpan, DeltaSpanAttributes } from "@codecaine-ai/docs-model/doc-schema";
 import { normalizeTableCell, type TableCell } from "@codecaine-ai/docs-model";
 import { cellDeltaToPMInline, pmInlineToCellDelta, type PMNode } from "../../editor/core/convert";
 import { isDeltaSpanArray } from "../../editor/core/node-helpers";
+import { Schema } from "effect";
 import { liftBacktickCode } from "./cell-code";
 
 /**
@@ -20,6 +19,12 @@ import { liftBacktickCode } from "./cell-code";
 export function isTableCellValue(value: unknown): value is TableCell {
   return typeof value === "string" || isDeltaSpanArray(value);
 }
+
+/**
+ * A cell as a Schema, for props and Model fields: checked with
+ * `isTableCellValue` and kept by identity, as the React props were.
+ */
+export const TableCellValue = Schema.declare(isTableCellValue);
 
 /** Cell -> spans (plain string becomes one unattributed span, its backtick code lifted to code spans; "" -> []). */
 export function tableCellSpans(cell: TableCell): DeltaSpan[] {

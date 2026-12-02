@@ -1,9 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { Fragment, createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { cleanup, render } from "@testing-library/react";
 import { DOC_BLOCK_TYPES } from "@codecaine-ai/docs-model/doc-schema";
 import type { TableCell } from "@codecaine-ai/docs-model";
 import {
@@ -70,7 +67,7 @@ import { liftBacktickCode } from "../components/structured-table/cell-code";
 import { chipKind } from "../components/typed-chip";
 import { chipNeedsPieces, chipPieces, listChipPieces, MonoBreaks } from "../components/mono-breaks";
 import { INLINE_CODE_CLASSES } from "../render/block-classes";
-import { viewHtml } from "../effect-ui/testing/mount";
+import { mountComponent, mountView, viewHtml, type Mounted } from "../effect-ui/testing/mount";
 import { DeltaSpans } from "../render/delta-spans";
 import { StackBlock } from "../components/stack/StackDocsBlock";
 import { TREE_ROWS_CSS } from "../components/outline-rows/tree-rows";
@@ -88,7 +85,17 @@ import { resolveDsVars } from "./ds-tokens";
  * resolves to (./ds-tokens).
  */
 
-afterEach(cleanup);
+const mounts: Array<Mounted<unknown, unknown>> = [];
+afterEach(async () => {
+  for (const mounted of mounts.splice(0)) await mounted.unmount();
+});
+
+/** Mounts the stack view, as React's `render` did. */
+async function renderStack(props: Parameters<typeof StackBlock>[1]) {
+  const mounted = await mountView((h) => StackBlock(h, props));
+  mounts.push(mounted as Mounted<unknown, unknown>);
+  return { container: mounted.container };
+}
 
 /** The declarations of one rule in an inline stylesheet, by exact selector. */
 function declarations(css: string, selector: string): Record<string, string> {
@@ -331,11 +338,11 @@ describe("inline code chips (docs-model layout/chips.ts)", () => {
 describe("stack", () => {
   const m = STACK_METRICS;
 
-  test("detail, name, card and gap styles equal STACK_METRICS", () => {
-    const { container } = render(createElement(StackBlock, {
+  test("detail, name, card and gap styles equal STACK_METRICS", async () => {
+    const { container } = await renderStack({
       nodes: [{ name: "Leaf", detail: "one · two  ·  three", badge: "role" }],
       boundaries: [],
-    }));
+    });
     const css = resolveDsVars(container.querySelector("style")!.textContent ?? "");
     expect(declarations(css, "[data-stack-detail]")).toMatchObject({
       "max-width": `${m.detailMaxCh}ch`,
@@ -381,8 +388,8 @@ describe("stack", () => {
     "`packages/docs-viewer`, `DocsClientProvider` · `DocBlockRenderer`",
     "Write resolvers, then `checkDocsPath`",
     "`packages/docs-viewer/src/client.tsx` · `DocBlockRenderer` · `DocPeekPanel`",
-  ])("the model reads %p as path or prose exactly as the stack renders it", (detail) => {
-    const { container } = render(createElement(StackBlock, { nodes: [{ name: "Leaf", detail }], boundaries: [] }));
+  ])("the model reads %p as path or prose exactly as the stack renders it", async (detail) => {
+    const { container } = await renderStack({ nodes: [{ name: "Leaf", detail }], boundaries: [] });
     const rendered = container.querySelector("[data-stack-detail]")!;
     const path = modelChipKind(detail.replace(/`/g, "")) === "path";
     expect(rendered.hasAttribute("data-mono")).toBe(path);
@@ -431,11 +438,13 @@ describe("tree rows", () => {
   test.each([
     ["file-tree", FILE_TREE_VARS as Record<string, string>, "file-tree", "note-text-size", "line-height"],
     ["call-stack", null, "outline-rows", "comment-text-size", "line-height"],
-  ])("%s maps its knobs onto the tree rows at the TREE_METRICS sizes", (_type, vars, knob, noteKnob, rowKnob) => {
+  ])("%s maps its knobs onto the tree rows at the TREE_METRICS sizes", async (_type, vars, knob, noteKnob, rowKnob) => {
     let resolved = vars;
     if (!resolved) {
       const rows = [{ text: "run()", kind: "call" as const, children: [] }];
-      const { container } = render(createElement(OutlineRows, { id: "o", blockType: "call-stack", rows, flavor: "call-stack" }));
+      const mounted = await mountComponent(OutlineRows, { id: "o", blockType: "call-stack", rows, flavor: "call-stack" });
+      mounts.push(mounted as Mounted<unknown, unknown>);
+      const container = mounted.container;
       const style = (container.querySelector("figure.docs-tree") as HTMLElement).style;
       resolved = Object.fromEntries(["--tr-note-size", "--tr-text-size", "--tr-row", "--tr-pad-x", "--tr-pad-y", "--tr-border-width"]
         .map((name) => [name, style.getPropertyValue(name)]));

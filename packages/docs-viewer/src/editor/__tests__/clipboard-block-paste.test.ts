@@ -4,6 +4,7 @@ import StarterKit from "@tiptap/starter-kit";
 import { TextSelection } from "@tiptap/pm/state";
 import { ATOM_BLOCK_NODES, TEXT_BLOCK_NODES } from "../core/schema";
 import { DocReference } from "../menus/reference-node";
+import { EffectUiRuntime } from "../views/effect-ui-node-view";
 import { DocBlockPaste } from "../input/block-paste";
 import { DocDragSelect } from "../views/drag-select";
 import { dragSelectPluginKey } from "../views/drag-select-state";
@@ -53,6 +54,8 @@ function createEditor(content: JSONContent[]): Editor {
         trailingNode: false,
         undoRedo: false,
       }),
+      // The reference chip's and the callout's node views run on the editor's Effect UI runtime.
+      EffectUiRuntime,
       ...TEXT_BLOCK_NODES,
       ...ATOM_BLOCK_NODES,
       DocReference,

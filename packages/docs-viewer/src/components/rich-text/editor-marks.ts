@@ -1,5 +1,3 @@
-"use client";
-
 import { Extension } from "@tiptap/core";
 import Code from "@tiptap/extension-code";
 import Italic from "@tiptap/extension-italic";
@@ -51,7 +49,7 @@ export const DocCode = Code.extend({ excludes: "" });
  * textblock (a chip split by bold still classifies as one).
  *
  * Each run is also cut into the read surface's nowrap pieces
- * (mono-breaks.tsx chipPieces), one `white-space: nowrap` decoration per
+ * (mono-breaks.ts chipPieces), one `white-space: nowrap` decoration per
  * piece, so an editor chip never breaks mid-token either (it breaks at a
  * space, or where the browser allows a break between two pieces).
  */

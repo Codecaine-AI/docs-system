@@ -29,16 +29,14 @@ export {
 } from "./annotate/Plannotator";
 export {
   default as DocTargetingLayer,
-  useDocTargeting,
   DOC_TARGETING_CSS,
   type DocTargetingLayerProps,
   type DocTargetingOptions,
-  type DocTargeting,
   type DocTargetingCanvasIndex,
   type DocTargetingCreateAnnotationInput,
   type DocsAnnotationView,
 } from "./annotate/doc-targeting-layer";
-export { default as DocEditor, type DocEditorProps } from "./editor/DocEditor";
+export { default as DocEditor, type DocEditorProps } from "./editor/DocEditor.react";
 export { DocPeekPanel, type DocPeekPanelProps } from "./peek/DocPeekPanel";
 export * from "./components/linked-panels";
 export {

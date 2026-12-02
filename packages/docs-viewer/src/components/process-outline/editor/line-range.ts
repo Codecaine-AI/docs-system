@@ -1,6 +1,5 @@
-"use client";
-
 import { serializeProcessOutline, type ProcessOutlineStep } from "@codecaine-ai/docs-model";
+import { Schema } from "effect";
 import {
   documentOrderPaths,
   pathKey,
@@ -9,10 +8,9 @@ import {
   stepAt,
   type OutlineAction,
   type OutlinePlan,
-  type StepPath,
+  StepPath,
 } from "./outline-edit";
 
-// Port note (S-STRUCT): LineRange stays a TypeScript type: it uses the imported type StepPath.
 /**
  * LINE-RANGE selection for the outline — the "drag across a bunch of bullets"
  * half of editing it like a bullet list. Everything here is PURE: a range is
@@ -36,7 +34,8 @@ import {
  */
 
 /** A live line selection: where the drag started, and the line the pointer is on now. */
-export type LineRange = { anchor: StepPath; head: StepPath };
+export const LineRange = Schema.Struct({ anchor: StepPath, head: StepPath });
+export type LineRange = typeof LineRange.Type;
 
 /** True when `path` sits inside (or is) `prefix` — the subtree test. */
 function isDescendant(path: StepPath, prefix: StepPath): boolean {

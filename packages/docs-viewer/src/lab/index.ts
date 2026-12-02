@@ -1,7 +1,7 @@
 export * from "./glass/GlassPanel";
 export * from "./glass/zones";
 export * from "./outline/outline-model";
-export * from "./outline/use-outline-spy";
+export * from "./outline/outline-spy";
 export * from "./outline/OutlineList";
 export * from "./session/doc-edit-session";
 export * from "./session/request-queue";
@@ -9,6 +9,8 @@ export * from "./session/staged-diff";
 export * from "./annotate/PanelQueue";
 export * from "./annotate/InlineComposer";
 export * from "./annotate/InlineReviewBars";
+export * from "./annotate/ProposalActionBar";
+export * from "./annotate/InlineThreadBar";
 export {
 	changesetDocRows,
 	changesetTreeOpRows,

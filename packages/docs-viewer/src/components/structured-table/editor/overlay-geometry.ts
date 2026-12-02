@@ -1,27 +1,39 @@
-"use client";
+import { HEADER_ROW, type CellPosition, type Rect } from "./geometry";
 
-import type { Rect } from "./geometry";
-import { HEADER_ROW, type CellPosition } from "./TableGrid";
-
-// Port note (S-ALIAS): CellRectMap stays a TypeScript type: it uses the generic type `Map<string, HTMLElement>`.
 /**
  * DOM-touching geometry for the structured-table overlay furniture (handles,
  * selection rect, drop indicator). Pure index math stays in geometry.ts —
  * everything here measures live elements against the surface div so overlays
  * can be absolutely positioned inside it.
  *
- * The registry maps `"row:col"` (header row = HEADER_ROW) to the EditableCell
- * content element registered by TableGrid; measurements always use the
- * enclosing th/td box so cell padding is included.
+ * The registry maps `"row:col"` (header row = HEADER_ROW) to a cell's
+ * element (its th/td, or an element inside it); measurements always use the
+ * enclosing th/td box so cell padding is included. A Map is one; the node
+ * view's furniture Mount passes `tableCells`, which reads the live table.
  */
-export type CellRectMap = Map<string, HTMLElement>;
+export type CellRectMap = Pick<ReadonlyMap<string, HTMLElement>, "get">;
+
+/** The th/td cells of a live `<table>`, looked up by `cellRectKey` as the registry is. */
+export function tableCells(table: HTMLTableElement | null): CellRectMap {
+  return {
+    get: (key) => {
+      if (table === null) return undefined;
+      const [row = 0, col = 0] = key.split(":").map(Number);
+      const tr = row === HEADER_ROW
+        ? table.querySelector(":scope > thead > tr")
+        : table.querySelector(":scope > tbody")?.children[row];
+      const cell = tr?.children[col];
+      return cell instanceof HTMLElement ? cell : undefined;
+    },
+  };
+}
 
 export function cellRectKey(row: number, col: number): string {
   return `${row}:${col}`;
 }
 
 /** The th/td box for a registered cell content element (falls back to the element itself). */
-export function cellBoxElement(element: HTMLElement): HTMLElement {
+function cellBoxElement(element: HTMLElement): HTMLElement {
   return (element.closest("th,td") as HTMLElement | null) ?? element;
 }
 

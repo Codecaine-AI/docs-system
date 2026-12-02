@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import type { DocBlock, DocDocument } from "@codecaine-ai/docs-model/doc-schema";
-import { DocsClientProvider, type CanvasEmbedProps, type SequenceEmbedProps } from "../client";
+import { DocsClientProvider, type CanvasEmbedProps, type SequenceEmbedProps } from "../client.react";
 import type { DocBlockDescriptor } from "./block-registry";
 import { blockAttrs } from "./descriptor-helpers";
 import { makeDocBlockRendererEntry } from "./doc-block-entry.react";

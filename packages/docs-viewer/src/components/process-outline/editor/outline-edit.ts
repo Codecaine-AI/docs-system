@@ -1,5 +1,3 @@
-"use client";
-
 import {
   ACTION_REGISTRY,
   checkParams,

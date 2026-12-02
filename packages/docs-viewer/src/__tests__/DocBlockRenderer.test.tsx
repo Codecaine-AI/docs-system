@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import sampleDoc from "@codecaine-ai/docs-model/fixtures/sample.doc.json";
 import { validateDocDocument } from "@codecaine-ai/docs-model/doc-schema";
 import DocBlockRenderer from "../render/DocBlockRenderer.react";
-import { DocsClientProvider, type CanvasEmbedProps } from "../client";
+import { DocsClientProvider, type CanvasEmbedProps } from "../client.react";
 
 /**
  * Default-embed tests: in Spectre these rendered the REAL CanvasSidecarEmbed
@@ -68,7 +68,7 @@ describe("DocBlockRenderer — callout children", () => {
 });
 
 describe("DocBlockRenderer", () => {
-  it("mounts the full fixture without throwing and renders key content", () => {
+  it("mounts the full fixture without throwing and renders key content", async () => {
     const doc = loadFixture();
     render(
       <DocsClientProvider canvasEmbed={FakeCanvasEmbed}>
@@ -179,6 +179,8 @@ describe("DocBlockRenderer", () => {
     expect(videoCard).toBeTruthy();
     expect(videoCard?.getAttribute("data-video-provider")).toBe("youtube");
     fireEvent.click(videoCard as Element);
+    // Effect UI renders the message's new Model on the next microtask, not inside the click.
+    await Promise.resolve();
     const videoFrame = document.querySelector('[data-doc-block="video"] iframe');
     expect(videoFrame?.getAttribute("src")).toBe(
       "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ",

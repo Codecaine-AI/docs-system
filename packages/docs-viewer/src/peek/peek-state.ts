@@ -1,8 +1,8 @@
 /**
  * Pure state model for the doc-reference side peek (Notion-style right-docked
  * preview). DOM-free on purpose: the reducer below is the single source of
- * truth for what the panel shows, and `use-doc-peek.ts` is the only place
- * that touches events/effects. Unit tests exercise the reducer directly.
+ * truth for what the panel shows, and DocPeekPanel.ts turns events and
+ * load results into its actions. Unit tests exercise the reducer directly.
  */
 
 import type { SpectreRef } from "@codecaine-ai/docs-model/spectre-ref";
@@ -12,7 +12,7 @@ import { Schema } from "effect"
 /**
  * The reference-chip navigation event. Dispatched on `document` by
  * `ReferenceChipView` (editor/menus/reference-node.tsx); consumed by
- * `useDocPeek` and by any host that wants to observe navigation directly.
+ * `DocPeekPanel` and by any host that wants to observe navigation directly.
  */
 export const DOC_REFERENCE_NAVIGATE_EVENT = "spectre:doc-reference-navigate";
 
@@ -60,18 +60,19 @@ export type DocPeekLoadState =
 /**
  * Panel state: closed, or open on a ref with its load progression. Opening
  * while already open REPLACES the peeked ref (Notion behavior — one panel,
- * latest click wins). Each open carries a unique request ID.
+ * latest click wins). Each open carries a request ID that no earlier open
+ * of the same panel used.
  */
 export type DocPeekState =
   | { open: false }
-  | { open: true; ref: SpectreRef; requestId: symbol; load: DocPeekLoadState };
+  | { open: true; ref: SpectreRef; requestId: number; load: DocPeekLoadState };
 
 // Port note (S-ALIAS): DocPeekAction stays a TypeScript type: it uses the imported type SpectreRef.
 export type DocPeekAction =
-  | { type: "open"; ref: SpectreRef; requestId: symbol }
+  | { type: "open"; ref: SpectreRef; requestId: number }
   | { type: "close" }
-  | { type: "load-success"; requestId: symbol; document: DocDocument; documentPath?: string }
-  | { type: "load-error"; requestId: symbol; message: string };
+  | { type: "load-success"; requestId: number; document: DocDocument; documentPath?: string }
+  | { type: "load-error"; requestId: number; message: string };
 
 export const CLOSED_PEEK_STATE: DocPeekState = { open: false };
 

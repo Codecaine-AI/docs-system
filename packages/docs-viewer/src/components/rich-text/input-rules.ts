@@ -1,5 +1,3 @@
-"use client";
-
 import { type Editor, type InputRule, markInputRule } from "@tiptap/core";
 import { atomReplaceRule, taskItemConvertRule, textBlockConvertRule } from "../../editor/input/block-convert";
 

@@ -440,6 +440,8 @@ class DragHandleView {
     this.view.dom.removeEventListener("mousemove", this.onMouseMove);
     this.view.dom.removeEventListener("keydown", this.hide);
     this.handle.removeEventListener("click", this.onClick);
+    this.handle.removeEventListener("dragstart", this.onDragStart);
+    this.handle.removeEventListener("dragend", this.hide);
     this.container.removeEventListener("mouseleave", this.onContainerLeave);
     window.removeEventListener("scroll", this.hide, true);
     this.dragGhost?.remove();
