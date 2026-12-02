@@ -45,6 +45,7 @@ const LEGACY_END = "# END CODECAINE DOCS MCP";
 const DEFAULT_PACKAGE_ROOT = fileURLToPath(new URL("../", import.meta.url));
 const digest = (text: string) => createHash("sha256").update(text).digest("hex");
 
+// TODO(port:A-FN): existing: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 async function existing(path: string): Promise<string | null> {
   try {
     const stat = await lstat(path);
@@ -100,11 +101,13 @@ export function codexConfig(before: string, command: string, args: string[]): st
 const RETIRED_SKILLS = [SERVER, LEGACY];
 const SNAPSHOT_ID = /^sha256:[0-9a-f]{64}$/;
 
+// TODO(port:A-FN): regularFile: it returns `stat?.isFile() ? readFile(path, "utf8") : null`, which may be a Promise
 async function regularFile(path: string): Promise<string | null> {
   const stat = await lstat(path).catch(() => null);
   return stat?.isFile() ? readFile(path, "utf8") : null;
 }
 
+// TODO(port:A-FN): installedSkill: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * An earlier install wrote the skill copy at `dir` when it is a real directory, its SKILL.md frontmatter names `name`,
  * and its snapshot.json has the shape the reference generator wrote. A symlink or any other folder is not the installer's.
@@ -122,6 +125,7 @@ async function installedSkill(dir: string, name: string): Promise<boolean> {
   }
 }
 
+// TODO(port:A-FN): generatedSkillFiles: convertible: no await or throw in try, no runner in reach, no returned Promise
 /**
  * The files of the skill copy at `dir` that the old reference generator wrote: references/standards.md,
  * references/components.md, references/components/<name>.md for each registered component, then snapshot.json and
@@ -129,6 +133,7 @@ async function installedSkill(dir: string, name: string): Promise<boolean> {
  */
 async function generatedSkillFiles(dir: string): Promise<string[]> {
   // lstat does not follow the last link, so a symlinked references or references/components folder is skipped, never entered.
+  // TODO(port:A-CALLBACK): realDirectory: it sits inside a ported function, and a runner must not run inside an Effect
   const realDirectory = async (path: string) => (await lstat(path).catch(() => null))?.isDirectory() === true;
   const references = join(dir, "references");
   const inReferences = await realDirectory(references);
@@ -145,6 +150,7 @@ async function generatedSkillFiles(dir: string): Promise<string[]> {
   return files;
 }
 
+// TODO(port:A-FN): managedElsewhere: convertible: no await or throw in try, no runner in reach, no returned Promise
 /**
  * True when another tool manages `root`: the root or a folder between `home` and the root is a symlink, as when a
  * config sync links ~/.claude/skills into its own folder. Backups written there would not survive the next sync.
@@ -159,6 +165,7 @@ async function managedElsewhere(root: string, home: string): Promise<boolean> {
   return real !== expected;
 }
 
+// TODO(port:A-FN): plan: convertible: no await or throw in try, no runner in reach, no returned Promise
 async function plan(options: InstallOptions) {
   const clients = [...new Set(options.clients ?? ["codex", "claude", "pi"])] as ClientName[];
   if (!clients.length || clients.some((name) => !["codex", "claude", "pi"].includes(name))) throw new Error("Choose codex, claude, pi, or all clients");
@@ -170,10 +177,12 @@ async function plan(options: InstallOptions) {
   if (!bunPath) throw new Error("Bun is required. Install Bun, then run the installer again.");
   const command = { command: resolve(bunPath), args: [join(root, "src/cli.ts"), "mcp"] };
   const files: PlannedFile[] = [];
+  // TODO(port:A-CALLBACK): add: it sits inside a ported function, and a runner must not run inside an Effect
   const add = async (path: string, kind: PlannedFile["kind"], make: (before: string | null) => string) => {
     const before = await existing(path);
     files.push({ path, kind, before, after: make(before) });
   };
+  // TODO(port:A-CALLBACK): retire: it sits inside a ported function, and a runner must not run inside an Effect
   /** Plan removal of a legacy file only when `owned` confirms an earlier install wrote it. */
   const retire = async (path: string, kind: PlannedFile["kind"], owned: (before: string) => boolean) => {
     const before = await existing(path);
@@ -220,6 +229,7 @@ async function plan(options: InstallOptions) {
   return { clients, command, files };
 }
 
+// TODO(port:A-FN): installClients: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** Preview by default. Back up every changed existing file before an explicit write. */
 export async function installClients(options: InstallOptions = {}): Promise<InstallResult> {
   const planned = await plan(options);
@@ -261,12 +271,14 @@ export async function installClients(options: InstallOptions = {}): Promise<Inst
   return result;
 }
 
+// TODO(port:A-FN): doctorClients: it uses `installClients` where the rule cannot yield an Effect, and a runner must not run inside an Effect
 export async function doctorClients(options: InstallOptions = {}) {
   const preview = await installClients({ ...options, write: false });
   const checks = preview.changes.map((change) => ({ path: change.path, kind: change.kind, status: change.action === "unchanged" ? "ok" : change.action === "create" ? "missing" : change.action === "remove" ? "leftover" : "outdated" }));
   return { ok: checks.every((check) => check.status === "ok"), checks, notes: [...preview.notes, "Doctor checks installed files against current sources. Client connection and model-driven editing require the acceptance exercises."] };
 }
 
+// TODO(port:A-FN): restoreInstallation: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** Restore one saved write result. Refuse to overwrite edits made since installation. */
 export async function restoreInstallation(report: InstallResult, options: { write?: boolean } = {}) {
   if (report.mode !== "write") throw new Error("Restore requires the saved result of an install --write run");

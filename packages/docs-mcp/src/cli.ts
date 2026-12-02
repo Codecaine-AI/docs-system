@@ -26,10 +26,12 @@ const workspace=resolve(option('--workspace',process.env.CLAUDE_PROJECT_DIR||pro
 const out=(value:unknown)=>console.log(JSON.stringify(value,null,2));
 /** With `central`, the central server's project list, kept briefly in a file across CLI processes (remote.ts centralProjects). */
 const centralLookup=(remote:RemoteSettings|null)=>remote?.central?centralProjects(remote,{file:join(stateDirectory(),'central-projects.json')}):undefined;
+// TODO(port:A-FN): savedImages: convertible: no await or throw in try, no runner in reach, no returned Promise
 /** The CLI prints JSON, so each image of a reply goes to a file on this machine, and the reply names that file. */
 async function savedImages(result:any){
  if(!Array.isArray(result?.content)||!result.content.some((item:any)=>item.type==='image'))return result;
  const folder=join(tmpdir(),'codecaine-docs-images');await mkdir(folder,{recursive:true});
+ // TODO(port:A-CALLBACK): map callback: it sits inside a ported function, and a runner must not run inside an Effect
  const content=await Promise.all(result.content.map(async(item:any)=>{
   if(item.type!=='image')return item;
   const path=join(folder,`${randomUUID()}.png`);await writeFile(path,Buffer.from(item.data,'base64'));
@@ -37,6 +39,7 @@ async function savedImages(result:any){
  }));
  return {...result,content};
 }
+// TODO(port:A-FN): capabilityProjects: it reads `arguments`
 /** The id and name of every project in the workspace, read from each docs_capabilities page. */
 async function capabilityProjects(state:Awaited<ReturnType<typeof ensureDaemon>>,workspace:string){
  const projects:{id:string,name:string}[]=[];let cursor:string|undefined;

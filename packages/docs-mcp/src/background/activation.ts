@@ -43,12 +43,14 @@ export function createActivator<R>(options: ActivatorOptions<R>) {
   const unavailable = createLogOnce(log);
   let activating = false;
 
+  // TODO(port:A-CALLBACK): gate: convertible: no await or throw in try, no runner in reach, no returned Promise
   async function gate(active: R | undefined): Promise<ActivationOutcome | undefined> {
     if (!active) return undefined;
     const health = await options.fetchRuntime(active, '/health');
     return canActivate(health) ? undefined : { status: 'waiting', tasks: health.tasks ?? 0, drafts: health.drafts ?? 0 };
   }
 
+  // TODO(port:A-CALLBACK): activate: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   async function activate(guards: ActivationGuards<R>): Promise<ActivationOutcome> {
     if (!guards.candidate() || guards.activeRequests() || guards.closing() || activating) return { status: 'skipped' };
     activating = true;

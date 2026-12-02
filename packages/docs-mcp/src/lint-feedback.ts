@@ -379,6 +379,7 @@ export function styleGate(report: LintReport): StyleFinding[] {
     .map((finding) => compact(finding, finding.suggestion));
 }
 
+// TODO(port:A-FN): judgeTouched: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** One judge call over the blocks some rule targets after a change to `touched`. Throws when the engine does.
  * Its wall-clock span is charged to the current tool call even when it throws or times out. */
 export async function judgeTouched(engine: JudgmentEngine, rules: readonly JudgmentRule[], doc: DocDocument, touched: Iterable<string>): Promise<JudgedFinding[]> {
@@ -404,6 +405,7 @@ export async function judgeTouched(engine: JudgmentEngine, rules: readonly Judgm
   }
 }
 
+// TODO(port:A-FN): judge: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** Judgment for write feedback. The write is already saved and judgment is advisory, so any failure reports nothing. */
 async function judge(engine: JudgmentEngine, rules: readonly JudgmentRule[], doc: DocDocument, touched: ReadonlySet<string>): Promise<JudgedFinding[]> {
   try { return await judgeTouched(engine, rules, doc, touched); } catch { return []; }
@@ -416,6 +418,7 @@ const clearsGate = (byId: ReadonlyMap<string, JudgmentRule>, finding: JudgedFind
   return rule !== undefined && finding.probability >= gateThresholdOf(rule) && finding.probability >= rule.threshold;
 };
 
+// TODO(port:A-FN): inheritedJudged: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * The gate-clearing findings in `found` that `prior` already had on the same block, by rule and block.
  * One engine call over those blocks of `prior`, made only when some finding sits on a block `prior` has. Throws when the engine does.
@@ -432,6 +435,7 @@ async function inheritedJudged(engine: JudgmentEngine, rules: readonly JudgmentR
   return new Set(again.filter((f) => clearsGate(byId, f)).map((f) => findingKey(f.ruleId, f.blockId)));
 }
 
+// TODO(port:A-FN): judgedStyleGate: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * docs_check's judged gate: gated rules judged over the blocks the task changed since its baseline,
  * kept at or above each rule's gateThreshold. A finding the baseline already had at that level on
@@ -456,6 +460,7 @@ export async function judgedStyleGate(input: {
   }
 }
 
+// TODO(port:A-FN): writeStyleFeedback: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Style feedback for a saved write: lint `after` against `before` (null for a new document),
  * then merge one judge call over the touched blocks when an engine and rules exist.

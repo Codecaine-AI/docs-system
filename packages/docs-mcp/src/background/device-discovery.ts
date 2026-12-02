@@ -35,6 +35,7 @@ export function scanWarning(scan: DeviceScan, warning: string) {
   if (scan.warnings.length < 100) scan.warnings.push(warning);
 }
 
+// TODO(port:A-FN): filesystemRead: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 async function filesystemRead<T>(operation: Promise<T>, signal?: AbortSignal): Promise<T> {
   let timer: ReturnType<typeof setTimeout>;
   let abort: () => void = () => {};
@@ -47,6 +48,7 @@ async function filesystemRead<T>(operation: Promise<T>, signal?: AbortSignal): P
   } finally { clearTimeout(timer!); signal?.removeEventListener('abort', abort); }
 }
 
+// TODO(port:A-FN): reachedThroughSymlink: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * True when some component of the absolute path `path` (the path itself
  * included) is a symbolic link. Missing components end the check: there is
@@ -63,6 +65,7 @@ async function reachedThroughSymlink(path: string, signal?: AbortSignal): Promis
   return false;
 }
 
+// TODO(port:A-FN): scanDevice: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Walk real directories once without modifying them, and never follow a
  * symbolic link: a link found while walking is skipped (directory entries
@@ -83,6 +86,7 @@ export async function scanDevice(
 ) {
   const seen = new Set<string>();
   const queue = [...scan.roots];
+  // TODO(port:A-CALLBACK): map callback: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   const boundaries = (await Promise.all(scan.roots.map(async root => {
     try { return await filesystemRead(realpath(root), signal); } catch { return root; }
   }))).sort((a, b) => b.length - a.length);
@@ -91,10 +95,12 @@ export async function scanDevice(
   for (const root of corpusRoots) {
     try { folders.set(await filesystemRead(realpath(root), signal), { ignored: false, corpus: true }); } catch { /* An unavailable project has nothing to hide. */ }
   }
+  // TODO(port:A-CALLBACK): readProjectConfig: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   const readProjectConfig = async (folder: string) => {
     try { return wholeFolderProject(JSON.parse(await filesystemRead(readFile(join(folder, 'codecaine.docs.json'), 'utf8'), signal))); }
     catch { return false; }
   };
+  // TODO(port:A-CALLBACK): folderFlags: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   const folderFlags = async (folder: string) => {
     let flags = folders.get(folder);
     if (!flags) {
@@ -106,6 +112,7 @@ export async function scanDevice(
     return flags;
   };
   // True when an ancestor of `path` is ignored or is a whole-folder docs project.
+  // TODO(port:A-CALLBACK): hiddenByAncestor: convertible: no await or throw in try, no runner in reach, no returned Promise
   const hiddenByAncestor = async (path: string) => {
     for (let folder = dirname(path); ; folder = dirname(folder)) {
       const flags = await folderFlags(folder);

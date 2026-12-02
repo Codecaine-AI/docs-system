@@ -186,6 +186,7 @@ function jsonSchema(schema: TObject): Record<string, unknown> {
   return copy;
 }
 
+// TODO(port:A-FN): confined: convertible: no await or throw in try, no runner in reach, no returned Promise
 /**
  * Reject lexical escapes, symlink escapes (existing ancestors of new
  * destinations included) and excluded targets: the docs-root chokepoint's
@@ -202,6 +203,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
   // Only patches emitted through this adapter can be undone here. In particular,
   // another project's opaque patch ID cannot select a root-relative ledger entry.
   const patches = new Map<string, { root: string; path: string; files: string[] }>();
+  // TODO(port:A-CALLBACK): storeFor: convertible: no await or throw in try, no runner in reach, no returned Promise
   async function storeFor(args: Record<string, any>): Promise<DocsStore> {
     const project = await context.resolveProject(args.project);
     const root = realDocsRootPath(project.docsRoot);
@@ -227,6 +229,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
   function tool(name: string, description: string, schema: TObject,
     run: (args: Record<string, any>, store: DocsStore, ctx: DocsToolCallContext) => Promise<Record<string, unknown>>,
     options: { rootBundleSelector?: boolean } = {}): DocsTool {
+    // TODO(port:A-CALLBACK): execute: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
     return { name, description, inputSchema: jsonSchema(schema), execute: async (args, ctx = {}) => {
       try {
         if (!Value.Check(schema, args)) {
@@ -244,6 +247,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
       } catch (error) { return response(failure(error instanceof Error ? error.message : String(error), isDocsPathRefusal(error) ? error.status : 400)); }
     } };
   }
+  // TODO(port:A-CALLBACK): priorDoc: convertible: no await or throw in try, no runner in reach, no returned Promise
   /** The document a write replaces: null when the bundle does not exist yet, undefined when unreadable. */
   async function priorDoc(store: DocsStore, path: string): Promise<DocDocument | null | undefined> {
     const loaded = await store.bundle(path);
@@ -256,6 +260,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
     const key = baselineKey(write.project, path);
     if (baselines.get(write.ctx.taskId, key) === undefined) baselines.set(write.ctx.taskId, key, write.before);
   }
+  // TODO(port:A-CALLBACK): applied: convertible: no await or throw in try, no runner in reach, no returned Promise
   async function applied(store: DocsStore, path: string, result: Record<string, any>, write?: DocWrite): Promise<Record<string, unknown>> {
     if (!result.ok) return result;
     // Canvas and Sequence actions save only their sidecar and return no doc.
@@ -292,6 +297,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
   function openStyleGate(doc: DocDocument, baseline: DocDocument | null): StyleFinding[] {
     return styleGate(lintDocument(doc, { phase: "complete", baseline: baseline ?? undefined }));
   }
+  // TODO(port:A-CALLBACK): apply: it returns `applied(store, args.path, await store.applyDo...`, which may be a Promise
   async function apply(store: DocsStore, args: Record<string, any>, ops: DocOp[], ctx: DocsToolCallContext, before?: DocDocument): Promise<Record<string, unknown>> {
     if (ops.some((op) => op.type === "componentAction" && ACTION_REGISTRY.get(op.action) && "forward" in ACTION_REGISTRY.get(op.action)!)) {
       return failure("Sidecar actions require their typed component tool and expected_component_hash; they cannot be mixed into a document batch.");
@@ -299,6 +305,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
     const prior = before ?? await priorDoc(store, args.path);
     return applied(store, args.path, await store.applyDocOps(args.path, ops, args.expected_hash), { ctx, project: args.project, before: prior, ops });
   }
+  // TODO(port:A-CALLBACK): component: it returns `refused("blockId must name a canvas or sequen...`, which may be a Promise
   async function component(store: DocsStore, args: Record<string, any>) {
     const doc = await store.docGet(args.path);
     if (!doc.ok) return doc;
@@ -318,6 +325,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
   function canvasBaseline(ctx: DocsToolCallContext, project: string, src: string): CanvasDocument | undefined {
     return ctx.taskId ? context.taskCanvasBaselines?.get(ctx.taskId, `${project}:${src}`) : undefined;
   }
+  // TODO(port:A-CALLBACK): componentApplied: it uses `applied` where the rule cannot yield an Effect, and a runner must not run inside an Effect
   /** A saved sidecar edit: its findings and render lead, then the usual applied result. */
   async function componentApplied(store: DocsStore, path: string, result: Record<string, any>, findings: ComponentFinding[], render: Record<string, unknown>, fixNext = FIX_COMPONENT_NEXT) {
     const { next, ...saved } = await applied(store, path, result);
@@ -326,6 +334,19 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
   }
   const lintSequence = context.sequenceLinter === undefined ? installedSequenceLinter : context.sequenceLinter;
 
+  // TODO(port:A-CALLBACK): tool callback: convertible: no await or throw in try, no runner in reach, no returned Promise
+  // TODO(port:A-CALLBACK): tool callback: it uses `component` where the rule cannot yield an Effect, and a runner must not run inside an Effect
+  // TODO(port:A-CALLBACK): tool callback: it returns `applied(store, args.path, { ...doc, creation_...`, which may be a Promise
+  // TODO(port:A-CALLBACK): tool callback: it returns `invalid("/name", "name renames a page or sect...`, which may be a Promise
+  // TODO(port:A-CALLBACK): tool callback: it returns `invalid("/recursive", "recursive deletes a pa...`, which may be a Promise
+  // TODO(port:A-CALLBACK): tool callback: it returns `args.include_content?invalid("/include_conten...`, which may be a Promise
+  // TODO(port:A-CALLBACK): tool callback: it awaits inside the operand of another await
+  // TODO(port:A-CALLBACK): tool callback: it returns `invalid("/file_path","This docs server does n...`, which may be a Promise
+  // TODO(port:A-CALLBACK): tool callback: it returns `store.rejectProposal(args.path,args.proposal_...`, which may be a Promise
+  // TODO(port:A-CALLBACK): tool callback: it returns `store.changesetStage({summary:args.summary,en...`, which may be a Promise
+  // TODO(port:A-CALLBACK): tool callback: it returns `invalid("/expected_annotations_hash",`${mode}...`, which may be a Promise
+  // TODO(port:A-CALLBACK): tool callback: it uses `priorDoc` where the rule cannot yield an Effect, and a runner must not run inside an Effect
+  // TODO(port:A-CALLBACK): tool callback: it uses `apply` where the rule cannot yield an Effect, and a runner must not run inside an Effect
   const tools = [
     tool("docs_tree", "Discover the documentation tree for a project. Read documents through docs_read, never edit doc.json directly.", obj({ project: str }), async (_, store) => ({ ok: true, tree: await store.tree() })),
     tool("docs_read", "Read the document, rendered markdown, stable block IDs, revision hash, and current writing findings. Use its hash as expected_hash on every edit.", obj(target), async (args, store) => {
@@ -421,6 +442,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
       }),
     tool("docs_search", "Search page titles and rendered documentation in this project. Returns matching paths and short excerpts.",obj({project:str,query:str,limit:Type.Optional(Type.Integer({minimum:1,maximum:100}))}),async(args,store)=>{
       const matches:any[]=[];const query=args.query.toLowerCase();
+      // TODO(port:A-CALLBACK): visit: it uses `visit` where the rule cannot yield an Effect, and a runner must not run inside an Effect
       async function visit(nodes:any[]){for(const node of nodes){if(matches.length>=(args.limit??20))return;if(node.kind==="bundle"){const doc=await store.docGet(node.path);if(doc.ok){const body=`${doc.doc.title??""}\n${doc.markdown}`;const at=body.toLowerCase().indexOf(query);if(at>=0)matches.push({path:node.path,title:doc.doc.title,excerpt:body.slice(Math.max(0,at-80),at+240)});}}if(node.children)await visit(node.children);}}
       await visit(await store.tree());return {ok:true,matches};
     }),
@@ -549,6 +571,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
     const forwarded = "forward" in action;
     if (forwarded && action.forward.authority !== "canvas" && action.forward.authority !== "sequence") continue;
     const name = `docs_${action.action.replaceAll("-", "_").replace(".", "_").replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`)}`;
+    // TODO(port:A-CALLBACK): tool callback: it returns `apply(store, args, [op], ctx)`, which may be a Promise
     tools.push(tool(name, `${action.description} Applies immediately to ${action.blockType}. ${forwarded ? "Read docs_component_read first for both revision hashes." : "Use the current docs_read hash."}`,
       // Linked development packages may resolve separate TypeBox declarations;
       // their runtime schemas use the same Symbol.for markers.

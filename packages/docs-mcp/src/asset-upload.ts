@@ -37,6 +37,7 @@ const reply = (data: Record<string, unknown>): DocsToolResult =>
 const invalid = (path: string, message: string) => reply({ ok: false, status: 400, detail: 'Tool arguments failed validation.', issues: [{ path, message }] });
 const text = (value: unknown) => typeof value === 'string' && value.length > 0;
 
+// TODO(port:A-FN): uploadAssetFile: it returns `invalid('', 'Send exactly one of base64 or fi...`, which may be a Promise
 /**
  * Answers a docs_asset_upload call that sends file_path. It reads the file at file_path (relative paths resolve
  * against `cwd`) and streams it, never as base64, to POST /projects/<project>/api/assets, or /api/assets/video for a

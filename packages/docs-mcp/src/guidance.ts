@@ -44,6 +44,7 @@ declare const __DOCS_RUNTIME_SOURCES__: Record<string, string> | undefined;
 /** The sequence package's WRITING_GUIDE, served as topic `sequence-writing`. */
 export const SEQUENCE_WRITING_SOURCE = "@codecaine-ai/sequence/language#WRITING_GUIDE";
 const sequenceWritingSection = (guide: string): string => `<sequence_writing source="${SEQUENCE_WRITING_SOURCE}">\n${guide.trimEnd()}\n</sequence_writing>`;
+// TODO(port:A-CALLBACK): map callback: convertible: no await or throw in try, no runner in reach, no returned Promise
 const initialRuntimeSources = Promise.all(runtimeFiles.map(async path => ({ path, hash: typeof __DOCS_RUNTIME_SOURCES__ !== 'undefined' && __DOCS_RUNTIME_SOURCES__[path] || hashGuidanceContent(await readFile(join(REPO_ROOT, path), "utf8")) })));
 
 function renderChecked(file: string, content: string): string {
@@ -55,11 +56,13 @@ function renderChecked(file: string, content: string): string {
   return projectToMarkdown(validated.document);
 }
 
+// TODO(port:A-FN): loadGuidance: it uses `initialRuntimeSources` where the rule cannot yield an Effect, and a runner must not run inside an Effect
 /** Read canonical guidance each task. No project overrides or cached corpus text. */
 export async function loadGuidance(options: { docsRoot?: string } = {}): Promise<GuidanceSnapshot> {
   const docsRoot = resolve(options.docsRoot ?? join(REPO_ROOT, "docs"));
   const components = componentGuidance();
   const sources: GuidanceSource[] = [];
+  // TODO(port:A-CALLBACK): map callback: convertible: no await or throw in try, no runner in reach, no returned Promise
   const inputs = await Promise.all(AUTHORING_BUNDLES.map(async bundle => {
     const file = guidanceBundleFile(docsRoot, bundle);
     const content = await readFile(file, "utf8");

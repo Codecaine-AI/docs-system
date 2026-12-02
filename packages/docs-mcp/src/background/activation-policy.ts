@@ -35,6 +35,7 @@ export function createStateLog(log: (message: string) => void = message => conso
   };
 }
 
+// TODO(port:A-FN): rotateLog: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Rotates a log that a writer holds open with O_APPEND (launchd's StandardOutPath):
  * copy it to `<path>.1`, then truncate in place. The writer's next append lands at offset 0.

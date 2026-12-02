@@ -29,6 +29,7 @@ const stateDir = config.stateDirectory;
 const logFile = join(stateDir, 'background.log');
 const LOG_MAX_BYTES = 5 * 1024 * 1024;
 const LOG_ROTATE_MS = 10 * 60 * 1000;
+// TODO(port:A-FN): rotateBackgroundLog: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 async function rotateBackgroundLog() {
   try { if (await rotateLog(logFile, LOG_MAX_BYTES)) console.error(`[docs] Rotated ${logFile} to ${logFile}.1`); }
   catch (e) { console.error(`[docs] Could not rotate ${logFile}: ${e}`); }
@@ -66,9 +67,11 @@ const watchers: ReturnType<typeof watch>[] = [];
 const version = (await Bun.file(join(packageRoot, 'package.json')).json()).version;
 const startedAt = new Date().toISOString();
 function status() { return { service: 'codecaine-docs', pid: process.pid, version, startedAt, packageRoot, central: true, ready: !!active && (!viewerOn || !!viteUrl), viewer: viewerOn, build: active?.hash, buildState, error, port: server.port, projects: registry.projects.length, sourceRoot: config.sourceRoot }; }
+// TODO(port:A-FN): runtimeFetch: it returns `fetch(new URL(path, runtime.url), { method: b...`, which may be a Promise
 async function runtimeFetch(runtime: Runtime, path: string, body?: unknown) {
   return fetch(new URL(path, runtime.url), { method: body === undefined ? 'GET' : 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(15000) });
 }
+// TODO(port:A-FN): remember: convertible: no await or throw in try, no runner in reach, no returned Promise
 async function remember(discovery: any) {
   if (!discovery?.ok || typeof discovery.workspace !== 'string' || !Array.isArray(discovery.projects)) return;
   registry = mergeDiscovery(registry, discovery.workspace, discovery.projects);
@@ -77,6 +80,7 @@ async function remember(discovery: any) {
 }
 /** The complete discovery that an /rpc reply registers, from the runtime's /discovery. A failed read gives undefined, which remember ignores. */
 const registration = (runtime: Runtime, reply: any): Promise<any> => replyDiscovery(reply, workspace => runtimeFetch(runtime, '/discovery', { workspace }).then(r => r.json()).catch(() => undefined));
+// TODO(port:A-FN): discoverOn: it reads `arguments`
 /** A workspace's discovery on a runtime: docs_capabilities, then its complete discovery. */
 async function discoverOn(runtime: Runtime, workspace: string) {
   const response = await runtimeFetch(runtime, '/rpc', { workspace, name: 'docs_capabilities', arguments: {} });
@@ -84,9 +88,11 @@ async function discoverOn(runtime: Runtime, workspace: string) {
   if (!response.ok || result.isError) throw new Error(result.structuredContent?.detail ?? result.detail ?? 'Discovery failed');
   return registration(runtime, result.structuredContent);
 }
+// TODO(port:A-FN): buildRuntime: it uses `for await`
 async function buildRuntime(): Promise<{ hash: string; file: string }> {
   const sourcePaths = ['authoring-guidance.ts', 'visual-component-guidance.ts', 'project-markdown.ts'].map(p => `packages/docs-model/src/${p}`);
   for await (const path of new Bun.Glob('packages/docs-model/src/components/*/manifest.ts').scan(config.sourceRoot)) sourcePaths.push(path);
+  // TODO(port:A-CALLBACK): map callback: convertible: no await or throw in try, no runner in reach, no returned Promise
   const sourceHashes = Object.fromEntries(await Promise.all(sourcePaths.map(async path => [path, createHash('sha256').update(await readFile(join(config.sourceRoot, path))).digest('hex')])));
   const result = await Bun.build({ entrypoints: [join(packageRoot, 'src/managed-runtime.ts')], target: 'bun', format: 'esm', packages: 'bundle', define: { __DOCS_RUNTIME_SOURCES__: JSON.stringify(sourceHashes) } });
   if (!result.success) throw new Error(result.logs.map(String).join('\n'));
@@ -97,12 +103,14 @@ async function buildRuntime(): Promise<{ hash: string; file: string }> {
   if (!existsSync(file)) await Bun.write(file, bytes);
   return { hash, file };
 }
+// TODO(port:A-FN): startRuntime: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 async function startRuntime(build: { hash: string; file: string }): Promise<Runtime> {
   const child = Bun.spawn([process.execPath, build.file], { cwd: config.sourceRoot, env: { ...process.env, CODECAINE_DOCS_PACKAGE_ROOT: packageRoot, CODECAINE_DOCS_MANAGED: '1', CODECAINE_DOCS_RUNTIME_TOKEN: token, CODECAINE_DOCS_REGISTRY: registryFile, CODECAINE_DOCS_GLOBAL_THEMES: join(stateDir, 'themes'), CODECAINE_DOCS_BUILD: build.hash }, stdout: 'pipe', stderr: 'inherit' });
   const reader = (child.stdout as ReadableStream<Uint8Array>).getReader();
   let buffer = '';
   let timeout: ReturnType<typeof setTimeout>;
   try {
+    // TODO(port:A-CALLBACK): callback: convertible: no await or throw in try, no runner in reach, no returned Promise
     const port = await Promise.race([
       (async () => { for (;;) { const part = await reader.read(); if (part.done) throw new Error(`Runtime exited before ready (${await child.exited})`); buffer += new TextDecoder().decode(part.value); for (const line of buffer.split('\n').slice(0, -1)) { try { const value = JSON.parse(line); if (value.ready && Number.isInteger(value.port)) return value.port as number; } catch {} } buffer = buffer.slice(buffer.lastIndexOf('\n') + 1); } })(),
       new Promise<never>((_, reject) => { timeout = setTimeout(() => reject(new Error('Runtime startup timed out')), 30000); }),
@@ -112,6 +120,7 @@ async function startRuntime(build: { hash: string; file: string }): Promise<Runt
     const health = await (await runtimeFetch(runtime, '/health')).json() as any;
     if (health.service !== 'codecaine-docs-runtime' || health.build !== build.hash) throw new Error('Replacement runtime failed its health check');
     // Continue draining stdout without retaining child output in memory.
+    // TODO(port:A-CALLBACK): callback: convertible: no await or throw in try, no runner in reach, no returned Promise
     void (async () => { while (!(await reader.read()).done) {} })().catch(() => {});
     return runtime;
   } catch (e) { clearTimeout(timeout!); child.kill(); throw e; }
@@ -120,6 +129,7 @@ async function startRuntime(build: { hash: string; file: string }): Promise<Runt
 const activationBackoff = createBackoff();
 const updateBackoff = createBackoff();
 const waitLog = createStateLog();
+// TODO(port:A-FN): swap: convertible: no await or throw in try, no runner in reach, no returned Promise
 async function swap(next: Runtime) {
   const previous = active;
   active = next; candidate = undefined;
@@ -129,6 +139,7 @@ async function swap(next: Runtime) {
   if (previous) previous.process.kill(); // Closes old SSE streams; tabs reconnect to the same public URL.
   console.error(`[docs] Activated ${next.hash.slice(0, 12)}`);
 }
+// TODO(port:A-CALLBACK): fetchRuntime: it returns `(await runtimeFetch(runtime, path, body)).json()`, which may be a Promise
 const activator = createActivator<Runtime>({
   fetchRuntime: async (runtime, path, body) => (await runtimeFetch(runtime, path, body)).json(),
   workspaces: () => registry.workspaces,
@@ -147,6 +158,7 @@ function setCandidate(next: Runtime) {
   candidate?.process.kill(); candidate = next;
   activationBackoff.reset(); waitLog.reset();
 }
+// TODO(port:A-FN): activate: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 async function activate() {
   let outcome;
   try { outcome = await activator.activate(activationGuards); }
@@ -158,6 +170,7 @@ async function activate() {
   } else if (outcome.status === 'aborted') activationBackoff.refuse();
   else if (outcome.status === 'activated') activationBackoff.reset();
 }
+// TODO(port:A-FN): rebuild: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 async function rebuild() {
   if (busy) { queued = true; return; }
   busy = true; buildState = 'building';
@@ -171,6 +184,7 @@ async function rebuild() {
   } catch (e) { error = String(e); buildState = active ? 'build-failed-serving-previous' : 'failed'; console.error(`[docs] ${error}`); }
   finally { busy = false; if (queued) { queued = false; void rebuild(); } }
 }
+// TODO(port:A-FN): proxyRuntime: it returns `Response.json({ detail: 'Docs is restarting. ...`, which may be a Promise
 async function proxyRuntime(request: Request, pathname: string) {
   if (closing) return Response.json({ detail: 'Docs is restarting. Retry shortly.' }, { status: 503 });
   if (!active) return Response.json({ detail: 'Docs is starting.', ...status() }, { status: 503 });
@@ -201,6 +215,7 @@ try {
   if (deviceScan.phase === 'scanning') deviceScan.phase = 'interrupted';
 } catch { /* A missing scan history starts with discovery on the first home visit. */ }
 const scanAbort = new AbortController();
+// TODO(port:A-FN): registerDevice: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 async function registerDevice() {
   if (deviceScan.phase === 'scanning' || closing || !active) return;
   const runtime = active;
@@ -214,6 +229,7 @@ async function registerDevice() {
   requestRevision++;
   try {
     await writeFile(scanFile, JSON.stringify(scan), { mode: 0o600 });
+    // TODO(port:A-CALLBACK): scanDevice callback: convertible: no await or throw in try, no runner in reach, no returned Promise
     await scanDevice(scan, async workspace => {
       const discovery = await discoverOn(runtime, workspace);
       if (!discovery?.ok) throw new Error('Discovery failed');
@@ -232,6 +248,7 @@ async function registerDevice() {
   }
 }
 type SocketData = { url: string; upstream?: WebSocket; pending: (string | Buffer)[] };
+// TODO(port:A-FN): handler: it returns `Response.json({ service, ready, viewer })`, which may be a Promise
 const handler = async (request: Request, host: Bun.Server<SocketData>): Promise<Response | undefined> => {
   const url = new URL(request.url);
   const authenticated = request.headers.get('authorization') === `Bearer ${token}`;
@@ -306,6 +323,7 @@ if (!active) {
   try { const last = await Bun.file(join(stateDir, 'last-good-runtime.json')).json(); active = await startRuntime(last); buildState = 'build-failed-serving-previous'; } catch {}
 }
 if (!active) throw new Error(`No working Docs runtime: ${error}`);
+// TODO(port:A-FN): startViewer: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 async function startViewer() {
   const bundledNode = join(dirname(process.execPath), 'node');
   const node = existsSync(bundledNode) ? bundledNode : Bun.which('node');
@@ -326,6 +344,7 @@ async function startViewer() {
         let value: any; try { value = JSON.parse(line); } catch { continue; }
         if (value.ready && Number.isInteger(value.port)) {
           viteUrl = `http://127.0.0.1:${value.port}`;
+          // TODO(port:A-CALLBACK): callback: convertible: no await or throw in try, no runner in reach, no returned Promise
           void (async () => { while (!(await reader.read()).done) {} })().catch(() => {});
           return;
         }
@@ -338,6 +357,7 @@ if (viewerOn) await startViewer();
 await writeFile(join(stateDir, 'daemon.json'), JSON.stringify({ url: `http://127.0.0.1:${server.port}`, token, pid: process.pid, packageRoot, startedAt }), { mode: 0o600 });
 console.log(JSON.stringify({ ready: true, port: server.port, build: active!.hash }));
 // The registry refresh runs after the ready line, so a slow workspace never holds the clients that wait for daemon.json.
+// TODO(port:A-CALLBACK): callback: convertible: no await or throw in try, no runner in reach, no returned Promise
 void (async () => {
   for (const workspace of registry.workspaces) {
     if (!active || closing) return;
@@ -349,6 +369,7 @@ const runtimeRoots = ['packages/docs-mcp/src', 'packages/docs-model/src', 'packa
 runtimeRoots.push(join(coreRoot, 'canvas/packages/canvas/src'), join(coreRoot, 'sequence/packages/sequence/src'), join(coreRoot, 'annotations/src'));
 let selfQueued = false;
 let selfPending = false;
+// TODO(port:A-FN): updateSupervisor: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 async function updateSupervisor() {
   if (selfQueued) return; selfQueued = true;
   try {
@@ -407,6 +428,7 @@ const maintenance = setInterval(() => {
   }
 }, 1000);
 const logRotation = setInterval(() => void rotateBackgroundLog(), LOG_ROTATE_MS);
+// TODO(port:A-FN): shutdown: it uses `maintenance` where the rule cannot yield an Effect, and a runner must not run inside an Effect
 async function shutdown(code = 0) {
   if (closing) return; closing = true;
   clearInterval(maintenance); clearInterval(logRotation); clearTimeout(debounce);

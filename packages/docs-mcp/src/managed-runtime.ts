@@ -30,6 +30,7 @@ await loadGuidance();
 // The scan of the registered workspaces runs after the ready line, so no workspace holds the start. It opens one file watcher
 // per docs root: 457 roots took 97 s on 2026-11-26, past the supervisor's 30 s start limit.
 let scanning = true;
+// TODO(port:A-FN): projectFor: it returns `service.project(id)`, which may be a Promise
 /**
  * The project of a request. While the startup scan runs, a registered project not scanned yet gets the workspaces at or above
  * its root scanned at once. Any of them can be the one that finds it and one can be slow, so the first that finds it answers.
@@ -44,6 +45,7 @@ async function projectFor(id: string) {
   return service.project(id);
 }
 const record = createRpcRecorder();
+// TODO(port:A-CALLBACK): fetch: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 const server = Bun.serve({ hostname: '127.0.0.1', port: 0, idleTimeout: 120, async fetch(request) {
   if (request.headers.get('authorization') !== `Bearer ${token}`) return new Response('Unauthorized', { status: 401 });
   const url = new URL(request.url);
@@ -78,6 +80,7 @@ const server = Bun.serve({ hostname: '127.0.0.1', port: 0, idleTimeout: 120, asy
   } catch (error) { return Response.json({ detail: String(error) }, { status: 500 }); }
 } });
 console.log(JSON.stringify({ ready: true, port: server.port }));
+// TODO(port:A-CALLBACK): callback: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 void (async () => {
   for (const workspace of registry.workspaces) {
     try { await service.discover(workspace); } catch (error) { console.error(`Unavailable workspace ${workspace}: ${error}`); }

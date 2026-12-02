@@ -3,6 +3,7 @@ import { dirname } from 'node:path';
 import type { DocsProject } from '../discovery';
 
 export type Registry = { schemaVersion: 1; workspaces: string[]; projects: DocsProject[] };
+// TODO(port:A-FN): readRegistry: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 export async function readRegistry(file: string, workspace: string): Promise<Registry> {
   try {
     const value = JSON.parse(await readFile(file, 'utf8'));
@@ -13,6 +14,7 @@ export async function readRegistry(file: string, workspace: string): Promise<Reg
     return { schemaVersion: 1, workspaces: [workspace], projects: [] };
   }
 }
+// TODO(port:A-FN): writeRegistry: convertible: no await or throw in try, no runner in reach, no returned Promise
 export async function writeRegistry(file: string, registry: Registry) {
   await mkdir(dirname(file), { recursive: true, mode: 0o700 });
   const temporary = `${file}.${process.pid}.tmp`;
@@ -32,6 +34,7 @@ export function createRegistrySaver(save: () => Promise<void>, log: (message: st
   let chain = Promise.resolve();
   return () => (chain = chain.then(save).catch(error => log(`[docs] Could not save the project registry: ${error}`)));
 }
+// TODO(port:A-FN): replyDiscovery: it returns `reply?.ok && typeof reply.scope?.workspace ==...`, which may be a Promise
 /**
  * The discovery that an /rpc reply gives the registry. A docs_capabilities reply pages only the id and name of each
  * project, so the complete discovery of its scope.workspace comes from discover. Every other reply is its own

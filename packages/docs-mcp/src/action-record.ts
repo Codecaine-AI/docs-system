@@ -52,6 +52,7 @@ export function createRpcRecorder() {
  };
 }
 
+// TODO(port:A-FN): serveRpc: it reads `arguments`
 /** The daemon's /rpc handler: runs the call, then logs it. */
 export async function serveRpc(service: { call(workspace: string, name: string, args: Record<string, unknown>): Promise<any> }, record: ReturnType<typeof createRpcRecorder>, body: RpcBody & { workspace: string }) {
  const result = await service.call(body.workspace, body.name, body.arguments ?? {});

@@ -11,9 +11,11 @@ import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 export interface DocsProject { id: string; name: string; root: string; docsRoot: string; products: string[]; exclude?: string[] }
 /** folders: every folder the scan looked for projects in (the workspace, the whole-folder project that holds it, each related registered root, declared and glob-matched folders and their ancestors, each glob's static prefix, each folder a shorter prefix of a nested glob matches). A change to any of their entries can change the result. */
 export interface Discovery { workspace: string; projects: DocsProject[]; warnings: string[]; folders: string[] }
+// TODO(port:A-FN): json: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 async function json(file: string): Promise<any | undefined> {
   try { return JSON.parse(await readFile(file, 'utf8')); } catch (e: any) { if (e.code === 'ENOENT') return undefined; throw new Error(`Cannot read ${file}: ${e.message}`); }
 }
+// TODO(port:A-FN): directory: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 async function directory(path: string) { try { return (await stat(path)).isDirectory(); } catch { return false; } }
 /** codecaine.docs.json with docsRoot "." makes its whole folder one docs project. */
 const wholeFolderProject = (config: DocsProjectConfig | undefined) => config?.docsRoot === '.' || config?.docsRoot === './';
@@ -24,6 +26,7 @@ const wholeFolderProject = (config: DocsProjectConfig | undefined) => config?.do
  * outside its folder or an invalid exclude all refuse, here and in every host.
  */
 const projectConfig = (folder: string) => readDocsProjectConfig(join(folder, 'codecaine.docs.json'));
+// TODO(port:A-FN): discoverProjects: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * registered: project roots another scan found (the supervisor's registry). A registered root that holds the
  * workspace, or that the workspace holds, is a candidate too and passes the same checks. Every other registered
@@ -84,6 +87,7 @@ export async function discoverProjects(input: string, options: { registered?: st
   const roots = new Set<string>();
   // A folder inside a whole-folder project (docsRoot ".") is part of that project, never its own.
   const ancestorConfigs = new Map<string, boolean>();
+  // TODO(port:A-CALLBACK): wholeFolderAncestor: convertible: no await or throw in try, no runner in reach, no returned Promise
   const wholeFolderAncestor = async (root: string) => {
     for (let folder = dirname(root); ; folder = dirname(folder)) {
       let whole = ancestorConfigs.get(folder);
@@ -100,6 +104,7 @@ export async function discoverProjects(input: string, options: { registered?: st
   const enclosing = await wholeFolderAncestor(workspace);
   if (enclosing !== undefined) { candidates.add(enclosing); quiet.delete(enclosing); }
   const warn = (root: string, warning: string) => { if (!quiet.has(root)) warnings.push(warning); };
+  // TODO(port:A-CALLBACK): consider: it uses `for await`
   const consider = async (root: string) => {
     const ancestor = await wholeFolderAncestor(root);
     if (ancestor !== undefined) { warn(root, `Inside docs project ${ancestor}: ${root}`); return; }

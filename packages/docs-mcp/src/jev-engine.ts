@@ -88,10 +88,12 @@ function findingFor(rule: JudgmentRule, blockId: string, evidence: string, answe
   return undefined;
 }
 
+// TODO(port:A-FN): pool: convertible: no await or throw in try, no runner in reach, no returned Promise
 /** Run tasks with at most `limit` in flight. */
 async function pool<T>(tasks: (() => Promise<T>)[], limit: number): Promise<PromiseSettledResult<T>[]> {
   const results: PromiseSettledResult<T>[] = new Array(tasks.length);
   let next = 0;
+  // TODO(port:A-CALLBACK): worker: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   const worker = async () => {
     while (next < tasks.length) {
       const i = next++;
@@ -130,6 +132,7 @@ export function createJevEngine(options: JevEngineOptions = {}): JevEngine {
     if (cache.size > CACHE_LIMIT) cache.delete(cache.keys().next().value!);
   };
 
+  // TODO(port:A-CALLBACK): post: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   /** One POST, retried once after a short pause on 429 or 529 while the deadline allows. */
   async function post(key: string, body: unknown, signal: AbortSignal, questions: number, retry = true): Promise<Record<string, unknown>> {
     const started = performance.now();
@@ -151,6 +154,7 @@ export function createJevEngine(options: JevEngineOptions = {}): JevEngine {
     return payload.answers;
   }
 
+  // TODO(port:A-CALLBACK): judge: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   return {
     model,
     cacheSize: () => cache.size,
@@ -180,6 +184,7 @@ export function createJevEngine(options: JevEngineOptions = {}): JevEngine {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), timeoutMs);
         try {
+          // TODO(port:A-CALLBACK): callback: convertible: no await or throw in try, no runner in reach, no returned Promise
           const settled = await pool(batches.map((batch) => async () => {
             const single = batch.length === 1;
             const state = single ? batch[0]!.state : Object.fromEntries(batch.map((ask, i) => [`q${i}`, ask.state]));

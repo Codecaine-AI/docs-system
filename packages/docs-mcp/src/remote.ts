@@ -90,6 +90,7 @@ export function centralProjects(settings: RemoteSettings, options: { file?: stri
   if (!options.file) return;
   try { mkdirSync(dirname(options.file), { recursive: true, mode: 0o700 }); writeFileSync(options.file, JSON.stringify(next), { mode: 0o600 }); } catch {}
  };
+ // TODO(port:A-CALLBACK): page: it reads `arguments`
  const page = async (workspace: string, cursor: string | undefined) => {
   const response = await get(endpoint(settings.url, '/rpc'), {
    method: 'POST',
@@ -104,6 +105,7 @@ export function centralProjects(settings: RemoteSettings, options: { file?: stri
   return { ids: data.projects.map(p => p?.id).filter((id): id is string => typeof id === 'string'), next: typeof data.next_cursor === 'string' ? data.next_cursor : undefined };
  };
  let pending: Promise<string[]> | undefined;
+ // TODO(port:A-CALLBACK): ask: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
  const ask = async (): Promise<string[]> => {
   try {
    const workspace = centralWorkspace(settings);
@@ -130,6 +132,7 @@ export function centralProjects(settings: RemoteSettings, options: { file?: stri
  };
 }
 
+// TODO(port:A-FN): settingsForCall: convertible: no await or throw in try, no runner in reach, no returned Promise
 /**
  * The settings one call routes by. With `central`, a call that names a project the list does not have asks the
  * central server (through `lookup`, cached), and a project it lists joins the list. Every other call routes as is.

@@ -26,6 +26,7 @@ export function designSystemPackage(fromDir: string) {
  */
 export function designSystemAssets(fromDir: string) {
   let root: string | undefined;
+  // TODO(port:A-CALLBACK): callback: it returns `notFound()`, which may be a Promise
   return async (request: Request): Promise<Response> => {
     const { pathname } = new URL(request.url);
     if (!pathname.startsWith(DESIGN_SYSTEM_PREFIX)) return notFound();

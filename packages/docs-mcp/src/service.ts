@@ -65,9 +65,11 @@ const named=(result:DocsToolResult,callId:string):DocsToolResult=>{
 /** Appends one JSON line per tool call to CODECAINE_DOCS_CALL_TIMINGS_FILE (default ~/.codecaine/call-timings.jsonl),
  * moving the file to <file>.1 once it passes 5 MB. Never fails the call it records. */
 const timingWrites=new Map<string,Promise<void>>();
+// TODO(port:A-FN): recordCallTiming: convertible: no await or throw in try, no runner in reach, no returned Promise
 async function recordCallTiming(line:Record<string,unknown>){
  const file=process.env.CODECAINE_DOCS_CALL_TIMINGS_FILE||join(homedir(),'.codecaine','call-timings.jsonl');
  // One chain per file: a rotation never runs between another call's size check and its append.
+ // TODO(port:A-CALLBACK): then callback: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
  const write=(timingWrites.get(file)??Promise.resolve()).then(async()=>{
   try{
    await mkdir(dirname(file),{recursive:true});
@@ -152,6 +154,7 @@ export function createInteractionService(options: { managed?: boolean; projectId
  // The Codebase entity files of each knowledge root (codebase-docs.ts): reused while unchanged, dropped on each rescan.
  const codebases=createCodebaseIndex();
  const replicaTrees=createReplicaTrees();
+ // TODO(port:A-CALLBACK): resolveProject: convertible: no await or throw in try, no runner in reach, no returned Promise
  const tools=createDocsTools({resolveProject:async(id)=>{
   const project=projects.get(id);if(!project)throw new Error('Unknown project. Call docs_capabilities for the active workspace first.');return project;
  },
@@ -192,11 +195,13 @@ export function createInteractionService(options: { managed?: boolean; projectId
   const access=rootAccess(docsRoot);
   if(fenceMemory.has(docsRoot)&&access.open&&!access.readOnly){
    fenceMemory.delete(docsRoot);memoryBacklinks.delete(docsRoot);
+   // TODO(port:A-CALLBACK): then callback: convertible: no await or throw in try, no runner in reach, no returned Promise
    primeBacklinksDb(docsRoot,openBacklinksDb(docsRoot).then(async db=>{await rescanAll(docsRoot,db);return db;}));
    return;
   }
   if((!access.open||(access.readOnly&&(access.reason!=='fence'||!hasBacklinksDb(docsRoot))))&&!memoryBacklinks.has(docsRoot)){
    memoryBacklinks.add(docsRoot);if(access.open&&access.reason==='fence')fenceMemory.add(docsRoot);
+   // TODO(port:A-CALLBACK): then callback: convertible: no await or throw in try, no runner in reach, no returned Promise
    primeBacklinksDb(docsRoot,openBacklinksDb(':memory:').then(async db=>{await rescanAll(docsRoot,db);return db;}));
   }
  };
@@ -207,10 +212,12 @@ export function createInteractionService(options: { managed?: boolean; projectId
  /** Each scan's generation. A docs_capabilities cursor names it, so a page set never mixes two scans. A workspace keeps its generation while its ordered projects and warnings stay the same. */
  const generations=new WeakMap<Discovery,number>();let generation=0;
  const listings=new Map<string,{listing:string,generation:number}>();
+ // TODO(port:A-CALLBACK): signature: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
  /** mtime and size, or missing: a rewrite, an appearance and a removal all change it. A folder's mtime changes when an entry in it is added, removed or renamed. since: an mtime at or after it signs changed-during-scan. */
  const signature=async(file:string,since=Infinity)=>{try{const s=await stat(file);return s.mtimeMs>=since?'changed-during-scan':`${s.mtimeMs}:${s.size}`;}catch{return 'missing';}};
  const projectKey=(p:DocsProject)=>JSON.stringify([p.id,p.root,p.docsRoot,p.products,p.exclude??[]]);
  let registrySignature:string|undefined;
+ // TODO(port:A-CALLBACK): dropDisowned: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
  /** On a registry rewrite, drop every settled discovery the registry no longer lists unchanged, and every one that lacks a project the registry lists under its workspace. The supervisor rewrites it after each docs_capabilities with that scan's projects as reported, so a workspace's own rescan never drops it, and a lasting disagreement costs one rescan per rewrite, never one per call. */
  async function dropDisowned(){
   if(!options.registryFile)return;
@@ -226,15 +233,18 @@ export function createInteractionService(options: { managed?: boolean; projectId
    if(!cached.every(p=>listed.get(p.docsRoot)===projectKey(p))||[...listed.keys()].some(docsRoot=>!have.has(docsRoot)&&under(docsRoot)))discoveries.delete(key);
   }
  }
+ // TODO(port:A-CALLBACK): fresh: convertible: no await or throw in try, no runner in reach, no returned Promise
  async function fresh(entry:CachedDiscovery){
   for(const [file,sig] of entry.signatures)if(await signature(file)!==sig)return false;
   return true;
  }
+ // TODO(port:A-CALLBACK): registeredRoots: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
  /** The project roots the registry lists. A registered project whose root holds the workspace, or sits below it, is part of the workspace (discoverProjects). An unreadable registry lists none. */
  async function registeredRoots():Promise<string[]>{
   if(!options.registryFile)return [];
   try{return ((JSON.parse(await readFile(options.registryFile,'utf8')).projects??[]) as DocsProject[]).map(p=>p.root).filter(root=>typeof root==='string');}catch{return [];}
  }
+ // TODO(port:A-CALLBACK): scan: it awaits inside the operand of another await
  /** One scan, then its signatures (see the discovery cache rule). */
  async function scan(workspace:string):Promise<CachedDiscovery>{
   const since=Date.now()-MTIME_MARGIN_MS;
@@ -283,6 +293,7 @@ export function createInteractionService(options: { managed?: boolean; projectId
   const kept=last?.listing===listing?last.generation:++generation;listings.set(discovery.workspace,{listing,generation:kept});generations.set(discovery,kept);
   return {discovery,signatures};
  }
+ // TODO(port:A-CALLBACK): discover: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
  /** The workspace's discovery: cached under the rule above, scanned on first use, after a change, or when rescan is set (the first docs_capabilities page). */
  async function discover(workspace:string,rescan=false):Promise<Discovery>{
   const key=resolve(workspace);
@@ -343,6 +354,7 @@ export function createInteractionService(options: { managed?: boolean; projectId
    // A git-owned Codebase: its docs still live in the repo until they move.
    ...(docs.docsRoot&&docs.repoPath?{repo_docs:`${docs.repoPath}/${docs.docsRoot}`,note:'The docs of this Codebase still live in its repo (repo_docs). Edit them there until they move to folder.'}:{})};
  }
+ // TODO(port:A-CALLBACK): capabilities: it returns `page(end,end<items.length?`${gen}:${end}`:null)`, which may be a Promise
  async function capabilities(discovery:Discovery,cursor:unknown,codebase?:Record<string,unknown>){
   const snapshot=await loadGuidance();const listed=listTools();
   const writes=listed.map(t=>t.name).filter(name=>!MUTATION_READS.has(name)&&!metadataTools.some(t=>t.name===name));
@@ -364,15 +376,18 @@ export function createInteractionService(options: { managed?: boolean; projectId
   let end=offset+1;while(end<items.length&&fits(end+1))end++;
   return page(end,end<items.length?`${gen}:${end}`:null);
  }
+ // TODO(port:A-CALLBACK): call: it returns `runWithCallTiming(randomUUID(),async timing=>...`, which may be a Promise
  /** One tool call inside its own timing context, then one call-timings line for it. */
  async function call(workspace:string,name:string,args:Record<string,unknown>={}):Promise<DocsToolResult>{
   const started=performance.now();
+  // TODO(port:A-CALLBACK): runWithCallTiming callback: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   return runWithCallTiming(randomUUID(),async timing=>{
    let result:DocsToolResult|undefined;
    try{result=await dispatch(workspace,name,args);return named(result,timing.callId);}
    finally{await recordCallTiming({ts:new Date().toISOString(),tool:name,call_id:timing.callId,total_ms:round(performance.now()-started),store_lock_wait_ms:round(timing.storeLockWaitMs),jev_span_ms:round(timing.jevSpanMs),ok:result!==undefined&&result.isError!==true});}
   });
  }
+ // TODO(port:A-CALLBACK): dispatch: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
  async function dispatch(workspace:string,name:string,args:Record<string,unknown>={}):Promise<DocsToolResult>{
   // The task this call resolved, pinned against expiry until the call returns.
   let pinned:Task|undefined;
@@ -451,6 +466,7 @@ export function createInteractionService(options: { managed?: boolean; projectId
   const newestTaskUseMs=tasks.size?Math.min(...[...tasks.values()].map(t=>t.inFlight>0?0:t0-t.lastUsedAt)):null;
   return {projects:projects.size,workspaces:workspaces.size,discoveries:discoveries.size,tasks:tasks.size,newestTaskUseMs,textMeasure:textMeasureBackend(),drafts:[...projects.values()].reduce((count,p)=>count+createDocsStore(p.docsRoot).locks.activeCount(),0)};
  }
+ // TODO(port:A-CALLBACK): uiRequest: it returns `closed?Response.json({error:closed,detail:clo...`, which may be a Promise
  async function uiRequest(projectId:string,request:Request){
   const project=projects.get(projectId);
   if(!project){
@@ -468,6 +484,7 @@ export function createInteractionService(options: { managed?: boolean; projectId
   const url=new URL(request.url);url.pathname=url.pathname.replace(`/projects/${projectId}`,'');
   return app.handle(new Request(url,request));
  }
+ // TODO(port:A-CALLBACK): agentAssetUpload: it returns `refuse('Call docs_begin in this workspace bef...`, which may be a Promise
  /**
   * One agent asset upload. It takes the gates of a docs_asset_upload call: a live task_id whose workspace holds the project,
   * an unchanged implementation, and each guidance topic the write needs read in the task. Then it streams the body to disk.

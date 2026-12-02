@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { exitOnRootMarkerProblems } from './root-marker';
 import { unlink, mkdir, open, readFile } from 'node:fs/promises';
 
+// TODO(port:A-FN): runDaemon: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 export async function runDaemon(){
  // The root marker start check runs before the lock and every file write (root-marker.ts).
  exitOnRootMarkerProblems();
@@ -26,6 +27,7 @@ export async function runDaemon(){
  await textMeasureReady();
  const service=createInteractionService({globalThemesRoot:process.env.CODECAINE_DOCS_GLOBAL_THEMES||join(stateDirectory(),'themes'),codeThemesRoot:process.env.CODECAINE_DOCS_CODE_THEMES||join(stateDirectory(),'code-themes')});const token=randomBytes(32).toString('hex');const fingerprint=await implementationFingerprint();
  const startedAt=new Date().toISOString();const record=createRpcRecorder();
+ // TODO(port:A-CALLBACK): fetch: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
  const server=Bun.serve({hostname:'127.0.0.1',port:0,idleTimeout:120,async fetch(request){
   const url=new URL(request.url);
   if(url.hostname!=='127.0.0.1' || (request.headers.get('origin') && request.headers.get('origin')!==url.origin))return new Response('Forbidden origin',{status:403});
@@ -45,6 +47,7 @@ export async function runDaemon(){
  }});
  await writeDaemonState({url:`http://127.0.0.1:${server.port}`,token,pid:process.pid,packageRoot:PACKAGE_ROOT,startedAt});
  console.error(`Docs System service listening at http://127.0.0.1:${server.port}`);
+ // TODO(port:A-CALLBACK): shutdown: it uses `server` where the rule cannot yield an Effect, and a runner must not run inside an Effect
  async function shutdown(){server.stop(true);await unlink(join(stateDirectory(),'daemon.json')).catch(()=>{});await lock.close();await unlink(lockPath).catch(()=>{});process.exit(0);}
  process.on('SIGTERM',()=>void shutdown());process.on('SIGINT',()=>void shutdown());
  return server;

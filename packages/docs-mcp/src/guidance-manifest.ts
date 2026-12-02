@@ -479,6 +479,7 @@ const SEQUENCE_UNITS: readonly UnitSpec[] = [
   },
 ];
 
+// TODO(port:A-FN): guidanceManifest: convertible: no await or throw in try, no runner in reach, no returned Promise
 /** The full manifest, a fresh copy on each call. */
 export async function guidanceManifest(): Promise<ManifestUnit[]> {
   return structuredClone([
