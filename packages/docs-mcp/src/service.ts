@@ -42,8 +42,8 @@ const hasRead=(task:{topicsRead:Set<string>},topic:string)=>task.topicsRead.has(
 /** One docs_capabilities page stays within 4,096 bytes, call_id included. */
 const CAPABILITIES_PAGE_BYTES=4096,CALL_ID_BYTES=64;
 const MINUTE=60_000,HOUR=3_600_000;
-export const DEFAULT_TASK_IDLE_MS=30*MINUTE;
-export const DEFAULT_TASK_MAX_AGE_MS=12*HOUR;
+const DEFAULT_TASK_IDLE_MS=30*MINUTE;
+const DEFAULT_TASK_MAX_AGE_MS=12*HOUR;
 const RETIRED_KEEP_MS=24*HOUR,SWEEP_EVERY_MS=MINUTE;
 type RetireReason='idle'|'max-age';
 type TaskCanvasBaseline=NonNullable<ReturnType<NonNullable<DocsToolContext['taskCanvasBaselines']>['get']>>;
@@ -52,7 +52,7 @@ const plural=(n:number,unit:string)=>`${n} ${unit}${n===1?'':'s'}`;
 /** A duration in the largest whole unit: 30 minutes, 12 hours. */
 const span=(ms:number)=>ms%HOUR===0?plural(ms/HOUR,'hour'):ms%MINUTE===0?plural(ms/MINUTE,'minute'):plural(Math.ceil(ms/1000),'second');
 /** A tool call refused before or around its tool: the reply is { ok: false, detail } with isError. */
-export class ToolCallRefused extends Data.TaggedError('ToolCallRefused')<{ readonly message: string }> {}
+class ToolCallRefused extends Data.TaggedError('ToolCallRefused')<{ readonly message: string }> {}
 const refuse=(message:string)=>new ToolCallRefused({message});
 const messageOf=(cause:unknown)=>cause instanceof Error?cause.message:String(cause);
 /** One Promise step of a call. Its rejection refuses the call with the rejection's message. */

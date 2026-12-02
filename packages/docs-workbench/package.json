@@ -20,7 +20,6 @@
     "test": "bun test src web/src"
   },
   "dependencies": {
-    "@codecaine-ai/annotations": "workspace:*",
     "@codecaine-ai/canvas": "workspace:*",
     "@codecaine-ai/design-system": "workspace:*",
     "@codecaine-ai/docs-index": "workspace:*",
@@ -33,19 +32,16 @@
     "effect": "4.1.6",
     "elysia": "^1.2.0",
     "fflate": "^0.8.2",
-    "lucide-react": "^0.563.0",
     "pdf-lib": "^1.17.1",
     "playwright": "^1.58.2",
     "react": "^19",
     "react-dom": "^19"
   },
   "devDependencies": {
-    "@playwright/test": "1.63.0",
     "@tailwindcss/typography": "^0.5.19",
     "@tailwindcss/vite": "^4",
     "@testing-library/dom": "^10.4.1",
-    "@testing-library/react": "^16.3.2",
-    "@tiptap/react": "^3.27.1",
+    "@tiptap/core": "^3.27.1",
     "@types/bun": "latest",
     "@types/react": "^19",
     "@types/react-dom": "^19",

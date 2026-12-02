@@ -32,7 +32,7 @@ import { DocAtomAttrs, DocCodeBlockAttrs, makeAtomBlockView } from "./atom-node-
 import * as EffectUiNodeView from "./effect-ui-node-view";
 
 /** The shared node component of the atom blocks, over the editor schema and the block registry. */
-export const AtomBlockView = makeAtomBlockView({
+const AtomBlockView = makeAtomBlockView({
   blockTypeOf: (node) => NODE_TYPE_TO_BLOCK_TYPE[node],
   descriptorOf: getDocBlockDescriptor,
 });
@@ -47,33 +47,33 @@ const atomWithView = (node: Node, component: NodeComponent = AtomBlockView) =>
     },
   });
 
-export const DocDividerWithView = atomWithView(DocDivider);
-export const DocImageWithView = atomWithView(DocImage);
-export const DocImageGridWithView = atomWithView(DocImageGrid, ImageGridEditorNodeView);
-export const DocHtmlWithView = atomWithView(DocHtml, HtmlEditorNodeView);
-export const DocAppEmbedWithView = atomWithView(DocAppEmbed, AppEmbedEditorNodeView);
-export const DocVideoWithView = atomWithView(DocVideo);
-export const DocCanvasWithView = atomWithView(DocCanvas);
-export const DocSequenceWithView = atomWithView(DocSequence);
-export const DocFileTreeWithView = atomWithView(DocFileTree);
+const DocDividerWithView = atomWithView(DocDivider);
+const DocImageWithView = atomWithView(DocImage);
+const DocImageGridWithView = atomWithView(DocImageGrid, ImageGridEditorNodeView);
+const DocHtmlWithView = atomWithView(DocHtml, HtmlEditorNodeView);
+const DocAppEmbedWithView = atomWithView(DocAppEmbed, AppEmbedEditorNodeView);
+const DocVideoWithView = atomWithView(DocVideo);
+const DocCanvasWithView = atomWithView(DocCanvas);
+const DocSequenceWithView = atomWithView(DocSequence);
+const DocFileTreeWithView = atomWithView(DocFileTree);
 
 // The structured table swaps in its own editable node view (in-place cell
 // editing; see components/structured-table/editor-node-view.ts) instead of
 // the read-only AtomBlockView the other atoms share.
-export const DocStructuredTableWithView = atomWithView(DocStructuredTable, StructuredTableNodeView);
-export const DocInteractionSurfaceWithView = atomWithView(DocInteractionSurface);
-export const DocStateShapeWithView = atomWithView(DocStateShape);
+const DocStructuredTableWithView = atomWithView(DocStructuredTable, StructuredTableNodeView);
+const DocInteractionSurfaceWithView = atomWithView(DocInteractionSurface);
+const DocStateShapeWithView = atomWithView(DocStateShape);
 
 // The process outline swaps in its own editable node view (bullet-list-style
 // hand editing of the step tree; see
 // components/process-outline/editor-node-view.ts) instead of the read-only
 // AtomBlockView the other atoms share.
 export const DocProcessOutlineWithView = atomWithView(DocProcessOutline, ProcessOutlineNodeView);
-export const DocStackWithView = atomWithView(DocStack);
-export const DocCallStackWithView = atomWithView(DocCallStack);
-export const DocComponentTreeWithView = atomWithView(DocComponentTree);
-export const DocPseudocodeWithView = atomWithView(DocPseudocode);
-export const DocFileExplorerWithView = atomWithView(DocFileExplorer);
+const DocStackWithView = atomWithView(DocStack);
+const DocCallStackWithView = atomWithView(DocCallStack);
+const DocComponentTreeWithView = atomWithView(DocComponentTree);
+const DocPseudocodeWithView = atomWithView(DocPseudocode);
+const DocFileExplorerWithView = atomWithView(DocFileExplorer);
 
 /** All atom node definitions WITH their NodeView wiring attached — the extension list DocEditor actually registers. */
 export const ATOM_BLOCK_NODES_WITH_VIEWS = [

@@ -66,13 +66,13 @@ export { themeWritePayload } from "./_lib/theme-boot";
 export const LazyDocPage = Component.lazy("DocPage", () => import("./_components/DocPage").then((module) => module.DocPage));
 
 /** The Style rail: it shows only once the theme has booted on an unlocked serve. */
-export const LazyStyleRailPanel = Component.lazy(
+const LazyStyleRailPanel = Component.lazy(
   "StyleRailPanel",
   () => import("./_components/StyleRailPanel").then((module) => module.StyleRailPanel),
 );
 
 /** The PDF export dialog, opened from the topbar. */
-export const LazyExportDialog = Component.lazy(
+const LazyExportDialog = Component.lazy(
   "ExportDialog",
   () => import("./_components/ExportDialog").then((module) => module.ExportDialog),
 );
@@ -248,7 +248,7 @@ export const LoadTree = Command.make("LoadTree", { args: {} }, () =>
   ));
 
 /** A static export's public-site chrome (`data/site.json`). */
-export const LoadSiteConfig = Command.make("LoadSiteConfig", { args: {} }, () =>
+const LoadSiteConfig = Command.make("LoadSiteConfig", { args: {} }, () =>
   attempt(() => getSiteConfig(true)).pipe(
     Effect.match({ onSuccess: (config) => Msg.CompletedLoadSiteConfig({ config }), onFailure: () => Component.noop }),
   ));
@@ -271,7 +271,7 @@ export const BootTheme = Command.make("BootTheme", { args: { isStatic: Schema.Bo
   ));
 
 /** Re-reads and re-applies the theme of a locked serve. A newer read replaces an older one. */
-export const InheritTheme = Command.make(
+const InheritTheme = Command.make(
   "InheritTheme",
   { args: { globalTheme: Schema.Boolean, dark: Schema.Boolean }, mode: "switch" },
   ({ globalTheme, dark }) =>
@@ -280,7 +280,7 @@ export const InheritTheme = Command.make(
     ),
 );
 
-export const SelectTheme = Command.make(
+const SelectTheme = Command.make(
   "SelectTheme",
   { args: { id: Schema.String, dark: Schema.Boolean }, mode: "switch" },
   ({ id, dark }) =>
@@ -320,7 +320,7 @@ export const WaitBeforeThemeSave = Command.make(
 );
 
 /** Writes the active theme folder. Offline/static hosts just keep the localStorage copy. */
-export const SaveTheme = Command.make(
+const SaveTheme = Command.make(
   "SaveTheme",
   { args: { payload: ThemePayloadData, signature: Schema.String } },
   ({ payload, signature }) =>
@@ -334,7 +334,7 @@ export const SaveTheme = Command.make(
  * written to the baseline so the rail reports zero overrides. A refused write
  * (403 on a locked serve, or an offline host) must NOT move the baseline.
  */
-export const SaveStyleToRepo = Command.make(
+const SaveStyleToRepo = Command.make(
   "SaveStyleToRepo",
   { args: { payload: ThemePayloadData, signature: Schema.String } },
   ({ payload, signature }) =>
@@ -365,7 +365,7 @@ export const ChooseCodeTheme = Command.make("ChooseCodeTheme", { args: { id: Sch
     }),
   ));
 
-export const ImportCodeTheme = Command.make("ImportCodeTheme", { args: {} }, () =>
+const ImportCodeTheme = Command.make("ImportCodeTheme", { args: {} }, () =>
   attempt(() => importCodeTheme()).pipe(
     Effect.match({
       onSuccess: (result) => Msg.SucceededImportCodeTheme(result),
@@ -378,7 +378,7 @@ export const StoreStyleOpen = Command.make("StoreStyleOpen", { args: { open: Sch
   Effect.sync(() => projectStorage.setItem(STYLE_RAIL_COLLAPSE_KEY, String(!open))).pipe(Effect.as(Component.noop)));
 
 /** The topbar's Style button: every close path returns focus to it. */
-export const StyleButton = Html.ref("StyleButton", "button");
+const StyleButton = Html.ref("StyleButton", "button");
 
 // ---------------------------------------------------------------------------
 // Derived state
@@ -746,6 +746,7 @@ export const AppNoDeps = AppDef.make({
                             sidePeekOpen: model.sidePeekOpen,
                             alignment: model.styleSettings.layout.alignment,
                             topbarActionsTarget: model.topbarSlot,
+                            colorScheme: model.dark ? "dark" : "light",
                           },
                         })
                         : h.div

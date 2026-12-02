@@ -130,7 +130,7 @@ export class LoadSequence extends Command.Service<LoadSequence>()("docs-workbenc
  * it reports `"closed"`. On unmount it closes the dialog, unlocks the scroll
  * and returns focus to the preview.
  */
-export const RunSequenceViewer = Mount.makeStream(
+const RunSequenceViewer = Mount.makeStream(
   "RunSequenceViewer",
   { args: { closing: Schema.Boolean, expansionSource: Schema.UndefinedOr(ElementData) } },
   (dialog: HTMLDialogElement, args, changes) =>
@@ -173,7 +173,7 @@ export const RunSequenceViewer = Mount.makeStream(
  * embed (a doc editor node view selects its block on mousedown and click).
  * The Effect UI handlers run first, at the root in the capture phase.
  */
-export const IsolatePreviewPresses = Mount.makeStream(
+const IsolatePreviewPresses = Mount.makeStream(
   "IsolatePreviewPresses",
   {},
   (button: HTMLElement) =>
@@ -201,15 +201,15 @@ const STUDIO_ORIGIN = typeof __SEQUENCE_STUDIO_URL__ !== "undefined" ? __SEQUENC
 // metrics version, so the diagrams re-render only when one changes.
 type Framed = { readonly document: SequenceDocument; readonly width: number; readonly height: number };
 const framed = new WeakMap<SequenceDocument, { readonly title: string | undefined; readonly version: number; readonly value: Framed }>();
-const framedOf = (document: SequenceDocument, title: string | undefined, version: number): Framed => {
-  const cached = framed.get(document);
+const framedOf = (diagram: SequenceDocument, title: string | undefined, version: number): Framed => {
+  const cached = framed.get(diagram);
   if (cached && cached.title === title && cached.version === version) return cached.value;
   const titled = cached && cached.title === title
     ? cached.value.document
-    : title === undefined ? document : { ...document, title };
+    : title === undefined ? diagram : { ...diagram, title };
   const { width, height } = layoutSequence(titled);
   const value = { document: titled, width, height };
-  framed.set(document, { title, version, value });
+  framed.set(diagram, { title, version, value });
   return value;
 };
 

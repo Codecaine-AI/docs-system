@@ -60,14 +60,14 @@ export const ImageState = Type.Object(
   { additionalProperties: false },
 );
 
-export const ImageGridItemState = Type.Object({
+const ImageGridItemState = Type.Object({
   src: Type.String({ minLength: 1 }),
   heading: Type.Optional(Type.String()),
   alt: Type.Optional(Type.String()),
   caption: Type.Optional(Type.String()),
 }, { additionalProperties: false });
 
-export const ImageGridState = Type.Object({
+const ImageGridState = Type.Object({
   images: Type.Array(ImageGridItemState),
   columns: Type.Optional(Type.Union([Type.Literal("auto"), Type.Integer({ minimum: 1, maximum: 4 })])),
 }, { additionalProperties: false });
@@ -83,7 +83,7 @@ export const VideoState = Type.Object(
 );
 
 /** Self-contained HTML only. Browser sandbox and CSP are enforced by the viewer. */
-export const HtmlState = Type.Object({
+const HtmlState = Type.Object({
   html: Type.String({ maxLength: 1048576 }),
   title: Type.String(),
   caption: Type.Optional(Type.String({ description: "Legacy metadata, retained for compatibility and not rendered. Put captions inside html." })),

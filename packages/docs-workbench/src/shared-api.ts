@@ -10,7 +10,10 @@ export const SharedDocsApiOptions = Schema.Struct({
 })
 export type SharedDocsApiOptions = typeof SharedDocsApiOptions.Type
 
-/** The shared Docs API settings are incomplete or unsafe. The message names the fix. */
+/**
+ * The shared Docs API settings are incomplete or unsafe. The message names the fix.
+ * @public It is in the error type of runServeEffect (run-serve.ts), so the declaration output must name it.
+ */
 export class SharedDocsApiConfigError extends Data.TaggedError("SharedDocsApiConfigError")<{
   readonly message: string;
 }> {}
@@ -51,7 +54,7 @@ export function sharedDocsApiFromEnvironment(
 }
 
 /** Checks the authority URL, credentials and browser origins before any request is proxied. */
-export const validateSharedDocsApiOptions = Effect.fn("validateSharedDocsApiOptions")(function* (options: SharedDocsApiOptions) {
+const validateSharedDocsApiOptions = Effect.fn("validateSharedDocsApiOptions")(function* (options: SharedDocsApiOptions) {
   const base = new URL(options.url);
   if (
     base.protocol !== "http:" || !LOOPBACK_HOSTS.has(base.hostname) ||

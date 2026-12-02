@@ -24,7 +24,7 @@ export type DocProposal = {
 };
 
 // Port note (S-STRUCT): ListedDocProposal stays a TypeScript type: it intersects `DocProposal`, which is not a struct of this file.
-export type ListedDocProposal = DocProposal & { stale: boolean };
+type ListedDocProposal = DocProposal & { stale: boolean };
 
 // Port note (S-STRUCT): ListProposalsResponse stays a TypeScript type: it uses ListedDocProposal, which stays a TypeScript type.
 export type ListProposalsResponse = {

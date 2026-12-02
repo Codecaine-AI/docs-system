@@ -4,7 +4,7 @@ import { readStack, type StackNode } from "./state";
 const words = (text: string) => text.toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 
 /** True when every word of the badge is already a word of the node name, such as `host` on "Host app". */
-export function badgeRepeatsName(node: StackNode): boolean {
+function badgeRepeatsName(node: StackNode): boolean {
   if (!node.badge) return false;
   const name = new Set(words(node.name));
   const badge = words(node.badge);

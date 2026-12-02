@@ -10,8 +10,8 @@ export type MemoryReport = {
   memory: { rss: number; heapUsed: number; heapTotal: number; external: number; arrayBuffers: number };
   jscHeapSize: number;
 };
-export const HEAP_STATS_EVERY_MS = 30_000;
-export const MEMORY_LOG_EVERY_MS = 10 * 60_000;
+const HEAP_STATS_EVERY_MS = 30_000;
+const MEMORY_LOG_EVERY_MS = 10 * 60_000;
 let jscHeap = { at: -Infinity, size: 0 };
 
 export function memoryReport(now = Date.now()): MemoryReport {

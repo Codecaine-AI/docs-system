@@ -125,6 +125,8 @@ export const DocPageProps = Schema.Struct({
   alignment: Schema.Literals(["left", "centered"]),
   /** The shell topbar's action slot (App renders it). Null renders no actions. */
   topbarActionsTarget: Schema.NullOr(ElementData),
+  /** The page's color scheme (App's dark flag), for the HTML block frames. Left out: light. */
+  colorScheme: Schema.optionalKey(Schema.Literals(["light", "dark"])),
   /**
    * Test seam, forwarded to DocEditor: a large value keeps the auto-save
    * debounce from firing mid-test, so conflict flows can be staged before an
@@ -1263,7 +1265,7 @@ export const DocPageNoDeps = DocPageDef.make({
         return h.div.key("static").class(DOC_SURFACE_TYPOGRAPHY_CLASSES).children(
           DocBlockRenderer(h, {
             key: "static-renderer",
-            props: { document: page, projectId: "local", documentPath: `docs/${path}`, bundlePath: path, host: staticRendererHost(path) },
+            props: { document: page, projectId: "local", documentPath: `docs/${path}`, bundlePath: path, host: staticRendererHost(path, props.colorScheme) },
           }),
         );
       }
@@ -1281,7 +1283,7 @@ export const DocPageNoDeps = DocPageDef.make({
               autoSave: true,
               autoSaveDelayMs: props.autoSaveDelayMs ?? null,
               changedBlockIds: highlightSet(model.highlights),
-              context: editorContext(path),
+              context: editorContext(path, props.colorScheme),
               client: docsClient,
               host: model.visit.editorHost(props.onEditorReady),
               canReload: true,
@@ -1326,7 +1328,7 @@ export const DocPageNoDeps = DocPageDef.make({
             ...AiDocumentFlow(h, {
               doc: page,
               path,
-              host: annotateRendererHost(path),
+              host: annotateRendererHost(path, props.colorScheme),
               regions,
               composerTopLevelId,
               selection,

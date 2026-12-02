@@ -25,9 +25,12 @@
   },
   "devDependencies": {
     "@happy-dom/global-registrator": "^20.9.0",
+    "@playwright/test": "1.63.0",
     "@types/bun": "latest",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "effect": "4.1.6",
+    "fflate": "^0.8.2",
     "react": "^19",
     "react-dom": "^19",
     "typescript": "7.0.2"

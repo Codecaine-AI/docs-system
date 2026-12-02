@@ -64,10 +64,10 @@ const APP_EMBED_UNAVAILABLE_TITLE_CLASSES = "font-semibold text-[color:var(--doc
 const APP_EMBED_UNAVAILABLE_REF_CLASSES = "font-mono text-[length:var(--ds-font-size-ui-xs)] wrap-anywhere";
 
 /** The sandbox an app runs in: its own scripts and input, never the page's origin. */
-export const APP_EMBED_SANDBOX = "allow-scripts allow-pointer-lock allow-downloads";
-export const APP_EMBED_ALLOW = "fullscreen; autoplay";
+const APP_EMBED_SANDBOX = "allow-scripts allow-pointer-lock allow-downloads";
+const APP_EMBED_ALLOW = "fullscreen; autoplay";
 
-export function clampAppEmbedHeight(height: number | undefined): number {
+function clampAppEmbedHeight(height: number | undefined): number {
   if (typeof height !== "number" || !Number.isFinite(height)) return APP_EMBED_DEFAULT_HEIGHT;
   return Math.min(APP_EMBED_MAX_HEIGHT, Math.max(APP_EMBED_MIN_HEIGHT, Math.round(height)));
 }
@@ -164,7 +164,7 @@ const ReloadAppFrame = Mount.makeStream(
 );
 
 /** While live, this embed holds the window's one claim: another embed's Start stops it. */
-const liveClaim = Subscription.make(
+const liveAppEmbed = Subscription.make(
   "liveAppEmbed",
   Stream.callback<AppEmbedPanelMessage>((queue) =>
     Effect.acquireRelease(
@@ -210,7 +210,7 @@ const AppEmbedPanel = Html.component({
   // Only a live embed claims the window and listens for changes.
   subscriptions: ({ model, props }) =>
     model.session === null ? [] : [
-      liveClaim,
+      liveAppEmbed,
       props.host?.subscribe ? appChanges(props.host, props.reference) : null,
     ],
   view: (h, { session }) => {

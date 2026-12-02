@@ -6,7 +6,7 @@ const packageRoot = resolve(import.meta.dir, '..');
 // sequence resolve from their own checkouts). Pin every React import to one
 // real file so react-dom and the embeds share a single React instance;
 // otherwise hooks in the embeds see a null dispatcher.
-export const singleReact: BunPlugin = {name:'single-react', setup(build) {
+const singleReact: BunPlugin = {name:'single-react', setup(build) {
   build.onResolve({filter:/^react(?:-dom)?(?:\/.*)?$/}, args => ({path: realpathSync(Bun.resolveSync(args.path, resolve(packageRoot,'../..')))}));
 }};
 // The "production" condition picks Effect UI's production modules (#dev -> devOff, #hot -> hotOff):

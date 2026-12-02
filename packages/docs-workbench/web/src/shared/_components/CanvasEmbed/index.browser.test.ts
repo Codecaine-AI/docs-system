@@ -3,9 +3,8 @@
 // (bare and inert inline, interactive in the viewer), the RunCanvasViewer
 // mount opens and closes the full-screen viewer with the scroll lock, Escape
 // and focus return, object clicks reach the parent while selectable, a
-// text-measure backend switch keeps the view the user moved, the React mount
-// entry (index.react.tsx) reports its viewer closing, and unmount leaves no
-// connected listener, node or text-measure listener behind.
+// text-measure backend switch keeps the view the user moved, and unmount
+// leaves no connected listener, node or text-measure listener behind.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { join } from "node:path";
 import { eventually, openBrowserCheck, type BrowserCheck } from "../../../../../../docs-viewer/src/effect-ui/testing/browser-check";
@@ -111,24 +110,5 @@ test("a selectable embed keeps the inline viewer live and reports object clicks"
   await eventually(() => page.getByRole("link", { name: "Open Canvas Studio" }).count(), (count) => count === 1);
   await call("unmount");
   expect(leakFree(await call("counts"))).toEqual(base);
-  expect(check.errors).toEqual([]);
-}, 60_000);
-
-test("the React mount entry opens over a published preview and reports the close", async () => {
-  const { page, call } = check;
-  const base = leakFree(await call("counts"));
-  await call("mountEntry");
-  const dialog = page.getByRole("dialog", { name: "Published canvas viewer" });
-  await eventually(() => dialog.locator('[data-canvas-viewer-interactive="true"]').count(), (count) => count === 1, 10_000);
-  expect(await call("bodyOverflow")).toBe("hidden");
-  await page.keyboard.press("Escape");
-  await eventually(() => dialog.count(), (count) => count === 0);
-  expect(await call("emitted")).toEqual(["onViewerClose"]);
-  expect(await call("activeLabel")).toBe("published-preview");
-  expect(await call("bodyOverflow")).toBe("");
-  await call("unmountEntry");
-  const after = leakFree(await call("counts"));
-  // React keeps its root container's listeners; the container is gone, so none stays connected.
-  expect(after).toEqual(base);
   expect(check.errors).toEqual([]);
 }, 60_000);

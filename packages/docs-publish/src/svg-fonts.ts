@@ -13,7 +13,7 @@ const FACES: Record<Family, Record<number, string>> = {
 };
 
 /** The family stack diagrams paint with: the face their text is measured in. */
-export const DIAGRAM_FONT_STACK: string = flat.base['font.family.sans'];
+const DIAGRAM_FONT_STACK: string = flat.base['font.family.sans'];
 
 /** The bundled weight CSS font matching paints for `desired` (CSS Fonts 4, 5.2). */
 export function matchWeight(desired: number, available: number[]): number {

@@ -292,8 +292,7 @@ export async function uploadDocAsset(
   };
 }
 
-export const UploadDocVideoAssetResult = UploadDocAssetResult
-export type UploadDocVideoAssetResult = typeof UploadDocVideoAssetResult.Type
+export type UploadDocVideoAssetResult = UploadDocAssetResult
 
 /**
  * Uploads a VIDEO asset into a doc bundle's `assets/videos/` folder — the

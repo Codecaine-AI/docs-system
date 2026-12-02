@@ -2,7 +2,7 @@ import { Mount } from "@effect/ui";
 import { Effect, Queue, Schema, Stream } from "effect";
 
 /** Says whether the side-by-side layout of `el` does not fit: the rows overflow, or a note wraps. */
-export type NotesCrowded = (el: HTMLElement) => boolean;
+type NotesCrowded = (el: HTMLElement) => boolean;
 
 const NotesCrowded = Schema.declare((value: unknown): value is NotesCrowded => typeof value === "function");
 

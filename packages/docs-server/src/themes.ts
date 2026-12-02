@@ -169,14 +169,14 @@ export async function readRepoTheme(
 }
 
 /** writeRepoTheme refuses a theme id that is not a strict slug. */
-export class InvalidThemeId extends Data.TaggedError("InvalidThemeId")<{ readonly message: string }> {}
+class InvalidThemeId extends Data.TaggedError("InvalidThemeId")<{ readonly message: string }> {}
 
 /**
  * Writes (creates or replaces) a theme folder: theme.json plus one file per
  * provided component. Existing component files NOT in the payload are left
  * in place — a save is additive, deletion is a filesystem operation.
  */
-export const writeRepoThemeEffect = Effect.fn("writeRepoTheme")(function* (
+const writeRepoThemeEffect = Effect.fn("writeRepoTheme")(function* (
   themesRoot: string,
   payload: ThemeFilePayload,
 ) {

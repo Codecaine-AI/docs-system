@@ -41,7 +41,7 @@ import { followFloating, menuMiddleware, rangeReference } from "./floating";
  * the PM doc. `convert.ts` maps it 1:1 to/from a DeltaSpan whose `insert` is
  * the node's `label` and whose `attributes.reference` is the node's `ref`.
  */
-export type DocReferenceAttrs = {
+type DocReferenceAttrs = {
   ref: SpectreRef;
   label: string;
   /** Other span marks the reference span carries (e.g. `code`), kept so a save never drops them. */
@@ -86,22 +86,22 @@ const SpectreRefData = Schema.declare((value: unknown): value is SpectreRef =>
 const ReferenceSpanMarksData = Schema.declare((value: unknown): value is ReferenceSpanMarks => isRecord(value));
 
 /** The attrs of a `docReference` node, as its chip gets them. */
-export const DocReferenceNodeAttrs = Schema.Struct({
+const DocReferenceNodeAttrs = Schema.Struct({
   ref: Schema.NullOr(SpectreRefData),
   label: Schema.String,
   marks: Schema.NullOr(ReferenceSpanMarksData),
 });
-export type DocReferenceNodeAttrs = typeof DocReferenceNodeAttrs.Type;
+type DocReferenceNodeAttrs = typeof DocReferenceNodeAttrs.Type;
 
-export const ReferenceChipViewProps = EffectUiNodeView.props(DocReferenceNodeAttrs);
-export type ReferenceChipViewProps = typeof ReferenceChipViewProps.Type;
+const ReferenceChipViewProps = EffectUiNodeView.props(DocReferenceNodeAttrs);
+type ReferenceChipViewProps = typeof ReferenceChipViewProps.Type;
 
-export const ReferenceChipViewModel = Schema.Struct({
+const ReferenceChipViewModel = Schema.Struct({
   tooltipOpen: Schema.Boolean,
   /** A hover started the tooltip's short delay. */
   tooltipPending: Schema.Boolean,
 });
-export type ReferenceChipViewModel = typeof ReferenceChipViewModel.Type;
+type ReferenceChipViewModel = typeof ReferenceChipViewModel.Type;
 
 export const ReferenceChipViewMessage = UiSchema.TaggedEnum({
   EnteredChip: {},
@@ -130,7 +130,7 @@ const ReferenceRefArg = Schema.NullOr(SpectreRefData);
  * The click's default and its propagation stop at the chip, so ProseMirror's
  * click handling and the host's document listeners don't fight it.
  */
-export const NavigateOnClick = Mount.make(
+const NavigateOnClick = Mount.make(
   "NavigateOnClick",
   { args: { ref: ReferenceRefArg } },
   (node: HTMLElement, args, changes) =>
@@ -157,7 +157,7 @@ export const NavigateOnClick = Mount.make(
 );
 
 /** Places the tooltip above the chip just before it (top, 5px, flip, shift). */
-export const PlaceTooltip = Mount.make("PlaceTooltip", { args: {} }, (node: HTMLElement) =>
+const PlaceTooltip = Mount.make("PlaceTooltip", { args: {} }, (node: HTMLElement) =>
   Effect.gen(function*() {
     const chip = node.previousElementSibling;
     if (chip === null) return Component.noop;
@@ -471,7 +471,7 @@ export const ReferenceMention = Extension.create({
 });
 
 /** Replaces the `@query` range with a reference chip and closes the picker. */
-export function insertReference(editor: Editor, from: number, to: number, ref: SpectreRef, label: string) {
+function insertReference(editor: Editor, from: number, to: number, ref: SpectreRef, label: string) {
   editor
     .chain()
     .focus()
@@ -513,7 +513,7 @@ export const PickedReference = Schema.Struct({ kind: Schema.Literals(["doc", "so
 export type PickedReference = typeof PickedReference.Type;
 
 /** The entries matching the query: by label or path, ignoring case. All of them for an empty query. */
-export const filterReferenceEntries = (
+const filterReferenceEntries = (
   entries: ReadonlyArray<ReferencePickerEntry>,
   rawQuery: string,
 ): ReadonlyArray<ReferencePickerEntry> => {
@@ -560,7 +560,7 @@ export class InsertReference extends Command.Service<InsertReference>()("Referen
 }
 
 /** Places the picker at the `@query` range (bottom-start, 6px, flip, shift). */
-export const PlaceReferencePicker = Mount.make(
+const PlaceReferencePicker = Mount.make(
   "PlaceReferencePicker",
   { args: { session: Schema.String, from: Schema.Number, to: Schema.Number } },
   (node: HTMLElement, args, changes) =>

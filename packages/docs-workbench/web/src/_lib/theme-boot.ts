@@ -26,7 +26,7 @@ const readFetchedTheme = (id: string, theme: unknown) =>
  * folder via the server. Base chains resolve against BUILT-INS only (a repo
  * theme basing on another repo theme is a documented v1 limitation).
  */
-export function resolveThemeById(id: string): Promise<ThemeDefinition | null> {
+function resolveThemeById(id: string): Promise<ThemeDefinition | null> {
   // Repo folder FIRST: the active theme folder is the durable rail authority
   // and overrides the compiled-in fallback of the same id.
   // Static exports generate data/theme.json behind this same helper. Do not
@@ -48,7 +48,7 @@ export function resolveThemeById(id: string): Promise<ThemeDefinition | null> {
  * The shared GLOBAL theme, as it renders before anyone has saved it: stock
  * rail settings and no token files. The first rail change writes it.
  */
-export function stockGlobalTheme(): ThemeDefinition {
+function stockGlobalTheme(): ThemeDefinition {
   return {
     id: GLOBAL_THEME_ID,
     source: "builtin",
@@ -63,7 +63,7 @@ export function stockGlobalTheme(): ThemeDefinition {
  * renders stock but is NOT writable — a transient error must never let this
  * tab overwrite the one theme every project shares with stock-plus-one-knob.
  */
-export function resolveGlobalTheme(): Promise<{ theme: ThemeDefinition; writable: boolean }> {
+function resolveGlobalTheme(): Promise<{ theme: ThemeDefinition; writable: boolean }> {
   return Effect.runPromise(
     getThemeEffect(GLOBAL_THEME_ID).pipe(
       Effect.flatMap(({ theme }) => readFetchedTheme(GLOBAL_THEME_ID, theme)),
@@ -75,7 +75,7 @@ export function resolveGlobalTheme(): Promise<{ theme: ThemeDefinition; writable
   );
 }
 
-export function flattenTheme(definition: ThemeDefinition): ThemeDefinition {
+function flattenTheme(definition: ThemeDefinition): ThemeDefinition {
   const resolved = resolveThemeChain(definition, (baseId) =>
     BUILTIN_THEMES.find((theme) => theme.id === baseId),
   );

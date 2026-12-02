@@ -89,7 +89,7 @@ const ElementProp = Schema.declare((value: unknown): value is HTMLElement =>
 /** Whose focus the viewer returns on close: the preview it grew from, or the panel head's Expand button. */
 const ReturnFocus = Schema.Literals(["source", "header"]);
 
-export const ImageViewerDialogProps = Schema.Struct({
+const ImageViewerDialogProps = Schema.Struct({
   src: Schema.String,
   alt: Schema.String,
   title: Schema.String,
@@ -97,7 +97,7 @@ export const ImageViewerDialogProps = Schema.Struct({
   /** The preview the viewer grows from and shrinks back to. Omitted: the trigger just before the dialog. */
   expansionSource: Schema.optional(ElementProp),
 });
-export type ImageViewerDialogProps = typeof ImageViewerDialogProps.Type;
+type ImageViewerDialogProps = typeof ImageViewerDialogProps.Type;
 
 const ImageViewerDialogModel = Schema.Struct({
   image: Size,
@@ -127,7 +127,7 @@ export const ImageViewerDialogMessage = UiSchema.TaggedEnum({
 });
 type ImageViewerDialogMessage = typeof ImageViewerDialogMessage.Type;
 
-export const ImageViewerDialogEvents = UiSchema.TaggedEnum({ Closed: {} });
+const ImageViewerDialogEvents = UiSchema.TaggedEnum({ Closed: {} });
 
 const Msg = ImageViewerDialogMessage;
 
@@ -423,7 +423,7 @@ export const ImageViewerDialog = Html.component({
 // The inline image with its own viewer
 // ---------------------------------------------------------------------------
 
-export const ExpandableImageProps = Schema.Struct({
+const ExpandableImageProps = Schema.Struct({
   src: Schema.String,
   alt: Schema.String,
   /** Viewer header text; falls back to alt, then "Image". */
@@ -434,7 +434,7 @@ export const ExpandableImageProps = Schema.Struct({
   /** Overlay the corner expand glyph (default). */
   hint: Schema.optional(Schema.Boolean),
 });
-export type ExpandableImageProps = typeof ExpandableImageProps.Type;
+type ExpandableImageProps = typeof ExpandableImageProps.Type;
 
 const ExpandableImageMessage = UiSchema.TaggedEnum({ ClickedPreview: {}, ClosedViewer: {} });
 

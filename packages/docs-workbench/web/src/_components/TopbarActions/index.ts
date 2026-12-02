@@ -11,7 +11,7 @@ import { PlainIcon, SlidersHorizontalIcon } from "../../_lib/icons";
  * Reports the topbar slot element once it is in the document. DocPage puts
  * its page actions (save state, undo, AI panel) in it.
  */
-export const ReportTopbarSlot = Mount.make("ReportTopbarSlot", {}, (slot: HTMLSpanElement) => Effect.succeed(slot));
+const ReportTopbarSlot = Mount.make("ReportTopbarSlot", {}, (slot: HTMLSpanElement) => Effect.succeed(slot));
 
 export type TopbarActionsOptions<M> = {
   readonly isStatic: boolean;

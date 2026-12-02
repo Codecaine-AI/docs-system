@@ -102,7 +102,7 @@ export function createBamlVerifier(options: BamlVerifierOptions = {}): BamlVerif
 }
 
 /** A meaning check that returned no verdict: the route, the network, or BAML failed. */
-export class MeaningCheckFailed extends Data.TaggedError("MeaningCheckFailed")<{ readonly message: string; readonly cause: unknown }> {}
+class MeaningCheckFailed extends Data.TaggedError("MeaningCheckFailed")<{ readonly message: string; readonly cause: unknown }> {}
 
 /** The route error as it was, or a call error that names the model and the route. */
 function compareFailed(cause: unknown, prefix = ""): MeaningCheckFailed {

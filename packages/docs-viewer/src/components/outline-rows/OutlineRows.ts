@@ -94,7 +94,7 @@ const COMPONENT_KINDS = ["string", "element", "call", "prop", "prop", "keyword",
  * and other punctuation, colored as the code theme colors TSX.
  * A hook and a component differ by shape, `useX()` vs `<X>`, not only by color.
  */
-export function tokenizeOutlineCode(text: string, flavor: OutlineRowsFlavor): Token[] {
+function tokenizeOutlineCode(text: string, flavor: OutlineRowsFlavor): Token[] {
   const pattern = flavor === "component" ? COMPONENT_PATTERN : CALL_STACK_PATTERN;
   const kinds = flavor === "component" ? COMPONENT_KINDS : CALL_STACK_KINDS;
   const tokens: Token[] = [];

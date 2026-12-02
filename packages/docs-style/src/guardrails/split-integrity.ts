@@ -23,15 +23,15 @@ import { excerpt, literalSentences, STOP_WORDS, type LiteralSentence, type Rewri
 import { Schema } from "effect"
 
 /** The five ways a split goes wrong, in the order the checks run. */
-export const SplitCheck = Schema.Literals(["colon-lead-in", "trailing-citation", "leading-scope", "repeated-subject", "identifier-case"])
-export type SplitCheck = typeof SplitCheck.Type
+const SplitCheck = Schema.Literals(["colon-lead-in", "trailing-citation", "leading-scope", "repeated-subject", "identifier-case"])
+type SplitCheck = typeof SplitCheck.Type
 
-export const SplitDefect = Schema.Struct({
+const SplitDefect = Schema.Struct({
   check: Schema.mutableKey(SplitCheck),
   /** One report line: the BEFORE sentence, and what the split did to it. */
   detail: Schema.mutableKey(Schema.String)
 })
-export type SplitDefect = typeof SplitDefect.Type
+type SplitDefect = typeof SplitDefect.Type
 
 /** One word of a sentence: a run of letters and digits, or one code span or reference. */
 const Word = Schema.Struct({
@@ -368,7 +368,7 @@ function docPageReferences(spans: readonly DeltaSpan[]): Set<string> {
  * Every split defect in a rewrite, in the order of the BEFORE sentences. Undefined when the block is
  * too long to align, so nothing was checked.
  */
-export function splitDefects(input: RewriteText): SplitDefect[] | undefined {
+function splitDefects(input: RewriteText): SplitDefect[] | undefined {
   const before = literalSentences(input.beforeSpans).map(toSentence);
   const after = input.afterBlocks.flatMap((spans) => literalSentences(spans)).map(toSentence);
   const alignment = align(before, after);

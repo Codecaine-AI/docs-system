@@ -15,16 +15,10 @@ export const fileTreeComponent: ComponentBundle = {
   agentView: fileTreeAgentView,
 };
 
-export { fileTreeAgentView } from "./agent-view";
-export { addEntry } from "./actions/add-entry";
-export { removeEntry } from "./actions/remove-entry";
-export { updateEntry } from "./actions/update-entry";
-export { manifest } from "./manifest";
-export {
-  FILE_TREE_CHANGES,
-  FileTreeEntrySchema,
-  FileTreeState,
-  fileTreeState,
-  readFileTreeEntries,
-} from "./state";
-export type { FileTreeChange, FileTreeColor, FileTreeEntry } from "./state";
+;
+;
+;
+;
+;
+;
+;

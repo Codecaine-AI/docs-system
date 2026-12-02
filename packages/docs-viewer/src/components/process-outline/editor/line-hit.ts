@@ -29,7 +29,7 @@ const ROW_SELECTOR =
 const CHILDREN_SELECTOR = ".docs-process-outline__children";
 
 /** `"0.1.2"` -> `[0, 1, 2]`; null for anything that is not an index path. */
-export function parsePathKey(key: string | null): StepPath | null {
+function parsePathKey(key: string | null): StepPath | null {
   if (!key) return null;
   const parts = key.split(".");
   const path: number[] = [];
@@ -51,7 +51,7 @@ export function pathFromLineElement(element: Element | null): StepPath | null {
  * the row that owns it (a `__line`, a note bullet, or a whole `__node` — a
  * node's own line is the first one inside it, its children come after).
  */
-export function lineElementFromTarget(target: Element | null): HTMLElement | null {
+function lineElementFromTarget(target: Element | null): HTMLElement | null {
   if (!target) return null;
   const direct = target.closest<HTMLElement>(LINE_SELECTOR);
   if (direct) return direct;
@@ -68,7 +68,7 @@ export function lineElementFromTarget(target: Element | null): HTMLElement | nul
  * between siblings, the lane margin beside the rail). Falls back to the first
  * line when no element reports a box, which is what a headless DOM does.
  */
-export function nearestLineElement(root: Element | null, y: number): HTMLElement | null {
+function nearestLineElement(root: Element | null, y: number): HTMLElement | null {
   if (!root) return null;
   const lines = Array.from(root.querySelectorAll<HTMLElement>(LINE_SELECTOR));
   if (lines.length === 0) return null;
@@ -94,7 +94,7 @@ export function nearestLineElement(root: Element | null, y: number): HTMLElement
  * those, the browser's own caret-from-point decides, so the caret lands on the
  * character that was clicked.
  */
-export function offsetInLine(element: HTMLElement, x: number, y: number): number | "end" {
+function offsetInLine(element: HTMLElement, x: number, y: number): number | "end" {
   const rect = element.getBoundingClientRect();
   if (rect.width > 0 || rect.height > 0) {
     if (y > rect.bottom) return "end";

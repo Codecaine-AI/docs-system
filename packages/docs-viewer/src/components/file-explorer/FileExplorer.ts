@@ -27,13 +27,13 @@ import {
 } from "../outline-rows/tree-rows";
 
 /** Rows shown before the explorer folds when the block sets no `maxRows`. */
-export const DEFAULT_EXPLORER_MAX_ROWS = 24;
+const DEFAULT_EXPLORER_MAX_ROWS = 24;
 /**
  * The fewest rows a fold hides. A list that runs only this many rows past
  * its limit shows whole, because a fold that hides a row or two saves no
  * space and can hide a changed file the writer meant to show.
  */
-export const MIN_FOLDED_ROWS = 4;
+const MIN_FOLDED_ROWS = 4;
 
 type ExplorerRow = {
   /** Path of the row's last node: the React key and the collapse key. */
@@ -105,7 +105,7 @@ function* marksUnder(node: FileTreeNode): Generator<FileTreeChange | undefined> 
  * change, carries that one change. A new folder of new files is itself new, so
  * its row never reads as a pre-existing band between added rows.
  */
-export function rowChange(node: FileTreeNode): FileTreeChange | undefined {
+function rowChange(node: FileTreeNode): FileTreeChange | undefined {
   if (node.change || !node.isDir) return node.change;
   let shared: FileTreeChange | undefined;
   for (const mark of marksUnder(node)) {
@@ -120,7 +120,7 @@ export function rowChange(node: FileTreeNode): FileTreeChange | undefined {
  * A note's text with each `backticked` span set as code, so identifiers in a
  * note read in the code face. An unpaired backtick stays literal text.
  */
-export const NoteSpans = <M>(h: Html.H<M>, note: string): DocView<M> => {
+const NoteSpans = <M>(h: Html.H<M>, note: string): DocView<M> => {
   const parts = note.split("`");
   if (parts.length < 3) return note;
   const closed = parts.length % 2 === 1 ? parts : [...parts.slice(0, -2), `${parts.at(-2)}\`${parts.at(-1)}`];

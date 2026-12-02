@@ -13,7 +13,7 @@ export const componentTreeComponent: ComponentBundle = {
   agentView: componentTreeAgentView,
 };
 
-export { componentTreeAgentView } from "./agent-view";
+;
 export { insertRow, moveRow, removeRow, setRows, updateRow } from "./actions";
-export { manifest } from "./manifest";
+;
 export * from "./state";

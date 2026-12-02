@@ -7,7 +7,7 @@ import type { DraftApi } from './draft-api';
 import { PROXY_FRAME_CLASS } from './ProxyCanvas';
 
 /** A sequence reference of a sequence block, with `src` already bundle-canonical. */
-export const ProxySequenceProps = Schema.Struct({
+const ProxySequenceProps = Schema.Struct({
   /** The draft API the sidecar loads through. It compares by identity. */
   api: Schema.declare((value: unknown): value is DraftApi => typeof value === 'object' && value !== null),
   id: Schema.String,
@@ -15,14 +15,14 @@ export const ProxySequenceProps = Schema.Struct({
   src: Schema.optional(Schema.String),
   title: Schema.optional(Schema.String),
 });
-export type ProxySequenceProps = typeof ProxySequenceProps.Type;
+type ProxySequenceProps = typeof ProxySequenceProps.Type;
 
 /** A validated sequence document: it has no data encoding here, so it compares by identity. */
 const SequenceDocumentData = Schema.declare(
   (value: unknown): value is SequenceDocument => typeof value === 'object' && value !== null,
 );
 
-export const ProxySequenceModel = Schema.Struct({
+const ProxySequenceModel = Schema.Struct({
   document: Schema.NullOr(SequenceDocumentData),
   error: Schema.NullOr(Schema.String),
 });

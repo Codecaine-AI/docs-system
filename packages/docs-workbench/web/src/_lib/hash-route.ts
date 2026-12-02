@@ -2,7 +2,7 @@ import { collapseLegacyOverviewPath as collapseOverviewPath } from "@codecaine-a
 import type { DocsTreeNode } from "@codecaine-ai/docs-viewer/client";
 import { Context, Effect, Layer, Queue, Stream } from "effect";
 
-export { collapseOverviewPath };
+;
 
 /**
  * The workbench routes by hash, `#/<bundle path>`, in every host: `docs-cli

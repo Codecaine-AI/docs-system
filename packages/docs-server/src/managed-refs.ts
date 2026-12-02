@@ -10,7 +10,7 @@ export const holdsManagedRefs = (p: string) =>
   isDoc(p) || p.endsWith("/annotations.json") || p.endsWith(".canvas.json") || p.endsWith(".sequence.json");
 
 /** A `{kind:'doc', path}` reference: `holder.path` is `raw`, `target` its normalized bundle path. */
-export const DocRef = Schema.Struct({
+const DocRef = Schema.Struct({
   form: Schema.mutableKey(Schema.Literal("doc")),
   file: Schema.mutableKey(Schema.String),
   holder: Schema.mutableKey(Schema.Any),
@@ -18,7 +18,7 @@ export const DocRef = Schema.Struct({
   raw: Schema.mutableKey(Schema.String),
   target: Schema.mutableKey(Schema.String)
 })
-export type DocRef = typeof DocRef.Type
+type DocRef = typeof DocRef.Type
 
 /**
  * An asset reference at `holder[key]`: `raw` is the stored value, `suffix` its `?`/`#` tail.

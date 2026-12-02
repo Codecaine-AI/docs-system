@@ -19,9 +19,9 @@ export const stateShapeComponent: ComponentBundle = {
 };
 
 export { stateShapeAgentView } from "./agent-view";
-export { addField } from "./actions/add-field";
-export { removeField } from "./actions/remove-field";
-export { setExample } from "./actions/set-example";
-export { updateField } from "./actions/update-field";
-export { manifest } from "./manifest";
+;
+;
+;
+;
+;
 export * from "./state";

@@ -124,7 +124,7 @@ function hiddenUnionMembers(parts: readonly string[]): number {
  * muted `+N`; the other members stay in the markup with `data-closed`, which hides them on screen only, so print
  * shows the whole union.
  */
-export const FieldType = <M>(h: Html.H<M>, value: string | undefined, collapsed = false) => {
+const FieldType = <M>(h: Html.H<M>, value: string | undefined, collapsed = false) => {
   if (!value) return null;
   const parts = splitTypeUnion(value);
   const type = h.span.attr("data-field-token", "type");
@@ -258,14 +258,14 @@ export function ledgerGuides(rows: readonly Pick<FieldLedgerRow, "depth">[]): Tr
 }
 
 /** Renders a field description's text. A host without one prints the description as plain text. */
-export type NoteRenderer = <M>(h: Html.H<M>, description: string) => DocView<M>;
+type NoteRenderer = <M>(h: Html.H<M>, description: string) => DocView<M>;
 
 /**
  * A field name's content as role-tagged spans. A one-word name is one span in the name color. A name of several words reads
  * as a variant line, such as `kind "command" adds`: the first word keeps the name color, a quoted word takes the
  * string-literal color, and each other word takes the keyword color, as a code theme colors `kind: "command"`.
  */
-export const FieldNameContent = <M>(h: Html.H<M>, name: string): DocView<M> => {
+const FieldNameContent = <M>(h: Html.H<M>, name: string): DocView<M> => {
   const words = name.split(/(\s+)/);
   if (words.length === 1) return MonoBreaks(h, name, { underscore: true });
   const nodes: Array<DocView<M>> = [];
@@ -311,7 +311,7 @@ type FieldLedgerOptions<M> = {
   readonly live?: LedgerLive<M> | undefined;
 };
 
-const rowElement = <M>(h: Html.H<M>, row: FieldLedgerRow, linkGroup: LinkGroupParts | null | undefined) =>
+const RowElement = <M>(h: Html.H<M>, row: FieldLedgerRow, linkGroup: LinkGroupParts | null | undefined) =>
   (row.linkKey ? LinkTarget(h, { linkGroup, linkKey: row.linkKey }) : h.div)
     .key(row.path)
     .attrs(row.attrs ?? {})
@@ -338,7 +338,7 @@ const ToggleFieldRow = <M>(
   const name = FieldName(h, field.name);
   // A click anywhere on the row but its open description toggles it. The switch holds every row open, so then it toggles nothing.
   const toggles = described && !live.showAll;
-  const element = rowElement(h, row, options.linkGroup).attr("data-field-open", expanded ? "true" : undefined);
+  const element = RowElement(h, row, options.linkGroup).attr("data-field-open", expanded ? "true" : undefined);
   return (toggles ? element.on("click", live.clickedRow(row.path)) : element).children(
     TreeGuides(h, { guides }),
     h.span.attr("data-field-name-cell", "").children(
@@ -365,7 +365,7 @@ const StaticFieldRow = <M>(h: Html.H<M>, options: FieldLedgerOptions<M>, row: Fi
   const { field } = row;
   const inline = options.inlineNotes ?? false;
   const optional = field.required === false ? OptionalMark(h) : null;
-  return rowElement(h, row, options.linkGroup).children(
+  return RowElement(h, row, options.linkGroup).children(
     TreeGuides(h, { guides }),
     h.span.attr("data-field-name-cell", "").children(
       field.description && !inline

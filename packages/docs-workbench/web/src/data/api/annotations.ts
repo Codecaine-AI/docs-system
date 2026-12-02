@@ -12,10 +12,10 @@ import { getSessionId } from "../session";
 // ---------------------------------------------------------------------------
 
 // Port note (S-STRUCT): AnnotationsPayload stays a TypeScript type: it uses the imported type AnnotationsDocument.
-export type AnnotationsPayload = { annotations: AnnotationsDocument; hash: string | null };
+type AnnotationsPayload = { annotations: AnnotationsDocument; hash: string | null };
 
 // Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
-export async function getAnnotations(path: string): Promise<AnnotationsPayload> {
+async function getAnnotations(path: string): Promise<AnnotationsPayload> {
   assertWritable("Loading annotations");
   return fetchJson(`api/annotations?path=${encodeURIComponent(bundlePathOf(path))}`);
 }

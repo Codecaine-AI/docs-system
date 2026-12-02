@@ -7,19 +7,19 @@ import { codecaineEnv, type Env } from "./codecaine-env";
 import { blockMarkdown, nearestHeading } from "./doc-context";
 import { ruleApplies, type JudgedFinding, type JudgmentEngine, type JudgmentRule } from "./lint-feedback";
 
-export const JEV_ENDPOINT = "https://api.typesafe.ai/v1/systemone";
-export const JEV_MODEL = "jev-1.13.0";
-export const JEV_TIMEOUT_MS = 4000;
+const JEV_ENDPOINT = "https://api.typesafe.ai/v1/systemone";
+const JEV_MODEL = "jev-1.13.0";
+const JEV_TIMEOUT_MS = 4000;
 /**
  * Questions per request. One question per request, each with its own state, scored best on real
  * pages: packing 50 questions into one request dropped flat-hierarchy hits from 8 to 3 of 12 bad
  * runs and nearly tripled packed-bullet false positives on good pages.
  */
-export const JEV_BATCH_SIZE = 1;
+const JEV_BATCH_SIZE = 1;
 /** Above this many requests, questions are batched so one judge call stays near one round trip per worker. */
-export const JEV_MAX_REQUESTS = 24;
+const JEV_MAX_REQUESTS = 24;
 /** Requests in flight at once. TypeSafe rate limits start near 8 concurrent requests. */
-export const JEV_CONCURRENCY = 6;
+const JEV_CONCURRENCY = 6;
 const CACHE_LIMIT = 5000;
 
 /** Judgment did not answer: it is off, has no key, or the request failed. The judge promise rejects with it. */

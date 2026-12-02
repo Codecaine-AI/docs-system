@@ -6,13 +6,13 @@ import { DOC_SURFACE_TYPOGRAPHY_CLASSES, DocBlockRenderer, type DocBlockRenderer
 const DocDocumentData = Schema.declare((value: unknown): value is DocDocument => typeof value === 'object' && value !== null);
 const HostData = Schema.declare((value: unknown): value is DocBlockRendererHost => typeof value === 'object' && value !== null);
 
-export const PublishedArticleProps = Schema.Struct({
+const PublishedArticleProps = Schema.Struct({
   document: DocDocumentData,
   bundlePath: Schema.String,
   /** The post's asset resolver and its diagram figures (`DiagramFigure`). */
   host: HostData,
 });
-export type PublishedArticleProps = typeof PublishedArticleProps.Type;
+type PublishedArticleProps = typeof PublishedArticleProps.Type;
 
 /**
  * One published post: the workbench doc surface around the read renderer.

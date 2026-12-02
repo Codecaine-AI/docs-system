@@ -34,7 +34,7 @@ import {
   type ComponentFinding, type SequenceLinter,
 } from "@codecaine-ai/docs-server/component-lints";
 
-export type DocsToolContent = { type: "text"; text: string } | { type: "image"; data: string; mimeType: string };
+type DocsToolContent = { type: "text"; text: string } | { type: "image"; data: string; mimeType: string };
 export interface DocsToolResult {
   content: DocsToolContent[];
   structuredContent?: Record<string, unknown>;
@@ -48,7 +48,7 @@ export interface DocsTool {
   execute(args: unknown, ctx?: DocsToolCallContext): Promise<DocsToolResult>;
 }
 /** Each task's first-touch documents, keyed `${project}:${bundle path}`. */
-export interface TaskBaselines<T = DocDocument | null> {
+interface TaskBaselines<T = DocDocument | null> {
   /** undefined: not captured yet. null: the doc did not exist at first touch. */
   get(taskId: string, key: string): T | undefined;
   set(taskId: string, key: string, doc: T): void;
@@ -190,7 +190,7 @@ function jsonSchema(schema: TObject): Record<string, unknown> {
 }
 
 /** A tool call refused: the tool returns { ok: false, status, detail }. */
-export class ToolRefused extends Data.TaggedError("ToolRefused")<{ readonly message: string; readonly status: number }> {}
+class ToolRefused extends Data.TaggedError("ToolRefused")<{ readonly message: string; readonly status: number }> {}
 /** The refusal of anything a tool run failed with. A docs-root refusal keeps its status; anything else is 400. */
 const refusal = (cause: unknown): ToolRefused => cause instanceof ToolRefused ? cause
   : new ToolRefused({ message: cause instanceof Error ? cause.message : String(cause), status: isDocsPathRefusal(cause) ? cause.status : 400 });

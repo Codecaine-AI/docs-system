@@ -17,10 +17,10 @@ export const pseudocodeComponent: ComponentBundle = {
   agentView: pseudocodeAgentView,
 };
 
-export { pseudocodeAgentView } from "./agent-view";
-export { insertLine } from "./actions/insert-line";
-export { removeLine } from "./actions/remove-line";
-export { setLines } from "./actions/set-lines";
-export { updateLine } from "./actions/update-line";
-export { manifest } from "./manifest";
+;
+;
+;
+;
+;
+;
 export * from "./state";

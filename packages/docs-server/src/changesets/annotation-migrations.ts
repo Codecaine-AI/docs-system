@@ -25,12 +25,12 @@ type PreparedSource = {
 };
 // Port note (S-ALIAS): PreparedAnnotationMigrations stays a TypeScript type: it uses PreparedSource, which stays a TypeScript type.
 export type PreparedAnnotationMigrations = PreparedSource[];
-export const AnnotationSidecarInverseFile = Schema.Struct({
+const AnnotationSidecarInverseFile = Schema.Struct({
   path: Schema.mutableKey(Schema.String),
   beforeContent: Schema.mutableKey(Schema.NullOr(Schema.String)),
   hashAfterApply: Schema.mutableKey(Schema.NullOr(Schema.String))
 })
-export type AnnotationSidecarInverseFile = typeof AnnotationSidecarInverseFile.Type
+type AnnotationSidecarInverseFile = typeof AnnotationSidecarInverseFile.Type
 // Port note (S-ALIAS): ApplyAnnotationMigrationsResult stays a TypeScript type: it uses the generic type `Map<string, string>`.
 export type ApplyAnnotationMigrationsResult =
   | { ok: true; files: AnnotationSidecarInverseFile[]; migratedAnnotationPaths: Map<string, string> }

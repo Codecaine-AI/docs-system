@@ -47,7 +47,7 @@ export function fitHtmlScale(width: number, height: number, availableWidth: numb
 }
 
 /** The inline preview's height cap in px: 600px, or 70% of the window when that is less. */
-export function inlineHtmlCap(windowHeight: number): number {
+function inlineHtmlCap(windowHeight: number): number {
   return Math.min(600, windowHeight * 0.7);
 }
 

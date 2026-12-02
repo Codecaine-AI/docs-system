@@ -10,6 +10,8 @@ import { containsPath } from "../../utils";
 type TreeView<M> = Exclude<View.Input<M>, ReadonlyArray<unknown>>;
 
 export type TreeNodeOptions<M> = {
+  /** The row's key: the node's path. */
+  readonly key: string;
   readonly node: DocsTreeNode;
   readonly depth: number;
   readonly selectedPath: string | null;
@@ -43,7 +45,7 @@ const Children = <M>(h: Html.H<M>, options: TreeNodeOptions<M>): TreeView<M> =>
         display: "var(--docs-sidebar-guide-display, block)",
         zIndex: "1",
       }),
-    (options.node.children ?? []).map((child) => TreeNode(h, { ...options, node: child, depth: options.depth + 1 })),
+    (options.node.children ?? []).map((child) => TreeNode(h, { ...options, key: child.path, node: child, depth: options.depth + 1 })),
   );
 
 /**
@@ -57,7 +59,7 @@ export const TreeNode = <M>(h: Html.H<M>, options: TreeNodeOptions<M>): TreeView
   const hasChildren = (node.children?.length ?? 0) > 0;
 
   if (node.kind === "dir") {
-    return h.div.key(node.path).children(
+    return h.div.key(options.key).children(
       h.button
         .attrs({
           type: "button",
@@ -82,7 +84,7 @@ export const TreeNode = <M>(h: Html.H<M>, options: TreeNodeOptions<M>): TreeView
 
   if (node.kind === "bundle") {
     const isSelected = selectedPath === node.path;
-    return h.div.key(node.path).children(
+    return h.div.key(options.key).children(
       h.div
         .class(cn("flex w-full select-none items-center gap-1 pr-2 hover:bg-muted/50", isSelected && "bg-muted font-medium"))
         .style(rowStyle(depth))
@@ -122,7 +124,7 @@ export const TreeNode = <M>(h: Html.H<M>, options: TreeNodeOptions<M>): TreeView
   }
 
   return h.div
-    .key(node.path)
+    .key(options.key)
     .attrs({
       "data-docs-tree-kind": "file",
       "data-docs-tree-path": node.path,

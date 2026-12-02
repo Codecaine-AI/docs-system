@@ -14,7 +14,7 @@ function skipDirectory(name: string) {
   return name.startsWith('.') || lower === 'docs' || excluded.has(name) || excluded.has(lower) || /(^|[-_])(backups?|archives?)([-_]|$)/.test(lower) || /\.(app|photoslibrary|photolibrary)$/.test(lower);
 }
 /** A folder holding this marker file is skipped with its whole subtree (for example a view of symlinks). */
-export const SCAN_IGNORE_MARKER = '.codecaine-docs-ignore';
+const SCAN_IGNORE_MARKER = '.codecaine-docs-ignore';
 /** codecaine.docs.json with docsRoot "." makes the whole folder one docs project: nothing below it registers. */
 const wholeFolderProject = (config: any) => config?.docsRoot === '.' || config?.docsRoot === './';
 export function deviceSearchRoots(workspaces: string[]): string[] {

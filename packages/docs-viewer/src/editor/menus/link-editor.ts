@@ -89,7 +89,7 @@ export function isPlausibleUrl(text: string): boolean {
  * handled, popover not opened) unless the selection is a non-empty text
  * selection whose blocks can carry a link mark at all.
  */
-export function openLinkEditor(editor: Editor): boolean {
+function openLinkEditor(editor: Editor): boolean {
   const { state, view } = editor;
   const { selection } = state;
   if (selection.empty || !(selection instanceof TextSelection)) return false;
@@ -116,7 +116,7 @@ export function openLinkEditor(editor: Editor): boolean {
  * closes the popover and returns the cursor to the end of the range,
  * Notion-style. Exported for the popover and tests.
  */
-export function applyLinkAtRange(editor: Editor, from: number, to: number, rawHref: string): void {
+function applyLinkAtRange(editor: Editor, from: number, to: number, rawHref: string): void {
   const href = rawHref.trim();
   const { state, view } = editor;
   const linkType = state.schema.marks.link;
@@ -289,7 +289,7 @@ export class CloseLinkEditor extends Command.Service<CloseLinkEditor>()("LinkEdi
  * listener is in the capture phase, so it runs before ProseMirror's own
  * mousedown handling.
  */
-export const PlaceLinkEditor = Mount.make(
+const PlaceLinkEditor = Mount.make(
   "PlaceLinkEditor",
   { args: { session: Schema.String, from: Schema.Number, to: Schema.Number } },
   (node: HTMLElement, args, changes) =>
@@ -332,7 +332,7 @@ export const PlaceLinkEditor = Mount.make(
  * `preventScroll`, because the panel is not placed yet. An Escape keeps to the
  * popover: it does not reach the host's own Escape handlers.
  */
-export const FocusLinkInput = Mount.make("FocusLinkInput", { args: {} }, (node: HTMLInputElement) =>
+const FocusLinkInput = Mount.make("FocusLinkInput", { args: {} }, (node: HTMLInputElement) =>
   Effect.gen(function*() {
     node.focus({ preventScroll: true });
     node.select();
@@ -350,15 +350,15 @@ export const FocusLinkInput = Mount.make("FocusLinkInput", { args: {} }, (node: 
 // The popover
 // ---------------------------------------------------------------------------
 
-export const LinkEditorPopoverProps = Schema.Struct({
+const LinkEditorPopoverProps = Schema.Struct({
   /** The DocEditor session whose editor the popover writes to. */
   session: Schema.String,
   link: LinkEditorData,
 });
-export type LinkEditorPopoverProps = typeof LinkEditorPopoverProps.Type;
+type LinkEditorPopoverProps = typeof LinkEditorPopoverProps.Type;
 
-export const LinkEditorPopoverModel = Schema.Struct({ value: Schema.String });
-export type LinkEditorPopoverModel = typeof LinkEditorPopoverModel.Type;
+const LinkEditorPopoverModel = Schema.Struct({ value: Schema.String });
+type LinkEditorPopoverModel = typeof LinkEditorPopoverModel.Type;
 
 export const LinkEditorPopoverMessage = UiSchema.TaggedEnum({
   UpdatedUrl: { value: Schema.String },

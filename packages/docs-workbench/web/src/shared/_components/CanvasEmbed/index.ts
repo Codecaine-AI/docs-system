@@ -245,11 +245,11 @@ const studioEditHref = (src: string | undefined, server: string | null): string 
 // document and title, so the island's memoized viewer re-renders only when
 // either changes.
 const titled = new WeakMap<InteractiveCanvasDocument, { readonly title: string | undefined; readonly document: InteractiveCanvasDocument }>();
-const viewerDocumentOf = (document: InteractiveCanvasDocument, title: string | undefined): InteractiveCanvasDocument => {
-  const cached = titled.get(document);
+const viewerDocumentOf = (board: InteractiveCanvasDocument, title: string | undefined): InteractiveCanvasDocument => {
+  const cached = titled.get(board);
   if (cached && cached.title === title) return cached.document;
-  const next = title === undefined ? document : { ...document, title };
-  titled.set(document, { title, document: next });
+  const next = title === undefined ? board : { ...board, title };
+  titled.set(board, { title, document: next });
   return next;
 };
 

@@ -21,7 +21,7 @@ import { Unanswered, attempt, parseJson, runFacade } from "./changesets/promise-
 
 // Port note (S-STRUCT): DocVersionView stays a TypeScript type: it intersects `Omit<DocVersion, "ops">`, which is not a struct of this file.
 /** One version as the history tools list it: its number (1 is the oldest), and whether the live page has its bytes. */
-export type DocVersionView = Omit<DocVersion, "ops"> & { version: number; opCount: number | null; live: boolean };
+type DocVersionView = Omit<DocVersion, "ops"> & { version: number; opCount: number | null; live: boolean };
 
 // Port note (S-ALIAS): ListDocHistoryResult stays a TypeScript type: it uses DocVersionView, which stays a TypeScript type.
 export type ListDocHistoryResult =

@@ -22,21 +22,21 @@ import { checkSlop } from "./slop";
 import { checkSmallestEdit } from "./smallest-edit";
 import { checkSplitIntegrity } from "./split-integrity";
 
-export { checkContentCoverage, CONTENT_COVERAGE_ALLOWED_MISSING } from "./content-coverage";
-export { checkFactCheck, FACT_CHECK_QUESTION, FACT_CHECK_THRESHOLD } from "./fact-check";
-export { checkFactLedger, factLedger, type Fact, type FactKind } from "./fact-ledger";
-export { checkMeaningEquivalence, type MeaningInput } from "./meaning-equivalence";
-export { checkFixesTarget, checkNoNewFindings } from "./findings";
-export { checkListIntegrity } from "./list-integrity";
-export { checkMeaningWords } from "./meaning-words";
-export { checkSentenceShape } from "./sentence-shape";
-export { checkShrinkLimit } from "./shrink-limit";
-export { checkSlop } from "./slop";
-export { checkSmallestEdit } from "./smallest-edit";
-export { checkSplitIntegrity } from "./split-integrity";
+;
+;
+;
+;
+;
+;
+;
+;
+;
+;
+;
+;
 
 /** "tokens": every protected token (code span, link, reference) came back exactly once. */
-export function checkTokens(input: Pick<VerifyInput, "tokensOk" | "tokenProblems">): GuardrailResult {
+function checkTokens(input: Pick<VerifyInput, "tokensOk" | "tokenProblems">): GuardrailResult {
   if (input.tokensOk) return { id: "tokens", ok: true, detail: "every protected token came back once" };
   return { id: "tokens", ok: false, detail: input.tokenProblems.join(", ") || "a protected token did not come back exactly once" };
 }

@@ -16,19 +16,19 @@ import { Schema } from "effect"
  *   "must", but a new kind of limit or obligation is a new claim.
  * - no-decrease: no decrease. A split may repeat a "because" for each bullet it applies to.
  */
-export const MeaningRule = Schema.Literals(["exact", "no-new", "no-decrease"])
-export type MeaningRule = typeof MeaningRule.Type
+const MeaningRule = Schema.Literals(["exact", "no-new", "no-decrease"])
+type MeaningRule = typeof MeaningRule.Type
 
-export const MeaningCategory = Schema.Struct({
+const MeaningCategory = Schema.Struct({
   name: Schema.mutableKey(Schema.String),
   rule: Schema.mutableKey(MeaningRule),
   words: Schema.mutableKey(Schema.Array(Schema.String)),
   /** Words in a no-decrease category that may not increase either. */
   noIncrease: Schema.mutableKey(Schema.optionalKey(Schema.Array(Schema.String)))
 })
-export type MeaningCategory = typeof MeaningCategory.Type
+type MeaningCategory = typeof MeaningCategory.Type
 
-export const MEANING_CATEGORIES: readonly MeaningCategory[] = [
+const MEANING_CATEGORIES: readonly MeaningCategory[] = [
   // "cannot" and every "n't" count as "not" (see expand).
   { name: "negation", rule: "exact", words: ["not", "never", "no", "none", "nothing", "nobody", "neither", "nor", "without"] },
   {

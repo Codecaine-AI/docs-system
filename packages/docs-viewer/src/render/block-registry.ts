@@ -58,6 +58,8 @@ export type DocBlockRenderContext<M = never> = {
   resolveAssetSrc?: ((src: string) => string) | undefined;
   /** Resolves `app-embed` references to URLs. Omit it and app embeds render their "App not available here" state. */
   appEmbeds?: AppEmbedHost | undefined;
+  /** The page's color scheme; static pages leave it out (light). */
+  colorScheme?: "light" | "dark" | undefined;
 };
 
 /**

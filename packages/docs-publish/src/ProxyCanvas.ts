@@ -9,7 +9,7 @@ import type { DraftApi } from './draft-api';
 export const PROXY_FRAME_CLASS = 'not-prose my-4 rounded-[var(--radius)] border bg-background p-4 text-[length:var(--ds-font-size-ui-lg)] text-muted-foreground';
 
 /** A canvas reference of a canvas block, with `src` already bundle-canonical. */
-export const ProxyCanvasProps = Schema.Struct({
+const ProxyCanvasProps = Schema.Struct({
   /** The draft API the sidecar loads through. It compares by identity. */
   api: Schema.declare((value: unknown): value is DraftApi => typeof value === 'object' && value !== null),
   id: Schema.String,
@@ -18,14 +18,14 @@ export const ProxyCanvasProps = Schema.Struct({
   view: Schema.optional(Schema.String),
   title: Schema.optional(Schema.String),
 });
-export type ProxyCanvasProps = typeof ProxyCanvasProps.Type;
+type ProxyCanvasProps = typeof ProxyCanvasProps.Type;
 
 /** A validated canvas document: it has no data encoding here, so it compares by identity. */
 const CanvasDocumentData = Schema.declare(
   (value: unknown): value is InteractiveCanvasDocument => typeof value === 'object' && value !== null,
 );
 
-export const ProxyCanvasModel = Schema.Struct({
+const ProxyCanvasModel = Schema.Struct({
   document: Schema.NullOr(CanvasDocumentData),
   error: Schema.NullOr(Schema.String),
 });

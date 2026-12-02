@@ -4,8 +4,7 @@
 // pans with the grabbing state, the keys pan; Close and Escape close it
 // through the motion with focus back on the preview; IsolatePreviewPresses
 // keeps preview presses from the editor around it; a text-measure switch
-// keeps a moved view; the React mount entry (index.react.tsx) reports its
-// close; and unmount leaves no node or listener behind.
+// keeps a moved view; and unmount leaves no node or listener behind.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -109,23 +108,5 @@ test("the viewer fits, zooms toward the wheel, pans, closes back to the preview,
   await call("unmount");
   expect(await call("bodyOverflow")).toBe("");
   expect(await call<Counts>("counts")).toEqual(base);
-  expect(check.errors).toEqual([]);
-}, 60_000);
-
-test("the React mount entry opens over a published preview and reports the close", async () => {
-  const { page, call } = check;
-  const base = await call<Counts>("counts");
-  await call("mountEntry");
-  const dialog = page.locator('dialog[aria-label="Sequence diagram sequence viewer"]');
-  await eventually(() => dialog.evaluate((element) => (element as HTMLDialogElement).open), (open) => open);
-  expect(await call("bodyOverflow")).toBe("hidden");
-  await page.keyboard.press("Escape");
-  await eventually(() => dialog.count(), (count) => count === 0);
-  expect(await call("emitted")).toEqual(["onViewerClose"]);
-  expect(await call("activeLabel")).toBe("published-preview");
-  await call("unmountEntry");
-  // React DOM adds its document listeners once, on its first root.
-  const after = await call<Counts>("counts");
-  expect({ nodes: after.nodes, textMeasure: after.textMeasure }).toEqual({ nodes: base.nodes, textMeasure: base.textMeasure });
   expect(check.errors).toEqual([]);
 }, 60_000);

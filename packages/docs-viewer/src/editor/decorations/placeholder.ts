@@ -146,7 +146,7 @@ function buildDecorations(state: EditorState, editorFocused: boolean): Decoratio
   return decorations.length > 0 ? DecorationSet.create(state.doc, decorations) : null;
 }
 
-export const docPlaceholderPluginKey = new PluginKey("docPlaceholder");
+const docPlaceholderPluginKey = new PluginKey("docPlaceholder");
 
 export const DocPlaceholder = Extension.create({
   name: "docPlaceholder",

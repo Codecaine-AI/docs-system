@@ -14,9 +14,9 @@ export const codeComponent: ComponentBundle = {
   agentView: codeAgentView,
 };
 
-export { codeAgentView } from "./agent-view";
-export { removeAnnotation } from "./actions/remove-annotation";
-export { setAnnotation } from "./actions/set-annotation";
-export { manifest } from "./manifest";
-export { CodeAnnotationSchema, CodeState, codeState, readCodeAnnotations } from "./state";
-export type { CodeAnnotation } from "./state";
+;
+;
+;
+;
+;
+;

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { Story } from "@effect/ui/testing";
 import { Effect, type Scope } from "effect";
-import { RouterShell, RouterShellEvents, RouterShellMessage, StoreSidebarState, type RouterShellProps } from ".";
+import { RouterShell, RouterShellEvents, RouterShellMessage, StoreSidebarState, type RouterShellProps } from "./index";
 
 const run = <A>(effect: Effect.Effect<A, never, Scope.Scope>) => Effect.runPromise(Effect.scoped(effect));
 

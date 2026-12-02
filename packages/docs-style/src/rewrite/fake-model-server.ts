@@ -10,13 +10,13 @@
 import { createServer, type ServerResponse } from "node:http";
 import { Schema } from "effect"
 
-export const ChatRequestBody = Schema.Struct({
+const ChatRequestBody = Schema.Struct({
   model: Schema.mutableKey(Schema.String),
   reasoning_effort: Schema.mutableKey(Schema.optionalKey(Schema.String)),
   response_format: Schema.mutableKey(Schema.optionalKey(Schema.Struct({ type: Schema.mutableKey(Schema.String), json_schema: Schema.mutableKey(Schema.optionalKey(Schema.Struct({ name: Schema.mutableKey(Schema.String), strict: Schema.mutableKey(Schema.Boolean), schema: Schema.mutableKey(Schema.Struct({ required: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String))) })) }))) }))),
   messages: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.Struct({ role: Schema.mutableKey(Schema.String), content: Schema.mutableKey(Schema.Unknown) }))))
 })
-export type ChatRequestBody = typeof ChatRequestBody.Type
+type ChatRequestBody = typeof ChatRequestBody.Type
 
 /** What the stand-in model answers: the message content, and how the reply finished (default "stop"). */
 export const ModelReply = Schema.Struct({
@@ -37,7 +37,7 @@ export interface FakeModelServer {
   close(): void;
 }
 
-export const USAGE = { prompt_tokens: 812, completion_tokens: 37, total_tokens: 849 };
+const USAGE = { prompt_tokens: 812, completion_tokens: 37, total_tokens: 849 };
 
 // Stays async: a test HTTP server; node's listen and request stream are callback and stream APIs.
 export async function startFakeModelServer(answer: FakeModelServer["answer"]): Promise<FakeModelServer> {

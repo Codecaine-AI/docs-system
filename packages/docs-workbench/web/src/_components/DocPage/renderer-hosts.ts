@@ -21,11 +21,15 @@ import { StandaloneSequenceEmbed } from "../../shared/_components/SequenceEmbed"
 
 type RendererH = Html.H<DocBlockRendererMessage>;
 
-/** One value per path: the last one, while the path stays. */
-const perPath = <A>(make: (path: string) => A) => {
-  let last: { path: string; value: A } | null = null;
-  return (path: string): A => {
-    if (last === null || last.path !== path) last = { path, value: make(path) };
+type ColorScheme = "light" | "dark";
+
+/** One value per path and color scheme: the last one, while both stay. */
+const perPath = <A>(make: (path: string, colorScheme: ColorScheme) => A) => {
+  let last: { path: string; colorScheme: ColorScheme; value: A } | null = null;
+  return (path: string, colorScheme: ColorScheme = "light"): A => {
+    if (last === null || last.path !== path || last.colorScheme !== colorScheme) {
+      last = { path, colorScheme, value: make(path, colorScheme) };
+    }
     return last.value;
   };
 };
@@ -36,7 +40,7 @@ const sequenceEmbed = (h: RendererH, embed: DocSequenceEmbed) =>
     props: { id: embed.id, sequenceId: embed.sequenceId, src: embed.src, title: embed.title },
   });
 
-const readHost = (path: string, selectable: boolean): DocBlockRendererHost => ({
+const readHost = (path: string, selectable: boolean, colorScheme: ColorScheme): DocBlockRendererHost => ({
   renderCanvas: (h: RendererH, embed: DocCanvasEmbed) => {
     const canvasSrc = embed.src;
     return StandaloneCanvasEmbed(h, {
@@ -58,16 +62,17 @@ const readHost = (path: string, selectable: boolean): DocBlockRendererHost => ({
   },
   renderSequence: sequenceEmbed,
   resolveAssetSrc: (src: string) => assetUrl(resolveBundleAssetSrc(path, src)),
+  colorScheme,
 });
 
 /** The read-only renderer's host (static pages): canvas embeds stay view-only. */
-export const staticRendererHost = perPath((path) => readHost(path, false));
+export const staticRendererHost = perPath((path, colorScheme) => readHost(path, false, colorScheme));
 
 /** The annotate flow's host: a click on a canvas object reports it, for canvas-object targets. */
-export const annotateRendererHost = perPath((path) => readHost(path, true));
+export const annotateRendererHost = perPath((path, colorScheme) => readHost(path, true, colorScheme));
 
 /** The editor's node-view context: canvas embeds offer their Studio edit action. */
-export const editorContext = perPath((path): DocEditorNodeViewContextValue => ({
+export const editorContext = perPath((path, colorScheme): DocEditorNodeViewContextValue => ({
   renderCanvas: <M>(h: Html.H<M>, input: DocCanvasEmbedInput) =>
     StandaloneCanvasEmbed(h, {
       key: `canvas:${input.id}`,
@@ -91,4 +96,5 @@ export const editorContext = perPath((path): DocEditorNodeViewContextValue => ({
       },
     }),
   resolveAssetSrc: (src: string) => assetUrl(resolveBundleAssetSrc(path, src)),
+  colorScheme,
 }));

@@ -37,7 +37,7 @@ export const codecaineSecretEffect = Effect.fn("codecaineSecret")(function* (nam
 });
 
 /** One variable. The process env wins. The file is read at call time, so a new key needs no restart. */
-export function codecaineEnv(name: string): string | undefined {
+function codecaineEnv(name: string): string | undefined {
   return Effect.runSync(withProcessEnv(codecaineEnvEffect(name)));
 }
 
@@ -67,7 +67,7 @@ function readEnvFile(path: string): Record<string, string> {
 }
 
 /** Token Gateway's OpenAI-compatible base: the fleet's model endpoint (it replaced codex-lb). */
-export const TOKEN_GATEWAY_DEFAULT_URL = "http://100.104.171.122:8793/v1";
+const TOKEN_GATEWAY_DEFAULT_URL = "http://100.104.171.122:8793/v1";
 /** Key files under the home directory, first existing wins: the MacBook's, then services-01's. */
 const TOKEN_GATEWAY_KEY_FILES = [".config/token-gateway/mini-macbook-key", ".config/token-gateway/mini-key"];
 
@@ -87,7 +87,7 @@ function withV1(configured: string): string {
 }
 
 /** tokenGatewayUrlEffect against the process env as it is now. */
-export function tokenGatewayUrl(): string {
+function tokenGatewayUrl(): string {
   return Effect.runSync(withProcessEnv(tokenGatewayUrlEffect()));
 }
 
@@ -112,6 +112,6 @@ function keyFromFiles(): string | undefined {
 }
 
 /** tokenGatewayKeyEffect against the process env as it is now. */
-export function tokenGatewayKey(): string | undefined {
+function tokenGatewayKey(): string | undefined {
   return Effect.runSync(withProcessEnv(tokenGatewayKeyEffect()));
 }

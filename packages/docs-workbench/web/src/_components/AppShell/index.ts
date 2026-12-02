@@ -11,13 +11,13 @@ import { Effect, Schema, Stream } from "effect";
  */
 
 /** Content measure of `.ds-main`. Omit it for the default (`wide`). */
-export type Lane = "text" | "code" | "wide" | "full";
+type Lane = "text" | "code" | "wide" | "full";
 
 /**
  * Focus moves into the inspector on open and back to the opener on close. A
  * panel that mounts open (a deep link) leaves focus where it is.
  */
-export const MoveInspectorFocus = Mount.makeStream(
+const MoveInspectorFocus = Mount.makeStream(
   "MoveInspectorFocus",
   { args: { open: Schema.Boolean } },
   (panel: HTMLElement, args, changes) =>
@@ -68,7 +68,7 @@ const SidebarToggleGlyph = <M>(h: Html.H<M>) =>
       h.path.attrs({ class: "ds-sidebar-toggle-arrow", d: "m16 9-3 3 3 3" }),
     );
 
-export type AppShellInspector<M> = {
+type AppShellInspector<M> = {
   readonly title: string;
   /** Mirrors `data-inspector` on the shell. Drives focus in and out. */
   readonly open: boolean;

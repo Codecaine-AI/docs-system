@@ -16,7 +16,7 @@ const MINOR = new Set([
   "of", "on", "only", "or", "that", "the", "their", "them", "then", "this", "to", "until", "when", "with", "without",
 ]);
 /** The most sentences a callout body holds: one labeled fact and at most one sentence of support. */
-export const CALLOUT_MAX_SENTENCES = 2;
+const CALLOUT_MAX_SENTENCES = 2;
 /** The share of a title's topic words that, found in the body's first sentence, makes the title a repeat. */
 const ECHO_SHARE = 0.6;
 

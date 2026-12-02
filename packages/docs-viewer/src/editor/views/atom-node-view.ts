@@ -72,6 +72,7 @@ const atomContextOf = (context: DocEditorNodeViewContextValue): DocBlockRenderCo
     renderSequence: context.renderSequence,
     resolveAssetSrc: context.resolveAssetSrc,
     appEmbeds: context.appEmbeds,
+    colorScheme: context.colorScheme,
   };
   atomContexts.set(context, made);
   return made;

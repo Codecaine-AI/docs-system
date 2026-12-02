@@ -11,7 +11,7 @@ export class HttpError extends Data.TaggedError('HttpError')<{
 }> {}
 
 /** The request did not complete, or its body was not JSON. `message` is the cause's. */
-export class RequestFailed extends Data.TaggedError('RequestFailed')<{ readonly message: string; readonly cause: unknown }> {}
+class RequestFailed extends Data.TaggedError('RequestFailed')<{ readonly message: string; readonly cause: unknown }> {}
 
 export type DraftApiError = HttpError | RequestFailed;
 

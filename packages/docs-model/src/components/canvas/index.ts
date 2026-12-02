@@ -14,4 +14,4 @@ export const canvasComponent: ComponentBundle = {
   agentView: canvasAgentView,
 };
 
-export { canvasAgentView, CanvasState, canvasState, manifest };
+;

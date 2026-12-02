@@ -63,7 +63,7 @@ function markerA11yAttrs(checked: boolean | null, readOnly: boolean): Record<str
  * and `blockId`, so the autosave diff is a single props-only `updateBlock`.
  * Returns false (no dispatch) when `pos` is not a task item.
  */
-export function toggleTaskItemAt(view: EditorView, pos: number): boolean {
+function toggleTaskItemAt(view: EditorView, pos: number): boolean {
   const node = view.state.doc.nodeAt(pos);
   if (!node || node.type.name !== "docListItem") return false;
   const checked = taskState(node.attrs.checked);
@@ -89,7 +89,7 @@ function taskItemPosForMarker(view: EditorView, target: EventTarget | null): num
   return null;
 }
 
-export const docTaskTogglePluginKey = new PluginKey("docTaskToggle");
+const docTaskTogglePluginKey = new PluginKey("docTaskToggle");
 
 /**
  * Click-to-toggle on a task item's checkbox (the marker span). Claims the

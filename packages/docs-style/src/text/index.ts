@@ -7,8 +7,8 @@ export {
   excludedBlockIds,
   proseText,
   sentences,
-  wordCount,
-  type ProseField,
+  
+  
 } from "@codecaine-ai/docs-model/writing/prose";
 export { steWordCount } from "./words";
 export { tag, type Token } from "./tagger";

@@ -27,7 +27,7 @@
  * fixed v1 command set (no dynamic multi-package config registry).
  */
 
-export type SlashMenuItemBase = {
+type SlashMenuItemBase = {
   name: string;
   description?: string;
   /**
@@ -54,7 +54,7 @@ export type SlashMenuItem<TContext = unknown> =
   | SlashMenuActionItem<TContext>
   | SlashMenuSubMenu<TContext>;
 
-export function isActionItem<TContext>(
+function isActionItem<TContext>(
   item: SlashMenuItem<TContext>,
 ): item is SlashMenuActionItem<TContext> {
   return "action" in item;
@@ -67,7 +67,7 @@ export function isSubMenuItem<TContext>(
 }
 
 /** Parses a `group` string into `[groupIndex, groupName, itemIndex]`. */
-export function parseGroup(group: NonNullable<SlashMenuItemBase["group"]>) {
+function parseGroup(group: NonNullable<SlashMenuItemBase["group"]>) {
   return [
     parseInt(group.split("_")[0]!, 10),
     group.split("_")[1]!.split("@")[0]!,
@@ -122,7 +122,7 @@ function escapeRegExp(input: string): string {
  * gaps (e.g. "js" matches "John Smith"). Ported verbatim (algorithm-wise)
  * from `isFuzzyMatch`.
  */
-export function isFuzzyMatch(name: string, query: string): boolean {
+function isFuzzyMatch(name: string, query: string): boolean {
   const pureName = name
     .trim()
     .toLowerCase()
@@ -147,7 +147,7 @@ export function isFuzzyMatch(name: string, query: string): boolean {
  * match = higher score), lower for a non-contiguous common substring, 0 for
  * no match. Ported verbatim (algorithm-wise) from `substringMatchScore`.
  */
-export function substringMatchScore(name: string, query: string): number {
+function substringMatchScore(name: string, query: string): number {
   if (query.length === 0) return 0;
   if (name.length === 0) return 0;
   if (query.length > name.length) return 0;

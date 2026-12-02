@@ -1,17 +1,11 @@
 // The page of index.browser.test.ts: the sequence embed mounted with
-// BrowserHost inside a stand-in editor that counts the presses reaching it,
-// and its React mount entry (index.react.tsx) in a React root, as
-// docs-publish mounts it.
+// BrowserHost inside a stand-in editor that counts the presses reaching it.
 import type { Renderer } from "@effect/ui";
 import { BrowserHost } from "@effect/ui/html";
 import { loginFlow, type SequenceDocument } from "@codecaine-ai/sequence";
 import { Effect, Exit, Scope } from "effect";
-import { createElement } from "react";
-import { flushSync } from "react-dom";
-import { createRoot, type Root } from "react-dom/client";
 import { connectedListeners, listenerCounts } from "../../../../../../docs-viewer/src/effect-ui/testing/probes";
 import { StandaloneSequenceEmbed, StandaloneSequenceEmbedEvents, type StandaloneSequenceEmbedProps } from "./index";
-import { StandaloneSequenceEmbed as StandaloneSequenceEmbedEntry } from "./index.react";
 
 const editor = document.getElementById("editor")!;
 const container = document.getElementById("root")!;
@@ -21,8 +15,6 @@ editor.addEventListener("click", () => void editorPresses++);
 
 let scope: Scope.Closeable | undefined;
 let root: Renderer.Root<unknown, never, StandaloneSequenceEmbedProps> | undefined;
-let reactRoot: Root | undefined;
-let reactHost: HTMLElement | undefined;
 const emitted: Array<string> = [];
 const textMeasureRegistry = () =>
   (globalThis as unknown as Record<symbol, { listeners: Set<() => void> } | undefined>)[Symbol.for("@codecaine-ai/text-measure/registry@1")];
@@ -45,31 +37,6 @@ const api = {
     if (scope !== undefined) await Effect.runPromise(Scope.close(scope, Exit.void));
     scope = undefined;
     root = undefined;
-  },
-  /** docs-publish's openDiagram: the React entry, open at once over a published preview. */
-  mountEntry: () => {
-    emitted.length = 0;
-    const source = document.createElement("button");
-    source.id = "published-preview";
-    source.textContent = "published preview";
-    reactHost = document.createElement("div");
-    document.body.append(source, reactHost);
-    reactRoot = createRoot(reactHost);
-    flushSync(() =>
-      reactRoot!.render(createElement(StandaloneSequenceEmbedEntry, {
-        id: "published",
-        initialDocument: loginFlow,
-        initiallyOpen: true,
-        expansionSource: source,
-        onViewerClose: () => void emitted.push("onViewerClose"),
-      }))
-    );
-  },
-  unmountEntry: () => {
-    reactRoot?.unmount();
-    reactHost?.remove();
-    document.getElementById("published-preview")?.remove();
-    reactRoot = undefined;
   },
   /** What a text-measure backend switch tells its listeners, as when the bundled fonts arrive. */
   switchBackend: () => {

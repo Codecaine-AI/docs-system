@@ -60,19 +60,19 @@ function evidenceOf(line: string): string {
 }
 
 /** A code line measured as the panel paints it, in the bundled IBM Plex Mono. */
-export const CodeLineWidth = Schema.Struct({
+const CodeLineWidth = Schema.Struct({
   width: Schema.mutableKey(Schema.Number),
   /** The width without the characters the bundled face lacks. */
   coveredWidth: Schema.mutableKey(Schema.Number),
   uncovered: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String))),
   reliable: Schema.mutableKey(Schema.Boolean)
 })
-export type CodeLineWidth = typeof CodeLineWidth.Type
+type CodeLineWidth = typeof CodeLineWidth.Type
 
 const PRINTABLE_ASCII = /^[\x20-\x7E]*$/;
 
 /** One line's painted width: tabs expanded to their stops, every space kept, through text-measure. */
-export function codeLineWidth(line: string): CodeLineWidth {
+function codeLineWidth(line: string): CodeLineWidth {
   const font = codeFont(CODE_METRICS.fontSizePx);
   const text = codeLinePaintText(line, CODE_METRICS.tabSize);
   const width = measureWidth(text, font);

@@ -7,7 +7,7 @@ export class PdfExportFailure extends Data.TaggedError("PdfExportFailure")<{
 }> {}
 
 /** A rejection or throw as a PdfExportFailure, keeping its message. */
-export const pdfExportFailure = (cause: unknown): PdfExportFailure =>
+const pdfExportFailure = (cause: unknown): PdfExportFailure =>
   cause instanceof PdfExportFailure
     ? cause
     : new PdfExportFailure({ message: cause instanceof Error ? cause.message : String(cause), cause });

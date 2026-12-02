@@ -29,7 +29,7 @@ const TableCellSpan = Type.Object(
 );
 
 /** A cell is a plain string (canonical unmarked form) or an array of marked spans (see lib.ts's TableCell). */
-export const TableCellSchema = Type.Union([Type.String(), Type.Array(TableCellSpan)]);
+const TableCellSchema = Type.Union([Type.String(), Type.Array(TableCellSpan)]);
 
 export const StructuredTableState = Type.Object(
   {
@@ -76,7 +76,7 @@ function checkCanonicalCell(
  * must contain at least one attributed span, otherwise it must be the plain
  * string. Runs after the schema passes (see components/validate.ts).
  */
-export function checkStructuredTableProps(
+function checkStructuredTableProps(
   props: Record<string, unknown>,
   basePath: string,
 ): DocValidationIssue[] {

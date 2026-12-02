@@ -53,7 +53,7 @@ export const DocCode = Code.extend({ excludes: "" });
  * piece, so an editor chip never breaks mid-token either (it breaks at a
  * space, or where the browser allows a break between two pieces).
  */
-export function inlineCodeKindDecorations(doc: ProseMirrorNode): DecorationSet {
+function inlineCodeKindDecorations(doc: ProseMirrorNode): DecorationSet {
   const decorations: Decoration[] = [];
   doc.descendants((node, pos) => {
     if (!node.isTextblock) return true;

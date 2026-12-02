@@ -206,10 +206,10 @@ describe("DocBlockRenderer", () => {
     expect(embedCalls).toHaveLength(1);
     // Dot-relative src passes through unchanged when no bundlePath is set
     // (in Spectre this is what selects the legacy same-bundle route).
-    expect(embedCalls[0].src).toBe("./assets/canvases/sample.canvas.json");
-    expect(embedCalls[0].view).toBe("container-architecture");
-    expect(embedCalls[0].projectId).toBe("proj-1");
-    expect(embedCalls[0].documentPath).toBe("docs/sample.md");
+    expect(embedCalls[0]?.src).toBe("./assets/canvases/sample.canvas.json");
+    expect(embedCalls[0]?.view).toBe("container-architecture");
+    expect(embedCalls[0]?.projectId).toBe("proj-1");
+    expect(embedCalls[0]?.documentPath).toBe("docs/sample.md");
   });
 
   it("renders the neutral fallback card when no canvas embed component is provided", () => {
@@ -314,7 +314,7 @@ describe("DocBlockRenderer", () => {
       // (twin-retirement safe — in Spectre this is what selects the cross-doc
       // /docs/canvas-by-src route).
       expect(embedCalls).toHaveLength(1);
-      expect(embedCalls[0].src).toBe(
+      expect(embedCalls[0]?.src).toBe(
         "00-foundation/00-overview/assets/canvases/sample.canvas.json",
       );
       // Selection reports the canonical src too.
@@ -356,7 +356,7 @@ describe("DocBlockRenderer", () => {
     );
 
     expect(embedCalls).toHaveLength(1);
-    expect(embedCalls[0].onObjectSelect).toBeUndefined();
+    expect(embedCalls[0]?.onObjectSelect).toBeUndefined();
     // The fake mirrors CanvasStage's convention: objects are marked
     // data-editable only when an onObjectSelect handler is threaded down.
     expect(

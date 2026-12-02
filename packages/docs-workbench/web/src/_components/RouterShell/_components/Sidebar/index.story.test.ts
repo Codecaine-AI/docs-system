@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { DocsTreeNode } from "@codecaine-ai/docs-viewer/client";
 import { Story } from "@effect/ui/testing";
 import { Effect, type Scope } from "effect";
-import { Sidebar, SidebarMessage } from ".";
+import { Sidebar, SidebarMessage } from "./index";
 
 const run = <A>(effect: Effect.Effect<A, never, Scope.Scope>) => Effect.runPromise(Effect.scoped(effect));
 

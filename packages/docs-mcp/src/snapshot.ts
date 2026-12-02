@@ -9,7 +9,7 @@ const coreRoot=resolve(PACKAGE_ROOT,'../../..');
 const packagePaths=['docs-system/packages/docs-mcp','docs-system/packages/docs-model','docs-system/packages/docs-server','docs-system/packages/docs-index','docs-system/packages/docs-workbench','canvas/packages/canvas','sequence/packages/sequence','annotations'];
 
 /** A runtime file, a guidance source or git could not be read. */
-export class SnapshotReadFailed extends Data.TaggedError('SnapshotReadFailed')<{ readonly message: string }> {}
+class SnapshotReadFailed extends Data.TaggedError('SnapshotReadFailed')<{ readonly message: string }> {}
 const attempt=<A>(run:()=>Promise<A>)=>Effect.tryPromise({try:run,catch:(cause)=>new SnapshotReadFailed({message:cause instanceof Error?cause.message:String(cause)})});
 
 /** git's trimmed output, or null when it exits non-zero. */
@@ -27,7 +27,7 @@ const runtimePackage=(path:string)=>Effect.gen(function*(){
  return {name:manifest.name,version:manifest.version,path,sourceHash:hash.digest('hex'),dependencies:manifest.dependencies??{}};
 });
 /** Each runtime package with the hash of its manifest and sources. */
-export const runtimePackages=Effect.forEach(packagePaths,runtimePackage,{concurrency:'unbounded'});
+const runtimePackages=Effect.forEach(packagePaths,runtimePackage,{concurrency:'unbounded'});
 
 /** Promise facade: the hash of every runtime package. */
 export const runtimeHash=()=>Effect.runPromise(runtimePackages.pipe(Effect.map(packages=>createHash('sha256').update(JSON.stringify(packages)).digest('hex'))));

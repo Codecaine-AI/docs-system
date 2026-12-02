@@ -45,14 +45,14 @@ const Message = ProcessOutlineNodeViewMessage;
  * what the block-selection wash keys off. `adoptRevision` counts the outside
  * edits that invalidated the focused island's keystrokes.
  */
-export const ProcessOutlineNodeViewModel = Schema.Struct({
+const ProcessOutlineNodeViewModel = Schema.Struct({
   focusedPath: Schema.NullOr(StepPath),
   range: Schema.NullOr(LineRange),
   caret: Schema.NullOr(Schema.Struct({ path: StepPath, offset: CaretOffset, seq: Schema.Number })),
   caretSeq: Schema.Number,
   adoptRevision: Schema.Number,
 });
-export type ProcessOutlineNodeViewModel = typeof ProcessOutlineNodeViewModel.Type;
+type ProcessOutlineNodeViewModel = typeof ProcessOutlineNodeViewModel.Type;
 
 /**
  * Mount for the node view's root: in-place editing of the outline

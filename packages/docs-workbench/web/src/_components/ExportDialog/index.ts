@@ -17,11 +17,11 @@ const Download = Schema.Struct({ name: Schema.String, url: Schema.String });
 
 const DocsTree = Schema.declare((value: unknown): value is DocsTreeNode[] => Array.isArray(value));
 
-export const ExportDialogProps = Schema.Struct({
+const ExportDialogProps = Schema.Struct({
   tree: DocsTree,
   currentPath: Schema.NullOr(Schema.String),
 });
-export type ExportDialogProps = typeof ExportDialogProps.Type;
+type ExportDialogProps = typeof ExportDialogProps.Type;
 
 /** `RequestedClose`: the × button, the Close button, or the dialog's cancel (Escape). The host stops rendering the dialog. */
 export const ExportDialogEvents = UiSchema.TaggedEnum({ RequestedClose: {} });

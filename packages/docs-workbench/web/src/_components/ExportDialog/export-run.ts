@@ -6,7 +6,7 @@ import { PdfExportFailure, attempt } from "./pdf-export-failure";
 import { pdfEntryPathEffect } from "./pdf-selection";
 
 export type ExportFormat = "zip" | "combined" | "separate";
-export type ExportDownload = { readonly name: string; readonly url: string };
+type ExportDownload = { readonly name: string; readonly url: string };
 export type ExportPage = { readonly path: string; readonly name: string };
 
 /** What a run reports: progress text, then a success or a failure. */

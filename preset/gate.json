@@ -1,5 +1,5 @@
 {
-  "lane": "effect",
+  "lane": "all",
   "exclude": [
     ".tmp",
     "external",
@@ -17,7 +17,16 @@
     "packages/docs-mcp/src/lib/invariant.ts",
     "action-log-preload.ts",
     "happydom.ts",
-    "text-measure.ts"
+    "text-measure.ts",
+    "proposals",
+    "**/__browser__/**",
+    "**/*.page.ts",
+    "react-dedup.ts",
+    "packages/docs-viewer/src/render/doc-block-entry.react.tsx",
+    "packages/docs-viewer/src/client.react.tsx",
+    "packages/docs-viewer/src/effect-ui/react-mount.tsx",
+    "packages/docs-viewer/src/annotate/annotation-panel.react.tsx",
+    "packages/docs-workbench/web/src/shared/_components/CanvasEmbed/canvas-island.react.tsx"
   ],
   "reason": {
     ".tmp": "Tracked one-off scratch scripts (gitignored folder). No package, script or test imports them; they are kept as they were on main.",
@@ -36,6 +45,15 @@
     "packages/docs-mcp/src/lib/invariant.ts": "The copy of @codecaine/invariant, the one module that may throw (plan question Q3).",
     "action-log-preload.ts": "A bun test preload (bunfig.toml): test setup, like the test files the gate leaves out.",
     "happydom.ts": "A bun test preload (bunfig.toml): test setup, like the test files the gate leaves out.",
-    "text-measure.ts": "A bun test preload (bunfig.toml): test setup, like the test files the gate leaves out."
+    "text-measure.ts": "A bun test preload (bunfig.toml): test setup, like the test files the gate leaves out.",
+    "proposals": "Dated proposal records: each research script ran once for its proposal and is kept unchanged as the evidence of that proposal. They are not product code and are not run again (rewrite-pipeline.ts imports a baml_client that the proposal never kept).",
+    "**/__browser__/**": "Browser-check fixtures: the pages, nodes and harnesses that a *.browser.test.ts loads in Chromium, like the test files the gate leaves out. editor/views/__browser__ also holds the React side of the node-view timing bench (ReactNodeViewRenderer is the baseline it measures) and of the mixed React and Effect UI editor check.",
+    "**/*.page.ts": "A browser-check page: the fixture that the *.browser.test.ts beside it loads in Chromium, like the test files the gate leaves out. Its harness component runs only under that check.",
+    "react-dedup.ts": "A bun test preload (bunfig.toml): test setup, like the test files the gate leaves out. It points the React of the canvas and annotations checkouts at the root React for the React hosts' tests.",
+    "packages/docs-viewer/src/render/doc-block-entry.react.tsx": "The React mount entry of the read renderer for React hosts (the ./react subpath, DocBlockRenderer.react.tsx): it renders main's element and mounts the Effect UI DocBlockRenderer inside. It is React by design and goes when the last React host flips.",
+    "packages/docs-viewer/src/client.react.tsx": "The React host seam of the React mount entry: DocsClientProvider and the canvas and sequence embed hooks that doc-block-entry.react.tsx reads. It is React by design and goes with the React mount entry.",
+    "packages/docs-viewer/src/effect-ui/react-mount.tsx": "useEffectUiMount, the hook every React mount entry uses to mount an Effect UI component in a React element and close its Scope on unmount. It is React by design and goes with the last React mount entry.",
+    "packages/docs-viewer/src/annotate/annotation-panel.react.tsx": "The React island that hosts the React-only AnnotationPanel of @codecaine-ai/annotations/react for the Effect UI Plannotator. It stays React until the annotations repo ships an Effect UI panel.",
+    "packages/docs-workbench/web/src/shared/_components/CanvasEmbed/canvas-island.react.tsx": "The React island that renders canvas's React InteractiveCanvasViewer for the Effect UI canvas embed, loaded with import() in its Mount. It stays React until canvas ships its Effect UI viewer."
   }
 }

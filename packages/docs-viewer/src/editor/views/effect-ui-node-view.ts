@@ -19,7 +19,7 @@ import { DocEditorNodeViewContext, type DocEditorNodeViewContextValue } from "./
 // ---------------------------------------------------------------------------
 
 /** A node's attrs did not decode through its Schema. The node shows its fallback view. */
-export class NodeAttrsDecodeError extends Schema.TaggedError<NodeAttrsDecodeError>()("NodeAttrsDecodeError", {
+class NodeAttrsDecodeError extends Schema.TaggedError<NodeAttrsDecodeError>()("NodeAttrsDecodeError", {
   node: Schema.String,
   attrs: Schema.Unknown,
   issue: Schema.String,
@@ -94,7 +94,7 @@ export class RunEditorAction extends Command.Service<RunEditorAction>()("EffectU
  * Places the node's contentDOM in the element that issues it. ProseMirror keeps owning the
  * contentDOM. When the element goes, the contentDOM moves back to the node view's dom.
  */
-export const PlaceContent = Mount.makeStream(
+const PlaceContent = Mount.makeStream(
   "PlaceContent",
   { args: { view: Schema.Number } },
   (node: HTMLElement, { view }) =>

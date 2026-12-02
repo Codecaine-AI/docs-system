@@ -115,7 +115,7 @@ export const TABLE_HEAD_CLASSES =
  * literal then looks the same whether it fills its cell or sits in a
  * sentence, and only the key column's color sets the row key apart.
  */
-export const TABLE_CELL_CODE_CLASSES =
+const TABLE_CELL_CODE_CLASSES =
   "[--docs-inline-code-bg:transparent] [--docs-inline-code-pad-x:0] [--docs-inline-code-pad-y:0] [--docs-inline-code-border-width:0px] [&_code]:[--docs-chip-kind-fg:var(--docs-inline-code-fg,var(--ds-color-code-chip-ink))] [&_code]:text-[length:calc(var(--docs-table-font-size,13.5px)-0.5px)]";
 
 export const TABLE_HEADER_CELL_TEXT_CLASSES =

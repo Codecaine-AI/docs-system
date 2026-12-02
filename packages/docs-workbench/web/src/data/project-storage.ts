@@ -25,7 +25,7 @@ export function globalStorageKey(key: string): string {
   return `docs-global:${key}`;
 }
 
-export const globalStorage = {
+const globalStorage = {
   getItem(key: string) { return window.localStorage.getItem(globalStorageKey(key)); },
   setItem(key: string, value: string) { window.localStorage.setItem(globalStorageKey(key), value); },
   removeItem(key: string) { window.localStorage.removeItem(globalStorageKey(key)); },

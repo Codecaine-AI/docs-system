@@ -73,7 +73,7 @@ async function mount<Props, Events>(
 /** The read block, as `<StructuredTableBlock {...props} />` rendered it. */
 export const renderBlock = (props: StructuredTableBlockProps) => mount(StructuredTableBlock, props);
 
-export type GridEvent = typeof TableGridEvents.Type;
+type GridEvent = typeof TableGridEvents.Type;
 
 /** The editor grid, with every event it emits. */
 export async function renderGrid(data: TableData, options: { readonly editable?: boolean; readonly ariaLabel?: string } = {}) {

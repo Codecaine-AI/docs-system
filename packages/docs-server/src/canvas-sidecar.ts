@@ -24,7 +24,7 @@ import { Effect, Schema } from "effect"
 import { runFsPromise, tryFs } from "./fs-effect";
 
 /** The refusal text of a sidecar or legacy page write with no hash under CODECAINE_DOCS_REQUIRE_HASH=1 (428). */
-export const ORIGINAL_HASH_REQUIRED =
+const ORIGINAL_HASH_REQUIRED =
   "This docs server requires the file hash: read the file and send its hash as original_hash.";
 /** The 428 refusal of a write with no hash under CODECAINE_DOCS_REQUIRE_HASH=1, or null when the write may go on. */
 export function hashRequiredRefusal(originalHash: string | undefined, currentHash: string) {

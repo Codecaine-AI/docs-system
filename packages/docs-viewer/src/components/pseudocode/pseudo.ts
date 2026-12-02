@@ -31,7 +31,7 @@ export const PSEUDO_CONTROL_WORDS = ["if", "else", "for", "each", "while", "retu
  * one hljs-verb only where it starts a statement and a word follows it, so "the set of names", setParent and
  * "set = 1" stay plain. The list is the verbs climb writers start steps with, plus the guidance's own examples.
  */
-export const PSEUDO_VERBS = [
+const PSEUDO_VERBS = [
   "set", "add", "append", "insert", "remove", "delete", "replace", "move", "push", "pop", "sort", "split", "join",
   "mark", "record", "read", "write", "parse", "build", "create", "update", "call", "check", "make",
 ];
@@ -69,8 +69,8 @@ export function pseudoGrammar(hljs: HLJSApi): Language {
   };
 }
 
-export const PseudoDiffMark = Schema.NullOr(Schema.Literals(["add", "del"]))
-export type PseudoDiffMark = typeof PseudoDiffMark.Type
+const PseudoDiffMark = Schema.NullOr(Schema.Literals(["add", "del"]))
+type PseudoDiffMark = typeof PseudoDiffMark.Type
 
 /** One source line, split for the block's row grid. Every field is escaped or highlighted HTML. */
 export const PseudoLine = Schema.Struct({
@@ -89,7 +89,7 @@ export type PseudoLine = typeof PseudoLine.Type
  * grammar, so `"\"` is a whole string. A line that is only a comment keeps
  * it inline (comment === null) so it highlights in place.
  */
-export function splitTrailingComment(line: string): { code: string; comment: string | null } {
+function splitTrailingComment(line: string): { code: string; comment: string | null } {
   let inString = false;
   for (let index = 0; index < line.length; index += 1) {
     const char = line[index];

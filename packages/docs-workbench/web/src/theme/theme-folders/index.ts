@@ -19,7 +19,7 @@
  * (`GET/POST /api/themes`).
  */
 
-export type { ThemeModeValue, ThemeComponents, StyleRailDefaults, ThemeManifest, ThemeDefinition, ThemeTokenDefinition } from "./types";
+export type {    ThemeManifest, ThemeDefinition,  } from "./types";
 export { THEME_TOKEN_REGISTRY } from "./token-registry";
 export { readThemeDefinition, resolveThemeChain } from "./definition";
 export { compileThemeCss, applyThemeCss } from "./css";

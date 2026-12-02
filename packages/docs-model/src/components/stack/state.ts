@@ -56,7 +56,7 @@ export const StackNodeSchema = Type.Recursive(
   { $id: "StackNode" },
 );
 
-export const StackBoundarySchema = Type.Object(
+const StackBoundarySchema = Type.Object(
   {
     after: Type.String({ minLength: 1, description: "Name of the node the line sits beneath." }),
     rule: Type.String({ minLength: 1, description: "The rule enforced at this line." }),
@@ -64,7 +64,7 @@ export const StackBoundarySchema = Type.Object(
   { additionalProperties: false },
 );
 
-export const StackState = Type.Object(
+const StackState = Type.Object(
   {
     nodes: Type.Array(StackNodeSchema),
     boundaries: Type.Optional(Type.Array(StackBoundarySchema)),

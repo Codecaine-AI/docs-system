@@ -70,12 +70,13 @@ export const test = base.extend<{}, { docsServer: DocsServer }>({
       // the server's log lines in ANSI codes and the ready line never matches.
       const { DOCS_SHARED_API_URL, DOCS_SHARED_PROJECT_ID, DOCS_SHARED_API_TOKEN, FORCE_COLOR, ...env } =
         process.env;
+      const serveArgs = [
+        "packages/docs-cli/src/index.ts", "serve", "--standalone",
+        "--root", docsRoot, "--themes-root", themesRoot, "--port", "0",
+      ];
       const child = spawn(
         "bun",
-        [
-          "packages/docs-cli/src/index.ts", "serve", "--standalone",
-          "--root", docsRoot, "--themes-root", themesRoot, "--port", "0",
-        ],
+        serveArgs,
         {
           cwd: repoRoot,
           // An empty state dir keeps the machine's global themes and docs service out of the run.

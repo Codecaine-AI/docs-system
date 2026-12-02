@@ -42,7 +42,7 @@ const LEGACY_STOCK_METRICS = { fontSize: 14, lineHeight: 1.7, contentWidth: 100 
  * through to the current baseline. A metric the user actually moved (any
  * other value) survives. Exported for tests.
  */
-export function migrateLegacyStyleRailBlob(raw: unknown): unknown {
+function migrateLegacyStyleRailBlob(raw: unknown): unknown {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
   const blob = { ...(raw as Record<string, unknown>) };
   const dropStock = (section: string, key: keyof typeof LEGACY_STOCK_METRICS) => {
@@ -132,7 +132,7 @@ export function loadStyleRailSettings(): StyleRailSettings {
 }
 
 /** True when a browser cache exists; retained for cache-aware hosts/tests. */
-export function hasStoredStyleRailSettings(): boolean {
+function hasStoredStyleRailSettings(): boolean {
   try {
     return (
       themeStorage.getItem(STORAGE_KEY) !== null ||

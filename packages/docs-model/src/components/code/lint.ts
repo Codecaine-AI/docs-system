@@ -10,7 +10,7 @@ const DOCS_PATH = "10-system-design/40-block-vocabulary/20-code/10-code-block";
  * (docs-viewer components/code/highlight.ts resolves no grammar), so a reader
  * cannot tell what the listing is and gets no syntax colors.
  */
-export const codeLanguageRule: LintRule = {
+const codeLanguageRule: LintRule = {
   id: "code.language",
   docsPath: DOCS_PATH,
   severity: "warning",
@@ -51,7 +51,7 @@ function coveredLines(lines: string, lineCount: number): number[] {
  * line, points its note at lines the listing does not show. The viewer draws
  * no bracket for the missing lines, so the reader cannot pair the note.
  */
-export const codeAnnotationRangeRule: LintRule = {
+const codeAnnotationRangeRule: LintRule = {
   id: "code.annotation-range",
   docsPath: DOCS_PATH,
   severity: "warning",

@@ -53,4 +53,4 @@ function Button<M>(h: Html.H<M>, options: ButtonOptions = {}) {
     .class(cn(buttonVariants({ variant, size, className: options.class })))
 }
 
-export { Button, buttonVariants }
+export { Button,  }

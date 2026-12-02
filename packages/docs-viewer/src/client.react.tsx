@@ -52,7 +52,7 @@ export function DocsClientProvider({
 }
 
 /** The host-provided DocsClient, or null when rendering fully standalone. */
-export function useDocsClient(): DocsClient | null {
+function useDocsClient(): DocsClient | null {
   return useContext(DocsIntegrationContext).client;
 }
 

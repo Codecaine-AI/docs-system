@@ -43,7 +43,7 @@ function normalizedText(value: string | undefined | null): string {
   return (value ?? "").replace(/\s+/g, " ").trim();
 }
 
-export function hasNonCollapsedSelectionInRoot(root: HTMLElement): boolean {
+function hasNonCollapsedSelectionInRoot(root: HTMLElement): boolean {
   const selection = root.ownerDocument.defaultView?.getSelection();
   if (!selection || selection.isCollapsed || selection.rangeCount === 0) return false;
 

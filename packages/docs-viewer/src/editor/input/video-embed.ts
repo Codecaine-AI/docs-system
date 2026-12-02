@@ -90,7 +90,7 @@ export function isVideoFile(file: File): boolean {
  * for a multi-file drop), or null when the schema has no `docVideo` or the
  * insert doesn't fit.
  */
-export function insertVideoBlockAt(
+function insertVideoBlockAt(
   view: EditorView,
   blockProps: Record<string, unknown>,
   pos: number,

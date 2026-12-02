@@ -23,6 +23,8 @@ export type DocEditorNodeViewContextValue = {
   renderSequence?: (<M>(h: Html.H<M>, input: DocSequenceEmbedInput) => DocView<M>) | undefined;
   resolveAssetSrc?: ((src: string) => string) | undefined;
   appEmbeds?: AppEmbedHost | undefined;
+  /** The page's color scheme; static pages leave it out (light). */
+  colorScheme?: "light" | "dark" | undefined;
 };
 
 /** The context as a props field. It holds functions, so it has no data encoding: it compares by identity. */

@@ -19,12 +19,12 @@ export const processOutlineComponent: ComponentBundle = {
   agentView: processOutlineAgentView,
 };
 
-export { insertStep } from "./actions/insert-step";
-export { moveStep } from "./actions/move-step";
-export { removeStep } from "./actions/remove-step";
-export { setSteps } from "./actions/set-steps";
-export { setStepText } from "./actions/set-step-text";
-export { processOutlineAgentView } from "./agent-view";
-export { manifest } from "./manifest";
+;
+;
+;
+;
+;
+;
+;
 export * from "./lib";
 export * from "./state";

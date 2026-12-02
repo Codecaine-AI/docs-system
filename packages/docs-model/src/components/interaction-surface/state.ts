@@ -38,14 +38,14 @@ export function isCallFormName(name: string): boolean {
   return /\)\s*$/.test(name) && name.includes("(");
 }
 
-export const InteractionSurfaceParamSchema = FieldSchema;
+const InteractionSurfaceParamSchema = FieldSchema;
 
 export const InteractionSurfaceReturnShapeSchema = Type.Object({
   fields: Type.Array(FieldSchema),
   example: Type.Optional(Type.String()),
 }, { additionalProperties: false });
 
-export const InteractionSurfaceOperationSchema = Type.Object(
+const InteractionSurfaceOperationSchema = Type.Object(
   {
     name: Type.String(),
     description: Type.Optional(Type.String()),

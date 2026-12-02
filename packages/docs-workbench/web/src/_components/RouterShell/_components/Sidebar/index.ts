@@ -32,11 +32,11 @@ export const SidebarProps = Schema.Struct({
 });
 export type SidebarProps = typeof SidebarProps.Type;
 
-export const SidebarModel = Schema.Struct({
+const SidebarModel = Schema.Struct({
   /** The open branches, by path. A path that is missing is closed. */
   open: Schema.Record(Schema.String, Schema.Boolean),
 });
-export type SidebarModel = typeof SidebarModel.Type;
+type SidebarModel = typeof SidebarModel.Type;
 
 export const SidebarMessage = UiSchema.TaggedEnum({
   ClickedToggle: { path: Schema.String },
@@ -77,6 +77,7 @@ export const Sidebar = SidebarDef.make({
       .children(
         h.props.tree.map((node) =>
           TreeNode(h, {
+            key: node.path,
             node,
             depth: 0,
             selectedPath: h.props.selectedPath,

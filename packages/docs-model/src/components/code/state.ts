@@ -5,7 +5,7 @@ import type { DocBlock } from "../../doc-schema";
 import type { BlockStateDefinition } from "../types";
 import { Schema } from "effect"
 
-export const CodeAnnotationSchema = Type.Object(
+const CodeAnnotationSchema = Type.Object(
   { lines: Type.String(), label: Type.Optional(Type.String()), note: Type.String() },
   { additionalProperties: false },
 );

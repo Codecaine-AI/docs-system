@@ -3,7 +3,10 @@ import { dirname, join } from 'node:path';
 import { realpath } from 'node:fs/promises';
 import { Config, Data, Effect } from 'effect';
 
-/** The installed Docs service could not take this project. The message is what the user sees. */
+/**
+ * The installed Docs service could not take this project. The message is what the user sees.
+ * @public It is in the error type of runServeEffect (run-serve.ts), so the declaration output must name it.
+ */
 export class CentralServiceError extends Data.TaggedError('CentralServiceError')<{
   readonly message: string;
   readonly cause?: unknown;
@@ -47,7 +50,7 @@ export const centralProjectUrlEffect = Effect.fn('centralProjectUrl')(function* 
 });
 
 /** Promise facade: reads the state folder from the environment, then asks the installed service. */
-export function centralProjectUrl(docsRoot: string): Promise<string | null> {
+function centralProjectUrl(docsRoot: string): Promise<string | null> {
   return Effect.runPromise(
     Effect.gen(function* () {
       const stateDir = yield* centralStateDirConfig;

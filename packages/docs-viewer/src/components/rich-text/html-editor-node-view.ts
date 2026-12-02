@@ -25,6 +25,7 @@ export const HtmlEditorNodeView = Html.component({
             title: typeof props["title"] === "string" ? props["title"] : "HTML content",
             height: typeof props["height"] === "number" ? props["height"] : undefined,
             allowScripts: props["allowScripts"] === true,
+            colorScheme: h.props.context?.colorScheme,
           },
         }),
       );

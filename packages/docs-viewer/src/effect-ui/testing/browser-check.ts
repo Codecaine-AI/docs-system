@@ -18,7 +18,7 @@ import { Data } from "effect"
 import { chromium, type Browser, type Locator, type Page } from "playwright"
 
 /** A browser check could not start, or a wait ran out of time. */
-export class BrowserCheckFailure extends Data.TaggedError("BrowserCheckFailure")<{
+class BrowserCheckFailure extends Data.TaggedError("BrowserCheckFailure")<{
   readonly message: string
   readonly cause?: unknown
 }> {}

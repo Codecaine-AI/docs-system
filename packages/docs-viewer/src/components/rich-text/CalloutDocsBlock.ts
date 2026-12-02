@@ -48,7 +48,7 @@ function calloutTone(tone: string): CalloutTone {
   return "info";
 }
 
-export function calloutVariant(variant: string | undefined): CalloutVariant {
+function calloutVariant(variant: string | undefined): CalloutVariant {
   if (variant === "hairline" || variant === "rail" || variant === "tab") return variant;
   return "eyebrow";
 }

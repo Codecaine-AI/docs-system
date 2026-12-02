@@ -7,8 +7,8 @@ import { Schema } from "effect"
  * single words. Plain data out; diff-html.ts turns it into markup.
  */
 
-export const DiffOp = Schema.Literals(["eq", "del", "ins"])
-export type DiffOp = typeof DiffOp.Type
+const DiffOp = Schema.Literals(["eq", "del", "ins"])
+type DiffOp = typeof DiffOp.Type
 
 export const DiffSegment = Schema.Struct({
   op: Schema.mutableKey(DiffOp),

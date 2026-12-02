@@ -88,6 +88,8 @@ export type DocBlockRendererHost = {
   resolveAssetSrc?: ((src: string) => string) | undefined;
   /** Resolves `app-embed` references to URLs. Omit it and app embeds render their unavailable state. */
   appEmbeds?: AppEmbedHost | undefined;
+  /** The page's color scheme; static pages leave it out (light). */
+  colorScheme?: "light" | "dark" | undefined;
 };
 
 // A validated doc.json document. It is JSON data already, and the renderer
@@ -194,6 +196,7 @@ const DocBlockLanes = (h: H, lookup: DocBlockLookup): Array<DocNode<DocBlockRend
     },
     resolveAssetSrc: host?.resolveAssetSrc,
     appEmbeds: host?.appEmbeds,
+    colorScheme: host?.colorScheme,
   };
   const Block = (inner: H, blockId: string): DocView<DocBlockRendererMessage> => {
     const block = doc.blocks[blockId];

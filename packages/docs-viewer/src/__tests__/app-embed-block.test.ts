@@ -27,12 +27,12 @@ const flush = async () => {
 
 /** Mounts app embed blocks as a view, and returns the container and a re-render. */
 async function renderBlocks(...blocks: Array<AppEmbedBlockProps>) {
-  const mounted = await mountView((h) => blocks.map((props) => AppEmbedBlock(h, props)));
+  const mounted = await mountView((h) => blocks.map((props, index) => h.div.key(String(index)).children(AppEmbedBlock(h, props))));
   unmount = mounted.unmount;
   return {
     container: mounted.container,
     rerender: async (...next: Array<AppEmbedBlockProps>) => {
-      await mounted.setProps({ view: (h) => next.map((props) => AppEmbedBlock(h, props)) });
+      await mounted.setProps({ view: (h) => next.map((props, index) => h.div.key(String(index)).children(AppEmbedBlock(h, props))) });
       await flush();
     },
   };

@@ -9,7 +9,7 @@ import { DOC_SURFACE_TYPOGRAPHY_CLASSES, DocBlockRenderer } from "../../../../do
  * light and dark frames side by side, and one frame drawing a doc's blocks.
  */
 
-export const PlaygroundShellProps = Schema.Struct({
+const PlaygroundShellProps = Schema.Struct({
   type: Schema.String,
   docPath: Schema.String,
   lightSrc: Schema.String,
@@ -57,7 +57,7 @@ export const PlaygroundShell = Html.component({
 
 const DocDocumentData = Schema.declare((value: unknown): value is DocDocument => typeof value === "object" && value !== null);
 
-export const PlaygroundFrameProps = Schema.Struct({
+const PlaygroundFrameProps = Schema.Struct({
   /** The doc to draw, or null with `missing` for a path that has no doc.json. */
   document: Schema.NullOr(DocDocumentData),
   docPath: Schema.String,
@@ -74,14 +74,14 @@ export const PlaygroundFrame = Html.component({
   init: () => null,
   update: ($) => $.model,
   view: (h) => {
-    const { document, docPath, frameMax } = h.props;
-    if (!document) return h.pre.style({ padding: "var(--ds-space-6)" }).children(`No doc.json at docs/${docPath}`);
+    const { document: doc, docPath, frameMax } = h.props;
+    if (!doc) return h.pre.style({ padding: "var(--ds-space-6)" }).children(`No doc.json at docs/${docPath}`);
     return h.main
       .class(DOC_SURFACE_TYPOGRAPHY_CLASSES)
       .style({
         padding: "var(--ds-space-6) var(--ds-space-8)",
         maxWidth: typeof frameMax === "number" ? `${frameMax}px` : frameMax,
       })
-      .children(DocBlockRenderer(h, { props: { document, documentPath: docPath, bundlePath: docPath } }));
+      .children(DocBlockRenderer(h, { props: { document: doc, documentPath: docPath, bundlePath: docPath } }));
   },
 });

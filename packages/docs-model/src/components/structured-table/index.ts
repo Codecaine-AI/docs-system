@@ -19,26 +19,21 @@ export const structuredTableComponent: ComponentBundle = {
   agentView: structuredTableAgentView,
 };
 
-export { structuredTableAgentView } from "./agent-view";
-export { addColumn } from "./actions/add-column";
-export { addRow } from "./actions/add-row";
-export { removeColumn } from "./actions/remove-column";
-export { removeRow } from "./actions/remove-row";
-export { updateCell } from "./actions/update-cell";
-export { manifest } from "./manifest";
-export {
-  StructuredTableState,
-  TableCellSchema,
-  checkStructuredTableProps,
-  structuredTableState,
-} from "./state";
+;
+;
+;
+;
+;
+;
+;
+;
 export {
   normalizeRow,
   normalizeTableCell,
   parseTableCellInput,
   readTableColumns,
   readTableRows,
-  resolveColumn,
+  
   tableCellToMarkdown,
   tableCellToPlainText,
 } from "./lib";

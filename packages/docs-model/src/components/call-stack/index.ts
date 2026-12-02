@@ -13,7 +13,7 @@ export const callStackComponent: ComponentBundle = {
   agentView: callStackAgentView,
 };
 
-export { callStackAgentView } from "./agent-view";
+;
 export { insertRow, moveRow, removeRow, setRows, updateRow } from "./actions";
-export { manifest } from "./manifest";
+;
 export * from "./state";

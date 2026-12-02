@@ -83,12 +83,12 @@ export function rangeKeys(paths: readonly StepPath[]): Set<string> {
  * The selected paths that no OTHER selected path contains — the steps a
  * removal (or a copy) actually names, since each one carries its subtree.
  */
-export function topLevelPaths(paths: readonly StepPath[]): StepPath[] {
+function topLevelPaths(paths: readonly StepPath[]): StepPath[] {
   return paths.filter((path) => !paths.some((other) => isDescendant(path, other)));
 }
 
 /** The selected steps as a forest, each with its subtree — what Copy serializes. */
-export function rangeSteps(
+function rangeSteps(
   steps: readonly ProcessOutlineStep[],
   range: LineRange | null,
 ): ProcessOutlineStep[] {

@@ -20,7 +20,8 @@
     "@codecaine-ai/docs-model": "workspace:*",
     "@codecaine-ai/docs-style": "workspace:*",
     "@codecaine-ai/docs-workbench": "workspace:*",
-    "@codecaine-ai/text-measure": "workspace:*"
+    "@codecaine-ai/text-measure": "workspace:*",
+    "effect": "4.1.6"
   },
   "devDependencies": {
     "@types/bun": "latest",

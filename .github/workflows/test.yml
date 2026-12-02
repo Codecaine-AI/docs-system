@@ -29,7 +29,7 @@ concurrency:
 env:
   BUN_VERSION: 1.4.2 # the version dev-01 runs
   # Codecaine Core, pinned. Its package.json holds the bun workspace list.
-  CORE_SHA: 1b510bd98c7434440ec0c5bcba40ff0278be198b
+  CORE_SHA: 63814980fd6e81ac56312def454838c0de2386d4
 
 jobs:
   areas:
@@ -87,13 +87,13 @@ jobs:
             git -C "$dir" checkout -q --detach FETCH_HEAD
             echo "$dir $(git -C "$dir" rev-parse HEAD)"
           done <<'EOF'
-          annotations 6c33213fdda4869522457d93cd695177b4bda271
-          prompt-kit ca8aebebf3a79bfcdd9e8418c6aa4e34b6aa551c
-          canvas fb4760cd5f16d1b2731c96633758f9c4c0788d5a
-          sequence 16e1b9e40a3b137d6870d259bf75b1029cd7b06a
-          agent-kernel bf042f7044c4acc9ff7e055bd830289b27aa0130
+          annotations 66262dc2f2c49d788cbfcd256c10c4300a6e4742
+          prompt-kit 7c8e71b77324f51208764c8d548a478d224a6500
+          canvas 4754171ebac6e107510adeb2f82cde3bdc1b46d3
+          sequence 3d261d8c8a1f73f6bd14633b2beb8aee7adadd25
+          agent-kernel 0f3c9e0bfae7d85110c5d639884fce266e8328a8
           observatory 6e2ba736e82866951e5b6530ddd8c7ba9cccd222
-          design-system 5c6f794c244dd883e69785513e61c6658fce984f
+          design-system 7a921251aa6718b5917f2b8f3c6a6e698ca2dd80
           EOF
 
       # trace-viewer is private and docs-system never imports it, but an
@@ -116,6 +116,18 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: ${{ env.BUN_VERSION }}
+
+      # Members flipped to Effect UI install @effect/ui from .mirror/ (gitignored).
+      # The tarballs are release assets of the private stack-port repo, so the
+      # download needs a token that can read them.
+      - name: Download the pinned @effect/ui tarballs
+        working-directory: core
+        env:
+          GH_TOKEN: ${{ secrets.STACK_PORT_RELEASES_TOKEN }}
+        run: |
+          for sums in */mirror.sha256; do
+            (cd "$(dirname "$sums")" && bun run mirror)
+          done
 
       # Not --frozen-lockfile: core's lock at CORE_SHA need not match the tree
       # under test (a new docs-system dependency is not in it yet).
@@ -160,13 +172,13 @@ jobs:
             git -C "$dir" checkout -q --detach FETCH_HEAD
             echo "$dir $(git -C "$dir" rev-parse HEAD)"
           done <<'EOF'
-          annotations 6c33213fdda4869522457d93cd695177b4bda271
-          prompt-kit ca8aebebf3a79bfcdd9e8418c6aa4e34b6aa551c
-          canvas fb4760cd5f16d1b2731c96633758f9c4c0788d5a
-          sequence 16e1b9e40a3b137d6870d259bf75b1029cd7b06a
-          agent-kernel bf042f7044c4acc9ff7e055bd830289b27aa0130
+          annotations 66262dc2f2c49d788cbfcd256c10c4300a6e4742
+          prompt-kit 7c8e71b77324f51208764c8d548a478d224a6500
+          canvas 4754171ebac6e107510adeb2f82cde3bdc1b46d3
+          sequence 3d261d8c8a1f73f6bd14633b2beb8aee7adadd25
+          agent-kernel 0f3c9e0bfae7d85110c5d639884fce266e8328a8
           observatory 6e2ba736e82866951e5b6530ddd8c7ba9cccd222
-          design-system 5c6f794c244dd883e69785513e61c6658fce984f
+          design-system 7a921251aa6718b5917f2b8f3c6a6e698ca2dd80
           EOF
 
       - name: Stub trace-viewer workspace packages
@@ -185,6 +197,18 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: ${{ env.BUN_VERSION }}
+
+      # Members flipped to Effect UI install @effect/ui from .mirror/ (gitignored).
+      # The tarballs are release assets of the private stack-port repo, so the
+      # download needs a token that can read them.
+      - name: Download the pinned @effect/ui tarballs
+        working-directory: core
+        env:
+          GH_TOKEN: ${{ secrets.STACK_PORT_RELEASES_TOKEN }}
+        run: |
+          for sums in */mirror.sha256; do
+            (cd "$(dirname "$sums")" && bun run mirror)
+          done
 
       - name: Install workspace dependencies
         working-directory: core
@@ -230,13 +254,13 @@ jobs:
             git -C "$dir" checkout -q --detach FETCH_HEAD
             echo "$dir $(git -C "$dir" rev-parse HEAD)"
           done <<'EOF'
-          annotations 6c33213fdda4869522457d93cd695177b4bda271
-          prompt-kit ca8aebebf3a79bfcdd9e8418c6aa4e34b6aa551c
-          canvas fb4760cd5f16d1b2731c96633758f9c4c0788d5a
-          sequence 16e1b9e40a3b137d6870d259bf75b1029cd7b06a
-          agent-kernel bf042f7044c4acc9ff7e055bd830289b27aa0130
+          annotations 66262dc2f2c49d788cbfcd256c10c4300a6e4742
+          prompt-kit 7c8e71b77324f51208764c8d548a478d224a6500
+          canvas 4754171ebac6e107510adeb2f82cde3bdc1b46d3
+          sequence 3d261d8c8a1f73f6bd14633b2beb8aee7adadd25
+          agent-kernel 0f3c9e0bfae7d85110c5d639884fce266e8328a8
           observatory 6e2ba736e82866951e5b6530ddd8c7ba9cccd222
-          design-system 5c6f794c244dd883e69785513e61c6658fce984f
+          design-system 7a921251aa6718b5917f2b8f3c6a6e698ca2dd80
           EOF
 
       - name: Stub trace-viewer workspace packages
@@ -255,6 +279,18 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: ${{ env.BUN_VERSION }}
+
+      # Members flipped to Effect UI install @effect/ui from .mirror/ (gitignored).
+      # The tarballs are release assets of the private stack-port repo, so the
+      # download needs a token that can read them.
+      - name: Download the pinned @effect/ui tarballs
+        working-directory: core
+        env:
+          GH_TOKEN: ${{ secrets.STACK_PORT_RELEASES_TOKEN }}
+        run: |
+          for sums in */mirror.sha256; do
+            (cd "$(dirname "$sums")" && bun run mirror)
+          done
 
       - name: Install workspace dependencies
         working-directory: core

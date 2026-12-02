@@ -24,7 +24,7 @@ export type FileTreeEntry = {
   color?: DocsColor;
 };
 
-export const FILE_TREE_CHANGES: readonly FileTreeChange[] = [
+const FILE_TREE_CHANGES: readonly FileTreeChange[] = [
   "added",
   "removed",
   "modified",

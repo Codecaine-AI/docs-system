@@ -19,10 +19,10 @@ import manifest from '../package.json';
 import { INSTRUCTIONS } from './instructions';
 
 /** The docs server answered a request with an error status, or the guidance resource could not be read. */
-export class DocsServiceError extends Data.TaggedError('DocsServiceError')<{ readonly message: string }> {}
+class DocsServiceError extends Data.TaggedError('DocsServiceError')<{ readonly message: string }> {}
 
 /** The stdio transport did not connect. */
-export class TransportFailed extends Data.TaggedError('TransportFailed')<{ readonly message: string }> {}
+class TransportFailed extends Data.TaggedError('TransportFailed')<{ readonly message: string }> {}
 
 /** Build the bridge for one workspace and connect it to stdio. It resolves once connected. */
 const connectStdio = Effect.fn('docs.mcp.connectStdio')(function* (initialWorkspace: string) {

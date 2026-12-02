@@ -51,13 +51,6 @@ const embedDocumentOf = (html: string, allowScripts: boolean, colorScheme: HtmlC
   return source;
 };
 
-/** The page's color scheme: dark under the workbench's `.dark` root, light otherwise (and on static pages). */
-function readPageColorScheme(): HtmlColorScheme {
-  if (typeof document === "undefined") return "light";
-  const root = document.documentElement;
-  return root.classList.contains("dark") || root.dataset["theme"] === "dark" ? "dark" : "light";
-}
-
 /*
  * The HTML block is one media panel (media-panel.ts): text-family tile, the
  * frame title, a mono sandbox note and the Expand ghost button in the head;
@@ -81,6 +74,12 @@ export const HtmlBlockProps = Schema.Struct({
   title: Schema.String,
   height: Schema.optional(Schema.Number),
   allowScripts: Schema.optional(Schema.Boolean),
+  /**
+   * The page's color scheme at first render, so the frame loads its document
+   * once. Static pages leave it out (light). WatchHtmlFrame follows later
+   * changes of the page root.
+   */
+  colorScheme: Schema.optional(ColorScheme),
 });
 export type HtmlBlockProps = typeof HtmlBlockProps.Type;
 
@@ -202,9 +201,14 @@ const WatchHtmlFrame = Mount.makeStream(
             ) return;
             Queue.offerUnsafe(queue, Msg.ReportedFrameSize({ width: data.width, height: data.height }));
           };
-          const scheme = () => Queue.offerUnsafe(queue, Msg.ChangedColorScheme({ colorScheme: readPageColorScheme() }));
+          // The page's scheme: dark under the workbench's `.dark` root (or data-theme="dark"), light otherwise.
+          const root = document.documentElement;
+          const scheme = () =>
+            Queue.offerUnsafe(queue, Msg.ChangedColorScheme({
+              colorScheme: root.classList.contains("dark") || root.dataset["theme"] === "dark" ? "dark" : "light",
+            }));
           const observer = new MutationObserver(scheme);
-          observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme"] });
+          observer.observe(root, { attributes: true, attributeFilter: ["class", "data-theme"] });
           scheme();
           window.addEventListener("message", receive);
           return () => {
@@ -370,7 +374,7 @@ export const HtmlBlock = Html.component({
   model: HtmlBlockModel,
   message: HtmlBlockMessage,
 }).make({
-  init: () => ({
+  init: ($) => ({
     viewer: "inline",
     ready: false,
     width: 0,
@@ -379,7 +383,7 @@ export const HtmlBlock = Html.component({
     area: { width: 0, height: 0 },
     measured: null,
     zoom: null,
-    colorScheme: readPageColorScheme(),
+    colorScheme: $.props.colorScheme ?? "light",
     slotHeight: null,
     pendingScroll: null,
   }),
@@ -568,6 +572,7 @@ export const htmlDescriptor: DocBlockDescriptor = {
           title: stringProp(block, "title") ?? "HTML content",
           height: typeof block.props["height"] === "number" ? block.props["height"] : undefined,
           allowScripts: block.props["allowScripts"] === true,
+          colorScheme: ctx.colorScheme,
         },
       }),
       ctx.renderChildren(h, block),

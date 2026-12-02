@@ -1,7 +1,7 @@
 import { activeBackend, useHarfBuzz } from "@codecaine-ai/text-measure/headless";
 
 /** Loads tried before the host settles on the approximate table backend for the rest of the process. */
-export const TEXT_MEASURE_LOAD_ATTEMPTS = 3;
+const TEXT_MEASURE_LOAD_ATTEMPTS = 3;
 
 let loading: Promise<void> | undefined;
 let attempts = 0;

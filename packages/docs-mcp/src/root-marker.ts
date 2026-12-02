@@ -26,8 +26,8 @@ import { currentEnv, type Env } from './codecaine-env';
 export const ROOT_MARKER = '.knowledge-root.json';
 /** The exit code of a start check that fails (EX_CONFIG). */
 export const ROOT_MARKER_EXIT = 78;
-export type RootRole = 'live' | 'mirror' | 'backup';
-export type RootMarker = { kind: 'knowledge-root'; id: string; role: RootRole; name?: string; created?: string };
+type RootRole = 'live' | 'mirror' | 'backup';
+type RootMarker = { kind: 'knowledge-root'; id: string; role: RootRole; name?: string; created?: string };
 /**
  * open false: the server refuses the project. readOnly: each write is refused with 403. `repo`: a mirror project inside
  * a git repo below the marker, named as owner/repo from its github.com origin, else by its folder below the marker.
@@ -36,10 +36,10 @@ export type RootAccess = { open: false; reason: string } | { open: true; readOnl
 
 const ROLES: RootRole[] = ['live', 'mirror', 'backup'];
 export const requiredRoots = (env: Env = currentEnv()) => (env.CODECAINE_DOCS_REQUIRED_ROOTS ?? '').split(delimiter).map(s => s.trim()).filter(Boolean).map(realOrResolved);
-export const readOnlySetting = (env: Env = currentEnv()) => env.CODECAINE_DOCS_READ_ONLY === '1';
+const readOnlySetting = (env: Env = currentEnv()) => env.CODECAINE_DOCS_READ_ONLY === '1';
 
 /** The marker in a folder: null when the folder has no marker file, else the marker or the reason it is not valid. */
-export function readRootMarker(folder: string, env: Env = currentEnv(), checkId = true): { marker: RootMarker } | { problem: string } | null {
+function readRootMarker(folder: string, env: Env = currentEnv(), checkId = true): { marker: RootMarker } | { problem: string } | null {
  const file = join(folder, ROOT_MARKER);
  let text: string;
  try { text = readFileSync(file, 'utf8'); } catch (error: any) { if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return null; return { problem: `${file} cannot be read: ${error.code ?? error}` }; }
@@ -54,7 +54,7 @@ export function readRootMarker(folder: string, env: Env = currentEnv(), checkId 
 }
 
 /** The start check: one problem for each listed root that is missing or has no valid marker with role live or mirror. */
-export function rootMarkerProblems(env: Env = currentEnv()): string[] {
+function rootMarkerProblems(env: Env = currentEnv()): string[] {
  const problems: string[] = [];
  for (const root of requiredRoots(env)) {
   let folder = false;
@@ -92,7 +92,7 @@ export const DOCS_WRITE_FENCE = join('.index', 'docs-write-fence');
  * The fence file that holds writes to this docs root, or null: the nearest marker folder's .index/docs-write-fence,
  * as a regular file. A folder or a symlink there is no fence (no docs write can make one: safe-path keeps .index/).
  */
-export function writeFence(docsRoot: string, env: Env = currentEnv()): string | null {
+function writeFence(docsRoot: string, env: Env = currentEnv()): string | null {
  const nearest = nearestMarker(realOrResolved(docsRoot), env);
  if (!nearest) return null;
  const file = join(nearest.folder, DOCS_WRITE_FENCE);
@@ -151,7 +151,7 @@ function repoBelow(docsRoot: string, markerFolder: string): { repo?: string } {
 }
 
 /** The refusal text of a write under the read-only guard. */
-export function readOnlyMessage(access: RootAccess, env: Env = currentEnv()): string {
+function readOnlyMessage(access: RootAccess, env: Env = currentEnv()): string {
  const site = env.CODECAINE_DOCS_CENTRAL_SITE?.trim();
  const where = site ? ` Make the change through ${/^https?:\/\//.test(site) ? site : `https://${site}`}.` : ' Make the change through the central docs server.';
  if (!access.open) return `This docs server refuses the project: ${access.reason}.`;
@@ -162,7 +162,7 @@ export function readOnlyMessage(access: RootAccess, env: Env = currentEnv()): st
 }
 
 /** The refusal text of a write to a root that lost its marker, or whose marker changed, since it opened (503). */
-export function lostRootMessage(access: RootAccess & { open: false }): string {
+function lostRootMessage(access: RootAccess & { open: false }): string {
  return `The docs root is lost or changed: ${access.reason}. This docs server refuses each write until the root marker is back.`;
 }
 

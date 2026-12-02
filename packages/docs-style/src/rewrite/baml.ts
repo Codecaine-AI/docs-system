@@ -23,7 +23,7 @@ interface Route {
 }
 
 /** A model call that did not return an answer: the route, the network, or BAML failed. */
-export class RewriteCallFailed extends Data.TaggedError("RewriteCallFailed")<{ readonly message: string; readonly cause: unknown }> {}
+class RewriteCallFailed extends Data.TaggedError("RewriteCallFailed")<{ readonly message: string; readonly cause: unknown }> {}
 
 export function createBamlRewriter(options: RouteOptions = {}): Rewriter {
   let route: Promise<Route> | undefined;

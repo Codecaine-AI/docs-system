@@ -19,5 +19,5 @@ export { interactionSurfaceAgentView } from "./agent-view";
 export { addOperation } from "./actions/add-operation";
 export { removeOperation } from "./actions/remove-operation";
 export { updateOperation } from "./actions/update-operation";
-export { manifest } from "./manifest";
+;
 export * from "./state";

@@ -59,7 +59,7 @@ const ReactSlotsData = Schema.declare((value: unknown): value is ReactSlots => v
 const ReactRender = Schema.declare((value: unknown): value is () => ReactNode => typeof value === "function");
 
 /** Shows React content in its element for as long as the element lives, and follows each new `render`. */
-export const HostReactSlot = Mount.make(
+const HostReactSlot = Mount.make(
   "HostReactSlot",
   { args: { slots: ReactSlotsData, render: ReactRender } },
   (node: HTMLElement, args, changes) =>

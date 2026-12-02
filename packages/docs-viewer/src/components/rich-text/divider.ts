@@ -22,7 +22,7 @@ export const DocDivider = atomBlockNode("docDivider");
  * `border-t-[…]`, which would also set a border style: only the width is a
  * knob, and the rule keeps whatever style the host gave it.
  */
-export const DIVIDER_CLASSES =
+const DIVIDER_CLASSES =
   "mt-[calc(var(--docs-divider-spacing,2)*1em)] mb-[calc(var(--docs-divider-spacing,2)*1em)] text-[length:var(--style-font-size,18px)] border-0 border-solid [border-top-width:var(--docs-divider-thickness,1px)] border-[color:var(--docs-divider-color,#e6e5e3)]";
 
 export const dividerDescriptor: DocBlockDescriptor = {

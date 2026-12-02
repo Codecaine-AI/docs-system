@@ -37,10 +37,10 @@ export function docsThemeHead(input?: DocsThemeInput): DocsThemeHead {
 }
 
 /** The theme input names no theme folder: theme.json is missing or invalid. */
-export class DocsThemeInputError extends Data.TaggedError('DocsThemeInputError')<{ readonly message: string }> {}
+class DocsThemeInputError extends Data.TaggedError('DocsThemeInputError')<{ readonly message: string }> {}
 
 /** `docsThemeHead` as an Effect that fails with `DocsThemeInputError`. */
-export function docsThemeHeadEffect(input?: DocsThemeInput): Effect.Effect<DocsThemeHead, DocsThemeInputError> {
+function docsThemeHeadEffect(input?: DocsThemeInput): Effect.Effect<DocsThemeHead, DocsThemeInputError> {
   return Effect.suspend(() => {
     const definitions = new Map<string, ThemeDefinition>();
     for (const {id, raw} of DEFAULT_THEME_CHAIN) {

@@ -9,7 +9,7 @@ import { withPathLock } from "../path-mutex";
 /** A Promise API failed in a way the calling module does not answer. `cause` is its error as it was. */
 export class Unanswered extends Data.TaggedError("Unanswered")<{ readonly cause: unknown }> {}
 
-export const isUnanswered = (error: unknown): error is Unanswered => error instanceof Unanswered;
+const isUnanswered = (error: unknown): error is Unanswered => error instanceof Unanswered;
 
 /** The error as the code before the port threw it: an Unanswered failure's own error, else the error itself. */
 export const originalError = (error: unknown): unknown => (isUnanswered(error) ? error.cause : error);

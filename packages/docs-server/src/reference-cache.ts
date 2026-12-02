@@ -13,7 +13,7 @@ import { type FsError, runFsPromise, tryFs } from "./fs-effect";
  * operation refuses the links it would read or change (manage-files.ts) and ignores the rest.
  * The refs' holders are the cache's parsed data: never write through them.
  */
-export type ReferenceLookup = { files: Set<string>; refs: Map<string, ManagedRef[]>; links: Set<string> };
+type ReferenceLookup = { files: Set<string>; refs: Map<string, ManagedRef[]>; links: Set<string> };
 export type ReferenceCache = { lookup(): Promise<ReferenceLookup> };
 
 /** Service-owned metadata at the docs root, never corpus (the same names the asset inventory skips). */
@@ -32,10 +32,10 @@ export function referenceCache(root: string): ReferenceCache {
 }
 
 /** A corpus entry that a reference lookup cannot walk: a symbolic link or a special file where a file was listed. */
-export class UnsupportedCorpusEntry extends Data.TaggedError("UnsupportedCorpusEntry")<{ readonly message: string }> {}
+class UnsupportedCorpusEntry extends Data.TaggedError("UnsupportedCorpusEntry")<{ readonly message: string }> {}
 
 /** A reference file whose JSON does not parse. Its `status` is the HTTP status the operations answer with. */
-export class MalformedReferenceJson extends Data.TaggedError("MalformedReferenceJson")<{
+class MalformedReferenceJson extends Data.TaggedError("MalformedReferenceJson")<{
   readonly message: string;
   readonly status: 422;
 }> {}

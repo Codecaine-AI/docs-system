@@ -1,0 +1,149 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignoreBinaries": [
+    "shasum",
+    "mkfifo"
+  ],
+  "workspaces": {
+    ".": {
+      "entry": [
+        "action-log-preload.ts",
+        "happydom.ts",
+        "react-dedup.ts",
+        "text-measure.ts",
+        "import-boundaries.test.ts",
+        "playwright.config.ts",
+        "e2e/**/*.spec.ts",
+        "e2e/support/global-setup.ts",
+        "evals/**/*.test.ts",
+        "hill-climb/*.ts",
+        "scripts/**/*.ts",
+        "e2e/support/build-spa.ts",
+        ".tmp/*.ts",
+        "objectives/**/*.ts"
+      ],
+      "project": [
+        "*.ts",
+        "e2e/**/*.ts",
+        "evals/**/*.ts",
+        "hill-climb/**/*.ts",
+        "scripts/**/*.ts"
+      ]
+    },
+    "packages/docs-model": {
+      "entry": [
+        "src/**/*.test.ts"
+      ],
+      "project": [
+        "src/**/*.ts"
+      ]
+    },
+    "packages/docs-style": {
+      "entry": [
+        "src/**/*.test.ts"
+      ],
+      "project": [
+        "src/**/*.ts"
+      ]
+    },
+    "packages/docs-index": {
+      "entry": [
+        "src/**/*.test.ts"
+      ],
+      "project": [
+        "src/**/*.ts"
+      ]
+    },
+    "packages/docs-cli": {
+      "entry": [
+        "src/**/*.test.ts"
+      ],
+      "project": [
+        "src/**/*.ts"
+      ]
+    },
+    "packages/docs-server": {
+      "entry": [
+        "src/**/*.test.ts",
+        "src/__tests__/fixtures/*.ts"
+      ],
+      "project": [
+        "src/**/*.ts"
+      ]
+    },
+    "packages/docs-viewer": {
+      "entry": [
+        "src/**/*.test.{ts,tsx}",
+        "src/**/*.page.{ts,tsx}",
+        "src/**/*.bench.ts"
+      ],
+      "project": [
+        "src/**/*.{ts,tsx}"
+      ]
+    },
+    "packages/docs-workbench": {
+      "entry": [
+        "src/electron/main.ts",
+        "electron/main.cjs",
+        "src/**/*.test.ts",
+        "web/src/**/*.test.ts",
+        "web/src/**/*.page.ts",
+        "web/src/main.ts",
+        "web/src/playground/main.ts",
+        "web/vite.config.ts"
+      ],
+      "project": [
+        "src/**/*.ts",
+        "web/src/**/*.{ts,tsx}",
+        "web/vite.config.ts"
+      ],
+      "ignoreDependencies": [
+        "tailwindcss",
+        "@tailwindcss/typography"
+      ]
+    },
+    "packages/docs-mcp": {
+      "entry": [
+        "src/cli.ts",
+        "src/index.ts",
+        "src/**/*.test.ts",
+        "src/background/*.mjs",
+        "scripts/*.ts",
+        "src/background/supervisor.ts",
+        "src/managed-runtime.ts"
+      ],
+      "project": [
+        "src/**/*.{ts,mjs}",
+        "scripts/*.ts"
+      ],
+      "ignoreDependencies": [
+        "@codecaine-ai/design-system",
+        "@codecaine-ai/text-measure"
+      ]
+    },
+    "packages/docs-publish": {
+      "entry": [
+        "build.ts",
+        "src/publish.ts",
+        "src/search.ts",
+        "src/search-widget.ts",
+        "src/viewers.ts",
+        "src/editor.ts",
+        "src/**/*.test.ts",
+        "src/**/*.page.ts"
+      ],
+      "project": [
+        "build.ts",
+        "src/**/*.ts"
+      ]
+    }
+  },
+  "ignoreIssues": {
+    "packages/docs-viewer/src/annotate/Plannotator.ts": [
+      "duplicates"
+    ],
+    "packages/docs-viewer/src/annotate/doc-targeting-layer.ts": [
+      "duplicates"
+    ]
+  }
+}

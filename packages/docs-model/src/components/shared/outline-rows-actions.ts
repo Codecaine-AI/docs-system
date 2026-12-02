@@ -27,12 +27,12 @@ export type OutlineRowActionsConfig = {
 };
 
 /** Issue-message rendering of an index path, e.g. "[0, 2, 1]". */
-export function formatRowPath(path: readonly number[]): string {
+function formatRowPath(path: readonly number[]): string {
   return `[${path.join(", ")}]`;
 }
 
 /** Walks `prefix` from the root and returns the sibling list it addresses. */
-export function resolveRowSiblings(rows: OutlineRow[], prefix: readonly number[]): OutlineRow[] | undefined {
+function resolveRowSiblings(rows: OutlineRow[], prefix: readonly number[]): OutlineRow[] | undefined {
   let siblings = rows;
   for (const index of prefix) {
     const row = siblings[index];
@@ -43,7 +43,7 @@ export function resolveRowSiblings(rows: OutlineRow[], prefix: readonly number[]
 }
 
 /** Resolves a full index path to an existing row plus the sibling list holding it. */
-export function resolveRow(
+function resolveRow(
   rows: OutlineRow[],
   path: readonly number[],
 ): { siblings: OutlineRow[]; index: number; row: OutlineRow } | undefined {
@@ -57,7 +57,7 @@ export function resolveRow(
 }
 
 /** Normalized row → stored JSON: optional fields only when set, children key only when non-empty. */
-export function serializeOutlineRows(rows: readonly OutlineRow[], childKey: string): Record<string, unknown>[] {
+function serializeOutlineRows(rows: readonly OutlineRow[], childKey: string): Record<string, unknown>[] {
   return rows.map((row) => {
     const out: Record<string, unknown> = { text: row.text };
     if (row.kind !== undefined) out.kind = row.kind;

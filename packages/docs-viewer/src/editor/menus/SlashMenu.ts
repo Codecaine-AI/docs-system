@@ -42,7 +42,7 @@ const TEXT_BLOCK_TYPE_SET = new Set<string>(TEXT_BLOCK_TYPES);
  * Slash-menu insertion context: enough for a command's `action` to replace
  * the `/query` text with whatever PM content the command wants.
  */
-export type SlashMenuActionContext = {
+type SlashMenuActionContext = {
   editor: Editor;
   /** Position where the triggering `/` was typed (start of the query range). */
   from: number;
@@ -647,7 +647,7 @@ const scrollSelectedIntoView = (panel: HTMLElement) => {
  * Places the menu at the `/` trigger range (bottom-start, 6px, flip, shift),
  * and keeps the selected row in view while no submenu is open.
  */
-export const PlaceSlashMenu = Mount.make(
+const PlaceSlashMenu = Mount.make(
   "PlaceSlashMenu",
   {
     args: {
@@ -691,7 +691,7 @@ export const PlaceSlashMenu = Mount.make(
  * flipping to the other corners), one step above the menu, and keeps its
  * selected row in view.
  */
-export const PlaceSlashSubMenu = Mount.make(
+const PlaceSlashSubMenu = Mount.make(
   "PlaceSlashSubMenu",
   { args: { row: Schema.String, selected: Schema.Number } },
   (node: HTMLElement, args, changes) =>
@@ -739,12 +739,12 @@ function groupNameOf(item: SlashCommandItem): string {
 const PANEL_CLASS =
   "max-h-97.5 w-70 overflow-y-auto rounded-[var(--radius)] border bg-popover py-2 pl-2 pr-1 text-popover-foreground shadow-[var(--ds-shadow-glass)]";
 
-export const SlashMenuPopoverProps = Schema.Struct({
+const SlashMenuPopoverProps = Schema.Struct({
   /** The DocEditor session whose editor the menu writes to. */
   session: Schema.String,
   menu: SlashMenuData,
 });
-export type SlashMenuPopoverProps = typeof SlashMenuPopoverProps.Type;
+type SlashMenuPopoverProps = typeof SlashMenuPopoverProps.Type;
 
 export const SlashMenuPopoverMessage = UiSchema.TaggedEnum({
   HoveredRow: { index: Schema.Number },
