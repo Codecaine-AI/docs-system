@@ -26,10 +26,8 @@ import type * as types from "./types.js"
 import type {MeaningCheck, MeaningDiff, RewriteContext, RewriteFinding, RewriteResult, RewriteToken, SplitCheck} from "./types.js"
 import type TypeBuilder from "./type_builder.js"
 import type * as events from "./events.js"
-import { Schema } from "effect"
 
-const TickReason = Schema.Literal("Unknown")
-type TickReason = typeof TickReason.Type
+type TickReason = "Unknown";
 
 type BamlCallOptions<EventsT = never> = {
 tb?: TypeBuilder
@@ -44,7 +42,6 @@ env?: Record<string, string | undefined>
   constructor(private runtime: BamlRuntime, private ctxManager: BamlCtxManager) {}
 
   
-  // TODO(port:A-CALLBACK): AsyncHttpRequest.CompareMeaning: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   async CompareMeaning(
   before: string,after: string,block_type: string,heading?: string | null,
   __baml_options__?: BamlCallOptions<never>
@@ -78,7 +75,6 @@ env?: Record<string, string | undefined>
       }
       }
       
-  // TODO(port:A-CALLBACK): AsyncHttpRequest.RewriteBlock: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   async RewriteBlock(
   block_type: string,block_markdown: string,findings: types.RewriteFinding[],flagged_sentences: string[],nearby: types.RewriteContext,tokens: types.RewriteToken[],allow_list: boolean,
   __baml_options__?: BamlCallOptions<never>
@@ -118,7 +114,6 @@ env?: Record<string, string | undefined>
       constructor(private runtime: BamlRuntime, private ctxManager: BamlCtxManager) {}
 
       
-      // TODO(port:A-CALLBACK): AsyncHttpStreamRequest.CompareMeaning: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
       async CompareMeaning(
       before: string,after: string,block_type: string,heading?: string | null,
       __baml_options__?: BamlCallOptions<never>
@@ -152,7 +147,6 @@ env?: Record<string, string | undefined>
           }
           }
           
-      // TODO(port:A-CALLBACK): AsyncHttpStreamRequest.RewriteBlock: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
       async RewriteBlock(
       block_type: string,block_markdown: string,findings: types.RewriteFinding[],flagged_sentences: string[],nearby: types.RewriteContext,tokens: types.RewriteToken[],allow_list: boolean,
       __baml_options__?: BamlCallOptions<never>
