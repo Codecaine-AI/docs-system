@@ -1,3 +1,5 @@
+import { Schema } from "effect"
+
 /**
  * Code themes — ONE central definition of how every code surface in the
  * docs looks (code blocks, state shapes, signatures), independent of the
@@ -49,24 +51,29 @@ export const CODE_THEME_COLOR_KEYS = [
 
 export type CodeThemeColorKey = (typeof CODE_THEME_COLOR_KEYS)[number];
 
-export type CodeThemeType = "dark" | "light";
-export type CodeThemeFontStyle = "italic" | "bold" | "bold italic";
-export type CodeThemeEditor = "builtin" | "cursor" | "vscode" | "file";
+export const CodeThemeType = Schema.Literals(["dark", "light"])
+export type CodeThemeType = typeof CodeThemeType.Type
+export const CodeThemeFontStyle = Schema.Literals(["italic", "bold", "bold italic"])
+export type CodeThemeFontStyle = typeof CodeThemeFontStyle.Type
+export const CodeThemeEditor = Schema.Literals(["builtin", "cursor", "vscode", "file"])
+export type CodeThemeEditor = typeof CodeThemeEditor.Type
 
-export type CodeThemeSource = {
-  editor: CodeThemeEditor;
+export const CodeThemeSource = Schema.Struct({
+  editor: Schema.mutableKey(CodeThemeEditor),
   /** The editor's theme id (colorThemeData.id) or the file's theme name. */
-  themeId?: string;
+  themeId: Schema.mutableKey(Schema.optionalKey(Schema.String)),
   /** Human label as the editor shows it. */
-  label?: string;
+  label: Schema.mutableKey(Schema.optionalKey(Schema.String)),
   /** The `workbench.colorTheme` settings value, when known. */
-  settingsId?: string;
+  settingsId: Schema.mutableKey(Schema.optionalKey(Schema.String)),
   /** Absolute path of the source theme file (editor: "file"). */
-  path?: string;
+  path: Schema.mutableKey(Schema.optionalKey(Schema.String)),
   /** ISO timestamp of the import. */
-  importedAt?: string;
-};
+  importedAt: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+export type CodeThemeSource = typeof CodeThemeSource.Type
 
+// TODO(port:S-STRUCT) CodeTheme stays a TypeScript type: it uses `typeof CODE_THEME_FORMAT_VERSION`, which has no exact Schema.
 export type CodeTheme = {
   version: typeof CODE_THEME_FORMAT_VERSION;
   /** Slug; for stored themes the file name (`<id>.json`) is authoritative. */
@@ -80,13 +87,14 @@ export type CodeTheme = {
 };
 
 /** Listing shape (GET /api/code-themes, `docs code-theme list`). */
-export type CodeThemeListEntry = {
-  id: string;
-  name: string;
-  type: CodeThemeType;
-  builtin?: boolean;
-  source: CodeThemeSource;
-};
+export const CodeThemeListEntry = Schema.Struct({
+  id: Schema.mutableKey(Schema.String),
+  name: Schema.mutableKey(Schema.String),
+  type: Schema.mutableKey(CodeThemeType),
+  builtin: Schema.mutableKey(Schema.optionalKey(Schema.Boolean)),
+  source: Schema.mutableKey(CodeThemeSource)
+})
+export type CodeThemeListEntry = typeof CodeThemeListEntry.Type
 
 const CODE_THEME_ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
 

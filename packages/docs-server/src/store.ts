@@ -302,6 +302,7 @@ export interface DocsStore {
   subscribeChanges(listener: (event: DocsChangeEvent) => void): () => void;
 }
 
+// TODO(port:S-ALIAS) ForwardCanvasActionResult stays a TypeScript type: it uses the imported type InteractiveCanvasDocument.
 export type ForwardCanvasActionResult =
   | {
       ok: true;
@@ -321,6 +322,7 @@ export type ForwardCanvasActionResult =
       issues?: unknown;
     };
 
+// TODO(port:A-FN): forwardCanvasAction: it returns `withPathLock(docAbs, async (): Promise<Forwar...`, which may be a Promise
 async function forwardCanvasAction(
   docsRoot: string,
   path: string,
@@ -334,6 +336,7 @@ async function forwardCanvasAction(
     return { ok: false, status: 400, detail: `Invalid docs path: ${path}` };
   }
 
+  // TODO(port:A-CALLBACK): withPathLock callback: convertible: no await or throw in try, no runner in reach, no returned Promise
   return withPathLock(docAbs, async (): Promise<ForwardCanvasActionResult> => {
     const loaded = await loadDocBundle(docsRoot, path);
     if ("error" in loaded) {
@@ -453,6 +456,7 @@ async function forwardCanvasAction(
   });
 }
 
+// TODO(port:S-ALIAS) ForwardSequenceActionResult stays a TypeScript type: it uses the imported type SequenceDocument.
 export type ForwardSequenceActionResult =
   | {
       ok: true;
@@ -476,6 +480,7 @@ export type ForwardSequenceActionResult =
       issues?: unknown;
     };
 
+// TODO(port:A-FN): forwardSequenceAction: it returns `withPathLock(docAbs, async (): Promise<Forwar...`, which may be a Promise
 /**
  * Sequence counterpart of `forwardCanvasAction`: routes a doc-level
  * `componentAction` whose action forwards to the "sequence" authority onto the
@@ -495,6 +500,7 @@ async function forwardSequenceAction(
     return { ok: false, status: 400, detail: `Invalid docs path: ${path}` };
   }
 
+  // TODO(port:A-CALLBACK): withPathLock callback: convertible: no await or throw in try, no runner in reach, no returned Promise
   return withPathLock(docAbs, async (): Promise<ForwardSequenceActionResult> => {
     const loaded = await loadDocBundle(docsRoot, path);
     if ("error" in loaded) {
@@ -660,6 +666,22 @@ export function createDocsStore(docsRoot: string, options: { exclude?: readonly 
     });
   };
 
+  // TODO(port:A-CALLBACK): backlinks: it returns `queryInboundTolerant(await getBacklinksDb(roo...`, which may be a Promise
+  // TODO(port:A-CALLBACK): changesetStage: convertible: no await or throw in try, no runner in reach, no returned Promise
+  // TODO(port:A-CALLBACK): changesetAccept: convertible: no await or throw in try, no runner in reach, no returned Promise
+  // TODO(port:A-CALLBACK): changesetReject: convertible: no await or throw in try, no runner in reach, no returned Promise
+  // TODO(port:A-CALLBACK): changesetBind: convertible: no await or throw in try, no runner in reach, no returned Promise
+  // TODO(port:A-CALLBACK): historyRestore: convertible: no await or throw in try, no runner in reach, no returned Promise
+  // TODO(port:A-CALLBACK): changesetUndo: convertible: no await or throw in try, no runner in reach, no returned Promise
+  // TODO(port:A-CALLBACK): addAnnotation: convertible: no await or throw in try, no runner in reach, no returned Promise
+  // TODO(port:A-CALLBACK): addAnnotationReply: convertible: no await or throw in try, no runner in reach, no returned Promise
+  // TODO(port:A-CALLBACK): resolveAnnotation: convertible: no await or throw in try, no runner in reach, no returned Promise
+  // TODO(port:A-CALLBACK): annotationResolve: convertible: no await or throw in try, no runner in reach, no returned Promise
+  // TODO(port:A-CALLBACK): setAnnotationThread: convertible: no await or throw in try, no runner in reach, no returned Promise
+  // TODO(port:A-CALLBACK): undoPatch: convertible: no await or throw in try, no runner in reach, no returned Promise
+  // TODO(port:A-CALLBACK): restoreManagedFiles: convertible: no await or throw in try, no runner in reach, no returned Promise
+  // TODO(port:A-CALLBACK): manageFiles: convertible: no await or throw in try, no runner in reach, no returned Promise
+  // TODO(port:A-CALLBACK): moveDoc: convertible: no await or throw in try, no runner in reach, no returned Promise
   const store: DocsStore = {
     docsRoot: root,
     locks: draftLockStore.forRoot(root),
@@ -843,6 +865,7 @@ export function createDocsStore(docsRoot: string, options: { exclude?: readonly 
       // The tool call this runs in (if any) is charged the time from lock request to grant.
       const requested = performance.now();
       // The lock is requested at once (callers queue in call order); inside it, the write waits for recovery.
+      // TODO(port:A-CALLBACK): withPathLock callback: it returns `operation(...args)`, which may be a Promise
       return withPathLock(join(root, ".changesets", ".store-operation-lock"), async () => {
         await recovery;
         addStoreLockWait(performance.now() - requested);

@@ -8,12 +8,15 @@ import type { RewriteRequest, RewriteResponse, RewriteStrength, Rewriter } from 
 import { checkAnswer } from "./answer";
 import { promptArgs } from "./prompt-args";
 import { chooseEndpoint, FINISHED_ONLY, loadBaml, OPENROUTER_HEADERS, RETRY_POLICY, type Endpoint, type RouteOptions } from "./runtime";
+import { Schema } from "effect"
 
-interface Client {
-  model: string;
-  options: Record<string, unknown>;
-}
+const Client = Schema.Struct({
+  model: Schema.mutableKey(Schema.String),
+  options: Schema.mutableKey(Schema.Record(Schema.String, Schema.mutableKey(Schema.Unknown)))
+})
+type Client = typeof Client.Type
 
+// TODO(port:S-STRUCT) Route stays a TypeScript type: it uses `Endpoint["name"]`, which has no exact Schema.
 interface Route {
   name: Endpoint["name"];
   clients: Record<RewriteStrength, Client>;
@@ -23,6 +26,7 @@ export function createBamlRewriter(options: RouteOptions = {}): Rewriter {
   let route: Promise<Route> | undefined;
   const registries = new Map<RewriteStrength, ClientRegistry>();
 
+  // TODO(port:A-CALLBACK): rewrite: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   return {
     async rewrite(request: RewriteRequest, strength: RewriteStrength): Promise<RewriteResponse> {
       // One probe per rewriter. A failed route stays failed, so every call fails fast with one reason.

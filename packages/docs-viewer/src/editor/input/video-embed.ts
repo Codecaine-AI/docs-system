@@ -4,6 +4,7 @@ import { Extension } from "@tiptap/core";
 import { NodeSelection, Plugin, PluginKey, TextSelection, type Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import { parseVideoEmbed } from "../../components/rich-text/VideoDocsBlock";
+import { Schema } from "effect"
 
 /**
  * Video blocks appear FROM CONTENT — there is deliberately no slash-menu
@@ -49,7 +50,12 @@ export type VideoDropOptions = {
   getUploadAsset: () => UploadVideoAsset | undefined;
 };
 
-type DropAnchor = { pos: number; assoc: -1 | 1 };
+const DropAnchor = Schema.Struct({
+  pos: Schema.mutableKey(Schema.Number),
+  assoc: Schema.mutableKey(Schema.Literals([-1, 1]))
+})
+type DropAnchor = typeof DropAnchor.Type
+// TODO(port:S-STRUCT) DropUpdate stays a TypeScript type: it uses `symbol`, which has no exact Schema.
 type DropUpdate = { id: symbol; anchor: DropAnchor | null };
 
 export const videoDropPluginKey = new PluginKey<ReadonlyMap<symbol, DropAnchor>>("docVideoDrop");
@@ -177,6 +183,7 @@ function dropPosition(view: EditorView, event: DragEvent): number {
   return view.state.selection.from;
 }
 
+// TODO(port:A-FN): uploadAndInsertVideos: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** Upload sequentially and insert each successful file at the live drop anchor. */
 async function uploadAndInsertVideos(
   view: EditorView,

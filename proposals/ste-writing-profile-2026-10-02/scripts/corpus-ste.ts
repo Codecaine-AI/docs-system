@@ -2,10 +2,18 @@
 // Reuses docs-model sentences()/wordCount(); compromise does POS + verb form (passive, perfect, progressive, imperative).
 import { readFileSync, writeFileSync } from "node:fs";
 import nlp from "compromise";
+import { Schema } from "effect"
 const REPO = "/Users/Ford/workspace/codecaine/core/docs-system";
 const { sentences, wordCount } = await import(`${REPO}/packages/docs-model/src/writing/prose.ts`);
 const RAW = "/tmp/ste-research/raw";
-type Field = { blockId?: string; blockType?: string; field: string; text: string; paragraph: boolean };
+const Field = Schema.Struct({
+  blockId: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  blockType: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  field: Schema.mutableKey(Schema.String),
+  text: Schema.mutableKey(Schema.String),
+  paragraph: Schema.mutableKey(Schema.Boolean)
+})
+type Field = typeof Field.Type
 const pages: { page: string; fields: Field[] }[] = JSON.parse(readFileSync(`${RAW}/corpus-prose.json`, "utf8"));
 
 // Label fields are names, not sentences: length/voice/tense rules skip them; vocabulary and noun clusters still apply.
@@ -66,9 +74,25 @@ const BE = "(?:is|are|was|were|be|been|being|am|'s|'re)";
 // Regex cross-checks for compromise (it can miss participles after literal spans).
 const PASSIVE_RE = new RegExp(`\\b${BE}(?:\\s+(?:not|never|also|only|always|still|then|already|now|usually|often|automatically|explicitly|directly))*\\s+(?:\\w+ed|written|built|given|taken|shown|known|seen|made|done|held|kept|found|set|put|run|read|sent|left|split|bound|drawn|chosen|hidden|broken|driven|frozen|rewritten|overwritten|undone|laid|paid|said|told|thought|brought|caught|led|lost|meant|met|spent|understood|won|cut|let|shut|spread|forbidden|forgotten|begun|stored|owned)\\b(?!\\s+(?:to|that)\\b)`, "gi");
 
-type SentRec = { page: string; field: string; blockType?: string; text: string; words: number; wordsWithLiterals: number; procedural: boolean };
+const SentRec = Schema.Struct({
+  page: Schema.mutableKey(Schema.String),
+  field: Schema.mutableKey(Schema.String),
+  blockType: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  text: Schema.mutableKey(Schema.String),
+  words: Schema.mutableKey(Schema.Number),
+  wordsWithLiterals: Schema.mutableKey(Schema.Number),
+  procedural: Schema.mutableKey(Schema.Boolean)
+})
+type SentRec = typeof SentRec.Type
 const sentRecs: SentRec[] = [];
-type Hit = { page: string; rule: string; field: string; blockType?: string; evidence: string };
+const Hit = Schema.Struct({
+  page: Schema.mutableKey(Schema.String),
+  rule: Schema.mutableKey(Schema.String),
+  field: Schema.mutableKey(Schema.String),
+  blockType: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  evidence: Schema.mutableKey(Schema.String)
+})
+type Hit = typeof Hit.Type
 const hits: Hit[] = [];
 const ruleIds = [
   "sentence>20 (procedural)",

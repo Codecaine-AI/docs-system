@@ -141,6 +141,7 @@ function rewrite(
   };
 }
 
+// TODO(port:S-STRUCT) BlockSpec stays a TypeScript type: it uses the imported type DocBlockType.
 interface BlockSpec {
   id: string;
   type: DocBlockType;

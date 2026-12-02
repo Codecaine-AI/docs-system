@@ -38,6 +38,7 @@ const REWRITABLE: ReadonlySet<string> = new Set<RewritableBlockType>(["paragraph
 /** Jev's one-topic rule. Its finding starts a rewrite only when another trigger fires on the block. */
 const ONE_TOPIC = "ste.one-topic";
 
+// TODO(port:S-ALIAS) RewriteMode stays a TypeScript type: it uses the generic type `NonNullable<StyleRule["rewrite"]>`.
 type RewriteMode = NonNullable<StyleRule["rewrite"]>;
 
 /** rewriteToOps returns no ops for a shape the block cannot take, such as bullets on a callout. */
@@ -47,12 +48,14 @@ const LIST_NOT_ALLOWED = "list form not allowed";
 /** The model kept the block as it was: nothing to verify, retry, or stage. */
 const UNCHANGED = "model returned the block unchanged";
 
+// TODO(port:S-STRUCT) RestoredBlock stays a TypeScript type: it uses the imported type DeltaSpan.
 /** One block of a rewrite, as restoreSpans returns it. Depth 0 is the lead; 1 and 2 are bullets. */
 export interface RestoredBlock {
   spans: DeltaSpan[];
   depth: number;
 }
 
+// TODO(port:S-STRUCT) RewriteJob stays a TypeScript type: it uses the imported type DocDocument.
 export interface RewriteJob {
   path: string;
   /** The page the rewrite reads: the page after its autofixes. */
@@ -70,6 +73,7 @@ export interface RewriteJob {
   before: StyleFinding[];
 }
 
+// TODO(port:S-STRUCT) RewriteServices stays a TypeScript type: it uses the imported type Rewriter.
 export interface RewriteServices {
   rewriter: Rewriter;
   /**
@@ -128,6 +132,7 @@ export function planRewrites(
   });
 }
 
+// TODO(port:S-STRUCT) RequestPlan stays a TypeScript type: it uses the imported type RewriteRequest.
 interface RequestPlan {
   request: RewriteRequest;
   targetRuleIds: string[];
@@ -221,6 +226,7 @@ export function reuseRewrite(first: BlockChange, firstKey: string, job: RewriteJ
   };
 }
 
+// TODO(port:A-FN): runRewrite: convertible: no await or throw in try, no runner in reach, no returned Promise
 /** Rewrites one block: the fast model first, then the strong model once if the first attempt fails. */
 export async function runRewrite(job: RewriteJob, services: RewriteServices): Promise<BlockChange> {
   const { markdown, tokens } = protectSpans(job.block.text ?? []);
@@ -259,6 +265,7 @@ export async function runRewrite(job: RewriteJob, services: RewriteServices): Pr
 
 type AttemptRecord = NonNullable<BlockChange["attempts"]>[number];
 
+// TODO(port:S-STRUCT) Attempt stays a TypeScript type: it uses `BlockChange["status"]`, which has no exact Schema.
 interface Attempt {
   status: BlockChange["status"];
   record: AttemptRecord;
@@ -268,6 +275,7 @@ interface Attempt {
   blocks?: RestoredBlock[];
 }
 
+// TODO(port:A-FN): attempt: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 async function attempt(
   job: RewriteJob,
   plan: RequestPlan,
@@ -311,6 +319,7 @@ async function attempt(
   return { status: "accepted", record, verdict, ops: scratch.ops, blocks: restored.blocks };
 }
 
+// TODO(port:S-ALIAS) Scratch stays a TypeScript type: it uses the imported type DocOp.
 type Scratch = { ops: DocOp[]; doc: DocDocument; produced: Set<string>; findingsAfter: StyleFinding[]; error?: undefined } | { error: string };
 
 /** Applies one rewrite to a scratch copy of the page, then lints the blocks the rewrite produced. */
@@ -328,6 +337,7 @@ function scratchRewrite(job: RewriteJob, blocks: RestoredBlock[]): Scratch {
   }
 }
 
+// TODO(port:A-FN): recheckTier2: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Re-asks Jev the Tier 2 questions that started the rewrite, about the blocks it produced. Code
  * cannot see a Tier 2 problem, so without fresh answers the guardrails could not tell whether the
@@ -349,6 +359,7 @@ async function recheckTier2(job: RewriteJob, doc: DocDocument, produced: Readonl
   }
 }
 
+// TODO(port:A-FN): verify: it returns `verifyRewrite(input, services.judge, services...`, which may be a Promise
 async function verify(
   job: RewriteJob,
   plan: RequestPlan,

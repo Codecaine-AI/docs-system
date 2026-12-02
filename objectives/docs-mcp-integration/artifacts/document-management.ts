@@ -3,12 +3,14 @@ import {StdioClientTransport} from '@modelcontextprotocol/sdk/client/stdio.js';
 import {resolve,join} from 'node:path';
 import {writeFile} from 'node:fs/promises';
 const repo=resolve(import.meta.dir,'../../..'),client=new Client({name:'document-management',version:'1'});let task:string|undefined;const checks:any[]=[];
+// TODO(port:A-FN): call: it reads `arguments`
 async function call(name:string,args:any={}){const r=await client.callTool({name,arguments:args});if(r.isError)throw Error(JSON.stringify(r.structuredContent));return r.structuredContent as any;}
 const p=(text:string)=>({type:'paragraph',props:{},text:[{insert:text}]});const h=(text:string)=>({type:'heading',props:{level:2},text:[{insert:text}]});
 const link=(label:string,path:string,tail:string,kind='doc')=>({type:'paragraph',props:{},text:[{insert:label,attributes:{reference:{kind,path}}},{insert:tail}]});
 const path='30-guides/10-docs-mcp/50-document-management';
 try{await client.connect(new StdioClientTransport({command:process.execPath,args:[join(repo,'packages/docs-mcp/src/cli.ts'),'mcp','--workspace',resolve(repo,'..')]}));
 const found=await call('docs_discover');const project=found.projects.find((p:any)=>p.name==='docs-system').id;const begun=await call('docs_begin');task=begun.task_id;
+// TODO(port:A-CALLBACK): append: convertible: no await or throw in try, no runner in reach, no returned Promise
 async function append(target:string,blocks:any[]){const r=await call('docs_read',{project,path:target});await call('docs_apply_ops',{project,path:target,task_id:task,expected_hash:r.hash,ops:blocks.map((b,i)=>({type:'insertBlock',blockId:'full-management-'+i,parentId:r.doc.root,index:r.doc.blocks[r.doc.root].children.length+i,blockType:b.type,props:b.props,...(b.text?{text:b.text}:{})}))});}
 await call('docs_create',{project,path,title:'Document and Asset Management',expected_absent:true,task_id:task});
 await append(path,[

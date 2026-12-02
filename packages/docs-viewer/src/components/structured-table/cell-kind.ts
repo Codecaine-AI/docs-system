@@ -1,5 +1,6 @@
 import type { TableCell } from "@codecaine-ai/docs-model";
 import { liftBacktickCode } from "./cell-code";
+import { Schema } from "effect"
 
 /**
  * How a body cell is typed: `"mono"` cells set in plain mono ink, `"key"` is
@@ -8,7 +9,8 @@ import { liftBacktickCode } from "./cell-code";
  * editor grid both put it on the td as `data-cell-kind`, which the shared
  * body-cell classes key on.
  */
-export type TableCellKind = "key" | "mono";
+export const TableCellKind = Schema.Literals(["key", "mono"])
+export type TableCellKind = typeof TableCellKind.Type
 
 /**
  * Strict identifier shapes. One match anywhere in a column's body opts that

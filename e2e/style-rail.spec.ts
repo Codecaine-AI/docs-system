@@ -10,6 +10,7 @@ import { expect, test } from "./fixtures";
 
 const PARAGRAPH = "Lighthouse keepers log the weather at dawn.";
 
+// TODO(port:A-FN): openTypography: convertible: no await or throw in try, no runner in reach, no returned Promise
 /** Opens Field Notes with the Style rail on its Typography section. */
 async function openTypography(page: Page): Promise<{ rail: Locator; fontSize: Locator; paragraph: Locator }> {
   await page.goto("/#/10-field-notes");
@@ -21,6 +22,7 @@ async function openTypography(page: Page): Promise<{ rail: Locator; fontSize: Lo
   return { rail, fontSize: rail.getByRole("slider", { name: /^Font size/ }), paragraph };
 }
 
+// TODO(port:A-CALLBACK): test callback: convertible: no await or throw in try, no runner in reach, no returned Promise
 test("opens Style and moves a knob that restyles the page", async ({ page }) => {
   const { rail, fontSize, paragraph } = await openTypography(page);
   await rail.getByRole("button", { name: "Close Style" }).click();
@@ -34,6 +36,7 @@ test("opens Style and moves a knob that restyles the page", async ({ page }) => 
   await expect(rail.getByRole("slider", { name: "Font size 22px" })).toBeVisible();
 });
 
+// TODO(port:A-CALLBACK): test callback: convertible: no await or throw in try, no runner in reach, no returned Promise
 test("saves the style to the repo theme, so a new session starts with it", async ({ page, browser, docsServer }) => {
   const { rail, fontSize } = await openTypography(page);
   await fontSize.fill("26");
@@ -49,6 +52,7 @@ test("saves the style to the repo theme, so a new session starts with it", async
   await fresh.close();
 });
 
+// TODO(port:A-CALLBACK): test callback: convertible: no await or throw in try, no runner in reach, no returned Promise
 test("exports a theme and imports it back after a reset", async ({ page }, testInfo) => {
   const { rail, fontSize, paragraph } = await openTypography(page);
   const stock = await fontSize.inputValue();
@@ -69,6 +73,7 @@ test("exports a theme and imports it back after a reset", async ({ page }, testI
   await expect(paragraph).toHaveCSS("font-size", "21px");
 });
 
+// TODO(port:A-CALLBACK): test callback: convertible: no await or throw in try, no runner in reach, no returned Promise
 test("resets the style to the theme defaults", async ({ page }) => {
   const { rail, fontSize, paragraph } = await openTypography(page);
   const stock = await fontSize.inputValue();
@@ -82,6 +87,7 @@ test("resets the style to the theme defaults", async ({ page }) => {
   await expect(paragraph).toHaveCSS("font-size", stockSize);
 });
 
+// TODO(port:A-CALLBACK): test callback: it awaits inside the operand of another await
 test("switches the code theme", async ({ page, request }) => {
   await page.goto("/#/32-code-edit");
   const code = page.getByRole("main").getByRole("code");

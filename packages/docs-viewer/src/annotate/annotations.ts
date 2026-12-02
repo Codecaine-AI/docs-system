@@ -1,41 +1,43 @@
+import { Schema } from "effect"
+
 /**
  * Docs annotation target/anchor shapes, mirrored from Spectre
  * lib/projects-api (type-only — docs-targeting.ts builds these; the host
  * owns whatever HTTP contract persists them).
  */
 
-export interface DocsSourceRange {
-  start_offset: number;
-  end_offset: number;
-}
+export const DocsSourceRange = Schema.Struct({
+  start_offset: Schema.mutableKey(Schema.Number),
+  end_offset: Schema.mutableKey(Schema.Number)
+})
+export type DocsSourceRange = typeof DocsSourceRange.Type
 
-export type DocsTargetKind =
-  | "text_range"
-  | "block"
-  | "visual_point"
-  | "custom_element";
+export const DocsTargetKind = Schema.Literals(["text_range", "block", "visual_point", "custom_element"])
+export type DocsTargetKind = typeof DocsTargetKind.Type
 
-export interface DocsTarget {
-  kind: DocsTargetKind;
-  label: string;
-  block_id?: string | null;
-  block_type?: string | null;
-  text_quote?: string;
-  source_range?: DocsSourceRange | null;
-  x?: number;
-  y?: number;
-  element_id?: string;
-  element_type?: string;
-}
+export const DocsTarget = Schema.Struct({
+  kind: Schema.mutableKey(DocsTargetKind),
+  label: Schema.mutableKey(Schema.String),
+  block_id: Schema.mutableKey(Schema.optionalKey(Schema.NullOr(Schema.String))),
+  block_type: Schema.mutableKey(Schema.optionalKey(Schema.NullOr(Schema.String))),
+  text_quote: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  source_range: Schema.mutableKey(Schema.optionalKey(Schema.NullOr(DocsSourceRange))),
+  x: Schema.mutableKey(Schema.optionalKey(Schema.Number)),
+  y: Schema.mutableKey(Schema.optionalKey(Schema.Number)),
+  element_id: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  element_type: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+export type DocsTarget = typeof DocsTarget.Type
 
-export interface DocsAnchor {
-  document_path: string;
-  content_hash: string;
-  block_id?: string | null;
-  source_range?: DocsSourceRange | null;
-  text_quote: string;
-  context_before?: string;
-  context_after?: string;
-  target_kind?: string;
-  target?: DocsTarget;
-}
+export const DocsAnchor = Schema.Struct({
+  document_path: Schema.mutableKey(Schema.String),
+  content_hash: Schema.mutableKey(Schema.String),
+  block_id: Schema.mutableKey(Schema.optionalKey(Schema.NullOr(Schema.String))),
+  source_range: Schema.mutableKey(Schema.optionalKey(Schema.NullOr(DocsSourceRange))),
+  text_quote: Schema.mutableKey(Schema.String),
+  context_before: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  context_after: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  target_kind: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  target: Schema.mutableKey(Schema.optionalKey(DocsTarget))
+})
+export type DocsAnchor = typeof DocsAnchor.Type

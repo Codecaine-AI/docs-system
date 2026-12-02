@@ -1,3 +1,5 @@
+import { Schema } from "effect"
+
 /**
  * TextMate theme-rule resolution, the subset a code-theme import needs:
  * "which foreground / fontStyle would this theme give a token with scope
@@ -20,30 +22,34 @@
  *     child combinators (`>`) are treated as descendant.
  */
 
-export type TextMateRule = {
-  name?: string;
-  scope?: string | string[];
-  settings?: { foreground?: string; background?: string; fontStyle?: string };
-};
+export const TextMateRule = Schema.Struct({
+  name: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  scope: Schema.mutableKey(Schema.optionalKey(Schema.Union([Schema.String, Schema.mutable(Schema.Array(Schema.String))]))),
+  settings: Schema.mutableKey(Schema.optionalKey(Schema.Struct({ foreground: Schema.mutableKey(Schema.optionalKey(Schema.String)), background: Schema.mutableKey(Schema.optionalKey(Schema.String)), fontStyle: Schema.mutableKey(Schema.optionalKey(Schema.String)) })))
+})
+export type TextMateRule = typeof TextMateRule.Type
 
-export type ScopeTarget = {
-  scope: string;
+export const ScopeTarget = Schema.Struct({
+  scope: Schema.mutableKey(Schema.String),
   /** Enclosing scopes, outermost first (e.g. `["source.css"]`). */
-  parents?: readonly string[];
-};
+  parents: Schema.mutableKey(Schema.optionalKey(Schema.Array(Schema.String)))
+})
+export type ScopeTarget = typeof ScopeTarget.Type
 
-export type ScopeSpecificity = {
-  depth: number;
-  parentCount: number;
-  parentDepth: number;
-};
+export const ScopeSpecificity = Schema.Struct({
+  depth: Schema.mutableKey(Schema.Number),
+  parentCount: Schema.mutableKey(Schema.Number),
+  parentDepth: Schema.mutableKey(Schema.Number)
+})
+export type ScopeSpecificity = typeof ScopeSpecificity.Type
 
-export type ResolvedScopeStyle = {
-  foreground?: string;
-  fontStyle?: string;
+export const ResolvedScopeStyle = Schema.Struct({
+  foreground: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  fontStyle: Schema.mutableKey(Schema.optionalKey(Schema.String)),
   /** The selector that supplied the foreground (for diagnostics). */
-  foregroundSelector?: string;
-};
+  foregroundSelector: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+export type ResolvedScopeStyle = typeof ResolvedScopeStyle.Type
 
 function segmentCount(scope: string): number {
   return scope.split(".").length;

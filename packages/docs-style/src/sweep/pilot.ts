@@ -1,5 +1,6 @@
 /** Picks the pilot pages: the pages where Tiers 2 and 3 have the most to prove. */
 import type { StyleFinding } from "../types";
+import { Schema } from "effect"
 
 /** A page needs this many sentences before its finding density means anything. */
 const MIN_SENTENCES = 20;
@@ -13,13 +14,14 @@ const DIVERSE_SECTIONS = [
   "10-system-design/30-data-model",
 ] as const;
 
-interface Scored {
-  path: string;
-  sentences: number;
-  structure: number;
+const Scored = Schema.Struct({
+  path: Schema.mutableKey(Schema.String),
+  sentences: Schema.mutableKey(Schema.Number),
+  structure: Schema.mutableKey(Schema.Number),
   /** Structure findings per 100 sentences. */
-  density: number;
-}
+  density: Schema.mutableKey(Schema.Number)
+})
+type Scored = typeof Scored.Type
 
 /**
  * The n worst pages by structure findings per 100 sentences (pages with at least 20 sentences),

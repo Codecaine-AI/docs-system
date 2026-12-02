@@ -1,3 +1,5 @@
+import { Schema } from "effect"
+
 /**
  * Inline code chips and mono text as the viewer draws them, for layout
  * lints: how a chip's text is typed (docs-viewer components/typed-chip.ts
@@ -9,7 +11,8 @@
  */
 
 /** What a chip's text is: a path, a quoted string, a type, a call, a number, a keyword literal, a property, or none of those. */
-export type ChipKind = "path" | "string" | "type" | "call" | "literal" | "keyword" | "prop" | "other";
+export const ChipKind = Schema.Literals(["path", "string", "type", "call", "literal", "keyword", "prop", "other"])
+export type ChipKind = typeof ChipKind.Type
 
 const VERBS =
   /^(get|set|add|remove|update|read|write|validate|project|render|create|delete|apply|resolve|parse|build|load|fetch|use|handle|make|to|is|has|find|compute|format|normalize|register|insert|move|split|merge|require|run|emit|open|close|save|select|toggle|reset|init|list|check|map|filter|reduce|serialize|commit|restore|stage|accept|reject)[A-Z0-9_]/;

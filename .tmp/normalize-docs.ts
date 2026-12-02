@@ -6,6 +6,7 @@ import {
   serializeDocDocument,
   validateDocDocument,
 } from "../packages/docs-model/src/index.ts";
+import { Schema } from "effect"
 
 const REPO_ROOT = process.cwd();
 const PROJECTION_ROOT = join(
@@ -13,14 +14,15 @@ const PROJECTION_ROOT = join(
   "packages/docs-model/src/__tests__/goldens/projection",
 );
 
-interface Summary {
-  documents: number;
-  normalized: number;
-  canonical: number;
-  projectionsWritten: number;
-  projectionsUnchanged: number;
-  failures: number;
-}
+const Summary = Schema.Struct({
+  documents: Schema.mutableKey(Schema.Number),
+  normalized: Schema.mutableKey(Schema.Number),
+  canonical: Schema.mutableKey(Schema.Number),
+  projectionsWritten: Schema.mutableKey(Schema.Number),
+  projectionsUnchanged: Schema.mutableKey(Schema.Number),
+  failures: Schema.mutableKey(Schema.Number)
+})
+type Summary = typeof Summary.Type
 
 function projectionPath(relativeDocumentPath: string): string {
   const filename = relativeDocumentPath
@@ -29,6 +31,7 @@ function projectionPath(relativeDocumentPath: string): string {
   return join(PROJECTION_ROOT, filename);
 }
 
+// TODO(port:A-FN): normalizeDocument: convertible: no await or throw in try, no runner in reach, no returned Promise
 async function normalizeDocument(
   relativePath: string,
   summary: Summary,
@@ -71,6 +74,7 @@ async function normalizeDocument(
   }
 }
 
+// TODO(port:A-FN): main: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 async function main(): Promise<void> {
   const paths = Array.from(
     new Bun.Glob("docs/**/doc.json").scanSync({ cwd: REPO_ROOT }),

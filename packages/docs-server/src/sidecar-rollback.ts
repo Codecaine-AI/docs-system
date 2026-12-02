@@ -3,6 +3,7 @@ import { docsFs } from "@codecaine-ai/docs-index/safe-path";
 import { withPathLock } from "./path-mutex";
 import { recordDocFileVersion } from "./doc-history";
 
+// TODO(port:S-STRUCT) SidecarWrite stays a TypeScript type: it uses the type Buffer, which has no Schema here.
 export type SidecarWrite = { path: string; before: Buffer; after: string };
 
 /** Restore only the bytes owned by this write, under the writer's mutex. */
@@ -10,6 +11,7 @@ export function rollbackSidecarWrite(docsRoot: string, write: SidecarWrite): Pro
   return withPathLock(write.path, () => restoreFileWrite(docsRoot, write, "Sidecar"));
 }
 
+// TODO(port:A-FN): restoreFileWrite: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** The caller holds the writer's path lock. */
 export async function restoreFileWrite(
   docsRoot: string,

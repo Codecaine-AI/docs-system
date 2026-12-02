@@ -5,16 +5,18 @@
 import type { DocBlock, DocDocument } from "@codecaine-ai/docs-model";
 import { orderedBlocks } from "@codecaine-ai/docs-model/lint/engine";
 import { blockMarkdown } from "../text";
+import { Schema } from "effect"
 
 /** A long neighbor is cut: context is for meaning, not for reading the whole page. */
 const CONTEXT_CHARS = 600;
 
-export interface BlockContext {
-  heading?: string;
-  previous?: string;
-  next?: string;
-  parent?: string;
-}
+export const BlockContext = Schema.Struct({
+  heading: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  previous: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  next: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  parent: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+export type BlockContext = typeof BlockContext.Type
 
 function parentOf(doc: DocDocument, blockId: string): DocBlock | undefined {
   return Object.values(doc.blocks).find((block) => block.children.includes(blockId));

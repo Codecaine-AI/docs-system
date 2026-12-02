@@ -11,25 +11,27 @@ import { dirname, isAbsolute, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { $ } from "bun";
 import { SETS, type Brief } from "./schema";
+import { Schema } from "effect"
 
 export const REPO = resolve(import.meta.dir, "../..");
 export const WRITER = { model: "claude-opus-5-5", effort: "medium" } as const;
 const WRITER_TIMEOUT_MS = 45 * 60_000;
 
-export interface WriterMetrics {
-  briefId: number;
-  model: string;
-  effort: string;
-  exitCode: number | null;
-  isError: boolean;
-  toolCalls: number;
-  toolCallsByName: Record<string, number>;
-  tokens: { input: number; output: number; cacheCreation: number; cacheRead: number; total: number };
-  costUsd: number;
-  durationMs: number;
-  numTurns: number;
-  result: string;
-}
+export const WriterMetrics = Schema.Struct({
+  briefId: Schema.mutableKey(Schema.Number),
+  model: Schema.mutableKey(Schema.String),
+  effort: Schema.mutableKey(Schema.String),
+  exitCode: Schema.mutableKey(Schema.NullOr(Schema.Number)),
+  isError: Schema.mutableKey(Schema.Boolean),
+  toolCalls: Schema.mutableKey(Schema.Number),
+  toolCallsByName: Schema.mutableKey(Schema.Record(Schema.String, Schema.mutableKey(Schema.Number))),
+  tokens: Schema.mutableKey(Schema.Struct({ input: Schema.mutableKey(Schema.Number), output: Schema.mutableKey(Schema.Number), cacheCreation: Schema.mutableKey(Schema.Number), cacheRead: Schema.mutableKey(Schema.Number), total: Schema.mutableKey(Schema.Number) })),
+  costUsd: Schema.mutableKey(Schema.Number),
+  durationMs: Schema.mutableKey(Schema.Number),
+  numTurns: Schema.mutableKey(Schema.Number),
+  result: Schema.mutableKey(Schema.String)
+})
+export type WriterMetrics = typeof WriterMetrics.Type
 
 /** The parent session's environment without the variables that tie a child `claude` to this session (they make it hang). */
 export function cleanEnv(extra: Record<string, string> = {}): Record<string, string> {
@@ -38,6 +40,7 @@ export function cleanEnv(extra: Record<string, string> = {}): Record<string, str
   return { ...env, ...extra };
 }
 
+// TODO(port:A-FN): authSettings: convertible: no await or throw in try, no runner in reach, no returned Promise
 /**
  * A settings file holding only the user's API auth, so a child `claude` can run with `--setting-sources ""`:
  * no user CLAUDE.md, hooks, plugins or skills reach the writer or the Opus judge.
@@ -53,6 +56,7 @@ export async function authSettings(dir: string): Promise<string[]> {
   return ["--settings", file];
 }
 
+// TODO(port:A-FN): docsMcpEnv: convertible: no await or throw in try, no runner in reach, no returned Promise
 /**
  * The environment that runs the docs MCP and daemon of `root` (this worktree by default) in their own state folder.
  * The daemon reads sibling Core repos at docs-mcp/../../.. (canvas, sequence, annotations). A worktree outside
@@ -92,6 +96,7 @@ export function sourceRepo(): string {
   return repo;
 }
 
+// TODO(port:A-FN): freezeSources: convertible: no await or throw in try, no runner in reach, no returned Promise
 /** Unpacks each repo source of `briefs` that the snapshot lacks from SOURCE_REF. */
 export async function freezeSources(briefs: Brief[]): Promise<void> {
   const missing = [...new Set(briefs.flatMap((b) => b.sources).filter((s) => !isAbsolute(s) && !existsSync(join(SOURCE_ROOT, s))))];
@@ -145,6 +150,7 @@ export function parseTranscript(jsonl: string): Omit<WriterMetrics, "briefId" | 
   };
 }
 
+// TODO(port:A-FN): writePage: it awaits inside the operand of another await
 /**
  * Makes the brief's scratch corpus in `pageDir`, runs the writer, and saves writer.jsonl and metrics.json.
  * `systemRoot` is the Docs System checkout whose docs MCP and themes the writer uses (this worktree by default).
@@ -195,6 +201,7 @@ export async function writePage(brief: Brief, pageDir: string, stateDir: string,
 /** The page folder of one brief under a writer's out folder: <set>/<NN>-<slug>. */
 export const writtenPageDir = (out: string, brief: Brief) => join(out, brief.set, `${String(brief.id).padStart(2, "0")}-${brief.slug}`);
 
+// TODO(port:A-FN): writeAll: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Writes every brief's page into `out`, at most `concurrency` at once, and stops the docs daemon after. Returns the
  * briefs whose write failed, with the reason.
@@ -208,6 +215,7 @@ export async function writeAll(briefs: (Brief & { local?: boolean })[], out: str
   const failed: { briefId: number; error: string }[] = [];
   let next = 0;
   try {
+    // TODO(port:A-CALLBACK): from callback: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
     await Promise.all(Array.from({ length: Math.min(concurrency, briefs.length) }, async () => {
       while (next < briefs.length) {
         const brief = briefs[next++]!;

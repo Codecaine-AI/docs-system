@@ -1,11 +1,14 @@
+import { Schema } from "effect"
+
 /** Server-side connection to the shared Docs authority. Never sent to the SPA. */
-export interface SharedDocsApiOptions {
-  url: string;
-  projectId: string;
-  token: string;
+export const SharedDocsApiOptions = Schema.Struct({
+  url: Schema.mutableKey(Schema.String),
+  projectId: Schema.mutableKey(Schema.String),
+  token: Schema.mutableKey(Schema.String),
   /** Explicit loopback dev UI origins when Vite proxies through another port. */
-  allowedBrowserOrigins?: string[];
-}
+  allowedBrowserOrigins: Schema.mutableKey(Schema.optionalKey(Schema.mutable(Schema.Array(Schema.String))))
+})
+export type SharedDocsApiOptions = typeof SharedDocsApiOptions.Type
 
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
@@ -42,6 +45,7 @@ export function createSharedDocsApiProxy(options: SharedDocsApiOptions) {
     }
   }
 
+  // TODO(port:A-CALLBACK): callback: it returns `Response.json({ detail: "Shared Docs API acce...`, which may be a Promise
   return async (request: Request): Promise<Response> => {
     const incoming = new URL(request.url);
     // This proxy adds credentials. Refuse foreign browser origins so an

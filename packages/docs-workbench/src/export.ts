@@ -16,6 +16,7 @@ import { isUploadTempName } from "@codecaine-ai/docs-server/confine";
 import { collectBundlePaths, walkDocsDir, type DocsTreeNode } from "@codecaine-ai/docs-server";
 import { GLOBAL_THEME_ID, readRepoTheme, themesRootFor, themesRootForId } from "@codecaine-ai/docs-server";
 import { ensureSpaBuilt } from "./spa";
+import { Schema } from "effect"
 
 /**
  * `docs-cli export`: emits a fully static site into `--out`:
@@ -65,18 +66,20 @@ export interface ExportOptions {
   log?: (message: string) => void;
 }
 
-export interface ExportReport {
-  outDir: string;
-  bundlesExported: number;
-  filesCopied: number;
-  backlinkTargets: number;
+export const ExportReport = Schema.Struct({
+  outDir: Schema.mutableKey(Schema.String),
+  bundlesExported: Schema.mutableKey(Schema.Number),
+  filesCopied: Schema.mutableKey(Schema.Number),
+  backlinkTargets: Schema.mutableKey(Schema.Number),
   /** Whether a repo theme folder was found and snapshotted. */
-  themeExported: boolean;
+  themeExported: Schema.mutableKey(Schema.Boolean),
   /** The repository link written to data/site.json, if any. */
-  repoUrl: string | null;
-  failures: Array<{ path: string; detail: string }>;
-}
+  repoUrl: Schema.mutableKey(Schema.NullOr(Schema.String)),
+  failures: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.Struct({ path: Schema.mutableKey(Schema.String), detail: Schema.mutableKey(Schema.String) }))))
+})
+export type ExportReport = typeof ExportReport.Type
 
+// TODO(port:A-FN): collectAssetFiles: convertible: no await or throw in try, no runner in reach, no returned Promise
 /**
  * Recursively lists files under docsRoot living inside an `assets/` dir.
  * Paths the project's codecaine.docs.json `exclude` globs match are skipped
@@ -100,10 +103,11 @@ async function collectAssetFiles(docsRoot: string, relPath = ""): Promise<string
 }
 
 /** Shape of `<out>/data/site.json`, read by the static SPA (web/src/data/api.ts). */
-export interface StaticSiteConfig {
-  repoUrl?: string;
-  title?: string;
-}
+export const StaticSiteConfig = Schema.Struct({
+  repoUrl: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  title: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+export type StaticSiteConfig = typeof StaticSiteConfig.Type
 
 /**
  * Validates a repository link: an absolute http(s) URL. Returns the
@@ -123,6 +127,7 @@ export function normalizeRepoUrl(value: string, source = "--repo-url"): string {
   return url.href;
 }
 
+// TODO(port:A-FN): readProjectRepoUrl: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * The `repository` field of the project config (`codecaine.docs.json`)
  * that declares this docs root — the file in the docs root's parent whose
@@ -149,6 +154,7 @@ export async function readProjectRepoUrl(docsRoot: string): Promise<string | nul
   return normalizeRepoUrl(repository, `repository in ${configPath}`);
 }
 
+// TODO(port:A-FN): listSpaDist: convertible: no await or throw in try, no runner in reach, no returned Promise
 /** Files and folders of the prebuilt SPA dist (dist-relative); links and other entries are skipped. */
 async function listSpaDist(dist: string, rel = ""): Promise<{ dirs: string[]; files: string[] }> {
   const out = { dirs: [] as string[], files: [] as string[] };
@@ -191,6 +197,7 @@ function escapeHtml(value: string): string {
     .replace(/"/g, "&quot;");
 }
 
+// TODO(port:A-FN): runExport: it awaits inside the operand of another await
 export async function runExport(options: ExportOptions): Promise<ExportReport> {
   const { docsRoot, outDir } = options;
   const log = options.log ?? (() => {});
@@ -306,6 +313,7 @@ export async function runExport(options: ExportOptions): Promise<ExportReport> {
   //    tuned --style-* value. A repo with no themes/ folder just skips it
   //    and the SPA falls back to its compiled-in defaults.
   const repoThemesRoot = options.themesRoot ?? themesRootFor(docsRoot);
+  // TODO(port:A-CALLBACK): readTheme: it returns `root ? readRepoTheme(root, id) : null`, which may be a Promise
   const readTheme = async (id: string) => {
     const root = themesRootForId(id, repoThemesRoot, options.globalThemesRoot);
     return root ? readRepoTheme(root, id) : null;

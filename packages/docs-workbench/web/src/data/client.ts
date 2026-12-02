@@ -32,6 +32,8 @@ import { getSessionId } from "./session";
  * never render the editor).
  */
 export function createStandaloneDocsClient(): DocsClient {
+  // TODO(port:A-CALLBACK): getDocsTree: it returns `getTree()`, which may be a Promise
+  // TODO(port:A-CALLBACK): getDocBundle: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   const client: DocsClient = {
     getDocsTree: async () => getTree(),
     // Doc-peek read seam: the seam's contract is "null when not found", but

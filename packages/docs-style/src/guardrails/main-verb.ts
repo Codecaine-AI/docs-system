@@ -29,6 +29,7 @@
  */
 import nlp from "compromise";
 import { isParticiple, tag, type Token } from "../text";
+import { Schema } from "effect"
 
 /** A word that ends in one "s", such as "stages" or "checks", but not "class" or "status". */
 const S_FORM = /^[a-z]{2,}[^s'’u]s$/;
@@ -80,7 +81,8 @@ function compromiseVerbs(text: string): { ranges: [number, number][]; unplaced: 
 }
 
 /** Who reads a token as a verb: wink or the "-s" rule ("tagger"), compromise alone, or nobody. */
-type Reading = "tagger" | "compromise" | undefined;
+const Reading = Schema.UndefinedOr(Schema.Literals(["tagger", "compromise"]))
+type Reading = typeof Reading.Type
 
 /**
  * The tokens of `text` and each one's verb reading. `other` is true when compromise reads a verb

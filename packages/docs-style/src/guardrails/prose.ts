@@ -7,7 +7,9 @@
 import type { DeltaSpan } from "@codecaine-ai/docs-model";
 import { proseText, referenceTarget, sentences, type MeaningBlock } from "../text";
 import type { VerifyInput } from "../types";
+import { Schema } from "effect"
 
+// TODO(port:S-ALIAS) RewriteText stays a TypeScript type: it uses the generic type `Pick<VerifyInput, "beforeSpans" | "afterBlocks">`.
 /** The part of VerifyInput that holds the text: the original block and the blocks it became. */
 export type RewriteText = Pick<VerifyInput, "beforeSpans" | "afterBlocks">;
 
@@ -79,17 +81,18 @@ export const STOP_WORDS: ReadonlySet<string> = new Set([
 
 
 /** One sentence of a block's text, in the three forms the checks need. */
-export interface LiteralSentence {
+export const LiteralSentence = Schema.Struct({
   /** As sentences(proseText(spans)) gives it, each literal one "\u0000". Findings use this form. */
-  bare: string;
+  bare: Schema.mutableKey(Schema.String),
   /**
    * Each literal written as "\u0000<kind>:<identity>\u0000": a code span by its text, a reference
    * by its target. Two sentences that differ only in which literal sits where differ here.
    */
-  literal: string;
+  literal: Schema.mutableKey(Schema.String),
   /** Each literal as a reader sees it, for report lines. */
-  display: string;
-}
+  display: Schema.mutableKey(Schema.String)
+})
+export type LiteralSentence = typeof LiteralSentence.Type
 
 /**
  * The sentences of a block's text with the identity of each literal kept. proseText writes every

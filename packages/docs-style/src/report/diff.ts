@@ -1,3 +1,5 @@
+import { Schema } from "effect"
+
 /**
  * The word-level diff behind every before-and-after card. It runs an LCS over tokens (words,
  * punctuation, whitespace) after it trims the common prefix and suffix. Then it merges each
@@ -5,12 +7,14 @@
  * single words. Plain data out; diff-html.ts turns it into markup.
  */
 
-export type DiffOp = "eq" | "del" | "ins";
+export const DiffOp = Schema.Literals(["eq", "del", "ins"])
+export type DiffOp = typeof DiffOp.Type
 
-export interface DiffSegment {
-  op: DiffOp;
-  text: string;
-}
+export const DiffSegment = Schema.Struct({
+  op: Schema.mutableKey(DiffOp),
+  text: Schema.mutableKey(Schema.String)
+})
+export type DiffSegment = typeof DiffSegment.Type
 
 /**
  * One token is a code span, a link target "](url)", a rewrite placeholder, a whitespace run, a
@@ -87,7 +91,8 @@ function lcsOps(a: string[], b: string[]): DiffSegment[] {
   return out;
 }
 
-type Region = { eq: string } | { del: string; ins: string };
+const Region = Schema.Union([Schema.Struct({ eq: Schema.mutableKey(Schema.String) }), Schema.Struct({ del: Schema.mutableKey(Schema.String), ins: Schema.mutableKey(Schema.String) })])
+type Region = typeof Region.Type
 
 function isChange(region: Region | undefined): region is { del: string; ins: string } {
   return !!region && "del" in region;

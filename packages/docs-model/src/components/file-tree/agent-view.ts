@@ -3,10 +3,19 @@
 import type { DocBlock } from "../../doc-schema";
 import type { ComponentBundle } from "../types";
 import { isDocsColor } from "../shared/colors";
+import { Schema } from "effect"
 
-type FileTreeChange = "added" | "removed" | "modified" | "renamed";
+const FileTreeChange = Schema.Literals(["added", "removed", "modified", "renamed"])
+type FileTreeChange = typeof FileTreeChange.Type
 
-type FileTreeEntry = { path: string; note?: string; change?: FileTreeChange; from?: string; colored: boolean };
+const FileTreeEntry = Schema.Struct({
+  path: Schema.mutableKey(Schema.String),
+  note: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  change: Schema.mutableKey(Schema.optionalKey(FileTreeChange)),
+  from: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  colored: Schema.mutableKey(Schema.Boolean)
+})
+type FileTreeEntry = typeof FileTreeEntry.Type
 
 const FILE_TREE_CHANGE_MARKERS: Record<FileTreeChange, string> = {
   added: "+",
@@ -36,6 +45,7 @@ function fileTreeEntries(block: DocBlock): FileTreeEntry[] {
     }));
 }
 
+// TODO(port:S-STRUCT) FileTreeNode stays a TypeScript type: it uses the generic type `Map<string, FileTreeNode>`.
 type FileTreeNode = {
   name: string;
   /** Explicit trailing-"/" entry, or has children (derived from prefixes). */

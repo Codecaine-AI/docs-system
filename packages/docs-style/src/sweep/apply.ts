@@ -13,6 +13,7 @@ import path from "node:path";
 import { validateDocDocument } from "@codecaine-ai/docs-model";
 import type { SweepResult } from "../types";
 import { docHash, planStage } from "./stage";
+import { Schema } from "effect"
 
 /** The session the rollout's writes carry, so docs-server's draft locks can tell them apart. */
 const SESSION = "ste-rollout";
@@ -34,36 +35,39 @@ export interface ApplyOptions {
   log?(line: string): void;
 }
 
-export interface AppliedPage {
-  page: string;
+export const AppliedPage = Schema.Struct({
+  page: Schema.mutableKey(Schema.String),
   /** The absolute doc.json path. */
-  doc: string;
-  keys: string[];
-  ops: number;
-  backup: string;
+  doc: Schema.mutableKey(Schema.String),
+  keys: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String))),
+  ops: Schema.mutableKey(Schema.Number),
+  backup: Schema.mutableKey(Schema.String),
   /** SHA-256 of the doc.json bytes before and right after the write. Restore needs afterHash. */
-  beforeHash: string;
-  afterHash: string;
-}
+  beforeHash: Schema.mutableKey(Schema.String),
+  afterHash: Schema.mutableKey(Schema.String)
+})
+export type AppliedPage = typeof AppliedPage.Type
 
-export interface ApplyReport {
-  docsRoot: string;
-  backupDir: string;
-  corpus?: string;
-  sweepStartedAt: string;
-  startedAt: string;
-  finishedAt: string;
-  dryRun: boolean;
-  applied: AppliedPage[];
+export const ApplyReport = Schema.Struct({
+  docsRoot: Schema.mutableKey(Schema.String),
+  backupDir: Schema.mutableKey(Schema.String),
+  corpus: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  sweepStartedAt: Schema.mutableKey(Schema.String),
+  startedAt: Schema.mutableKey(Schema.String),
+  finishedAt: Schema.mutableKey(Schema.String),
+  dryRun: Schema.mutableKey(Schema.Boolean),
+  applied: Schema.mutableKey(Schema.mutable(Schema.Array(AppliedPage))),
   /** A dry run's pages: what a real run would write. */
-  wouldApply: { page: string; keys: string[]; ops: number }[];
-  skipped: { page: string; reason: string; keys: string[] }[];
+  wouldApply: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.Struct({ page: Schema.mutableKey(Schema.String), keys: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String))), ops: Schema.mutableKey(Schema.Number) })))),
+  skipped: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.Struct({ page: Schema.mutableKey(Schema.String), reason: Schema.mutableKey(Schema.String), keys: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String))) })))),
   /** Approved changes that their page's write leaves out. */
-  held: { key: string; reason: string }[];
-}
+  held: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.Struct({ key: Schema.mutableKey(Schema.String), reason: Schema.mutableKey(Schema.String) }))))
+})
+export type ApplyReport = typeof ApplyReport.Type
 
 export const APPLY_REPORT = "apply-report.json";
 
+// TODO(port:A-FN): applyApproved: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Applies the approved changes page by page. apply-report.json in the backup folder is rewritten
  * after every page, so a run that stops halfway still records every page it wrote. A dry run
@@ -91,6 +95,7 @@ export async function applyApproved(options: ApplyOptions): Promise<ApplyReport>
     skipped: [],
     held: [],
   };
+  // TODO(port:A-CALLBACK): saveReport: convertible: no await or throw in try, no runner in reach, no returned Promise
   const saveReport = async () => {
     if (!options.dryRun) await writeFile(path.join(backupDir, APPLY_REPORT), `${JSON.stringify(report, null, 2)}\n`);
   };
@@ -182,14 +187,16 @@ export async function applyApproved(options: ApplyOptions): Promise<ApplyReport>
   return report;
 }
 
-export interface RestoreReport {
-  backupDir: string;
-  startedAt: string;
-  finishedAt: string;
-  restored: { page: string; doc: string }[];
-  conflicts: { page: string; doc: string; reason: string }[];
-}
+export const RestoreReport = Schema.Struct({
+  backupDir: Schema.mutableKey(Schema.String),
+  startedAt: Schema.mutableKey(Schema.String),
+  finishedAt: Schema.mutableKey(Schema.String),
+  restored: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.Struct({ page: Schema.mutableKey(Schema.String), doc: Schema.mutableKey(Schema.String) })))),
+  conflicts: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.Struct({ page: Schema.mutableKey(Schema.String), doc: Schema.mutableKey(Schema.String), reason: Schema.mutableKey(Schema.String) }))))
+})
+export type RestoreReport = typeof RestoreReport.Type
 
+// TODO(port:A-FN): restoreBackups: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Puts back every page an apply wrote, from its backup. A page is restored only when its doc.json
  * still holds exactly the bytes the apply wrote. Anything else is a conflict, left as it is.
@@ -264,6 +271,7 @@ export function gitDirtyFiles(docsRoot: string): Set<string> | undefined {
   return dirty;
 }
 
+// TODO(port:A-FN): readTouched: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** The absolute doc.json paths that touched.txt lists. See ApplyOptions.touchedFile for its lines. */
 async function readTouched(file: string): Promise<Set<string>> {
   let text: string;

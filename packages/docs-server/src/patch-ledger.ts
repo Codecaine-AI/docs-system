@@ -4,6 +4,7 @@ import type { InteractiveCanvasDocument } from "@codecaine-ai/canvas/schema";
 import type { SequenceDocument } from "@codecaine-ai/sequence/schema";
 import type { TreeOpInverse } from "./changesets/tree-ops";
 
+// TODO(port:S-ALIAS) PatchContent stays a TypeScript type: it uses the imported type DocOp.
 /**
  * Shared patch/inverse store (undo ledger). A stored patch is a doc-ops
  * inverse, a full prior canvas/sequence snapshot, or a compound entry that
@@ -53,6 +54,7 @@ type PatchContent =
     }
   | { kind: "compound"; patchIds: string[]; createdAt: string };
 
+// TODO(port:S-STRUCT) StoredPatch stays a TypeScript type: it intersects `PatchContent`, which is not a struct of this file.
 export type StoredPatch = PatchContent & { docsRoot: string };
 
 /**
@@ -124,6 +126,7 @@ function store(patchId: string, patch: StoredPatch): void {
   if (!openBatchesByRoot.has(patch.docsRoot)) trim(ids, patchId);
 }
 
+// TODO(port:A-FN): withPatchBatch: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Run `work` as one patch batch on `docsRoot` (a change-set accept). The root
  * drops no patch while the batch runs, so a rollback can undo every step
@@ -257,6 +260,7 @@ export function deleteStoredPatch(patchId: string, docsRoot: string): void {
   if (ids?.size === 0) idsByRoot.delete(patch.docsRoot);
 }
 
+// TODO(port:S-STRUCT) LedgerStats stays a TypeScript type: it uses `StoredPatch["kind"]`, which has no exact Schema.
 export type LedgerStats = {
   entries: number;
   byKind: Record<StoredPatch["kind"], number>;

@@ -100,6 +100,7 @@ export interface EnsureSpaBuiltOptions {
   log?: (message: string) => void;
 }
 
+// TODO(port:A-FN): ensureSpaBuilt: convertible: no await or throw in try, no runner in reach, no returned Promise
 /**
  * Ensures the SPA is built for `mode`, running `vite build` (through bun) on
  * first use or when the cached build is older than the SPA sources. Returns

@@ -1,3 +1,6 @@
 import type { DocDocument } from "@codecaine-ai/docs-model/doc-schema";
-export type WorkbenchMode = "edit" | "annotate";
+import { Schema } from "effect"
+export const WorkbenchMode = Schema.Literals(["edit", "annotate"])
+export type WorkbenchMode = typeof WorkbenchMode.Type
+// TODO(port:S-STRUCT) BundleState stays a TypeScript type: it uses the imported type DocDocument.
 export type BundleState = { doc: DocDocument; hash: string };

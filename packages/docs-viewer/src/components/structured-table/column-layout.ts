@@ -9,6 +9,7 @@ import {
   TABLE_STICKY_HEADER_CELL_CLASSES,
   TABLE_WRAP_MEASURE_CLASS,
 } from "./table-classes";
+import { Schema } from "effect"
 
 /**
  * How one column sizes inside the shrink-to-content table:
@@ -29,7 +30,8 @@ import {
  * The read block and the editor grid both feed this the same cell kinds, so
  * a table sizes identically at rest on both surfaces.
  */
-export type TableColumnFit = "fit" | "prose" | "text" | "wrap";
+export const TableColumnFit = Schema.Literals(["fit", "prose", "text", "wrap"])
+export type TableColumnFit = typeof TableColumnFit.Type
 
 /** A long text column whose average body text is at least this share of the prose column's is a second sentence column. */
 export const TEXT_COLUMN_SHARE = 0.8;

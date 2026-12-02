@@ -35,7 +35,9 @@ import { indexDocSourceBestEffort } from "./backlinks-cache";
 import { deleteStoredPatch, recordDocPatch } from "./patch-ledger";
 import { restoreFileWrite, type SidecarWrite } from "./sidecar-rollback";
 import { currentDocWriter, isDocHistoryWriteError, recordDocVersion } from "./doc-history";
+import { Schema } from "effect"
 
+// TODO(port:S-ALIAS) ApplyDocOpsResult stays a TypeScript type: it uses the imported type DocDocument.
 /**
  * The docs mutation core: apply typed DocOps to a bundle's doc.json, and
  * add/resolve annotations on its sidecar. Every mutation carries the full
@@ -72,6 +74,7 @@ export function pageHashRequired(env: NodeJS.ProcessEnv = process.env): boolean 
   return env.CODECAINE_DOCS_REQUIRE_HASH === "1";
 }
 
+// TODO(port:A-FN): applyDocOpsToBundle: it returns `withPathLock(jsonAbs, async (): Promise<Apply...`, which may be a Promise
 /**
  * Applies a batch of typed DocOp mutations to a bundle's doc.json. The
  * `inverse` ops returned by applyOps are recorded in the shared undo ledger
@@ -96,6 +99,7 @@ export async function applyDocOpsToBundle(
     return { ok: false, status: 400, detail: `Invalid docs path: ${path}` };
   }
 
+  // TODO(port:A-CALLBACK): withPathLock callback: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   return withPathLock(jsonAbs, async (): Promise<ApplyDocOpsResult> => {
     const loaded = await loadDocBundle(docsRoot, path);
     if ("error" in loaded) {
@@ -213,6 +217,7 @@ export async function applyDocOpsToBundle(
     const sourcePath = `${loaded.bundlePath}/doc.json`;
     void indexDocSourceBestEffort(docsRoot, sourcePath, validated.document);
 
+    // TODO(port:A-CALLBACK): withPathLock callback: convertible: no await or throw in try, no runner in reach, no returned Promise
     options?.onWritten?.(() => withPathLock(loaded.jsonAbs, async () => {
       const detail = await restoreFileWrite(docsRoot, {
         path: loaded.jsonAbs,
@@ -237,10 +242,12 @@ function annotationsSidecarAbs(jsonAbs: string): string {
   return join(dirname(jsonAbs), ANNOTATIONS_SIDECAR_FILENAME);
 }
 
+// TODO(port:S-ALIAS) BundleAnnotationsReadResult stays a TypeScript type: it uses the imported type AnnotationsDocument.
 export type BundleAnnotationsReadResult =
   | { ok: true; annotations: AnnotationsDocument; hash: string | null }
   | { ok: false; status: number; detail: string };
 
+// TODO(port:A-FN): getBundleAnnotations: convertible: no await or throw in try, no runner in reach, no returned Promise
 /** Reads a bundle's annotations sidecar ("no annotations.json yet" is a valid empty state). */
 export async function getBundleAnnotations(
   docsRoot: string,
@@ -258,14 +265,16 @@ export async function getBundleAnnotations(
   return { ok: true, annotations: result.annotations, hash: result.hash };
 }
 
-export type AddBundleAnnotationInput = {
-  target: unknown;
-  body: string;
-  intent: "note" | "agent-request";
-  author: string;
-  expectedHash?: string;
-};
+export const AddBundleAnnotationInput = Schema.Struct({
+  target: Schema.mutableKey(Schema.Unknown),
+  body: Schema.mutableKey(Schema.String),
+  intent: Schema.mutableKey(Schema.Literals(["note", "agent-request"])),
+  author: Schema.mutableKey(Schema.String),
+  expectedHash: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+export type AddBundleAnnotationInput = typeof AddBundleAnnotationInput.Type
 
+// TODO(port:S-ALIAS) AddBundleAnnotationResult stays a TypeScript type: it uses the imported type DocAnnotation.
 export type AddBundleAnnotationResult =
   | { ok: true; annotation: DocAnnotation; annotations: AnnotationsDocument; hash: string }
   | {
@@ -277,6 +286,7 @@ export type AddBundleAnnotationResult =
       held_by?: DraftLockInfo;
     };
 
+// TODO(port:A-FN): addBundleAnnotation: it returns `withPathLock(annotationsAbs, async (): Promis...`, which may be a Promise
 /** Adds an annotation to a bundle's sidecar (hash precondition + draft-lock guard). */
 export async function addBundleAnnotation(
   docsRoot: string,
@@ -298,6 +308,7 @@ export async function addBundleAnnotation(
   const annotationsAbs = annotationsSidecarAbs(jsonAbs);
   const bundlePath = normalizeBundlePath(path);
 
+  // TODO(port:A-CALLBACK): withPathLock callback: convertible: no await or throw in try, no runner in reach, no returned Promise
   return withPathLock(annotationsAbs, async (): Promise<AddBundleAnnotationResult> => {
     const existing = await readAnnotationsSidecar(docsRoot, annotationsAbs);
     if ("error" in existing) {
@@ -355,12 +366,14 @@ export async function addBundleAnnotation(
   });
 }
 
-export type AddBundleAnnotationReplyInput = {
-  body: string;
-  author: string;
-  expectedHash?: string;
-};
+export const AddBundleAnnotationReplyInput = Schema.Struct({
+  body: Schema.mutableKey(Schema.String),
+  author: Schema.mutableKey(Schema.String),
+  expectedHash: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+export type AddBundleAnnotationReplyInput = typeof AddBundleAnnotationReplyInput.Type
 
+// TODO(port:S-ALIAS) AddBundleAnnotationReplyResult stays a TypeScript type: it uses the imported type DocAnnotationReply.
 export type AddBundleAnnotationReplyResult =
   | { ok: true; reply: DocAnnotationReply; annotations: AnnotationsDocument; hash: string }
   | {
@@ -372,6 +385,7 @@ export type AddBundleAnnotationReplyResult =
       held_by?: DraftLockInfo;
     };
 
+// TODO(port:A-FN): addBundleAnnotationReply: it returns `withPathLock(annotationsAbs, async (): Promis...`, which may be a Promise
 /** Adds a reply to an annotation's thread under the sidecar hash + draft-lock guards. */
 export async function addBundleAnnotationReply(
   docsRoot: string,
@@ -387,6 +401,7 @@ export async function addBundleAnnotationReply(
   const annotationsAbs = annotationsSidecarAbs(jsonAbs);
   const bundlePath = normalizeBundlePath(path);
 
+  // TODO(port:A-CALLBACK): withPathLock callback: convertible: no await or throw in try, no runner in reach, no returned Promise
   return withPathLock(annotationsAbs, async (): Promise<AddBundleAnnotationReplyResult> => {
     const existing = await readAnnotationsSidecar(docsRoot, annotationsAbs);
     if ("error" in existing) {
@@ -445,6 +460,7 @@ export async function addBundleAnnotationReply(
   });
 }
 
+// TODO(port:S-ALIAS) ResolveBundleAnnotationResult stays a TypeScript type: it uses the imported type AnnotationsDocument.
 export type ResolveBundleAnnotationResult =
   | { ok: true; annotations: AnnotationsDocument; hash: string }
   | {
@@ -456,6 +472,7 @@ export type ResolveBundleAnnotationResult =
       held_by?: DraftLockInfo;
     };
 
+// TODO(port:A-FN): resolveBundleAnnotation: it returns `withPathLock(annotationsAbs, async (): Promis...`, which may be a Promise
 /**
  * Flips an annotation to `resolved` (with an optional resolution note
  * persisted on the annotation's additive `resolution` field). Hash
@@ -476,6 +493,7 @@ export async function resolveBundleAnnotation(
   const annotationsAbs = annotationsSidecarAbs(jsonAbs);
   const bundlePath = normalizeBundlePath(path);
 
+  // TODO(port:A-CALLBACK): withPathLock callback: convertible: no await or throw in try, no runner in reach, no returned Promise
   return withPathLock(annotationsAbs, async (): Promise<ResolveBundleAnnotationResult> => {
     const existing = await readAnnotationsSidecar(docsRoot, annotationsAbs);
     if ("error" in existing) {
@@ -532,12 +550,14 @@ export async function resolveBundleAnnotation(
   });
 }
 
+// TODO(port:S-STRUCT) SetBundleAnnotationThreadInput stays a TypeScript type: it uses the imported type DocAnnotationThread.
 export type SetBundleAnnotationThreadInput = {
   /** The thread to bind, or null to clear the binding. */
   thread: DocAnnotationThread | null;
   expectedHash?: string;
 };
 
+// TODO(port:S-ALIAS) SetBundleAnnotationThreadResult stays a TypeScript type: it uses the imported type DocAnnotation.
 export type SetBundleAnnotationThreadResult =
   | { ok: true; annotation: DocAnnotation; annotations: AnnotationsDocument; hash: string }
   | {
@@ -549,6 +569,7 @@ export type SetBundleAnnotationThreadResult =
       held_by?: DraftLockInfo;
     };
 
+// TODO(port:A-FN): setBundleAnnotationThread: it returns `withPathLock(annotationsAbs, async (): Promis...`, which may be a Promise
 /**
  * Sets or clears an annotation's `thread` binding under the sidecar hash +
  * draft-lock guards. Leaves `status` unchanged: a bound request stays open.
@@ -567,6 +588,7 @@ export async function setBundleAnnotationThread(
   const annotationsAbs = annotationsSidecarAbs(jsonAbs);
   const bundlePath = normalizeBundlePath(path);
 
+  // TODO(port:A-CALLBACK): withPathLock callback: convertible: no await or throw in try, no runner in reach, no returned Promise
   return withPathLock(annotationsAbs, async (): Promise<SetBundleAnnotationThreadResult> => {
     const existing = await readAnnotationsSidecar(docsRoot, annotationsAbs);
     if ("error" in existing) {
@@ -617,18 +639,21 @@ export async function setBundleAnnotationThread(
   });
 }
 
-export type AttachAgentRunInput = {
-  annotationId: string;
-  sessionId: string;
-  patchId: string;
-  summary: string;
-  changedIds: string[];
-};
+export const AttachAgentRunInput = Schema.Struct({
+  annotationId: Schema.mutableKey(Schema.String),
+  sessionId: Schema.mutableKey(Schema.String),
+  patchId: Schema.mutableKey(Schema.String),
+  summary: Schema.mutableKey(Schema.String),
+  changedIds: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String)))
+})
+export type AttachAgentRunInput = typeof AttachAgentRunInput.Type
 
+// TODO(port:S-ALIAS) AttachAgentRunResult stays a TypeScript type: it uses the imported type DocAnnotation.
 export type AttachAgentRunResult =
   | { ok: true; annotation: DocAnnotation; annotations: AnnotationsDocument; hash: string }
   | { ok: false; status: number; detail: string };
 
+// TODO(port:A-FN): attachAgentRunToAnnotation: it returns `withPathLock(annotationsAbs, async (): Promis...`, which may be a Promise
 /**
  * Records a completed agent run on its originating annotation
  * (`agentRun: {sessionId, patchId, summary, changedIds}`) and flips the
@@ -652,6 +677,7 @@ export async function attachAgentRunToAnnotation(
   }
   const annotationsAbs = annotationsSidecarAbs(jsonAbs);
 
+  // TODO(port:A-CALLBACK): withPathLock callback: convertible: no await or throw in try, no runner in reach, no returned Promise
   return withPathLock(annotationsAbs, async (): Promise<AttachAgentRunResult> => {
     const existing = await readAnnotationsSidecar(docsRoot, annotationsAbs);
     if ("error" in existing) {

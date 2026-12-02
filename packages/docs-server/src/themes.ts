@@ -4,6 +4,7 @@ import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 
 import { atomicWriteFile } from "./atomic-write";
+import { Schema } from "effect"
 
 /**
  * Repo theme folders (docs/20-implementation/40-theming): custom themes
@@ -18,13 +19,19 @@ import { atomicWriteFile } from "./atomic-write";
  * every filesystem path is a join of trusted segments under themesRoot.
  */
 
-export type ThemeListEntry = { id: string; name: string; global?: boolean };
+export const ThemeListEntry = Schema.Struct({
+  id: Schema.mutableKey(Schema.String),
+  name: Schema.mutableKey(Schema.String),
+  global: Schema.mutableKey(Schema.optionalKey(Schema.Boolean))
+})
+export type ThemeListEntry = typeof ThemeListEntry.Type
 
-export type ThemeFilePayload = {
-  id: string;
-  manifest: Record<string, unknown>;
-  components: Record<string, Record<string, unknown>>;
-};
+export const ThemeFilePayload = Schema.Struct({
+  id: Schema.mutableKey(Schema.String),
+  manifest: Schema.mutableKey(Schema.Record(Schema.String, Schema.mutableKey(Schema.Unknown))),
+  components: Schema.mutableKey(Schema.Record(Schema.String, Schema.mutableKey(Schema.Record(Schema.String, Schema.mutableKey(Schema.Unknown)))))
+})
+export type ThemeFilePayload = typeof ThemeFilePayload.Type
 
 const THEME_ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
@@ -88,6 +95,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
+// TODO(port:A-FN): readJsonFile: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 async function readJsonFile(path: string): Promise<Record<string, unknown> | null> {
   try {
     const parsed: unknown = JSON.parse(await readFile(path, "utf8"));
@@ -97,6 +105,7 @@ async function readJsonFile(path: string): Promise<Record<string, unknown> | nul
   }
 }
 
+// TODO(port:A-FN): listRepoThemes: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** Lists the repo's theme folders (those with a readable theme.json). */
 export async function listRepoThemes(themesRoot: string): Promise<ThemeListEntry[]> {
   let entries;
@@ -117,6 +126,7 @@ export async function listRepoThemes(themesRoot: string): Promise<ThemeListEntry
   return themes.sort((a, b) => a.id.localeCompare(b.id));
 }
 
+// TODO(port:A-FN): listThemes: convertible: no await or throw in try, no runner in reach, no returned Promise
 /**
  * The full catalogue a host serves: the global theme FIRST when a global
  * root is configured (listed even before its theme.json exists, so a client
@@ -131,6 +141,7 @@ export async function listThemes(
   return [{ id: GLOBAL_THEME_ID, name: GLOBAL_THEME_NAME, global: true }, ...repo];
 }
 
+// TODO(port:A-FN): readRepoTheme: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** Reads one theme folder into a single wire payload; null when absent/invalid. */
 export async function readRepoTheme(
   themesRoot: string,
@@ -156,6 +167,7 @@ export async function readRepoTheme(
   return { id, manifest, components };
 }
 
+// TODO(port:A-FN): writeRepoTheme: convertible: no await or throw in try, no runner in reach, no returned Promise
 /**
  * Writes (creates or replaces) a theme folder: theme.json plus one file per
  * provided component. Existing component files NOT in the payload are left

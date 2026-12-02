@@ -20,6 +20,7 @@ import { createContentHash } from "./content-hash";
 import { draftLockStore, type DraftLockInfo } from "./draft-locks";
 import { indexCanvasSourceBestEffort } from "./backlinks-cache";
 import { pageHashRequired } from "./doc-ops";
+import { Schema } from "effect"
 
 /** The refusal text of a sidecar or legacy page write with no hash under CODECAINE_DOCS_REQUIRE_HASH=1 (428). */
 export const ORIGINAL_HASH_REQUIRED =
@@ -74,19 +75,21 @@ export function validateCanvasPayload(value: unknown): { ok: true } | { ok: fals
 // Canvas sidecar listing (GET /api/canvases)
 // ---------------------------------------------------------------------------
 
-export type CanvasSidecarListEntry = {
+export const CanvasSidecarListEntry = Schema.Struct({
   /** Docs-root-relative sidecar path — the `src` GET /api/canvas accepts. */
-  src: string;
+  src: Schema.mutableKey(Schema.String),
   /** Same value as `src`; matches the `canvas_path` GET /api/canvas returns. */
-  canvas_path: string;
+  canvas_path: Schema.mutableKey(Schema.String),
   /** Canvas `id` from the sidecar JSON, or null when unreadable/unparsable. */
-  id: string | null;
+  id: Schema.mutableKey(Schema.NullOr(Schema.String)),
   /** Canvas `title` from the sidecar JSON, or null when absent/unparsable. */
-  title: string | null;
+  title: Schema.mutableKey(Schema.NullOr(Schema.String)),
   /** Sidecar file mtime as an ISO-8601 string. */
-  updated_at: string;
-};
+  updated_at: Schema.mutableKey(Schema.String)
+})
+export type CanvasSidecarListEntry = typeof CanvasSidecarListEntry.Type
 
+// TODO(port:A-FN): listCanvasSidecars: convertible: no await or throw in try, no runner in reach, no returned Promise
 /**
  * Read-only recursive scan of `docsRoot` for `*.canvas.json` sidecars — the
  * inventory behind `GET /api/canvases` (external canvas editors list the
@@ -100,6 +103,7 @@ export async function listCanvasSidecars(docsRoot: string): Promise<CanvasSideca
   const entries: CanvasSidecarListEntry[] = [];
   const fs = docsFs(docsRoot);
 
+  // TODO(port:A-CALLBACK): walk: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   async function walk(relPath: string): Promise<void> {
     let dirEntries;
     try {
@@ -165,13 +169,11 @@ export function canvasMdxReference(canvasId: string, src: string): string {
   return `<Canvas id="${canvasId}" src="${src}" />`;
 }
 
-export type CanvasReferenceInsertPosition = {
-  source_range?: {
-    start_offset: number;
-    end_offset: number;
-  };
-  text_quote?: string;
-};
+export const CanvasReferenceInsertPosition = Schema.Struct({
+  source_range: Schema.mutableKey(Schema.optionalKey(Schema.Struct({ start_offset: Schema.mutableKey(Schema.Number), end_offset: Schema.mutableKey(Schema.Number) }))),
+  text_quote: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+export type CanvasReferenceInsertPosition = typeof CanvasReferenceInsertPosition.Type
 
 function findCanvasReferenceInsertOffset(
   content: string,
@@ -256,6 +258,7 @@ export function removeCanvasReferenceFromContent(
 // Docs source-file + doc-relative sidecar loading
 // ---------------------------------------------------------------------------
 
+// TODO(port:S-STRUCT) DocsSourceFileLoadResult stays a TypeScript type: it uses the imported type DocsFormat.
 export type DocsSourceFileLoadResult = {
   docsRoot: string;
   fileAbs: string;
@@ -264,10 +267,12 @@ export type DocsSourceFileLoadResult = {
   format: DocsFormat;
 };
 
-export type DocsSourceFileLoadError = {
-  error: { status: number; detail: string };
-};
+export const DocsSourceFileLoadError = Schema.Struct({
+  error: Schema.mutableKey(Schema.Struct({ status: Schema.mutableKey(Schema.Number), detail: Schema.mutableKey(Schema.String) }))
+})
+export type DocsSourceFileLoadError = typeof DocsSourceFileLoadError.Type
 
+// TODO(port:A-FN): loadDocsSourceFile: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Loads a markdown/MDX docs source file confined under `docsRoot` (path
  * predicate + traversal guard + size cap).
@@ -321,24 +326,27 @@ export async function loadDocsSourceFile(
   };
 }
 
-export type CanvasSidecarByDocPathLoadResult = {
-  docsRoot: string;
-  docsRootResolved: string;
-  docPath: string;
-  docAbs: string;
-  docContent: string;
-  docContentHash: string;
-  canvasRelPath: string;
-  canvasAbs: string;
-  canvasContent: string;
-  canvasContentHash: string;
-  canvas: unknown;
-};
+export const CanvasSidecarByDocPathLoadResult = Schema.Struct({
+  docsRoot: Schema.mutableKey(Schema.String),
+  docsRootResolved: Schema.mutableKey(Schema.String),
+  docPath: Schema.mutableKey(Schema.String),
+  docAbs: Schema.mutableKey(Schema.String),
+  docContent: Schema.mutableKey(Schema.String),
+  docContentHash: Schema.mutableKey(Schema.String),
+  canvasRelPath: Schema.mutableKey(Schema.String),
+  canvasAbs: Schema.mutableKey(Schema.String),
+  canvasContent: Schema.mutableKey(Schema.String),
+  canvasContentHash: Schema.mutableKey(Schema.String),
+  canvas: Schema.mutableKey(Schema.Unknown)
+})
+export type CanvasSidecarByDocPathLoadResult = typeof CanvasSidecarByDocPathLoadResult.Type
 
-export type CanvasSidecarByDocPathError = {
-  error: { status: number; detail: string };
-};
+export const CanvasSidecarByDocPathError = Schema.Struct({
+  error: Schema.mutableKey(Schema.Struct({ status: Schema.mutableKey(Schema.Number), detail: Schema.mutableKey(Schema.String) }))
+})
+export type CanvasSidecarByDocPathError = typeof CanvasSidecarByDocPathError.Type
 
+// TODO(port:A-FN): loadCanvasSidecarByDocPath: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Loads a canvas sidecar resolved RELATIVE TO a referencing doc's own
  * directory (the legacy `.mdx` `<Canvas src>` embed form), together with the
@@ -408,18 +416,21 @@ export async function loadCanvasSidecarByDocPath(
   };
 }
 
-export type CanvasSidecarBySrcLoadResult = {
-  canvasRelPath: string;
-  canvasAbs: string;
-  canvasContent: string;
-  canvasContentHash: string;
-  canvas: unknown;
-};
+export const CanvasSidecarBySrcLoadResult = Schema.Struct({
+  canvasRelPath: Schema.mutableKey(Schema.String),
+  canvasAbs: Schema.mutableKey(Schema.String),
+  canvasContent: Schema.mutableKey(Schema.String),
+  canvasContentHash: Schema.mutableKey(Schema.String),
+  canvas: Schema.mutableKey(Schema.Unknown)
+})
+export type CanvasSidecarBySrcLoadResult = typeof CanvasSidecarBySrcLoadResult.Type
 
-export type CanvasSidecarBySrcError = {
-  error: { status: number; detail: string };
-};
+export const CanvasSidecarBySrcError = Schema.Struct({
+  error: Schema.mutableKey(Schema.Struct({ status: Schema.mutableKey(Schema.Number), detail: Schema.mutableKey(Schema.String) }))
+})
+export type CanvasSidecarBySrcError = typeof CanvasSidecarBySrcError.Type
 
+// TODO(port:A-FN): loadCanvasSidecarBySrc: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Loads a canvas sidecar addressed by a DOCS-ROOT-RELATIVE `src` (the form
  * `GET /api/canvas?src=` and `GET /api/canvases` speak) — no referencing doc
@@ -481,6 +492,7 @@ export function canvasSidecarResponse(loaded: CanvasSidecarByDocPathLoadResult) 
   };
 }
 
+// TODO(port:A-FN): writeCanvasSidecarFile: convertible: no await or throw in try, no runner in reach, no returned Promise
 async function writeCanvasSidecarFile(
   docsRoot: string,
   canvasRelPath: string,
@@ -502,25 +514,28 @@ async function writeCanvasSidecarFile(
 // Save / create / delete
 // ---------------------------------------------------------------------------
 
-export type CanvasSidecarWireResponse = {
-  path: string;
-  document_path: string;
-  canvas_path: string;
-  canvas_document_path: string;
-  content_hash: string;
-  canvas: unknown;
-  mdx_content?: string;
-  mdx_content_hash?: string;
-};
+export const CanvasSidecarWireResponse = Schema.Struct({
+  path: Schema.mutableKey(Schema.String),
+  document_path: Schema.mutableKey(Schema.String),
+  canvas_path: Schema.mutableKey(Schema.String),
+  canvas_document_path: Schema.mutableKey(Schema.String),
+  content_hash: Schema.mutableKey(Schema.String),
+  canvas: Schema.mutableKey(Schema.Unknown),
+  mdx_content: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  mdx_content_hash: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+export type CanvasSidecarWireResponse = typeof CanvasSidecarWireResponse.Type
 
-export type SaveCanvasSidecarInput = {
-  docPath: string;
-  src: string;
-  canvas: unknown;
-  originalHash?: string;
-  sessionId?: string;
-};
+export const SaveCanvasSidecarInput = Schema.Struct({
+  docPath: Schema.mutableKey(Schema.String),
+  src: Schema.mutableKey(Schema.String),
+  canvas: Schema.mutableKey(Schema.Unknown),
+  originalHash: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  sessionId: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+export type SaveCanvasSidecarInput = typeof SaveCanvasSidecarInput.Type
 
+// TODO(port:S-ALIAS) SaveCanvasSidecarResult stays a TypeScript type: it uses the imported type DraftLockInfo.
 export type SaveCanvasSidecarResult =
   | { ok: true; response: CanvasSidecarWireResponse }
   | {
@@ -532,6 +547,7 @@ export type SaveCanvasSidecarResult =
       held_by?: DraftLockInfo;
     };
 
+// TODO(port:A-FN): saveCanvasSidecar: it returns `withPathLock(keyLookup.canvasAbs, async (): P...`, which may be a Promise
 /**
  * Whole-document save of an EXISTING doc-relative canvas sidecar with the
  * full mutation contract: hash precondition (409) -> draft-lock precondition
@@ -551,6 +567,7 @@ export async function saveCanvasSidecar(
     return { ok: false, status: keyLookup.error.status, detail: keyLookup.error.detail };
   }
 
+  // TODO(port:A-CALLBACK): withPathLock callback: convertible: no await or throw in try, no runner in reach, no returned Promise
   return withPathLock(keyLookup.canvasAbs, async (): Promise<SaveCanvasSidecarResult> => {
     const loaded = await loadCanvasSidecarByDocPath(docsRoot, input.docPath, input.src);
     if ("error" in loaded) {
@@ -598,12 +615,13 @@ export async function saveCanvasSidecar(
   });
 }
 
-export type SaveCanvasSidecarBySrcInput = {
-  src: string;
-  canvas: unknown;
-  originalHash?: string;
-  sessionId?: string;
-};
+export const SaveCanvasSidecarBySrcInput = Schema.Struct({
+  src: Schema.mutableKey(Schema.String),
+  canvas: Schema.mutableKey(Schema.Unknown),
+  originalHash: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  sessionId: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+export type SaveCanvasSidecarBySrcInput = typeof SaveCanvasSidecarBySrcInput.Type
 
 /**
  * Wire shape for src-rooted sidecar saves. Structurally the doc-relative
@@ -611,15 +629,17 @@ export type SaveCanvasSidecarBySrcInput = {
  * `document_path` are EXPLICIT nulls (not omitted) so clients can branch on
  * one response type for both PUT forms.
  */
-export type CanvasSidecarBySrcWireResponse = {
-  path: null;
-  document_path: null;
-  canvas_path: string;
-  canvas_document_path: string;
-  content_hash: string;
-  canvas: unknown;
-};
+export const CanvasSidecarBySrcWireResponse = Schema.Struct({
+  path: Schema.mutableKey(Schema.Null),
+  document_path: Schema.mutableKey(Schema.Null),
+  canvas_path: Schema.mutableKey(Schema.String),
+  canvas_document_path: Schema.mutableKey(Schema.String),
+  content_hash: Schema.mutableKey(Schema.String),
+  canvas: Schema.mutableKey(Schema.Unknown)
+})
+export type CanvasSidecarBySrcWireResponse = typeof CanvasSidecarBySrcWireResponse.Type
 
+// TODO(port:S-ALIAS) SaveCanvasSidecarBySrcResult stays a TypeScript type: it uses the imported type DraftLockInfo.
 export type SaveCanvasSidecarBySrcResult =
   | { ok: true; response: CanvasSidecarBySrcWireResponse }
   | {
@@ -631,6 +651,7 @@ export type SaveCanvasSidecarBySrcResult =
       held_by?: DraftLockInfo;
     };
 
+// TODO(port:A-FN): saveCanvasSidecarBySrc: it returns `withPathLock(keyLookup.canvasAbs, async (): P...`, which may be a Promise
 /**
  * Whole-document save of an EXISTING canvas sidecar addressed by a
  * docs-root-relative `src` (the form Canvas Studio saves through after
@@ -652,6 +673,7 @@ export async function saveCanvasSidecarBySrc(
     return { ok: false, status: keyLookup.error.status, detail: keyLookup.error.detail };
   }
 
+  // TODO(port:A-CALLBACK): withPathLock callback: convertible: no await or throw in try, no runner in reach, no returned Promise
   return withPathLock(keyLookup.canvasAbs, async (): Promise<SaveCanvasSidecarBySrcResult> => {
     const loaded = await loadCanvasSidecarBySrc(docsRoot, input.src);
     if ("error" in loaded) {
@@ -699,17 +721,19 @@ export async function saveCanvasSidecarBySrc(
   });
 }
 
-export type CreateCanvasSidecarInput = {
-  docPath: string;
-  src: string;
-  canvas: unknown;
-  insertMdx?: boolean;
-  canvasId?: string;
-  originalHash?: string;
-  insertAfter?: CanvasReferenceInsertPosition | null;
-  sessionId?: string;
-};
+export const CreateCanvasSidecarInput = Schema.Struct({
+  docPath: Schema.mutableKey(Schema.String),
+  src: Schema.mutableKey(Schema.String),
+  canvas: Schema.mutableKey(Schema.Unknown),
+  insertMdx: Schema.mutableKey(Schema.optionalKey(Schema.Boolean)),
+  canvasId: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  originalHash: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  insertAfter: Schema.mutableKey(Schema.optionalKey(Schema.NullOr(CanvasReferenceInsertPosition))),
+  sessionId: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+export type CreateCanvasSidecarInput = typeof CreateCanvasSidecarInput.Type
 
+// TODO(port:S-ALIAS) CreateCanvasSidecarResult stays a TypeScript type: it uses the imported type DraftLockInfo.
 export type CreateCanvasSidecarResult =
   | { ok: true; response: CanvasSidecarWireResponse }
   | {
@@ -721,6 +745,7 @@ export type CreateCanvasSidecarResult =
       held_by?: DraftLockInfo;
     };
 
+// TODO(port:A-FN): createCanvasSidecar: it returns `withPathLock(canvasAbs, async (): Promise<Cre...`, which may be a Promise
 /**
  * Creates a NEW doc-relative canvas sidecar (409 when it already exists),
  * optionally inserting a `<Canvas id src />` MDX reference into the
@@ -768,6 +793,7 @@ export async function createCanvasSidecar(
     return { ok: false, status: 400, detail: `Canvas path escapes docs directory: ${input.src}` };
   }
 
+  // TODO(port:A-CALLBACK): withPathLock callback: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   return withPathLock(canvasAbs, async (): Promise<CreateCanvasSidecarResult> => {
     const fs = docsFs(docsRoot);
     // Every target this create changes, inside the lock and before the first write.
@@ -843,32 +869,19 @@ export async function createCanvasSidecar(
   });
 }
 
-export type DeleteCanvasSidecarInput = {
-  docPath: string;
-  src: string;
-  removeReference?: boolean;
-  canvasId?: string;
-  originalHash?: string;
-};
+export const DeleteCanvasSidecarInput = Schema.Struct({
+  docPath: Schema.mutableKey(Schema.String),
+  src: Schema.mutableKey(Schema.String),
+  removeReference: Schema.mutableKey(Schema.optionalKey(Schema.Boolean)),
+  canvasId: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  originalHash: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+export type DeleteCanvasSidecarInput = typeof DeleteCanvasSidecarInput.Type
 
-export type DeleteCanvasSidecarResult =
-  | {
-      ok: true;
-      response: {
-        path: string;
-        canvas_path: string;
-        mdx_content_hash?: string;
-        deleted: true;
-      };
-    }
-  | {
-      ok: false;
-      status: number;
-      detail: string;
-      current_hash?: string;
-      original_hash?: string;
-    };
+export const DeleteCanvasSidecarResult = Schema.Union([Schema.Struct({ ok: Schema.mutableKey(Schema.Literal(true)), response: Schema.mutableKey(Schema.Struct({ path: Schema.mutableKey(Schema.String), canvas_path: Schema.mutableKey(Schema.String), mdx_content_hash: Schema.mutableKey(Schema.optionalKey(Schema.String)), deleted: Schema.mutableKey(Schema.Literal(true)) })) }), Schema.Struct({ ok: Schema.mutableKey(Schema.Literal(false)), status: Schema.mutableKey(Schema.Number), detail: Schema.mutableKey(Schema.String), current_hash: Schema.mutableKey(Schema.optionalKey(Schema.String)), original_hash: Schema.mutableKey(Schema.optionalKey(Schema.String)) })])
+export type DeleteCanvasSidecarResult = typeof DeleteCanvasSidecarResult.Type
 
+// TODO(port:A-FN): deleteCanvasSidecar: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Deletes a doc-relative canvas sidecar, optionally removing its `<Canvas>`
  * MDX reference from the referencing doc (hash-preconditioned).

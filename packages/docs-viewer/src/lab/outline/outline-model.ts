@@ -3,12 +3,14 @@ import {
   docBlockOrder,
   type DocDocument,
 } from "@codecaine-ai/docs-model";
+import { Schema } from "effect"
 
-export type DocOutlineSection = {
-  blockId: string;
-  label: string;
-  depth: number;
-};
+export const DocOutlineSection = Schema.Struct({
+  blockId: Schema.mutableKey(Schema.String),
+  label: Schema.mutableKey(Schema.String),
+  depth: Schema.mutableKey(Schema.Number)
+})
+export type DocOutlineSection = typeof DocOutlineSection.Type
 
 /** Derives the document's H1/H2 outline in depth-first document order. */
 export function deriveDocOutline(

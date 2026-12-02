@@ -18,9 +18,16 @@ import { resolveDocBundleJsonPath } from "@codecaine-ai/docs-index/paths";
 
 import { listDocVersions, recordDocVersion } from "./doc-history";
 import { collectBundlePaths, walkDocsDir } from "./docs-tree";
+import { Schema } from "effect"
 
-export type SeedDocHistoryResult = { seeded: string[]; skipped: string[]; failed: Array<{ path: string; detail: string }> };
+export const SeedDocHistoryResult = Schema.Struct({
+  seeded: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String))),
+  skipped: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String))),
+  failed: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.Struct({ path: Schema.mutableKey(Schema.String), detail: Schema.mutableKey(Schema.String) }))))
+})
+export type SeedDocHistoryResult = typeof SeedDocHistoryResult.Type
 
+// TODO(port:A-FN): seedDocHistory: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 export async function seedDocHistory(
   docsRoot: string,
   options: { dryRun?: boolean; now?: Date } = {},

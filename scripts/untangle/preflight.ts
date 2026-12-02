@@ -14,6 +14,7 @@ function inside(root: string, path: string) {
 }
 
 // A timeout, a permission error, or a successful connection cannot prove refusal.
+// TODO(port:A-FN): requireRefused: convertible: no await or throw in try, no runner in reach, no returned Promise
 async function requireRefused(origin: string) {
   const target = new URL(origin);
   if (target.origin !== deadOrigin || target.href !== deadOrigin + "/") throw new Error("Unsafe dead URL");
@@ -84,6 +85,7 @@ export function createPreflight() {
       }
     }
   } catch (error) { close(); throw error; }
+  // TODO(port:A-CALLBACK): check: convertible: no await or throw in try, no runner in reach, no returned Promise
   async function check() {
     originalRoot();
     rejectLinks(root);
@@ -96,6 +98,7 @@ export function createPreflight() {
     }
     await requireRefused(deadOrigin);
   }
+  // TODO(port:A-CALLBACK): spawn: it returns `Bun.spawn([process.execPath, "--no-env-file",...`, which may be a Promise
   return {
     root, close, check,
     async spawn(entry: string, args: readonly string[] = []) {

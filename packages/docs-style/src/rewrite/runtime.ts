@@ -8,6 +8,7 @@
  * break calls that never needed it.
  */
 import { codecaineEnv, tokenGatewayKey, tokenGatewayUrl } from "./env";
+import { Schema } from "effect"
 
 export { TOKEN_GATEWAY_DEFAULT_URL } from "./env";
 export const OPENROUTER_URL = "https://openrouter.ai/api/v1";
@@ -21,26 +22,29 @@ export const RETRY_POLICY = "RewriteRetry";
  */
 export const FINISHED_ONLY = { finish_reason_allow_list: ["stop"] };
 
-export interface RouteOptions {
+export const RouteOptions = Schema.Struct({
   /** The gateway's /v1 base. Default TOKEN_GATEWAY_BASE_URL, else http://100.104.171.122:8793/v1. */
-  gatewayUrl?: string;
+  gatewayUrl: Schema.mutableKey(Schema.optionalKey(Schema.String)),
   /**
    * The gateway key. Default TOKEN_GATEWAY_API_KEY from the process env or ~/.config/codecaine/env,
    * else ~/.config/token-gateway/mini-macbook-key, else ~/.config/token-gateway/mini-key. "" turns the gateway off.
    */
-  gatewayKey?: string;
+  gatewayKey: Schema.mutableKey(Schema.optionalKey(Schema.String)),
   /** Default: OPENROUTER_API_KEY from the process env or ~/.config/codecaine/env. "" turns OpenRouter off. */
-  openRouterKey?: string;
+  openRouterKey: Schema.mutableKey(Schema.optionalKey(Schema.String)),
   /** Probe the gateway once before the first call. Default true. false uses the gateway without asking. */
-  probe?: boolean;
-}
+  probe: Schema.mutableKey(Schema.optionalKey(Schema.Boolean))
+})
+export type RouteOptions = typeof RouteOptions.Type
 
-export interface Endpoint {
-  name: "token-gateway" | "OpenRouter";
-  baseUrl: string;
-  apiKey: string;
-}
+export const Endpoint = Schema.Struct({
+  name: Schema.mutableKey(Schema.Literals(["token-gateway", "OpenRouter"])),
+  baseUrl: Schema.mutableKey(Schema.String),
+  apiKey: Schema.mutableKey(Schema.String)
+})
+export type Endpoint = typeof Endpoint.Type
 
+// TODO(port:A-FN): chooseEndpoint: convertible: no await or throw in try, no runner in reach, no returned Promise
 /** The gateway when it answers (or when probe is false), else OpenRouter when a key exists. Throws otherwise. */
 export async function chooseEndpoint(options: RouteOptions, purpose: string): Promise<Endpoint> {
   const gatewayUrl = (options.gatewayUrl ?? tokenGatewayUrl()).replace(/\/+$/, "");
@@ -56,6 +60,7 @@ export async function chooseEndpoint(options: RouteOptions, purpose: string): Pr
   throw new Error(`No ${purpose} route: ${gateway}, and OPENROUTER_API_KEY is not set in the process env or ~/.config/codecaine/env.`);
 }
 
+// TODO(port:A-FN): answers: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** GET /models with the key and a short timeout. Any answer other than 2xx counts as down. */
 async function answers(gatewayUrl: string, key: string): Promise<boolean> {
   try {
@@ -70,6 +75,7 @@ async function answers(gatewayUrl: string, key: string): Promise<boolean> {
   }
 }
 
+// TODO(port:S-STRUCT) Baml stays a TypeScript type: it uses `(typeof import("../../baml_client"))["b"]`, which has no exact Schema.
 export type Baml = {
   b: (typeof import("../../baml_client"))["b"];
   ClientRegistry: typeof import("@boundaryml/baml").ClientRegistry;

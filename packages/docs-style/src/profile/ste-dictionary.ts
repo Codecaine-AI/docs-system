@@ -7,22 +7,25 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { PartOfSpeech } from "./types";
+import { Schema } from "effect"
 
 /** The dictionary's part-of-speech codes. "phrase" marks the two entries the spec prints without one. */
-export type StePartOfSpeech = "v" | "n" | "adj" | "adv" | "prep" | "conj" | "pron" | "art" | "phrase" | "prefix";
+export const StePartOfSpeech = Schema.Literals(["v", "n", "adj", "adv", "prep", "conj", "pron", "art", "phrase", "prefix"])
+export type StePartOfSpeech = typeof StePartOfSpeech.Type
 
 /** One dictionary entry: a headword with one part of speech. Field names match dictionary.json. */
-export interface SteEntry {
+export const SteEntry = Schema.Struct({
   /**
    * As printed: UPPERCASE when approved, lowercase when not. Can hold a parenthetical, such as
    * "least (at least)".
    */
-  headword: string;
-  part_of_speech: StePartOfSpeech;
-  status: "approved" | "unapproved";
+  headword: Schema.mutableKey(Schema.String),
+  part_of_speech: Schema.mutableKey(StePartOfSpeech),
+  status: Schema.mutableKey(Schema.Literals(["approved", "unapproved"])),
   /** Approved entries only: the base form and its printed forms, such as "CLOSE, CLOSES, CLOSED". */
-  approved_forms: string;
-}
+  approved_forms: Schema.mutableKey(Schema.String)
+})
+export type SteEntry = typeof SteEntry.Type
 
 export const STE_DICTIONARY_ENV = "CODECAINE_STE_DICTIONARY";
 

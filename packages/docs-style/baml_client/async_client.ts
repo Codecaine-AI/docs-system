@@ -31,13 +31,15 @@ import { LlmResponseParser, LlmStreamParser } from "./parser.js"
 import { DO_NOT_USE_DIRECTLY_UNLESS_YOU_KNOW_WHAT_YOURE_DOING_CTX,
 DO_NOT_USE_DIRECTLY_UNLESS_YOU_KNOW_WHAT_YOURE_DOING_RUNTIME } from "./globals.js"
 import type * as events from "./events.js"
+import { Schema } from "effect"
 
 /**
 * @deprecated Use RecursivePartialNull from 'baml_client/types' instead.
 */
 export type RecursivePartialNull<T> = MovedRecursivePartialNull<T>
 
-    type TickReason = "Unknown";
+    const TickReason = Schema.Literal("Unknown")
+type TickReason = typeof TickReason.Type
 
     type BamlCallOptions<WatchersT = never> = {
     tb?: TypeBuilder
@@ -97,6 +99,7 @@ export type RecursivePartialNull<T> = MovedRecursivePartialNull<T>
         }
 
         
+        // TODO(port:A-CALLBACK): BamlAsyncClient.CompareMeaning: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
         async CompareMeaning(
         before: string,after: string,block_type: string,heading?: string | null,
         __baml_options__?: BamlCallOptions<never>
@@ -153,6 +156,7 @@ export type RecursivePartialNull<T> = MovedRecursivePartialNull<T>
             }
             }
             
+        // TODO(port:A-CALLBACK): BamlAsyncClient.RewriteBlock: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
         async RewriteBlock(
         block_type: string,block_markdown: string,findings: types.RewriteFinding[],flagged_sentences: string[],nearby: types.RewriteContext,tokens: types.RewriteToken[],allow_list: boolean,
         __baml_options__?: BamlCallOptions<never>

@@ -6,23 +6,27 @@ import { ALL_COMPONENTS } from "./components";
 import type { DocBlockType } from "./doc-schema";
 import type { DocOp } from "./doc-ops";
 
+// TODO(port:S-STRUCT) BlocksDiscoveryOp stays a TypeScript type: it uses `DocOp["type"]`, which has no exact Schema.
 export type BlocksDiscoveryOp = {
   op: DocOp["type"];
   description: string;
 };
 
+// TODO(port:S-STRUCT) BlocksDiscoveryType stays a TypeScript type: it uses the imported type DocBlockType.
 export type BlocksDiscoveryType = {
   type: DocBlockType;
   carriesText: boolean;
   state: TObject;
 };
 
+// TODO(port:S-STRUCT) BlocksDiscoveryAction stays a TypeScript type: it uses the imported type TObject.
 export type BlocksDiscoveryAction = {
   action: string;
   description: string;
   params: TObject;
 };
 
+// TODO(port:S-STRUCT) BlocksDiscoveryComponent stays a TypeScript type: it uses BlocksDiscoveryType, which stays a TypeScript type.
 export type BlocksDiscoveryComponent = {
   name: string;
   description: string;
@@ -30,6 +34,7 @@ export type BlocksDiscoveryComponent = {
   actions: BlocksDiscoveryAction[];
 };
 
+// TODO(port:S-STRUCT) BlocksDiscovery stays a TypeScript type: it uses BlocksDiscoveryOp, which stays a TypeScript type.
 export type BlocksDiscovery = {
   schemaVersion: 2;
   ops: BlocksDiscoveryOp[];

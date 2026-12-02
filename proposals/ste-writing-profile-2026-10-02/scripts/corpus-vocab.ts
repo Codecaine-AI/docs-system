@@ -2,8 +2,16 @@
 // Input: raw/corpus-prose.json (from corpus-extract.ts). Output: raw/corpus-vocab.json + CSVs.
 import { readFileSync, writeFileSync } from "node:fs";
 import nlp from "compromise";
+import { Schema } from "effect"
 const RAW = "/tmp/ste-research/raw";
-type Field = { blockId?: string; blockType?: string; field: string; text: string; paragraph: boolean };
+const Field = Schema.Struct({
+  blockId: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  blockType: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  field: Schema.mutableKey(Schema.String),
+  text: Schema.mutableKey(Schema.String),
+  paragraph: Schema.mutableKey(Schema.Boolean)
+})
+type Field = typeof Field.Type
 const pages: { page: string; title: string; fields: Field[]; codeLiterals: string[] }[] = JSON.parse(
   readFileSync(`${RAW}/corpus-prose.json`, "utf8"),
 );

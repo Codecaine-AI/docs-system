@@ -1,5 +1,6 @@
 import { dirname, relative, resolve, sep } from "node:path";
 import { normalizeDocRefPath } from "@codecaine-ai/docs-index/ref-match";
+import { Schema } from "effect"
 
 /** A page's typed document data; doc.json files under an assets folder are attachments, not pages. */
 export const isDoc = (p: string) => p.endsWith("/doc.json") && !p.includes("/assets/");
@@ -9,17 +10,34 @@ export const holdsManagedRefs = (p: string) =>
   isDoc(p) || p.endsWith("/annotations.json") || p.endsWith(".canvas.json") || p.endsWith(".sequence.json");
 
 /** A `{kind:'doc', path}` reference: `holder.path` is `raw`, `target` its normalized bundle path. */
-export type DocRef = { form: "doc"; file: string; holder: any; key: "path"; raw: string; target: string };
+export const DocRef = Schema.Struct({
+  form: Schema.mutableKey(Schema.Literal("doc")),
+  file: Schema.mutableKey(Schema.String),
+  holder: Schema.mutableKey(Schema.Any),
+  key: Schema.mutableKey(Schema.Literal("path")),
+  raw: Schema.mutableKey(Schema.String),
+  target: Schema.mutableKey(Schema.String)
+})
+export type DocRef = typeof DocRef.Type
 
 /**
  * An asset reference at `holder[key]`: `raw` is the stored value, `suffix` its `?`/`#` tail.
  * `rel` is the target read relative to the holding file, `rooted` the target read from the docs root.
  */
-export type AssetRef = {
-  form: "asset"; file: string; holder: any; key: string; raw: string; rel: string; rooted: string; suffix: string;
-};
+export const AssetRef = Schema.Struct({
+  form: Schema.mutableKey(Schema.Literal("asset")),
+  file: Schema.mutableKey(Schema.String),
+  holder: Schema.mutableKey(Schema.Any),
+  key: Schema.mutableKey(Schema.String),
+  raw: Schema.mutableKey(Schema.String),
+  rel: Schema.mutableKey(Schema.String),
+  rooted: Schema.mutableKey(Schema.String),
+  suffix: Schema.mutableKey(Schema.String)
+})
+export type AssetRef = typeof AssetRef.Type
 
-export type ManagedRef = DocRef | AssetRef;
+export const ManagedRef = Schema.Union([DocRef, AssetRef])
+export type ManagedRef = typeof ManagedRef.Type
 
 /**
  * Every maintained reference in one parsed reference file, unresolved, in visit order: doc refs anywhere in

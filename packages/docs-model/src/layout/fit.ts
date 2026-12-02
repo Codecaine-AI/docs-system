@@ -1,4 +1,5 @@
 import { activeBackend } from "@codecaine-ai/text-measure";
+import { Schema } from "effect"
 
 /**
  * Fit verdicts and the wording layout findings share. The guarantee behind a
@@ -17,7 +18,8 @@ export const FIT_TOLERANCE_PX = 1;
  * faces lack, whose width depends on the reader's fallback font, so it is
  * reported but not judged.
  */
-export type LayoutVerdict = "fits" | "overflows" | "borderline" | "uncovered";
+export const LayoutVerdict = Schema.Literals(["fits", "overflows", "borderline", "uncovered"])
+export type LayoutVerdict = typeof LayoutVerdict.Type
 
 /** The verdict for content `needed` px wide in a box `available` px wide. `coveredNeeded` leaves uncovered characters out. */
 export function widthVerdict(needed: number, coveredNeeded: number, available: number, hasUncovered: boolean): LayoutVerdict {

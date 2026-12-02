@@ -28,52 +28,51 @@ import { mkdirSync, readFileSync, writeFileSync, existsSync, copyFileSync, readd
 import { dirname, join, relative, basename, extname } from "node:path";
 import { mdxToDoc } from "./mdx-to-doc";
 import { serializeDocDocument, validateDocDocument } from "@codecaine-ai/docs-model/doc-schema";
+import { Schema } from "effect"
 
-export type RunOptions = {
-  repoRoot: string;
-  docsDir?: string;
+export const RunOptions = Schema.Struct({
+  repoRoot: Schema.mutableKey(Schema.String),
+  docsDir: Schema.mutableKey(Schema.optionalKey(Schema.String)),
   /** Migrate docs/.drafts too. Default false (exempt, §8.5). */
-  includeDrafts?: boolean;
+  includeDrafts: Schema.mutableKey(Schema.optionalKey(Schema.Boolean)),
   /** Print progress to stdout. Default true. */
-  verbose?: boolean;
-};
+  verbose: Schema.mutableKey(Schema.optionalKey(Schema.Boolean))
+})
+export type RunOptions = typeof RunOptions.Type
 
-export type MigratedFileReport = {
-  sourcePath: string;
-  bundleDir: string;
-  docJsonPath: string;
-  blockCount: number;
-  warnings: string[];
-  assetsCopied: string[];
-};
+export const MigratedFileReport = Schema.Struct({
+  sourcePath: Schema.mutableKey(Schema.String),
+  bundleDir: Schema.mutableKey(Schema.String),
+  docJsonPath: Schema.mutableKey(Schema.String),
+  blockCount: Schema.mutableKey(Schema.Number),
+  warnings: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String))),
+  assetsCopied: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String)))
+})
+export type MigratedFileReport = typeof MigratedFileReport.Type
 
-export type SkippedFileReport = {
-  sourcePath: string;
-  reason: string;
-};
+export const SkippedFileReport = Schema.Struct({
+  sourcePath: Schema.mutableKey(Schema.String),
+  reason: Schema.mutableKey(Schema.String)
+})
+export type SkippedFileReport = typeof SkippedFileReport.Type
 
-export type FailedFileReport = {
-  sourcePath: string;
-  error: string;
-};
+export const FailedFileReport = Schema.Struct({
+  sourcePath: Schema.mutableKey(Schema.String),
+  error: Schema.mutableKey(Schema.String)
+})
+export type FailedFileReport = typeof FailedFileReport.Type
 
-export type MigrationReport = {
-  generatedAt: string;
-  docsDir: string;
-  draftsPolicy: "exempt" | "included";
-  totals: {
-    filesFound: number;
-    filesMigrated: number;
-    filesSkipped: number;
-    filesFailed: number;
-    blocksCreated: number;
-    warnings: number;
-  };
-  migrated: MigratedFileReport[];
-  skipped: SkippedFileReport[];
-  failed: FailedFileReport[];
-  warnings: Array<{ sourcePath: string; message: string }>;
-};
+export const MigrationReport = Schema.Struct({
+  generatedAt: Schema.mutableKey(Schema.String),
+  docsDir: Schema.mutableKey(Schema.String),
+  draftsPolicy: Schema.mutableKey(Schema.Literals(["exempt", "included"])),
+  totals: Schema.mutableKey(Schema.Struct({ filesFound: Schema.mutableKey(Schema.Number), filesMigrated: Schema.mutableKey(Schema.Number), filesSkipped: Schema.mutableKey(Schema.Number), filesFailed: Schema.mutableKey(Schema.Number), blocksCreated: Schema.mutableKey(Schema.Number), warnings: Schema.mutableKey(Schema.Number) })),
+  migrated: Schema.mutableKey(Schema.mutable(Schema.Array(MigratedFileReport))),
+  skipped: Schema.mutableKey(Schema.mutable(Schema.Array(SkippedFileReport))),
+  failed: Schema.mutableKey(Schema.mutable(Schema.Array(FailedFileReport))),
+  warnings: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.Struct({ sourcePath: Schema.mutableKey(Schema.String), message: Schema.mutableKey(Schema.String) }))))
+})
+export type MigrationReport = typeof MigrationReport.Type
 
 function walkFilesByExtension(dir: string, extensions: readonly string[]): string[] {
   const results: string[] = [];
@@ -279,27 +278,25 @@ export function runMigration(options: RunOptions): MigrationReport {
 // Twin retirement (implemented, gated, NEVER invoked in this migration run)
 // ---------------------------------------------------------------------------
 
-export type RetireTwinsOptions = {
-  repoRoot: string;
-  docsDir?: string;
+export const RetireTwinsOptions = Schema.Struct({
+  repoRoot: Schema.mutableKey(Schema.String),
+  docsDir: Schema.mutableKey(Schema.optionalKey(Schema.String)),
   /** When true, only prints what would be deleted — no filesystem writes. */
-  dryRun?: boolean;
-};
+  dryRun: Schema.mutableKey(Schema.optionalKey(Schema.Boolean))
+})
+export type RetireTwinsOptions = typeof RetireTwinsOptions.Type
 
-export type RetireTwinsReport = {
-  dryRun: boolean;
+export const RetireTwinsReport = Schema.Struct({
+  dryRun: Schema.mutableKey(Schema.Boolean),
   /** .mdx/.md/.markdown twins that have a matching doc.json bundle and would be retired. */
-  wouldRetire: string[];
+  wouldRetire: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String))),
   /** Twin files with no migrated bundle yet — left alone, reported for visibility. */
-  skippedNoBundle: string[];
+  skippedNoBundle: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String))),
   /** docs/.drafts files — always exempt from retirement, never considered. */
-  draftsExempt: string[];
-  totals: {
-    wouldRetire: number;
-    skippedNoBundle: number;
-    draftsExempt: number;
-  };
-};
+  draftsExempt: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String))),
+  totals: Schema.mutableKey(Schema.Struct({ wouldRetire: Schema.mutableKey(Schema.Number), skippedNoBundle: Schema.mutableKey(Schema.Number), draftsExempt: Schema.mutableKey(Schema.Number) }))
+})
+export type RetireTwinsReport = typeof RetireTwinsReport.Type
 
 /**
  * Deletes the markdown twins (.mdx AND .md/.markdown — §8.5 retires both)

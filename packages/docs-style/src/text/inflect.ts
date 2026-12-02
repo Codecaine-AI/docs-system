@@ -4,17 +4,21 @@
  * phrase ("makes sure"), and a plural changes the last word ("pull requests").
  */
 import nlp from "compromise";
+import { Schema } from "effect"
 
-export type WordForm = "infinitive" | "present" | "past" | "participle" | "gerund" | "plural";
+export const WordForm = Schema.Literals(["infinitive", "present", "past", "participle", "gerund", "plural"])
+export type WordForm = typeof WordForm.Type
+// TODO(port:S-ALIAS) VerbForm stays a TypeScript type: it uses the generic type `Exclude<WordForm, "plural">`.
 type VerbForm = Exclude<WordForm, "plural">;
 
-interface Conjugation {
-  Infinitive?: string;
-  PresentTense?: string;
-  PastTense?: string;
-  Participle?: string;
-  Gerund?: string;
-}
+const Conjugation = Schema.Struct({
+  Infinitive: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  PresentTense: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  PastTense: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  Participle: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  Gerund: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+type Conjugation = typeof Conjugation.Type
 // compromise types its methods as `object`. This is the slice of the transform API we call.
 interface Transforms {
   verb: {

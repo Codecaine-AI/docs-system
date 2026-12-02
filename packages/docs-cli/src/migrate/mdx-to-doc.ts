@@ -23,7 +23,9 @@ import {
   type DocBlockType,
   type DocDocument,
 } from "@codecaine-ai/docs-model/doc-schema";
+import { Schema } from "effect"
 
+// TODO(port:S-STRUCT) MdxToDocResult stays a TypeScript type: it uses the imported type DocDocument.
 export type MdxToDocResult = {
   doc: DocDocument;
   warnings: string[];
@@ -33,7 +35,8 @@ export type MdxToDocResult = {
 // Frontmatter
 // ---------------------------------------------------------------------------
 
-export type Frontmatter = Record<string, string | string[]>;
+export const Frontmatter = Schema.Record(Schema.String, Schema.mutableKey(Schema.Union([Schema.String, Schema.mutable(Schema.Array(Schema.String))])))
+export type Frontmatter = typeof Frontmatter.Type
 
 function parseFrontmatterValue(raw: string): string | string[] {
   const trimmed = raw.trim();
@@ -86,9 +89,8 @@ const COMPONENT_OPEN_RE = /^<([A-Z][A-Za-z0-9]*)\b([^>]*)>\s*$/;
 const SELF_CLOSING_COMPONENT_RE = /^<([A-Z][A-Za-z0-9]*)\b([^>]*)\/>\s*$/;
 const ATTR_RE = /([A-Za-z_:][A-Za-z0-9_:.-]*)=(?:"([^"]*)"|'([^']*)')/g;
 
-type Segment =
-  | { kind: "markdown"; content: string }
-  | { kind: "component"; tag: string; attrs: Record<string, string>; body: string };
+const Segment = Schema.Union([Schema.Struct({ kind: Schema.mutableKey(Schema.Literal("markdown")), content: Schema.mutableKey(Schema.String) }), Schema.Struct({ kind: Schema.mutableKey(Schema.Literal("component")), tag: Schema.mutableKey(Schema.String), attrs: Schema.mutableKey(Schema.Record(Schema.String, Schema.mutableKey(Schema.String))), body: Schema.mutableKey(Schema.String) })])
+type Segment = typeof Segment.Type
 
 function parseAttrs(source: string): Record<string, string> {
   const attrs: Record<string, string> = {};
@@ -217,13 +219,14 @@ const ORDERED_LIST_RE = /^(\s*)(\d+)[.)]\s+(.*)$/;
 // GFM task-list marker after the bullet: `[ ] `, `[x] ` or `[X] `.
 const TASK_MARKER_RE = /^\[([ xX])\](?:\s+|$)/;
 
-type ListItemNode = {
-  indent: number;
-  text: string;
-  ordered: boolean;
+const ListItemNode = Schema.Struct({
+  indent: Schema.mutableKey(Schema.Number),
+  text: Schema.mutableKey(Schema.String),
+  ordered: Schema.mutableKey(Schema.Boolean),
   /** Present only when the line carried a task marker. */
-  checked?: boolean;
-};
+  checked: Schema.mutableKey(Schema.optionalKey(Schema.Boolean))
+})
+type ListItemNode = typeof ListItemNode.Type
 
 function listItemNode(indent: number, rawText: string, ordered: boolean): ListItemNode {
   const marker = rawText.match(TASK_MARKER_RE);

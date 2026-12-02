@@ -35,6 +35,7 @@ import sql from "highlight.js/lib/languages/sql";
 import typescript from "highlight.js/lib/languages/typescript";
 import xml from "highlight.js/lib/languages/xml";
 import yaml from "highlight.js/lib/languages/yaml";
+import { Schema } from "effect"
 
 /**
  * Curated grammar set. Each grammar registers its own aliases (typescript:
@@ -215,6 +216,7 @@ function highlightToHtml(code: string, grammar: string): string {
   return tagRoleClasses(hljs.highlight(code, { language: grammar, ignoreIllegals: true }).value, grammar);
 }
 
+// TODO(port:S-STRUCT) HastNode stays a TypeScript type: it refers to itself, and a recursive Schema needs Schema.suspend.
 /** The slice of the hast shape rehypeHljsRoles reads (no @types/hast dependency). */
 type HastNode = {
   type: string;
@@ -367,14 +369,15 @@ function unescapeHtml(text: string): string {
     .replace(/&amp;/g, "&");
 }
 
-export type HighlightToken = {
+export const HighlightToken = Schema.Struct({
   /** Start offset in the ORIGINAL code string (0-based, inclusive). */
-  from: number;
+  from: Schema.mutableKey(Schema.Number),
   /** End offset in the original code string (exclusive). */
-  to: number;
+  to: Schema.mutableKey(Schema.Number),
   /** Space-joined hljs class list (outer-to-inner for nested tokens). */
-  className: string;
-};
+  className: Schema.mutableKey(Schema.String)
+})
+export type HighlightToken = typeof HighlightToken.Type
 
 /**
  * Highlight `code` and return token CLASS RANGES as offsets into the

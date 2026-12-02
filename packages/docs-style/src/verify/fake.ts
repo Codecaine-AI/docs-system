@@ -7,6 +7,7 @@ type CompareInput = Parameters<Verifier["compare"]>[0];
  * "same" only when it returns none, the same rule the BAML verifier applies.
  */
 export function createFakeVerifier(fn: (input: CompareInput) => MeaningDifference[] | Promise<MeaningDifference[]>): Verifier {
+  // TODO(port:A-CALLBACK): compare: convertible: no await or throw in try, no runner in reach, no returned Promise
   return {
     async compare(input) {
       const started = performance.now();

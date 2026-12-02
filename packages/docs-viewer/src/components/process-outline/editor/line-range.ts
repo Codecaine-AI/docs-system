@@ -12,6 +12,7 @@ import {
   type StepPath,
 } from "./outline-edit";
 
+// TODO(port:S-STRUCT) LineRange stays a TypeScript type: it uses the imported type StepPath.
 /**
  * LINE-RANGE selection for the outline — the "drag across a bunch of bullets"
  * half of editing it like a bullet list. Everything here is PURE: a range is

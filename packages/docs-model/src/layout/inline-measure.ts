@@ -3,6 +3,7 @@ import type { DeltaSpan } from "../doc-schema";
 import { chipNeedsPieces, chipPieces, listChipPieces } from "./chips";
 import { breakBetween } from "./line-breaks";
 import { DOCS_DEFAULT_FONTS, bolderWeight, codeFont } from "./metrics";
+import { Schema } from "effect"
 
 /**
  * Inline content measured the way the viewer paints it (docs-viewer
@@ -18,8 +19,10 @@ import { DOCS_DEFAULT_FONTS, bolderWeight, codeFont } from "./metrics";
  * `normal`: at spaces and the UAX #14 opportunities in line-breaks.ts.
  * `anywhere`: between any two characters (`overflow-wrap: anywhere`).
  */
-export type WrapMode = "nowrap" | "normal" | "anywhere";
+export const WrapMode = Schema.Literals(["nowrap", "normal", "anywhere"])
+export type WrapMode = typeof WrapMode.Type
 
+// TODO(port:S-STRUCT) InlineContext stays a TypeScript type: it uses the imported type FontSpec.
 export interface InlineContext {
   /** The box's own font. */
   font: FontSpec;
@@ -39,26 +42,29 @@ export interface InlineContext {
 }
 
 /** A width and what it rests on. */
-export interface MeasuredText {
+export const MeasuredText = Schema.Struct({
   /** The text measured, collapsed the way the browser collapses it. */
-  text: string;
+  text: Schema.mutableKey(Schema.String),
   /** Width in px. */
-  width: number;
+  width: Schema.mutableKey(Schema.Number),
   /** Width in px without the characters the bundled faces lack. */
-  coveredWidth: number;
+  coveredWidth: Schema.mutableKey(Schema.Number),
   /** Characters the bundled faces lack: the browser paints them with a fallback font, so their width is an estimate. */
-  uncovered: string[];
+  uncovered: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String))),
   /** Exact backend, bundled faces at bundled weights, and nothing uncovered. */
-  reliable: boolean;
-}
+  reliable: Schema.mutableKey(Schema.Boolean)
+})
+export type MeasuredText = typeof MeasuredText.Type
 
-export interface InlineLayout {
+export const InlineLayout = Schema.Struct({
   /** The content on one line. */
-  natural: MeasuredText;
+  natural: Schema.mutableKey(MeasuredText),
   /** The widest run the box cannot break. Under `nowrap` only a code chip's `<wbr>` breaks. */
-  widest: MeasuredText;
-}
+  widest: Schema.mutableKey(MeasuredText)
+})
+export type InlineLayout = typeof InlineLayout.Type
 
+// TODO(port:S-STRUCT) Glyph stays a TypeScript type: it uses the imported type FontSpec.
 interface Glyph {
   text: string;
   /** Collapsible white space, already collapsed to one space. */

@@ -36,6 +36,7 @@ export const finding = (ruleId: string, tier: 1 | 2 = 1): StyleFinding => ({
 /** A Judge that answers every question with `answer`, or throws it, and records what it was asked. */
 export function recordingJudge(answer: number | Error | undefined): Judge & { asked: JudgeQuestion[] } {
   const asked: JudgeQuestion[] = [];
+  // TODO(port:A-CALLBACK): ask: convertible: no await or throw in try, no runner in reach, no returned Promise
   return {
     asked,
     async ask(questions) {
@@ -49,6 +50,7 @@ export function recordingJudge(answer: number | Error | undefined): Judge & { as
 /** A Verifier that answers every comparison with `answer` (same, or these differences), or throws it, and records what it was asked. */
 export function recordingVerifier(answer: "same" | MeaningDifference[] | Error): Verifier & { compared: Parameters<Verifier["compare"]>[0][] } {
   const compared: Parameters<Verifier["compare"]>[0][] = [];
+  // TODO(port:A-CALLBACK): compare: convertible: no await or throw in try, no runner in reach, no returned Promise
   return {
     compared,
     async compare(input) {

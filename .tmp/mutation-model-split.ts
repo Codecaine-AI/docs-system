@@ -15,6 +15,7 @@ import {
   validateDocDocument,
   type DeltaSpan,
 } from "../packages/docs-model/src/index.ts";
+import { Schema } from "effect"
 
 const t = (text: string): DeltaSpan => ({ insert: text });
 const b = (text: string): DeltaSpan => ({ insert: text, attributes: { bold: true } });
@@ -39,7 +40,8 @@ function land(path: string, doc: unknown) {
 function li(id: string, text: DeltaSpan[], children: string[] = []) {
   return { id, type: "list-item", props: {}, text, children };
 }
-type Def = [string, Record<string, unknown>];
+const Def = Schema.mutable(Schema.Tuple([Schema.String, Schema.Record(Schema.String, Schema.mutableKey(Schema.Unknown))]))
+type Def = typeof Def.Type
 function makeDoc(id: string, title: string, rootId: string, defs: Def[], subs: Array<[string, DeltaSpan[]]>) {
   const blocks: Record<string, unknown> = {};
   const children: string[] = [];

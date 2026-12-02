@@ -9,7 +9,9 @@
 import type { DocBlock } from "@codecaine-ai/docs-model";
 import type { LintContext } from "@codecaine-ai/docs-model/lint";
 import { authoredProse, type ProseField } from "@codecaine-ai/docs-model/writing/prose";
+import { Schema } from "effect"
 
+// TODO(port:S-STRUCT) SentenceField stays a TypeScript type: it uses the imported type ProseField.
 export interface SentenceField extends ProseField {
   block?: DocBlock;
   /**
@@ -45,11 +47,12 @@ function isBoldLabel(block: DocBlock): boolean {
   return spans.length > 0 && spans.every((span) => span.attributes?.bold);
 }
 
-interface OutlineStep {
-  text?: unknown;
-  kind?: unknown;
-  steps?: unknown;
-}
+const OutlineStep = Schema.Struct({
+  text: Schema.mutableKey(Schema.optionalKey(Schema.Unknown)),
+  kind: Schema.mutableKey(Schema.optionalKey(Schema.Unknown)),
+  steps: Schema.mutableKey(Schema.optionalKey(Schema.Unknown))
+})
+type OutlineStep = typeof OutlineStep.Type
 
 /**
  * The step a field such as "props.steps[0].steps[2].text" points at. The renderer draws the root

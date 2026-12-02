@@ -13,12 +13,17 @@
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { serializeDocDocument, validateDocDocument } from "../packages/docs-model/src/index.ts";
+import { Schema } from "effect"
 
 const ROOT = "docs/10-system-design/40-block-vocabulary/10-rich-text";
 const RT_STATE = "packages/docs-model/src/components/rich-text/state.ts";
 const CONTRACT_THEMING = "10-system-design/30-data-model/20-block-design/50-theming";
 
-type Span = { insert: string; attributes?: Record<string, unknown> };
+const Span = Schema.Struct({
+  insert: Schema.mutableKey(Schema.String),
+  attributes: Schema.mutableKey(Schema.optionalKey(Schema.Record(Schema.String, Schema.mutableKey(Schema.Unknown))))
+})
+type Span = typeof Span.Type
 const t = (insert: string): Span => ({ insert });
 const c = (insert: string): Span => ({ insert, attributes: { code: true } });
 
@@ -36,6 +41,7 @@ if (!existsSync("packages/docs-model/src/doc-schema.ts")) {
   throw new Error("missing source file: doc-schema.ts");
 }
 
+// TODO(port:S-STRUCT) Field stays a TypeScript type: it refers to itself, and a recursive Schema needs Schema.suspend.
 type Field = {
   name: string;
   type?: string;
@@ -80,7 +86,8 @@ const para = (id: string, text: Span[]) => ({
   children: [],
 });
 
-type Blocks = Record<string, any>;
+const Blocks = Schema.Record(Schema.String, Schema.mutableKey(Schema.Any))
+type Blocks = typeof Blocks.Type
 
 function addBlock(blocks: Blocks, block: { id: string }) {
   if (blocks[block.id]) throw new Error(`id collision: ${block.id}`);

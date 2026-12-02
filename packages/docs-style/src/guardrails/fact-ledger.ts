@@ -10,15 +10,18 @@ import { technicalNouns } from "../profile";
 import { proseText, referenceTarget, sentences } from "../text";
 import type { GuardrailResult } from "../types";
 import { afterProse, excerpt, wordPattern, type RewriteText } from "./prose";
+import { Schema } from "effect"
 
-export type FactKind = "code" | "reference" | "link" | "number" | "path" | "term" | "name" | "quote";
+export const FactKind = Schema.Literals(["code", "reference", "link", "number", "path", "term", "name", "quote"])
+export type FactKind = typeof FactKind.Type
 
 /** One fact the rewrite must keep. */
-export interface Fact {
-  kind: FactKind;
+export const Fact = Schema.Struct({
+  kind: Schema.mutableKey(FactKind),
   /** The fact as written in the original block. */
-  text: string;
-}
+  text: Schema.mutableKey(Schema.String)
+})
+export type Fact = typeof Fact.Type
 
 // ---------------------------------------------------------------------------------------------
 // Span facts: read from the span marks, because proseText hides code and reference text.

@@ -1,19 +1,26 @@
 import { readRepoThemeChain } from './theme-source' with { type: 'macro' };
 import { compileThemeCss, readThemeDefinition, resolveThemeChain, type ThemeDefinition } from '../../docs-workbench/web/src/theme/theme-folders';
 import { DEFAULT_STYLE_RAIL_SETTINGS, normalizeSettings, styleRailStaticHead } from '../../docs-workbench/web/src/shared/style-rail-settings';
+import { Schema } from "effect"
 
-export type DocsThemeHead = {
+export const DocsThemeHead = Schema.Struct({
   /** Attributes for the host page's <html> element, e.g. `data-code-panels="dark"`. */
-  htmlAttributes: Record<string, string>;
+  htmlAttributes: Schema.mutableKey(Schema.Record(Schema.String, Schema.mutableKey(Schema.String))),
   /** CSS for one <style> element in <head>, after docs.css. */
-  css: string;
-};
+  css: Schema.mutableKey(Schema.String)
+})
+export type DocsThemeHead = typeof DocsThemeHead.Type
 
 // Inlined at build time from themes/default (theme.json + components/*.json).
 const DEFAULT_THEME_CHAIN = readRepoThemeChain('default');
 
 /** A theme folder as data: theme.json as `manifest`, components/<name>.json keyed by name. */
-export type DocsThemeInput = {id?: string; manifest: unknown; components?: Record<string, unknown>};
+export const DocsThemeInput = Schema.Struct({
+  id: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  manifest: Schema.mutableKey(Schema.Unknown),
+  components: Schema.mutableKey(Schema.optionalKey(Schema.Record(Schema.String, Schema.mutableKey(Schema.Unknown))))
+})
+export type DocsThemeInput = typeof DocsThemeInput.Type
 
 /**
  * A theme as a static page head: what the Docs workbench applies at runtime

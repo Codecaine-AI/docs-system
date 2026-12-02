@@ -15,6 +15,7 @@
 
 import type { AnnotationIntent } from "@codecaine-ai/docs-model/annotations-schema";
 
+// TODO(port:S-STRUCT) DocsAnnotationChange stays a TypeScript type: it uses the imported type AnnotationIntent.
 /** Which annotation a change touched, so a listener can act without a diff. */
 export type DocsAnnotationChange = {
   id: string;
@@ -22,6 +23,7 @@ export type DocsAnnotationChange = {
   change: "created" | "replied" | "resolved" | "thread";
 };
 
+// TODO(port:S-STRUCT) DocsChangeEvent stays a TypeScript type: it uses DocsAnnotationChange, which stays a TypeScript type.
 export type DocsChangeEvent = {
   path: string;
   changedIds: string[];

@@ -4,8 +4,11 @@ import type { DocBlock, DocValidationIssue } from "../../doc-schema";
 import type { ComponentActionResult } from "../types";
 import { validateTreePath } from "./lib";
 import { readFileTreeEntries, type FileTreeEntry } from "./state";
+import { Schema } from "effect"
 
-type EntryLabel = "File-tree" | "File-explorer";
+const EntryLabel = Schema.Literals(["File-tree", "File-explorer"])
+type EntryLabel = typeof EntryLabel.Type
+// TODO(port:S-STRUCT) FileEntryUpdate stays a TypeScript type: it intersects `Pick<FileTreeEntry, "path">`, which is not a struct of this file.
 type FileEntryUpdate = Pick<FileTreeEntry, "path"> & {
   newPath?: string;
   note?: FileTreeEntry["note"] | null;

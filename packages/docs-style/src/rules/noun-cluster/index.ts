@@ -12,6 +12,7 @@ import { sentences, tag, type Token } from "../../text";
 import { isQuoted } from "../../text/quotes";
 import { sentenceFields } from "../../text/sentence-fields";
 import type { StyleMatch, StyleRule } from "../../types";
+import { Schema } from "effect"
 
 export const nounClusterRule: StyleRule = {
   id: "ste.noun-cluster",
@@ -49,22 +50,23 @@ function lowerFirstWord(sentence: string): string {
 }
 
 /** One noun-cluster unit: a word, a compound, a code span, a proper name, or a technical noun. */
-interface Unit {
-  start: number;
-  end: number;
+const Unit = Schema.Struct({
+  start: Schema.mutableKey(Schema.Number),
+  end: Schema.mutableKey(Schema.Number),
   /** Lowercase text, with a space between merged words. */
-  text: string;
+  text: Schema.mutableKey(Schema.String),
   /** The tag of the first token. */
-  pos: string;
+  pos: Schema.mutableKey(Schema.String),
   /** Written as one word from several tokens ("sub-agent", "doc.json"), or a merged technical noun. */
-  compound: boolean;
+  compound: Schema.mutableKey(Schema.Boolean),
   /** Ends in a plural noun, which can also be a verb: "blocks", "stores", "params". */
-  plural: boolean;
+  plural: Schema.mutableKey(Schema.Boolean),
   /** Starts with a capital letter, as a name does. */
-  capitalized: boolean;
+  capitalized: Schema.mutableKey(Schema.Boolean),
   /** The lemma of the last token, so "change sets" matches the term "change set". */
-  lemma: string;
-}
+  lemma: Schema.mutableKey(Schema.String)
+})
+type Unit = typeof Unit.Type
 
 /**
  * Each noun cluster in a sentence, split where the tagger likely took a verb for a noun. A clause

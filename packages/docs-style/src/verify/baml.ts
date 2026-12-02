@@ -8,6 +8,7 @@ import type { ClientRegistry } from "@boundaryml/baml";
 import { chooseEndpoint, FINISHED_ONLY, loadBaml, OPENROUTER_HEADERS, RETRY_POLICY, type Endpoint, type RouteOptions } from "../rewrite/runtime";
 import type { MeaningDifference, MeaningVerdict, Verifier } from "../types";
 
+// TODO(port:S-STRUCT) BamlVerifierOptions stays a TypeScript type: it uses the imported type RouteOptions.
 export interface BamlVerifierOptions extends RouteOptions {
   /**
    * Independent model answers per comparison, run at once. The verdict is "same" only when every
@@ -18,6 +19,7 @@ export interface BamlVerifierOptions extends RouteOptions {
   effort?: "low" | "medium" | "high";
 }
 
+// TODO(port:S-STRUCT) MeasuredVerdict stays a TypeScript type: it intersects `MeaningVerdict`, which is not a struct of this file.
 /** A verdict plus the tokens it cost, summed over every sample. */
 export type MeasuredVerdict = MeaningVerdict & { inputTokens?: number; outputTokens?: number };
 
@@ -64,6 +66,7 @@ export function createBamlVerifier(options: BamlVerifierOptions = {}): BamlVerif
   const effort = options.effort ?? "medium";
   let route: Promise<{ endpoint: Endpoint; registry: ClientRegistry }> | undefined;
 
+  // TODO(port:A-CALLBACK): ask: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   const ask = async (input: Parameters<Verifier["compare"]>[0]): Promise<MeasuredVerdict> => {
     route ??= Promise.all([chooseEndpoint(options, "verifier"), loadBaml()]).then(([endpoint, { ClientRegistry: Registry }]) => {
       const registry = new Registry();
@@ -93,6 +96,7 @@ export function createBamlVerifier(options: BamlVerifierOptions = {}): BamlVerif
     }
   };
 
+  // TODO(port:A-CALLBACK): compare: convertible: no await or throw in try, no runner in reach, no returned Promise
   return {
     async compare(input) {
       const verdicts = await Promise.all(Array.from({ length: samples }, () => ask(input)));

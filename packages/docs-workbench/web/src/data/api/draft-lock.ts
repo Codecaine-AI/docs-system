@@ -5,6 +5,7 @@ import { ApiError, postJson, assertWritable, bundlePathOf } from "./http";
 // Draft locks (serve only)
 // ---------------------------------------------------------------------------
 
+// TODO(port:A-FN): draftLockCall: convertible: no await or throw in try, no runner in reach, no returned Promise
 async function draftLockCall(
   endpoint: "acquire" | "heartbeat",
   path: string,
@@ -42,6 +43,7 @@ export function heartbeatDraftLock(
   return draftLockCall("heartbeat", path, kind, sessionId);
 }
 
+// TODO(port:A-FN): releaseDraftLock: convertible: no await or throw in try, no runner in reach, no returned Promise
 export async function releaseDraftLock(
   path: string,
   kind: DraftLockKind,

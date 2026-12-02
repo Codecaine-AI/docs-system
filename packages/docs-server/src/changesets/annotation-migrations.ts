@@ -14,17 +14,22 @@ import {
 import { createContentHash } from "../content-hash";
 import { withPathLock } from "../path-mutex";
 import type { DocChangeSetAnnotationMigration } from "./changesets-sidecar";
+import { Schema } from "effect"
 
+// TODO(port:S-STRUCT) PreparedSource stays a TypeScript type: it uses the imported type DocChangeSetAnnotationMigration.
 type PreparedSource = {
   migration: DocChangeSetAnnotationMigration;
   sourceAnnotations: AnnotationsDocument;
 };
+// TODO(port:S-ALIAS) PreparedAnnotationMigrations stays a TypeScript type: it uses PreparedSource, which stays a TypeScript type.
 export type PreparedAnnotationMigrations = PreparedSource[];
-export type AnnotationSidecarInverseFile = {
-  path: string;
-  beforeContent: string | null;
-  hashAfterApply: string | null;
-};
+export const AnnotationSidecarInverseFile = Schema.Struct({
+  path: Schema.mutableKey(Schema.String),
+  beforeContent: Schema.mutableKey(Schema.NullOr(Schema.String)),
+  hashAfterApply: Schema.mutableKey(Schema.NullOr(Schema.String))
+})
+export type AnnotationSidecarInverseFile = typeof AnnotationSidecarInverseFile.Type
+// TODO(port:S-ALIAS) ApplyAnnotationMigrationsResult stays a TypeScript type: it uses the generic type `Map<string, string>`.
 export type ApplyAnnotationMigrationsResult =
   | { ok: true; files: AnnotationSidecarInverseFile[]; migratedAnnotationPaths: Map<string, string> }
   | { ok: false; status: number; detail: string };
@@ -48,6 +53,7 @@ function remapAnnotation(
   return { ...annotation, target: { ...annotation.target, blockId: remap[blockId] } } as DocAnnotation;
 }
 
+// TODO(port:A-FN): readRaw: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 async function readRaw(docsRoot: string, abs: string): Promise<string | null> {
   try {
     return await docsFs(docsRoot).readFile(abs, "utf8");
@@ -57,6 +63,7 @@ async function readRaw(docsRoot: string, abs: string): Promise<string | null> {
   }
 }
 
+// TODO(port:A-FN): restoreRaw: it returns `fs.atomicWrite(abs, content)`, which may be a Promise
 async function restoreRaw(docsRoot: string, abs: string, content: string | null): Promise<void> {
   const fs = docsFs(docsRoot);
   if (content !== null) return fs.atomicWrite(abs, content);
@@ -67,6 +74,7 @@ async function restoreRaw(docsRoot: string, abs: string, content: string | null)
   }
 }
 
+// TODO(port:A-FN): prepareAnnotationMigrations: convertible: no await or throw in try, no runner in reach, no returned Promise
 /** Capture sources before tree ops; merge deletes its source before migration. */
 export async function prepareAnnotationMigrations(
   docsRoot: string,
@@ -85,6 +93,7 @@ export async function prepareAnnotationMigrations(
   return prepared;
 }
 
+// TODO(port:A-FN): applyAnnotationMigrations: it returns `acquire(0)`, which may be a Promise
 /** Apply every migration under one lexicographically ordered lock set. */
 export async function applyAnnotationMigrations(
   docsRoot: string,
@@ -103,6 +112,7 @@ export async function applyAnnotationMigrations(
     }
   }
   const lockPaths = [...new Set(paths.values())].sort((a, b) => a.localeCompare(b));
+  // TODO(port:A-CALLBACK): acquire: it returns `withPathLock(lockPaths[index], () => acquire(...`, which may be a Promise
   const acquire = async (index: number): Promise<ApplyAnnotationMigrationsResult> => {
     if (index < lockPaths.length) return withPathLock(lockPaths[index], () => acquire(index + 1));
     type State = { raw: string | null; annotations: AnnotationsDocument; changed: boolean };

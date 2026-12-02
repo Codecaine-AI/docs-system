@@ -1,3 +1,5 @@
+import { Schema } from "effect"
+
 /**
  * React-free annotation model shared by every code-block surface: the read
  * descriptor (descriptor.tsx), the read renderer (CodeAnnotations.tsx), and
@@ -6,12 +8,13 @@
  * are renderable.
  */
 
-export type CodeAnnotation = {
+export const CodeAnnotation = Schema.Struct({
   /** 1-indexed line range: "4" or "4-9" (comma lists like "1,4-6" also work). */
-  lines: string;
-  label?: string;
-  note: string;
-};
+  lines: Schema.mutableKey(Schema.String),
+  label: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  note: Schema.mutableKey(Schema.String)
+})
+export type CodeAnnotation = typeof CodeAnnotation.Type
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
@@ -56,14 +59,15 @@ export function expandLineRange(lines: string, maxLine: number): Set<number> {
 }
 
 /** One contiguous run of annotated lines, owned by a single note. */
-export type AnnotationLineRun = {
+export const AnnotationLineRun = Schema.Struct({
   /** 1-indexed first line of the run. */
-  start: number;
+  start: Schema.mutableKey(Schema.Number),
   /** Number of consecutive covered lines (>= 1). */
-  length: number;
+  length: Schema.mutableKey(Schema.Number),
   /** Index into the parsed annotations array of the run's owning note. */
-  annotationIndex: number;
-};
+  annotationIndex: Schema.mutableKey(Schema.Number)
+})
+export type AnnotationLineRun = typeof AnnotationLineRun.Type
 
 /**
  * Contiguous runs of annotated lines for overlay geometry (CodeShell's

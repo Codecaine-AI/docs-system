@@ -17,13 +17,16 @@ import { serializeDocDocument } from "@codecaine-ai/docs-model/doc-schema";
 import { moveDocWithRewrites } from "../move-doc-with-rewrites";
 import { recordDocFileVersion } from "../doc-history";
 import type { DocChangeSetTreeOp } from "./changesets-sidecar";
+import { Schema } from "effect"
 
+// TODO(port:S-STRUCT) DeletedBundleFile stays a TypeScript type: it uses the type Uint8Array, which has no Schema here.
 /** One byte-for-byte file captured before a bundle deletion. */
 export type DeletedBundleFile = {
   relativePath: string;
   bytes: Uint8Array;
 };
 
+// TODO(port:S-ALIAS) TreeOpInverse stays a TypeScript type: it uses DeletedBundleFile, which stays a TypeScript type.
 /**
  * Inverses are deliberately filesystem-level descriptors held in the
  * process-local patch ledger for change-set undo and rollback. Durable
@@ -67,6 +70,7 @@ export type TreeOpInverse =
       createdParentDirectories: string[];
     };
 
+// TODO(port:S-STRUCT) TreeOpError stays a TypeScript type: it uses the imported type MoveDocFailure.
 type TreeOpError = {
   ok: false;
   status: number;
@@ -74,6 +78,7 @@ type TreeOpError = {
   failures?: MoveDocFailure[];
 };
 
+// TODO(port:S-ALIAS) CreateDocBundleResult stays a TypeScript type: it uses the imported type DocDocument.
 export type CreateDocBundleResult =
   | {
       ok: true;
@@ -83,6 +88,7 @@ export type CreateDocBundleResult =
     }
   | TreeOpError;
 
+// TODO(port:S-ALIAS) DeleteDocBundleResult stays a TypeScript type: it uses the generic type `Extract<TreeOpInverse, { kind: "restore-doc" }>`.
 export type DeleteDocBundleResult =
   | {
       ok: true;
@@ -91,6 +97,7 @@ export type DeleteDocBundleResult =
     }
   | TreeOpError;
 
+// TODO(port:S-ALIAS) MoveDocTreeBundleResult stays a TypeScript type: it uses the imported type MoveDocFailure.
 export type MoveDocTreeBundleResult =
   | {
       ok: true;
@@ -101,11 +108,13 @@ export type MoveDocTreeBundleResult =
     }
   | TreeOpError;
 
+// TODO(port:S-ALIAS) ExecuteTreeOpResult stays a TypeScript type: it uses CreateDocBundleResult, which stays a TypeScript type.
 export type ExecuteTreeOpResult =
   | CreateDocBundleResult
   | DeleteDocBundleResult
   | MoveDocTreeBundleResult;
 
+// TODO(port:S-ALIAS) ReplayTreeOpInverseResult stays a TypeScript type: it uses the imported type MoveDocFailure.
 export type ReplayTreeOpInverseResult =
   | { ok: true; failures?: MoveDocFailure[] }
   | TreeOpError;
@@ -170,11 +179,12 @@ function refusalError(error: unknown): TreeOpError {
   throw error;
 }
 
-type ResolvedBundlePath = {
-  docPath: string;
-  bundleAbs: string;
-  jsonAbs: string;
-};
+const ResolvedBundlePath = Schema.Struct({
+  docPath: Schema.mutableKey(Schema.String),
+  bundleAbs: Schema.mutableKey(Schema.String),
+  jsonAbs: Schema.mutableKey(Schema.String)
+})
+type ResolvedBundlePath = typeof ResolvedBundlePath.Type
 
 /**
  * Resolve only directory-style bundles. Standalone `*.doc.json` files and
@@ -196,6 +206,7 @@ function resolveBundlePath(docsRoot: string, docPath: string): ResolvedBundlePat
   };
 }
 
+// TODO(port:A-FN): pathExists: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** lstat existence through the chokepoint; a refused target throws. */
 async function pathExists(fs: DocsFs, absPath: string): Promise<boolean> {
   try {
@@ -207,6 +218,7 @@ async function pathExists(fs: DocsFs, absPath: string): Promise<boolean> {
   }
 }
 
+// TODO(port:A-FN): missingParentDirectories: convertible: no await or throw in try, no runner in reach, no returned Promise
 /** Records absent ancestors that a recursive mkdir may create below docsRoot. */
 async function missingParentDirectories(docsRoot: string, bundleAbs: string): Promise<string[]> {
   const rootAbs = resolve(docsRoot);
@@ -221,6 +233,7 @@ async function missingParentDirectories(docsRoot: string, bundleAbs: string): Pr
   return missing;
 }
 
+// TODO(port:A-FN): removeCreatedParentDirectories: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 async function removeCreatedParentDirectories(
   docsRoot: string,
   paths: string[],
@@ -274,6 +287,7 @@ function errorDetail(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+// TODO(port:A-FN): createDocBundle: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** Creates a minimal valid bundle with one empty root block. */
 export async function createDocBundle(
   docsRoot: string,
@@ -380,12 +394,14 @@ export async function createDocBundle(
   }
 }
 
+// TODO(port:S-STRUCT) BundleSnapshot stays a TypeScript type: it uses DeletedBundleFile, which stays a TypeScript type.
 type BundleSnapshot = {
   directories: string[];
   files: DeletedBundleFile[];
   nestedBundlePath?: string;
 };
 
+// TODO(port:A-FN): snapshotBundle: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Captures every regular file recursively and rejects symlinks, special
  * files and excluded entries (the chokepoint judges each entry lexically and
@@ -396,6 +412,7 @@ async function snapshotBundle(fs: DocsFs, bundleAbs: string): Promise<BundleSnap
   const files: DeletedBundleFile[] = [];
   let nestedBundlePath: string | undefined;
 
+  // TODO(port:A-CALLBACK): walk: it uses `walk` where the rule cannot yield an Effect, and a runner must not run inside an Effect
   const walk = async (directoryAbs: string, directoryRel: string): Promise<TreeOpError | null> => {
     const entries = await fs.readdirClassified(directoryAbs);
     for (const { entry, excluded, rel } of entries) {
@@ -446,6 +463,7 @@ async function snapshotBundle(fs: DocsFs, bundleAbs: string): Promise<BundleSnap
   }
 }
 
+// TODO(port:A-FN): deleteDocBundle: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** Deletes a bundle after capturing byte-identical contents for rollback. */
 export async function deleteDocBundle(
   docsRoot: string,
@@ -507,6 +525,7 @@ export async function deleteDocBundle(
 
 const TREE_JOURNAL_DIR = ".changesets/tree-journal";
 
+// TODO(port:A-FN): journalDeletedBundle: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Durable recovery evidence for a bundle deletion: the folder is moved (not
  * removed) into `.changesets/tree-journal/<id>/deleted`, next to a manifest
@@ -573,6 +592,7 @@ function hasSafeSnapshotPaths(directories: string[], files: DeletedBundleFile[])
     files.every((file) => isSafeSnapshotPath(file.relativePath));
 }
 
+// TODO(port:A-FN): restoreBundleContents: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Reconciles an existing directory to a byte-identical captured snapshot.
  * Files `preserve` accepts are neither removed nor written.
@@ -644,6 +664,7 @@ async function restoreBundleContents(
   }
 }
 
+// TODO(port:A-FN): laterAdditions: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Everything in the created bundle's folder (and in the parent folders the
  * create made) that the create did not make and the inverse will not
@@ -700,6 +721,7 @@ async function laterAdditions(
   return { additions };
 }
 
+// TODO(port:A-FN): restoreCreatedDocBundle: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Restores the bundle-directory state captured immediately before create-doc:
  * removes the created doc.json (and the folders the create made) and restores
@@ -778,6 +800,7 @@ async function restoreCreatedDocBundle(
   return removeCreatedParentDirectories(docsRoot, inverse.createdParentDirectories);
 }
 
+// TODO(port:A-FN): restoreDeletedDocBundle: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** Restore into a sibling temp directory, then rename the completed snapshot into place. */
 async function restoreDeletedDocBundle(
   docsRoot: string,
@@ -844,6 +867,7 @@ async function restoreDeletedDocBundle(
   return { ok: true };
 }
 
+// TODO(port:A-FN): executeMove: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** Maps unexpected move errors for change-set apply and undo. */
 async function executeMove(
   docsRoot: string,
@@ -857,6 +881,7 @@ async function executeMove(
   }
 }
 
+// TODO(port:A-FN): moveDocTreeBundle: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** Moves a bundle and returns a move-back inverse. */
 export async function moveDocTreeBundle(
   docsRoot: string,
@@ -888,6 +913,7 @@ export async function moveDocTreeBundle(
   };
 }
 
+// TODO(port:A-FN): executeTreeOp: it returns `createDocBundle(docsRoot, op.docPath, op.title)`, which may be a Promise
 /** Executes a positioned change-set tree op; `position` is ordering metadata only. */
 export async function executeTreeOp(
   docsRoot: string,
@@ -903,6 +929,7 @@ export async function executeTreeOp(
   }
 }
 
+// TODO(port:A-FN): replayTreeOpInverse: it returns `restoreCreatedDocBundle(docsRoot, inverse)`, which may be a Promise
 /** Replays one inverse. Move-back residual rewrite failures remain visible to the caller. */
 export async function replayTreeOpInverse(
   docsRoot: string,

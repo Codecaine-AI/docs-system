@@ -5,6 +5,7 @@ import { writeFile } from 'node:fs/promises';
 const repo=resolve(import.meta.dir,'../../..');const core=resolve(repo,'..');
 const client=new Client({name:'codecaine-docs-acceptance',version:'1.0'});
 const evidence:any[]=[];
+// TODO(port:A-FN): call: it reads `arguments`
 async function call(name:string,args:Record<string,unknown>={}){
  const result=await client.callTool({name,arguments:args});const data=result.structuredContent as any;
  evidence.push({tool:name,project:args.project,path:args.path,ok:!result.isError,hash:data?.hash,snapshot:data?.snapshot_id,detail:data?.detail});

@@ -14,10 +14,15 @@
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { serializeDocDocument, validateDocDocument } from "../packages/docs-model/src/index.ts";
+import { Schema } from "effect"
 
 const ROOT = "docs/10-system-design/40-block-vocabulary/10-rich-text";
 
-type Span = { insert: string; attributes?: Record<string, unknown> };
+const Span = Schema.Struct({
+  insert: Schema.mutableKey(Schema.String),
+  attributes: Schema.mutableKey(Schema.optionalKey(Schema.Record(Schema.String, Schema.mutableKey(Schema.Unknown))))
+})
+type Span = typeof Span.Type
 const t = (insert: string): Span => ({ insert });
 const c = (insert: string): Span => ({ insert, attributes: { code: true } });
 const bold = (insert: string): Span => ({ insert, attributes: { bold: true } });
@@ -57,7 +62,8 @@ const themePara = (file: string): Span[] => [
   t("."),
 ];
 
-type Blocks = Record<string, any>;
+const Blocks = Schema.Record(Schema.String, Schema.mutableKey(Schema.Any))
+type Blocks = typeof Blocks.Type
 
 function setHeading(blocks: Blocks, id: string, text: string, level?: number) {
   const block = blocks[id];

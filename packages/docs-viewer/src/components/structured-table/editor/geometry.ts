@@ -1,6 +1,14 @@
+import { Schema } from "effect"
+
 "use client";
 
-export type Rect = { left: number; top: number; width: number; height: number };
+export const Rect = Schema.Struct({
+  left: Schema.mutableKey(Schema.Number),
+  top: Schema.mutableKey(Schema.Number),
+  width: Schema.mutableKey(Schema.Number),
+  height: Schema.mutableKey(Schema.Number)
+})
+export type Rect = typeof Rect.Type
 
 export function getTargetIndexByDraggingOffset(
   offsets: number[],

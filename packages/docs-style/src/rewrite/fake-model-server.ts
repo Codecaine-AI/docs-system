@@ -8,19 +8,22 @@
  * any origin. Under a path that starts with /down/, the model list answers 503.
  */
 import { createServer, type ServerResponse } from "node:http";
+import { Schema } from "effect"
 
-export interface ChatRequestBody {
-  model: string;
-  reasoning_effort?: string;
-  response_format?: { type: string; json_schema?: { name: string; strict: boolean; schema: { required: string[] } } };
-  messages: { role: string; content: unknown }[];
-}
+export const ChatRequestBody = Schema.Struct({
+  model: Schema.mutableKey(Schema.String),
+  reasoning_effort: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  response_format: Schema.mutableKey(Schema.optionalKey(Schema.Struct({ type: Schema.mutableKey(Schema.String), json_schema: Schema.mutableKey(Schema.optionalKey(Schema.Struct({ name: Schema.mutableKey(Schema.String), strict: Schema.mutableKey(Schema.Boolean), schema: Schema.mutableKey(Schema.Struct({ required: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String))) })) }))) }))),
+  messages: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.Struct({ role: Schema.mutableKey(Schema.String), content: Schema.mutableKey(Schema.Unknown) }))))
+})
+export type ChatRequestBody = typeof ChatRequestBody.Type
 
 /** What the stand-in model answers: the message content, and how the reply finished (default "stop"). */
-export interface ModelReply {
-  content: string;
-  finishReason?: string;
-}
+export const ModelReply = Schema.Struct({
+  content: Schema.mutableKey(Schema.String),
+  finishReason: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+export type ModelReply = typeof ModelReply.Type
 
 export interface FakeModelServer {
   /** Such as http://127.0.0.1:50123. The chat API lives under /v1. */
@@ -36,8 +39,10 @@ export interface FakeModelServer {
 
 export const USAGE = { prompt_tokens: 812, completion_tokens: 37, total_tokens: 849 };
 
+// TODO(port:A-FN): startFakeModelServer: convertible: no await or throw in try, no runner in reach, no returned Promise
 export async function startFakeModelServer(answer: FakeModelServer["answer"]): Promise<FakeModelServer> {
   const state: Omit<FakeModelServer, "baseUrl" | "close"> = { probes: [], requests: [], answer };
+  // TODO(port:A-CALLBACK): createServer callback: it uses `for await`
   const server = createServer(async (request, response) => {
     const path = request.url ?? "";
     if (request.method === "OPTIONS") return reply(response, 204);

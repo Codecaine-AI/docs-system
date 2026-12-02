@@ -4,6 +4,7 @@ import { validateDocDocument } from "./doc-schema";
 import { visualComponentGuidance } from "./visual-component-guidance";
 import type { ComponentManifest } from "./components/types";
 import { ALL_COMPONENTS } from "./components";
+import { Schema } from "effect"
 
 export const STANDARDS_BUNDLES: ReadonlyArray<string> = [
 	"10-system-design/10-doc-standards/10-structure",
@@ -68,14 +69,15 @@ function renderCorpusDoc(docsRoot: string, bundle: string, raw: string): string 
 
 
 export const AUTHORING_COMPONENT_MANIFESTS: readonly ComponentManifest[] = ALL_COMPONENTS.map(component => component.manifest);
-export type ComponentGuidance = {
-  name: string;
-  ownedTypes: readonly string[];
-  description: string;
-  whenToUse: string;
-  example: string;
-  docsPath: string;
-};
+export const ComponentGuidance = Schema.Struct({
+  name: Schema.mutableKey(Schema.String),
+  ownedTypes: Schema.mutableKey(Schema.Array(Schema.String)),
+  description: Schema.mutableKey(Schema.String),
+  whenToUse: Schema.mutableKey(Schema.String),
+  example: Schema.mutableKey(Schema.String),
+  docsPath: Schema.mutableKey(Schema.String)
+})
+export type ComponentGuidance = typeof ComponentGuidance.Type
 
 /** Fails on missing metadata instead of hiding a registered component from agents. */
 export function componentGuidance(manifests = AUTHORING_COMPONENT_MANIFESTS): ComponentGuidance[] {
@@ -99,7 +101,12 @@ export function renderComponentCatalog(components = componentGuidance()): string
 
 export const AUTHORING_BUNDLES = [...STANDARDS_BUNDLES, ...STYLE_GUIDE_BUNDLES, ...WORKFLOW_BUNDLES];
 export const guidanceBundleFile = (docsRoot: string, bundle: string): string => `${docsRoot.replace(/[\\/]$/, "")}/${bundle}/doc.json`;
-export type AuthoringInput = { path: string; status: string; content?: string };
+export const AuthoringInput = Schema.Struct({
+  path: Schema.mutableKey(Schema.String),
+  status: Schema.mutableKey(Schema.String),
+  content: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+export type AuthoringInput = typeof AuthoringInput.Type
 
 /** The same renderer is used by kernel loaders and the MCP skill/resource adapter. */
 export function assembleAuthoringGuidance(docsRoot: string, inputs: readonly AuthoringInput[]): string {

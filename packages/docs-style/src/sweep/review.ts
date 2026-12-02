@@ -8,7 +8,9 @@ import path from "node:path";
 import { meaningMarkdown } from "../text";
 import type { BlockChange, SweepResult } from "../types";
 import { changeKey } from "./stage";
+import { Schema } from "effect"
 
+// TODO(port:S-STRUCT) BatchLine stays a TypeScript type: it uses `BlockChange["kind"]`, which has no exact Schema.
 /** One change as a reviewer reads it: both sides in the meaning view, plus the text around it. */
 export interface BatchLine {
   /** "page#blockId", or "page#blockId@autofix" for an autofix. */
@@ -29,13 +31,14 @@ export interface BatchLine {
   parent?: string;
 }
 
-export interface BatchIndex {
+export const BatchIndex = Schema.Struct({
   /** The sweep.json the batches came from. */
-  source?: string;
-  size: number;
-  total: number;
-  batches: { file: string; count: number; pages: string[] }[];
-}
+  source: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  size: Schema.mutableKey(Schema.Number),
+  total: Schema.mutableKey(Schema.Number),
+  batches: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.Struct({ file: Schema.mutableKey(Schema.String), count: Schema.mutableKey(Schema.Number), pages: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String))) }))))
+})
+export type BatchIndex = typeof BatchIndex.Type
 
 /** The review line of every accepted change, in sweep order: by page, and in each page in change order. */
 export function reviewLines(result: SweepResult): BatchLine[] {
@@ -81,6 +84,7 @@ export function splitBatches(lines: readonly BatchLine[], size: number): BatchLi
   return batches;
 }
 
+// TODO(port:A-FN): writeBatches: convertible: no await or throw in try, no runner in reach, no returned Promise
 /** Writes batch-001.jsonl, batch-002.jsonl, and so on, plus index.json, into `out`. */
 export async function writeBatches(result: SweepResult, out: string, size: number, source?: string): Promise<BatchIndex> {
   const lines = reviewLines(result);
@@ -102,54 +106,58 @@ export async function writeBatches(result: SweepResult, out: string, size: numbe
 // ---------------------------------------------------------------------------------------------
 
 /** A reviewer's file: one verdict per change key it read. */
-export interface R1File {
-  reviewer: string;
-  decisions: Record<string, { verdict: "approve" | "reject"; label?: string; note?: string }>;
-}
+export const R1File = Schema.Struct({
+  reviewer: Schema.mutableKey(Schema.String),
+  decisions: Schema.mutableKey(Schema.Record(Schema.String, Schema.mutableKey(Schema.Struct({ verdict: Schema.mutableKey(Schema.Literals(["approve", "reject"])), label: Schema.mutableKey(Schema.optionalKey(Schema.String)), note: Schema.mutableKey(Schema.optionalKey(Schema.String)) }))))
+})
+export type R1File = typeof R1File.Type
 
 /** An auditor's file: the R1-approved keys it re-checked, and the ones it flags as wrong. */
-export interface R2File {
-  auditor: string;
-  checked: string[];
-  flags: Record<string, { label?: string; note?: string }>;
-}
+export const R2File = Schema.Struct({
+  auditor: Schema.mutableKey(Schema.String),
+  checked: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String))),
+  flags: Schema.mutableKey(Schema.Record(Schema.String, Schema.mutableKey(Schema.Struct({ label: Schema.mutableKey(Schema.optionalKey(Schema.String)), note: Schema.mutableKey(Schema.optionalKey(Schema.String)) }))))
+})
+export type R2File = typeof R2File.Type
 
-export interface DecisionMetrics {
+export const DecisionMetrics = Schema.Struct({
   /** The changes the machine accepted that a reviewer read. */
-  machineAccepted: number;
-  r1: {
-    approve: number;
-    reject: number;
-    /** reject / (approve + reject): the machine's error rate as R1 sees it. */
-    rejectRate: number;
-    /** Keys that two R1 files decided differently. The reject wins. */
-    conflicts: number;
-    approveByLabel: Record<string, number>;
-    rejectByLabel: Record<string, number>;
-  };
-  r2: {
-    /** R1-approved keys that R2 checked. */
-    checked: number;
-    /** R1-approved keys that R2 flagged. */
-    flagged: number;
-    /** R1-approved keys that R2 did not check. They are not applied. */
-    unchecked: number;
-    flagsByLabel: Record<string, number>;
-  };
-  approved: number;
-}
+  machineAccepted: Schema.mutableKey(Schema.Number),
+  r1: Schema.mutableKey(Schema.Struct({
+  approve: Schema.mutableKey(Schema.Number),
+  reject: Schema.mutableKey(Schema.Number),
+  /** reject / (approve + reject): the machine's error rate as R1 sees it. */
+  rejectRate: Schema.mutableKey(Schema.Number),
+  /** Keys that two R1 files decided differently. The reject wins. */
+  conflicts: Schema.mutableKey(Schema.Number),
+  approveByLabel: Schema.mutableKey(Schema.Record(Schema.String, Schema.mutableKey(Schema.Number))),
+  rejectByLabel: Schema.mutableKey(Schema.Record(Schema.String, Schema.mutableKey(Schema.Number)))
+})),
+  r2: Schema.mutableKey(Schema.Struct({
+  /** R1-approved keys that R2 checked. */
+  checked: Schema.mutableKey(Schema.Number),
+  /** R1-approved keys that R2 flagged. */
+  flagged: Schema.mutableKey(Schema.Number),
+  /** R1-approved keys that R2 did not check. They are not applied. */
+  unchecked: Schema.mutableKey(Schema.Number),
+  flagsByLabel: Schema.mutableKey(Schema.Record(Schema.String, Schema.mutableKey(Schema.Number)))
+})),
+  approved: Schema.mutableKey(Schema.Number)
+})
+export type DecisionMetrics = typeof DecisionMetrics.Type
 
-export interface Decisions {
-  createdAt: string;
-  reviewers: string[];
-  auditors: string[];
+export const Decisions = Schema.Struct({
+  createdAt: Schema.mutableKey(Schema.String),
+  reviewers: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String))),
+  auditors: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String))),
   /** The keys to apply: R1 approved, R2 checked, and R2 did not flag. */
-  approved: string[];
-  rejected: { key: string; by: "R1" | "R2"; label?: string; note?: string }[];
+  approved: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String))),
+  rejected: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.Struct({ key: Schema.mutableKey(Schema.String), by: Schema.mutableKey(Schema.Literals(["R1", "R2"])), label: Schema.mutableKey(Schema.optionalKey(Schema.String)), note: Schema.mutableKey(Schema.optionalKey(Schema.String)) })))),
   /** R1 approved these, but no R2 file checked them. */
-  unchecked: string[];
-  metrics: DecisionMetrics;
-}
+  unchecked: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String))),
+  metrics: Schema.mutableKey(DecisionMetrics)
+})
+export type Decisions = typeof Decisions.Type
 
 const UNLABELLED = "(no label)";
 

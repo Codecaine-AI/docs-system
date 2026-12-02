@@ -18,6 +18,7 @@ import {
 import { atomicWriteFile } from "./atomic-write";
 import { loadThemeFile, readActiveEditorTheme, type EditorEnvironment } from "./editor-themes";
 import { docsStateDirectory } from "./themes";
+import { Schema } from "effect"
 
 /**
  * Code themes — the CENTRAL code style (docs-model code-theme.ts), stored
@@ -66,6 +67,7 @@ export function codeThemePath(root: string, id: string): string {
   return join(root, `${id}.json`);
 }
 
+// TODO(port:A-FN): readStoredCodeTheme: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** Reads one stored (non-built-in) code theme; null when absent or invalid. */
 export async function readStoredCodeTheme(root: string, id: string): Promise<CodeTheme | null> {
   if (!isValidCodeThemeId(id) || isReservedCodeThemeId(id)) return null;
@@ -76,6 +78,7 @@ export async function readStoredCodeTheme(root: string, id: string): Promise<Cod
   }
 }
 
+// TODO(port:A-FN): readCodeTheme: it returns `root ? readStoredCodeTheme(root, id) : null`, which may be a Promise
 /** A built-in by id, else the stored theme (when a root is configured). */
 export async function readCodeTheme(root: string | undefined, id: string): Promise<CodeTheme | null> {
   const builtin = builtinCodeTheme(id);
@@ -83,6 +86,7 @@ export async function readCodeTheme(root: string | undefined, id: string): Promi
   return root ? readStoredCodeTheme(root, id) : null;
 }
 
+// TODO(port:A-FN): listCodeThemes: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** Built-ins first, then stored themes sorted by id. */
 export async function listCodeThemes(root: string | undefined): Promise<CodeThemeListEntry[]> {
   const entries = BUILTIN_CODE_THEMES.map(codeThemeListEntry);
@@ -104,6 +108,7 @@ export async function listCodeThemes(root: string | undefined): Promise<CodeThem
   return [...entries, ...stored];
 }
 
+// TODO(port:A-FN): writeCodeTheme: convertible: no await or throw in try, no runner in reach, no returned Promise
 /** Writes (creates or replaces) `<root>/<id>.json`. Built-in ids are refused. */
 export async function writeCodeTheme(root: string, theme: CodeTheme): Promise<string> {
   if (isReservedCodeThemeId(theme.id)) throw new Error(`Code theme id "${theme.id}" is reserved.`);
@@ -113,8 +118,10 @@ export async function writeCodeTheme(root: string, theme: CodeTheme): Promise<st
   return path;
 }
 
+// TODO(port:S-STRUCT) ActiveCodeTheme stays a TypeScript type: it uses the imported type CodeTheme.
 export type ActiveCodeTheme = { id: string; codeTheme: CodeTheme };
 
+// TODO(port:A-FN): readActiveCodeTheme: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * The active code theme. Falls back to Dark+ when no root is configured,
  * `active.json` is missing or malformed, or it names a deleted theme.
@@ -135,6 +142,7 @@ export async function readActiveCodeTheme(root: string | undefined): Promise<Act
   return { id: DEFAULT_ACTIVE_CODE_THEME_ID, codeTheme: DARK_PLUS_CODE_THEME };
 }
 
+// TODO(port:A-FN): writeActiveCodeTheme: convertible: no await or throw in try, no runner in reach, no returned Promise
 /** Points `active.json` at `id`; throws when no such code theme exists. */
 export async function writeActiveCodeTheme(root: string, id: string): Promise<ActiveCodeTheme> {
   const codeTheme = await readCodeTheme(root, id);
@@ -144,7 +152,8 @@ export async function writeActiveCodeTheme(root: string, id: string): Promise<Ac
   return { id, codeTheme };
 }
 
-export type CodeThemeImportSource = "cursor" | "vscode" | "auto" | { path: string };
+export const CodeThemeImportSource = Schema.Union([Schema.Literal("cursor"), Schema.Literal("vscode"), Schema.Literal("auto"), Schema.Struct({ path: Schema.mutableKey(Schema.String) })])
+export type CodeThemeImportSource = typeof CodeThemeImportSource.Type
 
 /** Parses a CLI/API `--from` value: editor keywords, else a file path. */
 export function parseCodeThemeImportSource(from: string | undefined): CodeThemeImportSource {
@@ -164,6 +173,7 @@ export type ImportCodeThemeOptions = {
   now?: () => Date;
 };
 
+// TODO(port:S-STRUCT) ImportCodeThemeResult stays a TypeScript type: it uses the imported type CodeTheme.
 export type ImportCodeThemeResult = {
   theme: CodeTheme;
   path: string;
@@ -175,6 +185,7 @@ export type ImportCodeThemeResult = {
   warnings: string[];
 };
 
+// TODO(port:A-FN): importCodeTheme: convertible: no await or throw in try, no runner in reach, no returned Promise
 /**
  * Imports the active editor theme (or a theme file) into the central store.
  * Default id: `<editor>-<slug(label)>` (e.g. `cursor-dark-plus`), or

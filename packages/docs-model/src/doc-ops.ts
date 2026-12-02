@@ -6,6 +6,7 @@ import { checkStateProps } from "./components/validate";
 import type { DeltaSpan, DocBlock, DocBlockType, DocDocument, DocValidationIssue } from "./doc-schema";
 import { isDocBlockType } from "./doc-schema";
 
+// TODO(port:S-ALIAS) DocOp stays a TypeScript type: it uses the imported type DocBlockType.
 /**
  * Typed block op vocabulary (M2 tracer, design record §4.5 + §8.3).
  *
@@ -90,6 +91,7 @@ export type DocOp =
       params: Record<string, unknown>;
     };
 
+// TODO(port:S-ALIAS) DocOpResult stays a TypeScript type: it uses the imported type DocDocument.
 export type DocOpResult =
   | { ok: true; doc: DocDocument; inverse: DocOp[] }
   | { ok: false; issues: DocValidationIssue[] };

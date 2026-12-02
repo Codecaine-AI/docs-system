@@ -65,6 +65,7 @@ const CORS_HEADERS = {
   "access-control-allow-headers": "Content-Type",
 } as const;
 
+// TODO(port:A-FN): assetResponse: convertible: no await or throw in try, no runner in reach, no returned Promise
 /**
  * Serve an asset file, honouring a single-range `Range: bytes=…` header.
  * Browsers only let a `<video>` seek when the server answers ranges: a plain
@@ -224,6 +225,17 @@ export function createDocsRoutes(
   const codeThemesRoot = options?.codeThemesRoot;
   // Start loading the exact text-measure backend now: every save-time lint awaits it.
   void textMeasureReady();
+  // TODO(port:A-CALLBACK): get callback: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+  // TODO(port:A-CALLBACK): get callback: it returns `bundleResponse(loaded)`, which may be a Promise
+  // TODO(port:A-CALLBACK): get callback: convertible: no await or throw in try, no runner in reach, no returned Promise
+  // TODO(port:A-CALLBACK): get callback: it returns `assetResponse(store.docsRoot, result.assetAbs...`, which may be a Promise
+  // TODO(port:A-CALLBACK): post callback: convertible: no await or throw in try, no runner in reach, no returned Promise
+  // TODO(port:A-CALLBACK): get callback: it returns `readActiveCodeTheme(codeThemesRoot)`, which may be a Promise
+  // TODO(port:A-CALLBACK): put callback: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+  // TODO(port:A-CALLBACK): post callback: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+  // TODO(port:A-CALLBACK): put callback: convertible: no await or throw in try, no runner in reach, no returned Promise
+  // TODO(port:A-CALLBACK): delete callback: convertible: no await or throw in try, no runner in reach, no returned Promise
+  // TODO(port:A-CALLBACK): get callback: it is an async generator
   return new Elysia({ name: "docs-server-routes" })
     // -- dev CORS (see CORS_HEADERS above) -------------------------------------
     // onRequest runs before routing, so success, validation-error, and 404

@@ -41,6 +41,7 @@ export function changeOps(doc: DocDocument, change: BlockChange): DocOp[] {
   return rewriteOps(doc, change.blockId, produced);
 }
 
+// TODO(port:S-STRUCT) StagePlan stays a TypeScript type: it uses the imported type DocOp.
 export interface StagePlan {
   ops: DocOp[];
   /** The keys of the changes the ops stage, in order. */

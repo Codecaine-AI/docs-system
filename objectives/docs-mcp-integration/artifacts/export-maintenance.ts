@@ -7,6 +7,7 @@ const paths=['40-guides','40-guides/10-docs-mcp',...['10-setup','20-skills','30-
 const esc=(s:any)=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const id=(s:string)=>s.replaceAll('/','--');const docs:any[]=[];let refs=0;
 try{await client.connect(new StdioClientTransport({command:process.execPath,args:[join(repo,'packages/docs-mcp/src/cli.ts'),'mcp','--workspace',resolve(repo,'..')]}));
+// TODO(port:A-CALLBACK): call: it reads `arguments`
 async function call(name:string,args:any){const r=await client.callTool({name,arguments:args});if(r.isError)throw Error(JSON.stringify(r.structuredContent));return r.structuredContent as any;}
 const found=await call('docs_discover',{});const project=found.projects.find((p:any)=>p.name==='docs-system').id;
 for(const path of paths){const r=await call('docs_read',{project,path});docs.push({path,...r});for(const b of Object.values(r.doc.blocks) as any[]){for(const s of b.text??[]){const ref=s.attributes?.reference;if(ref?.kind==='doc'){await call('docs_read',{project,path:ref.path});refs++;}if(ref?.kind==='source'){await access(join(repo,ref.path));refs++;}}}}

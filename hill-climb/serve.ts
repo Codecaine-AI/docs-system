@@ -11,10 +11,28 @@ import { existsSync } from "node:fs";
 import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve, sep } from "node:path";
 import { $ } from "bun";
+import { Schema } from "effect"
 
-interface Brief { id: number; set: string; slug: string; record: string; dir: string }
-interface Block { id: string; type: string; text?: { insert: string }[]; children?: string[] }
-interface Doc { root: string; blocks: Record<string, Block> }
+const Brief = Schema.Struct({
+  id: Schema.mutableKey(Schema.Number),
+  set: Schema.mutableKey(Schema.String),
+  slug: Schema.mutableKey(Schema.String),
+  record: Schema.mutableKey(Schema.String),
+  dir: Schema.mutableKey(Schema.String)
+})
+type Brief = typeof Brief.Type
+const Block = Schema.Struct({
+  id: Schema.mutableKey(Schema.String),
+  type: Schema.mutableKey(Schema.String),
+  text: Schema.mutableKey(Schema.optionalKey(Schema.mutable(Schema.Array(Schema.Struct({ insert: Schema.mutableKey(Schema.String) }))))),
+  children: Schema.mutableKey(Schema.optionalKey(Schema.mutable(Schema.Array(Schema.String))))
+})
+type Block = typeof Block.Type
+const Doc = Schema.Struct({
+  root: Schema.mutableKey(Schema.String),
+  blocks: Schema.mutableKey(Schema.Record(Schema.String, Schema.mutableKey(Block)))
+})
+type Doc = typeof Doc.Type
 
 const env = (name: string) => { const v = process.env[name]; if (!v) throw new Error(`Set ${name}.`); return v; };
 const app = process.cwd();
@@ -82,6 +100,7 @@ for (const b of briefs) {
   console.log(`exported brief ${b.id} to ${out}`);
 }
 
+// TODO(port:A-CALLBACK): fetch: convertible: no await or throw in try, no runner in reach, no returned Promise
 Bun.serve({ port, hostname: "127.0.0.1", async fetch(request) {
   const path = decodeURIComponent(new URL(request.url).pathname);
   if (path === "/") return new Response("ok");
