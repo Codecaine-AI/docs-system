@@ -12,6 +12,7 @@ import { validateSpectreRef, type SpectreRef } from "@codecaine-ai/docs-model/sp
 import { isDeltaSpanArray, isRecord } from "./node-helpers";
 import { BLOCK_TYPE_TO_NODE_TYPE, NODE_TYPE_TO_BLOCK_TYPE, TEXT_BLOCK_TYPES } from "./schema";
 import { Schema } from "effect"
+import { invariant } from "../../lib/invariant"
 
 /**
  * doc.json <-> ProseMirror JSON bridge (Checkpoint 8, TG8.1.2).
@@ -174,6 +175,7 @@ function splitPropsForNode(blockType: DocBlockType, props: Record<string, unknow
 
 function blockToPMNode(doc: DocDocument, blockId: string): PMNode {
   const block = doc.blocks[blockId];
+  invariant(block, `docToPM: no block "${blockId}" in the document.`);
   const nodeType = BLOCK_TYPE_TO_NODE_TYPE[block.type];
   const isTextBlock = (TEXT_BLOCK_TYPES as readonly string[]).includes(block.type);
   const { promoted, blockProps } = splitPropsForNode(block.type, block.props);
@@ -235,6 +237,7 @@ function blockToPMNode(doc: DocDocument, blockId: string): PMNode {
  */
 export function docToPM(doc: DocDocument): PMNode {
   const root = doc.blocks[doc.root];
+  invariant(root, `docToPM: no root block "${doc.root}" in the document.`);
   const { promoted, blockProps } = splitPropsForNode(root.type, root.props);
   return {
     type: "doc",
@@ -422,9 +425,7 @@ function pmNodeToBlock(
   blocks: Record<string, DocBlock>,
 ): string {
   const blockType = NODE_TYPE_TO_BLOCK_TYPE[node.type];
-  if (!blockType) {
-    throw new Error(`pmToDoc: unknown PM node type "${node.type}" (no doc-schema block type mapping).`);
-  }
+  invariant(blockType, `pmToDoc: unknown PM node type "${node.type}" (no doc-schema block type mapping).`);
   const attrs = node.attrs ?? {};
   const existingId = typeof attrs.blockId === "string" && attrs.blockId ? attrs.blockId : null;
   const id = existingId && !used.has(existingId) ? existingId : mintId(idFactory, used);
@@ -461,8 +462,8 @@ function pmNodeToBlock(
     blocks[id] = { id, type: blockType, props, text: pmInlineToDelta(inline), children: [] };
     return id;
   }
-  const hasWrapper = content.length > 0 && content[0].type === "docBlockText";
-  const wrapperInline = hasWrapper ? content[0].content ?? [] : [];
+  const hasWrapper = content.length > 0 && content[0]?.type === "docBlockText";
+  const wrapperInline = hasWrapper ? content[0]?.content ?? [] : [];
   const childBlockNodes = hasWrapper ? content.slice(1) : content;
 
   const text = pmInlineToDelta(wrapperInline);
@@ -489,6 +490,7 @@ function pmNodeToBlock(
 export function pmToDoc(pmDoc: PMNode, baseDoc: DocDocument, idFactory: DocIdFactory): DocDocument {
   const rootAttrs = pmDoc.attrs ?? {};
   const baseRoot = baseDoc.blocks[baseDoc.root];
+  invariant(baseRoot, `pmToDoc: no root block "${baseDoc.root}" in the base document.`);
   const rootType = (rootAttrs.rootType as DocBlockType) ?? baseRoot.type;
   const rootId =
     typeof rootAttrs.blockId === "string" && rootAttrs.blockId ? rootAttrs.blockId : baseDoc.root;
@@ -517,7 +519,7 @@ export function pmToDoc(pmDoc: PMNode, baseDoc: DocDocument, idFactory: DocIdFac
   return {
     schemaVersion: baseDoc.schemaVersion,
     id: baseDoc.id,
-    title: baseDoc.title,
+    ...(baseDoc.title !== undefined ? { title: baseDoc.title } : {}),
     root: rootId,
     blocks,
   };
@@ -588,7 +590,7 @@ function sameText(a: DeltaSpan[] | undefined, b: DeltaSpan[] | undefined, flowNe
   const bn = editorCanonicalSpans(b ?? [], flowNewlines);
   if (an.length !== bn.length) return false;
   return an.every((span, index) => {
-    const other = bn[index];
+    const other = bn[index]!;
     return span.insert === other.insert && sameSpanAttrsFull(span.attributes, other.attributes);
   });
 }
@@ -810,6 +812,7 @@ export function diffToOps(
     const parented = editedIndex.get(id);
     if (!parented) continue; // shouldn't happen (every non-root id has a parent)
     const block = editedDoc.blocks[id];
+    invariant(block, `diffToOps: no block "${id}" in the edited document.`);
     ops.push({
       type: "insertBlock",
       blockId: id,
@@ -817,7 +820,7 @@ export function diffToOps(
       index: parented.index,
       blockType: block.type,
       props: { ...block.props },
-      text: block.text ? block.text.map((span) => ({ ...span })) : undefined,
+      ...(block.text ? { text: block.text.map((span) => ({ ...span })) } : {}),
     });
   }
 
@@ -832,6 +835,7 @@ export function diffToOps(
     if (!editedIds.has(id)) continue;
     const baseBlock = baseDoc.blocks[id];
     const editedBlock = editedDoc.blocks[id];
+    invariant(baseBlock && editedBlock, `diffToOps: block "${id}" is missing from a document that holds it.`);
     const baseParent = baseIndex.get(id);
     const editedParent = editedSurvivorIndex.get(id);
     const editedRealParent = editedIndex.get(id);

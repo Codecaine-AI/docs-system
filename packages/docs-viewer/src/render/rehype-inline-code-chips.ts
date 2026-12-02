@@ -27,7 +27,7 @@ function chipChildren(text: string): HastNode[] {
       properties: { dataChipPiece: "", style: "white-space:nowrap" },
       children: [{ type: "text", value: piece }],
     };
-    const breakBefore = index > 0 && !/^\s+$/.test(pieces[index - 1]);
+    const breakBefore = index > 0 && !/^\s+$/.test(pieces[index - 1]!);
     return breakBefore ? [{ type: "element", tagName: "wbr", properties: {}, children: [] }, span] : [span];
   });
 }

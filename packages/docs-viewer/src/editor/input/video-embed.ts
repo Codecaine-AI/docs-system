@@ -166,7 +166,7 @@ function singleUrlFromDataTransfer(dataTransfer: DataTransfer): string | null {
       .split(/\r?\n/)
       .map((line) => line.trim())
       .filter((line) => line.length > 0 && !line.startsWith("#"));
-    return lines.length === 1 ? lines[0] : null;
+    return lines.length === 1 ? (lines[0] ?? null) : null;
   }
   const text = dataTransfer.getData("text/plain")?.trim() ?? "";
   return text.length > 0 && !/\s/.test(text) ? text : null;
@@ -183,7 +183,7 @@ function dropPosition(view: EditorView, event: DragEvent): number {
   return view.state.selection.from;
 }
 
-// TODO(port:A-FN): uploadAndInsertVideos: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+// Stays async: it awaits the caller's upload callback from a ProseMirror drop handler; the editor is the runner.
 /** Upload sequentially and insert each successful file at the live drop anchor. */
 async function uploadAndInsertVideos(
   view: EditorView,

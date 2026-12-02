@@ -49,7 +49,7 @@ export function expandLineRange(lines: string, maxLine: number): Set<number> {
   for (const part of lines.split(",")) {
     const match = part.trim().match(/^(\d+)(?:\s*[-–]\s*(\d+))?$/);
     if (!match) continue;
-    const start = Number.parseInt(match[1], 10);
+    const start = Number.parseInt(match[1] ?? "", 10);
     const end = match[2] ? Number.parseInt(match[2], 10) : start;
     const from = Math.max(1, Math.min(start, end));
     const to = Math.min(maxLine, Math.max(start, end));

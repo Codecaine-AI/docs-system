@@ -266,7 +266,7 @@ describe("editor→editor block paste (R2-D16)", () => {
   });
 
   it("pasting at a block's start/end lands the run before/after it without splitting", () => {
-    const html = copyBand(createEditor([SOURCE_BLOCKS[1]]));
+    const html = copyBand(createEditor([SOURCE_BLOCKS[1]!]));
 
     const atStart = createTarget("keep", 2);
     expect(atStart.view.pasteHTML(html)).toBe(true);

@@ -295,7 +295,7 @@ export function planSplit(
   const caret = Math.max(0, Math.min(line.caret, line.text.length));
   const before = line.text.slice(0, caret);
   const after = line.text.slice(caret);
-  const nextPath = [...path.slice(0, -1), path[path.length - 1] + 1];
+  const nextPath = [...path.slice(0, -1), path[path.length - 1]! + 1];
   const insert: OutlineAction = {
     action: "process-outline.insertStep",
     params: {
@@ -321,7 +321,7 @@ export function planIndent(
   line: LineState,
 ): OutlinePlan | null {
   if (path.length === 0) return null;
-  const index = path[path.length - 1];
+  const index = path[path.length - 1]!;
   if (index === 0) return null;
   const prefix = path.slice(0, -1);
   const siblings = siblingsAt(steps, prefix);
@@ -350,7 +350,7 @@ export function planOutdent(
   line: LineState,
 ): OutlinePlan | null {
   if (path.length < 2) return null;
-  const parentIndex = path[path.length - 2];
+  const parentIndex = path[path.length - 2]!;
   const target = [...path.slice(0, -2), parentIndex + 1];
   return {
     actions: withTextFlush(steps, path, line.text, [

@@ -46,7 +46,7 @@ function isDescendant(path: StepPath, prefix: StepPath): boolean {
 /** Index of the LAST path belonging to `order[index]`'s subtree (itself when it is a leaf). */
 function subtreeEndIndex(order: readonly StepPath[], index: number): number {
   let end = index;
-  while (end + 1 < order.length && isDescendant(order[end + 1], order[index])) end += 1;
+  while (end + 1 < order.length && isDescendant(order[end + 1]!, order[index]!)) end += 1;
   return end;
 }
 
@@ -134,7 +134,7 @@ export function planRemoveRange(
   const actions: OutlineAction[] = [...selected]
     .reverse()
     .map((path) => ({ action: "process-outline.removeStep", params: { path: [...path] } }));
-  const previous = previousStepPath(steps, selected[0]);
+  const previous = previousStepPath(steps, selected[0]!);
   return { actions, caret: previous ? { path: previous, offset: "end" } : "clear" };
 }
 
@@ -154,7 +154,7 @@ export function extendRangeHead(
   if (index === -1) return null;
   const next = delta === 1 ? subtreeEndIndex(order, index) + 1 : index - 1;
   if (next < 0 || next >= order.length) return null;
-  return { anchor: range.anchor, head: order[next] };
+  return { anchor: range.anchor, head: order[next]! };
 }
 
 /** The line one step away in document order — Shift+Arrow's first hop out of a caret. */

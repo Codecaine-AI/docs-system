@@ -54,15 +54,18 @@ function proposal(alias: string): DocEditProposal {
 	};
 }
 
+/** A request filed before dispositions existed: no `disposition` key at all. */
+function legacyRequest(alias: string, overrides: Partial<DocEditRequest> = {}) {
+	const { disposition: _filed, ...legacy } = request(alias, "open", overrides);
+	return legacy as DocEditRequest;
+}
+
 describe("requestDisposition", () => {
 	test.each([
    ["legacy target-only requests infer their document disposition", () => {
-		expect(requestDisposition(request("R9", "open", { disposition: undefined }))).toBe("batch");
+		expect(requestDisposition(legacyRequest("R9"))).toBe("batch");
 		expect(
-		requestDisposition(request("R9", "open", {
-			disposition: undefined,
-			target: { kind: "doc" },
-		})),
+		requestDisposition(legacyRequest("R9", { target: { kind: "doc" } })),
 	).toBe("global");
 	}],
    ["uses the filed disposition", () => {

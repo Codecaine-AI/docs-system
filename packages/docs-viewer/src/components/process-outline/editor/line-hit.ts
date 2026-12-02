@@ -87,7 +87,7 @@ export function nearestLineElement(root: Element | null, y: number): HTMLElement
       best = line;
     }
   }
-  return best ?? lines[0];
+  return best ?? lines[0] ?? null;
 }
 
 /**
