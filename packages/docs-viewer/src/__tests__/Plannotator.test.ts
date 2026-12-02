@@ -65,7 +65,7 @@ describe("Plannotator", () => {
     let received: { target: unknown; body: string; intent: string } | null = null;
     const selection: PlannotatorSelection = { kind: "block", blockId: "p1", label: "Intro paragraph" };
 
-    await render({
+    const mounted = await render({
         annotations: [],
         document: doc,
         selection: selection,
@@ -79,7 +79,8 @@ describe("Plannotator", () => {
 
     fireEvent.click(screen.getByText("Agent request"));
     const textarea = document.querySelector("textarea") as HTMLTextAreaElement;
-    fireEvent.change(textarea, { target: { value: "Please refactor this block." } });
+    fireEvent.input(textarea, { target: { value: "Please refactor this block." } });
+    await mounted.settle();
     fireEvent.click(screen.getByText("Post annotation"));
 
     await waitFor(() => {

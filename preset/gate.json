@@ -21,8 +21,7 @@
     "proposals",
     "**/__browser__/**",
     "**/*.page.ts",
-    "react-dedup.ts",
-    "packages/docs-viewer/src/annotate/annotation-panel.react.tsx"
+    "react-dedup.ts"
   ],
   "reason": {
     ".tmp": "Tracked one-off scratch scripts (gitignored folder). No package, script or test imports them; they are kept as they were on main.",
@@ -45,7 +44,6 @@
     "proposals": "Dated proposal records: each research script ran once for its proposal and is kept unchanged as the evidence of that proposal. They are not product code and are not run again (rewrite-pipeline.ts imports a baml_client that the proposal never kept).",
     "**/__browser__/**": "Browser-check fixtures: the pages, nodes and harnesses that a *.browser.test.ts loads in Chromium, like the test files the gate leaves out. editor/views/__browser__ also holds the React side of the node-view timing bench (ReactNodeViewRenderer is the baseline it measures) and of the mixed React and Effect UI editor check.",
     "**/*.page.ts": "A browser-check page: the fixture that the *.browser.test.ts beside it loads in Chromium, like the test files the gate leaves out. Its harness component runs only under that check.",
-    "react-dedup.ts": "A bun test preload (bunfig.toml): test setup, like the test files the gate leaves out. It points the React of the canvas and annotations checkouts at the root React for the React hosts' tests.",
-    "packages/docs-viewer/src/annotate/annotation-panel.react.tsx": "The React island that hosts the React-only AnnotationPanel of @codecaine-ai/annotations/react for the Effect UI Plannotator. It stays React until the annotations repo ships an Effect UI panel."
+    "react-dedup.ts": "A bun test preload (bunfig.toml): test setup, like the test files the gate leaves out. It points the React of the canvas and annotations checkouts at the root React for the React hosts' tests."
   }
 }
