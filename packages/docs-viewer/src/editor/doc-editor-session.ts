@@ -281,6 +281,12 @@ const docEditorExtensions = (
   DocDragSelect,
 ];
 
+/** The editor root's attributes: main's, with no role (see the constructor). */
+const EDITOR_ATTRIBUTES = {
+  class: "docs-editor-prosemirror focus:outline-none",
+  "data-doc-editor": "true",
+};
+
 /**
  * One editing session: a tiptap Editor in `element`, the save loop, the
  * draft lock, and the reports to DocEditor's Model. `destroy` flushes what
@@ -362,15 +368,14 @@ export class DocEditorSession implements RegisteredEditor {
       element,
       extensions: docEditorExtensions(input.context, nodeViewLayer, () => this.input.host.uploadAsset),
       content: docContent(input.document),
-      editorProps: {
-        attributes: {
-          class: "docs-editor-prosemirror focus:outline-none",
-          "data-doc-editor": "true",
-        },
-      },
+      editorProps: { attributes: EDITOR_ATTRIBUTES },
       onUpdate: ({ editor }) => this.onUpdate(editor),
       onTransaction: ({ editor }) => this.onTransaction(editor),
     });
+    // Main's editor (@tiptap/react) called setOptions after it mounted, which set the
+    // view's attributes to exactly these and so dropped tiptap's default role="textbox".
+    // Do the same, so the editor root's DOM and accessibility tree match main's.
+    this.editor.setOptions({ editorProps: { attributes: EDITOR_ATTRIBUTES } });
     this.view?.addEventListener("beforeunload", this.onBeforeUnload);
     if (input.changedBlockIds) setChangedFlashIds(this.editor, input.changedBlockIds);
     if (input.host.flushRef) input.host.flushRef.current = this.flush;

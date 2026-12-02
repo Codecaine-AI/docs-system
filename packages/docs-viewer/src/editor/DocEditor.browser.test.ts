@@ -64,7 +64,9 @@ describe("DocEditor in Chromium", () => {
     await check.reload()
     // One cycle first: tiptap and the runtime set up what lives as long as the page.
     await call("cycles", 1)
-    const base = await call<Counts>("counts")
+    // The base is the settled page: a timer the last unmount started (a short one that
+    // clears itself) must not be counted as part of it.
+    const base = await eventually(() => call<Counts>("counts"), (value) => value.timers === 0 && value.fibers === 0)
     await call("cycles", 30)
     const after = await eventually(
       () => call<Counts>("counts"),
