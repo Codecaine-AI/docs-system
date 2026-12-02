@@ -387,6 +387,9 @@ export function guardDocsPathEffect(
 
 /** `checkDocsPath` that throws `DocsPathRefusedError` (sync facade of `guardDocsPathEffect`). */
 export function guardDocsPath(docsRoot: string, target: string, intent: DocsPathIntent = "read"): DocsPathTarget {
+  // The hot path (every guarded read, mkdir and write): an allowed target needs no runner.
+  const checked = checkDocsPath(docsRoot, target, intent);
+  if (checked.ok) return checked;
   return Effect.runSync(guardDocsPathEffect(docsRoot, target, intent));
 }
 
@@ -580,6 +583,8 @@ export type DocsFs = {
   writeFile(path: string, data: string | Uint8Array): Promise<void>;
   /** Write-temp-then-rename in the target's folder; creates missing parent folders. */
   atomicWrite(path: string, data: string | Uint8Array): Promise<void>;
+  /** `atomicWrite` as an Effect, for callers that compose it with other Effects. */
+  atomicWriteEffect(path: string, data: string | Uint8Array): Effect.Effect<void, DocsPathRefusedError | DocsFsError>;
   mkdir(path: string, options?: { recursive?: boolean }): Promise<void>;
   unlink(path: string): Promise<void>;
   rmdir(path: string): Promise<void>;
@@ -738,23 +743,19 @@ export function docsFs(docsRoot: string): DocsFs {
     async writeFile(path, data) {
       await fsp.writeFile(guard(path, "write").canonical, data);
     },
-    atomicWrite: (path, data) =>
-      Effect.runPromise(
-        Effect.gen(function* () {
-          const target = yield* guardEffect(path, "write");
-          yield* Effect.tryPromise({
-            try: () => self.mkdir(dirname(target.abs), { recursive: true }),
-            catch: docsFsFailure("mkdir"),
-          });
-          const temp = yield* guardEffect(`${target.abs}.tmp-${randomUUID()}`, "write");
-          yield* Effect.gen(function* () {
-            yield* fsCall("writeFile", () => fsp.writeFile(temp.canonical, data));
-            // Re-checked right before the replace.
-            const final = yield* guardEffect(path, "write");
-            yield* fsCall("rename", () => fsp.rename(temp.canonical, final.canonical));
-          }).pipe(Effect.onError(() => Effect.ignore(fsCall("unlink", () => fsp.unlink(temp.canonical)))));
-        }),
-      ),
+    atomicWrite: (path, data) => Effect.runPromise(self.atomicWriteEffect(path, data)),
+    atomicWriteEffect: Effect.fnUntraced(function* (path: string, data: string | Uint8Array) {
+      const target = yield* guardEffect(path, "write");
+      const folder = yield* guardEffect(dirname(target.abs), "mkdir");
+      yield* fsCall("mkdir", () => fsp.mkdir(folder.canonical, { recursive: true }));
+      const temp = yield* guardEffect(`${target.abs}.tmp-${randomUUID()}`, "write");
+      yield* Effect.gen(function* () {
+        yield* fsCall("writeFile", () => fsp.writeFile(temp.canonical, data));
+        // Re-checked right before the replace.
+        const final = yield* guardEffect(path, "write");
+        yield* fsCall("rename", () => fsp.rename(temp.canonical, final.canonical));
+      }).pipe(Effect.onError(() => Effect.ignore(fsCall("unlink", () => fsp.unlink(temp.canonical)))));
+    }),
     async mkdir(path, options) {
       await fsp.mkdir(guard(path, "mkdir").canonical, { recursive: options?.recursive ?? false });
     },

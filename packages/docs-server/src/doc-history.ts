@@ -163,7 +163,7 @@ export function docPagePathOfFile(docsRoot: string, file: string): string | null
  * be a symbolic link, and the real path of the deepest existing folder must stay inside the real history folder.
  * Files open with O_NOFOLLOW. A planted link (in .doc-history, a page folder or a blob) is refused, never followed.
  */
-const confineHistoryPath = Effect.fn("confineHistoryPath")(function* (docsRoot: string, target: string) {
+const confineHistoryPath = Effect.fnUntraced(function* (docsRoot: string, target: string) {
   const history = join(resolve(docsRoot), DOC_HISTORY_DIRECTORY);
   const rel = relative(history, target);
   if (rel.startsWith("..") || isAbsolute(rel)) {
@@ -216,7 +216,7 @@ function syncedWrite(abs: string, bytes: string | Uint8Array, flag: "wx" | "a"):
 }
 
 /** Writes the blob for `bytes` once. A blob already there (same hash, same bytes) is kept. */
-const writeBlob = Effect.fn("writeBlob")(function* (docsRoot: string, hash: string, bytes: string | Uint8Array) {
+const writeBlob = Effect.fnUntraced(function* (docsRoot: string, hash: string, bytes: string | Uint8Array) {
   const abs = docVersionBlobAbs(docsRoot, hash);
   invariant(abs !== null, `a blob hash is a sha256 hex digest: ${hash}`);
   yield* confineHistoryPath(docsRoot, abs);
@@ -258,7 +258,7 @@ function parseVersions(text: string): DocVersion[] {
   return versions;
 }
 
-const readVersionsText = Effect.fn("readVersionsText")(function* (docsRoot: string, abs: string) {
+const readVersionsText = Effect.fnUntraced(function* (docsRoot: string, abs: string) {
   yield* confineHistoryPath(docsRoot, abs);
   return yield* readNoFollow(abs).pipe(
     Effect.map((bytes) => bytes.toString("utf8")),
@@ -313,7 +313,7 @@ export type RecordDocVersionMeta = {
 };
 
 /** The locked part of recordDocVersion: read the chain, write the blobs, append the lines. */
-const appendDocVersion = Effect.fn("appendDocVersion")(function* (
+const appendDocVersion = Effect.fnUntraced(function* (
   docsRoot: string,
   page: string,
   file: string,
@@ -397,7 +397,11 @@ export async function recordDocVersion(
   bytes: string | Uint8Array,
   meta: RecordDocVersionMeta = {},
 ): Promise<DocVersion> {
-  return Effect.runPromise(recordDocVersionEffect(docsRoot, pagePath, bytes, meta));
+  // One runner: the locked append runs once under the lock, with no outer fiber around it.
+  const page = normalizeHistoryPagePath(pagePath);
+  if (page === null) return Effect.runPromise(recordDocVersionEffect(docsRoot, pagePath, bytes, meta));
+  const file = versionsFileAbs(docsRoot, page);
+  return appendUnderLock(file, appendDocVersion(docsRoot, page, file, bytes, meta, meta.writer ?? currentDocWriter()));
 }
 
 /**

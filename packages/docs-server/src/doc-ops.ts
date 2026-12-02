@@ -36,11 +36,10 @@ import { deleteStoredPatch, recordDocPatch } from "./patch-ledger";
 import { restoreFileWrite, type SidecarWrite } from "./sidecar-rollback";
 import {
   currentDocWriter,
-  isDocHistoryWriteError,
-  recordDocVersion,
+  recordDocVersionEffect,
   type RecordDocVersionMeta,
 } from "./doc-history";
-import { FsError, runFsPromise, tryFs } from "./fs-effect";
+import { FsError, runFsPromise } from "./fs-effect";
 import { Data, Effect, Schema } from "effect"
 
 // Port note (S-ALIAS): ApplyDocOpsResult stays a TypeScript type: it uses the imported type DocDocument.
@@ -93,25 +92,21 @@ export class DocWriteRefused extends Data.TaggedError("DocWriteRefused")<{
  * A refusal of either step (a lost root answers 503) fails with DocWriteRefused and keeps its status.
  * Any other failure stays an FsError with the original error.
  */
-const persistDocVersionAndPage = Effect.fn("doc-ops.persistDocVersionAndPage")(function* (
+const persistDocVersionAndPage = Effect.fnUntraced(function* (
   docsRoot: string,
   bundlePath: string,
   jsonAbs: string,
   serialized: string,
   meta: RecordDocVersionMeta,
 ) {
-  yield* tryFs(() => recordDocVersion(docsRoot, bundlePath, serialized, meta)).pipe(
-    Effect.mapError((error): DocWriteRefused | FsError =>
-      isDocHistoryWriteError(error.cause)
-        ? new DocWriteRefused({ status: error.cause.status, message: error.cause.message })
-        : error,
-    ),
+  yield* recordDocVersionEffect(docsRoot, bundlePath, serialized, meta).pipe(
+    Effect.mapError((error) => new DocWriteRefused({ status: error.status, message: error.message })),
   );
-  yield* tryFs(() => docsFs(docsRoot).atomicWrite(jsonAbs, serialized)).pipe(
+  yield* docsFs(docsRoot).atomicWriteEffect(jsonAbs, serialized).pipe(
     Effect.mapError((error): DocWriteRefused | FsError =>
-      isDocsPathRefusal(error.cause)
-        ? new DocWriteRefused({ status: error.cause.status, message: error.cause.message })
-        : error,
+      isDocsPathRefusal(error)
+        ? new DocWriteRefused({ status: error.status, message: error.message })
+        : new FsError({ cause: error }),
     ),
   );
 });

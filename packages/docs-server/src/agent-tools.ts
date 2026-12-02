@@ -925,28 +925,31 @@ async function undoStoredPatch(docsRoot: string, patchId: string, stored: Stored
       restoreStoredPatch(patchId, { ...stored, patchIds: remaining.map((member) => member.id) });
       for (const member of remaining) restoreStoredPatch(member.id, member.patch!);
     };
-    const undonePatchIds: string[] = [];
-    for (const [index, member] of members.entries()) {
-      // A failed member undo puts the rest back, then rejects with the same error as before.
-      const result = await runFsPromise(
-        tryFs(() => undoStoredPatch(docsRoot, member.id, member.patch!)).pipe(
-          Effect.onError(() => Effect.sync(() => putBack(index))),
-        ),
-      );
-      if (!result.ok) {
-        putBack(index);
-        return {
-          ok: false,
-          status: result.status,
-          detail: `Cannot undo compound patch ${patchId}: member ${member.id} failed: ${result.detail}`,
-          ...(result.current_hash !== undefined ? { current_hash: result.current_hash } : {}),
-          failedPatchId: member.id,
-          undonePatchIds,
-        };
-      }
-      undonePatchIds.push(member.id);
-    }
-    return { ok: true, kind: "compound", undonePatchIds };
+    // One runner for the whole member loop.
+    return runFsPromise<UndoPatchResult, never>(
+      Effect.gen(function* () {
+        const undonePatchIds: string[] = [];
+        for (const [index, member] of members.entries()) {
+          // A failed member undo puts the rest back, then rejects with the same error as before.
+          const result = yield* tryFs(() => undoStoredPatch(docsRoot, member.id, member.patch!)).pipe(
+            Effect.onError(() => Effect.sync(() => putBack(index))),
+          );
+          if (!result.ok) {
+            putBack(index);
+            return {
+              ok: false,
+              status: result.status,
+              detail: `Cannot undo compound patch ${patchId}: member ${member.id} failed: ${result.detail}`,
+              ...(result.current_hash !== undefined ? { current_hash: result.current_hash } : {}),
+              failedPatchId: member.id,
+              undonePatchIds,
+            };
+          }
+          undonePatchIds.push(member.id);
+        }
+        return { ok: true, kind: "compound", undonePatchIds };
+      }),
+    );
   }
 
   if (stored.kind === "doc") {
