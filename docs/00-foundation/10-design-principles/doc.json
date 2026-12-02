@@ -10,6 +10,7 @@
       "props": {},
       "children": [
         "b-dprin-intro",
+        "dp-summary-table",
         "dp-proto-h",
         "dp-readers-h",
         "dp-readers-p",
@@ -18,15 +19,8 @@
         "dp-id-h",
         "dp-id-p",
         "dp-id-1",
-        "dp-contracts-h",
-        "dp-contracts-p",
         "dp-contracts-1",
         "dp-contracts-2",
-        "dp-contracts-3",
-        "dp-vocab-h",
-        "dp-vocab-p",
-        "dp-vocab-1",
-        "dp-vocab-2",
         "dp-auth-h",
         "dp-auth-p",
         "dp-auth-1",
@@ -44,10 +38,7 @@
         "dp-own-h",
         "dp-own-p",
         "dp-own-1",
-        "dp-own-2",
-        "dp-restraint-h",
-        "dp-restraint-p",
-        "dp-restraint-1"
+        "dp-own-2"
       ]
     },
     "b-dprin-intro": {
@@ -56,7 +47,7 @@
       "props": {},
       "text": [
         {
-          "insert": "These nine principles govern how Docs System transfers intent between humans and AI. Six protocol principles define the shared artifact, its block contracts, and its write authority. Three experience principles define how humans inspect, shape, and trust that artifact. Operational contracts live in "
+          "insert": "Six principles govern how Docs System transfers intent between humans and AI. Four protocol principles define the shared artifact, its block contracts, its write authority, and its feedback gates. Two experience principles define how humans read and shape that artifact. Operational contracts live in "
         },
         {
           "insert": "System Design",
@@ -71,6 +62,52 @@
           "insert": "."
         }
       ],
+      "children": []
+    },
+    "dp-summary-table": {
+      "id": "dp-summary-table",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Principle",
+          "Layer",
+          "Owning Contract"
+        ],
+        "density": "compact",
+        "rows": [
+          [
+            "One Artifact, Two Native Surfaces",
+            "Protocol",
+            "Translation Layer"
+          ],
+          [
+            "Stable Identity and Typed Contracts",
+            "Protocol",
+            "Document Tree & Block Design"
+          ],
+          [
+            "One Validated Write Authority",
+            "Protocol",
+            "Mutation Model & Undo and History"
+          ],
+          [
+            "Feedback and Quality at the Gate",
+            "Protocol",
+            "Authoring Lints & Agent Feedback Envelope"
+          ],
+          [
+            "Show the Shape, Support With Prose",
+            "Experience",
+            "Style Guide (Structure)"
+          ],
+          [
+            "Restrained, Bounded Surfaces",
+            "Experience",
+            "Editor Design & Style Rail"
+          ]
+        ],
+        "title": "Design principles overview"
+      },
       "children": []
     },
     "dp-proto-h": {
@@ -94,7 +131,7 @@
       },
       "text": [
         {
-          "insert": "One Artifact, Two Equal Readers"
+          "insert": "One Artifact, Two Native Surfaces"
         }
       ],
       "children": []
@@ -156,7 +193,7 @@
       },
       "text": [
         {
-          "insert": "Stable Identity Is a Contract"
+          "insert": "Stable Identity and Typed Contracts"
         }
       ],
       "children": []
@@ -167,7 +204,19 @@
       "props": {},
       "text": [
         {
-          "insert": "Every block carries a stable ID that outlives edits and reordering. Annotations, patches, proposals, and cross-doc links anchor directly to those IDs."
+          "insert": "Every block carries a stable ID that outlives edits and reordering, and every block type registers a closed schema, typed actions, and deterministic agent projection in "
+        },
+        {
+          "insert": "Block Design",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/30-data-model/20-block-design"
+            }
+          }
+        },
+        {
+          "insert": ". Annotations, patches, proposals, and cross-doc links anchor directly to those IDs."
         }
       ],
       "children": []
@@ -180,52 +229,7 @@
       },
       "text": [
         {
-          "insert": "Stable addresses let humans and agents target the exact same block without positional guesswork or fragile text matching."
-        }
-      ],
-      "children": []
-    },
-    "dp-contracts-h": {
-      "id": "dp-contracts-h",
-      "type": "heading",
-      "props": {
-        "level": 3
-      },
-      "text": [
-        {
-          "insert": "Blocks Are Closed Contracts"
-        }
-      ],
-      "children": []
-    },
-    "dp-contracts-p": {
-      "id": "dp-contracts-p",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Each block type in "
-        },
-        {
-          "insert": "DOC_BLOCK_TYPES",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " owns its closed state schema, typed actions, human renderer, agent renderer, and theme knobs. "
-        },
-        {
-          "insert": "Block Design",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/30-data-model/20-block-design"
-            }
-          }
-        },
-        {
-          "insert": " owns this bundle contract."
+          "insert": "Stable block IDs let humans and agents target the exact same block without fragile text matching."
         }
       ],
       "children": []
@@ -238,7 +242,7 @@
       },
       "text": [
         {
-          "insert": "Closed schemas protect the shared tree by rejecting undeclared state before it reaches disk."
+          "insert": "Closed schemas protect the shared tree while letting the block catalog grow cleanly as new visual types earn their place."
         }
       ],
       "children": []
@@ -251,7 +255,7 @@
       },
       "text": [
         {
-          "insert": "The "
+          "insert": "Generalized blocks stay bounded at their envelope: sandboxed "
         },
         {
           "insert": "html",
@@ -260,79 +264,16 @@
           }
         },
         {
-          "insert": " block is the one sanctioned exception, closed at its sandboxed envelope while remaining opaque inside."
-        }
-      ],
-      "children": []
-    },
-    "dp-contracts-3": {
-      "id": "dp-contracts-3",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Co-located state, actions, renderers, and theme controls keep extension explicit and bounded enough to add a type cleanly."
-        }
-      ],
-      "children": []
-    },
-    "dp-vocab-h": {
-      "id": "dp-vocab-h",
-      "type": "heading",
-      "props": {
-        "level": 3
-      },
-      "text": [
-        {
-          "insert": "The Vocabulary Stays Small"
-        }
-      ],
-      "children": []
-    },
-    "dp-vocab-p": {
-      "id": "dp-vocab-p",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "The canonical block catalog stays deliberately curated for intent transfer across building and alignment work, spanning software, physical builds, plans, and research. General-purpose app features such as databases or Kanban boards stay out, and there is no arbitrary React plugin escape hatch."
-        }
-      ],
-      "children": []
-    },
-    "dp-vocab-1": {
-      "id": "dp-vocab-1",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "A small vocabulary keeps rendering predictable, the editor learnable, and the agent edit surface enumerable."
-        }
-      ],
-      "children": []
-    },
-    "dp-vocab-2": {
-      "id": "dp-vocab-2",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "One-off visual shapes prove themselves in sandboxed "
+          "insert": " handles one-off visuals, and "
         },
         {
-          "insert": "html",
+          "insert": "app-embed",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " before recurring patterns earn promotion into a first-class block type."
+          "insert": " renders live server views inline."
         }
       ],
       "children": []
@@ -356,7 +297,16 @@
       "props": {},
       "text": [
         {
-          "insert": "Every write from the browser editor, MCP tools, or CLI flows through one shared server authority. Every mutation checks block schemas, optimistic content hashes, and active draft locks before touching disk."
+          "insert": "Every write from the browser editor, MCP tools, or CLI flows through one shared server authority. Every mutation checks block schemas, optimistic content hashes, active draft locks, and history-first saves before replacing "
+        },
+        {
+          "insert": "doc.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []
@@ -395,7 +345,7 @@
       },
       "text": [
         {
-          "insert": "Style Is Enforced at the Gate"
+          "insert": "Feedback and Quality at the Gate"
         }
       ],
       "children": []
@@ -406,19 +356,31 @@
       "props": {},
       "text": [
         {
-          "insert": "Clarity and structural rules run as automated gates during editing and before completion rather than living as passive advice. "
+          "insert": "Structural, style, tree-health, and visual checks run as automated gates during editing and before completion rather than living as passive advice. "
         },
         {
-          "insert": "Style Guide",
+          "insert": "Authoring Lints",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "99-appendix/10-style-guide"
+              "path": "10-system-design/10-doc-standards/80-authoring-lints"
             }
           }
         },
         {
-          "insert": " owns the rules enforced at the gate."
+          "insert": " and the proposed "
+        },
+        {
+          "insert": "Agent Mutation Feedback Envelope",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "90-specs/50-agent-feedback-envelope"
+            }
+          }
+        },
+        {
+          "insert": " define how every edit reports what is wrong before work continues."
         }
       ],
       "children": []
@@ -431,7 +393,7 @@
       },
       "text": [
         {
-          "insert": "Automated lints and judgment gates catch walls of prose, packed bullets, and mismatched counts before drift settles in."
+          "insert": "Automated lints, tree-health checks, and visual previews catch broken layout, crowded folders, and prose walls immediately."
         }
       ],
       "children": []
@@ -444,7 +406,7 @@
       },
       "text": [
         {
-          "insert": "Every agent receives the same feedback immediately after each edit, turning writing quality into a verifiable invariant."
+          "insert": "Every block mutation returns structured feedback in the same loop so agents fix defects before moving on."
         }
       ],
       "children": []
@@ -532,7 +494,7 @@
       },
       "text": [
         {
-          "insert": "Pick the most constrained block that carries the shape so built-in typed blocks stay the default and sandboxed "
+          "insert": "Use a native typed block when one fits the shape, and reserve sandboxed "
         },
         {
           "insert": "html",
@@ -541,7 +503,16 @@
           }
         },
         {
-          "insert": " remains an earned exception paired with a prose claim."
+          "insert": " or "
+        },
+        {
+          "insert": "app-embed",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for custom visuals or live inline apps."
         }
       ],
       "children": []
@@ -554,7 +525,7 @@
       },
       "text": [
         {
-          "insert": "Make It Your Own"
+          "insert": "Restrained, Bounded Surfaces"
         }
       ],
       "children": []
@@ -565,7 +536,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Every typed block exposes its visual capabilities through bounded theme knobs that auto-save to one shared Global theme. System UI chrome remains fixed so every customized theme still feels like the same tool."
+          "insert": "Each reading surface aims for the quiet clarity of pen-and-paper thinking, while bounded theme knobs let authors tune typography, spacing, and contrast live without touching system chrome."
         }
       ],
       "children": []
@@ -578,7 +549,7 @@
       },
       "text": [
         {
-          "insert": "Visual controls let authors tune typography, spacing, and contrast live without writing CSS by hand."
+          "insert": "One ink, one accent, and controls revealed on interaction remove decorative clutter so structure stands out."
         }
       ],
       "children": []
@@ -591,44 +562,7 @@
       },
       "text": [
         {
-          "insert": "Closed token vocabularies make documents feel personal without letting theme data break layout or hijack application chrome."
-        }
-      ],
-      "children": []
-    },
-    "dp-restraint-h": {
-      "id": "dp-restraint-h",
-      "type": "heading",
-      "props": {
-        "level": 3
-      },
-      "text": [
-        {
-          "insert": "Restraint Is the Aesthetic"
-        }
-      ],
-      "children": []
-    },
-    "dp-restraint-p": {
-      "id": "dp-restraint-p",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Each surface uses one ink and one accent, revealing extra controls on interaction and adding boxes only when clarity demands them. Restraint removes competing encodings such as decorative icons, rainbow badges, and heavy framing rather than merely muting them."
-        }
-      ],
-      "children": []
-    },
-    "dp-restraint-1": {
-      "id": "dp-restraint-1",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "The reading surface aims for the quiet clarity of pen-and-paper thinking so structure and intent stand out immediately."
+          "insert": "Closed token vocabularies auto-save to one shared Global theme without letting theme data break layout or hijack application chrome."
         }
       ],
       "children": []
