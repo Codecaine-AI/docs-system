@@ -20,7 +20,9 @@ const page: DocDocument = {
   },
 };
 const LOCK_HOLD_MS = 150, JUDGE_MS = 120, THROWING_JUDGE_MS = 80;
-let temp: string, timings: string, savedEnv: Record<string, string | undefined>;
+let temp: string, timings: string;
+/** The settings of each service here: its call-timings file, and a build id, which a managed service takes from the env instead of hashing the source tree. */
+const env = () => ({ CODECAINE_DOCS_CALL_TIMINGS_FILE: timings, CODECAINE_DOCS_BUILD: "call-timings-test" });
 let judgeMode: "slow" | "throws" = "slow";
 const engine: JudgmentEngine = {
   async judge() {
@@ -34,10 +36,6 @@ const lines = async () => (await readFile(timings, "utf8")).trim().split("\n").m
 beforeEach(async () => {
   temp = await realpath(await mkdtemp(join(tmpdir(), "docs-mcp-call-timings-")));
   timings = join(temp, "timings/call-timings.jsonl");
-  savedEnv = { file: process.env.CODECAINE_DOCS_CALL_TIMINGS_FILE, build: process.env.CODECAINE_DOCS_BUILD };
-  process.env.CODECAINE_DOCS_CALL_TIMINGS_FILE = timings;
-  // A managed service pins its build from the environment instead of hashing the source tree.
-  process.env.CODECAINE_DOCS_BUILD = "call-timings-test";
   await writeFile(join(temp, "members.json"), JSON.stringify([{ dir: "alpha" }, { dir: "beta" }]));
   for (const member of ["alpha", "beta"]) {
     await mkdir(join(temp, member, "docs/page"), { recursive: true });
@@ -45,13 +43,11 @@ beforeEach(async () => {
   }
 });
 afterEach(async () => {
-  process.env.CODECAINE_DOCS_CALL_TIMINGS_FILE = savedEnv.file;
-  if (savedEnv.build === undefined) delete process.env.CODECAINE_DOCS_BUILD; else process.env.CODECAINE_DOCS_BUILD = savedEnv.build;
   await rm(temp, { recursive: true, force: true });
 });
 
 test("concurrent calls each record only their own lock wait and judge span, and each result names its line", async () => {
-  const service = createInteractionService({ managed: true, judgmentEngine: engine });
+  const service = createInteractionService({ managed: true, judgmentEngine: engine, env: env() });
   try {
     const invoke = async (name: string, args: Record<string, unknown> = {}) => (await service.call(temp, name, args)).structuredContent as Record<string, any>;
     const { projects } = await invoke("docs_capabilities");
@@ -102,7 +98,7 @@ test("50 concurrent calls across a rotation keep all 50 lines between the file a
   const LIMIT = 5 * 1024 * 1024;
   await mkdir(join(temp, "timings"), { recursive: true });
   await writeFile(timings, `${"x".repeat(LIMIT - 1000)}\n`);
-  const service = createInteractionService({ managed: true, judgmentEngine: null });
+  const service = createInteractionService({ managed: true, judgmentEngine: null, env: env() });
   try {
     await service.call(temp, "docs_capabilities", {});
     const results = await Promise.all(Array.from({ length: 50 }, () => service.call(temp, "docs_guidance", {})));
@@ -116,7 +112,7 @@ test("50 concurrent calls across a rotation keep all 50 lines between the file a
 });
 
 test("a metadata reply and a refused call each name their own line", async () => {
-  const service = createInteractionService({ managed: true, judgmentEngine: null });
+  const service = createInteractionService({ managed: true, judgmentEngine: null, env: env() });
   try {
     const discovered = await service.call(temp, "docs_capabilities", {});
     const refused = await service.call(temp, "docs_write_text", { project: "nope", path: "page", blockId: "a", expected_hash: "x", markdown: "x" });
@@ -126,7 +122,7 @@ test("a metadata reply and a refused call each name their own line", async () =>
       const callId = result.structuredContent!.call_id as string;
       expect(byId.get(callId)).toMatchObject({ tool, ok });
       // The text a client reads carries the same id.
-      expect(JSON.parse(result.content[0]!.text).call_id).toBe(callId);
+      expect(JSON.parse((result.content[0] as { text: string }).text).call_id).toBe(callId);
     }
   } finally { service.close(); }
 });

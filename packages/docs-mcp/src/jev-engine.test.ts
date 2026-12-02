@@ -1,16 +1,14 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
+import { rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { DocBlock, DocDocument } from "@codecaine-ai/docs-model";
 import { createJevEngine, judgmentEnabled, JudgmentUnavailable, type JevEngineOptions } from "./jev-engine";
 import { judgedStyleGate, judgmentRules, ruleTargets, type JudgmentRule } from "./lint-feedback";
 
 // Every call goes through a stub fetch. Nothing here reaches the network.
-const savedEnv = { file: process.env.CODECAINE_ENV_FILE, judgment: process.env.CODECAINE_DOCS_JUDGMENT };
-beforeEach(() => { process.env.CODECAINE_ENV_FILE = "/nonexistent/codecaine-env"; delete process.env.CODECAINE_DOCS_JUDGMENT; });
-afterEach(() => {
-  for (const [name, value] of [["CODECAINE_ENV_FILE", savedEnv.file], ["CODECAINE_DOCS_JUDGMENT", savedEnv.judgment]] as const) {
-    if (value === undefined) delete process.env[name]; else process.env[name] = value;
-  }
-});
+// The kill-switch tests pass their own environment: bun test's NODE_ENV and no env file.
+const testEnv = (extra: Record<string, string> = {}) => ({ NODE_ENV: "test", CODECAINE_ENV_FILE: "/nonexistent/codecaine-env", ...extra });
 
 const block = (id: string, type: DocBlock["type"], text: string, children: string[] = [], props: Record<string, unknown> = {}): DocBlock =>
   ({ id, type, props, children, text: [{ insert: text }] });
@@ -152,26 +150,25 @@ describe("cache", () => {
 
 describe("kill switch", () => {
   test("CODECAINE_DOCS_JUDGMENT=off disables the default engine without a request", async () => {
-    process.env.CODECAINE_DOCS_JUDGMENT = "off";
-    expect(judgmentEnabled()).toBe(false);
+    expect(judgmentEnabled(testEnv({ CODECAINE_DOCS_JUDGMENT: "off" }))).toBe(false);
     const { calls, fetch } = stub(() => noul(0.9));
-    const engine = createJevEngine({ fetch, apiKey: () => "test-key" });
+    const engine = createJevEngine({ fetch, apiKey: () => "test-key", env: testEnv({ CODECAINE_DOCS_JUDGMENT: "off" }) });
     await expect(engine.judge({ doc, blockIds: ["i0"], rules: [rule("judgment.flat-hierarchy")] })).rejects.toThrow("Judgment is off (CODECAINE_DOCS_JUDGMENT=off).");
     expect(calls).toHaveLength(0);
-    process.env.CODECAINE_DOCS_JUDGMENT = "on";
-    expect(judgmentEnabled()).toBe(true);
+    expect(judgmentEnabled(testEnv({ CODECAINE_DOCS_JUDGMENT: "on" }))).toBe(true);
   });
 
   test("the shared env file can switch judgment off", async () => {
-    const file = `${process.env.TMPDIR ?? "/tmp"}/jev-env-${process.pid}`;
+    const file = join(tmpdir(), `jev-env-${process.pid}`);
     await Bun.write(file, "CODECAINE_DOCS_JUDGMENT=off\n");
-    process.env.CODECAINE_ENV_FILE = file;
-    expect(judgmentEnabled()).toBe(false);
+    expect(judgmentEnabled({ NODE_ENV: "production", CODECAINE_ENV_FILE: file })).toBe(false);
+    expect(judgmentEnabled({ NODE_ENV: "production", CODECAINE_ENV_FILE: "/nonexistent/codecaine-env" })).toBe(true);
+    await rm(file, { force: true });
   });
 
   test("judgment stays off under bun test unless switched on", () => {
-    expect(process.env.NODE_ENV).toBe("test");
     expect(judgmentEnabled()).toBe(false);
+    expect(judgmentEnabled(testEnv())).toBe(false);
   });
 });
 

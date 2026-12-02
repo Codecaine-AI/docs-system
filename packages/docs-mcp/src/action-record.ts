@@ -17,9 +17,9 @@ export function summarize(result: any): string {
  * Appends one action-log record per tool call. The daemon serves several stdio
  * bridges, so identity arrives with each call. A call without an identity is the
  * daemon's own warm-up or discovery probe, not an agent action, so it is not logged.
- * A failed write never fails the call.
+ * A failed write never fails the call. logPath moves the log (tests), else the action log's own default path.
  */
-export function createRpcRecorder() {
+export function createRpcRecorder(options: { logPath?: string } = {}) {
  const daemonRunId = newRunId();
  let log: ActionLog | undefined;
  /** Each task's pinned guidance snapshot, from its docs_begin result, so every later call of the task carries it. */
@@ -27,7 +27,7 @@ export function createRpcRecorder() {
  return (body: RpcBody, result: any): void => {
   if (!body.identity) return;
   try {
-   log ??= openActionLog();
+   log ??= options.logPath === undefined ? openActionLog() : openActionLog({ path: options.logPath });
    const identity = body.identity;
    const runId = identity.runId || daemonRunId;
    const args = body.arguments ?? {};
@@ -52,8 +52,7 @@ export function createRpcRecorder() {
  };
 }
 
-// TODO(port:A-FN): serveRpc: it reads `arguments`
-/** The daemon's /rpc handler: runs the call, then logs it. */
+/** The daemon's /rpc handler: runs the call, then logs it. It stays async: the Bun.serve fetch handlers await it, and service.call never rejects. */
 export async function serveRpc(service: { call(workspace: string, name: string, args: Record<string, unknown>): Promise<any> }, record: ReturnType<typeof createRpcRecorder>, body: RpcBody & { workspace: string }) {
  const result = await service.call(body.workspace, body.name, body.arguments ?? {});
  record(body, result);

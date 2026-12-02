@@ -15,7 +15,7 @@ const fixture: DocDocument = {
   },
 };
 let temp: string;
-let roots: Record<string, string>;
+let roots: Record<"a" | "b", string> & Record<string, string | undefined>;
 let tools: DocsTool[];
 async function call(name: string, args: Record<string, unknown>) {
   const tool = tools.find((entry) => entry.name === name);
@@ -26,13 +26,14 @@ async function read(project = "a", path = "page") { return call("docs_read", { p
 beforeEach(async () => {
   temp = await mkdtemp(join(tmpdir(), "docs-mcp-tools-"));
   roots = { a: join(temp, "a"), b: join(temp, "b") };
-  for (const root of Object.values(roots)) {
+  for (const root of [roots.a, roots.b]) {
     await mkdir(join(root, "page"), { recursive: true });
     await writeFile(join(root, "page/doc.json"), serializeDocDocument(fixture));
   }
   tools = createDocsTools({ resolveProject: async (project) => {
-    if (!roots[project]) throw new Error("Unknown project");
-    return { id: project, docsRoot: roots[project] };
+    const docsRoot = roots[project];
+    if (!docsRoot) throw new Error("Unknown project");
+    return { id: project, docsRoot };
   } });
 });
 afterEach(async () => { await rm(temp, { recursive: true, force: true }); });
@@ -149,7 +150,7 @@ async function putDoc(path:string,doc:DocDocument=structuredClone(fixture)){
 describe('complete corpus management',()=>{
  test('renumbers subtree, rewrites descendant and canvas links, and preserves IDs',async()=>{
   await putDoc('page/child');
-  const overview=structuredClone(fixture);overview.blocks.p.text=[{insert:'Child',attributes:{reference:{kind:'doc',path:'docs/page/child.md'}}}];
+  const overview=structuredClone(fixture);overview.blocks.p!.text=[{insert:'Child',attributes:{reference:{kind:'doc',path:'docs/page/child.md'}}}];
   await putDoc('overview',overview);
   await mkdir(join(roots.a,'overview/assets/canvases'),{recursive:true});
   await writeFile(join(roots.a,'overview/assets/canvases/map.canvas.json'),JSON.stringify({nodes:[],edges:[],links:[{id:'link',objectId:'node',target:{kind:'doc',path:'page/child'}}]}));
@@ -162,7 +163,7 @@ describe('complete corpus management',()=>{
   const bytes=JSON.stringify({schemaVersion:1,id:'shared-map',mode:'diagram',objects:[],connections:[],links:[],annotations:[]})+'\n';
   await mkdir(join(roots.a,'page/assets/canvases'),{recursive:true});
   await writeFile(join(roots.a,'page/assets/canvases/map.canvas.json'),bytes);
-  const overview=structuredClone(fixture);overview.blocks.canvas={id:'canvas',type:'canvas',props:{src:'../page/assets/canvases/map.canvas.json'},children:[]};overview.blocks.root.children.push('canvas');await putDoc('overview',overview);
+  const overview=structuredClone(fixture);overview.blocks.canvas={id:'canvas',type:'canvas',props:{src:'../page/assets/canvases/map.canvas.json'},children:[]};overview.blocks.root!.children.push('canvas');await putDoc('overview',overview);
   const asset=await call('docs_assets',{path:'page/assets/canvases/map.canvas.json'});expect(asset.ok).toBe(true);
   const moved=await manage('docs_move',{path:'page/assets/canvases/map.canvas.json',to:'overview/assets/canvases/map.canvas.json',expected_hash:asset.hash});expect(moved.ok).toBe(true);
   expect(await readFile(join(roots.a,'overview/assets/canvases/map.canvas.json'),'utf8')).toBe(bytes);
@@ -174,9 +175,9 @@ describe('complete corpus management',()=>{
  });
  test('moving section updates both incoming shared assets and outgoing relative assets',async()=>{
   await putDoc('other');await mkdir(join(roots.a,'other/assets/images'),{recursive:true});await writeFile(join(roots.a,'other/assets/images/x.png'),'image');
-  const page=structuredClone(fixture);page.blocks.image={id:'image',type:'image',props:{src:'../other/assets/images/x.png'},children:[]};page.blocks.root.children.push('image');await putDoc('page',page);
+  const page=structuredClone(fixture);page.blocks.image={id:'image',type:'image',props:{src:'../other/assets/images/x.png'},children:[]};page.blocks.root!.children.push('image');await putDoc('page',page);
   await mkdir(join(roots.a,'page/assets/images'),{recursive:true});await writeFile(join(roots.a,'page/assets/images/local.png'),'local');
-  const overview=structuredClone(page);overview.blocks.image.props.src='../page/assets/images/local.png';await putDoc('overview',overview);
+  const overview=structuredClone(page);overview.blocks.image!.props.src='../page/assets/images/local.png';await putDoc('overview',overview);
   expect((await manage('docs_move',{path:'page',to:'section/moved',expected_hash:(await read()).hash})).ok).toBe(true);
   expect((await read('a','section/moved')).doc.blocks.image.props.src).toBe('../../other/assets/images/x.png');
   expect((await read('a','overview')).doc.blocks.image.props.src).toBe('../section/moved/assets/images/local.png');
@@ -190,7 +191,7 @@ describe('complete corpus management',()=>{
  });
  test('recursive delete needs explicit subtree scope and refuses external descendant links',async()=>{
   await putDoc('page/child');const args={path:'page',expected_hash:(await read()).hash};expect((await call('docs_delete',args)).ok).toBe(false);
-  const overview=structuredClone(fixture);overview.blocks.p.text=[{insert:'Child',attributes:{reference:{kind:'doc',path:'page/child'}}}];await putDoc('overview',overview);
+  const overview=structuredClone(fixture);overview.blocks.p!.text=[{insert:'Child',attributes:{reference:{kind:'doc',path:'page/child'}}}];await putDoc('overview',overview);
   expect((await call('docs_delete',{...args,recursive:true})).inbound).toContain('overview/doc.json');
   await putDoc('overview');expect((await manage('docs_delete',{...args,recursive:true})).ok).toBe(true);
   expect((await read('a','page/child')).ok).toBe(false);expect((await read('b')).ok).toBe(true);
@@ -225,7 +226,7 @@ describe('complete corpus management',()=>{
   expect((await call('docs_delete',{path:uploaded.response.path,expected_hash:asset.hash,recursive:true})).issues).toEqual([{path:'/recursive',message:"recursive deletes a page's descendants. An asset has none."}]);
   expect((await call('docs_assets',{path:'page',include_content:true})).issues).toEqual([{path:'/include_content',message:'include_content reads one asset. Pass an asset path.'}]);
   expect((await call('docs_assets',{path:'page'})).assets.map((entry:any)=>entry.path)).toEqual([uploaded.response.path]);
-  const page=structuredClone(fixture);page.blocks.file={id:'file',type:'attachment',props:{src:`./assets/attachments/${uploaded.response.path.split('/').at(-1)}`},children:[]};page.blocks.root.children.push('file');
+  const page=structuredClone(fixture);page.blocks.file={id:'file',type:'attachment' as never,props:{src:`./assets/attachments/${uploaded.response.path.split('/').at(-1)}`},children:[]};page.blocks.root!.children.push('file');
   await writeFile(join(roots.a,'page/doc.json'),serializeDocDocument(page));
   expect(await call('docs_delete',{path:uploaded.response.path,expected_hash:asset.hash})).toMatchObject({ok:false,status:409,inbound:['page/doc.json']});
  });
@@ -290,7 +291,7 @@ test.each([
 ])("%s", (_title: string, run: () => void | Promise<void>) => run());
 
 test('docs_check reports the blocking lint for a bare bundle-relative component src',async()=>{
- const doc=structuredClone(fixture);doc.blocks.canvas={id:'canvas',type:'canvas',props:{src:'assets/canvases/x.canvas.json'},children:[]};doc.blocks.root.children.push('canvas');
+ const doc=structuredClone(fixture);doc.blocks.canvas={id:'canvas',type:'canvas',props:{src:'assets/canvases/x.canvas.json'},children:[]};doc.blocks.root!.children.push('canvas');
  await writeFile(join(roots.a,'page/doc.json'),serializeDocDocument(doc));await mkdir(join(roots.a,'page/assets/canvases'),{recursive:true});await writeFile(join(roots.a,'page/assets/canvases/x.canvas.json'),JSON.stringify(canvasDocument));
  const checked=await call('docs_check',{path:'page'});
  expect(checked.ok).toBe(false);expect(checked.components).toEqual([{blockId:'canvas',type:'canvas',ok:true}]);
@@ -298,7 +299,7 @@ test('docs_check reports the blocking lint for a bare bundle-relative component 
 });
 
 test('docs_check loads a docs-root-relative component without rejoining the bundle path',async()=>{
- const doc=structuredClone(fixture);doc.blocks.canvas={id:'canvas',type:'canvas',props:{src:'page/assets/canvases/x.canvas.json'},children:[]};doc.blocks.root.children.push('canvas');
+ const doc=structuredClone(fixture);doc.blocks.canvas={id:'canvas',type:'canvas',props:{src:'page/assets/canvases/x.canvas.json'},children:[]};doc.blocks.root!.children.push('canvas');
  await writeFile(join(roots.a,'page/doc.json'),serializeDocDocument(doc));await mkdir(join(roots.a,'page/assets/canvases'),{recursive:true});await writeFile(join(roots.a,'page/assets/canvases/x.canvas.json'),JSON.stringify(canvasDocument));
  const checked=await call('docs_check',{path:'page'});
  expect(checked.components).toEqual([{blockId:'canvas',type:'canvas',ok:true}]);expect(checked.ok).toBe(true);
@@ -345,7 +346,7 @@ test('management restore refuses newly added descendants',async()=>{
 
 test("docs_check reports a legacy opening H1 that repeats the title, and the next save removes it", async () => {
   const legacy = structuredClone(fixture);
-  legacy.blocks.root.children.unshift("title");
+  legacy.blocks.root!.children.unshift("title");
   legacy.blocks.title = { id: "title", type: "heading", props: { level: 1 }, children: [], text: [{ insert: "Fixture" }] };
   await writeFile(join(roots.a, "page/doc.json"), serializeDocDocument(legacy));
   const checked = await call("docs_check", { path: "page" });

@@ -21,6 +21,7 @@
 import { lstatSync, readFileSync, statSync } from 'node:fs';
 import { delimiter, dirname, join, relative } from 'node:path';
 import { inside, realOrResolved } from './paths';
+import { currentEnv, type Env } from './codecaine-env';
 
 export const ROOT_MARKER = '.knowledge-root.json';
 /** The exit code of a start check that fails (EX_CONFIG). */
@@ -34,11 +35,11 @@ export type RootMarker = { kind: 'knowledge-root'; id: string; role: RootRole; n
 export type RootAccess = { open: false; reason: string } | { open: true; readOnly: boolean; reason?: string; repo?: string };
 
 const ROLES: RootRole[] = ['live', 'mirror', 'backup'];
-export const requiredRoots = (env: NodeJS.ProcessEnv = process.env) => (env.CODECAINE_DOCS_REQUIRED_ROOTS ?? '').split(delimiter).map(s => s.trim()).filter(Boolean).map(realOrResolved);
-export const readOnlySetting = (env: NodeJS.ProcessEnv = process.env) => env.CODECAINE_DOCS_READ_ONLY === '1';
+export const requiredRoots = (env: Env = currentEnv()) => (env.CODECAINE_DOCS_REQUIRED_ROOTS ?? '').split(delimiter).map(s => s.trim()).filter(Boolean).map(realOrResolved);
+export const readOnlySetting = (env: Env = currentEnv()) => env.CODECAINE_DOCS_READ_ONLY === '1';
 
 /** The marker in a folder: null when the folder has no marker file, else the marker or the reason it is not valid. */
-export function readRootMarker(folder: string, env: NodeJS.ProcessEnv = process.env, checkId = true): { marker: RootMarker } | { problem: string } | null {
+export function readRootMarker(folder: string, env: Env = currentEnv(), checkId = true): { marker: RootMarker } | { problem: string } | null {
  const file = join(folder, ROOT_MARKER);
  let text: string;
  try { text = readFileSync(file, 'utf8'); } catch (error: any) { if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return null; return { problem: `${file} cannot be read: ${error.code ?? error}` }; }
@@ -53,7 +54,7 @@ export function readRootMarker(folder: string, env: NodeJS.ProcessEnv = process.
 }
 
 /** The start check: one problem for each listed root that is missing or has no valid marker with role live or mirror. */
-export function rootMarkerProblems(env: NodeJS.ProcessEnv = process.env): string[] {
+export function rootMarkerProblems(env: Env = currentEnv()): string[] {
  const problems: string[] = [];
  for (const root of requiredRoots(env)) {
   let folder = false;
@@ -68,7 +69,7 @@ export function rootMarkerProblems(env: NodeJS.ProcessEnv = process.env): string
 }
 
 /** Exit 78 before the server takes a lock or writes a file when the start check fails. */
-export function exitOnRootMarkerProblems(env: NodeJS.ProcessEnv = process.env) {
+export function exitOnRootMarkerProblems(env: Env = currentEnv()) {
  const problems = rootMarkerProblems(env);
  if (!problems.length) return;
  for (const problem of problems) console.error(`[docs] ${problem}`);
@@ -76,7 +77,7 @@ export function exitOnRootMarkerProblems(env: NodeJS.ProcessEnv = process.env) {
 }
 
 /** The nearest marker at or above a folder, with the folder that holds it. */
-function nearestMarker(docsRoot: string, env: NodeJS.ProcessEnv) {
+function nearestMarker(docsRoot: string, env: Env) {
  for (let folder = docsRoot; ; folder = dirname(folder)) {
   const found = readRootMarker(folder, env, false);
   if (found) return { folder, found };
@@ -91,7 +92,7 @@ export const DOCS_WRITE_FENCE = join('.index', 'docs-write-fence');
  * The fence file that holds writes to this docs root, or null: the nearest marker folder's .index/docs-write-fence,
  * as a regular file. A folder or a symlink there is no fence (no docs write can make one: safe-path keeps .index/).
  */
-export function writeFence(docsRoot: string, env: NodeJS.ProcessEnv = process.env): string | null {
+export function writeFence(docsRoot: string, env: Env = currentEnv()): string | null {
  const nearest = nearestMarker(realOrResolved(docsRoot), env);
  if (!nearest) return null;
  const file = join(nearest.folder, DOCS_WRITE_FENCE);
@@ -99,13 +100,13 @@ export function writeFence(docsRoot: string, env: NodeJS.ProcessEnv = process.en
 }
 
 /** How this server may open a docs root, read at each call so a lost or changed marker or a write fence counts at once. */
-export function rootAccess(docsRoot: string, env: NodeJS.ProcessEnv = process.env): RootAccess {
+export function rootAccess(docsRoot: string, env: Env = currentEnv()): RootAccess {
  const access = markerAccess(docsRoot, env);
  if (access.open && !access.readOnly && writeFence(docsRoot, env)) return { open: true, readOnly: true, reason: 'fence' };
  return access;
 }
 
-function markerAccess(docsRoot: string, env: NodeJS.ProcessEnv): RootAccess {
+function markerAccess(docsRoot: string, env: Env): RootAccess {
  const real = realOrResolved(docsRoot);
  const setting = readOnlySetting(env);
  const writable: RootAccess = setting ? { open: true, readOnly: true, reason: 'setting' } : { open: true, readOnly: false };
@@ -150,7 +151,7 @@ function repoBelow(docsRoot: string, markerFolder: string): { repo?: string } {
 }
 
 /** The refusal text of a write under the read-only guard. */
-export function readOnlyMessage(access: RootAccess, env: NodeJS.ProcessEnv = process.env): string {
+export function readOnlyMessage(access: RootAccess, env: Env = currentEnv()): string {
  const site = env.CODECAINE_DOCS_CENTRAL_SITE?.trim();
  const where = site ? ` Make the change through ${/^https?:\/\//.test(site) ? site : `https://${site}`}.` : ' Make the change through the central docs server.';
  if (!access.open) return `This docs server refuses the project: ${access.reason}.`;
@@ -166,7 +167,7 @@ export function lostRootMessage(access: RootAccess & { open: false }): string {
 }
 
 /** A write to a closed root answers 503 with lostRootMessage. A read-only root answers 403 with readOnlyMessage. */
-export function writeRefusal(access: RootAccess, env: NodeJS.ProcessEnv = process.env): { status: 503 | 403; detail: string } | null {
+export function writeRefusal(access: RootAccess, env: Env = currentEnv()): { status: 503 | 403; detail: string } | null {
  if (!access.open) return { status: 503, detail: lostRootMessage(access) };
  return access.readOnly ? { status: 403, detail: readOnlyMessage(access, env) } : null;
 }

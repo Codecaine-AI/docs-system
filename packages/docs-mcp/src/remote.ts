@@ -1,7 +1,9 @@
 // Remote mode: the docs tools call a docs server on another machine and never start a local one for it.
 // Every setting is unset by default, and then the tools use the local daemon as before.
+import { Config, Data, Effect, Option } from 'effect';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { delimiter, dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { settingsProvider, type Env } from './codecaine-env';
 import { inside } from './paths';
 
 export interface RemoteSettings {
@@ -31,29 +33,51 @@ export const isHybrid = (settings: RemoteSettings | null) => !!settings && (sett
 
 const list = (value: string | undefined) => (value ?? '').split(delimiter).map(s => s.trim()).filter(Boolean);
 
-/** The remote settings, or null when CODECAINE_DOCS_REMOTE_URL is unset. Read at call time. */
-export function remoteSettings(env: NodeJS.ProcessEnv = process.env): RemoteSettings | null {
- const raw = env.CODECAINE_DOCS_REMOTE_URL?.trim();
+/** A remote setting that is set but not valid. The message names the setting. */
+export class RemoteSettingsInvalid extends Data.TaggedError('RemoteSettingsInvalid')<{ readonly message: string }> {}
+
+const setting = (name: string) => Config.option(Config.String(name)).pipe(Config.map(Option.getOrUndefined));
+/** The remote mode variables, each unset by default. */
+const RemoteVariables = Config.all({
+ url: setting('CODECAINE_DOCS_REMOTE_URL'),
+ tokenFile: setting('CODECAINE_DOCS_REMOTE_TOKEN_FILE'),
+ pathMap: setting('CODECAINE_DOCS_REMOTE_PATH_MAP'),
+ workspace: setting('CODECAINE_DOCS_REMOTE_WORKSPACE'),
+ projects: setting('CODECAINE_DOCS_REMOTE_PROJECTS'),
+});
+
+/** The remote settings of env (default: the process environment, then the env file), or null when CODECAINE_DOCS_REMOTE_URL is unset. */
+export const loadRemoteSettings = Effect.fn('remote.settings')(function* (env?: Env) {
+ const vars = yield* RemoteVariables.parse(settingsProvider(env)).pipe(Effect.orDie);
+ const raw = vars.url?.trim();
  if (!raw) return null;
- const url = new URL(raw);
- if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error('CODECAINE_DOCS_REMOTE_URL must be an http or https URL');
+ const url = yield* Effect.try({ try: () => new URL(raw), catch: (cause) => new RemoteSettingsInvalid({ message: cause instanceof Error ? cause.message : String(cause) }) });
+ if (url.protocol !== 'https:' && url.protocol !== 'http:') return yield* new RemoteSettingsInvalid({ message: 'CODECAINE_DOCS_REMOTE_URL must be an http or https URL' });
  let token: string | undefined;
- if (env.CODECAINE_DOCS_REMOTE_TOKEN_FILE) {
-  token = readFileSync(env.CODECAINE_DOCS_REMOTE_TOKEN_FILE, 'utf8').trim();
-  if (!token) throw new Error('CODECAINE_DOCS_REMOTE_TOKEN_FILE names an empty file');
+ if (vars.tokenFile) {
+  const file = vars.tokenFile;
+  token = (yield* Effect.try({ try: () => readFileSync(file, 'utf8'), catch: (cause) => new RemoteSettingsInvalid({ message: cause instanceof Error ? cause.message : String(cause) }) })).trim();
+  if (!token) return yield* new RemoteSettingsInvalid({ message: 'CODECAINE_DOCS_REMOTE_TOKEN_FILE names an empty file' });
  }
- const pathMap = list(env.CODECAINE_DOCS_REMOTE_PATH_MAP).map(pair => {
+ const pathMap: [string, string][] = [];
+ for (const pair of list(vars.pathMap)) {
   const at = pair.indexOf('=');
   const local = pair.slice(0, at), remote = pair.slice(at + 1);
-  if (at < 1 || !isAbsolute(local) || !isAbsolute(remote)) throw new Error(`CODECAINE_DOCS_REMOTE_PATH_MAP entry "${pair}" must be /local/path=/remote/path`);
-  return [resolve(local), resolve(remote)] as [string, string];
- });
- const workspace = env.CODECAINE_DOCS_REMOTE_WORKSPACE?.trim() || undefined;
- if (workspace && !isAbsolute(workspace)) throw new Error('CODECAINE_DOCS_REMOTE_WORKSPACE must be an absolute path');
- const named = list(env.CODECAINE_DOCS_REMOTE_PROJECTS?.replaceAll(',', delimiter));
+  if (at < 1 || !isAbsolute(local) || !isAbsolute(remote)) return yield* new RemoteSettingsInvalid({ message: `CODECAINE_DOCS_REMOTE_PATH_MAP entry "${pair}" must be /local/path=/remote/path` });
+  pathMap.push([resolve(local), resolve(remote)]);
+ }
+ const workspace = vars.workspace?.trim() || undefined;
+ if (workspace && !isAbsolute(workspace)) return yield* new RemoteSettingsInvalid({ message: 'CODECAINE_DOCS_REMOTE_WORKSPACE must be an absolute path' });
+ const named = list(vars.projects?.replaceAll(',', delimiter));
  const projects = named.filter(id => id !== CENTRAL_WORD);
- return { url: url.href, token, pathMap, workspace: workspace && resolve(workspace), projects, central: projects.length < named.length };
-}
+ const settings: RemoteSettings = { url: url.href, pathMap, projects, central: projects.length < named.length };
+ if (token !== undefined) settings.token = token;
+ if (workspace) settings.workspace = resolve(workspace);
+ return settings;
+});
+
+/** Sync facade of loadRemoteSettings, read at call time. It throws RemoteSettingsInvalid. */
+export const remoteSettings = (env?: Env): RemoteSettings | null => Effect.runSync(loadRemoteSettings(env));
 
 /** How long a central project list counts before a call that needs it asks again. A failed ask counts as long. */
 export const CENTRAL_PROJECTS_TTL_MS = 60_000;
@@ -61,6 +85,9 @@ export const CENTRAL_PROJECTS_TTL_MS = 60_000;
 const CENTRAL_PAGE_TIMEOUT_MS = 5_000;
 /** The most docs_capabilities pages one ask reads, so a server that repeats a cursor cannot loop the client. */
 const CENTRAL_MAX_PAGES = 50;
+
+/** One central ask did not return a project list. The lookup keeps its last good list. */
+class CentralAskFailed extends Data.TaggedError('CentralAskFailed')<{ readonly reason: string }> {}
 
 /** `failed`: the last ask failed, and `ids` is the last good list (or none). */
 type CentralCache = { at: number; url: string; ids: string[]; failed?: true };
@@ -90,52 +117,55 @@ export function centralProjects(settings: RemoteSettings, options: { file?: stri
   if (!options.file) return;
   try { mkdirSync(dirname(options.file), { recursive: true, mode: 0o700 }); writeFileSync(options.file, JSON.stringify(next), { mode: 0o600 }); } catch {}
  };
- // TODO(port:A-CALLBACK): page: it reads `arguments`
- const page = async (workspace: string, cursor: string | undefined) => {
-  const response = await get(endpoint(settings.url, '/rpc'), {
-   method: 'POST',
-   headers: { 'content-type': 'application/json', ...(settings.token ? { authorization: `Bearer ${settings.token}` } : {}) },
-   body: JSON.stringify({ workspace, name: 'docs_capabilities', arguments: cursor === undefined ? {} : { cursor } }),
-   signal: AbortSignal.timeout(CENTRAL_PAGE_TIMEOUT_MS),
+ const page = (workspace: string, cursor: string | undefined) => Effect.gen(function* () {
+  const response = yield* Effect.tryPromise({
+   try: () => get(endpoint(settings.url, '/rpc'), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...(settings.token ? { authorization: `Bearer ${settings.token}` } : {}) },
+    body: JSON.stringify({ workspace, name: 'docs_capabilities', arguments: cursor === undefined ? {} : { cursor } }),
+    signal: AbortSignal.timeout(CENTRAL_PAGE_TIMEOUT_MS),
+   }),
+   catch: (cause) => new CentralAskFailed({ reason: String(cause) }),
   });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  const body = await response.json() as { isError?: boolean; structuredContent?: { projects?: { id?: unknown }[]; next_cursor?: unknown } };
+  if (!response.ok) return yield* new CentralAskFailed({ reason: `HTTP ${response.status}` });
+  const body = yield* Effect.tryPromise({
+   try: () => response.json() as Promise<{ isError?: boolean; structuredContent?: { projects?: { id?: unknown }[]; next_cursor?: unknown } }>,
+   catch: (cause) => new CentralAskFailed({ reason: String(cause) }),
+  });
   const data = body.structuredContent;
-  if (body.isError || !Array.isArray(data?.projects)) throw new Error('no projects list');
+  if (body.isError || !Array.isArray(data?.projects)) return yield* new CentralAskFailed({ reason: 'no projects list' });
   return { ids: data.projects.map(p => p?.id).filter((id): id is string => typeof id === 'string'), next: typeof data.next_cursor === 'string' ? data.next_cursor : undefined };
- };
+ });
  let pending: Promise<string[]> | undefined;
- // TODO(port:A-CALLBACK): ask: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
- const ask = async (): Promise<string[]> => {
-  try {
-   const workspace = centralWorkspace(settings);
-   if (!workspace) throw new Error('no remote workspace');
-   const ids: string[] = [];
-   let cursor: string | undefined;
-   for (let pages = 0; ; pages++) {
-    if (pages === CENTRAL_MAX_PAGES) throw new Error('too many pages');
-    const result = await page(workspace, cursor);
-    ids.push(...result.ids);
-    if (result.next === undefined) break;
-    cursor = result.next;
-   }
-   keep({ at: now(), url: settings.url, ids: [...new Set(ids)] });
-  } catch {
-   keep({ at: now(), url: settings.url, ids: cache?.ids ?? [], failed: true });
+ /** Read every page. Any failure keeps the last good list, marked failed, so it counts as long as a good one. */
+ const ask = Effect.gen(function* () {
+  const workspace = centralWorkspace(settings);
+  if (!workspace) return yield* new CentralAskFailed({ reason: 'no remote workspace' });
+  const ids: string[] = [];
+  let cursor: string | undefined;
+  for (let pages = 0; ; pages++) {
+   if (pages === CENTRAL_MAX_PAGES) return yield* new CentralAskFailed({ reason: 'too many pages' });
+   const result = yield* page(workspace, cursor);
+   ids.push(...result.ids);
+   if (result.next === undefined) break;
+   cursor = result.next;
   }
-  return cache!.ids;
- };
+  keep({ at: now(), url: settings.url, ids: [...new Set(ids)] });
+ }).pipe(
+  Effect.catchTag('CentralAskFailed', () => Effect.sync(() => keep({ at: now(), url: settings.url, ids: cache?.ids ?? [], failed: true }))),
+  Effect.map(() => cache?.ids ?? []),
+ );
  return (): Promise<string[]> => {
   if (cache && now() - cache.at < CENTRAL_PROJECTS_TTL_MS) return Promise.resolve(cache.ids);
-  pending ??= ask().finally(() => { pending = undefined; });
+  pending ??= Effect.runPromise(ask).finally(() => { pending = undefined; });
   return pending;
  };
 }
 
-// TODO(port:A-FN): settingsForCall: convertible: no await or throw in try, no runner in reach, no returned Promise
 /**
  * The settings one call routes by. With `central`, a call that names a project the list does not have asks the
  * central server (through `lookup`, cached), and a project it lists joins the list. Every other call routes as is.
+ * It stays async: it only awaits the lookup Promise, which never rejects.
  */
 export async function settingsForCall(settings: RemoteSettings | null, args: Record<string, unknown>, lookup?: () => Promise<string[]>): Promise<RemoteSettings | null> {
  if (!settings?.central || !lookup || typeof args.project !== 'string' || settings.projects.includes(args.project)) return settings;
@@ -182,7 +212,7 @@ function remoteWorkspace(settings: RemoteSettings, workspace: string): string | 
  * - With no remote project list, every call is remote.
  * A remote call sends a mapped path, a remote path, or the default remote workspace.
  */
-export function routeCall(settings: RemoteSettings | null, workspace: string, args: Record<string, unknown> = {}, options: { localWorkspace?: string; known?: Route } = {}): Route {
+export function routeCall(settings: RemoteSettings | null, workspace: string, args: Record<string, unknown> = {}, options: { localWorkspace?: string | undefined; known?: Route | undefined } = {}): Route {
  const current = resolve(workspace), local = resolve(options.localWorkspace ?? workspace);
  if (!settings) return { remote: false, workspace: current };
  if (options.known) return options.known;

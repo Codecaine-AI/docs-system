@@ -254,15 +254,13 @@ describe("lifecycle and settings", () => {
   });
 
   test("invalid env overrides fall back to the defaults with one warning each", async () => {
-    const saved = { idle: process.env.CODECAINE_DOCS_TASK_IDLE_MS, age: process.env.CODECAINE_DOCS_TASK_MAX_AGE_MS };
     const warn = spyOn(console, "error").mockImplementation(() => {});
     try {
       for (const value of ["0", "-1", "abc", "Infinity"]) {
-        process.env.CODECAINE_DOCS_TASK_IDLE_MS = value;
-        process.env.CODECAINE_DOCS_TASK_MAX_AGE_MS = value;
+        const env = { CODECAINE_DOCS_TASK_IDLE_MS: value, CODECAINE_DOCS_TASK_MAX_AGE_MS: value };
         warn.mockClear();
         // Idle: the 30-minute default.
-        const idle = await open({ now });
+        const idle = await open({ now, env });
         const a = await idle.begin();
         expect(warn.mock.calls.map(([message]) => String(message).split("=")[0])).toEqual(["CODECAINE_DOCS_TASK_IDLE_MS", "CODECAINE_DOCS_TASK_MAX_AGE_MS"]);
         advance(29 * MIN);
@@ -271,7 +269,7 @@ describe("lifecycle and settings", () => {
         expect([value, idle.service.stats().tasks]).toEqual([value, 0]);
         expect(await idle.invoke("docs_guidance", { task_id: a })).toEqual({ ok: false, detail: idleMessage(a) });
         // Max age: the 12-hour default, with the idle limit out of the way.
-        const aged = await open({ now, taskIdleMs: 48 * HOUR });
+        const aged = await open({ now, env, taskIdleMs: 48 * HOUR });
         const b = await aged.begin();
         advance(12 * HOUR);
         expect([value, aged.service.stats().tasks]).toEqual([value, 1]);
@@ -280,26 +278,17 @@ describe("lifecycle and settings", () => {
       }
     } finally {
       warn.mockRestore();
-      for (const [key, value] of [["CODECAINE_DOCS_TASK_IDLE_MS", saved.idle], ["CODECAINE_DOCS_TASK_MAX_AGE_MS", saved.age]] as const) {
-        if (value === undefined) delete process.env[key]; else process.env[key] = value;
-      }
     }
   });
 
   test("a valid env override sets the idle limit and its message", async () => {
-    const saved = process.env.CODECAINE_DOCS_TASK_IDLE_MS;
-    process.env.CODECAINE_DOCS_TASK_IDLE_MS = "120000";
-    try {
-      const { service, invoke, begin } = await open();
-      const id = await begin();
-      advance(2 * MIN + 1);
-      expect(service.stats().tasks).toBe(0);
-      expect(await invoke("docs_guidance", { task_id: id })).toEqual({
-        ok: false, detail: `Task ${id} expired after 2 minutes without a docs call. Your saved edits are kept. Call docs_begin again, then read docs_guidance topic "style".`,
-      });
-    } finally {
-      if (saved === undefined) delete process.env.CODECAINE_DOCS_TASK_IDLE_MS; else process.env.CODECAINE_DOCS_TASK_IDLE_MS = saved;
-    }
+    const { service, invoke, begin } = await open({ env: { CODECAINE_DOCS_TASK_IDLE_MS: "120000" } });
+    const id = await begin();
+    advance(2 * MIN + 1);
+    expect(service.stats().tasks).toBe(0);
+    expect(await invoke("docs_guidance", { task_id: id })).toEqual({
+      ok: false, detail: `Task ${id} expired after 2 minutes without a docs call. Your saved edits are kept. Call docs_begin again, then read docs_guidance topic "style".`,
+    });
   });
 });
 

@@ -1,11 +1,12 @@
+import { Data, Effect } from "effect";
 import { INSTRUCTIONS } from "./instructions";
 
 /** pi has no built-in MCP client. This extension exposes the server's real schemas and appends the Docs prompt block. */
 export interface PiLaunchConfig { command: string; args: string[] }
-interface ToolSchema { name: string; description?: string; inputSchema: Record<string, unknown> }
+interface ToolSchema { name: string; description?: string | undefined; inputSchema: Record<string, unknown> }
 interface ToolResult { content: Array<Record<string, unknown>>; isError?: boolean; structuredContent?: unknown }
 export interface BridgeConnection {
-  listTools(params?: { cursor?: string }): Promise<{ tools: ToolSchema[]; nextCursor?: string }>;
+  listTools(params?: { cursor?: string }): Promise<{ tools: ToolSchema[]; nextCursor?: string | undefined }>;
   callTool(params: { name: string; arguments: Record<string, unknown> }, options?: { signal?: AbortSignal }): Promise<ToolResult>;
   close(): Promise<void>;
 }
@@ -23,76 +24,81 @@ export interface PiExtensionAPI {
   registerTool(tool: PiTool): void;
 }
 
-// TODO(port:A-FN): connect: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
-async function connect(config: PiLaunchConfig, cwd: string): Promise<BridgeConnection> {
-  const [{ Client }, { StdioClientTransport }] = await Promise.all([
+/** The bridge failed: it did not connect, a tools page repeated its cursor, the server is gone, or a call failed. */
+export class PiBridgeError extends Data.TaggedError("PiBridgeError")<{ readonly message: string }> {}
+const messageOf = (cause: unknown) => cause instanceof Error ? cause.message : String(cause);
+const attempt = <A>(run: () => Promise<A>) => Effect.tryPromise({ try: run, catch: (cause) => new PiBridgeError({ message: messageOf(cause) }) });
+
+/** Start `codecaine-docs mcp` for the session's folder and connect an MCP client to it. A failed connect closes the transport. */
+const connectEffect = Effect.fn("pi.connect")(function* (config: PiLaunchConfig, cwd: string) {
+  const [{ Client }, { StdioClientTransport }] = yield* attempt(() => Promise.all([
     import("@modelcontextprotocol/sdk/client/index.js"),
     import("@modelcontextprotocol/sdk/client/stdio.js"),
-  ]);
+  ]));
   const transport = new StdioClientTransport({ command: config.command, args: [...config.args, "--workspace", cwd], cwd, stderr: "inherit" });
   const client = new Client({ name: "codecaine-pi", version: "0.1.0" });
-  try {
-    await client.connect(transport, { timeout: 30_000 });
-    // TODO(port:A-CALLBACK): callTool: it uses `callTool` where the rule cannot yield an Effect, and a runner must not run inside an Effect
-    return {
-      listTools: (params) => client.listTools(params),
-      callTool: async (params, options) => await client.callTool(params, undefined, { signal: options?.signal, timeout: 120_000 }) as ToolResult,
-      close: () => client.close(),
-    };
-  } catch (error) {
-    await transport.close();
-    throw error;
-  }
-}
+  yield* attempt(() => client.connect(transport, { timeout: 30_000 })).pipe(
+    Effect.tapError(() => attempt(() => transport.close()).pipe(Effect.ignore)),
+  );
+  const connection: BridgeConnection = {
+    listTools: (params) => client.listTools(params),
+    callTool: (params, options) => client.callTool(params, undefined, { ...(options?.signal ? { signal: options.signal } : {}), timeout: 120_000 }) as Promise<ToolResult>,
+    close: () => client.close(),
+  };
+  return connection;
+});
+/** Promise facade of the default connect. It rejects with PiBridgeError. */
+const connect = (config: PiLaunchConfig, cwd: string): Promise<BridgeConnection> => Effect.runPromise(connectEffect(config, cwd));
 
 export function createPiExtension(config: PiLaunchConfig, connectClient = connect) {
   return (pi: PiExtensionAPI) => {
     let connection: BridgeConnection | undefined;
-    // TODO(port:A-CALLBACK): close: convertible: no await or throw in try, no runner in reach, no returned Promise
-    const close = async () => {
+    const close = Effect.suspend(() => {
       const previous = connection;
       connection = undefined;
-      await previous?.close();
-    };
-    // Factories also run without a session. Start processes only after session_start.
-    // TODO(port:A-CALLBACK): on callback: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
-    pi.on("session_start", async (_event, ctx) => {
-      await close();
-      try {
-        connection = await connectClient(config, ctx.cwd);
-        let cursor: string | undefined;
-        const seenCursors = new Set<string>();
-        do {
-          const page = await connection.listTools(cursor ? { cursor } : undefined);
-          for (const tool of page.tools) {
-            // TODO(port:A-CALLBACK): execute: it reads `arguments`
-            pi.registerTool({
-              name: tool.name,
-              label: `Docs System ${tool.name}`,
-              description: tool.description ?? tool.name,
-              parameters: tool.inputSchema,
-              async execute(_id, params, signal) {
-                if (!connection) throw new Error("Docs System is disconnected. Run /reload to reconnect.");
-                const result = await connection.callTool({ name: tool.name, arguments: params }, { signal });
-                const content = result.content.map((item) => item.type === "text" || item.type === "image" ? item : { type: "text", text: JSON.stringify(item) });
-                if (result.isError) throw new Error(content.map((item) => item.text ?? JSON.stringify(item)).join("\n"));
-                return { content, details: result.structuredContent ?? {} };
-              },
-            });
-          }
-          cursor = page.nextCursor;
-          if (cursor && seenCursors.has(cursor)) throw new Error("Docs System returned a repeated tools cursor");
-          if (cursor) seenCursors.add(cursor);
-        } while (cursor);
-      } catch (error) {
-        await close();
-        ctx.ui?.notify(`Docs System connection failed: ${error instanceof Error ? error.message : String(error)}`, "error");
-        throw error;
-      }
+      return previous ? attempt(() => previous.close()) : Effect.void;
     });
-    // TODO(port:A-CALLBACK): on callback: convertible: no await or throw in try, no runner in reach, no returned Promise
-    pi.on("before_agent_start", async (event) => connection ? { systemPrompt: `${event.systemPrompt ?? ""}\n\n${INSTRUCTIONS}` } : undefined);
-    // TODO(port:A-CALLBACK): on callback: it uses `close` where the rule cannot yield an Effect, and a runner must not run inside an Effect
-    pi.on("session_shutdown", async () => { await close(); });
+    /** One tool call through the bridge. A refusal from the server fails with its text. */
+    const call = (name: string, params: Record<string, unknown>, signal: AbortSignal | undefined) => Effect.gen(function* () {
+      const open = connection;
+      if (!open) return yield* new PiBridgeError({ message: "Docs System is disconnected. Run /reload to reconnect." });
+      const result = yield* attempt(() => open.callTool({ name, arguments: params }, signal ? { signal } : {}));
+      const content = result.content.map((item) => item.type === "text" || item.type === "image" ? item : { type: "text", text: JSON.stringify(item) });
+      if (result.isError) return yield* new PiBridgeError({ message: content.map((item) => item.text ?? JSON.stringify(item)).join("\n") });
+      return { content, details: result.structuredContent ?? {} };
+    });
+    /** Connect for the session's folder and register every tool the server lists, page by page. */
+    const start = (ctx: PiContext) => Effect.gen(function* () {
+      yield* close;
+      // The one runner of each registered tool's calls: the services this session started with.
+      const run = Effect.runPromiseWith(yield* Effect.context<never>());
+      const opened = yield* attempt(() => connectClient(config, ctx.cwd));
+      connection = opened;
+      let cursor: string | undefined;
+      const seenCursors = new Set<string>();
+      do {
+        const page = yield* attempt(() => opened.listTools(cursor ? { cursor } : undefined));
+        for (const tool of page.tools) {
+          pi.registerTool({
+            name: tool.name,
+            label: `Docs System ${tool.name}`,
+            description: tool.description ?? tool.name,
+            parameters: tool.inputSchema,
+            execute: (_id, params, signal) => run(call(tool.name, params, signal)),
+          });
+        }
+        cursor = page.nextCursor;
+        if (cursor && seenCursors.has(cursor)) return yield* new PiBridgeError({ message: "Docs System returned a repeated tools cursor" });
+        if (cursor) seenCursors.add(cursor);
+      } while (cursor);
+    }).pipe(Effect.tapError((error) => close.pipe(
+      Effect.ignore,
+      Effect.andThen(Effect.sync(() => ctx.ui?.notify(`Docs System connection failed: ${error.message}`, "error"))),
+    )));
+    // Factories also run without a session. Start processes only after session_start.
+    // Each pi event handler is a runner: pi awaits the Promise it returns.
+    pi.on("session_start", (_event, ctx) => Effect.runPromise(start(ctx)));
+    pi.on("before_agent_start", (event) => Promise.resolve(connection ? { systemPrompt: `${event.systemPrompt ?? ""}\n\n${INSTRUCTIONS}` } : undefined));
+    pi.on("session_shutdown", () => Effect.runPromise(close));
   };
 }

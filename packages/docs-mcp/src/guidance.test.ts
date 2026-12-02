@@ -27,7 +27,7 @@ test("external guidance uses the shared renderer and covers every registered com
   for (const component of snapshot.components) {
     expect(component.whenToUse.length).toBeGreaterThan(30);
     expect(component.example.length).toBeGreaterThan(20);
-    expect(snapshot.componentReferences[component.name].length).toBeGreaterThan(100);
+    expect(snapshot.componentReferences[component.name]!.length).toBeGreaterThan(100);
   }
   expect((await loadGuidance()).snapshotId).toBe(snapshot.snapshotId);
 });

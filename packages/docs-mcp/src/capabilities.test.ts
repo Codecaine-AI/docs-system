@@ -78,7 +78,7 @@ describe("docs_capabilities", () => {
     const { workspace: resolved } = await service.discover(workspace);
     const index = result.structuredContent as Record<string, any>;
     expect(Object.keys(index)).toEqual(INDEX_FIELDS);
-    expect(Buffer.byteLength(result.content[0]!.text as string)).toBeLessThanOrEqual(4096);
+    expect(Buffer.byteLength((result.content[0] as { text: string }).text)).toBeLessThanOrEqual(4096);
     const names = service.listTools().map(tool => tool.name);
     expect(index).toMatchObject({
       protocol_version: "1", server_version: pkg.version, guidance_snapshot: (await loadGuidance()).snapshotId, scope: { workspace: resolved },
@@ -151,7 +151,7 @@ describe("docs_capabilities", () => {
       let cursor: string | undefined;
       do {
         const result = await service.call(many, "docs_capabilities", cursor === undefined ? {} : { cursor });
-        expect(Buffer.byteLength(result.content[0]!.text as string)).toBeLessThanOrEqual(4096);
+        expect(Buffer.byteLength((result.content[0] as { text: string }).text)).toBeLessThanOrEqual(4096);
         const index = result.structuredContent as Record<string, any>;
         expect(Object.keys(index)).toEqual(INDEX_FIELDS);
         pages.push(index);

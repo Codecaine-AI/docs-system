@@ -1,3 +1,6 @@
+// The tool runs stay async: each is Promise code over the docs store (docs-server, batch 1.8), and
+// execute runs it under its one runner, which turns any failure into the tool's refusal.
+import { Data, Effect } from "effect";
 import { mutateTree } from "./tree-tools";
 import { createHash, randomUUID } from "node:crypto";
 import { dirname, relative, resolve, sep } from "node:path";
@@ -96,7 +99,7 @@ const nextHint = (findings: boolean, open: number, blocking = false) => blocking
   : SAVED_NEXT;
 
 /** A doc.json write: who made it, where, the document it replaced, and the ops it applied. */
-interface DocWrite { ctx: DocsToolCallContext; project: string; before: DocDocument | null | undefined; ops?: readonly DocOp[] }
+interface DocWrite { ctx: DocsToolCallContext; project: string; before: DocDocument | null | undefined; ops?: readonly DocOp[] | undefined }
 const baselineKey = (project: string, path: string) => `${project}:${normalizeBundlePath(path)}`;
 const opBlockIds = (ops: readonly DocOp[] = []): string[] =>
   ops.flatMap((op) => "blockIds" in op ? op.blockIds : "blockId" in op ? [op.blockId] : []);
@@ -186,16 +189,23 @@ function jsonSchema(schema: TObject): Record<string, unknown> {
   return copy;
 }
 
-// TODO(port:A-FN): confined: convertible: no await or throw in try, no runner in reach, no returned Promise
+/** A tool call refused: the tool returns { ok: false, status, detail }. */
+export class ToolRefused extends Data.TaggedError("ToolRefused")<{ readonly message: string; readonly status: number }> {}
+/** The refusal of anything a tool run failed with. A docs-root refusal keeps its status; anything else is 400. */
+const refusal = (cause: unknown): ToolRefused => cause instanceof ToolRefused ? cause
+  : new ToolRefused({ message: cause instanceof Error ? cause.message : String(cause), status: isDocsPathRefusal(cause) ? cause.status : 400 });
+
 /**
  * Reject lexical escapes, symlink escapes (existing ancestors of new
  * destinations included) and excluded targets: the docs-root chokepoint's
  * verdict for the path as it is reached on disk.
  */
-async function confined(root: string, absolutePath: string): Promise<void> {
+const confine = (root: string, absolutePath: string): Effect.Effect<void, ToolRefused> => {
   const checked = checkDocsPath(root, absolutePath, "read");
-  if (!checked.ok) throw new Error(checked.detail);
-}
+  return checked.ok ? Effect.void : Effect.fail(new ToolRefused({ message: checked.detail, status: 400 }));
+};
+/** Promise facade of confine for the tool runs. It rejects with ToolRefused. */
+const confined = (root: string, absolutePath: string): Promise<void> => Effect.runPromise(confine(root, absolutePath));
 
 /** Direct adapter over the same store used by the UI. No kernel, model, or staged agent session. */
 export function createDocsTools(context: DocsToolContext): DocsTool[] {
@@ -203,51 +213,49 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
   // Only patches emitted through this adapter can be undone here. In particular,
   // another project's opaque patch ID cannot select a root-relative ledger entry.
   const patches = new Map<string, { root: string; path: string; files: string[] }>();
-  // TODO(port:A-CALLBACK): storeFor: convertible: no await or throw in try, no runner in reach, no returned Promise
-  async function storeFor(args: Record<string, any>): Promise<DocsStore> {
-    const project = await context.resolveProject(args.project);
-    const root = realDocsRootPath(project.docsRoot);
+  /** The store of the call's project, once its paths pass the exclude globs and the docs-root chokepoint. */
+  const storeFor = Effect.fn("docs.tools.storeFor")(function* (args: Record<string, any>) {
+    const project = yield* Effect.tryPromise({ try: () => context.resolveProject(args.project), catch: refusal });
+    const root = yield* Effect.try({ try: () => realDocsRootPath(project.docsRoot), catch: refusal });
     let store = stores.get(root);
     if (!store) { store = createDocsStore(root); stores.set(root, store); }
     // The project's codecaine.docs.json exclude globs: no tool reads or writes there.
     for (const value of [args.path, args.to]) {
-      if (typeof value === "string" && isExcludedOnDiskUnderDocsRoot(root, value)) throw new Error(`Path is excluded from this docs project: ${value}`);
+      if (typeof value === "string" && isExcludedOnDiskUnderDocsRoot(root, value)) return yield* new ToolRefused({ message: `Path is excluded from this docs project: ${value}`, status: 400 });
     }
     if (typeof args.path === "string" && args.path.includes("/assets/")) {
-      await confined(root, resolve(root, args.path));
+      yield* confine(root, resolve(root, args.path));
       return store;
     }
     if (typeof args.path === "string") {
       const path = resolveDocBundleJsonPath(root, args.path);
-      if (!path) throw new Error("Invalid docs bundle path.");
-      await confined(root, path);
-      await confined(root, resolve(dirname(path), "annotations.json"));
-      await confined(root, resolve(dirname(path), "proposals.json"));
+      if (!path) return yield* new ToolRefused({ message: "Invalid docs bundle path.", status: 400 });
+      yield* confine(root, path);
+      yield* confine(root, resolve(dirname(path), "annotations.json"));
+      yield* confine(root, resolve(dirname(path), "proposals.json"));
     }
     return store;
-  }
+  });
   function tool(name: string, description: string, schema: TObject,
     run: (args: Record<string, any>, store: DocsStore, ctx: DocsToolCallContext) => Promise<Record<string, unknown>>,
     options: { rootBundleSelector?: boolean } = {}): DocsTool {
-    // TODO(port:A-CALLBACK): execute: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
-    return { name, description, inputSchema: jsonSchema(schema), execute: async (args, ctx = {}) => {
-      try {
-        if (!Value.Check(schema, args)) {
-          return response({ ...failure("Tool arguments failed validation."), issues: [...Value.Errors(schema, args)].map((error) => ({ path: error.path, message: valueErrorMessage(error) })) });
-        }
-        const validated = args as Record<string, any>;
-        const input = options.rootBundleSelector && validated.path === "" ? { ...validated, path: "doc.json" } : validated;
-        const store = await storeFor(input);
-        if (name.startsWith("docs_change") || name.startsWith("docs_proposal")) {
-          await confined(store.docsRoot,resolve(store.docsRoot,".changesets"));
-          for (const entry of input.entries ?? []) await storeFor({project:input.project,path:entry.docPath});
-        }
-        // Each page version this call records names the task (or the adapter) as its writer.
-        return response(await withDocWriter(ctx.taskId ? `task ${ctx.taskId}` : "docs-mcp", () => run(input, store, ctx)));
-      } catch (error) { return response(failure(error instanceof Error ? error.message : String(error), isDocsPathRefusal(error) ? error.status : 400)); }
-    } };
+    const execute = Effect.fn(`docs.tools.${name}`)(function* (args: unknown, ctx: DocsToolCallContext) {
+      if (!Value.Check(schema, args)) {
+        return response({ ...failure("Tool arguments failed validation."), issues: [...Value.Errors(schema, args)].map((error) => ({ path: error.path, message: valueErrorMessage(error) })) });
+      }
+      const validated = args as Record<string, any>;
+      const input = options.rootBundleSelector && validated.path === "" ? { ...validated, path: "doc.json" } : validated;
+      const store = yield* storeFor(input);
+      if (name.startsWith("docs_change") || name.startsWith("docs_proposal")) {
+        yield* confine(store.docsRoot,resolve(store.docsRoot,".changesets"));
+        for (const entry of input.entries ?? []) yield* storeFor({project:input.project,path:entry.docPath});
+      }
+      // Each page version this call records names the task (or the adapter) as its writer.
+      return response(yield* Effect.tryPromise({ try: () => withDocWriter(ctx.taskId ? `task ${ctx.taskId}` : "docs-mcp", () => run(input, store, ctx)), catch: refusal }));
+    }, Effect.catchTag("ToolRefused", (error) => Effect.succeed(response(failure(error.message, error.status)))));
+    // The one runner of a tool call. It never rejects: a failure is the tool's refusal.
+    return { name, description, inputSchema: jsonSchema(schema), execute: (args, ctx = {}) => Effect.runPromise(execute(args, ctx)) };
   }
-  // TODO(port:A-CALLBACK): priorDoc: convertible: no await or throw in try, no runner in reach, no returned Promise
   /** The document a write replaces: null when the bundle does not exist yet, undefined when unreadable. */
   async function priorDoc(store: DocsStore, path: string): Promise<DocDocument | null | undefined> {
     const loaded = await store.bundle(path);
@@ -260,7 +268,6 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
     const key = baselineKey(write.project, path);
     if (baselines.get(write.ctx.taskId, key) === undefined) baselines.set(write.ctx.taskId, key, write.before);
   }
-  // TODO(port:A-CALLBACK): applied: convertible: no await or throw in try, no runner in reach, no returned Promise
   async function applied(store: DocsStore, path: string, result: Record<string, any>, write?: DocWrite): Promise<Record<string, unknown>> {
     if (!result.ok) return result;
     // Canvas and Sequence actions save only their sidecar and return no doc.
@@ -295,9 +302,8 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
   }
   /** Gated violations the task has introduced on this page so far, against its pinned baseline: docs_check's style_gate. */
   function openStyleGate(doc: DocDocument, baseline: DocDocument | null): StyleFinding[] {
-    return styleGate(lintDocument(doc, { phase: "complete", baseline: baseline ?? undefined }));
+    return styleGate(lintDocument(doc, { phase: "complete", ...(baseline ? { baseline } : {}) }));
   }
-  // TODO(port:A-CALLBACK): apply: it returns `applied(store, args.path, await store.applyDo...`, which may be a Promise
   async function apply(store: DocsStore, args: Record<string, any>, ops: DocOp[], ctx: DocsToolCallContext, before?: DocDocument): Promise<Record<string, unknown>> {
     if (ops.some((op) => op.type === "componentAction" && ACTION_REGISTRY.get(op.action) && "forward" in ACTION_REGISTRY.get(op.action)!)) {
       return failure("Sidecar actions require their typed component tool and expected_component_hash; they cannot be mixed into a document batch.");
@@ -305,7 +311,6 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
     const prior = before ?? await priorDoc(store, args.path);
     return applied(store, args.path, await store.applyDocOps(args.path, ops, args.expected_hash), { ctx, project: args.project, before: prior, ops });
   }
-  // TODO(port:A-CALLBACK): component: it returns `refused("blockId must name a canvas or sequen...`, which may be a Promise
   async function component(store: DocsStore, args: Record<string, any>) {
     const doc = await store.docGet(args.path);
     if (!doc.ok) return doc;
@@ -325,7 +330,6 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
   function canvasBaseline(ctx: DocsToolCallContext, project: string, src: string): CanvasDocument | undefined {
     return ctx.taskId ? context.taskCanvasBaselines?.get(ctx.taskId, `${project}:${src}`) : undefined;
   }
-  // TODO(port:A-CALLBACK): componentApplied: it uses `applied` where the rule cannot yield an Effect, and a runner must not run inside an Effect
   /** A saved sidecar edit: its findings and render lead, then the usual applied result. */
   async function componentApplied(store: DocsStore, path: string, result: Record<string, any>, findings: ComponentFinding[], render: Record<string, unknown>, fixNext = FIX_COMPONENT_NEXT) {
     const { next, ...saved } = await applied(store, path, result);
@@ -334,19 +338,6 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
   }
   const lintSequence = context.sequenceLinter === undefined ? installedSequenceLinter : context.sequenceLinter;
 
-  // TODO(port:A-CALLBACK): tool callback: convertible: no await or throw in try, no runner in reach, no returned Promise
-  // TODO(port:A-CALLBACK): tool callback: it uses `component` where the rule cannot yield an Effect, and a runner must not run inside an Effect
-  // TODO(port:A-CALLBACK): tool callback: it returns `applied(store, args.path, { ...doc, creation_...`, which may be a Promise
-  // TODO(port:A-CALLBACK): tool callback: it returns `invalid("/name", "name renames a page or sect...`, which may be a Promise
-  // TODO(port:A-CALLBACK): tool callback: it returns `invalid("/recursive", "recursive deletes a pa...`, which may be a Promise
-  // TODO(port:A-CALLBACK): tool callback: it returns `args.include_content?invalid("/include_conten...`, which may be a Promise
-  // TODO(port:A-CALLBACK): tool callback: it awaits inside the operand of another await
-  // TODO(port:A-CALLBACK): tool callback: it returns `invalid("/file_path","This docs server does n...`, which may be a Promise
-  // TODO(port:A-CALLBACK): tool callback: it returns `store.rejectProposal(args.path,args.proposal_...`, which may be a Promise
-  // TODO(port:A-CALLBACK): tool callback: it returns `store.changesetStage({summary:args.summary,en...`, which may be a Promise
-  // TODO(port:A-CALLBACK): tool callback: it returns `invalid("/expected_annotations_hash",`${mode}...`, which may be a Promise
-  // TODO(port:A-CALLBACK): tool callback: it uses `priorDoc` where the rule cannot yield an Effect, and a runner must not run inside an Effect
-  // TODO(port:A-CALLBACK): tool callback: it uses `apply` where the rule cannot yield an Effect, and a runner must not run inside an Effect
   const tools = [
     tool("docs_tree", "Discover the documentation tree for a project. Read documents through docs_read, never edit doc.json directly.", obj({ project: str }), async (_, store) => ({ ok: true, tree: await store.tree() })),
     tool("docs_read", "Read the document, rendered markdown, stable block IDs, revision hash, and current writing findings. Use its hash as expected_hash on every edit.", obj(target), async (args, store) => {
@@ -377,7 +368,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
       }
       // Without a task baseline for this page, the style check is exactly the untasked one.
       const baseline = ctx.taskId ? context.taskBaselines?.get(ctx.taskId, baselineKey(args.project, args.path)) : undefined;
-      const style_gate = baseline === undefined ? undefined : styleGate(lintDocument(result.doc, { phase: "complete", baseline: baseline ?? undefined }));
+      const style_gate = baseline === undefined ? undefined : styleGate(lintDocument(result.doc, { phase: "complete", ...(baseline ? { baseline } : {}) }));
       // Judged findings on blocks the task changed join the gate. Unavailable judgment is reported and never blocks.
       const judged = style_gate && context.judgmentEngine ? await judgedStyleGate({ engine: context.judgmentEngine, baseline: baseline ?? null, doc: result.doc }) : undefined;
       if (judged?.available) style_gate!.push(...judged.gate);
@@ -442,7 +433,6 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
       }),
     tool("docs_search", "Search page titles and rendered documentation in this project. Returns matching paths and short excerpts.",obj({project:str,query:str,limit:Type.Optional(Type.Integer({minimum:1,maximum:100}))}),async(args,store)=>{
       const matches:any[]=[];const query=args.query.toLowerCase();
-      // TODO(port:A-CALLBACK): visit: it uses `visit` where the rule cannot yield an Effect, and a runner must not run inside an Effect
       async function visit(nodes:any[]){for(const node of nodes){if(matches.length>=(args.limit??20))return;if(node.kind==="bundle"){const doc=await store.docGet(node.path);if(doc.ok){const body=`${doc.doc.title??""}\n${doc.markdown}`;const at=body.toLowerCase().indexOf(query);if(at>=0)matches.push({path:node.path,title:doc.doc.title,excerpt:body.slice(Math.max(0,at-80),at+240)});}}if(node.children)await visit(node.children);}}
       await visit(await store.tree());return {ok:true,matches};
     }),
@@ -571,7 +561,6 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
     const forwarded = "forward" in action;
     if (forwarded && action.forward.authority !== "canvas" && action.forward.authority !== "sequence") continue;
     const name = `docs_${action.action.replaceAll("-", "_").replace(".", "_").replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`)}`;
-    // TODO(port:A-CALLBACK): tool callback: it returns `apply(store, args, [op], ctx)`, which may be a Promise
     tools.push(tool(name, `${action.description} Applies immediately to ${action.blockType}. ${forwarded ? "Read docs_component_read first for both revision hashes." : "Use the current docs_read hash."}`,
       // Linked development packages may resolve separate TypeBox declarations;
       // their runtime schemas use the same Symbol.for markers.

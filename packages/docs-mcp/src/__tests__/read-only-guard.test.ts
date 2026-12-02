@@ -8,11 +8,11 @@ import { CLI_PATH } from '../lifecycle';
 import { DOCS_WRITE_FENCE, ROOT_MARKER } from '../root-marker';
 import { docsFs } from '@codecaine-ai/docs-index/safe-path';
 
-const SETTINGS = ['CODECAINE_DOCS_READ_ONLY', 'CODECAINE_DOCS_REQUIRED_ROOTS', 'CODECAINE_DOCS_CENTRAL_SITE', 'CODECAINE_DOCS_ROOT_ID'];
-const saved = Object.fromEntries(SETTINGS.map(name => [name, process.env[name]]));
+/** The settings each service of a test reads: CODECAINE_DOCS_READ_ONLY, _REQUIRED_ROOTS, _CENTRAL_SITE and _ROOT_ID. A test sets them here, never in the process environment. */
+const env: Record<string, string | undefined> = {};
 const temps: string[] = [];
 afterEach(async () => {
-  for (const name of SETTINGS) { if (saved[name] === undefined) delete process.env[name]; else process.env[name] = saved[name]; }
+  for (const name of Object.keys(env)) delete env[name];
   await Promise.all(temps.splice(0).map(dir => rm(dir, { recursive: true, force: true })));
 });
 
@@ -37,7 +37,7 @@ async function manifest(root: string) {
   return lines.sort();
 }
 async function open(root: string) {
-  const service = createInteractionService({ judgmentEngine: null });
+  const service = createInteractionService({ judgmentEngine: null, env });
   const call = async (name: string, args: Record<string, unknown> = {}) => (await service.call(root, name, args)).structuredContent as any;
   const found = await call('docs_capabilities');
   let cursor = found.next_cursor;
@@ -58,7 +58,7 @@ async function tryWrite(call: (name: string, args?: Record<string, unknown>) => 
 }
 
 test('a mirror root serves every read and metadata tool, refuses each write with 403, and writes nothing below the root', async () => {
-  process.env.CODECAINE_DOCS_CENTRAL_SITE = 'knowledge.example.test';
+  env.CODECAINE_DOCS_CENTRAL_SITE = 'knowledge.example.test';
   const root = await knowledgeRoot('mirror');
   const before = await manifest(root);
   const { service, call, found, project } = await open(root);
@@ -73,7 +73,7 @@ test('a mirror root serves every read and metadata tool, refuses each write with
     expect(refused).toMatchObject({ ok: false, status: 403 });
     expect(refused.detail).toContain('read-only mirror');
     expect(refused.detail).toContain('https://knowledge.example.test');
-    const ui = (method: string, path: string, body?: unknown) => service.uiRequest(project!, new Request(`http://127.0.0.1/projects/${project}/api/${path}`, { method, headers: { 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) }));
+    const ui = (method: string, path: string, body?: unknown) => service.uiRequest(project!, new Request(`http://127.0.0.1/projects/${project}/api/${path}`, { method, headers: { 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }));
     expect((await ui('GET', 'bundle?path=alpha')).status).toBe(200);
     const post = await ui('POST', 'title', { path: 'alpha', title: 'New' });
     expect(post.status).toBe(403);
@@ -83,7 +83,7 @@ test('a mirror root serves every read and metadata tool, refuses each write with
 });
 
 test('a project in a git repo below a mirror marker is a repo replica: its 403 names the repo and says to open a pull request', async () => {
-  process.env.CODECAINE_DOCS_CENTRAL_SITE = 'knowledge.example.test';
+  env.CODECAINE_DOCS_CENTRAL_SITE = 'knowledge.example.test';
   // The replica root holds only the marker and the repo folders, as replica.py keeps it.
   const replica = await realpath(await mkdtemp(join(tmpdir(), 'docs-replica-'))); temps.push(replica);
   await writeFile(join(replica, ROOT_MARKER), JSON.stringify({ kind: 'knowledge-root', id: 'codebase-replica', role: 'mirror' }));
@@ -111,14 +111,14 @@ test('a project in a git repo below a mirror marker is a repo replica: its 403 n
 
 test('CODECAINE_DOCS_READ_ONLY=1 refuses writes on a root with no marker, and the same root writes without it', async () => {
   const root = await knowledgeRoot();
-  process.env.CODECAINE_DOCS_READ_ONLY = '1';
+  env.CODECAINE_DOCS_READ_ONLY = '1';
   const guarded = await open(root);
   try {
     const refused = await tryWrite(guarded.call, guarded.project!);
     expect(refused).toMatchObject({ ok: false, status: 403 });
     expect(refused.detail).toContain('CODECAINE_DOCS_READ_ONLY=1');
   } finally { guarded.service.close(); }
-  delete process.env.CODECAINE_DOCS_READ_ONLY;
+  delete env.CODECAINE_DOCS_READ_ONLY;
   const open_ = await open(root);
   try { expect((await tryWrite(open_.call, open_.project!)).ok).toBe(true); } finally { open_.service.close(); }
 });
@@ -130,14 +130,14 @@ test('a live root opens only when CODECAINE_DOCS_REQUIRED_ROOTS names it', async
     expect(stray.found.projects).toEqual([]);
     expect(stray.found.warnings.join('\n')).toContain('is a live root, and CODECAINE_DOCS_REQUIRED_ROOTS does not name it');
   } finally { stray.service.close(); }
-  process.env.CODECAINE_DOCS_REQUIRED_ROOTS = root;
+  env.CODECAINE_DOCS_REQUIRED_ROOTS = root;
   const listed = await open(root);
   try { expect((await tryWrite(listed.call, listed.project!)).ok).toBe(true); } finally { listed.service.close(); }
 });
 
 test('a required root with no marker or a marker that does not parse refuses its project', async () => {
   const root = await knowledgeRoot();
-  process.env.CODECAINE_DOCS_REQUIRED_ROOTS = root;
+  env.CODECAINE_DOCS_REQUIRED_ROOTS = root;
   const missing = await open(root);
   try { expect(missing.found.projects).toEqual([]); expect(missing.found.warnings.join('\n')).toContain(`has no ${ROOT_MARKER}`); } finally { missing.service.close(); }
   await writeFile(join(root, ROOT_MARKER), '{not json');
@@ -164,7 +164,7 @@ test('a backup root is refused, with or without a listing', async () => {
   const root = await knowledgeRoot('backup');
   const stray = await open(root);
   try { expect(stray.found.projects).toEqual([]); expect(stray.found.warnings.join('\n')).toContain('is a backup copy'); } finally { stray.service.close(); }
-  process.env.CODECAINE_DOCS_REQUIRED_ROOTS = root;
+  env.CODECAINE_DOCS_REQUIRED_ROOTS = root;
   const listed = await open(root);
   try { expect(listed.found.projects).toEqual([]); } finally { listed.service.close(); }
 });
@@ -176,7 +176,7 @@ test('a marker deeper inside a listed live root counts: a backup copy is refused
   const copy = join(live, 'kb'); await mkdir(join(copy, 'alpha'), { recursive: true });
   await writeFile(join(copy, 'codecaine.docs.json'), JSON.stringify({ name: 'copy', docsRoot: '.' }));
   await writeFile(join(copy, 'alpha', 'doc.json'), JSON.stringify(page('alpha', 'Copy text.')));
-  process.env.CODECAINE_DOCS_REQUIRED_ROOTS = live;
+  env.CODECAINE_DOCS_REQUIRED_ROOTS = live;
   const plain = await open(copy);
   try { expect((await tryWrite(plain.call, plain.project!)).ok).toBe(true); } finally { plain.service.close(); }
   await writeFile(join(copy, ROOT_MARKER), marker('backup'));
@@ -190,7 +190,7 @@ test('a marker deeper inside a listed live root counts: a backup copy is refused
 test('a listed root named through a symlink opens like its real path', async () => {
   const root = await knowledgeRoot('live');
   const link = `${root}-link`; temps.push(link); await symlink(root, link);
-  process.env.CODECAINE_DOCS_REQUIRED_ROOTS = link;
+  env.CODECAINE_DOCS_REQUIRED_ROOTS = link;
   const listed = await open(root);
   try { expect((await tryWrite(listed.call, listed.project!)).ok).toBe(true); } finally { listed.service.close(); }
 });
@@ -223,11 +223,11 @@ test('a root that turns read-only after discovery writes no backlinks index, and
 
 test('a listed root that loses its marker or gets one with another id refuses each write with 503, and writes again when the marker is back', async () => {
   const root = await knowledgeRoot('live');
-  process.env.CODECAINE_DOCS_REQUIRED_ROOTS = root;
-  process.env.CODECAINE_DOCS_ROOT_ID = 'kbr_test';
+  env.CODECAINE_DOCS_REQUIRED_ROOTS = root;
+  env.CODECAINE_DOCS_ROOT_ID = 'kbr_test';
   const { service, call, project } = await open(root);
   const alpha = () => readFile(join(root, 'alpha', 'doc.json'), 'utf8');
-  const ui = (method: string, path: string, body?: unknown) => service.uiRequest(project!, new Request(`http://127.0.0.1/projects/${project}/api/${path}`, { method, headers: { 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) }));
+  const ui = (method: string, path: string, body?: unknown) => service.uiRequest(project!, new Request(`http://127.0.0.1/projects/${project}/api/${path}`, { method, headers: { 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }));
   try {
     const task = (await call('docs_begin')).task_id;
     await call('docs_guidance', { task_id: task, topic: 'style' });
@@ -254,12 +254,12 @@ test('a listed root that loses its marker or gets one with another id refuses ea
 
 test('a project API write to a project whose marker was missing at discovery answers 503, and a read answers 404', async () => {
   const root = await knowledgeRoot();
-  process.env.CODECAINE_DOCS_REQUIRED_ROOTS = root;
+  env.CODECAINE_DOCS_REQUIRED_ROOTS = root;
   const { service, found } = await open(root);
   try {
     expect(found.projects).toEqual([]);
     const id = (await (await import('../discovery')).discoverProjects(root)).projects[0]!.id;
-    const ui = (method: string) => service.uiRequest(id, new Request(`http://127.0.0.1/projects/${id}/api/title`, { method, headers: { 'content-type': 'application/json' }, body: method === 'GET' ? undefined : JSON.stringify({ path: 'alpha', title: 'New' }) }));
+    const ui = (method: string) => service.uiRequest(id, new Request(`http://127.0.0.1/projects/${id}/api/title`, { method, headers: { 'content-type': 'application/json' }, ...(method === 'GET' ? {} : { body: JSON.stringify({ path: 'alpha', title: 'New' }) }) }));
     const post = await ui('POST');
     expect(post.status).toBe(503);
     expect((await post.json() as any).detail).toContain('The docs root is lost or changed');
@@ -269,7 +269,7 @@ test('a project API write to a project whose marker was missing at discovery ans
 
 test('a write fence on a live root refuses each write with 403 while it is there, and writes go through again once it goes', async () => {
   const root = await knowledgeRoot('live');
-  process.env.CODECAINE_DOCS_REQUIRED_ROOTS = root;
+  env.CODECAINE_DOCS_REQUIRED_ROOTS = root;
   const { service, call, project } = await open(root);
   try {
     await mkdir(join(root, '.index'), { recursive: true });
@@ -287,7 +287,7 @@ test('a write fence on a live root refuses each write with 403 while it is there
 
 test('a save that passed the entry check before the fence appeared is refused at the page write itself', async () => {
   const root = await knowledgeRoot('live');
-  process.env.CODECAINE_DOCS_REQUIRED_ROOTS = root;
+  env.CODECAINE_DOCS_REQUIRED_ROOTS = root;
   const { service } = await open(root);
   try {
     const before = await readFile(join(root, 'alpha/doc.json'), 'utf8');
@@ -304,7 +304,7 @@ test('a save that passed the entry check before the fence appeared is refused at
 
 test('reads keep working under a write fence: docs_backlinks on a root whose index was not opened yet', async () => {
   const root = await knowledgeRoot('live');
-  process.env.CODECAINE_DOCS_REQUIRED_ROOTS = root;
+  env.CODECAINE_DOCS_REQUIRED_ROOTS = root;
   const { service, call, project } = await open(root);
   try {
     await mkdir(join(root, '.index'), { recursive: true });
@@ -323,7 +323,7 @@ test('reads keep working under a write fence: docs_backlinks on a root whose ind
 
 test('only a regular file is a write fence, and no docs write can make anything under the root .index folder', async () => {
   const root = await knowledgeRoot('live');
-  process.env.CODECAINE_DOCS_REQUIRED_ROOTS = root;
+  env.CODECAINE_DOCS_REQUIRED_ROOTS = root;
   const { service, call, project } = await open(root);
   try {
     // A folder at the fence path is no fence.

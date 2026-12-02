@@ -37,8 +37,7 @@ beforeEach(async () => {
   stateDir = await mkdtemp(join(tmpdir(), "docs-discovery-cache-state-"));
   registryFile = join(stateDir, "projects.json");
   scans = spyOn(discovery, "discoverProjects");
-  process.env.CODECAINE_DOCS_BUILD ??= "discovery-cache-test";
-  service = createInteractionService({ judgmentEngine: null, managed: true, registryFile });
+  service = createInteractionService({ judgmentEngine: null, managed: true, env: { CODECAINE_DOCS_BUILD: "discovery-cache-test" }, registryFile });
   await settle();
 });
 afterEach(async () => {
@@ -248,7 +247,7 @@ test("a project that appears below an unmatched folder of a nested glob is found
 });
 
 test("a project dropped from the workspace releases its watcher and its tree index on the next call", async () => {
-  const watched = createInteractionService({ judgmentEngine: null, managed: true, registryFile, watchFs: true });
+  const watched = createInteractionService({ judgmentEngine: null, managed: true, env: { CODECAINE_DOCS_BUILD: "discovery-cache-test" }, registryFile, watchFs: true });
   try {
     const found = await watched.discover(workspace);
     const alphaRoot = found.projects[0]!.docsRoot;

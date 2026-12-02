@@ -2,6 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import type { DocBlockType, DocDocument } from "@codecaine-ai/docs-model";
 import { lintDocument, type LintReport, type RuleMatch } from "@codecaine-ai/docs-model/lint";
 import { addJevSpan } from "@codecaine-ai/docs-server/call-timing";
+import { Cause, Data, Effect } from "effect";
 import { blockMarkdown, listRun, nearestHeading, nextSibling, parentOf, previousSibling } from "./doc-context";
 
 /**
@@ -356,7 +357,7 @@ export function summarizeStyleFindings(
 export interface CheckBlocks {
   lint: ReadonlySet<string>; judged: boolean;
   /** The task's pinned baseline, for dropping judged findings the page had before the task (as docs_check does). */
-  baseline?: DocDocument | null;
+  baseline?: DocDocument | null | undefined;
   /** Judged findings by rule and block that the baseline already had: docs_check does not fail on them. */
   inherited?: ReadonlySet<string>;
 }
@@ -379,37 +380,36 @@ export function styleGate(report: LintReport): StyleFinding[] {
     .map((finding) => compact(finding, finding.suggestion));
 }
 
-// TODO(port:A-FN): judgeTouched: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
-/** One judge call over the blocks some rule targets after a change to `touched`. Throws when the engine does.
- * Its wall-clock span is charged to the current tool call even when it throws or times out. */
-export async function judgeTouched(engine: JudgmentEngine, rules: readonly JudgmentRule[], doc: DocDocument, touched: Iterable<string>): Promise<JudgedFinding[]> {
+/** The judgment engine failed. Judgment is advisory, so callers turn this into no findings or an unavailable gate. */
+class JudgeFailed extends Data.TaggedError("JudgeFailed")<{ readonly message: string }> {}
+const messageOf = (cause: unknown) => cause instanceof Error ? cause.message : String(cause);
+/** One engine call. */
+const askEngine = (engine: JudgmentEngine, input: Parameters<JudgmentEngine["judge"]>[0]) =>
+  Effect.tryPromise({ try: () => engine.judge(input), catch: (cause) => new JudgeFailed({ message: messageOf(cause) }) });
+/** Charge the wall-clock span of `effect` to the current tool call, even when it fails or times out. */
+const chargedToCall = <A, E>(effect: Effect.Effect<A, E>): Effect.Effect<A, E> => Effect.suspend(() => {
   const started = performance.now();
-  try {
-    const ids = [...touched];
-    const targets = new Map<string, ReadonlySet<string>>();
-    const blockIds = new Set<string>();
-    const scopedRules = rules.flatMap((rule) => {
-      const blocks = ruleTargets(rule, doc, ids);
-      if (!blocks.length) return [];
-      const selected = new Set(blocks);
-      targets.set(rule.id, selected);
-      for (const block of selected) blockIds.add(block);
-      // The engine batches all rules together. Restrict each rule to its own anchors.
-      return [{ ...rule, select: (_doc: DocDocument, id: string) => selected.has(id) }];
-    });
-    if (!blockIds.size) return [];
-    const judged = await engine.judge({ doc, blockIds: [...blockIds], rules: scopedRules });
-    return judged.filter((finding) => finding.blockId !== undefined && targets.get(finding.ruleId)?.has(finding.blockId));
-  } finally {
-    addJevSpan(performance.now() - started);
-  }
-}
+  return effect.pipe(Effect.ensuring(Effect.sync(() => addJevSpan(performance.now() - started))));
+});
 
-// TODO(port:A-FN): judge: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
-/** Judgment for write feedback. The write is already saved and judgment is advisory, so any failure reports nothing. */
-async function judge(engine: JudgmentEngine, rules: readonly JudgmentRule[], doc: DocDocument, touched: ReadonlySet<string>): Promise<JudgedFinding[]> {
-  try { return await judgeTouched(engine, rules, doc, touched); } catch { return []; }
-}
+/** One judge call over the blocks some rule targets after a change to `touched`. Fails when the engine does. */
+const judgeTouched = (engine: JudgmentEngine, rules: readonly JudgmentRule[], doc: DocDocument, touched: Iterable<string>) => chargedToCall(Effect.gen(function* () {
+  const ids = [...touched];
+  const targets = new Map<string, ReadonlySet<string>>();
+  const blockIds = new Set<string>();
+  const scopedRules = rules.flatMap((rule) => {
+    const blocks = ruleTargets(rule, doc, ids);
+    if (!blocks.length) return [];
+    const selected = new Set(blocks);
+    targets.set(rule.id, selected);
+    for (const block of selected) blockIds.add(block);
+    // The engine batches all rules together. Restrict each rule to its own anchors.
+    return [{ ...rule, select: (_doc: DocDocument, id: string) => selected.has(id) }];
+  });
+  if (!blockIds.size) return [];
+  const judged = yield* askEngine(engine, { doc, blockIds: [...blockIds], rules: scopedRules });
+  return judged.filter((finding) => finding.blockId !== undefined && targets.get(finding.ruleId)?.has(finding.blockId));
+}));
 
 export type JudgedGate = { available: true; gate: StyleFinding[] } | { available: false; reason: string };
 /** A judged finding that clears its gated rule's threshold and gate threshold. */
@@ -418,76 +418,75 @@ const clearsGate = (byId: ReadonlyMap<string, JudgmentRule>, finding: JudgedFind
   return rule !== undefined && finding.probability >= gateThresholdOf(rule) && finding.probability >= rule.threshold;
 };
 
-// TODO(port:A-FN): inheritedJudged: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * The gate-clearing findings in `found` that `prior` already had on the same block, by rule and block.
- * One engine call over those blocks of `prior`, made only when some finding sits on a block `prior` has. Throws when the engine does.
+ * One engine call over those blocks of `prior`, made only when some finding sits on a block `prior` has. Fails when the engine does.
  */
-async function inheritedJudged(engine: JudgmentEngine, rules: readonly JudgmentRule[], prior: DocDocument | null, found: readonly JudgedFinding[]): Promise<Set<string>> {
+const inheritedJudged = (engine: JudgmentEngine, rules: readonly JudgmentRule[], prior: DocDocument | null, found: readonly JudgedFinding[]) => Effect.gen(function* () {
   const byId = new Map(rules.map((rule) => [rule.id, rule]));
   const existed = prior ? found.filter((f) => byId.has(f.ruleId) && ruleApplies(byId.get(f.ruleId)!, prior, f.blockId!)) : [];
-  if (!prior || !existed.length) return new Set();
+  if (!prior || !existed.length) return new Set<string>();
   // A direct engine call, outside judgeTouched: its span is charged here, once.
-  const started = performance.now();
-  let again: JudgedFinding[];
-  try { again = await engine.judge({ doc: prior, blockIds: [...new Set(existed.map((f) => f.blockId!))], rules: rules.filter((rule) => existed.some((f) => f.ruleId === rule.id)) }); }
-  finally { addJevSpan(performance.now() - started); }
+  const again = yield* chargedToCall(askEngine(engine, { doc: prior, blockIds: [...new Set(existed.map((f) => f.blockId!))], rules: rules.filter((rule) => existed.some((f) => f.ruleId === rule.id)) }));
   return new Set(again.filter((f) => clearsGate(byId, f)).map((f) => findingKey(f.ruleId, f.blockId)));
-}
+});
 
-// TODO(port:A-FN): judgedStyleGate: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * docs_check's judged gate: gated rules judged over the blocks the task changed since its baseline,
  * kept at or above each rule's gateThreshold. A finding the baseline already had at that level on
- * the same block is not the task's, so it does not block. Never throws.
+ * the same block is not the task's, so it does not block. Never rejects.
  */
-export async function judgedStyleGate(input: {
-  engine?: JudgmentEngine;
+export function judgedStyleGate(input: {
+  engine?: JudgmentEngine | undefined;
   baseline: DocDocument | null;
   doc: DocDocument;
   rules?: readonly JudgmentRule[];
 }): Promise<JudgedGate> {
   const rules = (input.rules ?? judgmentRules).filter((rule) => rule.gate);
-  if (!input.engine) return { available: false, reason: "No judgment engine is configured." };
+  const engine = input.engine;
+  if (!engine) return Promise.resolve({ available: false, reason: "No judgment engine is configured." });
   const byId = new Map(rules.map((rule) => [rule.id, rule]));
-  try {
+  return Effect.runPromise(Effect.gen(function* () {
     const touched = touchedBlockIds(input.baseline, input.doc);
-    const found = (await judgeTouched(input.engine, rules, input.doc, touched)).filter((f) => clearsGate(byId, f));
-    const inherited = await inheritedJudged(input.engine, rules, input.baseline, found);
-    return { available: true, gate: found.filter((f) => !inherited.has(findingKey(f.ruleId, f.blockId))).map((f) => compact(f, f.fix)) };
-  } catch (error) {
-    return { available: false, reason: error instanceof Error ? error.message : String(error) };
-  }
+    const found = (yield* judgeTouched(engine, rules, input.doc, touched)).filter((f) => clearsGate(byId, f));
+    const inherited = yield* inheritedJudged(engine, rules, input.baseline, found);
+    const gate: JudgedGate = { available: true, gate: found.filter((f) => !inherited.has(findingKey(f.ruleId, f.blockId))).map((f) => compact(f, f.fix)) };
+    return gate;
+  }).pipe(Effect.catchCause((cause) => Effect.succeed<JudgedGate>({ available: false, reason: messageOf(Cause.squash(cause)) }))));
 }
 
-// TODO(port:A-FN): writeStyleFeedback: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Style feedback for a saved write: lint `after` against `before` (null for a new document),
  * then merge one judge call over the touched blocks when an engine and rules exist.
+ * The write is already saved and judgment is advisory, so a judgment failure reports no judged findings.
  */
-export async function writeStyleFeedback(input: {
+export function writeStyleFeedback(input: {
   before: DocDocument | null;
   after: DocDocument;
   /** Block IDs the write named: op targets, store changedIds, and normalization ops. */
-  named?: Iterable<string>;
-  engine?: JudgmentEngine;
+  named?: Iterable<string> | undefined;
+  engine?: JudgmentEngine | undefined;
   rules?: readonly JudgmentRule[];
   /** What docs_check fails on for this page (checkBlocksFor). Without it, no finding is marked blocks_check. */
-  checkBlocks?: CheckBlocks;
+  checkBlocks?: CheckBlocks | undefined;
 }): Promise<StyleFindings | undefined> {
   const rules = input.rules ?? judgmentRules;
-  const report = lintDocument(input.after, { phase: "complete", baseline: input.before ?? undefined });
-  const touched = touchedBlockIds(input.before, input.after, input.named);
-  const judged = input.engine && rules.length ? await judge(input.engine, rules, input.after, touched) : [];
-  const checkBlocks = input.checkBlocks ?? NO_CHECK_BLOCKS;
-  // A judged finding the task's baseline already had does not fail docs_check, so it is not marked blocks_check.
-  let inherited: Set<string> = new Set();
-  let judgedBlocks = checkBlocks.judged;
-  if (input.engine && judgedBlocks && checkBlocks.baseline) {
-    const gated = rules.filter((rule) => rule.gate);
-    const byId = new Map(gated.map((rule) => [rule.id, rule]));
-    // When the baseline cannot be judged, docs_check reports judgment unavailable and blocks on none of it, so mark none.
-    try { inherited = await inheritedJudged(input.engine, gated, checkBlocks.baseline, judged.filter((f) => clearsGate(byId, f))); } catch { judgedBlocks = false; }
-  }
-  return summarizeStyleFindings(report, touched, judged, rules, { ...checkBlocks, judged: judgedBlocks, inherited });
+  const engine = input.engine;
+  return Effect.runPromise(Effect.gen(function* () {
+    const report = lintDocument(input.after, { phase: "complete", ...(input.before ? { baseline: input.before } : {}) });
+    const touched = touchedBlockIds(input.before, input.after, input.named);
+    const judged = engine && rules.length ? yield* judgeTouched(engine, rules, input.after, touched).pipe(Effect.catchCause(() => Effect.succeed([]))) : [];
+    const checkBlocks = input.checkBlocks ?? NO_CHECK_BLOCKS;
+    // A judged finding the task's baseline already had does not fail docs_check, so it is not marked blocks_check.
+    let inherited: Set<string> = new Set();
+    let judgedBlocks = checkBlocks.judged;
+    if (engine && judgedBlocks && checkBlocks.baseline) {
+      const gated = rules.filter((rule) => rule.gate);
+      const byId = new Map(gated.map((rule) => [rule.id, rule]));
+      // When the baseline cannot be judged, docs_check reports judgment unavailable and blocks on none of it, so mark none.
+      const result = yield* inheritedJudged(engine, gated, checkBlocks.baseline, judged.filter((f) => clearsGate(byId, f))).pipe(Effect.catchCause(() => Effect.succeed(undefined)));
+      if (result) inherited = result; else judgedBlocks = false;
+    }
+    return summarizeStyleFindings(report, touched, judged, rules, { ...checkBlocks, judged: judgedBlocks, inherited });
+  }));
 }

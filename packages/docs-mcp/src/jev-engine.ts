@@ -1,8 +1,9 @@
-// Jev (TypeSafe System One) behind the JudgmentEngine seam. Every failure throws
+// Jev (TypeSafe System One) behind the JudgmentEngine seam. Every failure is
 // JudgmentUnavailable, and callers fail open: writes keep deterministic feedback and
 // docs_check reports judgment as unavailable instead of blocking.
 import type { DocDocument } from "@codecaine-ai/docs-model";
-import { codecaineEnv } from "./codecaine-env";
+import { Cause, Data, Effect, Exit } from "effect";
+import { codecaineEnv, type Env } from "./codecaine-env";
 import { blockMarkdown, nearestHeading } from "./doc-context";
 import { ruleApplies, type JudgedFinding, type JudgmentEngine, type JudgmentRule } from "./lint-feedback";
 
@@ -21,7 +22,8 @@ export const JEV_MAX_REQUESTS = 24;
 export const JEV_CONCURRENCY = 6;
 const CACHE_LIMIT = 5000;
 
-export class JudgmentUnavailable extends Error {}
+/** Judgment did not answer: it is off, has no key, or the request failed. The judge promise rejects with it. */
+export class JudgmentUnavailable extends Data.TaggedError("JudgmentUnavailable")<{ readonly message: string }> {}
 
 export interface JevRequestInfo { questions: number; status: number | "error"; ms: number; inputTokens?: number; outputTokens?: number }
 export interface JevEngineOptions {
@@ -38,15 +40,17 @@ export interface JevEngineOptions {
   maxRequests?: number;
   concurrency?: number;
   onRequest?: (info: JevRequestInfo) => void;
+  /** The environment the default key, model and kill switch read. Defaults to the process environment, then the env file. */
+  env?: Env;
 }
 
 /**
  * CODECAINE_DOCS_JUDGMENT=off (process env or the shared env file) turns judgment off. Under
  * `bun test` (NODE_ENV=test) it is off unless set to on, so test suites never reach the network.
  */
-export function judgmentEnabled(): boolean {
-  const value = codecaineEnv("CODECAINE_DOCS_JUDGMENT")?.trim().toLowerCase();
-  if (value === undefined || value === "") return process.env.NODE_ENV !== "test";
+export function judgmentEnabled(env?: Env): boolean {
+  const value = codecaineEnv("CODECAINE_DOCS_JUDGMENT", env)?.trim().toLowerCase();
+  if (value === undefined || value === "") return codecaineEnv("NODE_ENV", env) !== "test";
   return !["off", "0", "false", "no"].includes(value);
 }
 
@@ -88,22 +92,6 @@ function findingFor(rule: JudgmentRule, blockId: string, evidence: string, answe
   return undefined;
 }
 
-// TODO(port:A-FN): pool: convertible: no await or throw in try, no runner in reach, no returned Promise
-/** Run tasks with at most `limit` in flight. */
-async function pool<T>(tasks: (() => Promise<T>)[], limit: number): Promise<PromiseSettledResult<T>[]> {
-  const results: PromiseSettledResult<T>[] = new Array(tasks.length);
-  let next = 0;
-  // TODO(port:A-CALLBACK): worker: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
-  const worker = async () => {
-    while (next < tasks.length) {
-      const i = next++;
-      try { results[i] = { status: "fulfilled", value: await tasks[i]!() }; } catch (reason) { results[i] = { status: "rejected", reason }; }
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(limit, tasks.length) }, worker));
-  return results;
-}
-
 export interface JevEngine extends JudgmentEngine {
   readonly model: string;
   /** Cached answers. Exposed for tests and the sample script. */
@@ -118,9 +106,9 @@ export interface JevEngine extends JudgmentEngine {
  */
 export function createJevEngine(options: JevEngineOptions = {}): JevEngine {
   const doFetch = options.fetch ?? fetch;
-  const apiKey = options.apiKey ?? (() => codecaineEnv("TYPESAFE_API_KEY"));
-  const enabled = options.enabled ?? judgmentEnabled;
-  const model = options.model ?? codecaineEnv("CODECAINE_DOCS_JUDGMENT_MODEL") ?? JEV_MODEL;
+  const apiKey = options.apiKey ?? (() => codecaineEnv("TYPESAFE_API_KEY", options.env));
+  const enabled = options.enabled ?? (() => judgmentEnabled(options.env));
+  const model = options.model ?? codecaineEnv("CODECAINE_DOCS_JUDGMENT_MODEL", options.env) ?? JEV_MODEL;
   const endpoint = options.endpoint ?? JEV_ENDPOINT;
   const timeoutMs = options.timeoutMs ?? JEV_TIMEOUT_MS;
   const batchSize = Math.max(1, options.batchSize ?? JEV_BATCH_SIZE);
@@ -132,83 +120,87 @@ export function createJevEngine(options: JevEngineOptions = {}): JevEngine {
     if (cache.size > CACHE_LIMIT) cache.delete(cache.keys().next().value!);
   };
 
-  // TODO(port:A-CALLBACK): post: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   /** One POST, retried once after a short pause on 429 or 529 while the deadline allows. */
-  async function post(key: string, body: unknown, signal: AbortSignal, questions: number, retry = true): Promise<Record<string, unknown>> {
-    const started = performance.now();
-    let response: Response;
-    try {
-      response = await doFetch(endpoint, { method: "POST", signal, headers: { "content-type": "application/json", authorization: `Bearer ${key}` }, body: JSON.stringify(body) });
-    } catch (error) {
-      options.onRequest?.({ questions, status: "error", ms: performance.now() - started });
-      throw new JudgmentUnavailable(signal.aborted ? `Jev did not answer within ${timeoutMs} ms.` : `Jev request failed: ${error instanceof Error ? error.message : String(error)}`);
-    }
-    const payload: any = await response.json().catch(() => undefined);
-    options.onRequest?.({ questions, status: response.status, ms: performance.now() - started, inputTokens: payload?.usage?.input_tokens, outputTokens: payload?.usage?.output_tokens });
-    if ((response.status === 429 || response.status === 529) && retry && !signal.aborted) {
-      await new Promise((done) => setTimeout(done, 250));
-      return post(key, body, signal, questions, false);
-    }
-    if (!response.ok) throw new JudgmentUnavailable(`Jev returned HTTP ${response.status}.`);
-    if (!payload?.answers || typeof payload.answers !== "object") throw new JudgmentUnavailable("Jev returned no answers.");
-    return payload.answers;
-  }
+  const post = (key: string, body: unknown, signal: AbortSignal, questions: number, retry = true): Effect.Effect<Record<string, unknown>, JudgmentUnavailable> =>
+    Effect.gen(function* () {
+      const started = performance.now();
+      const response = yield* Effect.tryPromise({
+        try: () => doFetch(endpoint, { method: "POST", signal, headers: { "content-type": "application/json", authorization: `Bearer ${key}` }, body: JSON.stringify(body) }),
+        catch: (error) => new JudgmentUnavailable({ message: signal.aborted ? `Jev did not answer within ${timeoutMs} ms.` : `Jev request failed: ${error instanceof Error ? error.message : String(error)}` }),
+      }).pipe(Effect.tapError(() => Effect.sync(() => options.onRequest?.({ questions, status: "error", ms: performance.now() - started }))));
+      const payload: any = yield* Effect.tryPromise(() => response.json()).pipe(Effect.orElseSucceed(() => undefined));
+      options.onRequest?.({ questions, status: response.status, ms: performance.now() - started, inputTokens: payload?.usage?.input_tokens, outputTokens: payload?.usage?.output_tokens });
+      if ((response.status === 429 || response.status === 529) && retry && !signal.aborted) {
+        yield* Effect.sleep(250);
+        return yield* post(key, body, signal, questions, false);
+      }
+      if (!response.ok) return yield* new JudgmentUnavailable({ message: `Jev returned HTTP ${response.status}.` });
+      if (!payload?.answers || typeof payload.answers !== "object") return yield* new JudgmentUnavailable({ message: "Jev returned no answers." });
+      return payload.answers as Record<string, unknown>;
+    });
 
-  // TODO(port:A-CALLBACK): judge: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+  type Ask = { rule: JudgmentRule; blockId: string; state: Record<string, unknown>; cacheKey: string };
+  /** Ask every batch, at most `concurrency` at once. Each batch runs to its end, then the first failed batch fails the call. */
+  const askAll = Effect.fn("jev.askAll")(function* (key: string, batches: Ask[][]) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const settled = yield* Effect.forEach(batches, (batch) => Effect.gen(function* () {
+      const single = batch.length === 1;
+      const state = single ? batch[0]?.state : Object.fromEntries(batch.map((ask, i) => [`q${i}`, ask.state]));
+      const questions = Object.fromEntries(batch.map((ask, i) => [`q${i}`, questionFor(ask.rule, single ? undefined : `q${i}`)]));
+      const raw = yield* post(key, { model, state, questions }, controller.signal, batch.length);
+      batch.forEach((ask, i) => {
+        const answer = parseAnswer(ask.rule, raw[`q${i}`]);
+        if (answer) remember(ask.cacheKey, answer);
+      });
+    }).pipe(Effect.exit), { concurrency }).pipe(Effect.ensuring(Effect.sync(() => clearTimeout(timer))));
+    const failed = settled.find(Exit.isFailure);
+    if (failed) {
+      const reason = Cause.squash(failed.cause);
+      return yield* reason instanceof JudgmentUnavailable ? reason : new JudgmentUnavailable({ message: String(reason) });
+    }
+  });
+
+  const judge = Effect.fn("jev.judge")(function* ({ doc, blockIds, rules }: Parameters<JudgmentEngine["judge"]>[0]) {
+    if (!enabled()) return yield* new JudgmentUnavailable({ message: "Judgment is off (CODECAINE_DOCS_JUDGMENT=off)." });
+    const asks: Ask[] = [];
+    for (const rule of rules) for (const blockId of blockIds) {
+      if (!ruleApplies(rule, doc, blockId)) continue;
+      const state = rule.state?.(doc, blockId) ?? defaultState(doc, blockId);
+      asks.push({ rule, blockId, state, cacheKey: `${model}\u0000${rule.id}\u0000${JSON.stringify(state)}` });
+    }
+    const answers = new Map<Ask, Answer>();
+    const pending = asks.filter((ask) => {
+      const hit = cache.get(ask.cacheKey);
+      if (hit) answers.set(ask, hit);
+      return !hit;
+    });
+    if (pending.length) {
+      const key = apiKey();
+      if (!key) return yield* new JudgmentUnavailable({ message: "TYPESAFE_API_KEY is not set." });
+      // Identical questions in one call share one ask.
+      const unique = [...new Map(pending.map((ask) => [ask.cacheKey, ask])).values()];
+      const batches: Ask[][] = [];
+      const size = Math.max(batchSize, Math.ceil(unique.length / maxRequests));
+      for (let i = 0; i < unique.length; i += size) batches.push(unique.slice(i, i + size));
+      yield* askAll(key, batches);
+      for (const ask of pending) {
+        const answer = cache.get(ask.cacheKey);
+        if (answer) answers.set(ask, answer);
+      }
+    }
+    return asks.flatMap((ask) => {
+      const answer = answers.get(ask);
+      const finding = answer && findingFor(ask.rule, ask.blockId, blockMarkdown(doc.blocks[ask.blockId]), answer);
+      return finding ? [finding] : [];
+    });
+  });
+
   return {
     model,
     cacheSize: () => cache.size,
-    async judge({ doc, blockIds, rules }) {
-      if (!enabled()) throw new JudgmentUnavailable("Judgment is off (CODECAINE_DOCS_JUDGMENT=off).");
-      type Ask = { rule: JudgmentRule; blockId: string; state: Record<string, unknown>; cacheKey: string };
-      const asks: Ask[] = [];
-      for (const rule of rules) for (const blockId of blockIds) {
-        if (!ruleApplies(rule, doc, blockId)) continue;
-        const state = rule.state?.(doc, blockId) ?? defaultState(doc, blockId);
-        asks.push({ rule, blockId, state, cacheKey: `${model}\u0000${rule.id}\u0000${JSON.stringify(state)}` });
-      }
-      const answers = new Map<Ask, Answer>();
-      const pending = asks.filter((ask) => {
-        const hit = cache.get(ask.cacheKey);
-        if (hit) answers.set(ask, hit);
-        return !hit;
-      });
-      if (pending.length) {
-        const key = apiKey();
-        if (!key) throw new JudgmentUnavailable("TYPESAFE_API_KEY is not set.");
-        // Identical questions in one call share one ask.
-        const unique = [...new Map(pending.map((ask) => [ask.cacheKey, ask])).values()];
-        const batches: Ask[][] = [];
-        const size = Math.max(batchSize, Math.ceil(unique.length / maxRequests));
-        for (let i = 0; i < unique.length; i += size) batches.push(unique.slice(i, i + size));
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), timeoutMs);
-        try {
-          // TODO(port:A-CALLBACK): callback: convertible: no await or throw in try, no runner in reach, no returned Promise
-          const settled = await pool(batches.map((batch) => async () => {
-            const single = batch.length === 1;
-            const state = single ? batch[0]!.state : Object.fromEntries(batch.map((ask, i) => [`q${i}`, ask.state]));
-            const questions = Object.fromEntries(batch.map((ask, i) => [`q${i}`, questionFor(ask.rule, single ? undefined : `q${i}`)]));
-            const raw = await post(key, { model, state, questions }, controller.signal, batch.length);
-            batch.forEach((ask, i) => {
-              const answer = parseAnswer(ask.rule, raw[`q${i}`]);
-              if (answer) remember(ask.cacheKey, answer);
-            });
-          }), concurrency);
-          const failed = settled.find((r): r is PromiseRejectedResult => r.status === "rejected");
-          if (failed) throw failed.reason instanceof JudgmentUnavailable ? failed.reason : new JudgmentUnavailable(String(failed.reason));
-        } finally { clearTimeout(timer); }
-        for (const ask of pending) {
-          const answer = cache.get(ask.cacheKey);
-          if (answer) answers.set(ask, answer);
-        }
-      }
-      return asks.flatMap((ask) => {
-        const answer = answers.get(ask);
-        const finding = answer && findingFor(ask.rule, ask.blockId, blockMarkdown(doc.blocks[ask.blockId]), answer);
-        return finding ? [finding] : [];
-      });
-    },
+    /** Promise facade of the judge effect: it rejects with JudgmentUnavailable. */
+    judge: (input) => Effect.runPromise(judge(input)),
   };
 }
 
