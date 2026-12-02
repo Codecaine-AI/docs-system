@@ -28,7 +28,6 @@ import { HttpRequest, HttpStreamRequest } from "./sync_request.js"
 import { LlmResponseParser, LlmStreamParser } from "./parser.js"
 import { DO_NOT_USE_DIRECTLY_UNLESS_YOU_KNOW_WHAT_YOURE_DOING_CTX, DO_NOT_USE_DIRECTLY_UNLESS_YOU_KNOW_WHAT_YOURE_DOING_RUNTIME } from "./globals.js"
 import type * as events from "./events.js"
-import { Schema } from "effect"
 
 /**
  * @deprecated Use RecursivePartialNull from 'baml_client/types' instead.
@@ -39,8 +38,7 @@ import { Schema } from "effect"
  */
 export type RecursivePartialNull<T> = MovedRecursivePartialNull<T>;
 
-const TickReason = Schema.Literal("Unknown")
-type TickReason = typeof TickReason.Type
+type TickReason = "Unknown";
 
 type BamlCallOptions<WatchersT = never> = {
   tb?: TypeBuilder
