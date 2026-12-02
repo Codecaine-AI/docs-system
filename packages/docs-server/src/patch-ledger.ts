@@ -126,7 +126,7 @@ function store(patchId: string, patch: StoredPatch): void {
   if (!openBatchesByRoot.has(patch.docsRoot)) trim(ids, patchId);
 }
 
-// TODO(port:A-FN): withPatchBatch: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+// Stays async: a generic wrapper around the caller's Promise work. It does no I/O and fails only as `work` fails.
 /**
  * Run `work` as one patch batch on `docsRoot` (a change-set accept). The root
  * drops no patch while the batch runs, so a rollback can undo every step

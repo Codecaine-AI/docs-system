@@ -8,7 +8,9 @@ import { DOC_HISTORY_DIRECTORY } from "@codecaine-ai/docs-index/paths";
 import { checkDocsPath } from "@codecaine-ai/docs-index/safe-path";
 
 import { withPathLock } from "./path-mutex";
-import { Schema } from "effect"
+import { Console, Data, Effect, Schema } from "effect"
+
+import { invariant } from "./lib/invariant";
 
 /**
  * Page history: a durable version of each doc.json save, kept at the docs
@@ -56,18 +58,44 @@ export const DocVersion = Schema.Struct({
 })
 export type DocVersion = typeof DocVersion.Type
 
-/** Thrown when the history cannot be written. The save it guards must fail. */
-export class DocHistoryWriteError extends Error {
+/** The history cannot be written. The save it guards must fail. */
+export class DocHistoryWriteError extends Data.TaggedError("DocHistoryWriteError")<{
+  readonly pagePath: string;
+  readonly message: string;
+}> {
   readonly status = 500;
-  constructor(readonly pagePath: string, cause: unknown) {
-    super(`Could not record the page history of ${pagePath || "(root page)"}: ${cause instanceof Error ? cause.message : String(cause)}. The save was not applied.`);
-    this.name = "DocHistoryWriteError";
+  constructor(pagePath: string, cause: unknown) {
+    super({
+      pagePath,
+      message: `Could not record the page history of ${pagePath || "(root page)"}: ${messageOf(cause)}. The save was not applied.`,
+    });
   }
 }
 
 export function isDocHistoryWriteError(error: unknown): error is DocHistoryWriteError {
   return error instanceof DocHistoryWriteError;
 }
+
+/** A filesystem call of the page history failed. `cause` is the Node error, `message` its message. */
+class HistoryIoError extends Data.TaggedError("HistoryIoError")<{ readonly cause: unknown; readonly message: string }> {
+  get code(): string | undefined {
+    return (this.cause as NodeJS.ErrnoException | null)?.code;
+  }
+}
+
+/** A history path that is a symbolic link, or that leads outside the history folder or the docs root. */
+class HistoryPathRefused extends Data.TaggedError("HistoryPathRefused")<{ readonly message: string }> {}
+
+function messageOf(cause: unknown): string {
+  return cause instanceof Error ? cause.message : String(cause);
+}
+
+const tryIo = <A>(run: () => Promise<A>) =>
+  Effect.tryPromise({ try: run, catch: (cause) => new HistoryIoError({ cause, message: messageOf(cause) }) });
+
+/** Runs one history operation for a Promise caller: a failed filesystem call rejects with its Node error, as before the port. */
+const runHistory = <A, E>(effect: Effect.Effect<A, E | HistoryIoError>): Promise<A> =>
+  Effect.runPromise(effect.pipe(Effect.catchIf((error): error is HistoryIoError => error instanceof HistoryIoError, (error) => Effect.die(error.cause))));
 
 const writerContext = new AsyncLocalStorage<string>();
 
@@ -129,80 +157,82 @@ export function docPagePathOfFile(docsRoot: string, file: string): string | null
   return normalizeHistoryPagePath(page);
 }
 
-// TODO(port:A-FN): confineHistoryPath: convertible: no await or throw in try, no runner in reach, no returned Promise
 /**
  * The history is written with plain fs calls, not through the docs-root chokepoint (which refuses .doc-history as
  * excluded). So every history path is confined here: no component from `<root>/.doc-history` down to the target may
  * be a symbolic link, and the real path of the deepest existing folder must stay inside the real history folder.
  * Files open with O_NOFOLLOW. A planted link (in .doc-history, a page folder or a blob) is refused, never followed.
  */
-async function confineHistoryPath(docsRoot: string, target: string): Promise<void> {
+const confineHistoryPath = Effect.fn("confineHistoryPath")(function* (docsRoot: string, target: string) {
   const history = join(resolve(docsRoot), DOC_HISTORY_DIRECTORY);
   const rel = relative(history, target);
-  if (rel.startsWith("..") || isAbsolute(rel)) throw new Error(`history path outside ${DOC_HISTORY_DIRECTORY}: ${target}`);
+  if (rel.startsWith("..") || isAbsolute(rel)) {
+    return yield* new HistoryPathRefused({ message: `history path outside ${DOC_HISTORY_DIRECTORY}: ${target}` });
+  }
   let current = history;
   let deepest = resolve(docsRoot);
   for (const part of ["", ...rel.split(sep).filter(Boolean)]) {
     if (part) current = join(current, part);
-    const info = await lstat(current).catch((error: NodeJS.ErrnoException) => {
-      if (error.code === "ENOENT") return null;
-      throw error;
-    });
+    const at = current;
+    const info = yield* tryIo(() => lstat(at)).pipe(
+      Effect.catchTag("HistoryIoError", (error) => (error.code === "ENOENT" ? Effect.succeed(null) : Effect.fail(error))),
+    );
     if (!info) break;
-    if (info.isSymbolicLink()) throw new Error(`refusing a symbolic link in the page history: ${relative(resolve(docsRoot), current)}`);
+    if (info.isSymbolicLink()) {
+      return yield* new HistoryPathRefused({ message: `refusing a symbolic link in the page history: ${relative(resolve(docsRoot), current)}` });
+    }
     if (info.isDirectory()) deepest = current;
   }
-  const realRoot = await realpath(resolve(docsRoot));
-  const realDeepest = await realpath(deepest);
+  const realRoot = yield* tryIo(() => realpath(resolve(docsRoot)));
+  const realDeepest = yield* tryIo(() => realpath(deepest));
   const realHistory = join(realRoot, DOC_HISTORY_DIRECTORY);
   if (realDeepest !== realRoot && realDeepest !== realHistory && !realDeepest.startsWith(`${realHistory}${sep}`)) {
-    throw new Error(`the page history leads outside the docs root: ${relative(resolve(docsRoot), deepest)}`);
+    return yield* new HistoryPathRefused({ message: `the page history leads outside the docs root: ${relative(resolve(docsRoot), deepest)}` });
   }
-}
+});
 
 const WRITE_FLAGS = {
   wx: constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW,
   a: constants.O_WRONLY | constants.O_CREAT | constants.O_APPEND | constants.O_NOFOLLOW,
 } as const;
 
-// TODO(port:A-FN): readNoFollow: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
-async function readNoFollow(abs: string): Promise<Buffer> {
-  const handle = await open(abs, constants.O_RDONLY | constants.O_NOFOLLOW);
-  try {
-    return await handle.readFile();
-  } finally {
-    await handle.close();
-  }
+function readNoFollow(abs: string): Effect.Effect<Buffer, HistoryIoError> {
+  return Effect.acquireUseRelease(
+    tryIo(() => open(abs, constants.O_RDONLY | constants.O_NOFOLLOW)),
+    (handle) => tryIo(() => handle.readFile()),
+    (handle) => Effect.promise(() => handle.close()),
+  );
 }
 
-// TODO(port:A-FN): syncedWrite: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
-async function syncedWrite(abs: string, bytes: string | Uint8Array, flag: "wx" | "a"): Promise<void> {
-  const handle = await open(abs, WRITE_FLAGS[flag], 0o644);
-  try {
-    await handle.writeFile(bytes);
-    await handle.sync();
-  } finally {
-    await handle.close();
-  }
+function syncedWrite(abs: string, bytes: string | Uint8Array, flag: "wx" | "a"): Effect.Effect<void, HistoryIoError> {
+  return Effect.acquireUseRelease(
+    tryIo(() => open(abs, WRITE_FLAGS[flag], 0o644)),
+    (handle) => tryIo(async () => {
+      await handle.writeFile(bytes);
+      await handle.sync();
+    }),
+    (handle) => Effect.promise(() => handle.close()),
+  );
 }
 
-// TODO(port:A-FN): writeBlob: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** Writes the blob for `bytes` once. A blob already there (same hash, same bytes) is kept. */
-async function writeBlob(docsRoot: string, hash: string, bytes: string | Uint8Array): Promise<void> {
-  const abs = docVersionBlobAbs(docsRoot, hash)!;
-  await confineHistoryPath(docsRoot, abs);
-  if (await lstat(abs).then((info) => info.isFile(), () => false)) return;
-  await mkdir(dirname(abs), { recursive: true });
-  await confineHistoryPath(docsRoot, abs);
+const writeBlob = Effect.fn("writeBlob")(function* (docsRoot: string, hash: string, bytes: string | Uint8Array) {
+  const abs = docVersionBlobAbs(docsRoot, hash);
+  invariant(abs !== null, `a blob hash is a sha256 hex digest: ${hash}`);
+  yield* confineHistoryPath(docsRoot, abs);
+  const present = yield* tryIo(() => lstat(abs)).pipe(
+    Effect.map((info) => info.isFile()),
+    Effect.orElseSucceed(() => false),
+  );
+  if (present) return;
+  yield* tryIo(() => mkdir(dirname(abs), { recursive: true }));
+  yield* confineHistoryPath(docsRoot, abs);
   const temp = `${abs}.tmp-${randomUUID()}`;
-  try {
-    await syncedWrite(temp, bytes, "wx");
-    await rename(temp, abs);
-  } catch (error) {
-    await unlink(temp).catch(() => undefined);
-    throw error;
-  }
-}
+  yield* syncedWrite(temp, bytes, "wx").pipe(
+    Effect.andThen(tryIo(() => rename(temp, abs))),
+    Effect.tapError(() => Effect.ignore(tryIo(() => unlink(temp)))),
+  );
+});
 
 /** Parses versions.jsonl. A line that is not a DocVersion (a torn last append) is skipped. */
 function parseVersions(text: string): DocVersion[] {
@@ -228,61 +258,136 @@ function parseVersions(text: string): DocVersion[] {
   return versions;
 }
 
-// TODO(port:A-FN): readVersionsText: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
-async function readVersionsText(docsRoot: string, abs: string): Promise<string> {
-  await confineHistoryPath(docsRoot, abs);
-  try {
-    return (await readNoFollow(abs)).toString("utf8");
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return "";
-    throw error;
-  }
-}
+const readVersionsText = Effect.fn("readVersionsText")(function* (docsRoot: string, abs: string) {
+  yield* confineHistoryPath(docsRoot, abs);
+  return yield* readNoFollow(abs).pipe(
+    Effect.map((bytes) => bytes.toString("utf8")),
+    Effect.catchTag("HistoryIoError", (error) => (error.code === "ENOENT" ? Effect.succeed("") : Effect.fail(error))),
+  );
+});
 
-// TODO(port:A-FN): listDocVersions: it uses `readVersionsText` where the rule cannot yield an Effect, and a runner must not run inside an Effect
-/** The versions of one page, oldest first. [] when it has none. */
-export async function listDocVersions(docsRoot: string, pagePath: string): Promise<DocVersion[]> {
+/** The versions of one page, oldest first. [] when it has none. Fails when the history cannot be read. */
+export const listDocVersionsEffect = Effect.fn("listDocVersions")(function* (docsRoot: string, pagePath: string) {
   const page = normalizeHistoryPagePath(pagePath);
   if (page === null) return [];
-  return parseVersions(await readVersionsText(docsRoot, versionsFileAbs(docsRoot, page)));
+  return parseVersions(yield* readVersionsText(docsRoot, versionsFileAbs(docsRoot, page)));
+});
+
+/** The versions of one page, oldest first. [] when it has none. */
+export async function listDocVersions(docsRoot: string, pagePath: string): Promise<DocVersion[]> {
+  return runHistory(listDocVersionsEffect(docsRoot, pagePath));
 }
 
-// TODO(port:A-FN): readDocVersionBytes: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** The stored bytes of a version, or null when the history has no blob for `hash`. */
-export async function readDocVersionBytes(docsRoot: string, hash: string): Promise<Buffer | null> {
+export const readDocVersionBytesEffect = Effect.fn("readDocVersionBytes")(function* (docsRoot: string, hash: string) {
   const abs = docVersionBlobAbs(docsRoot, hash);
   if (!abs) return null;
-  try {
-    // A refused path (a planted link) reads as no stored bytes: nothing outside the history is ever read.
-    await confineHistoryPath(docsRoot, abs);
-    return await readNoFollow(abs);
-  } catch (error) {
-    const code = (error as NodeJS.ErrnoException).code;
-    if (code === "ENOENT" || code === "ELOOP" || code === undefined) return null;
-    throw error;
-  }
+  // A refused path (a planted link) reads as no stored bytes: nothing outside the history is ever read.
+  return yield* confineHistoryPath(docsRoot, abs).pipe(
+    Effect.andThen(readNoFollow(abs)),
+    Effect.catchTag("HistoryPathRefused", () => Effect.succeed(null)),
+    Effect.catchTag("HistoryIoError", (error) =>
+      error.code === "ENOENT" || error.code === "ELOOP" || error.code === undefined ? Effect.succeed(null) : Effect.fail(error)),
+  );
+});
+
+/** The stored bytes of a version, or null when the history has no blob for `hash`. */
+export async function readDocVersionBytes(docsRoot: string, hash: string): Promise<Buffer | null> {
+  return runHistory(readDocVersionBytesEffect(docsRoot, hash));
 }
 
 // TODO(port:S-STRUCT) RecordDocVersionMeta stays a TypeScript type: it uses the type Uint8Array, which has no Schema here.
 export type RecordDocVersionMeta = {
   /** Default: the current writer (withDocWriter), else "docs-server". */
-  writer?: string;
+  writer?: string | undefined;
   /** The block ops of the save; null (default) for a whole-file write. */
-  ops?: unknown[] | null;
+  ops?: unknown[] | null | undefined;
   /**
    * The bytes this save replaces: null for a new page, undefined when the
    * caller does not know them. When they are not the last recorded version,
    * they are recorded first as a `recovered` version.
    */
-  previous?: string | Uint8Array | null;
+  previous?: string | Uint8Array | null | undefined;
   /** The time of the save (tests and the seed may pin it). */
-  now?: Date;
+  now?: Date | undefined;
 };
 
-// TODO(port:A-FN): recordDocVersion: it returns `withPathLock(file, async () => { try { const ...`, which may be a Promise
+/** The locked part of recordDocVersion: read the chain, write the blobs, append the lines. */
+const appendDocVersion = Effect.fn("appendDocVersion")(function* (
+  docsRoot: string,
+  page: string,
+  file: string,
+  bytes: string | Uint8Array,
+  meta: RecordDocVersionMeta,
+  writer: string,
+) {
+  const text = yield* readVersionsText(docsRoot, file);
+  const versions = parseVersions(text);
+  let last = versions.at(-1)?.hash ?? null;
+  const at = (meta.now ?? new Date()).toISOString();
+  const lines: DocVersion[] = [];
+  if (meta.previous !== undefined && meta.previous !== null) {
+    const previousHash = sha256Hex(meta.previous);
+    if (previousHash !== last) {
+      // The live bytes are not the last version: a cut save, or a writer that kept no history.
+      yield* writeBlob(docsRoot, previousHash, meta.previous);
+      lines.push({ path: page, hash: previousHash, at, writer: "recovered", ops: null, prevHash: last });
+      last = previousHash;
+    }
+  }
+  const hash = sha256Hex(bytes);
+  yield* writeBlob(docsRoot, hash, bytes);
+  const version: DocVersion = {
+    path: page,
+    hash,
+    at,
+    writer,
+    ops: meta.ops ?? null,
+    prevHash: last,
+  };
+  lines.push(version);
+  yield* tryIo(() => mkdir(dirname(file), { recursive: true }));
+  yield* confineHistoryPath(docsRoot, file);
+  // A torn last line from a crash: the new line starts on its own line.
+  const lead = text.length > 0 && !text.endsWith("\n") ? "\n" : "";
+  yield* syncedWrite(file, lead + lines.map((line) => `${JSON.stringify(line)}\n`).join(""), "a");
+  return version;
+}, (effect, _docsRoot, page) =>
+  effect.pipe(
+    Effect.mapError((error) => new DocHistoryWriteError(page, error)),
+    Effect.tapError((failure) => Console.error(`[docs-history] ${failure.message}`)),
+  ));
+
+/** Runs the locked append under the Promise path mutex of `file`: the one place the append's Effect runs. */
+function appendUnderLock<A, E>(file: string, append: Effect.Effect<A, E>): Promise<A> {
+  return withPathLock(file, () => Effect.runPromise(append));
+}
+
 /**
  * Records one version of `pagePath` with the bytes about to be saved, durably,
- * BEFORE the caller writes the page (see the order above). Throws
+ * BEFORE the caller writes the page (see the order above). Fails with
+ * DocHistoryWriteError when the history cannot be written; the caller must
+ * then fail its save, and logs the reason.
+ */
+export const recordDocVersionEffect = Effect.fn("recordDocVersion")(function* (
+  docsRoot: string,
+  pagePath: string,
+  bytes: string | Uint8Array,
+  meta: RecordDocVersionMeta = {},
+): Effect.fn.Return<DocVersion, DocHistoryWriteError> {
+  const page = normalizeHistoryPagePath(pagePath);
+  if (page === null) return yield* new DocHistoryWriteError(pagePath, "unsafe page path");
+  const file = versionsFileAbs(docsRoot, page);
+  const writer = meta.writer ?? currentDocWriter();
+  return yield* Effect.tryPromise({
+    try: () => appendUnderLock(file, appendDocVersion(docsRoot, page, file, bytes, meta, writer)),
+    catch: (error) => (isDocHistoryWriteError(error) ? error : new DocHistoryWriteError(page, error)),
+  });
+});
+
+/**
+ * Records one version of `pagePath` with the bytes about to be saved, durably,
+ * BEFORE the caller writes the page (see the order above). Rejects with
  * DocHistoryWriteError when the history cannot be written; the caller must
  * then fail its save, and logs the reason.
  */
@@ -292,52 +397,24 @@ export async function recordDocVersion(
   bytes: string | Uint8Array,
   meta: RecordDocVersionMeta = {},
 ): Promise<DocVersion> {
-  const page = normalizeHistoryPagePath(pagePath);
-  if (page === null) throw new DocHistoryWriteError(pagePath, new Error("unsafe page path"));
-  const file = versionsFileAbs(docsRoot, page);
-  // TODO(port:A-CALLBACK): withPathLock callback: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
-  return withPathLock(file, async () => {
-    try {
-      const text = await readVersionsText(docsRoot, file);
-      const versions = parseVersions(text);
-      let last = versions.at(-1)?.hash ?? null;
-      const at = (meta.now ?? new Date()).toISOString();
-      const lines: DocVersion[] = [];
-      if (meta.previous !== undefined && meta.previous !== null) {
-        const previousHash = sha256Hex(meta.previous);
-        if (previousHash !== last) {
-          // The live bytes are not the last version: a cut save, or a writer that kept no history.
-          await writeBlob(docsRoot, previousHash, meta.previous);
-          lines.push({ path: page, hash: previousHash, at, writer: "recovered", ops: null, prevHash: last });
-          last = previousHash;
-        }
-      }
-      const hash = sha256Hex(bytes);
-      await writeBlob(docsRoot, hash, bytes);
-      const version: DocVersion = {
-        path: page,
-        hash,
-        at,
-        writer: meta.writer ?? currentDocWriter(),
-        ops: meta.ops ?? null,
-        prevHash: last,
-      };
-      lines.push(version);
-      await mkdir(dirname(file), { recursive: true });
-      await confineHistoryPath(docsRoot, file);
-      // A torn last line from a crash: the new line starts on its own line.
-      const lead = text.length > 0 && !text.endsWith("\n") ? "\n" : "";
-      await syncedWrite(file, lead + lines.map((line) => `${JSON.stringify(line)}\n`).join(""), "a");
-      return version;
-    } catch (error) {
-      const failure = new DocHistoryWriteError(page, error);
-      console.error(`[docs-history] ${failure.message}`);
-      throw failure;
-    }
-  });
+  return Effect.runPromise(recordDocVersionEffect(docsRoot, pagePath, bytes, meta));
 }
 
-// TODO(port:A-FN): recordDocFileVersion: it returns `recordDocVersion(docsRoot, page, bytes, meta)`, which may be a Promise
+/**
+ * Records a version when `file` is a doc.json page, before the caller writes
+ * it. A no-op for any other file (sidecars, assets, journals).
+ */
+export const recordDocFileVersionEffect = Effect.fn("recordDocFileVersion")(function* (
+  docsRoot: string,
+  file: string,
+  bytes: string | Uint8Array,
+  meta: RecordDocVersionMeta = {},
+) {
+  const page = docPagePathOfFile(docsRoot, file);
+  if (page === null) return null;
+  return yield* recordDocVersionEffect(docsRoot, page, bytes, meta);
+});
+
 /**
  * Records a version when `file` is a doc.json page, before the caller writes
  * it. A no-op for any other file (sidecars, assets, journals).
@@ -348,12 +425,56 @@ export async function recordDocFileVersion(
   bytes: string | Uint8Array,
   meta: RecordDocVersionMeta = {},
 ): Promise<DocVersion | null> {
-  const page = docPagePathOfFile(docsRoot, file);
-  if (page === null) return null;
-  return recordDocVersion(docsRoot, page, bytes, meta);
+  return Effect.runPromise(recordDocFileVersionEffect(docsRoot, file, bytes, meta));
 }
 
-// TODO(port:A-FN): recordMovedPages: it awaits inside the operand of another await
+/** Every doc.json page file under `abs` (a bundle folder or a flat `*.doc.json`), in walk order. Links are not followed. */
+const collectPageFiles = (abs: string, files: string[]): Effect.Effect<void, HistoryIoError> =>
+  Effect.gen(function* () {
+    const info = yield* tryIo(() => lstat(abs)).pipe(Effect.orElseSucceed(() => null));
+    if (!info || info.isSymbolicLink()) return;
+    if (info.isFile()) {
+      const name = abs.toLowerCase();
+      if (name.endsWith(`${sep}doc.json`) || name.endsWith(".doc.json")) files.push(abs);
+      return;
+    }
+    if (!info.isDirectory()) return;
+    for (const name of yield* tryIo(() => readdir(abs))) {
+      if (name.startsWith(".") || name === "node_modules") continue;
+      yield* collectPageFiles(join(abs, name), files);
+    }
+  });
+
+/**
+ * Before a move: records each doc.json page under `fromRel` (a bundle folder
+ * or a flat `*.doc.json`) as a version at its destination under `toRel`, with
+ * its current bytes and no ops. History first, then the rename, as for a save.
+ */
+export const recordMovedPagesEffect = Effect.fn("recordMovedPages")(function* (
+  docsRoot: string,
+  fromRel: string,
+  toRel: string,
+  meta: Omit<RecordDocVersionMeta, "previous" | "ops"> = {},
+) {
+  const root = resolve(docsRoot);
+  const from = resolve(root, fromRel);
+  const to = resolve(root, toRel);
+  const files: string[] = [];
+  yield* collectPageFiles(from, files);
+  let recorded = 0;
+  for (const file of files) {
+    const destination = join(to, relative(from, file));
+    // Guarded like every docs read: a page excluded from the project (at its source or its destination), or one
+    // reached through a link, never gets its bytes copied into the history.
+    // The source must be readable through the chokepoint too: one outside the root (lexically or on disk) is refused.
+    if (!checkDocsPath(root, file, "read").ok) continue;
+    if (!checkDocsPath(root, destination, "read").ok) continue;
+    const bytes = yield* tryIo(() => readFile(file));
+    if (yield* recordDocFileVersionEffect(root, destination, bytes, meta)) recorded += 1;
+  }
+  return recorded;
+});
+
 /**
  * Before a move: records each doc.json page under `fromRel` (a bundle folder
  * or a flat `*.doc.json`) as a version at its destination under `toRel`, with
@@ -365,35 +486,5 @@ export async function recordMovedPages(
   toRel: string,
   meta: Omit<RecordDocVersionMeta, "previous" | "ops"> = {},
 ): Promise<number> {
-  const root = resolve(docsRoot);
-  const from = resolve(root, fromRel);
-  const to = resolve(root, toRel);
-  const files: string[] = [];
-  // TODO(port:A-CALLBACK): walk: it uses `walk` where the rule cannot yield an Effect, and a runner must not run inside an Effect
-  const walk = async (abs: string): Promise<void> => {
-    const info = await lstat(abs).catch(() => null);
-    if (!info || info.isSymbolicLink()) return;
-    if (info.isFile()) {
-      const name = abs.toLowerCase();
-      if (name.endsWith(`${sep}doc.json`) || name.endsWith(".doc.json")) files.push(abs);
-      return;
-    }
-    if (!info.isDirectory()) return;
-    for (const name of await readdir(abs)) {
-      if (name.startsWith(".") || name === "node_modules") continue;
-      await walk(join(abs, name));
-    }
-  };
-  await walk(from);
-  let recorded = 0;
-  for (const file of files) {
-    const destination = join(to, relative(from, file));
-    // Guarded like every docs read: a page excluded from the project (at its source or its destination), or one
-    // reached through a link, never gets its bytes copied into the history.
-    // The source must be readable through the chokepoint too: one outside the root (lexically or on disk) is refused.
-    if (!checkDocsPath(root, file, "read").ok) continue;
-    if (!checkDocsPath(root, destination, "read").ok) continue;
-    if (await recordDocFileVersion(root, destination, await readFile(file), meta)) recorded += 1;
-  }
-  return recorded;
+  return runHistory(recordMovedPagesEffect(docsRoot, fromRel, toRel, meta));
 }

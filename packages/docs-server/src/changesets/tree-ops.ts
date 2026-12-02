@@ -16,8 +16,11 @@ import { serializeDocDocument } from "@codecaine-ai/docs-model/doc-schema";
 
 import { moveDocWithRewrites } from "../move-doc-with-rewrites";
 import { recordDocFileVersion } from "../doc-history";
+import { invariant } from "../lib/invariant";
 import type { DocChangeSetTreeOp } from "./changesets-sidecar";
-import { Schema } from "effect"
+import { Cause, Effect, Schema } from "effect"
+
+import { attempt, errnoCode, originalError, type Unanswered } from "./promise-boundary";
 
 // TODO(port:S-STRUCT) DeletedBundleFile stays a TypeScript type: it uses the type Uint8Array, which has no Schema here.
 /** One byte-for-byte file captured before a bundle deletion. */
@@ -173,11 +176,20 @@ function preflightError(fs: DocsFs, targets: DocsPreflightTarget[]): TreeOpError
   return preflight.ok ? null : { ok: false, status: preflight.status, detail: preflight.detail };
 }
 
-/** A refused system call as a tree-op error; anything else is rethrown. */
-function refusalError(error: unknown): TreeOpError {
-  if (isDocsPathRefusal(error)) return { ok: false, status: error.status, detail: error.message };
-  throw error;
+/** A refused system call as a tree-op error. */
+function refusalError(error: { status: number; message: string }): TreeOpError {
+  return { ok: false, status: error.status, detail: error.message };
 }
+
+/**
+ * The catch-all of one tree-op step: a refused system call answers its refusal, any other failure (a defect
+ * included) a 500 whose detail starts with `prefix`.
+ */
+const answerFailure = (prefix: string) => (cause: Cause.Cause<unknown>): Effect.Effect<TreeOpError> => {
+  const error = originalError(Cause.squash(cause));
+  if (isDocsPathRefusal(error)) return Effect.succeed(refusalError(error));
+  return Effect.succeed({ ok: false, status: 500, detail: `${prefix}: ${errorDetail(error)}` });
+};
 
 const ResolvedBundlePath = Schema.Struct({
   docPath: Schema.mutableKey(Schema.String),
@@ -206,38 +218,32 @@ function resolveBundlePath(docsRoot: string, docPath: string): ResolvedBundlePat
   };
 }
 
-// TODO(port:A-FN): pathExists: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
-/** lstat existence through the chokepoint; a refused target throws. */
-async function pathExists(fs: DocsFs, absPath: string): Promise<boolean> {
-  try {
-    await fs.lstat(absPath);
-    return true;
-  } catch (error) {
-    if (isNodeError(error) && (error.code === "ENOENT" || error.code === "ENOTDIR")) return false;
-    throw error;
-  }
-}
+/** lstat existence through the chokepoint; a refused target fails. */
+const pathExists = (fs: DocsFs, absPath: string): Effect.Effect<boolean, Unanswered> =>
+  attempt(() => fs.lstat(absPath)).pipe(
+    Effect.as(true),
+    Effect.catchTag("Unanswered", (error) =>
+      errnoCode(error) === "ENOENT" || errnoCode(error) === "ENOTDIR" ? Effect.succeed(false) : Effect.fail(error)),
+  );
 
-// TODO(port:A-FN): missingParentDirectories: convertible: no await or throw in try, no runner in reach, no returned Promise
 /** Records absent ancestors that a recursive mkdir may create below docsRoot. */
-async function missingParentDirectories(docsRoot: string, bundleAbs: string): Promise<string[]> {
+const missingParentDirectories = Effect.fn("missingParentDirectories")(function* (docsRoot: string, bundleAbs: string) {
   const rootAbs = resolve(docsRoot);
   const fs = docsFs(docsRoot);
   const missing: string[] = [];
   let current = dirname(bundleAbs);
   while (current !== rootAbs) {
-    if (await pathExists(fs, current)) break;
+    if (yield* pathExists(fs, current)) break;
     missing.push(relative(rootAbs, current).split(sep).join("/"));
     current = dirname(current);
   }
   return missing;
-}
+});
 
-// TODO(port:A-FN): removeCreatedParentDirectories: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
-async function removeCreatedParentDirectories(
+const removeCreatedParentDirectories = Effect.fn("removeCreatedParentDirectories")(function* (
   docsRoot: string,
   paths: string[],
-): Promise<ReplayTreeOpInverseResult> {
+): Effect.fn.Return<ReplayTreeOpInverseResult> {
   const rootAbs = resolve(docsRoot);
   const fs = docsFs(docsRoot);
   const deepestFirst = [...paths].sort(
@@ -253,27 +259,31 @@ async function removeCreatedParentDirectories(
     if (!directoryAbs.startsWith(`${rootAbs}${sep}`)) {
       return { ok: false, status: 422, detail: "Tree inverse contains an invalid parent path." };
     }
-    try {
-      await fs.rmdir(directoryAbs);
-    } catch (error) {
-      if (isDocsPathRefusal(error)) return refusalError(error);
-      if (isNodeError(error) && error.code === "ENOENT") continue;
-      if (isNodeError(error) && error.code === "ENOTEMPTY") {
-        return {
+    const removed = yield* attempt(() => fs.rmdir(directoryAbs)).pipe(
+      Effect.as(null),
+      Effect.catchTag("Unanswered", (failure): Effect.Effect<TreeOpError | "absent"> => {
+        const error = failure.cause;
+        if (isDocsPathRefusal(error)) return Effect.succeed(refusalError(error));
+        if (isNodeError(error) && error.code === "ENOENT") return Effect.succeed("absent");
+        if (isNodeError(error) && error.code === "ENOTEMPTY") {
+          return Effect.succeed({
+            ok: false,
+            status: 409,
+            detail: `Cannot restore the original tree: created parent is no longer empty (${path})`,
+          });
+        }
+        return Effect.succeed({
           ok: false,
-          status: 409,
-          detail: `Cannot restore the original tree: created parent is no longer empty (${path})`,
-        };
-      }
-      return {
-        ok: false,
-        status: 500,
-        detail: `Failed to remove created parent directory ${path}: ${errorDetail(error)}`,
-      };
-    }
+          status: 500,
+          detail: `Failed to remove created parent directory ${path}: ${errorDetail(error)}`,
+        });
+      }),
+    );
+    if (removed === null || removed === "absent") continue;
+    return removed;
   }
   return { ok: true };
-}
+});
 
 function sha256(bytes: string | Uint8Array): string {
   return createHash("sha256").update(bytes).digest("hex");
@@ -287,13 +297,97 @@ function errorDetail(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-// TODO(port:A-FN): createDocBundle: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
-/** Creates a minimal valid bundle with one empty root block. */
-export async function createDocBundle(
+/** The create inside its catch-all: every check and change after the preflight. */
+const createDocBundleSteps = Effect.fn("createDocBundle.steps")(function* (
   docsRoot: string,
   docPath: string,
   title: string,
-): Promise<CreateDocBundleResult> {
+  fs: DocsFs,
+  target: ResolvedBundlePath,
+): Effect.fn.Return<CreateDocBundleResult, Unanswered> {
+  const directoryExisted = yield* pathExists(fs, target.bundleAbs);
+  const createdParentDirectories = directoryExisted
+    ? []
+    : yield* missingParentDirectories(docsRoot, target.bundleAbs);
+  let previous: BundleSnapshot = { directories: [], files: [] };
+  let recordFiles: string[] = [];
+  if (directoryExisted) {
+    if (yield* pathExists(fs, target.jsonAbs)) {
+      return { ok: false, status: 409, detail: `A doc bundle already exists at ${docPath}` };
+    }
+    // Pending proposals and base-shapes record files may already sit in the
+    // folder; anything else (an excluded entry included) is a different path
+    // and still conflicts.
+    const pendingEntries = yield* attempt(() => fs.readdirClassified(target.bundleAbs));
+    if (pendingEntries.some((item) =>
+      item.excluded ||
+      (item.name !== "proposals.json" &&
+        !(item.entry.isFile() && DOC_BESIDE_RECORD_FILES.has(item.name))))) {
+      return { ok: false, status: 409, detail: `A path already exists at ${docPath}` };
+    }
+    const snapshot = yield* snapshotBundle(fs, target.bundleAbs);
+    if ("ok" in snapshot) return snapshot;
+    // Record files stay out of the inverse: undo leaves them as they are then.
+    previous = {
+      directories: snapshot.directories,
+      files: snapshot.files.filter((file) => !isBesideRecordFile(file.relativePath)),
+    };
+    recordFiles = snapshot.files
+      .filter((file) => isBesideRecordFile(file.relativePath))
+      .map((file) => file.relativePath);
+  } else {
+    yield* attempt(() => fs.mkdir(dirname(target.bundleAbs), { recursive: true }));
+    const taken = yield* attempt(() => fs.mkdir(target.bundleAbs)).pipe(
+      Effect.as(false),
+      Effect.catchTag("Unanswered", (error) => (errnoCode(error) === "EEXIST" ? Effect.succeed(true) : Effect.fail(error))),
+    );
+    if (taken) return { ok: false, status: 409, detail: `A path already exists at ${docPath}` };
+  }
+
+  const document = createEmptyDocDocument(target.docPath, title);
+  const serialized = serializeDocDocument(document);
+  const inverse: Extract<TreeOpInverse, { kind: "restore-created-doc" }> = {
+    kind: "restore-created-doc",
+    docPath: target.docPath,
+    directoryExisted,
+    directories: previous.directories,
+    files: previous.files,
+    createdParentDirectories,
+    createdDocSha256: sha256(serialized),
+    recordFiles,
+  };
+
+  const written = yield* Effect.exit(Effect.gen(function* () {
+    // The new page's first version goes to the history before the page is written.
+    yield* attempt(() => recordDocFileVersion(docsRoot, target.jsonAbs, serialized, { previous: null }));
+    yield* attempt(() => fs.atomicWrite(target.jsonAbs, serialized));
+  }));
+  if (written._tag === "Failure") {
+    const restored = yield* restoreCreatedDocBundle(docsRoot, inverse);
+    if (!restored.ok) {
+      return {
+        ok: false,
+        status: 500,
+        detail: `Failed to create doc bundle: ${errorDetail(originalError(Cause.squash(written.cause)))}; ${restored.detail}`,
+      };
+    }
+    return yield* Effect.failCause(written.cause);
+  }
+
+  return {
+    ok: true,
+    docPath: target.docPath,
+    document,
+    inverse,
+  };
+});
+
+/** Creates a minimal valid bundle with one empty root block. */
+const createDocBundleEffect = Effect.fn("createDocBundle")(function* (
+  docsRoot: string,
+  docPath: string,
+  title: string,
+): Effect.fn.Return<CreateDocBundleResult> {
   const excluded = excludedPathError(docsRoot, docPath);
   if (excluded) return excluded;
   const target = resolveBundlePath(docsRoot, docPath);
@@ -310,111 +404,39 @@ export async function createDocBundle(
   ]);
   if (refused) return refused;
 
-  try {
-    const directoryExisted = await pathExists(fs, target.bundleAbs);
-    const createdParentDirectories = directoryExisted
-      ? []
-      : await missingParentDirectories(docsRoot, target.bundleAbs);
-    let previous: BundleSnapshot = { directories: [], files: [] };
-    let recordFiles: string[] = [];
-    if (directoryExisted) {
-      if (await pathExists(fs, target.jsonAbs)) {
-        return { ok: false, status: 409, detail: `A doc bundle already exists at ${docPath}` };
-      }
-      // Pending proposals and base-shapes record files may already sit in the
-      // folder; anything else (an excluded entry included) is a different path
-      // and still conflicts.
-      const pendingEntries = await fs.readdirClassified(target.bundleAbs);
-      if (pendingEntries.some((item) =>
-        item.excluded ||
-        (item.name !== "proposals.json" &&
-          !(item.entry.isFile() && DOC_BESIDE_RECORD_FILES.has(item.name))))) {
-        return { ok: false, status: 409, detail: `A path already exists at ${docPath}` };
-      }
-      const snapshot = await snapshotBundle(fs, target.bundleAbs);
-      if ("ok" in snapshot) return snapshot;
-      // Record files stay out of the inverse: undo leaves them as they are then.
-      previous = {
-        directories: snapshot.directories,
-        files: snapshot.files.filter((file) => !isBesideRecordFile(file.relativePath)),
-      };
-      recordFiles = snapshot.files
-        .filter((file) => isBesideRecordFile(file.relativePath))
-        .map((file) => file.relativePath);
-    } else {
-      await fs.mkdir(dirname(target.bundleAbs), { recursive: true });
-      try {
-        await fs.mkdir(target.bundleAbs);
-      } catch (error) {
-        if (isNodeError(error) && error.code === "EEXIST") {
-          return { ok: false, status: 409, detail: `A path already exists at ${docPath}` };
-        }
-        throw error;
-      }
-    }
+  return yield* createDocBundleSteps(docsRoot, docPath, title, fs, target).pipe(
+    Effect.catchCause(answerFailure("Failed to create doc bundle")),
+  );
+});
 
-    const document = createEmptyDocDocument(target.docPath, title);
-    const serialized = serializeDocDocument(document);
-    const inverse: Extract<TreeOpInverse, { kind: "restore-created-doc" }> = {
-      kind: "restore-created-doc",
-      docPath: target.docPath,
-      directoryExisted,
-      directories: previous.directories,
-      files: previous.files,
-      createdParentDirectories,
-      createdDocSha256: sha256(serialized),
-      recordFiles,
-    };
-
-    try {
-      // The new page's first version goes to the history before the page is written.
-      await recordDocFileVersion(docsRoot, target.jsonAbs, serialized, { previous: null });
-      await fs.atomicWrite(target.jsonAbs, serialized);
-    } catch (error) {
-      const restored = await restoreCreatedDocBundle(docsRoot, inverse);
-      if (!restored.ok) {
-        return {
-          ok: false,
-          status: 500,
-          detail: `Failed to create doc bundle: ${errorDetail(error)}; ${restored.detail}`,
-        };
-      }
-      throw error;
-    }
-
-    return {
-      ok: true,
-      docPath: target.docPath,
-      document,
-      inverse,
-    };
-  } catch (error) {
-    if (isDocsPathRefusal(error)) return refusalError(error);
-    return { ok: false, status: 500, detail: `Failed to create doc bundle: ${errorDetail(error)}` };
-  }
+/** Creates a minimal valid bundle with one empty root block. */
+export async function createDocBundle(
+  docsRoot: string,
+  docPath: string,
+  title: string,
+): Promise<CreateDocBundleResult> {
+  return Effect.runPromise(createDocBundleEffect(docsRoot, docPath, title));
 }
 
 // TODO(port:S-STRUCT) BundleSnapshot stays a TypeScript type: it uses DeletedBundleFile, which stays a TypeScript type.
 type BundleSnapshot = {
   directories: string[];
   files: DeletedBundleFile[];
-  nestedBundlePath?: string;
+  nestedBundlePath?: string | undefined;
 };
 
-// TODO(port:A-FN): snapshotBundle: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Captures every regular file recursively and rejects symlinks, special
  * files and excluded entries (the chokepoint judges each entry lexically and
  * at its canonical location).
  */
-async function snapshotBundle(fs: DocsFs, bundleAbs: string): Promise<BundleSnapshot | TreeOpError> {
+const snapshotBundle = Effect.fn("snapshotBundle")(function* (fs: DocsFs, bundleAbs: string): Effect.fn.Return<BundleSnapshot | TreeOpError> {
   const directories: string[] = [];
   const files: DeletedBundleFile[] = [];
   let nestedBundlePath: string | undefined;
 
-  // TODO(port:A-CALLBACK): walk: it uses `walk` where the rule cannot yield an Effect, and a runner must not run inside an Effect
-  const walk = async (directoryAbs: string, directoryRel: string): Promise<TreeOpError | null> => {
-    const entries = await fs.readdirClassified(directoryAbs);
+  const walk = (directoryAbs: string, directoryRel: string): Effect.Effect<TreeOpError | null, Unanswered> => Effect.gen(function* () {
+    const entries = yield* attempt(() => fs.readdirClassified(directoryAbs));
     for (const { entry, excluded, rel } of entries) {
       const entryRel = directoryRel ? `${directoryRel}/${entry.name}` : entry.name;
       const entryAbs = join(directoryAbs, entry.name);
@@ -430,7 +452,7 @@ async function snapshotBundle(fs: DocsFs, bundleAbs: string): Promise<BundleSnap
       }
       if (entry.isDirectory()) {
         directories.push(entryRel);
-        const failure = await walk(entryAbs, entryRel);
+        const failure = yield* walk(entryAbs, entryRel);
         if (failure) return failure;
         continue;
       }
@@ -444,31 +466,21 @@ async function snapshotBundle(fs: DocsFs, bundleAbs: string): Promise<BundleSnap
       if (directoryRel && entry.name.toLowerCase() === "doc.json") {
         nestedBundlePath = directoryRel;
       }
-      files.push({ relativePath: entryRel, bytes: new Uint8Array(await fs.readFile(entryAbs)) });
+      files.push({ relativePath: entryRel, bytes: new Uint8Array(yield* attempt(() => fs.readFile(entryAbs))) });
     }
     return null;
-  };
+  });
 
-  try {
-    const failure = await walk(bundleAbs, "");
-    if (failure) return failure;
-    return { directories, files, nestedBundlePath };
-  } catch (error) {
-    if (isDocsPathRefusal(error)) return refusalError(error);
-    return {
-      ok: false,
-      status: 500,
-      detail: `Failed to capture doc bundle: ${errorDetail(error)}`,
-    };
-  }
-}
+  const failure = yield* walk(bundleAbs, "").pipe(Effect.catchCause(answerFailure("Failed to capture doc bundle")));
+  if (failure) return failure;
+  return { directories, files, nestedBundlePath };
+});
 
-// TODO(port:A-FN): deleteDocBundle: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** Deletes a bundle after capturing byte-identical contents for rollback. */
-export async function deleteDocBundle(
+const deleteDocBundleEffect = Effect.fn("deleteDocBundle")(function* (
   docsRoot: string,
   docPath: string,
-): Promise<DeleteDocBundleResult> {
+): Effect.fn.Return<DeleteDocBundleResult> {
   const excluded = excludedPathError(docsRoot, docPath);
   if (excluded) return excluded;
   const target = resolveBundlePath(docsRoot, docPath);
@@ -477,27 +489,26 @@ export async function deleteDocBundle(
   }
 
   const fs = docsFs(docsRoot);
-  try {
-    if (!(await pathExists(fs, target.jsonAbs))) {
-      return { ok: false, status: 404, detail: `No doc bundle found at ${docPath}` };
-    }
-  } catch (error) {
-    if (isDocsPathRefusal(error)) return refusalError(error);
-    return { ok: false, status: 500, detail: `Failed to inspect doc bundle: ${errorDetail(error)}` };
+  const present = yield* pathExists(fs, target.jsonAbs).pipe(
+    Effect.catchCause(answerFailure("Failed to inspect doc bundle")),
+  );
+  if (present !== true) {
+    return present === false ? { ok: false, status: 404, detail: `No doc bundle found at ${docPath}` } : present;
   }
 
   // The whole folder goes: refuse before any change when it holds a
   // knowledge-base record file (entity.json, reference.json, tasks/*.json, ...)
   // or a path the project excludes.
-  let guard;
-  try {
-    guard = await guardWholeFolderOperation(docsRoot, target.docPath, { operation: "delete" });
-  } catch (error) {
-    return { ok: false, status: 500, detail: `Failed to inspect doc bundle: ${errorDetail(error)}` };
-  }
+  const guard = yield* attempt(() => guardWholeFolderOperation(docsRoot, target.docPath, { operation: "delete" })).pipe(
+    Effect.catchCause((cause): Effect.Effect<TreeOpError> => Effect.succeed({
+      ok: false,
+      status: 500,
+      detail: `Failed to inspect doc bundle: ${errorDetail(originalError(Cause.squash(cause)))}`,
+    })),
+  );
   if (!guard.ok) return { ok: false, status: guard.status, detail: guard.detail };
 
-  const snapshot = await snapshotBundle(fs, target.bundleAbs);
+  const snapshot = yield* snapshotBundle(fs, target.bundleAbs);
   if ("ok" in snapshot) return snapshot;
   if (snapshot.nestedBundlePath) {
     return {
@@ -507,7 +518,7 @@ export async function deleteDocBundle(
     };
   }
 
-  const journaled = await journalDeletedBundle(docsRoot, target, snapshot);
+  const journaled = yield* journalDeletedBundle(docsRoot, target, snapshot);
   if ("ok" in journaled) return journaled;
 
   return {
@@ -521,22 +532,29 @@ export async function deleteDocBundle(
       journal: journaled.journal,
     },
   };
+});
+
+/** Deletes a bundle after capturing byte-identical contents for rollback. */
+export async function deleteDocBundle(
+  docsRoot: string,
+  docPath: string,
+): Promise<DeleteDocBundleResult> {
+  return Effect.runPromise(deleteDocBundleEffect(docsRoot, docPath));
 }
 
 const TREE_JOURNAL_DIR = ".changesets/tree-journal";
 
-// TODO(port:A-FN): journalDeletedBundle: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Durable recovery evidence for a bundle deletion: the folder is moved (not
  * removed) into `.changesets/tree-journal/<id>/deleted`, next to a manifest
  * that names the doc path and every file's sha256. The bytes therefore
  * survive a service restart, which the in-memory undo ledger does not.
  */
-async function journalDeletedBundle(
+const journalDeletedBundle = Effect.fn("journalDeletedBundle")(function* (
   docsRoot: string,
   target: ResolvedBundlePath,
   snapshot: BundleSnapshot,
-): Promise<{ journal: string } | TreeOpError> {
+): Effect.fn.Return<{ journal: string } | TreeOpError> {
   const rootAbs = resolve(docsRoot);
   const fs = docsFs(docsRoot);
   const id = randomUUID();
@@ -550,14 +568,14 @@ async function journalDeletedBundle(
     { path: join(journalAbs, "deleted"), intent: "rename-to" },
   ]);
   if (refused) return refused;
-  try {
+  const steps = Effect.gen(function* (): Effect.fn.Return<{ journal: string } | TreeOpError, Unanswered> {
     for (const segment of [".changesets", TREE_JOURNAL_DIR]) {
       const segmentAbs = join(rootAbs, segment);
-      if ((await pathExists(fs, segmentAbs)) && (await fs.lstat(segmentAbs)).isSymbolicLink()) {
+      if ((yield* pathExists(fs, segmentAbs)) && (yield* attempt(() => fs.lstat(segmentAbs))).isSymbolicLink()) {
         return { ok: false, status: 422, detail: `Recovery journal folder is a symbolic link: ${segment}` };
       }
     }
-    await fs.mkdir(journalAbs, { recursive: true });
+    yield* attempt(() => fs.mkdir(journalAbs, { recursive: true }));
     const manifest = {
       id,
       kind: "delete-doc",
@@ -566,18 +584,22 @@ async function journalDeletedBundle(
       directories: snapshot.directories,
       files: snapshot.files.map((file) => ({ path: file.relativePath, sha256: sha256(file.bytes) })),
     };
-    await fs.writeFile(join(journalAbs, "manifest.json"), `${JSON.stringify({ ...manifest, status: "prepared" }, null, 2)}\n`);
-    await fs.rename(target.bundleAbs, join(journalAbs, "deleted"));
-    await fs.writeFile(join(journalAbs, "manifest.json"), `${JSON.stringify({ ...manifest, status: "deleted" }, null, 2)}\n`);
+    yield* attempt(() => fs.writeFile(join(journalAbs, "manifest.json"), `${JSON.stringify({ ...manifest, status: "prepared" }, null, 2)}\n`));
+    yield* attempt(() => fs.rename(target.bundleAbs, join(journalAbs, "deleted")));
+    yield* attempt(() => fs.writeFile(join(journalAbs, "manifest.json"), `${JSON.stringify({ ...manifest, status: "deleted" }, null, 2)}\n`));
     return { journal };
-  } catch (error) {
-    if (!(await pathExists(fs, target.bundleAbs).catch(() => true)) && (await pathExists(fs, join(journalAbs, "deleted")).catch(() => false))) {
-      await fs.rename(join(journalAbs, "deleted"), target.bundleAbs).catch(() => undefined);
-    }
-    if (isDocsPathRefusal(error)) return refusalError(error);
-    return { ok: false, status: 500, detail: `Failed to delete doc bundle: ${errorDetail(error)}` };
-  }
-}
+  });
+  return yield* steps.pipe(
+    Effect.catchCause((cause) => Effect.gen(function* () {
+      // The folder left but the journal step failed after: put it back before answering.
+      const sourceGone = !(yield* pathExists(fs, target.bundleAbs).pipe(Effect.orElseSucceed(() => true)));
+      if (sourceGone && (yield* pathExists(fs, join(journalAbs, "deleted")).pipe(Effect.orElseSucceed(() => false)))) {
+        yield* attempt(() => fs.rename(join(journalAbs, "deleted"), target.bundleAbs)).pipe(Effect.ignore);
+      }
+      return yield* answerFailure("Failed to delete doc bundle")(cause);
+    })),
+  );
+});
 
 function isSafeSnapshotPath(relativePath: string): boolean {
   if (!relativePath || relativePath.includes("\0")) return false;
@@ -592,20 +614,19 @@ function hasSafeSnapshotPaths(directories: string[], files: DeletedBundleFile[])
     files.every((file) => isSafeSnapshotPath(file.relativePath));
 }
 
-// TODO(port:A-FN): restoreBundleContents: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Reconciles an existing directory to a byte-identical captured snapshot.
  * Files `preserve` accepts are neither removed nor written.
  */
-async function restoreBundleContents(
+const restoreBundleContents = Effect.fn("restoreBundleContents")(function* (
   docsRoot: string,
   fs: DocsFs,
   bundleAbs: string,
   directories: string[],
   files: DeletedBundleFile[],
   preserve: (relativePath: string) => boolean = () => false,
-): Promise<TreeOpError | null> {
-  const current = await snapshotBundle(fs, bundleAbs);
+): Effect.fn.Return<TreeOpError | null> {
+  const current = yield* snapshotBundle(fs, bundleAbs);
   if ("ok" in current) return current;
 
   const expectedDirectories = new Set(directories);
@@ -621,50 +642,42 @@ async function restoreBundleContents(
     ...writtenFiles.map((file) => ({ path: join(bundleAbs, file.relativePath), intent: "write" as const })),
   ]);
   if (refused) return refused;
-  try {
+  const steps = Effect.gen(function* () {
     for (const file of removedFiles) {
-      await fs.rm(join(bundleAbs, file.relativePath));
+      yield* attempt(() => fs.rm(join(bundleAbs, file.relativePath)));
     }
     for (const directory of [...removedDirectories].sort(
       (left, right) => right.split("/").length - left.split("/").length,
     )) {
-      await fs.rm(join(bundleAbs, directory), { recursive: true });
+      yield* attempt(() => fs.rm(join(bundleAbs, directory), { recursive: true }));
     }
 
     for (const directory of [...directories].sort(
       (left, right) => left.split("/").length - right.split("/").length,
     )) {
       const directoryAbs = join(bundleAbs, directory);
-      if (await pathExists(fs, directoryAbs)) {
-        const stat = await fs.lstat(directoryAbs);
-        if (!stat.isDirectory()) await fs.rm(directoryAbs);
+      if (yield* pathExists(fs, directoryAbs)) {
+        const stat = yield* attempt(() => fs.lstat(directoryAbs));
+        if (!stat.isDirectory()) yield* attempt(() => fs.rm(directoryAbs));
       }
-      await fs.mkdir(directoryAbs, { recursive: true });
+      yield* attempt(() => fs.mkdir(directoryAbs, { recursive: true }));
     }
     for (const file of writtenFiles) {
       const fileAbs = join(bundleAbs, file.relativePath);
-      if (await pathExists(fs, fileAbs)) {
-        const stat = await fs.lstat(fileAbs);
-        if (!stat.isFile()) await fs.rm(fileAbs, { recursive: true });
+      if (yield* pathExists(fs, fileAbs)) {
+        const stat = yield* attempt(() => fs.lstat(fileAbs));
+        if (!stat.isFile()) yield* attempt(() => fs.rm(fileAbs, { recursive: true }));
       }
-      await fs.mkdir(dirname(fileAbs), { recursive: true });
-      await recordDocFileVersion(docsRoot, fileAbs, file.bytes, {
-        previous: (await pathExists(fs, fileAbs)) ? await fs.readFile(fileAbs) : null,
-      });
-      await fs.writeFile(fileAbs, file.bytes);
+      yield* attempt(() => fs.mkdir(dirname(fileAbs), { recursive: true }));
+      const previous = (yield* pathExists(fs, fileAbs)) ? yield* attempt(() => fs.readFile(fileAbs)) : null;
+      yield* attempt(() => recordDocFileVersion(docsRoot, fileAbs, file.bytes, { previous }));
+      yield* attempt(() => fs.writeFile(fileAbs, file.bytes));
     }
     return null;
-  } catch (error) {
-    if (isDocsPathRefusal(error)) return refusalError(error);
-    return {
-      ok: false,
-      status: 500,
-      detail: `Failed to restore prior bundle contents: ${errorDetail(error)}`,
-    };
-  }
-}
+  });
+  return yield* steps.pipe(Effect.catchCause(answerFailure("Failed to restore prior bundle contents")));
+});
 
-// TODO(port:A-FN): laterAdditions: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Everything in the created bundle's folder (and in the parent folders the
  * create made) that the create did not make and the inverse will not
@@ -672,15 +685,15 @@ async function restoreBundleContents(
  * files, or an edited doc.json. Undo refuses on any of them before changing
  * anything, so it never removes record-owned content or later additions.
  */
-async function laterAdditions(
+const laterAdditions = Effect.fn("laterAdditions")(function* (
   docsRoot: string,
   target: ResolvedBundlePath,
   inverse: Extract<TreeOpInverse, { kind: "restore-created-doc" }>,
-): Promise<{ additions: string[] } | TreeOpError> {
+): Effect.fn.Return<{ additions: string[] } | TreeOpError, Unanswered> {
   const additions: string[] = [];
   const fs = docsFs(docsRoot);
-  if (await pathExists(fs, target.bundleAbs)) {
-    const current = await snapshotBundle(fs, target.bundleAbs);
+  if (yield* pathExists(fs, target.bundleAbs)) {
+    const current = yield* snapshotBundle(fs, target.bundleAbs);
     if ("ok" in current) return current;
     const priorFiles = new Set(inverse.files.map((file) => file.relativePath));
     const priorDirectories = new Set(inverse.directories);
@@ -704,24 +717,23 @@ async function laterAdditions(
   )];
   for (let index = 1; index < chain.length; index += 1) {
     const parent = chain[index];
+    const child = chain[index - 1];
+    invariant(parent !== undefined && child !== undefined, "the parent chain index stays inside the chain");
     if (!isSafeSnapshotPath(parent)) {
       return { ok: false, status: 422, detail: "Tree inverse contains an invalid parent path." };
     }
-    let entries;
-    try {
-      // Excluded entries count as additions too: undo never removes a folder holding them.
-      entries = (await fs.readdirClassified(join(rootAbs, parent))).map((item) => item.name);
-    } catch (error) {
-      if (isNodeError(error) && error.code === "ENOENT") continue;
-      throw error;
-    }
-    const expected = basename(chain[index - 1]);
+    // Excluded entries count as additions too: undo never removes a folder holding them.
+    const entries = yield* attempt(() => fs.readdirClassified(join(rootAbs, parent))).pipe(
+      Effect.map((items) => items.map((item) => item.name)),
+      Effect.catchTag("Unanswered", (error) => (errnoCode(error) === "ENOENT" ? Effect.succeed(null) : Effect.fail(error))),
+    );
+    if (entries === null) continue;
+    const expected = basename(child);
     for (const name of entries) if (name !== expected) additions.push(`${parent}/${name}`);
   }
   return { additions };
-}
+});
 
-// TODO(port:A-FN): restoreCreatedDocBundle: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Restores the bundle-directory state captured immediately before create-doc:
  * removes the created doc.json (and the folders the create made) and restores
@@ -729,10 +741,10 @@ async function laterAdditions(
  * the create did not make is present. Base-shapes record files that sat in
  * the folder before the create are never removed or rewritten.
  */
-async function restoreCreatedDocBundle(
+const restoreCreatedDocBundle = Effect.fn("restoreCreatedDocBundle")(function* (
   docsRoot: string,
   inverse: Extract<TreeOpInverse, { kind: "restore-created-doc" }>,
-): Promise<ReplayTreeOpInverseResult> {
+): Effect.fn.Return<ReplayTreeOpInverseResult> {
   const excluded = excludedPathError(docsRoot, inverse.docPath);
   if (excluded) return excluded;
   const target = resolveBundlePath(docsRoot, inverse.docPath);
@@ -752,8 +764,8 @@ async function restoreCreatedDocBundle(
   ]);
   if (refused) return refused;
 
-  try {
-    const found = await laterAdditions(docsRoot, target, inverse);
+  const steps = Effect.gen(function* (): Effect.fn.Return<TreeOpError | null, Unanswered> {
+    const found = yield* laterAdditions(docsRoot, target, inverse);
     if ("ok" in found) return found;
     if (found.additions.length > 0) {
       const shown = found.additions.slice(0, 20).join(", ");
@@ -767,18 +779,16 @@ async function restoreCreatedDocBundle(
       };
     }
     if (!inverse.directoryExisted) {
-      await fs.rm(target.jsonAbs, { force: true });
-      try {
-        await fs.rmdir(target.bundleAbs);
-      } catch (error) {
-        if (!(isNodeError(error) && error.code === "ENOENT")) throw error;
-      }
+      yield* attempt(() => fs.rm(target.jsonAbs, { force: true }));
+      yield* attempt(() => fs.rmdir(target.bundleAbs)).pipe(
+        Effect.catchTag("Unanswered", (error) => (errnoCode(error) === "ENOENT" ? Effect.void : Effect.fail(error))),
+      );
     } else {
-      if (!(await pathExists(fs, target.bundleAbs))) {
-        await fs.mkdir(target.bundleAbs, { recursive: true });
+      if (!(yield* pathExists(fs, target.bundleAbs))) {
+        yield* attempt(() => fs.mkdir(target.bundleAbs, { recursive: true }));
       }
       const records = new Set(inverse.recordFiles);
-      const failure = await restoreBundleContents(
+      const failure = yield* restoreBundleContents(
         docsRoot,
         fs,
         target.bundleAbs,
@@ -788,24 +798,19 @@ async function restoreCreatedDocBundle(
       );
       if (failure) return failure;
     }
-  } catch (error) {
-    if (isDocsPathRefusal(error)) return refusalError(error);
-    return {
-      ok: false,
-      status: 500,
-      detail: `Failed to restore created doc bundle: ${errorDetail(error)}`,
-    };
-  }
+    return null;
+  });
+  const failure = yield* steps.pipe(Effect.catchCause(answerFailure("Failed to restore created doc bundle")));
+  if (failure) return failure;
 
-  return removeCreatedParentDirectories(docsRoot, inverse.createdParentDirectories);
-}
+  return yield* removeCreatedParentDirectories(docsRoot, inverse.createdParentDirectories);
+});
 
-// TODO(port:A-FN): restoreDeletedDocBundle: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** Restore into a sibling temp directory, then rename the completed snapshot into place. */
-async function restoreDeletedDocBundle(
+const restoreDeletedDocBundle = Effect.fn("restoreDeletedDocBundle")(function* (
   docsRoot: string,
   inverse: Extract<TreeOpInverse, { kind: "restore-doc" }>,
-): Promise<ReplayTreeOpInverseResult> {
+): Effect.fn.Return<ReplayTreeOpInverseResult> {
   const excluded = excludedPathError(docsRoot, inverse.docPath);
   if (excluded) return excluded;
   const target = resolveBundlePath(docsRoot, inverse.docPath);
@@ -827,8 +832,8 @@ async function restoreDeletedDocBundle(
     ...inverse.files.map((file) => ({ path: join(target.bundleAbs, file.relativePath), intent: "write" as const })),
   ]);
   if (refused) return refused;
-  try {
-    if (await pathExists(fs, target.bundleAbs)) {
+  const steps = Effect.gen(function* (): Effect.fn.Return<TreeOpError | null, Unanswered> {
+    if (yield* pathExists(fs, target.bundleAbs)) {
       return {
         ok: false,
         status: 409,
@@ -836,71 +841,75 @@ async function restoreDeletedDocBundle(
       };
     }
 
-    await fs.mkdir(dirname(target.bundleAbs), { recursive: true });
-    await fs.mkdir(tempAbs);
+    yield* attempt(() => fs.mkdir(dirname(target.bundleAbs), { recursive: true }));
+    yield* attempt(() => fs.mkdir(tempAbs));
     const directories = [...inverse.directories].sort(
       (left, right) => left.split("/").length - right.split("/").length,
     );
     for (const directory of directories) {
-      await fs.mkdir(join(tempAbs, directory), { recursive: true });
+      yield* attempt(() => fs.mkdir(join(tempAbs, directory), { recursive: true }));
     }
     for (const file of inverse.files) {
       const fileAbs = join(tempAbs, file.relativePath);
-      await fs.mkdir(dirname(fileAbs), { recursive: true });
-      await fs.writeFile(fileAbs, file.bytes);
+      yield* attempt(() => fs.mkdir(dirname(fileAbs), { recursive: true }));
+      yield* attempt(() => fs.writeFile(fileAbs, file.bytes));
     }
     // The restored pages' versions go to the history before the bundle is back in place.
     for (const file of inverse.files) {
       // The destination was checked free above: a restored page has no bytes to replace.
-      await recordDocFileVersion(docsRoot, join(target.bundleAbs, file.relativePath), file.bytes, { previous: null });
+      yield* attempt(() => recordDocFileVersion(docsRoot, join(target.bundleAbs, file.relativePath), file.bytes, { previous: null }));
     }
-    await fs.rename(tempAbs, target.bundleAbs);
-  } catch (error) {
-    await fs.rm(tempAbs, { recursive: true, force: true }).catch(() => undefined);
-    if (isDocsPathRefusal(error)) return refusalError(error);
-    return { ok: false, status: 500, detail: `Failed to restore doc bundle: ${errorDetail(error)}` };
-  }
+    yield* attempt(() => fs.rename(tempAbs, target.bundleAbs));
+    return null;
+  });
+  const failure = yield* steps.pipe(
+    Effect.catchCause((cause) =>
+      attempt(() => fs.rm(tempAbs, { recursive: true, force: true })).pipe(
+        Effect.ignore,
+        Effect.andThen(answerFailure("Failed to restore doc bundle")(cause)),
+      )),
+  );
+  if (failure) return failure;
   // The bundle is back in place: its durable deletion journal is spent.
-  if (inverse.journal && isSafeSnapshotPath(inverse.journal) && inverse.journal.startsWith(`${TREE_JOURNAL_DIR}/`)) {
-    await fs.rm(inverse.journal, { recursive: true, force: true }).catch(() => undefined);
+  const journal = inverse.journal;
+  if (journal && isSafeSnapshotPath(journal) && journal.startsWith(`${TREE_JOURNAL_DIR}/`)) {
+    yield* attempt(() => fs.rm(journal, { recursive: true, force: true })).pipe(Effect.ignore);
   }
   return { ok: true };
-}
+});
 
-// TODO(port:A-FN): executeMove: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** Maps unexpected move errors for change-set apply and undo. */
-async function executeMove(
-  docsRoot: string,
-  from: string,
-  to: string,
-): Promise<MoveDocResult> {
-  try {
-    return await moveDocWithRewrites(docsRoot, from, to);
-  } catch (error) {
-    return { ok: false, status: 500, detail: `Failed to move doc bundle: ${errorDetail(error)}` };
-  }
-}
+const executeMove = (docsRoot: string, from: string, to: string): Effect.Effect<MoveDocResult> =>
+  attempt(() => moveDocWithRewrites(docsRoot, from, to)).pipe(
+    Effect.catchCause((cause): Effect.Effect<MoveDocResult> => Effect.succeed({
+      ok: false,
+      status: 500,
+      detail: `Failed to move doc bundle: ${errorDetail(originalError(Cause.squash(cause)))}`,
+    })),
+  );
 
-// TODO(port:A-FN): moveDocTreeBundle: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** Moves a bundle and returns a move-back inverse. */
-export async function moveDocTreeBundle(
+const moveDocTreeBundleEffect = Effect.fn("moveDocTreeBundle")(function* (
   docsRoot: string,
   from: string,
   to: string,
-): Promise<MoveDocTreeBundleResult> {
+): Effect.fn.Return<MoveDocTreeBundleResult> {
   const excluded = excludedPathError(docsRoot, from) ?? excludedPathError(docsRoot, to);
   if (excluded) return excluded;
   const target = resolveBundlePath(docsRoot, to);
   if (!target) {
     return { ok: false, status: 400, detail: `Invalid docs path: ${to}` };
   }
-  let createdParentDirectories: string[];
-  try {
-    createdParentDirectories = await missingParentDirectories(docsRoot, target.bundleAbs);
-  } catch (error) {
-    return { ok: false, status: 500, detail: `Failed to inspect move destination: ${errorDetail(error)}` };
-  }
-  const moved = await executeMove(docsRoot, from, to);
+  const inspected = yield* missingParentDirectories(docsRoot, target.bundleAbs).pipe(
+    Effect.map((createdParentDirectories) => ({ createdParentDirectories })),
+    Effect.catchCause((cause): Effect.Effect<TreeOpError> => Effect.succeed({
+      ok: false,
+      status: 500,
+      detail: `Failed to inspect move destination: ${errorDetail(originalError(Cause.squash(cause)))}`,
+    })),
+  );
+  if ("ok" in inspected) return inspected;
+  const moved = yield* executeMove(docsRoot, from, to);
   if (!moved.ok) return moved;
   return {
     ...moved,
@@ -908,43 +917,66 @@ export async function moveDocTreeBundle(
       kind: "move-doc",
       from: moved.moved.toPath,
       to: moved.moved.fromPath,
-      createdParentDirectories,
+      createdParentDirectories: inspected.createdParentDirectories,
     },
   };
+});
+
+/** Moves a bundle and returns a move-back inverse. */
+export async function moveDocTreeBundle(
+  docsRoot: string,
+  from: string,
+  to: string,
+): Promise<MoveDocTreeBundleResult> {
+  return Effect.runPromise(moveDocTreeBundleEffect(docsRoot, from, to));
 }
 
-// TODO(port:A-FN): executeTreeOp: it returns `createDocBundle(docsRoot, op.docPath, op.title)`, which may be a Promise
+/** Executes a positioned change-set tree op; `position` is ordering metadata only. Never fails: errors are results. */
+export function executeTreeOpEffect(
+  docsRoot: string,
+  op: DocChangeSetTreeOp & { position: number },
+): Effect.Effect<ExecuteTreeOpResult> {
+  switch (op.kind) {
+    case "create-doc":
+      return createDocBundleEffect(docsRoot, op.docPath, op.title);
+    case "delete-doc":
+      return deleteDocBundleEffect(docsRoot, op.docPath);
+    case "move-doc":
+      return moveDocTreeBundleEffect(docsRoot, op.from, op.to);
+  }
+}
+
 /** Executes a positioned change-set tree op; `position` is ordering metadata only. */
 export async function executeTreeOp(
   docsRoot: string,
   op: DocChangeSetTreeOp & { position: number },
 ): Promise<ExecuteTreeOpResult> {
-  switch (op.kind) {
-    case "create-doc":
-      return createDocBundle(docsRoot, op.docPath, op.title);
-    case "delete-doc":
-      return deleteDocBundle(docsRoot, op.docPath);
-    case "move-doc":
-      return moveDocTreeBundle(docsRoot, op.from, op.to);
-  }
+  return Effect.runPromise(executeTreeOpEffect(docsRoot, op));
 }
 
-// TODO(port:A-FN): replayTreeOpInverse: it returns `restoreCreatedDocBundle(docsRoot, inverse)`, which may be a Promise
+/** Replays one inverse. Move-back residual rewrite failures remain visible to the caller. Never fails: errors are results. */
+export const replayTreeOpInverseEffect = Effect.fn("replayTreeOpInverse")(function* (
+  docsRoot: string,
+  inverse: TreeOpInverse,
+): Effect.fn.Return<ReplayTreeOpInverseResult> {
+  switch (inverse.kind) {
+    case "restore-created-doc":
+      return yield* restoreCreatedDocBundle(docsRoot, inverse);
+    case "restore-doc":
+      return yield* restoreDeletedDocBundle(docsRoot, inverse);
+    case "move-doc": {
+      const moved = yield* executeMove(docsRoot, inverse.from, inverse.to);
+      if (!moved.ok) return moved;
+      if (moved.failures.length > 0) return { ok: true, failures: moved.failures };
+      return yield* removeCreatedParentDirectories(docsRoot, inverse.createdParentDirectories);
+    }
+  }
+});
+
 /** Replays one inverse. Move-back residual rewrite failures remain visible to the caller. */
 export async function replayTreeOpInverse(
   docsRoot: string,
   inverse: TreeOpInverse,
 ): Promise<ReplayTreeOpInverseResult> {
-  switch (inverse.kind) {
-    case "restore-created-doc":
-      return restoreCreatedDocBundle(docsRoot, inverse);
-    case "restore-doc":
-      return restoreDeletedDocBundle(docsRoot, inverse);
-    case "move-doc": {
-      const moved = await executeMove(docsRoot, inverse.from, inverse.to);
-      if (!moved.ok) return moved;
-      if (moved.failures.length > 0) return { ok: true, failures: moved.failures };
-      return removeCreatedParentDirectories(docsRoot, inverse.createdParentDirectories);
-    }
-  }
+  return Effect.runPromise(replayTreeOpInverseEffect(docsRoot, inverse));
 }
