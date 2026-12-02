@@ -129,7 +129,7 @@ const standardsTopic = (bundle: string): string => `standards-${bundle.slice(bun
 /** Cover lines for standards that need more than the default "<title> standard." line. */
 const STANDARDS_COVERS: Readonly<Record<string, string>> = {
   "10-system-design/10-doc-standards/40-layout-patterns": "Layout patterns standard. Read when starting or reorganizing a corpus.",
-  "10-system-design/10-doc-standards/50-code-mapping": "Code mapping standard. Read when linking docs to source code or recording Decision / Why / Applies to entries.",
+  "10-system-design/10-doc-standards/50-code-mapping": "Optional code mapping standard. Read when linking docs directly to repo-relative source files, symbols, or lines.",
 };
 /** Topic names in index order. Each stays small enough for a client to show inline, except `all`, the unsplit text. */
 export const GUIDANCE_TOPICS: readonly string[] = ["style", "workflow", "components", ...STANDARDS_BUNDLES.map(standardsTopic), "sequence-writing", "all"];

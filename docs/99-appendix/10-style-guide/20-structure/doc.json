@@ -460,19 +460,7 @@
       },
       "text": [
         {
-          "insert": "Preserve the established page template. Supporting reasons or reference details can serve the page's primary purpose, as defined in "
-        },
-        {
-          "insert": "Document Purpose",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "docs/10-system-design/10-doc-standards/70-document-purpose"
-            }
-          }
-        },
-        {
-          "insert": "."
+          "insert": "Preserve the established page template. Supporting reasons or reference details stay in service of the page's primary purpose."
         }
       ],
       "children": []

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "10-system-design-10-doc-standards-60-implementation-layer",
-  "title": "Code Mapping and Decisions",
+  "title": "Code Mapping",
   "root": "b-impl-root",
   "blocks": {
     "b-impl-root": {
@@ -10,38 +10,17 @@
       "props": {},
       "children": [
         "b-impl-intro-1",
+        "b-cm-optional-callout",
         "b-cm-structure-h",
-        "b-cm-placement-lead",
-        "b-cm-placement-table",
-        "b-cm-anatomy-lead",
-        "b-cm-part-contract",
-        "b-cm-part-pointers",
-        "b-cm-part-decisions",
-        "b-cm-part-roster",
         "b-cm-ref-lead",
         "b-cm-ref-shape",
-        "b-cm-tree-lead",
-        "b-cm-tree",
         "b-cm-rule-h",
         "b-cm-rule-lead",
-        "b-cm-rule-boundary",
-        "b-cm-rule-separate",
-        "b-cm-rule-format",
-        "b-cm-rule-conform",
-        "b-cm-rule-lazy",
-        "b-cm-staysout-h3",
-        "b-cm-staysout-lead",
-        "b-cm-staysout-table",
-        "b-cm-salvage-h3",
-        "b-cm-salvage-lead",
-        "b-cm-salvage-1",
-        "b-cm-salvage-2",
+        "b-cm-rule-direct",
+        "b-cm-rule-contracts",
+        "b-cm-rule-verify",
         "b-cm-why-h",
-        "b-cm-why-lead",
-        "b-cm-why-churn",
-        "b-cm-why-home",
-        "b-cm-why-deliberate",
-        "b-cm-why-shallow"
+        "b-cm-why-lead"
       ]
     },
     "b-impl-intro-1": {
@@ -50,19 +29,21 @@
       "props": {},
       "text": [
         {
-          "insert": "Code mapping connects a system's behavioral contract to its source files and records why the current code is built that way. These rules apply to every software corpus regardless of which "
-        },
+          "insert": "Code mapping is an optional standard for corpora tied to a codebase. Typed source references connect any doc page directly to real directories, files, exported symbols, and lines, while automated link checks verify that each target exists."
+        }
+      ],
+      "children": []
+    },
+    "b-cm-optional-callout": {
+      "id": "b-cm-optional-callout",
+      "type": "callout",
+      "props": {
+        "title": "Optional Capability",
+        "tone": "info"
+      },
+      "text": [
         {
-          "insert": "Layout Patterns",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/10-doc-standards/40-layout-patterns"
-            }
-          }
-        },
-        {
-          "insert": " axis its root uses. An agent whose change conflicts with a recorded decision entry must file a proposal instead of silently deviating."
+          "insert": "Non-code corpora skip this standard. Software corpora add source references wherever direct links into live code help readers trace a contract, without building mirror pages for every directory."
         }
       ],
       "children": []
@@ -75,308 +56,7 @@
       },
       "text": [
         {
-          "insert": "Structure"
-        }
-      ],
-      "children": []
-    },
-    "b-cm-placement-lead": {
-      "id": "b-cm-placement-lead",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Every software corpus keeps stable behavior separate from volatile build choices while placing code maps on the narrowest owning page along its L1 axis."
-        }
-      ],
-      "children": []
-    },
-    "b-cm-placement-table": {
-      "id": "b-cm-placement-table",
-      "type": "structured-table",
-      "props": {
-        "columns": [
-          "Layout Axis",
-          "Owning Page",
-          "How Code Maps Connect"
-        ],
-        "rows": [
-          [
-            "Pipeline (Stage-First)",
-            "Owning stage bundle",
-            "Stage body holds the contract, while code pointers and decision entries sit on the same stage page"
-          ],
-          [
-            "Concept Reading-Arc",
-            [
-              {
-                "insert": "Owning concept bundle or optional trailing "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "90-implementation"
-              }
-            ],
-            [
-              {
-                "insert": "Concept body holds the model, while code maps and decision entries sit on the concept page or in "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "90-implementation"
-              }
-            ]
-          ],
-          [
-            "Layered",
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "30-implementation"
-              },
-              {
-                "insert": " area page"
-              }
-            ],
-            [
-              {
-                "insert": "Area page mirrors one top-level source subdivision and links up to "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "10-system-design"
-              }
-            ]
-          ]
-        ],
-        "title": "Where code maps and decision entries live by layout"
-      },
-      "children": []
-    },
-    "b-cm-anatomy-lead": {
-      "id": "b-cm-anatomy-lead",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Whether placed on a stage page, a concept page, or a "
-        },
-        {
-          "insert": "30-implementation",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " area page, code-bound documentation uses four parts."
-        }
-      ],
-      "children": []
-    },
-    "b-cm-part-contract": {
-      "id": "b-cm-part-contract",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Behavior Contract (Page Body)",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-cm-part-contract-1",
-        "b-cm-part-contract-2"
-      ]
-    },
-    "b-cm-part-contract-1": {
-      "id": "b-cm-part-contract-1",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "The page body states the stable behavior and interface contract that survives refactors."
-        }
-      ],
-      "children": []
-    },
-    "b-cm-part-contract-2": {
-      "id": "b-cm-part-contract-2",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "On Layered corpora, that contract lives on the linked "
-        },
-        {
-          "insert": "10-system-design",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " page instead of repeating in "
-        },
-        {
-          "insert": "30-implementation",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
-        }
-      ],
-      "children": []
-    },
-    "b-cm-part-pointers": {
-      "id": "b-cm-part-pointers",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Code Pointers (Source References)",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-cm-part-pointers-1",
-        "b-cm-part-pointers-2"
-      ]
-    },
-    "b-cm-part-pointers-1": {
-      "id": "b-cm-part-pointers-1",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Typed "
-        },
-        {
-          "insert": "source",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " references from "
-        },
-        {
-          "insert": "Cross-doc linking",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/10-doc-standards/30-cross-doc-linking"
-            }
-          }
-        },
-        {
-          "insert": " map the contract to the real directories, files, or symbols that implement it."
-        }
-      ],
-      "children": []
-    },
-    "b-cm-part-pointers-2": {
-      "id": "b-cm-part-pointers-2",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "On Layered area pages, a one-sentence role line names the source path and upward "
-        },
-        {
-          "insert": "governed-by",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " links point to constraining design pages."
-        }
-      ],
-      "children": []
-    },
-    "b-cm-part-decisions": {
-      "id": "b-cm-part-decisions",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Decision Entries",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-cm-part-decisions-1"
-      ]
-    },
-    "b-cm-part-decisions-1": {
-      "id": "b-cm-part-decisions-1",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Volatile current build choices and structural conventions live in Decision / Why / Applies to entries so code churn does not erode the contract."
-        }
-      ],
-      "children": []
-    },
-    "b-cm-part-roster": {
-      "id": "b-cm-part-roster",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Orientation Roster (Optional)",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-cm-part-roster-1"
-      ]
-    },
-    "b-cm-part-roster-1": {
-      "id": "b-cm-part-roster-1",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "List one line per instance when an area holds a set, such as a module roster or connector list."
+          "insert": "Direct Code Linking"
         }
       ],
       "children": []
@@ -405,7 +85,34 @@
           }
         },
         {
-          "insert": " so documents link directly to repo-relative files, exported symbols, and lines."
+          "insert": " so prose, tables, and state shapes link straight to repo-relative files, exported symbols, and lines. Both "
+        },
+        {
+          "insert": "docs links check",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and MCP "
+        },
+        {
+          "insert": "docs_check",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " ("
+        },
+        {
+          "insert": "code_links",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ") verify that each referenced path exists."
         }
       ],
       "children": []
@@ -449,47 +156,6 @@
       },
       "children": []
     },
-    "b-cm-tree-lead": {
-      "id": "b-cm-tree-lead",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Source-area mapping operates within the universal L3 bundle limit in "
-        },
-        {
-          "insert": "Structure",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/10-doc-standards/10-structure",
-              "label": "Structure"
-            }
-          }
-        },
-        {
-          "insert": ", stopping at top-level source subdivisions rather than mirroring nested code folders."
-        }
-      ],
-      "children": []
-    },
-    "b-cm-tree": {
-      "id": "b-cm-tree",
-      "type": "file-tree",
-      "props": {
-        "entries": [
-          {
-            "note": "Owning page pointing into src/connectors/, holding HTTP rules as decision entries and source refs instead of a child bundle",
-            "path": "30-connectors/"
-          },
-          {
-            "note": "Owning page pointing into src/storage/, keeping file-local internals in source code",
-            "path": "40-storage/"
-          }
-        ]
-      },
-      "children": []
-    },
     "b-cm-rule-h": {
       "id": "b-cm-rule-h",
       "type": "heading",
@@ -509,52 +175,39 @@
       "props": {},
       "text": [
         {
-          "insert": "Five rules keep code maps shallow, accurate, and enforceable across every layout pattern."
+          "insert": "Three rules keep code links accurate without turning documentation into a file mirror."
         }
       ],
       "children": []
     },
-    "b-cm-rule-boundary": {
-      "id": "b-cm-rule-boundary",
+    "b-cm-rule-direct": {
+      "id": "b-cm-rule-direct",
       "type": "list-item",
       "props": {
         "ordered": false
       },
       "text": [
         {
-          "insert": "Stop at the L3-to-Source Boundary",
+          "insert": "Link Directly Instead of Mirroring Files",
           "attributes": {
             "bold": true
           }
         }
       ],
       "children": [
-        "b-cm-rule-boundary-1",
-        "b-cm-rule-boundary-2"
+        "b-cm-rule-direct-1",
+        "b-cm-rule-direct-2"
       ]
     },
-    "b-cm-rule-boundary-1": {
-      "id": "b-cm-rule-boundary-1",
+    "b-cm-rule-direct-1": {
+      "id": "b-cm-rule-direct-1",
       "type": "list-item",
       "props": {
         "ordered": false
       },
       "text": [
         {
-          "insert": "Operate within the universal L3 bundle limit in Structure, never mirroring source files one-to-one in documentation bundles."
-        }
-      ],
-      "children": []
-    },
-    "b-cm-rule-boundary-2": {
-      "id": "b-cm-rule-boundary-2",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Point from owning pages into code with typed "
+          "insert": "Point from owning pages into real source paths with typed "
         },
         {
           "insert": "source",
@@ -563,383 +216,140 @@
           }
         },
         {
-          "insert": " references, while file-local detail stays in source comments and docstrings."
+          "insert": " references."
         }
       ],
       "children": []
     },
-    "b-cm-rule-separate": {
-      "id": "b-cm-rule-separate",
+    "b-cm-rule-direct-2": {
+      "id": "b-cm-rule-direct-2",
       "type": "list-item",
       "props": {
         "ordered": false
       },
       "text": [
         {
-          "insert": "Separate Contracts From Decision Entries",
+          "insert": "Stay inside the L3 bundle limit in "
+        },
+        {
+          "insert": "Structure",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/10-structure"
+            }
+          }
+        },
+        {
+          "insert": " and keep file-local detail in source comments."
+        }
+      ],
+      "children": []
+    },
+    "b-cm-rule-contracts": {
+      "id": "b-cm-rule-contracts",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Keep Stable Contracts Separate from Code Churn",
           "attributes": {
             "bold": true
           }
         }
       ],
       "children": [
-        "b-cm-rule-separate-1",
-        "b-cm-rule-separate-2",
-        "b-cm-rule-separate-3"
+        "b-cm-rule-contracts-1",
+        "b-cm-rule-contracts-2"
       ]
     },
-    "b-cm-rule-separate-1": {
-      "id": "b-cm-rule-separate-1",
+    "b-cm-rule-contracts-1": {
+      "id": "b-cm-rule-contracts-1",
       "type": "list-item",
       "props": {
         "ordered": false
       },
       "text": [
         {
-          "insert": "Keep the stable behavior contract in the page body and put volatile current build choices in decision entries so refactors do not erode contracts."
+          "insert": "Describe behavior, data shapes, and invariants in the owning page body."
         }
       ],
       "children": []
     },
-    "b-cm-rule-separate-2": {
-      "id": "b-cm-rule-separate-2",
+    "b-cm-rule-contracts-2": {
+      "id": "b-cm-rule-contracts-2",
       "type": "list-item",
       "props": {
         "ordered": false
       },
       "text": [
         {
-          "insert": "Include an entry only when it locates how code realizes a contract, explains a build choice, or governs future additions under a path."
+          "insert": "Record short implementation choices only when a convention governs future code under a path."
         }
       ],
       "children": []
     },
-    "b-cm-rule-separate-3": {
-      "id": "b-cm-rule-separate-3",
+    "b-cm-rule-verify": {
+      "id": "b-cm-rule-verify",
       "type": "list-item",
       "props": {
         "ordered": false
       },
       "text": [
         {
-          "insert": "For example, if thirty data connectors extend a base class, record that rule so connector 31 follows it because comments cannot govern unwritten files."
-        }
-      ],
-      "children": []
-    },
-    "b-cm-rule-format": {
-      "id": "b-cm-rule-format",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Use the Decision / Why / Applies to Format",
+          "insert": "Use Verified Repo-Relative Paths",
           "attributes": {
             "bold": true
           }
         }
       ],
       "children": [
-        "b-cm-rule-format-dec",
-        "b-cm-rule-format-why",
-        "b-cm-rule-format-applies"
+        "b-cm-rule-verify-1",
+        "b-cm-rule-verify-2"
       ]
     },
-    "b-cm-rule-format-dec": {
-      "id": "b-cm-rule-format-dec",
+    "b-cm-rule-verify-1": {
+      "id": "b-cm-rule-verify-1",
       "type": "list-item",
       "props": {
         "ordered": false
       },
       "text": [
         {
-          "insert": "Decision",
+          "insert": "Write paths relative to the repository root with no leading slash."
+        }
+      ],
+      "children": []
+    },
+    "b-cm-rule-verify-2": {
+      "id": "b-cm-rule-verify-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Rely on "
+        },
+        {
+          "insert": "docs links check",
           "attributes": {
-            "bold": true
+            "code": true
           }
-        }
-      ],
-      "children": [
-        "b-cm-rule-format-dec-1"
-      ]
-    },
-    "b-cm-rule-format-dec-1": {
-      "id": "b-cm-rule-format-dec-1",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
+        },
         {
-          "insert": "State the build choice or structural rule in one sentence."
-        }
-      ],
-      "children": []
-    },
-    "b-cm-rule-format-why": {
-      "id": "b-cm-rule-format-why",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
+          "insert": " and MCP "
+        },
         {
-          "insert": "Why",
+          "insert": "docs_check",
           "attributes": {
-            "bold": true
+            "code": true
           }
-        }
-      ],
-      "children": [
-        "b-cm-rule-format-why-1"
-      ]
-    },
-    "b-cm-rule-format-why-1": {
-      "id": "b-cm-rule-format-why-1",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
+        },
         {
-          "insert": "State the reasoning behind the choice, including any rejected alternative when known."
-        }
-      ],
-      "children": []
-    },
-    "b-cm-rule-format-applies": {
-      "id": "b-cm-rule-format-applies",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Applies to",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-cm-rule-format-applies-1"
-      ]
-    },
-    "b-cm-rule-format-applies-1": {
-      "id": "b-cm-rule-format-applies-1",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "List the source paths the rule covers, including future code added under them."
-        }
-      ],
-      "children": []
-    },
-    "b-cm-rule-conform": {
-      "id": "b-cm-rule-conform",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Conform or Propose",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-cm-rule-conform-1",
-        "b-cm-rule-conform-2"
-      ]
-    },
-    "b-cm-rule-conform-1": {
-      "id": "b-cm-rule-conform-1",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Follow every recorded decision entry that covers the source paths your change touches."
-        }
-      ],
-      "children": []
-    },
-    "b-cm-rule-conform-2": {
-      "id": "b-cm-rule-conform-2",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "File a proposal when a change conflicts with an entry, because silent deviation is never allowed."
-        }
-      ],
-      "children": []
-    },
-    "b-cm-rule-lazy": {
-      "id": "b-cm-rule-lazy",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Accrete Lazily",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-cm-rule-lazy-1",
-        "b-cm-rule-lazy-2"
-      ]
-    },
-    "b-cm-rule-lazy-1": {
-      "id": "b-cm-rule-lazy-1",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Add a code map or decision entry only when a mapping, build choice, or structural rule needs explanation, never as filler per directory."
-        }
-      ],
-      "children": []
-    },
-    "b-cm-rule-lazy-2": {
-      "id": "b-cm-rule-lazy-2",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "A concise owning page that carries only its contract and top-level source pointers is complete until a real decision arises."
-        }
-      ],
-      "children": []
-    },
-    "b-cm-staysout-h3": {
-      "id": "b-cm-staysout-h3",
-      "type": "heading",
-      "props": {
-        "level": 3
-      },
-      "text": [
-        {
-          "insert": "What Stays Out"
-        }
-      ],
-      "children": []
-    },
-    "b-cm-staysout-lead": {
-      "id": "b-cm-staysout-lead",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Code mapping stays bounded by keeping contracts, file-local detail, and dated artifacts in their proper homes."
-        }
-      ],
-      "children": []
-    },
-    "b-cm-staysout-table": {
-      "id": "b-cm-staysout-table",
-      "type": "structured-table",
-      "props": {
-        "columns": [
-          "Content",
-          "Boundary Rule",
-          "Proper Home"
-        ],
-        "rows": [
-          [
-            "Stable contracts and schemas",
-            "Keep out of decision entries so refactors do not rewrite contracts",
-            "Owning concept, stage, or design page body"
-          ],
-          [
-            "File-local implementation detail",
-            "Keep out of docs bundles so comments stay beside the lines they explain",
-            "Source comments and docstrings"
-          ],
-          [
-            "One-to-one source file mirrors",
-            "Stay within the universal L3 bundle limit and stop at top-level source subdivisions",
-            "Typed source references from owning pages"
-          ],
-          [
-            "Point-in-time reports and run logs",
-            "Keep out of evergreen pages because evergreen docs state present truth",
-            "Temporal logs or session artifacts"
-          ],
-          [
-            "Unexplained directory filler",
-            "Never add empty pages for directories that carry no structural rule",
-            "Lazy accretion only when a rule exists"
-          ]
-        ],
-        "title": "Layout-neutral code mapping boundaries"
-      },
-      "children": []
-    },
-    "b-cm-salvage-h3": {
-      "id": "b-cm-salvage-h3",
-      "type": "heading",
-      "props": {
-        "level": 3
-      },
-      "text": [
-        {
-          "insert": "Salvage Before Delete"
-        }
-      ],
-      "children": []
-    },
-    "b-cm-salvage-lead": {
-      "id": "b-cm-salvage-lead",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Remove a point-in-time report or run log from an evergreen tree only after extracting any live rules buried inside it."
-        }
-      ],
-      "children": []
-    },
-    "b-cm-salvage-1": {
-      "id": "b-cm-salvage-1",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Extract live behavioral contracts from a parity analysis and real structural choices from a findings log into their owning evergreen pages."
-        }
-      ],
-      "children": []
-    },
-    "b-cm-salvage-2": {
-      "id": "b-cm-salvage-2",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Delete the dated report only after the salvage pass finishes, never instead of salvaging."
+          "insert": " to catch moved or deleted files."
         }
       ],
       "children": []
@@ -963,131 +373,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Clear boundaries between contracts, decisions, and source code keep documentation useful through refactors."
-        }
-      ],
-      "children": []
-    },
-    "b-cm-why-churn": {
-      "id": "b-cm-why-churn",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Contracts Survive Code Churn",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-cm-why-churn-1"
-      ]
-    },
-    "b-cm-why-churn-1": {
-      "id": "b-cm-why-churn-1",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Separating stable behavior in the page body from volatile build choices in decision entries stops routine refactors from rewriting system contracts."
-        }
-      ],
-      "children": []
-    },
-    "b-cm-why-home": {
-      "id": "b-cm-why-home",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Unwritten Code Needs a Home",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-cm-why-home-1"
-      ]
-    },
-    "b-cm-why-home-1": {
-      "id": "b-cm-why-home-1",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Inline comments reach only files that already exist, so a shared decision entry is the only place that can govern future files under a path."
-        }
-      ],
-      "children": []
-    },
-    "b-cm-why-deliberate": {
-      "id": "b-cm-why-deliberate",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Proposals Keep Architecture Deliberate",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-cm-why-deliberate-1"
-      ]
-    },
-    "b-cm-why-deliberate-1": {
-      "id": "b-cm-why-deliberate-1",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "A structural convention survives only while every change to it is an explicit decision, because one silent deviation makes the next one invisible."
-        }
-      ],
-      "children": []
-    },
-    "b-cm-why-shallow": {
-      "id": "b-cm-why-shallow",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Shallow, Lazy Maps Survive Churn",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-cm-why-shallow-1"
-      ]
-    },
-    "b-cm-why-shallow-1": {
-      "id": "b-cm-why-shallow-1",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "File-by-file mirrors and proactive directory filler go stale on every move, whereas entries added when a real rule is needed stay accurate."
+          "insert": "Direct typed links keep documentation grounded in live code without forcing every directory into a parallel folder tree or heavyweight decision log. Readers jump straight from a behavioral contract to the file or symbol that implements it, and automated checks catch stale paths as code moves."
         }
       ],
       "children": []

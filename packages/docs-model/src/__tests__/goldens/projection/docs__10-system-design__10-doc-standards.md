@@ -1,17 +1,17 @@
-These standards define the universal rules that govern every docs-system corpus and the software mapping discipline built on top of them. Universal protocol and quality rules cover bundles, tree depth, numbering, linking, layout axis choice, purpose, and lint gates. Software repositories add Code Mapping and Decisions on top of their chosen Layout Patterns axis without weakening any universal rule.
+These standards define the universal rules that govern every docs-system corpus and the optional code linking built on top of them. Universal protocol and quality rules cover bundles, tree depth, numbering, linking, layout axis choice, and lint gates. Corpora tied to a codebase can add Code Mapping on top of their chosen Layout Patterns axis without weakening any universal rule.
 
 ## Three Layers of Guidance
 
-Every corpus shares the universal protocol, quality gates, and one declared L1 layout pattern, and software corpora add code-mapping rules. Blue marks protocol rules, green marks quality gates, and purple marks layout and code-mapping conventions.
+Every corpus shares the universal protocol, quality gates, and one declared L1 layout pattern, while code-bound corpora can add typed source links. Blue marks protocol rules, green marks quality gates, and purple marks layout and optional code-linking conventions.
 
 ```
 Universal Block & Tree Protocol [core] — Bundles, L1 to L3 target (L4 max), 9-cap, refs
 ↓ verified by
 ── Every write passes schema validation through MCP, CLI, or server ──
-Quality & Style Gates [checks] — Document purpose, authoring lints, STE style
+Quality & Style Gates [checks] — Authoring lints, STE style, visual standards
 ↓ organized by
 ── Every corpus keeps universal gates across any layout axis ──
-Layout Patterns & Code Mapping [conventions] — One declared L1 axis, source boundary, decision entries
+Layout Patterns & Code Mapping [conventions] — One declared L1 axis, optional typed code links
 ```
 
 ## Enforcement Index
@@ -26,8 +26,7 @@ This table lists each standard under Doc standards in tree order, its scope, and
 | Numbering | Universal | `tree_health` checks (`docs_create`, `docs_move`, `docs_tree`, `docs_check`) |
 | Cross-doc linking | Universal | `docs links check` and move rewrite |
 | Layout Patterns | Universal | Manual review |
-| Code Mapping and Decisions | Software corpora | Manual review |
-| Document Purpose | Universal | Editorial review |
+| Code Mapping | Optional (code-bound corpora) | `docs links check` and `code_links` |
 | Authoring Lints | Universal | `docs_check` and lint engine |
 | Style Enforcement | Universal | `docs style` pipeline (proposed) |
 
@@ -51,10 +50,6 @@ Each standard owns one concern. Every page shows the structure, states the rule,
 
 - **Universal Quality and Style**
 
-  - Document Purpose
-
-    - One primary reader purpose per page within the existing corpus structure.
-
   - Authoring Lints
 
     - Shared rule ownership, draft and completion gates, and required versus warning findings.
@@ -73,9 +68,9 @@ Each standard owns one concern. Every page shows the structure, states the rule,
 
     - One declared L1 axis, voluntary patterns versus enforced host profiles, four example patterns, and Layered mechanics.
 
-  - Code Mapping and Decisions
+  - Code Mapping
 
-    - Layout-neutral source boundary, Decision / Why / Applies to entries, conform-or-propose, and lazy accretion.
+    - Optional direct links from docs to repo-relative source files, exported symbols, and lines.
 
 ## Why
 

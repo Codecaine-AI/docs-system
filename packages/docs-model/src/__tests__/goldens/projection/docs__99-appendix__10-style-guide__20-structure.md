@@ -64,7 +64,7 @@ Headings and lists expose the order in which a reader needs information.
 
 - Introduce a list with a complete sentence and keep its items parallel.
 
-- Preserve the established page template. Supporting reasons or reference details can serve the page's primary purpose, as defined in Document Purpose.
+- Preserve the established page template. Supporting reasons or reference details stay in service of the page's primary purpose.
 
 - Give every image nonempty alt text that describes the information it contributes.
 

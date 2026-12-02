@@ -33,10 +33,10 @@
       "props": {},
       "text": [
         {
-          "insert": "These standards define the universal rules that govern every docs-system corpus and the software mapping discipline built on top of them. Universal protocol and quality rules cover bundles, tree depth, numbering, linking, layout axis choice, purpose, and lint gates. Software repositories add "
+          "insert": "These standards define the universal rules that govern every docs-system corpus and the optional code linking built on top of them. Universal protocol and quality rules cover bundles, tree depth, numbering, linking, layout axis choice, and lint gates. Corpora tied to a codebase can add "
         },
         {
-          "insert": "Code Mapping and Decisions",
+          "insert": "Code Mapping",
           "attributes": {
             "reference": {
               "kind": "doc",
@@ -81,7 +81,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Every corpus shares the universal protocol, quality gates, and one declared L1 layout pattern, and software corpora add code-mapping rules. Blue marks protocol rules, green marks quality gates, and purple marks layout and code-mapping conventions."
+          "insert": "Every corpus shares the universal protocol, quality gates, and one declared L1 layout pattern, while code-bound corpora can add typed source links. Blue marks protocol rules, green marks quality gates, and purple marks layout and optional code-linking conventions."
         }
       ],
       "children": []
@@ -111,14 +111,14 @@
           {
             "badge": "checks",
             "color": "green",
-            "detail": "Document purpose, authoring lints, STE style",
+            "detail": "Authoring lints, STE style, visual standards",
             "name": "Quality & Style Gates",
             "uses": "organized by"
           },
           {
             "badge": "conventions",
             "color": "purple",
-            "detail": "One declared L1 axis, source boundary, decision entries",
+            "detail": "One declared L1 axis, optional typed code links",
             "name": "Layout Patterns & Code Mapping"
           }
         ]
@@ -167,10 +167,10 @@
                 "insert": "Schema checks, authoring lints, and "
               },
               {
-                "insert": "tree_health",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "tree_health"
               }
             ]
           ],
@@ -179,46 +179,46 @@
             "Universal",
             [
               {
-                "insert": "tree_health",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "tree_health"
               },
               {
                 "insert": " checks ("
               },
               {
-                "insert": "docs_create",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "docs_create"
               },
               {
                 "insert": ", "
               },
               {
-                "insert": "docs_move",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "docs_move"
               },
               {
                 "insert": ", "
               },
               {
-                "insert": "docs_tree",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "docs_tree"
               },
               {
                 "insert": ", "
               },
               {
-                "insert": "docs_check",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "docs_check"
               },
               {
                 "insert": ")"
@@ -246,14 +246,25 @@
             "Manual review"
           ],
           [
-            "Code Mapping and Decisions",
-            "Software corpora",
-            "Manual review"
-          ],
-          [
-            "Document Purpose",
-            "Universal",
-            "Editorial review"
+            "Code Mapping",
+            "Optional (code-bound corpora)",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs links check"
+              },
+              {
+                "insert": " and "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "code_links"
+              }
+            ]
           ],
           [
             "Authoring Lints",
@@ -435,41 +446,10 @@
         }
       ],
       "children": [
-        "standards-b-standards-document-purpose-docs-1",
         "standards-b-standards-authoring-lints-docs-1-3",
         "standards-style-enforcement",
         "b-ds-std-show-shape"
       ]
-    },
-    "standards-b-standards-document-purpose-docs-1": {
-      "id": "standards-b-standards-document-purpose-docs-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Document Purpose",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/10-doc-standards/70-document-purpose"
-            }
-          }
-        }
-      ],
-      "children": [
-        "standards-b-standards-one-primary-reader-purpo-2"
-      ]
-    },
-    "standards-b-standards-one-primary-reader-purpo-2": {
-      "id": "standards-b-standards-one-primary-reader-purpo-2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "One primary reader purpose per page within the existing corpus structure."
-        }
-      ],
-      "children": []
     },
     "standards-b-standards-authoring-lints-docs-1-3": {
       "id": "standards-b-standards-authoring-lints-docs-1-3",
@@ -614,7 +594,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Code Mapping and Decisions",
+          "insert": "Code Mapping",
           "attributes": {
             "reference": {
               "kind": "doc",
@@ -633,7 +613,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Layout-neutral source boundary, Decision / Why / Applies to entries, conform-or-propose, and lazy accretion."
+          "insert": "Optional direct links from docs to repo-relative source files, exported symbols, and lines."
         }
       ],
       "children": []

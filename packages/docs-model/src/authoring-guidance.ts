@@ -14,7 +14,6 @@ export const STANDARDS_BUNDLES: ReadonlyArray<string> = [
 	"10-system-design/10-doc-standards/30-cross-doc-linking",
 	"10-system-design/10-doc-standards/40-layout-patterns",
 	"10-system-design/10-doc-standards/50-code-mapping",
-	"10-system-design/10-doc-standards/70-document-purpose",
 	"10-system-design/10-doc-standards/80-authoring-lints",
 ];
 
