@@ -1,8 +1,6 @@
 // The stylesheet of the targeting rings, the label chip and the composer, as
 // @codecaine-ai/annotations ships it (`TARGETING_CSS` in
-// src/react/targeting/useTargeting.tsx). That module is the React hook, so the
-// Effect UI surface keeps this copy rather than load React for one string.
-// Keep it in step with the package.
+// src/targeting/geometry.ts). Keep it in step with the package.
 
 export const TARGETING_CSS = `
   [data-annotation-ring],

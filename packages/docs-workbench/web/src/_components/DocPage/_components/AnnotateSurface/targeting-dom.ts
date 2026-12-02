@@ -7,7 +7,7 @@ import { canvasBlockIdsForSrc, truncateLabelText } from "../../utils";
 
 /**
  * The annotate surface's targeting, as native DOM code: the Plannotator
- * targeting UX of `@codecaine-ai/annotations`' `useTargeting` (hover an
+ * targeting UX of `@codecaine-ai/annotations`' `TrackTargets` (hover an
  * element -> a dotted ring glides to it with a floating label chip; click ->
  * the page pins the target; Cmd/Ctrl+drag text -> a text-range target),
  * bound to the doc's blocks and canvas objects. The TrackAnnotateTargets
