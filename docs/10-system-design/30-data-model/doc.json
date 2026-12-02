@@ -9,65 +9,50 @@
       "type": "paragraph",
       "props": {},
       "children": [
-        "b-dm2-opener-1",
-        "pm-mrutq8v1-31-puyomo",
-        "pm-mrutq8v1-33-sqikfr",
-        "pm-mrutq8v1-35-n5hqjq",
-        "b-dm2-pure-2",
-        "b-dm2-shapes-h-3",
-        "b-dm2-idx-tree-4",
-        "b-dm2-idx-state-6",
-        "b-dm2-idx-comments-7",
-        "b-dm2-idx-bytes-8",
-        "b-dm2-behavior-h-9",
-        "b-dm2-idx-mutation-10",
-        "b-dm2-neighbors-h-12",
-        "b-dm2-neighbors-13"
+        "b-dm3-opener",
+        "b-dm3-layers-h",
+        "b-dm3-layers-lead",
+        "b-dm3-layers-stack",
+        "b-dm3-contracts-h",
+        "b-dm3-contracts-lead",
+        "b-dm3-contracts-tbl",
+        "b-dm3-links-lead",
+        "b-dm3-grp-shapes",
+        "b-dm3-grp-mut",
+        "b-dm3-bounds-h",
+        "b-dm3-bounds-lead",
+        "b-dm3-bound-1",
+        "b-dm3-bound-2",
+        "b-dm3-bound-3",
+        "b-dm3-bound-4"
       ]
     },
-    "b-dm2-opener-1": {
-      "id": "b-dm2-opener-1",
+    "b-dm3-opener": {
+      "id": "b-dm3-opener",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "The docs system has one on-disk content format"
-        }
-      ],
-      "children": []
-    },
-    "pm-mrutq8v1-31-puyomo": {
-      "id": "pm-mrutq8v1-31-puyomo",
-      "type": "list-item",
-      "props": {},
-      "text": [
+          "insert": "The data model defines canonical page state, component contracts, sidecar annotations, deterministic bytes, typed mutations, change sets, and undo history. Every bundle such as "
+        },
+        {
+          "insert": "docs/10-guides/20-retries",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " stores a normalized "
+        },
         {
           "insert": "doc.json",
           "attributes": {
             "code": true
           }
-        }
-      ],
-      "children": [
-        "pm-mrutq8v1-32-7an6u6"
-      ]
-    },
-    "pm-mrutq8v1-32-7an6u6": {
-      "id": "pm-mrutq8v1-32-7an6u6",
-      "type": "list-item",
-      "props": {},
-      "text": [
+        },
         {
-          "insert": "a normalized block tree"
-        }
-      ],
-      "children": []
-    },
-    "pm-mrutq8v1-33-sqikfr": {
-      "id": "pm-mrutq8v1-33-sqikfr",
-      "type": "list-item",
-      "props": {},
-      "text": [
+          "insert": " block tree alongside optional "
+        },
         {
           "insert": "annotations.json",
           "attributes": {
@@ -75,123 +60,296 @@
           }
         },
         {
-          "insert": " "
-        }
-      ],
-      "children": [
-        "pm-mrutq8v1-34-ds5ajz"
-      ]
-    },
-    "pm-mrutq8v1-34-ds5ajz": {
-      "id": "pm-mrutq8v1-34-ds5ajz",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "sidecar per bundle "
+          "insert": " and diagram sidecars."
         }
       ],
       "children": []
     },
-    "pm-mrutq8v1-35-n5hqjq": {
-      "id": "pm-mrutq8v1-35-n5hqjq",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Four shapes describe the state. One behavior model describes every change."
-        }
-      ],
-      "children": []
-    },
-    "b-dm2-pure-2": {
-      "id": "b-dm2-pure-2",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "This section describes shapes and invariants, not transport wiring. "
-        }
-      ],
-      "children": []
-    },
-    "b-dm2-shapes-h-3": {
-      "id": "b-dm2-shapes-h-3",
+    "b-dm3-layers-h": {
+      "id": "b-dm3-layers-h",
       "type": "heading",
       "props": {
         "level": 2
       },
       "text": [
         {
-          "insert": "The Four Shapes"
+          "insert": "Architecture Layers"
         }
       ],
       "children": []
     },
-    "b-dm2-idx-tree-4": {
-      "id": "b-dm2-idx-tree-4",
-      "type": "list-item",
+    "b-dm3-layers-lead": {
+      "id": "b-dm3-layers-lead",
+      "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "The document & block tree",
+          "insert": "Three layers separate corpus files on disk from pure schema validation and serialized write authority. "
+        },
+        {
+          "insert": "@codecaine-ai/docs-server",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " calls "
+        },
+        {
+          "insert": "@codecaine-ai/docs-model",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to validate and serialize, then writes confined bundle files through "
+        },
+        {
+          "insert": "@codecaine-ai/docs-index/safe-path",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "b-dm3-layers-stack": {
+      "id": "b-dm3-layers-stack",
+      "type": "stack",
+      "props": {
+        "boundaries": [
+          {
+            "after": "Bundle & Corpus Storage",
+            "rule": "`resolveDocBundleJsonPath` and `checkDocsPath` confine every file read and write inside the docs root and reject paths matching project `exclude` globs."
+          },
+          {
+            "after": "Pure Model (@codecaine-ai/docs-model)",
+            "rule": "`@codecaine-ai/docs-model` imports no filesystem or HTTP modules. `validateDocDocument` and `assertComponentRegistry` reject invalid trees and open block schemas before persistence."
+          }
+        ],
+        "nodes": [
+          {
+            "badge": "files",
+            "detail": "docs/10-guides/20-retries/{doc.json,annotations.json} · docs/.changesets/",
+            "name": "Bundle & Corpus Storage"
+          },
+          {
+            "badge": "stateless",
+            "detail": "packages/docs-model/src/ · validateDocDocument, applyOps, serializeDocDocument",
+            "name": "Pure Model (@codecaine-ai/docs-model)"
+          },
+          {
+            "badge": "stateful",
+            "detail": "packages/docs-server/src/ · createDocsStore, applyDocOpsToBundle, withPathLock",
+            "name": "Write Authority & Recovery (@codecaine-ai/docs-server)"
+          }
+        ]
+      },
+      "children": []
+    },
+    "b-dm3-contracts-h": {
+      "id": "b-dm3-contracts-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Child Contracts"
+        }
+      ],
+      "children": []
+    },
+    "b-dm3-contracts-lead": {
+      "id": "b-dm3-contracts-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Seven child pages define the stored formats, hash scopes, and write invariants for every data-model artifact."
+        }
+      ],
+      "children": []
+    },
+    "b-dm3-contracts-tbl": {
+      "id": "b-dm3-contracts-tbl",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Page",
+          "Owned Artifact",
+          "Hash Scope",
+          "Core Invariant"
+        ],
+        "rows": [
+          [
+            "Document Tree",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "doc.json"
+              }
+            ],
+            "Canonical doc.json UTF-8 bytes",
+            "Flat ID-keyed block map forms a single-parent acyclic tree from root"
+          ],
+          [
+            "Block Design",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "ALL_COMPONENTS"
+              }
+            ],
+            "Page doc.json or target sidecar bytes",
+            "23 block types partition across 14 families with closed TypeBox schemas"
+          ],
+          [
+            "Annotations",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "annotations.json"
+              }
+            ],
+            "Raw annotations.json bytes or null",
+            "Review requests live outside doc.json so annotation churn never alters doc hashes"
+          ],
+          [
+            "Serialization",
+            "Canonical JSON and markdown",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "createContentHash"
+              },
+              {
+                "insert": " SHA-256 hex"
+              }
+            ],
+            "Identical trees serialize to identical UTF-8 bytes in depth-first block order"
+          ],
+          [
+            "Mutation Model",
+            "Seven-op DocOp algebra",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "expected_hash"
+              },
+              {
+                "insert": " on doc.json"
+              }
+            ],
+            "Every valid op batch applies atomically and returns exact inverse ops"
+          ],
+          [
+            "Proposals and Change Sets",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs/.changesets/"
+              }
+            ],
+            "Per-page doc hashes and tree hash",
+            "Grouped proposals and tree ops accept with rollback or reject together"
+          ],
+          [
+            "Undo and History",
+            "Patch ledger and page versions",
+            "Target file hash before undo",
+            "Applied patches replay stored inverses while every save records a version"
+          ]
+        ],
+        "title": "Data model child contracts"
+      },
+      "children": []
+    },
+    "b-dm3-links-lead": {
+      "id": "b-dm3-links-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Follow the two groups below to inspect each child contract page."
+        }
+      ],
+      "children": []
+    },
+    "b-dm3-grp-shapes": {
+      "id": "b-dm3-grp-shapes",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Stored Shapes and Encoding",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-dm3-grp-shapes-1",
+        "b-dm3-grp-shapes-2"
+      ]
+    },
+    "b-dm3-grp-shapes-1": {
+      "id": "b-dm3-grp-shapes-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Document Tree",
           "attributes": {
             "reference": {
               "kind": "doc",
               "path": "10-system-design/30-data-model/10-document-tree"
             }
           }
-        }
-      ],
-      "children": [
-        "b-dm2-idx-tree-4-gloss"
-      ]
-    },
-    "b-dm2-idx-tree-4-gloss": {
-      "id": "b-dm2-idx-tree-4-gloss",
-      "type": "list-item",
-      "props": {},
-      "text": [
+        },
         {
-          "insert": "The envelope, the flat id-keyed blocks map, ordered children arrays, stable anchor ids, and the graph invariants."
-        }
-      ],
-      "children": []
-    },
-    "b-dm2-idx-state-6": {
-      "id": "b-dm2-idx-state-6",
-      "type": "list-item",
-      "props": {},
-      "text": [
+          "insert": " and "
+        },
         {
-          "insert": "Block design",
+          "insert": "Block Design",
           "attributes": {
             "reference": {
               "kind": "doc",
               "path": "10-system-design/30-data-model/20-block-design"
             }
           }
-        }
-      ],
-      "children": [
-        "b-dm2-idx-state-6-gloss"
-      ]
-    },
-    "b-dm2-idx-state-6-gloss": {
-      "id": "b-dm2-idx-state-6-gloss",
-      "type": "list-item",
-      "props": {},
-      "text": [
+        },
         {
-          "insert": "The block contract: every type owns its state schema, typed actions, doc renderer, agent renderer, and theme — and the path for adding a custom component."
+          "insert": " define the single-page block graph, reference spans, and component registry."
         }
       ],
       "children": []
     },
-    "b-dm2-idx-comments-7": {
-      "id": "b-dm2-idx-comments-7",
+    "b-dm3-grp-shapes-2": {
+      "id": "b-dm3-grp-shapes-2",
       "type": "list-item",
-      "props": {},
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
           "insert": "Annotations",
@@ -201,28 +359,10 @@
               "path": "10-system-design/30-data-model/30-annotations"
             }
           }
-        }
-      ],
-      "children": [
-        "b-dm2-idx-comments-7-gloss"
-      ]
-    },
-    "b-dm2-idx-comments-7-gloss": {
-      "id": "b-dm2-idx-comments-7-gloss",
-      "type": "list-item",
-      "props": {},
-      "text": [
+        },
         {
-          "insert": "The annotations.json sidecar: the human-to-agent request channel — anchors, intents, agent-run receipts, dangling-target detection."
-        }
-      ],
-      "children": []
-    },
-    "b-dm2-idx-bytes-8": {
-      "id": "b-dm2-idx-bytes-8",
-      "type": "list-item",
-      "props": {},
-      "text": [
+          "insert": " and "
+        },
         {
           "insert": "Serialization",
           "attributes": {
@@ -231,89 +371,210 @@
               "path": "10-system-design/30-data-model/40-serialization"
             }
           }
-        }
-      ],
-      "children": [
-        "b-dm2-idx-bytes-8-gloss"
-      ]
-    },
-    "b-dm2-idx-bytes-8-gloss": {
-      "id": "b-dm2-idx-bytes-8-gloss",
-      "type": "list-item",
-      "props": {},
-      "text": [
+        },
         {
-          "insert": "How a document is said: the deterministic serializer, the markdown render map, and the content hashes that make write preconditions possible."
+          "insert": " specify sidecar review requests, deterministic JSON ordering, and content hashes."
         }
       ],
       "children": []
     },
-    "b-dm2-behavior-h-9": {
-      "id": "b-dm2-behavior-h-9",
-      "type": "heading",
+    "b-dm3-grp-mut": {
+      "id": "b-dm3-grp-mut",
+      "type": "list-item",
       "props": {
-        "level": 2
+        "ordered": false
       },
       "text": [
         {
-          "insert": "The Behavior Model"
+          "insert": "Mutations and Recovery",
+          "attributes": {
+            "bold": true
+          }
         }
       ],
-      "children": []
+      "children": [
+        "b-dm3-grp-mut-1",
+        "b-dm3-grp-mut-2"
+      ]
     },
-    "b-dm2-idx-mutation-10": {
-      "id": "b-dm2-idx-mutation-10",
+    "b-dm3-grp-mut-1": {
+      "id": "b-dm3-grp-mut-1",
       "type": "list-item",
-      "props": {},
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
-          "insert": "The mutation model",
+          "insert": "Mutation Model",
           "attributes": {
             "reference": {
               "kind": "doc",
               "path": "10-system-design/30-data-model/50-mutation-model"
             }
           }
-        }
-      ],
-      "children": [
-        "b-dm2-idx-mutation-10-gloss"
-      ]
-    },
-    "b-dm2-idx-mutation-10-gloss": {
-      "id": "b-dm2-idx-mutation-10-gloss",
-      "type": "list-item",
-      "props": {},
-      "text": [
+        },
         {
-          "insert": "How the shapes change: the seven-op algebra, inverses, undo and redo, copy and paste, and what a refused write looks like."
+          "insert": " and "
+        },
+        {
+          "insert": "Proposals and Change Sets",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/30-data-model/60-change-sets"
+            }
+          }
+        },
+        {
+          "insert": " define single-page op batches and grouped multi-page review transactions."
         }
       ],
       "children": []
     },
-    "b-dm2-neighbors-h-12": {
-      "id": "b-dm2-neighbors-h-12",
+    "b-dm3-grp-mut-2": {
+      "id": "b-dm3-grp-mut-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Undo and History",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/30-data-model/70-undo-and-history"
+            }
+          }
+        },
+        {
+          "insert": " covers patch-ledger inverse replay and persisted page version snapshots."
+        }
+      ],
+      "children": []
+    },
+    "b-dm3-bounds-h": {
+      "id": "b-dm3-bounds-h",
       "type": "heading",
       "props": {
         "level": 2
       },
       "text": [
         {
-          "insert": "Neighbors"
+          "insert": "Ownership Boundaries"
         }
       ],
       "children": []
     },
-    "b-dm2-neighbors-13": {
-      "id": "b-dm2-neighbors-13",
+    "b-dm3-bounds-lead": {
+      "id": "b-dm3-bounds-lead",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "The roster of block types (what each is for, with an example) is the "
+          "insert": "Four adjacent system-design areas divide responsibilities so stored data contracts stay separate from transport and browser UX."
+        }
+      ],
+      "children": []
+    },
+    "b-dm3-bound-1": {
+      "id": "b-dm3-bound-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Data Model",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-dm3-bound-1-sub"
+      ]
+    },
+    "b-dm3-bound-1-sub": {
+      "id": "b-dm3-bound-1-sub",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Owns stored shapes, graph invariants, SHA-256 hash scopes, and atomic server persistence."
+        }
+      ],
+      "children": []
+    },
+    "b-dm3-bound-2": {
+      "id": "b-dm3-bound-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Translation Layer",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-dm3-bound-2-sub"
+      ]
+    },
+    "b-dm3-bound-2-sub": {
+      "id": "b-dm3-bound-2-sub",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Translation Layer",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/20-translation-layer"
+            }
+          }
         },
         {
-          "insert": "block vocabulary",
+          "insert": " owns dual-surface wire payloads and how human and agent views project one document state."
+        }
+      ],
+      "children": []
+    },
+    "b-dm3-bound-3": {
+      "id": "b-dm3-bound-3",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Block Vocabulary",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-dm3-bound-3-sub"
+      ]
+    },
+    "b-dm3-bound-3-sub": {
+      "id": "b-dm3-bound-3-sub",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Block Vocabulary",
           "attributes": {
             "reference": {
               "kind": "doc",
@@ -322,19 +583,80 @@
           }
         },
         {
-          "insert": "'s subject. Type counts live there. Package structure and transport wiring are the "
+          "insert": " owns per-type "
         },
         {
-          "insert": "implementation tier",
+          "insert": "props",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " schemas and authoring examples across all 23 block types."
+        }
+      ],
+      "children": []
+    },
+    "b-dm3-bound-4": {
+      "id": "b-dm3-bound-4",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Editor Design",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-dm3-bound-4-sub"
+      ]
+    },
+    "b-dm3-bound-4-sub": {
+      "id": "b-dm3-bound-4-sub",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Editor Design",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "30-implementation"
+              "path": "10-system-design/50-editor-design"
             }
           }
         },
         {
-          "insert": "'s."
+          "insert": " owns browser UX, clipboard rules in "
+        },
+        {
+          "insert": "Copy and Paste",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/50-editor-design/60-copy-paste"
+            }
+          }
+        },
+        {
+          "insert": ", and theming in "
+        },
+        {
+          "insert": "Style Rail",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/50-editor-design/30-style-rail"
+            }
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []

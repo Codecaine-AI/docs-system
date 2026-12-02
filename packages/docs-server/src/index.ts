@@ -48,6 +48,16 @@ export {
   type DocsFormat,
 } from "./confine";
 export { collectBundlePaths, walkDocsDir, type DocsTreeNode } from "./docs-tree";
+export {
+  TREE_MAX_DEPTH,
+  TREE_SIBLING_CAP,
+  checkTreeHealth,
+  parentBundlePath,
+  treeHealthForPaths,
+  type TreeHealthFinding,
+  type TreeHealthReport,
+  type TreeHealthRuleId,
+} from "./tree-health";
 
 // Theme folders (docs/20-implementation/40-theming)
 export {

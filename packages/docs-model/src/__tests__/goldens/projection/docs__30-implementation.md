@@ -14,10 +14,10 @@ How the current docs-system code realizes the system design: how the source is o
 
 ## Tier Contract
 
-This tier maps the design to current code and records key implementation choices. Design owns behavior, state models, and load-bearing schemas; Agents owns agent definitions; the code owns file-local detail; reports do not belong in the docs tree at all.
+This tier maps the design to current code and records key implementation choices. System Design owns behavior, state models, and load-bearing schemas. The source files own file-local detail, and point-in-time reports stay outside the docs tree.
 
 The **inclusion test** is that an entry helps the reader locate how the design is implemented or understand why the code is built this way.
 
 Agents adding code either conform to the decisions recorded here or file a proposal to change them: never silently deviate.
 
-The layer's shape, entry format, and rationale are defined by the Implementation layer standard.
+The layer's shape, code links, and rationale follow the optional Code Mapping standard and the Layered layout in Layout Patterns.

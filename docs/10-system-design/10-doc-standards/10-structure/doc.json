@@ -10,31 +10,23 @@
       "props": {},
       "children": [
         "b-sub-intro-1",
-        "pm-mruqiaw2-66-x15rfx",
-        "pm-mruqiaw2-67-z3y9lb",
-        "pm-mruqiaw3-68-aoxz5o",
-        "pm-mruqiaw3-69-afcp2a",
         "b-sub-laidout-heading-2",
+        "b-struct-anatomy-lead",
         "b-sub-laidout-tree-3",
         "b-sub-ladder-heading-4",
         "b-sub-ladder-lead-5",
-        "b-struct-ladder-table-10",
-        "b-sub-ladder-same-6",
-        "b-sub-ladder-three-7",
-        "b-sub-ladder-source-8",
+        "b-struct-ladder-stack",
+        "b-struct-profile-pointer",
         "b-struct-folders-heading-12",
+        "b-struct-rule-lead",
         "b-struct-bundle-13",
-        "b-struct-mirror-14",
         "b-struct-parent-15",
+        "b-struct-three-levels",
         "b-struct-threshold-16",
-        "b-struct-ext-heading-40",
-        "b-struct-ext-lead-41",
-        "b-struct-ext-announce-42",
-        "b-struct-ext-nonnorm-44",
-        "b-struct-ext-reports-46",
-        "b-struct-ext-example-48",
+        "b-struct-canonical-home",
         "b-struct-why-heading-22",
-        "b-swhy-disk-1",
+        "b-struct-why-lead",
+        "b-swhy-authority-1",
         "b-swhy-progressive-4",
         "b-swhy-place-7"
       ]
@@ -45,51 +37,25 @@
       "props": {},
       "text": [
         {
-          "insert": "Within every layer, the docs keep the same substructure."
-        }
-      ],
-      "children": []
-    },
-    "pm-mruqiaw2-66-x15rfx": {
-      "id": "pm-mruqiaw2-66-x15rfx",
-      "type": "paragraph",
-      "props": {},
-      "text": [
+          "insert": "Every docs-system corpus organizes content as a tree of bundle folders targeting three levels (L1 to L3) with L4 as the maximum depth. Each folder holds a validated "
+        },
         {
-          "insert": "A tree of bundle folders descending L1–L6"
-        }
-      ],
-      "children": []
-    },
-    "pm-mruqiaw2-67-z3y9lb": {
-      "id": "pm-mruqiaw2-67-z3y9lb",
-      "type": "list-item",
-      "props": {},
-      "text": [
+          "insert": "doc.json",
+          "attributes": {
+            "code": true
+          }
+        },
         {
-          "insert": "Three levels in the doc tree"
-        }
-      ],
-      "children": []
-    },
-    "pm-mruqiaw3-68-aoxz5o": {
-      "id": "pm-mruqiaw3-68-aoxz5o",
-      "type": "list-item",
-      "props": {},
-      "text": [
+          "insert": " file alongside any local sidecars and assets. This page defines universal bundle anatomy, the L1 to L4 depth ladder, folder rules, and live "
+        },
         {
-          "insert": "Three in the source"
-        }
-      ],
-      "children": []
-    },
-    "pm-mruqiaw3-69-afcp2a": {
-      "id": "pm-mruqiaw3-69-afcp2a",
-      "type": "paragraph",
-      "props": {},
-      "text": [
+          "insert": "tree_health",
+          "attributes": {
+            "code": true
+          }
+        },
         {
-          "insert": "This page states the depth ladder, the folder rules, and why the shape holds."
+          "insert": " checks."
         }
       ],
       "children": []
@@ -107,30 +73,77 @@
       ],
       "children": []
     },
+    "b-struct-anatomy-lead": {
+      "id": "b-struct-anatomy-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "A bundle folder is both the document's address and its storage unit. Every section folder carries its own parent bundle so readers can scan a domain before opening a leaf."
+        }
+      ],
+      "children": []
+    },
     "b-sub-laidout-tree-3": {
       "id": "b-sub-laidout-tree-3",
       "type": "file-tree",
       "props": {
         "entries": [
           {
-            "path": "10-system-design/",
-            "note": "L1 — the layer's parent doc: summary plus an index of every section"
+            "note": "L1 parent bundle covering one top-level domain",
+            "path": "10-domain/"
           },
           {
-            "path": "10-system-design/10-doc-standards/",
-            "note": "L2 — a section: the folder is itself a doc introducing its children"
+            "note": "Domain abstract and links to immediate sections",
+            "path": "10-domain/doc.json"
           },
           {
-            "path": "10-system-design/10-doc-standards/10-structure/",
-            "note": "L3 — a concept doc: one coherent idea (this one)"
+            "note": "L2 section bundle grouping up to 9 children",
+            "path": "10-domain/10-section/"
           },
           {
-            "path": "30-implementation/20-workbench/",
-            "note": "a single doc — one concept covers it"
+            "note": "Section scope and one-line child index",
+            "path": "10-domain/10-section/doc.json"
           },
           {
-            "path": "30-implementation/40-theming/",
-            "note": "a folder — themes split four ways"
+            "note": "L3 default leaf bundle owning one coherent idea",
+            "path": "10-domain/10-section/10-concept/"
+          },
+          {
+            "note": "Validated block tree and rich text",
+            "path": "10-domain/10-section/10-concept/doc.json"
+          },
+          {
+            "note": "Optional canvas sidecar owned by a block",
+            "path": "10-domain/10-section/10-concept/diagram.canvas.json"
+          },
+          {
+            "note": "Optional sequence sidecar owned by a block",
+            "path": "10-domain/10-section/10-concept/flow.seq.json"
+          },
+          {
+            "note": "L3 sub-bundle added when an L2 folder crosses 9 siblings",
+            "path": "10-domain/10-section/20-sub-group/"
+          },
+          {
+            "note": "Sub-bundle overview indexing its L4 children",
+            "path": "10-domain/10-section/20-sub-group/doc.json"
+          },
+          {
+            "note": "First L4 maximum-depth leaf under the split sub-bundle",
+            "path": "10-domain/10-section/20-sub-group/10-first-leaf/"
+          },
+          {
+            "note": "Validated block tree at maximum depth L4",
+            "path": "10-domain/10-section/20-sub-group/10-first-leaf/doc.json"
+          },
+          {
+            "note": "Second L4 leaf so the sub-bundle never holds one child",
+            "path": "10-domain/10-section/20-sub-group/20-second-leaf/"
+          },
+          {
+            "note": "Validated block tree at maximum depth L4",
+            "path": "10-domain/10-section/20-sub-group/20-second-leaf/doc.json"
           }
         ]
       },
@@ -155,109 +168,88 @@
       "props": {},
       "text": [
         {
-          "insert": "Six levels — three in the doc tree, three in the source:"
+          "insert": "The universal tree targets L1 to L3 for default navigation and caps depth at L4 when a folder splits over 9 siblings. Each level narrows scope so a reader descends only where the task lives."
         }
       ],
       "children": []
     },
-    "b-struct-ladder-table-10": {
-      "id": "b-struct-ladder-table-10",
-      "type": "structured-table",
+    "b-struct-ladder-stack": {
+      "id": "b-struct-ladder-stack",
+      "type": "stack",
       "props": {
-        "columns": [
-          "Level",
-          "Lives at",
-          "Carries"
+        "boundaries": [
+          {
+            "after": "L1 Domain",
+            "rule": "Descend only into the section that owns the active task"
+          },
+          {
+            "after": "L2 Section",
+            "rule": "Split at about 3 children, collapse at 1, cap at 9"
+          },
+          {
+            "after": "L3 Concept",
+            "rule": "When an L2 split creates an L3 sub-bundle, leaves stop at L4"
+          }
         ],
-        "rows": [
-          [
-            "L1",
-            "A layer's parent doc (00-foundation, 10-system-design, 20-agents, 30-implementation)",
-            "Layer summary plus a section index linking every L2"
-          ],
-          [
-            "L2",
-            "XX-section (the section's parent doc)",
-            "Section scope and its children, one line each"
-          ],
-          [
-            "L3",
-            "A concept doc",
-            "One coherent idea — atomic, link-rich, code-connected"
-          ],
-          [
-            "L4",
-            "Top of a source file",
-            "The file's contract: responsibilities, dependencies, invariants — kept under 50 lines"
-          ],
-          [
-            "L5",
-            "Function docstrings",
-            "The function's contract: purpose, inputs, outputs, side effects, errors"
-          ],
-          [
-            "L6",
-            "The code",
-            "The implementation itself — read only after L4/L5 confirm you are in the right place"
-          ]
+        "nodes": [
+          {
+            "badge": "abstract",
+            "detail": "Top-level bundle summarizing scope and L2 sections",
+            "name": "L1 Domain",
+            "uses": "indexes"
+          },
+          {
+            "badge": "group",
+            "detail": "Folder bundle introducing up to 9 immediate L3 children",
+            "name": "L2 Section",
+            "uses": "splits >9 into L3 sub-bundles"
+          },
+          {
+            "badge": "target",
+            "detail": "Default leaf, or L3 sub-bundle from an L2 split",
+            "name": "L3 Concept",
+            "uses": "groups L4 leaves"
+          },
+          {
+            "badge": "max",
+            "detail": "Maximum-depth leaf bundle under a split L3 sub-bundle",
+            "name": "L4 Leaf"
+          }
         ]
       },
       "children": []
     },
-    "b-sub-ladder-same-6": {
-      "id": "b-sub-ladder-same-6",
-      "type": "list-item",
+    "b-struct-profile-pointer": {
+      "id": "b-struct-profile-pointer",
+      "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "The ladder is the same in every layer"
-        }
-      ],
-      "children": [
-        "b-sub-ladder-same-6-gloss"
-      ]
-    },
-    "b-sub-ladder-same-6-gloss": {
-      "id": "b-sub-ladder-same-6-gloss",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "L1–L3 structure foundation, system design, and agents exactly as they structure implementation."
-        }
-      ],
-      "children": []
-    },
-    "b-sub-ladder-three-7": {
-      "id": "b-sub-ladder-three-7",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The doc tree stays at three levels. A subsection appears only when a section genuinely subdivides."
-        }
-      ],
-      "children": []
-    },
-    "b-sub-ladder-source-8": {
-      "id": "b-sub-ladder-source-8",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Below L3 the rungs live in the source — "
+          "insert": "Each corpus declares one L1 organizing axis under "
         },
         {
-          "insert": "in-code docs",
+          "insert": "Layout Patterns",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/10-doc-standards/50-in-code-docs"
+              "path": "10-system-design/10-doc-standards/40-layout-patterns"
             }
           }
         },
         {
-          "insert": " owns them."
+          "insert": ", and code-bound corpora link owning pages directly to source files under optional "
+        },
+        {
+          "insert": "Code Mapping",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/50-code-mapping"
+            }
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []
@@ -270,7 +262,18 @@
       },
       "text": [
         {
-          "insert": "Folders and Bundles"
+          "insert": "The Rule"
+        }
+      ],
+      "children": []
+    },
+    "b-struct-rule-lead": {
+      "id": "b-struct-rule-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Five rules govern how bundles form, split, and stay valid across every corpus."
         }
       ],
       "children": []
@@ -281,7 +284,24 @@
       "props": {},
       "text": [
         {
-          "insert": "A doc is a folder containing "
+          "insert": "Bundle Per Folder",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-struct-bundle-13-1",
+        "b-struct-bundle-13-2"
+      ]
+    },
+    "b-struct-bundle-13-1": {
+      "id": "b-struct-bundle-13-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Every page is a folder holding "
         },
         {
           "insert": "doc.json",
@@ -290,79 +310,18 @@
           }
         },
         {
-          "insert": " — "
-        },
-        {
-          "insert": "10-authentication/",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " holding a bundle, not "
-        },
-        {
-          "insert": "10-authentication.md",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". The folder name is the doc's address; the bundle inside is its state."
+          "insert": " plus any owned sidecars or assets, never a bare markdown file."
         }
       ],
       "children": []
     },
-    "b-struct-mirror-14": {
-      "id": "b-struct-mirror-14",
+    "b-struct-bundle-13-2": {
+      "id": "b-struct-bundle-13-2",
       "type": "list-item",
       "props": {},
       "text": [
         {
-          "insert": "Implementation mirrors the source: "
-        },
-        {
-          "insert": "src/core/workflow/",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " documents at "
-        },
-        {
-          "insert": "docs/30-implementation/10-core/10-workflow/",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". Cross-cutting concerns (logging, caching, error handling) get one primary home, never a scatter."
-        }
-      ],
-      "children": [
-        "b-struct-mirror-depth-17"
-      ]
-    },
-    "b-struct-mirror-depth-17": {
-      "id": "b-struct-mirror-depth-17",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The mirror goes one level per genuine subdivision: deeper structure becomes entries on the area page, not sub-pages. The "
-        },
-        {
-          "insert": "implementation layer",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/10-doc-standards/60-implementation-layer"
-            }
-          }
-        },
-        {
-          "insert": " standard owns the rule."
+          "insert": "The folder path is the document's address, and the bundle inside is its persisted state."
         }
       ],
       "children": []
@@ -373,29 +332,95 @@
       "props": {},
       "text": [
         {
-          "insert": "A section folder is itself a document. It carries its own "
+          "insert": "Parent Doc as Abstract",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-struct-parent-15-1",
+        "b-struct-parent-15-2"
+      ]
+    },
+    "b-struct-parent-15-1": {
+      "id": "b-struct-parent-15-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "A section folder is itself a document that introduces its immediate children, one level deep, one line each."
+        }
+      ],
+      "children": []
+    },
+    "b-struct-parent-15-2": {
+      "id": "b-struct-parent-15-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Write an abstract instead of a bare title list so a reader understands the section before descending."
+        }
+      ],
+      "children": []
+    },
+    "b-struct-three-levels": {
+      "id": "b-struct-three-levels",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "L3 Target, L4 Maximum",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-struct-three-levels-1",
+        "b-struct-three-levels-2",
+        "b-struct-three-levels-3"
+      ]
+    },
+    "b-struct-three-levels-1": {
+      "id": "b-struct-three-levels-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Keep L1 Domain, L2 Section, and L3 Concept as the default navigation depth."
+        }
+      ],
+      "children": []
+    },
+    "b-struct-three-levels-2": {
+      "id": "b-struct-three-levels-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Use L4 only when a crowded folder crosses the cap of nine siblings, and never nest deeper than L4."
+        }
+      ],
+      "children": []
+    },
+    "b-struct-three-levels-3": {
+      "id": "b-struct-three-levels-3",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "No catalog or reference tree receives an unbounded depth exemption. Branches deeper than L4 trigger "
         },
         {
-          "insert": "doc.json",
+          "insert": "tree.max-depth",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " (the parent doc), introducing its immediate children, one level deep, one line each."
-        }
-      ],
-      "children": [
-        "b-struct-abstract-sub-34"
-      ]
-    },
-    "b-struct-abstract-sub-34": {
-      "id": "b-struct-abstract-sub-34",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "An abstract, not a table of contents: after reading it, a reader can explain the domain and descends only where the task lives."
+          "insert": "."
         }
       ],
       "children": []
@@ -406,141 +431,171 @@
       "props": {},
       "text": [
         {
-          "insert": "A topic becomes a folder when it needs about three related docs or has clear room to grow; until then it stays a single doc. A folder holding only its parent doc plus one child collapses back into a single doc."
-        }
-      ],
-      "children": []
-    },
-    "b-struct-ext-heading-40": {
-      "id": "b-struct-ext-heading-40",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "Extension Tiers"
-        }
-      ],
-      "children": []
-    },
-    "b-struct-ext-lead-41": {
-      "id": "b-struct-ext-lead-41",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Foundation owns intent, design owns behavior, agents owns agent definitions, and implementation maps the design to the current code and explains key choices. None owns procedure. A repo may declare additional numbered root tiers (40 and above, below 99) for procedural how-to content the four layers cannot hold: authoring recipes, operator guides."
-        }
-      ],
-      "children": []
-    },
-    "b-struct-ext-announce-42": {
-      "id": "b-struct-ext-announce-42",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Announced as a guides tier",
+          "insert": "Split at Three, Collapse at One",
           "attributes": {
             "bold": true
           }
         }
       ],
       "children": [
-        "b-struct-ext-announce-43"
+        "b-struct-threshold-16-1",
+        "b-struct-threshold-16-2",
+        "b-struct-threshold-16-3"
       ]
     },
-    "b-struct-ext-announce-43": {
-      "id": "b-struct-ext-announce-43",
+    "b-struct-threshold-16-1": {
+      "id": "b-struct-threshold-16-1",
       "type": "list-item",
       "props": {},
       "text": [
         {
-          "insert": "The tier's parent doc names it a guides tier, so a reader knows on arrival that it carries procedure, not contracts."
-        }
-      ],
-      "children": []
-    },
-    "b-struct-ext-nonnorm-44": {
-      "id": "b-struct-ext-nonnorm-44",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Non-normative",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-struct-ext-nonnorm-45"
-      ]
-    },
-    "b-struct-ext-nonnorm-45": {
-      "id": "b-struct-ext-nonnorm-45",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The tier defers authority to the four layers via links and never restates their contracts. A rule found there is a pointer, not a source."
-        }
-      ],
-      "children": []
-    },
-    "b-struct-ext-reports-46": {
-      "id": "b-struct-ext-reports-46",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Reports stay banned",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-struct-ext-reports-47"
-      ]
-    },
-    "b-struct-ext-reports-47": {
-      "id": "b-struct-ext-reports-47",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Point-in-time reports are banned in an extension tier exactly as they are everywhere else in the docs tree."
-        }
-      ],
-      "children": []
-    },
-    "b-struct-ext-example-48": {
-      "id": "b-struct-ext-example-48",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "An authoring guide tier holding "
+          "insert": "Promote a topic into a folder at about three pages, and split any folder that crosses the cap of nine siblings in "
         },
         {
-          "insert": "defineContext",
+          "insert": "Numbering",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/20-numbering",
+              "label": "Numbering"
+            }
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "b-struct-threshold-16-2": {
+      "id": "b-struct-threshold-16-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Collapse any numbered folder that holds only its parent page and one child back into a single leaf page."
+        }
+      ],
+      "children": []
+    },
+    "b-struct-threshold-16-3": {
+      "id": "b-struct-threshold-16-3",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Live "
+        },
+        {
+          "insert": "tree_health",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " and "
+          "insert": " checks ("
         },
         {
-          "insert": "defineState",
+          "insert": "tree.sibling-cap",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " recipes extends the tree without stretching design to hold procedure."
+          "insert": ", "
+        },
+        {
+          "insert": "tree.single-child",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and "
+        },
+        {
+          "insert": "tree.max-depth",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ") report violations on "
+        },
+        {
+          "insert": "docs_create",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "docs_move",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "docs_tree",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and "
+        },
+        {
+          "insert": "docs_check",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "b-struct-canonical-home": {
+      "id": "b-struct-canonical-home",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "One Canonical Home",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-struct-canonical-home-1",
+        "b-struct-canonical-home-2"
+      ]
+    },
+    "b-struct-canonical-home-1": {
+      "id": "b-struct-canonical-home-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Give every concept and cross-cutting topic one owning bundle, and link to it from everywhere else."
+        }
+      ],
+      "children": []
+    },
+    "b-struct-canonical-home-2": {
+      "id": "b-struct-canonical-home-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Never scatter partial copies of the same rule across multiple folders."
         }
       ],
       "children": []
@@ -558,54 +613,79 @@
       ],
       "children": []
     },
-    "b-swhy-disk-1": {
-      "id": "b-swhy-disk-1",
+    "b-struct-why-lead": {
+      "id": "b-struct-why-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "This layout keeps large corpora fast to navigate and safe for concurrent tools."
+        }
+      ],
+      "children": []
+    },
+    "b-swhy-authority-1": {
+      "id": "b-swhy-authority-1",
       "type": "list-item",
       "props": {},
       "text": [
         {
-          "insert": "On disk, next to the code",
+          "insert": "One Validated Write Authority",
           "attributes": {
             "bold": true
           }
         }
       ],
       "children": [
-        "pm-mruqiaw3-70-eulpj5"
+        "b-swhy-authority-2",
+        "b-swhy-authority-3"
       ]
     },
-    "pm-mruqiaw3-70-eulpj5": {
-      "id": "pm-mruqiaw3-70-eulpj5",
+    "b-swhy-authority-2": {
+      "id": "b-swhy-authority-2",
       "type": "list-item",
       "props": {},
       "text": [
         {
-          "insert": "Every doc is a folder in the repo, versioned with the source it describes."
-        }
-      ],
-      "children": [
-        "b-swhy-disk-sub1-2",
-        "b-swhy-disk-sub2-3"
-      ]
-    },
-    "b-swhy-disk-sub1-2": {
-      "id": "b-swhy-disk-sub1-2",
-      "type": "list-item",
-      "props": {},
-      "text": [
+          "insert": "Agents and tools read and edit bundles through "
+        },
         {
-          "insert": "An agent reads and edits it with plain file access: no special tooling."
+          "insert": "docs-mcp",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "docs-cli",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", or the docs server, never by editing "
+        },
+        {
+          "insert": "doc.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " or sidecars directly on disk."
         }
       ],
       "children": []
     },
-    "b-swhy-disk-sub2-3": {
-      "id": "b-swhy-disk-sub2-3",
+    "b-swhy-authority-3": {
+      "id": "b-swhy-authority-3",
       "type": "list-item",
       "props": {},
       "text": [
         {
-          "insert": "Docs and code change in the same place, so they track together."
+          "insert": "Routing every write through one authority enforces schema checks, hash preconditions, and backlink updates on every save."
         }
       ],
       "children": []
@@ -616,61 +696,35 @@
       "props": {},
       "text": [
         {
-          "insert": "Progressive disclosure",
+          "insert": "Progressive Disclosure",
           "attributes": {
             "bold": true
           }
         }
       ],
       "children": [
-        "pm-mruqiaw3-71-ysc304"
+        "b-swhy-progressive-5",
+        "b-swhy-progressive-6"
       ]
     },
-    "pm-mruqiaw3-71-ysc304": {
-      "id": "pm-mruqiaw3-71-ysc304",
+    "b-swhy-progressive-5": {
+      "id": "b-swhy-progressive-5",
       "type": "list-item",
       "props": {},
       "text": [
         {
-          "insert": "Read only what the task needs."
-        }
-      ],
-      "children": [
-        "pm-mruqiaw3-73-9f25vw",
-        "pm-mruqiaw3-74-v2osif"
-      ]
-    },
-    "pm-mruqiaw3-73-9f25vw": {
-      "id": "pm-mruqiaw3-73-9f25vw",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The concept doc points at a source file; the file's header says whether to keep going; docstrings answer for each function."
+          "insert": "A reader loads only the level the task requires."
         }
       ],
       "children": []
     },
-    "pm-mruqiaw3-74-v2osif": {
-      "id": "pm-mruqiaw3-74-v2osif",
+    "b-swhy-progressive-6": {
+      "id": "b-swhy-progressive-6",
       "type": "list-item",
       "props": {},
       "text": [
         {
-          "insert": "Each level rules the next in or out"
-        }
-      ],
-      "children": [
-        "pm-mruqiaw3-74-v2osif-gloss"
-      ]
-    },
-    "pm-mruqiaw3-74-v2osif-gloss": {
-      "id": "pm-mruqiaw3-74-v2osif-gloss",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "No scattered hunting."
+          "insert": "Each parent abstract rules child folders in or out, avoiding scattered searches across unrelated pages."
         }
       ],
       "children": []
@@ -681,48 +735,35 @@
       "props": {},
       "text": [
         {
-          "insert": "A clear place for everything",
+          "insert": "A Clear Place for Everything",
           "attributes": {
             "bold": true
           }
         }
       ],
       "children": [
-        "pm-mruqiaw3-72-wt6df5"
+        "b-swhy-place-8",
+        "b-swhy-place-9"
       ]
     },
-    "pm-mruqiaw3-72-wt6df5": {
-      "id": "pm-mruqiaw3-72-wt6df5",
+    "b-swhy-place-8": {
+      "id": "b-swhy-place-8",
       "type": "list-item",
       "props": {},
       "text": [
         {
-          "insert": "The structure answers where a thing lives and where a new thing goes."
-        }
-      ],
-      "children": [
-        "b-swhy-place-sub1-8",
-        "b-swhy-place-sub2-9"
-      ]
-    },
-    "b-swhy-place-sub1-8": {
-      "id": "b-swhy-place-sub1-8",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A human files and finds by walking the numbered tree."
+          "insert": "The tree answers both where an existing concept lives and where a new page belongs."
         }
       ],
       "children": []
     },
-    "b-swhy-place-sub2-9": {
-      "id": "b-swhy-place-sub2-9",
+    "b-swhy-place-9": {
+      "id": "b-swhy-place-9",
       "type": "list-item",
       "props": {},
       "text": [
         {
-          "insert": "An agent searches along the same explicit structure instead of guessing."
+          "insert": "Humans and agents follow the same explicit hierarchy instead of guessing."
         }
       ],
       "children": []

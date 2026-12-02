@@ -9,833 +9,988 @@
       "type": "paragraph",
       "props": {},
       "children": [
-        "pm-mrtgc8ad-1229-3dg2fd",
-        "b-m2-species-2",
-        "pm-mrtgc8ad-1230-0p7q9q",
-        "b-m2-lineage-3",
-        "pm-mrp8188r-2789-zxxhcd",
-        "pm-mrtgc8ad-1234-b3xnnd",
-        "pm-mrp8188r-2790-7rofu8",
-        "pm-mrp8188r-2791-gux0hw",
-        "pm-mrp8188r-2792-is59wa",
-        "pm-mrp9f073-1-8ek1px",
-        "pm-mrtgc8ad-1245-bt4bij",
-        "pm-mrtgc8ad-1246-l9iouk",
-        "pm-mrtgc8ad-1247-s3v19p",
-        "pm-mrtgc8ad-1248-rzgequ",
-        "pm-mrtgc8ad-1249-j618qz",
-        "pm-mrtgc8ad-1250-lh26kn",
-        "b-m2-gap-heading-5",
-        "b-m2-gap-physical-6",
-        "pm-mrp8188r-2795-jykqxb",
-        "pm-mrp8188r-2796-juucno",
-        "pm-mrp8188r-2797-ciaoa3",
-        "pm-mrp8188r-2798-qdefup",
-        "pm-mrp8188r-2799-ktkbyb",
-        "pm-mrp8188r-2800-x9zuhv",
-        "b-m2-gap-excuses-7",
-        "pm-mrp8188r-2801-jxg83x",
-        "pm-mrp8188r-2804-m40s4f",
-        "pm-mrp8188r-2806-zetj7z",
-        "pm-mrp8188r-2807-irnh0o",
-        "pm-mrp8188r-2808-v73le7",
-        "pm-mrp8188r-2809-87ygvx",
-        "pm-mrp8188r-2810-inp143",
-        "pm-mrp8188r-2811-8x7dtd",
-        "pm-mrp8188r-2812-xaktnw",
-        "pm-mrp8188r-2813-vzgukk",
-        "pm-mrtgc8ad-1251-0zwfp2",
-        "pm-mrtgc8ad-1253-tqwwdv",
-        "b-m2-trust-chain-14",
-        "pm-mrp8188r-2829-reu0y5",
-        "pm-mrtif752-80-y8t8e4",
-        "pm-mrtif752-81-11zpi8",
-        "pm-mrtif752-82-zc6fla",
-        "pm-mrtif752-83-y0y0y3",
-        "pm-mrp8188r-2833-gvlrua",
-        "b-m2-trust-slop-15",
-        "pm-mrp8188r-2834-bpmkij",
-        "pm-mrp8188r-2835-mckutg",
-        "pm-mrp8188r-2836-i017ic",
-        "b-m2-divider-21",
-        "b-m2-conviction-heading-22",
-        "b-m2-conviction-durable-23",
-        "pm-mrp825fl-2842-dmjbpr",
-        "b-m2-conviction-bet-24",
-        "pm-mrp825fl-2843-ctj9xb",
-        "b-m2-credits-25",
-        "pm-mrp8188r-2837-8zswxr",
-        "pm-mrp8188r-2838-qr4d0t"
+        "m-open",
+        "pm-mx59b1zh-2-qa1juy",
+        "m-open-grp-1",
+        "m-open-grp-2",
+        "m-story-h",
+        "m-story-lead",
+        "m-story-lead-2",
+        "m-story-lead-3",
+        "m-story-1",
+        "m-story-2",
+        "m-story-3",
+        "m-story-4",
+        "m-story-5",
+        "m-align-h",
+        "m-align-lead",
+        "m-align-lead-2",
+        "m-align-1",
+        "m-align-2",
+        "m-align-3",
+        "m-proto-h",
+        "m-proto-lead",
+        "m-proto-lead-2",
+        "m-proto-1",
+        "m-proto-2",
+        "m-proto-3",
+        "m-proto-payoff",
+        "m-trust-h",
+        "m-trust-lead",
+        "m-trust-1",
+        "m-trust-2",
+        "m-trust-3",
+        "m-div",
+        "m-conv-h",
+        "m-conv-p1",
+        "m-conv-p2",
+        "m-ref-h",
+        "m-ref-1",
+        "m-ref-2"
       ]
     },
-    "pm-mrtgc8ad-1229-3dg2fd": {
-      "id": "pm-mrtgc8ad-1229-3dg2fd",
-      "type": "heading",
+    "m-open": {
+      "id": "m-open",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "What is intelligence?"
+        }
+      ],
+      "children": []
+    },
+    "pm-mx59b1zh-2-qa1juy": {
+      "id": "pm-mx59b1zh-2-qa1juy",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "What separates human intelligence from the rest of the animal kingdom?"
+        }
+      ],
+      "children": []
+    },
+    "m-open-grp-1": {
+      "id": "m-open-grp-1",
+      "type": "list-item",
       "props": {
-        "level": 1
+        "ordered": false
       },
       "text": [
         {
-          "insert": "Intro"
-        }
-      ],
-      "children": []
-    },
-    "b-m2-species-2": {
-      "id": "b-m2-species-2",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "The most powerful ability of our species is the ability to transfer of knowledge from one mind to another"
-        }
-      ],
-      "children": []
-    },
-    "pm-mrtgc8ad-1230-0p7q9q": {
-      "id": "pm-mrtgc8ad-1230-0p7q9q",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "This allowing so the next mind is able to pick up where the previous left off."
-        }
-      ],
-      "children": []
-    },
-    "b-m2-lineage-3": {
-      "id": "b-m2-lineage-3",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Every leap in that technology shortened the distance between minds. "
-        }
-      ],
-      "children": []
-    },
-    "pm-mrp8188r-2789-zxxhcd": {
-      "id": "pm-mrp8188r-2789-zxxhcd",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Spoken / Physical language"
+          "insert": "Reasoning alone hits a ceiling",
+          "attributes": {
+            "bold": true
+          }
         }
       ],
       "children": [
-        "pm-mrtgc8ad-1231-z2a7aq"
+        "pm-mx59b1zh-3-da3396",
+        "m-open-1b"
       ]
     },
-    "pm-mrtgc8ad-1231-z2a7aq": {
-      "id": "pm-mrtgc8ad-1231-z2a7aq",
+    "pm-mx59b1zh-3-da3396": {
+      "id": "pm-mx59b1zh-3-da3396",
       "type": "list-item",
       "props": {},
       "text": [
         {
-          "insert": "Transmission of knowledge from person to person"
-        }
-      ],
-      "children": [
-        "pm-mrtgc8ad-1232-q571fb",
-        "pm-mrtgc8ad-1233-pdbtmn"
-      ]
-    },
-    "pm-mrtgc8ad-1232-q571fb": {
-      "id": "pm-mrtgc8ad-1232-q571fb",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "1 to 1 knowledge transfer"
+          "insert": "Many people point to reasoning and problem solving, and those matter."
         }
       ],
       "children": []
     },
-    "pm-mrtgc8ad-1233-pdbtmn": {
-      "id": "pm-mrtgc8ad-1233-pdbtmn",
+    "m-open-1b": {
+      "id": "m-open-1b",
       "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Don't eat this berry, it kill you"
-        }
-      ],
-      "children": []
-    },
-    "pm-mrtgc8ad-1234-b3xnnd": {
-      "id": "pm-mrtgc8ad-1234-b3xnnd",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Written language "
-        }
-      ],
-      "children": [
-        "pm-mrtgc8ad-1235-3f3zbx"
-      ]
-    },
-    "pm-mrtgc8ad-1235-3f3zbx": {
-      "id": "pm-mrtgc8ad-1235-3f3zbx",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Mass transmission capability"
-        }
-      ],
-      "children": [
-        "pm-mrtgc8ad-1236-hccuoc",
-        "pm-mrtgc8ad-1237-8n7r6p"
-      ]
-    },
-    "pm-mrtgc8ad-1236-hccuoc": {
-      "id": "pm-mrtgc8ad-1236-hccuoc",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "1 to many possiblility"
-        }
-      ],
-      "children": []
-    },
-    "pm-mrtgc8ad-1237-8n7r6p": {
-      "id": "pm-mrtgc8ad-1237-8n7r6p",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Knowledge can outlive the author"
-        }
-      ],
-      "children": [
-        "pm-mrtgc8ad-1238-8yfezw"
-      ]
-    },
-    "pm-mrtgc8ad-1238-8yfezw": {
-      "id": "pm-mrtgc8ad-1238-8yfezw",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "IE, don't need to tell everyone not to eat the berry"
-        }
-      ],
-      "children": []
-    },
-    "pm-mrp8188r-2790-7rofu8": {
-      "id": "pm-mrp8188r-2790-7rofu8",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Diagrams"
-        }
-      ],
-      "children": [
-        "pm-mrtgc8ad-1239-kqt255",
-        "pm-mrtgc8ad-1240-ol7vjv",
-        "pm-mrtgc8ad-1241-yx271a"
-      ]
-    },
-    "pm-mrtgc8ad-1239-kqt255": {
-      "id": "pm-mrtgc8ad-1239-kqt255",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "1 to many"
-        }
-      ],
-      "children": []
-    },
-    "pm-mrtgc8ad-1240-ol7vjv": {
-      "id": "pm-mrtgc8ad-1240-ol7vjv",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Conveys an idea"
-        }
-      ],
-      "children": []
-    },
-    "pm-mrtgc8ad-1241-yx271a": {
-      "id": "pm-mrtgc8ad-1241-yx271a",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Cross languages"
-        }
-      ],
-      "children": []
-    },
-    "pm-mrp8188r-2791-gux0hw": {
-      "id": "pm-mrp8188r-2791-gux0hw",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The Internet "
-        }
-      ],
-      "children": [
-        "pm-mrtgc8ad-1242-ck8vvh",
-        "pm-mrtgc8ad-1243-9ydjmo"
-      ]
-    },
-    "pm-mrtgc8ad-1242-ck8vvh": {
-      "id": "pm-mrtgc8ad-1242-ck8vvh",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Near free access to all the information around the world"
-        }
-      ],
-      "children": []
-    },
-    "pm-mrtgc8ad-1243-9ydjmo": {
-      "id": "pm-mrtgc8ad-1243-9ydjmo",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "New forms of media allowed for various flavors of 1 to many and many to many distribution"
-        }
-      ],
-      "children": []
-    },
-    "pm-mrp8188r-2792-is59wa": {
-      "id": "pm-mrp8188r-2792-is59wa",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "AI "
-        }
-      ],
-      "children": [
-        "pm-mrtgc8ad-1244-kqr3nq"
-      ]
-    },
-    "pm-mrtgc8ad-1244-kqr3nq": {
-      "id": "pm-mrtgc8ad-1244-kqr3nq",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Gives us the ability to sift through the mountains of information"
-        }
-      ],
-      "children": []
-    },
-    "pm-mrp9f073-1-8ek1px": {
-      "id": "pm-mrp9f073-1-8ek1px",
-      "type": "heading",
       "props": {
-        "level": 1
+        "ordered": false
       },
       "text": [
         {
-          "insert": "The Issue"
+          "insert": "Other animals solve problems too, such as using a stone or stick as a tool, yet that insight rarely compounds beyond the individual."
         }
       ],
       "children": []
     },
-    "pm-mrtgc8ad-1245-bt4bij": {
-      "id": "pm-mrtgc8ad-1245-bt4bij",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "In the age of AI, the ideas we need to represent are rapidly gaining in complexity"
-        }
-      ],
-      "children": []
-    },
-    "pm-mrtgc8ad-1246-l9iouk": {
-      "id": "pm-mrtgc8ad-1246-l9iouk",
+    "m-open-grp-2": {
+      "id": "m-open-grp-2",
       "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Before a system could be service that needs to balance users and such"
-        }
-      ],
-      "children": []
-    },
-    "pm-mrtgc8ad-1247-s3v19p": {
-      "id": "pm-mrtgc8ad-1247-s3v19p",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Now everything is becoming and massively complex autonomous distributed system"
-        }
-      ],
-      "children": []
-    },
-    "pm-mrtgc8ad-1248-rzgequ": {
-      "id": "pm-mrtgc8ad-1248-rzgequ",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Simple mermaid diagrams and hacky flowcharts done in Excalibur no longer fit the bill required to do these massive projects."
-        }
-      ],
-      "children": []
-    },
-    "pm-mrtgc8ad-1249-j618qz": {
-      "id": "pm-mrtgc8ad-1249-j618qz",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Further, as AI integrates to greater and greater capacities in our workflows, it can introduce slop and drift that we need to be able to fight against. "
-        }
-      ],
-      "children": []
-    },
-    "pm-mrtgc8ad-1250-lh26kn": {
-      "id": "pm-mrtgc8ad-1250-lh26kn",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "We need to be able to clearly represent ideas about what the system is designed to do so that the AI will follow our desired intent. "
-        }
-      ],
-      "children": []
-    },
-    "b-m2-gap-heading-5": {
-      "id": "b-m2-gap-heading-5",
-      "type": "heading",
       "props": {
-        "level": 1
+        "ordered": false
       },
       "text": [
         {
-          "insert": "The Gap"
-        }
-      ],
-      "children": []
-    },
-    "b-m2-gap-physical-6": {
-      "id": "b-m2-gap-physical-6",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "In the physical disciplines, the knowledge is written down."
-        }
-      ],
-      "children": []
-    },
-    "pm-mrp8188r-2795-jykqxb": {
-      "id": "pm-mrp8188r-2795-jykqxb",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A car ships with a repair manual that can walk a stranger from symptom to torque spec. "
-        }
-      ],
-      "children": []
-    },
-    "pm-mrp8188r-2796-juucno": {
-      "id": "pm-mrp8188r-2796-juucno",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A building leaves drawings detailed enough to renovate it a century later. "
-        }
-      ],
-      "children": []
-    },
-    "pm-mrp8188r-2797-ciaoa3": {
-      "id": "pm-mrp8188r-2797-ciaoa3",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "etc"
-        }
-      ],
-      "children": []
-    },
-    "pm-mrp8188r-2798-qdefup": {
-      "id": "pm-mrp8188r-2798-qdefup",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Software does not have this"
-        }
-      ],
-      "children": []
-    },
-    "pm-mrp8188r-2799-ktkbyb": {
-      "id": "pm-mrp8188r-2799-ktkbyb",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Most software is API reference"
-        }
-      ],
-      "children": []
-    },
-    "pm-mrp8188r-2800-x9zuhv": {
-      "id": "pm-mrp8188r-2800-x9zuhv",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "You are lucky if there is a single diagram in the docs"
-        }
-      ],
-      "children": []
-    },
-    "b-m2-gap-excuses-7": {
-      "id": "b-m2-gap-excuses-7",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "There were two excuses"
-        }
-      ],
-      "children": []
-    },
-    "pm-mrp8188r-2801-jxg83x": {
-      "id": "pm-mrp8188r-2801-jxg83x",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The pace of change of code was near impossible to keep the docs up to date"
+          "insert": "Compounding transfer sets humanity apart",
+          "attributes": {
+            "bold": true
+          }
         }
       ],
       "children": [
-        "pm-mrp8188r-2802-4e88l3",
-        "pm-mrp8188r-2803-9ql3fh"
+        "m-open-2",
+        "m-open-2b",
+        "m-open-3"
       ]
     },
-    "pm-mrp8188r-2802-4e88l3": {
-      "id": "pm-mrp8188r-2802-4e88l3",
+    "m-open-2": {
+      "id": "m-open-2",
       "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Many people working on project, the intent drifts"
-        }
-      ],
-      "children": []
-    },
-    "pm-mrp8188r-2803-9ql3fh": {
-      "id": "pm-mrp8188r-2803-9ql3fh",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Everyone needs to know how to use the docs tools "
-        }
-      ],
-      "children": []
-    },
-    "pm-mrp8188r-2804-m40s4f": {
-      "id": "pm-mrp8188r-2804-m40s4f",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The tools were never built for it"
-        }
-      ],
-      "children": [
-        "pm-mrp8188r-2805-i9m5xb"
-      ]
-    },
-    "pm-mrp8188r-2805-i9m5xb": {
-      "id": "pm-mrp8188r-2805-i9m5xb",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Most diagramming and docs tools are half baked as it wasn't a huge priority given the above"
-        }
-      ],
-      "children": []
-    },
-    "pm-mrp8188r-2806-zetj7z": {
-      "id": "pm-mrp8188r-2806-zetj7z",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Agents ended both. "
-        }
-      ],
-      "children": []
-    },
-    "pm-mrp8188r-2807-irnh0o": {
-      "id": "pm-mrp8188r-2807-irnh0o",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Agents can easily upkeep the docs as you make changes"
-        }
-      ],
-      "children": []
-    },
-    "pm-mrp8188r-2808-v73le7": {
-      "id": "pm-mrp8188r-2808-v73le7",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Tooling can now be easily made as what was once a whole product, has turned into a side project"
-        }
-      ],
-      "children": []
-    },
-    "pm-mrp8188r-2809-87ygvx": {
-      "id": "pm-mrp8188r-2809-87ygvx",
-      "type": "heading",
       "props": {
-        "level": 1
+        "ordered": false
       },
       "text": [
         {
-          "insert": "Why We Need This"
+          "insert": "Our species transfers understanding so another mind can absorb it, verify it, and stack new knowledge on top."
         }
       ],
       "children": []
     },
-    "pm-mrp8188r-2810-inp143": {
-      "id": "pm-mrp8188r-2810-inp143",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "2 major shifts have happened with the advent of AI"
-        }
-      ],
-      "children": []
-    },
-    "pm-mrp8188r-2811-8x7dtd": {
-      "id": "pm-mrp8188r-2811-8x7dtd",
+    "m-open-2b": {
+      "id": "m-open-2b",
       "type": "list-item",
       "props": {
-        "ordered": true
+        "ordered": false
       },
       "text": [
         {
-          "insert": "One builder is now able to (and should be) working on multiple projects at a time"
+          "insert": "That compounding transfer took us from making fire to reaching the stars."
         }
       ],
       "children": []
     },
-    "pm-mrp8188r-2812-xaktnw": {
-      "id": "pm-mrp8188r-2812-xaktnw",
+    "m-open-3": {
+      "id": "m-open-3",
       "type": "list-item",
       "props": {
-        "ordered": true
+        "ordered": false
       },
       "text": [
         {
-          "insert": "The projects you work on have meaningfully scaled in complexity"
+          "insert": "We stand on the shoulders of giants, and Docs System is built around that idea."
         }
       ],
       "children": []
     },
-    "pm-mrp8188r-2813-vzgukk": {
-      "id": "pm-mrp8188r-2813-vzgukk",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "They can carry the upkeep — and they raised the stakes, because one builder now runs several projects at once, each with the complexity that used to take a team. "
-        }
-      ],
-      "children": []
-    },
-    "pm-mrtgc8ad-1251-0zwfp2": {
-      "id": "pm-mrtgc8ad-1251-0zwfp2",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Comprehensive documentation has become a non negotiatable."
-        }
-      ],
-      "children": []
-    },
-    "pm-mrtgc8ad-1253-tqwwdv": {
-      "id": "pm-mrtgc8ad-1253-tqwwdv",
+    "m-story-h": {
+      "id": "m-story-h",
       "type": "heading",
       "props": {
         "level": 2
       },
       "text": [
         {
-          "insert": "Trust Is the Point"
+          "insert": "The Distance Between Minds"
         }
       ],
       "children": []
     },
-    "b-m2-trust-chain-14": {
-      "id": "b-m2-trust-chain-14",
+    "m-story-lead": {
+      "id": "m-story-lead",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "Agents will continue to write more and more code. "
+          "insert": "Most species reset each generation."
         }
       ],
       "children": []
     },
-    "pm-mrp8188r-2829-reu0y5": {
-      "id": "pm-mrp8188r-2829-reu0y5",
+    "m-story-lead-2": {
+      "id": "m-story-lead-2",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "That only scales on trust."
+          "insert": "Even rare exceptions, such as crows teaching offspring to recognize a dangerous caveman mask, pass a single threat signal."
         }
       ],
       "children": []
     },
-    "pm-mrtif752-80-y8t8e4": {
-      "id": "pm-mrtif752-80-y8t8e4",
+    "m-story-lead-3": {
+      "id": "m-story-lead-3",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "Trust does not come from reviewing diffs faster."
+          "insert": "Humans scaled communication and absorption by inventing mediums that outlasted the moment and shortened the distance between minds."
         }
       ],
       "children": []
     },
-    "pm-mrtif752-81-11zpi8": {
-      "id": "pm-mrtif752-81-11zpi8",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Trust comes from knowing that the outputted code will match the initial intent you gave to the system. "
-        }
-      ],
-      "children": []
-    },
-    "pm-mrtif752-82-zc6fla": {
-      "id": "pm-mrtif752-82-zc6fla",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "The underpinning idea here is our current documentation pieces do not actually fully capture our design and intent, and thus agents fail to be effective"
-        }
-      ],
-      "children": []
-    },
-    "pm-mrtif752-83-y0y0y3": {
-      "id": "pm-mrtif752-83-y0y0y3",
+    "m-story-1": {
+      "id": "m-story-1",
       "type": "list-item",
-      "props": {},
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
-          "insert": "It is not their fault though as they are provided inferior intent"
-        }
-      ],
-      "children": []
-    },
-    "pm-mrp8188r-2833-gvlrua": {
-      "id": "pm-mrp8188r-2833-gvlrua",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Written down, that turns autonomy from drift into expansion — the system builds on your design decisions instead of guessing past them."
-        }
-      ],
-      "children": []
-    },
-    "b-m2-trust-slop-15": {
-      "id": "b-m2-trust-slop-15",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Slop is what intent transfer looks like when it fails. "
-        }
-      ],
-      "children": []
-    },
-    "pm-mrp8188r-2834-bpmkij": {
-      "id": "pm-mrp8188r-2834-bpmkij",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "An agent that cannot find the why fills the gap with plausible guesses, and plausible guesses compound. "
-        }
-      ],
-      "children": []
-    },
-    "pm-mrp8188r-2835-mckutg": {
-      "id": "pm-mrp8188r-2835-mckutg",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The fix is not a stricter reviewer at the end of the pipeline; it is a sharper definition at the top. "
-        }
-      ],
-      "children": []
-    },
-    "pm-mrp8188r-2836-i017ic": {
-      "id": "pm-mrp8188r-2836-i017ic",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Defining the identity of the software"
+          "insert": "Spoken language",
+          "attributes": {
+            "bold": true
+          }
         }
       ],
       "children": [
-        "pm-mrp8188r-2836-i017ic-gloss"
+        "m-story-1a",
+        "m-story-1b"
       ]
     },
-    "pm-mrp8188r-2836-i017ic-gloss": {
-      "id": "pm-mrp8188r-2836-i017ic-gloss",
+    "m-story-1a": {
+      "id": "m-story-1a",
       "type": "list-item",
-      "props": {},
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
-          "insert": "Exactly, durably, in a form both kinds of readers consume well — is the work this system is built for."
+          "insert": "Enabled 1-to-1 transfer between people in the same room."
         }
       ],
       "children": []
     },
-    "b-m2-divider-21": {
-      "id": "b-m2-divider-21",
+    "m-story-1b": {
+      "id": "m-story-1b",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Ideas still died with the speaker or drifted across retellings."
+        }
+      ],
+      "children": []
+    },
+    "m-story-2": {
+      "id": "m-story-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Written language",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "m-story-2a",
+        "m-story-2b"
+      ]
+    },
+    "m-story-2a": {
+      "id": "m-story-2a",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Enabled 1-to-many transfer so knowledge outlived its author across centuries."
+        }
+      ],
+      "children": []
+    },
+    "m-story-2b": {
+      "id": "m-story-2b",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Flat prose struggled to convey spatial relationships and complex structure clearly."
+        }
+      ],
+      "children": []
+    },
+    "m-story-3": {
+      "id": "m-story-3",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Diagrams",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "m-story-3a",
+        "m-story-3b"
+      ]
+    },
+    "m-story-3a": {
+      "id": "m-story-3a",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Conveyed structure, geometry, and system relationships across spoken languages."
+        }
+      ],
+      "children": []
+    },
+    "m-story-3b": {
+      "id": "m-story-3b",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Physical prints stayed slow to reproduce, update, and share across distance."
+        }
+      ],
+      "children": []
+    },
+    "m-story-4": {
+      "id": "m-story-4",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "The Internet",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "m-story-4a",
+        "m-story-4b"
+      ]
+    },
+    "m-story-4a": {
+      "id": "m-story-4a",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Distributed text, diagrams, and media worldwide at near-zero cost."
+        }
+      ],
+      "children": []
+    },
+    "m-story-4b": {
+      "id": "m-story-4b",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Humans still had to search, synthesize, and act on everything by hand."
+        }
+      ],
+      "children": []
+    },
+    "m-story-5": {
+      "id": "m-story-5",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "AI",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "m-story-5a",
+        "m-story-5b"
+      ]
+    },
+    "m-story-5a": {
+      "id": "m-story-5a",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Gave us systems that sift vast information and execute complex plans alongside us."
+        }
+      ],
+      "children": []
+    },
+    "m-story-5b": {
+      "id": "m-story-5b",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Transfer now hits a new ceiling because aligning a human mind with an AI mind requires shared intent."
+        }
+      ],
+      "children": []
+    },
+    "m-align-h": {
+      "id": "m-align-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Alignment Is the Bottleneck"
+        }
+      ],
+      "children": []
+    },
+    "m-align-lead": {
+      "id": "m-align-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Every medium above moved understanding from one human mind to another mind wired the same way."
+        }
+      ],
+      "children": []
+    },
+    "m-align-lead-2": {
+      "id": "m-align-lead-2",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "AI changes the problem. For the first time, we must prepare our understanding for a different kind of intelligence that processes information differently from us."
+        }
+      ],
+      "children": []
+    },
+    "m-align-1": {
+      "id": "m-align-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Local alignment is every builder's bottleneck",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "m-align-1a",
+        "m-align-1b"
+      ]
+    },
+    "m-align-1a": {
+      "id": "m-align-1a",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Model labs work on global alignment for base models."
+        }
+      ],
+      "children": []
+    },
+    "m-align-1b": {
+      "id": "m-align-1b",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Every builder faces local alignment between their own intent and their agents."
+        }
+      ],
+      "children": []
+    },
+    "m-align-2": {
+      "id": "m-align-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Scale outran informal handoffs",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "m-align-2a",
+        "m-align-2b"
+      ]
+    },
+    "m-align-2a": {
+      "id": "m-align-2a",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "One builder now runs several complex projects at once, each at a scale that once required a whole team."
+        }
+      ],
+      "children": []
+    },
+    "m-align-2b": {
+      "id": "m-align-2b",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Today we squeeze that entire handoff through flat text and token streams."
+        }
+      ],
+      "children": []
+    },
+    "m-align-3": {
+      "id": "m-align-3",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "The bottleneck spans intent in general",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "m-align-3a",
+        "m-align-3b"
+      ]
+    },
+    "m-align-3a": {
+      "id": "m-align-3a",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "This is not only a software problem."
+        }
+      ],
+      "children": []
+    },
+    "m-align-3b": {
+      "id": "m-align-3b",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "It covers software architecture, physical builds such as 3D models and hardware layouts, plans, and research alike."
+        }
+      ],
+      "children": []
+    },
+    "m-proto-h": {
+      "id": "m-proto-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "A Picture Is Worth a Thousand Words: Why Text Alone Fails"
+        }
+      ],
+      "children": []
+    },
+    "m-proto-lead": {
+      "id": "m-proto-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Words can only carry so much meaning."
+        }
+      ],
+      "children": []
+    },
+    "m-proto-lead-2": {
+      "id": "m-proto-lead-2",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The real bottleneck is representation and information compression. Flat Markdown forces both minds through a narrow channel where structure disappears."
+        }
+      ],
+      "children": []
+    },
+    "m-proto-1": {
+      "id": "m-proto-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Visualizations made complex human knowledge possible",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "m-proto-1a",
+        "m-proto-1c"
+      ]
+    },
+    "m-proto-1a": {
+      "id": "m-proto-1a",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Open any textbook on advanced mathematics, physics, or engineering and you will not find a wall of plain text."
+        }
+      ],
+      "children": []
+    },
+    "m-proto-1c": {
+      "id": "m-proto-1c",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Diagrams, graphs, tables, and spatial models compress relationships so a human mind can grasp and verify the whole picture in seconds."
+        }
+      ],
+      "children": []
+    },
+    "m-proto-2": {
+      "id": "m-proto-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Each intelligence reads differently",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "m-proto-2a",
+        "m-proto-2b",
+        "m-proto-2c"
+      ]
+    },
+    "m-proto-2a": {
+      "id": "m-proto-2a",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "An AI can ingest hundreds of thousands of tokens in an instant and operates well in structured, deterministic text."
+        }
+      ],
+      "children": []
+    },
+    "m-proto-2b": {
+      "id": "m-proto-2b",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Humans cannot read a thousand words a second, so long Markdown walls get skipped and intent silently drifts."
+        }
+      ],
+      "children": []
+    },
+    "m-proto-2c": {
+      "id": "m-proto-2c",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Visual and spatial layouts match human reading bandwidth so one diagram replaces ten paragraphs of prose."
+        }
+      ],
+      "children": []
+    },
+    "m-proto-3": {
+      "id": "m-proto-3",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Coherent representation unlocks AI fan-out",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "m-proto-3a",
+        "m-proto-3b"
+      ]
+    },
+    "m-proto-3a": {
+      "id": "m-proto-3a",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "When you capture your understanding in one shared block tree, an AI system can absorb it faster than any human reader."
+        }
+      ],
+      "children": []
+    },
+    "m-proto-3b": {
+      "id": "m-proto-3b",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "It can fan that exact intent out across parallel copies of itself and build on top of your thinking alongside you."
+        }
+      ],
+      "children": []
+    },
+    "m-proto-payoff": {
+      "id": "m-proto-payoff",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Docs System is the communication protocol built for that handoff. One canonical tree of typed blocks renders as rich visuals for humans and as compact deterministic text for agents, as described in "
+        },
+        {
+          "insert": "Foundation",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "00-foundation"
+            }
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "m-trust-h": {
+      "id": "m-trust-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "The Two-Way Handshake"
+        }
+      ],
+      "children": []
+    },
+    "m-trust-lead": {
+      "id": "m-trust-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Working with AI every day depends on a two-way handshake of understanding. Trust scales when both directions stay clear and verifiable."
+        }
+      ],
+      "children": []
+    },
+    "m-trust-1": {
+      "id": "m-trust-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Represent your intent before the agent acts",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "m-trust-1a",
+        "m-trust-1b"
+      ]
+    },
+    "m-trust-1a": {
+      "id": "m-trust-1a",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Documents, graphs, diagrams, and visual models pull every piece together so you confirm your own understanding first."
+        }
+      ],
+      "children": []
+    },
+    "m-trust-1b": {
+      "id": "m-trust-1b",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "You hand that coherent picture to the agent instead of hoping it guesses what you meant."
+        }
+      ],
+      "children": []
+    },
+    "m-trust-2": {
+      "id": "m-trust-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Verify what the agent sends back",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "m-trust-2a",
+        "m-trust-2b"
+      ]
+    },
+    "m-trust-2a": {
+      "id": "m-trust-2a",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "When an agent plans, builds, or changes work, it returns diagrams, structured models, and visual proof instead of opaque walls of text."
+        }
+      ],
+      "children": []
+    },
+    "m-trust-2b": {
+      "id": "m-trust-2b",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Seeing those artifacts match your mental model confirms the agent is doing the right thing."
+        }
+      ],
+      "children": []
+    },
+    "m-trust-3": {
+      "id": "m-trust-3",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Slop is what a broken handshake looks like",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "m-trust-3a",
+        "m-trust-3b"
+      ]
+    },
+    "m-trust-3a": {
+      "id": "m-trust-3a",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "An agent that cannot find your intent fills the gap with plausible guesses, and those guesses compound."
+        }
+      ],
+      "children": []
+    },
+    "m-trust-3b": {
+      "id": "m-trust-3b",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "The fix is a sharper shared handshake at the top, not a stricter reviewer at the end."
+        }
+      ],
+      "children": []
+    },
+    "m-div": {
+      "id": "m-div",
       "type": "divider",
       "props": {},
       "children": []
     },
-    "b-m2-conviction-heading-22": {
-      "id": "b-m2-conviction-heading-22",
+    "m-conv-h": {
+      "id": "m-conv-h",
       "type": "heading",
       "props": {
-        "level": 1
+        "level": 2
       },
       "text": [
         {
@@ -844,65 +999,47 @@
       ],
       "children": []
     },
-    "b-m2-conviction-durable-23": {
-      "id": "b-m2-conviction-durable-23",
+    "m-conv-p1": {
+      "id": "m-conv-p1",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "The docs are the durable artifact. The code is the current projection. "
+          "insert": "This handshake is the most important thing we can build right now. It is the understanding bridge between us and the other intelligence we work with every day."
         }
       ],
       "children": []
     },
-    "pm-mrp825fl-2842-dmjbpr": {
-      "id": "pm-mrp825fl-2842-dmjbpr",
+    "m-conv-p2": {
+      "id": "m-conv-p2",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "When they disagree, the right question is not which file is newer — it is where the intent is most clearly preserved."
+          "insert": "The docs are the durable artifact, and any code or physical build is its projection. When a stronger model arrives next year, hand it the same shared understanding and get a better projection back with nothing lost in the handoff."
         }
       ],
       "children": []
     },
-    "b-m2-conviction-bet-24": {
-      "id": "b-m2-conviction-bet-24",
-      "type": "paragraph",
-      "props": {},
+    "m-ref-h": {
+      "id": "m-ref-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
       "text": [
         {
-          "insert": "When a better model arrives next year, hand it Foundation and System Design and you should get a better implementation back, with nothing lost in the handoff. "
+          "insert": "References"
         }
       ],
       "children": []
     },
-    "pm-mrp825fl-2843-ctj9xb": {
-      "id": "pm-mrp825fl-2843-ctj9xb",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "That is the bet: intent outlives any one projection."
-        }
-      ],
-      "children": []
-    },
-    "b-m2-credits-25": {
-      "id": "b-m2-credits-25",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "References: "
-        }
-      ],
-      "children": []
-    },
-    "pm-mrp8188r-2837-8zswxr": {
-      "id": "pm-mrp8188r-2837-8zswxr",
+    "m-ref-1": {
+      "id": "m-ref-1",
       "type": "list-item",
-      "props": {},
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
           "insert": "Specs are the New Code",
@@ -911,15 +1048,17 @@
           }
         },
         {
-          "insert": " (Sean Grove)"
+          "insert": " by Sean Grove."
         }
       ],
       "children": []
     },
-    "pm-mrp8188r-2838-qr4d0t": {
-      "id": "pm-mrp8188r-2838-qr4d0t",
+    "m-ref-2": {
+      "id": "m-ref-2",
       "type": "list-item",
-      "props": {},
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
           "insert": "Advanced Context Engineering for Coding Agents",
@@ -928,7 +1067,7 @@
           }
         },
         {
-          "insert": " (Dex Horthy)."
+          "insert": " by Dex Horthy."
         }
       ],
       "children": []

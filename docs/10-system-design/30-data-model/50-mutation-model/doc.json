@@ -9,794 +9,1241 @@
       "type": "paragraph",
       "props": {},
       "children": [
-        "b-20-mutation-model-opening-seven-2",
-        "b-20-mutation-model-opening-neighbors-3",
-        "b-mm-purpose-4",
-        "b-mm-interactions-h-1",
-        "b-mm-idx-undo-2",
-        "b-mm-idx-paste-3",
-        "b-20-mutation-model-op-algebra-4",
-        "b-20-mutation-model-op-algebra-intro-5",
-        "b-20-mutation-model-op-algebra-table-6",
-        "b-20-mutation-model-update-semantics-7",
-        "b-20-mutation-model-update-semantics-7-r0",
-        "b-20-mutation-model-update-semantics-7-r1",
-        "b-20-mutation-model-update-semantics-7-r2",
-        "b-20-mutation-model-update-semantics-7-r3",
-        "b-20-mutation-model-id-semantics-8",
-        "b-20-mutation-model-inverses-9",
-        "b-20-mutation-model-inverses-ledger-10",
-        "b-20-mutation-model-refusals-11",
-        "b-20-mutation-model-refusals-intro-12",
-        "b-20-mutation-model-expected-hash-13",
-        "b-20-mutation-model-draft-lock-14",
-        "b-mm25-session-1",
-        "b-mm25-atomic-h",
-        "b-mm25-critical-1",
-        "b-mm25-gate-1",
-        "b-mm-concurrency-h",
-        "b-mm-concurrency-lead",
-        "b-mm-concurrency-write",
-        "b-mm-concurrency-tree",
-        "b-mm-concurrency-read",
-        "b-10-save-pipeline-typed-block-actions-the-21",
-        "b-10-save-pipeline-structured-object-blocks-22",
-        "b-10-save-pipeline-checklist-action-23",
-        "b-10-save-pipeline-block-action-examples-23",
-        "b-mm25-forwarded-1",
-        "b-mm25-forwarded-1-r0",
-        "b-mm25-forwarded-1-r1",
-        "b-20-mutation-model-change-events-15",
-        "b-20-mutation-model-change-events-sse-16",
-        "b-mm25-event-shape-1",
-        "b-20-mutation-model-dirty-suppression-17",
-        "b-10-save-pipeline-callout-dirty-suppress-20",
-        "b-20-mutation-model-discovery-18",
-        "b-20-mutation-model-discovery-surface-19",
-        "b-20-mutation-model-discovery-surface-19-r0",
-        "b-20-mutation-model-discovery-surface-19-r1",
-        "b-20-mutation-model-discovery-surface-19-r4",
-        "b-20-mutation-model-discovery-surface-19-r5",
-        "b-mm-change-sets-h-20",
-        "b-mm-change-sets-bridge-21"
+        "b-mut-intro",
+        "b-mut-contract-card",
+        "b-mut-ops-h",
+        "b-mut-ops-lead",
+        "b-mut-ops-surface",
+        "b-mut-pipe-h",
+        "b-mut-pipe-lead",
+        "b-mut-pipe-outline",
+        "b-mut-lock-h",
+        "b-mut-lock-lead",
+        "b-mut-lock-key-shape",
+        "b-mut-lock-info-shape",
+        "b-mut-refusal-h",
+        "b-mut-refusal-lead",
+        "b-mut-refusals-table",
+        "b-mut-rules-lead",
+        "b-mut-rule-locks",
+        "b-mut-rule-forward",
+        "b-mut-rule-sse"
       ]
     },
-    "b-20-mutation-model-opening-seven-2": {
-      "id": "b-20-mutation-model-opening-seven-2",
+    "b-mut-intro": {
+      "id": "b-mut-intro",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "Every document change is one of seven ops. Six are generic structural/text mutations. The seventh, "
+          "insert": "Every page edit runs through one server write pipeline that checks preconditions, validates ops, writes history first, and persists canonical JSON. Updating "
         },
         {
-          "insert": "componentAction",
+          "insert": "b-limit",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": ", is the typed-action bridge for component-owned actions. A successful apply always yields exact inverse ops, so undo is just another apply in the opposite direction."
-        }
-      ],
-      "children": []
-    },
-    "b-20-mutation-model-opening-neighbors-3": {
-      "id": "b-20-mutation-model-opening-neighbors-3",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "The model is transport-agnostic: it defines the algebra, invariants, inverses, and refusal rules, not the UI or file write path. For the exact op surface, read "
+          "insert": " in "
         },
         {
-          "insert": "the data model — doc.json shapes",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/30-data-model"
-            }
-          }
-        },
-        {
-          "insert": ". For package structure and transport wiring, read "
-        },
-        {
-          "insert": "the implementation tier",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "30-implementation"
-            }
-          }
-        },
-        {
-          "insert": "."
-        }
-      ],
-      "children": []
-    },
-    "b-mm-purpose-4": {
-      "id": "b-mm-purpose-4",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "The point is standardization. Components define what can change: their own actions. This model defines how any change behaves: validated, inverted, recorded, broadcast. A table cell edit and a file-tree entry undo the same way, not because they share code, but because both are ops."
-        }
-      ],
-      "children": []
-    },
-    "b-mm-interactions-h-1": {
-      "id": "b-mm-interactions-h-1",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "The Interactions"
-        }
-      ],
-      "children": []
-    },
-    "b-mm-idx-undo-2": {
-      "id": "b-mm-idx-undo-2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Undo & redo",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/30-data-model/50-mutation-model/10-undo-redo"
-            }
-          }
-        }
-      ],
-      "children": [
-        "b-mm-idx-undo-2-gloss"
-      ]
-    },
-    "b-mm-idx-undo-2-gloss": {
-      "id": "b-mm-idx-undo-2-gloss",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Inverses, the patch ledger, undo by patch id, redo as undoing the undo, and the editor's local history."
-        }
-      ],
-      "children": []
-    },
-    "b-mm-idx-paste-3": {
-      "id": "b-mm-idx-paste-3",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Copy & paste",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/30-data-model/50-mutation-model/20-copy-paste"
-            }
-          }
-        }
-      ],
-      "children": [
-        "b-mm-idx-paste-3-gloss"
-      ]
-    },
-    "b-mm-idx-paste-3-gloss": {
-      "id": "b-mm-idx-paste-3-gloss",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Typed clipboard payloads, top-level block-run pastes, fresh ids for copies, and the validation gate."
-        }
-      ],
-      "children": []
-    },
-    "b-20-mutation-model-op-algebra-4": {
-      "id": "b-20-mutation-model-op-algebra-4",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "The Op Algebra"
-        }
-      ],
-      "children": []
-    },
-    "b-20-mutation-model-op-algebra-intro-5": {
-      "id": "b-20-mutation-model-op-algebra-intro-5",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "The six generic ops cover document structure and rich text. "
-        },
-        {
-          "insert": "componentAction",
+          "insert": "docs/10-guides/20-retries",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " is the seventh: it names a component-owned action, whose TypeBox params the dispatcher validates before apply, then expands to "
+          "insert": " executes this pipeline, while "
         },
         {
-          "insert": "updateBlock",
+          "insert": "Undo and History",
           "attributes": {
-            "code": true
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/30-data-model/70-undo-and-history"
+            }
           }
         },
         {
-          "insert": " semantics. Param issues use "
+          "insert": ", "
         },
         {
-          "insert": "$.params.<name>",
+          "insert": "Proposals and Change Sets",
           "attributes": {
-            "code": true
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/30-data-model/60-change-sets"
+            }
           }
         },
         {
-          "insert": ", and unknown extra params remain tolerated."
+          "insert": ", "
+        },
+        {
+          "insert": "Copy and Paste",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/50-editor-design/60-copy-paste"
+            }
+          }
+        },
+        {
+          "insert": ", and "
+        },
+        {
+          "insert": "Translation Layer",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/20-translation-layer"
+            }
+          }
+        },
+        {
+          "insert": " own their respective flows."
         }
       ],
       "children": []
     },
-    "b-20-mutation-model-op-algebra-table-6": {
-      "id": "b-20-mutation-model-op-algebra-table-6",
+    "b-mut-contract-card": {
+      "id": "b-mut-contract-card",
       "type": "structured-table",
       "props": {
         "columns": [
-          "op",
-          "semantic role"
+          "Contract",
+          "Source",
+          "Stored Path",
+          "Hash Scope",
+          "Write Path"
         ],
         "density": "compact",
         "rows": [
           [
-            "insertBlock",
-            "Adds a fresh non-colliding block under an existing parent at an ordered child index."
+            "DocOp algebra",
+            [
+              {
+                "insert": "model "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "doc-ops.ts"
+              }
+            ],
+            "In-memory transform",
+            "None (pure)",
+            [
+              {
+                "insert": "pure "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "applyOps"
+              }
+            ]
           ],
           [
-            "updateBlock",
-            "Mutates an existing block in place: shallow-merge props and/or replace text while preserving the id."
+            "Bundle save pipeline",
+            [
+              {
+                "insert": "server "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "doc-ops.ts"
+              }
+            ],
+            [
+              {
+                "insert": "bundle "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "doc.json"
+              }
+            ],
+            [
+              {
+                "insert": "Canonical "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docHash"
+              }
+            ],
+            [
+              {
+                "insert": "locked "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "doc-ops.ts"
+              }
+            ]
           ],
           [
-            "deleteBlock",
-            "Removes a block subtree, or splices its children into the former slot when reparenting is requested."
+            "Forwarded sidecar op",
+            [
+              {
+                "insert": "server "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "store.ts"
+              }
+            ],
+            [
+              {
+                "insert": "bundle "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "assets/*/*.json"
+              }
+            ],
+            "Doc + sidecar hash",
+            [
+              {
+                "insert": "store "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "forward*Action"
+              }
+            ]
           ],
           [
-            "moveBlock",
-            "Detaches a block and inserts it under another parent, rejecting moves that would create cycles."
+            "Draft lock lease",
+            [
+              {
+                "insert": "server "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "draft-locks.ts"
+              }
+            ],
+            "In-memory per root",
+            "None (180 s TTL)",
+            [
+              {
+                "insert": "store "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "DraftLockStore"
+              }
+            ]
           ],
           [
-            "splitBlock",
-            "Splits one text-bearing block into two sibling blocks; the new sibling gets a fresh id."
-          ],
-          [
-            "mergeBlocks",
-            "Combines contiguous siblings into one fresh block."
-          ],
-          [
-            "componentAction",
-            "Runs a component-owned typed action and applies its validated result as an updateBlock patch."
+            "Change broadcast",
+            [
+              {
+                "insert": "server "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs-events.ts"
+              }
+            ],
+            "In-memory SSE stream",
+            "None (ephemeral)",
+            [
+              {
+                "insert": "pub/sub "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs-events.ts"
+              }
+            ]
           ]
         ],
-        "title": "Seven mutation ops"
+        "title": "Mutation Model Contract Card"
       },
       "children": []
     },
-    "b-20-mutation-model-update-semantics-7": {
-      "id": "b-20-mutation-model-update-semantics-7",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "updateBlock",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " is a shallow patch, not a replacement object."
-        }
-      ],
-      "children": []
-    },
-    "b-20-mutation-model-update-semantics-7-r0": {
-      "id": "b-20-mutation-model-update-semantics-7-r0",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "props",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " keys merge one level deep."
-        }
-      ],
-      "children": []
-    },
-    "b-20-mutation-model-update-semantics-7-r1": {
-      "id": "b-20-mutation-model-update-semantics-7-r1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A key set to "
-        },
-        {
-          "insert": "undefined",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " removes that prop."
-        }
-      ],
-      "children": []
-    },
-    "b-20-mutation-model-update-semantics-7-r2": {
-      "id": "b-20-mutation-model-update-semantics-7-r2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "text",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " replaces the block's rich-text array wholesale when present."
-        }
-      ],
-      "children": []
-    },
-    "b-20-mutation-model-update-semantics-7-r3": {
-      "id": "b-20-mutation-model-update-semantics-7-r3",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The block id is preserved, which keeps comment and backlink anchors stable through ordinary edits."
-        }
-      ],
-      "children": []
-    },
-    "b-20-mutation-model-id-semantics-8": {
-      "id": "b-20-mutation-model-id-semantics-8",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "splitBlock",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " and "
-        },
-        {
-          "insert": "mergeBlocks",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " mint fresh ids because they change identity boundaries. "
-        },
-        {
-          "insert": "updateBlock",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " preserves the id because the same conceptual block remains in place."
-        }
-      ],
-      "children": []
-    },
-    "b-20-mutation-model-inverses-9": {
-      "id": "b-20-mutation-model-inverses-9",
+    "b-mut-ops-h": {
+      "id": "b-mut-ops-h",
       "type": "heading",
       "props": {
         "level": 2
       },
       "text": [
         {
-          "insert": "Inverse Ops and Undo"
+          "insert": "Seven DocOp Primitives"
         }
       ],
       "children": []
     },
-    "b-20-mutation-model-inverses-ledger-10": {
-      "id": "b-20-mutation-model-inverses-ledger-10",
+    "b-mut-ops-lead": {
+      "id": "b-mut-ops-lead",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "Every successful apply returns exact inverse ops for the state it actually changed. Applying those inverses to the resulting document reverts the change, including order, props, text, and subtree placement. The undo ledger records the inverse batch under a "
+          "insert": "The pure op reducer in "
         },
         {
-          "insert": "patch_id",
+          "insert": "packages/docs-model/src/doc-ops.ts",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-model/src/doc-ops.ts"
+            }
+          }
+        },
+        {
+          "insert": " transforms "
+        },
+        {
+          "insert": "retries-guide",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": "; that patch id is the unit a user or agent undoes. A multi-op patch therefore rolls back as one conceptual edit instead of as individual low-level steps."
+          "insert": " without mutating its input and returns exact inverse ops in reverse apply order."
         }
       ],
       "children": []
     },
-    "b-20-mutation-model-refusals-11": {
-      "id": "b-20-mutation-model-refusals-11",
+    "b-mut-ops-surface": {
+      "id": "b-mut-ops-surface",
+      "type": "interaction-surface",
+      "props": {
+        "operations": [
+          {
+            "name": "applyOp(doc, { type: \"insertBlock\" })",
+            "description": "Inserts a new block with a unique ASCII id into parent.children at index. Validates props with checkStateProps unless validateProps is false. Inverse deletes the inserted subtree.",
+            "params": [
+              {
+                "name": "doc",
+                "type": "DocDocument",
+                "description": "Current document before the insert."
+              },
+              {
+                "name": "op",
+                "type": "object",
+                "description": "Insert operation payload.",
+                "fields": [
+                  {
+                    "name": "type",
+                    "type": "\"insertBlock\"",
+                    "description": "Literal op discriminant."
+                  },
+                  {
+                    "name": "blockId",
+                    "type": "string",
+                    "description": "New stable ASCII id not present in doc.blocks."
+                  },
+                  {
+                    "name": "parentId",
+                    "type": "string",
+                    "description": "Existing parent block id."
+                  },
+                  {
+                    "name": "index",
+                    "type": "number",
+                    "description": "Insertion slot in [0, parent.children.length]."
+                  },
+                  {
+                    "name": "blockType",
+                    "type": "DocBlockType",
+                    "description": "One of the 23 canonical DOC_BLOCK_TYPES."
+                  },
+                  {
+                    "name": "props",
+                    "type": "Record<string, unknown>",
+                    "description": "Typed props validated against the block schema."
+                  },
+                  {
+                    "name": "text",
+                    "type": "DeltaSpan[]",
+                    "required": false,
+                    "description": "Optional rich-text spans."
+                  }
+                ]
+              }
+            ],
+            "returns": "DocOpResult",
+            "exampleCall": "applyOp(doc, { type: \"insertBlock\", blockId: \"b-note\", parentId: \"b-root\", index: 2, blockType: \"paragraph\", props: {}, text: [{ insert: \"Backoff uses jitter.\" }] })",
+            "kind": "action"
+          },
+          {
+            "name": "applyOp(doc, { type: \"updateBlock\" })",
+            "description": "Shallow-merges props (keys set to undefined are deleted) and replaces text (null clears text) while keeping blockId stable for annotations and backlinks. Inverse restores prior prop keys and text.",
+            "params": [
+              {
+                "name": "doc",
+                "type": "DocDocument",
+                "description": "Current document before the update."
+              },
+              {
+                "name": "op",
+                "type": "object",
+                "description": "Update operation payload.",
+                "fields": [
+                  {
+                    "name": "type",
+                    "type": "\"updateBlock\"",
+                    "description": "Literal op discriminant."
+                  },
+                  {
+                    "name": "blockId",
+                    "type": "string",
+                    "description": "Existing block id preserved across the edit."
+                  },
+                  {
+                    "name": "props",
+                    "type": "Record<string, unknown>",
+                    "required": false,
+                    "description": "Shallow-merge patch where undefined deletes a key."
+                  },
+                  {
+                    "name": "text",
+                    "type": "DeltaSpan[] | null",
+                    "required": false,
+                    "description": "Replacement spans, or null to remove text."
+                  }
+                ]
+              }
+            ],
+            "returns": "DocOpResult",
+            "exampleCall": "applyOp(doc, { type: \"updateBlock\", blockId: \"b-limit\", text: [{ insert: \"Wait 45 seconds before retrying.\" }] })",
+            "kind": "action"
+          },
+          {
+            "name": "applyOp(doc, { type: \"deleteBlock\" })",
+            "description": "Removes a non-root block in subtree mode (default, removes descendants) or reparent mode (splices children into the parent). Dangling annotations remain detectable. Inverse re-inserts removed blocks and restores child edges.",
+            "params": [
+              {
+                "name": "doc",
+                "type": "DocDocument",
+                "description": "Current document before the delete."
+              },
+              {
+                "name": "op",
+                "type": "object",
+                "description": "Delete operation payload.",
+                "fields": [
+                  {
+                    "name": "type",
+                    "type": "\"deleteBlock\"",
+                    "description": "Literal op discriminant."
+                  },
+                  {
+                    "name": "blockId",
+                    "type": "string",
+                    "description": "Existing non-root block id to remove."
+                  },
+                  {
+                    "name": "mode",
+                    "type": "\"subtree\" | \"reparent\"",
+                    "required": false,
+                    "description": "\"subtree\" (default) or \"reparent\"."
+                  }
+                ]
+              }
+            ],
+            "returns": "DocOpResult",
+            "exampleCall": "applyOp(doc, { type: \"deleteBlock\", blockId: \"b-note\", mode: \"subtree\" })",
+            "kind": "action"
+          },
+          {
+            "name": "applyOp(doc, { type: \"moveBlock\" })",
+            "description": "Detaches a non-root block and inserts it at toIndex inside toParentId, rejecting moves into itself or any descendant. Block id stays stable. Inverse moves the block back to its original parent and index.",
+            "params": [
+              {
+                "name": "doc",
+                "type": "DocDocument",
+                "description": "Current document before the move."
+              },
+              {
+                "name": "op",
+                "type": "object",
+                "description": "Move operation payload.",
+                "fields": [
+                  {
+                    "name": "type",
+                    "type": "\"moveBlock\"",
+                    "description": "Literal op discriminant."
+                  },
+                  {
+                    "name": "blockId",
+                    "type": "string",
+                    "description": "Existing non-root block id to relocate."
+                  },
+                  {
+                    "name": "toParentId",
+                    "type": "string",
+                    "description": "Destination parent outside blockId subtree."
+                  },
+                  {
+                    "name": "toIndex",
+                    "type": "number",
+                    "description": "Target slot after detachment."
+                  }
+                ]
+              }
+            ],
+            "returns": "DocOpResult",
+            "exampleCall": "applyOp(doc, { type: \"moveBlock\", blockId: \"b-tbl\", toParentId: \"b-root\", toIndex: 1 })",
+            "kind": "action"
+          },
+          {
+            "name": "applyOp(doc, { type: \"splitBlock\" })",
+            "description": "Splits a non-root block at a UTF-16 offset in [0, textLength], keeping children on the original id and minting a fresh non-colliding id for the tail sibling via idFactory. Inverse deletes the new sibling and restores original text.",
+            "params": [
+              {
+                "name": "doc",
+                "type": "DocDocument",
+                "description": "Current document before the split."
+              },
+              {
+                "name": "op",
+                "type": "object",
+                "description": "Split operation payload.",
+                "fields": [
+                  {
+                    "name": "type",
+                    "type": "\"splitBlock\"",
+                    "description": "Literal op discriminant."
+                  },
+                  {
+                    "name": "blockId",
+                    "type": "string",
+                    "description": "Existing non-root block id to split."
+                  },
+                  {
+                    "name": "offset",
+                    "type": "number",
+                    "description": "UTF-16 code-unit cut offset in [0, textLength]."
+                  }
+                ]
+              },
+              {
+                "name": "idFactory",
+                "type": "DocIdFactory",
+                "description": "Required factory that mints the fresh tail block id."
+              }
+            ],
+            "returns": "DocOpResult",
+            "exampleCall": "applyOp(doc, { type: \"splitBlock\", blockId: \"b-limit\", offset: 15 }, idFactory)",
+            "kind": "action"
+          },
+          {
+            "name": "applyOp(doc, { type: \"mergeBlocks\" })",
+            "description": "Joins two or more contiguous non-root siblings into a freshly minted id via idFactory, keeping the first block type and props and concatenating texts and children. Inverse re-inserts originals, moves children back, and deletes the merged block.",
+            "params": [
+              {
+                "name": "doc",
+                "type": "DocDocument",
+                "description": "Current document before the merge."
+              },
+              {
+                "name": "op",
+                "type": "object",
+                "description": "Merge operation payload.",
+                "fields": [
+                  {
+                    "name": "type",
+                    "type": "\"mergeBlocks\"",
+                    "description": "Literal op discriminant."
+                  },
+                  {
+                    "name": "blockIds",
+                    "type": "string[]",
+                    "description": "At least two distinct contiguous sibling ids in document order."
+                  }
+                ]
+              },
+              {
+                "name": "idFactory",
+                "type": "DocIdFactory",
+                "description": "Required factory that mints the merged block id."
+              }
+            ],
+            "returns": "DocOpResult",
+            "exampleCall": "applyOp(doc, { type: \"mergeBlocks\", blockIds: [\"b-limit\", \"b-note\"] }, idFactory)",
+            "kind": "action"
+          },
+          {
+            "name": "applyOp(doc, { type: \"componentAction\" })",
+            "description": "Runs a registered \"<blockType>.<verb>\" action on blockId. Local actions delegate through updateBlock (keeping blockId and producing an updateBlock inverse). Forwarded canvas or sequence actions fail in applyOp and run via DocsStore with both expected_hash and expected_component_hash.",
+            "params": [
+              {
+                "name": "doc",
+                "type": "DocDocument",
+                "description": "Current document before the action."
+              },
+              {
+                "name": "op",
+                "type": "object",
+                "description": "Component action payload.",
+                "fields": [
+                  {
+                    "name": "type",
+                    "type": "\"componentAction\"",
+                    "description": "Literal op discriminant."
+                  },
+                  {
+                    "name": "blockId",
+                    "type": "string",
+                    "description": "Existing block matching the action blockType."
+                  },
+                  {
+                    "name": "action",
+                    "type": "string",
+                    "description": "Registry key formatted as \"<blockType>.<verb>\"."
+                  },
+                  {
+                    "name": "params",
+                    "type": "Record<string, unknown>",
+                    "description": "Action arguments validated by checkParams."
+                  }
+                ]
+              }
+            ],
+            "returns": "DocOpResult",
+            "exampleCall": "applyOp(doc, { type: \"componentAction\", blockId: \"b-tbl\", action: \"structured-table.updateCell\", params: { row: 0, column: 1, value: \"45 seconds\" } })",
+            "kind": "action"
+          }
+        ],
+        "title": "DocOp Reducer Surface"
+      },
+      "children": []
+    },
+    "b-mut-pipe-h": {
+      "id": "b-mut-pipe-h",
       "type": "heading",
       "props": {
         "level": 2
       },
       "text": [
         {
-          "insert": "Refusing an Apply"
+          "insert": "Server Write Pipeline"
         }
       ],
       "children": []
     },
-    "b-20-mutation-model-refusals-intro-12": {
-      "id": "b-20-mutation-model-refusals-intro-12",
+    "b-mut-pipe-lead": {
+      "id": "b-mut-pipe-lead",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "A syntactically valid op batch can still be refused before bytes change: hash staleness, a draft lock, or strict props validation. For "
-        },
-        {
-          "insert": "insertBlock",
+          "insert": "applyDocOpsToBundle",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " and "
+          "insert": " in "
         },
         {
-          "insert": "updateBlock",
+          "insert": "packages/docs-server/src/doc-ops.ts",
           "attributes": {
-            "code": true
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-server/src/doc-ops.ts"
+            }
           }
         },
         {
-          "insert": ", applyOp validates the resulting props against the owning component’s closed state schema. "
-        },
-        {
-          "insert": "componentAction",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " reaches the same gate through updateBlock. Nonconforming writes return "
-        },
-        {
-          "insert": "{ ok: false, issues }",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " at "
-        },
-        {
-          "insert": "$.op.props.<key>",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". splitBlock and mergeBlocks are not revalidated because they copy existing props. Ops also refuse structural illegality outright: a missing target block, an invalid child index, an illegal root change, or a move that would create a cycle. Reads and loads remain tolerant: structural validation never rejects a document for props content. Undo replay is exempt from strict props validation because it restores a previously-accepted state."
+          "insert": " runs the entire read, guard, validate, history-first persist, and notify path inside one per-file lock."
         }
       ],
       "children": []
     },
-    "b-20-mutation-model-expected-hash-13": {
-      "id": "b-20-mutation-model-expected-hash-13",
-      "type": "list-item",
+    "b-mut-pipe-outline": {
+      "id": "b-mut-pipe-outline",
+      "type": "process-outline",
       "props": {
-        "ordered": false
+        "steps": [
+          {
+            "steps": [
+              {
+                "steps": [
+                  {
+                    "text": "Resolve bundle path and acquire withPathLock on canonical doc.json path"
+                  },
+                  {
+                    "text": "Load and validate bundle via loadDocBundle"
+                  },
+                  {
+                    "steps": [
+                      {
+                        "text": "Return 428 with PAGE_HASH_REQUIRED and current_hash"
+                      }
+                    ],
+                    "text": "If expected_hash is missing and CODECAINE_DOCS_REQUIRE_HASH=1"
+                  },
+                  {
+                    "steps": [
+                      {
+                        "text": "Return 409 with current_hash and expected_hash"
+                      }
+                    ],
+                    "text": "If expected_hash does not match canonical docHash"
+                  },
+                  {
+                    "steps": [
+                      {
+                        "text": "Return 423 with held_by lease info"
+                      }
+                    ],
+                    "text": "If DraftLockStore reports a foreign active lease"
+                  }
+                ],
+                "text": "Acquire Lock and Check Preconditions"
+              },
+              {
+                "steps": [
+                  {
+                    "steps": [
+                      {
+                        "kind": "note",
+                        "text": "Op or strict prop refusal returns 400 with issues and writes nothing."
+                      }
+                    ],
+                    "text": "Run applyOps with strict checkStateProps validation"
+                  },
+                  {
+                    "steps": [
+                      {
+                        "kind": "note",
+                        "text": "Schema failure returns 422 and leaves doc.json unchanged."
+                      }
+                    ],
+                    "text": "Revalidate the full result with validateDocDocument"
+                  },
+                  {
+                    "steps": [
+                      {
+                        "text": "Run titleHeadingFixOps to remove a duplicate opening H1 and prepend its inverse"
+                      }
+                    ],
+                    "text": "If normalize is not false"
+                  }
+                ],
+                "text": "Apply Ops and Normalize"
+              },
+              {
+                "steps": [
+                  {
+                    "text": "Await textMeasureReady and run lintDocument against the pre-write baseline"
+                  },
+                  {
+                    "steps": [
+                      {
+                        "text": "Return 422 with lint.blocking findings and leave disk unchanged"
+                      }
+                    ],
+                    "text": "If lint.blocking is nonempty"
+                  }
+                ],
+                "text": "Run Blocking Lint Gate"
+              },
+              {
+                "steps": [
+                  {
+                    "text": "Serialize canonical bytes with serializeDocDocument"
+                  },
+                  {
+                    "steps": [
+                      {
+                        "kind": "note",
+                        "text": "DocHistoryWriteError returns 500 before doc.json changes."
+                      }
+                    ],
+                    "text": "Record raw bytes in .doc-history/ via recordDocVersion first"
+                  },
+                  {
+                    "steps": [
+                      {
+                        "kind": "note",
+                        "text": "A lost docs root returns 503 via isDocsPathRefusal."
+                      }
+                    ],
+                    "text": "Write doc.json via docsFs(docsRoot).atomicWrite"
+                  }
+                ],
+                "text": "Persist History and Document"
+              },
+              {
+                "steps": [
+                  {
+                    "text": "Mint patchId and call recordDocPatch with inverse ops and new hash"
+                  },
+                  {
+                    "text": "Trigger async backlinks reindex with indexDocSourceBestEffort"
+                  },
+                  {
+                    "text": "Broadcast DocsChangeEvent on the root SSE stream when called through DocsStore"
+                  }
+                ],
+                "text": "Record Undo and Notify"
+              }
+            ],
+            "text": "Apply Doc Ops Pipeline"
+          }
+        ]
       },
-      "text": [
-        {
-          "insert": "expected_hash",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ": the content hash the change was computed against. If the current content has a different hash, the apply is rejected; over HTTP this is "
-        },
-        {
-          "insert": "409",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", and nothing is written."
-        }
-      ],
       "children": []
     },
-    "b-20-mutation-model-draft-lock-14": {
-      "id": "b-20-mutation-model-draft-lock-14",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "draft lock"
-        }
-      ],
-      "children": [
-        "b-20-mutation-model-draft-lock-14-r0",
-        "b-20-mutation-model-draft-lock-14-r1",
-        "b-20-mutation-model-draft-lock-14-r2"
-      ]
-    },
-    "b-20-mutation-model-draft-lock-14-r0": {
-      "id": "b-20-mutation-model-draft-lock-14-r0",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "An expiring, heartbeat-renewed per-session claim rejects a writer with a different session identity."
-        }
-      ],
-      "children": []
-    },
-    "b-20-mutation-model-draft-lock-14-r1": {
-      "id": "b-20-mutation-model-draft-lock-14-r1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Over HTTP this is "
-        },
-        {
-          "insert": "423",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
-        }
-      ],
-      "children": []
-    },
-    "b-20-mutation-model-draft-lock-14-r2": {
-      "id": "b-20-mutation-model-draft-lock-14-r2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The lock is coordination, not correctness: expiry, absence, or loss of a lock never proves freshness, so the hash precondition remains the correctness check."
-        }
-      ],
-      "children": []
-    },
-    "b-mm25-session-1": {
-      "id": "b-mm25-session-1",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "One session identity threads through all of this. Each editing session (a browser tab, an agent run) carries a single "
-        },
-        {
-          "insert": "session_id",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " on its writes. That one id is checked against the draft lock, names the actor on the resulting change event, and lets a session filter its own echoes out of the change stream. If a session's locks and writes named different identities, the authority would reject the session's own saves as a foreign writer."
-        }
-      ],
-      "children": []
-    },
-    "b-mm25-atomic-h": {
-      "id": "b-mm25-atomic-h",
+    "b-mut-lock-h": {
+      "id": "b-mut-lock-h",
       "type": "heading",
       "props": {
         "level": 2
       },
       "text": [
         {
-          "insert": "Atomicity and the Validation Gate"
+          "insert": "Draft Lock Leases"
         }
       ],
       "children": []
     },
-    "b-mm25-critical-1": {
-      "id": "b-mm25-critical-1",
+    "b-mut-lock-lead": {
+      "id": "b-mut-lock-lead",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "The write authority serializes the whole read–check–apply–write sequence per document, and the "
-        },
-        {
-          "insert": "expected_hash",
+          "insert": "DraftLockStore.forRoot(docsRoot)",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " comparison occurs inside that critical section. Two writers holding the same baseline cannot both pass and overwrite one another. Writes to different documents proceed concurrently, and a refused batch does not poison the writers queued behind it. A batch is all-or-nothing: on success every op applies, the inverse batch is recorded under a "
+          "insert": " isolates active editor leases per "
         },
         {
-          "insert": "patch_id",
+          "insert": "canonicalDocsRoot",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": ", a change event broadcasts, and the new document and hash return to the caller. On any refusal, nothing is written."
+          "insert": " with a 180 s ("
+        },
+        {
+          "insert": "180_000",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " ms) TTL so foreign sessions receive 423 while an editor types."
         }
       ],
       "children": []
     },
-    "b-mm25-gate-1": {
-      "id": "b-mm25-gate-1",
-      "type": "callout",
+    "b-mut-lock-key-shape": {
+      "id": "b-mut-lock-key-shape",
+      "type": "state-shape",
       "props": {
-        "kind": "Write gate",
-        "title": "Invalid post-op documents never reach disk",
-        "tone": "warning"
-      },
-      "text": [
-        {
-          "insert": "Applying ops cannot by itself establish that every span and cross-reference is reloadable, so the authority validates the complete post-op document before persistence. Failure refuses the batch ("
-        },
-        {
-          "insert": "422",
-          "attributes": {
-            "code": true
+        "description": "Canonical key identifying one editable resource inside a single docs root.",
+        "example": "{\"kind\":\"doc\",\"path\":\"10-guides/20-retries\"}",
+        "fields": [
+          {
+            "description": "Resource category: `\"doc\"`, `\"canvas\"`, or `\"sequence\"`.",
+            "name": "kind",
+            "type": "\"doc\" | \"canvas\" | \"sequence\""
+          },
+          {
+            "description": "Normalized docs-root-relative path stripped of leading `docs/` and trailing `/doc.json` by `canonicalDraftLockPath`.",
+            "name": "path",
+            "type": "string"
           }
-        },
-        {
-          "insert": " over HTTP) with typed issue paths. The existing file, undo ledger, and derived indexes stay untouched. What persists on success is the validator's normalized document, so the returned hash matches the next load's canonical bytes. An editor or agent bug cannot save a document the next load refuses."
+        ],
+        "name": "DraftLockKey",
+        "source": {
+          "path": "packages/docs-server/src/draft-locks.ts",
+          "symbol": "DraftLockKey"
         }
-      ],
+      },
       "children": []
     },
-    "b-mm-concurrency-h": {
-      "id": "b-mm-concurrency-h",
+    "b-mut-lock-info-shape": {
+      "id": "b-mut-lock-info-shape",
+      "type": "state-shape",
+      "props": {
+        "description": "Active lease metadata returned as `held_by` on 423 refusals and renewed by `heartbeat`.",
+        "example": "{\"sessionId\":\"sess-editor-1\",\"acquiredAt\":\"2026-12-01T10:00:00.000Z\",\"expiresAt\":\"2026-12-01T10:03:00.000Z\"}",
+        "fields": [
+          {
+            "description": "Session identifier owning the lease. Writes carrying this same `sessionId` pass `checkForMutation`.",
+            "name": "sessionId",
+            "type": "string"
+          },
+          {
+            "description": "ISO-8601 UTC timestamp when `acquire` or `heartbeat` created or renewed the lease.",
+            "name": "acquiredAt",
+            "type": "string"
+          },
+          {
+            "description": "ISO-8601 UTC expiry timestamp computed as `acquiredAt + 180_000` ms. Expired entries prune on lookup.",
+            "name": "expiresAt",
+            "type": "string"
+          }
+        ],
+        "name": "DraftLockInfo",
+        "source": {
+          "path": "packages/docs-server/src/draft-locks.ts",
+          "symbol": "DraftLockInfo"
+        }
+      },
+      "children": []
+    },
+    "b-mut-refusal-h": {
+      "id": "b-mut-refusal-h",
       "type": "heading",
       "props": {
         "level": 2
       },
       "text": [
         {
-          "insert": "Concurrency"
+          "insert": "Write Refusals and Lock Ordering"
         }
       ],
       "children": []
     },
-    "b-mm-concurrency-lead": {
-      "id": "b-mm-concurrency-lead",
+    "b-mut-refusal-lead": {
+      "id": "b-mut-refusal-lead",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "One runtime serves every agent on a corpus. A tree change waits only for writers that touch its read set."
+          "insert": "Every refusal returns a typed HTTP status code and leaves "
+        },
+        {
+          "insert": "doc.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " untouched before disk persistence."
         }
       ],
       "children": []
     },
-    "b-mm-concurrency-write": {
-      "id": "b-mm-concurrency-write",
+    "b-mut-refusals-table": {
+      "id": "b-mut-refusals-table",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Status",
+          "Trigger",
+          "Response Fields",
+          "Disk Effect"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "400"
+              }
+            ],
+            "Invalid bundle path, malformed op, or strict prop failure",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "detail"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "issues"
+              }
+            ],
+            "No write"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "409"
+              }
+            ],
+            "Stale expected_hash or sidecar hash mismatch",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "current_hash"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "expected_hash"
+              }
+            ],
+            "No write"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "422"
+              }
+            ],
+            "Post-op schema failure or blocking lint findings",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "issues"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "lint"
+              }
+            ],
+            "No write"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "423"
+              }
+            ],
+            "Foreign active DraftLock lease held by another session",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "held_by"
+              }
+            ],
+            "No write"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "428"
+              }
+            ],
+            "Missing expected_hash when CODECAINE_DOCS_REQUIRE_HASH=1",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "detail"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "current_hash"
+              }
+            ],
+            "No write"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "500"
+              }
+            ],
+            "recordDocVersion failed to write .doc-history/",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "detail"
+              }
+            ],
+            "No doc write"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "503"
+              }
+            ],
+            "Lost or unavailable docs root on atomicWrite",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "detail"
+              }
+            ],
+            "No doc write"
+          ]
+        ],
+        "title": "Write Refusal Status Codes"
+      },
+      "children": []
+    },
+    "b-mut-rules-lead": {
+      "id": "b-mut-rules-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Three coordination rules keep concurrent edits, forwarded sidecar actions, and multi-file rewrites deadlock-free."
+        }
+      ],
+      "children": []
+    },
+    "b-mut-rule-locks": {
+      "id": "b-mut-rule-locks",
       "type": "list-item",
       "props": {},
       "text": [
         {
-          "insert": "A one-doc write keeps its per-doc lock and ",
+          "insert": "Mutex and Multi-File Lock Order",
           "attributes": {
             "bold": true
           }
-        },
+        }
+      ],
+      "children": [
+        "b-mut-rule-locks-1",
+        "b-mut-rule-locks-2"
+      ]
+    },
+    "b-mut-rule-locks-1": {
+      "id": "b-mut-rule-locks-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
         {
-          "insert": "expected_hash",
+          "insert": "withPathLock",
           "attributes": {
-            "bold": true,
             "code": true
           }
         },
         {
-          "insert": ".",
+          "insert": " in "
+        },
+        {
+          "insert": "packages/docs-server/src/path-mutex.ts",
           "attributes": {
-            "bold": true
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-server/src/path-mutex.ts"
+            }
           }
-        }
-      ],
-      "children": [
-        "b-mm-concurrency-write-r0"
-      ]
-    },
-    "b-mm-concurrency-write-r0": {
-      "id": "b-mm-concurrency-write-r0",
-      "type": "list-item",
-      "props": {},
-      "text": [
+        },
         {
-          "insert": "A shared mode of the store lock for writes comes only if the measured wait on that lock is over 1 s."
+          "insert": " serializes read-check-write sections per canonical file path inside one server process."
         }
       ],
       "children": []
     },
-    "b-mm-concurrency-tree": {
-      "id": "b-mm-concurrency-tree",
+    "b-mut-rule-locks-2": {
+      "id": "b-mut-rule-locks-2",
       "type": "list-item",
       "props": {},
       "text": [
         {
-          "insert": "A tree change checks only its read set.",
+          "insert": "manageFiles",
           "attributes": {
-            "bold": true
+            "code": true
           }
-        }
-      ],
-      "children": [
-        "b-mm-concurrency-tree-r0",
-        "b-mm-concurrency-tree-r1",
-        "b-mm-concurrency-tree-r2"
-      ]
-    },
-    "b-mm-concurrency-tree-r0": {
-      "id": "b-mm-concurrency-tree-r0",
-      "type": "list-item",
-      "props": {},
-      "text": [
+        },
         {
-          "insert": "A tree change is a move, rename, delete, title change, asset move, or restore."
-        }
-      ],
-      "children": []
-    },
-    "b-mm-concurrency-tree-r1": {
-      "id": "b-mm-concurrency-tree-r1",
-      "type": "list-item",
-      "props": {},
-      "text": [
+          "insert": " in "
+        },
         {
-          "insert": "Its read set is the files it moves, deletes, or rewrites, and each file that references them."
-        }
-      ],
-      "children": []
-    },
-    "b-mm-concurrency-tree-r2": {
-      "id": "b-mm-concurrency-tree-r2",
-      "type": "list-item",
-      "props": {},
-      "text": [
+          "insert": "packages/docs-server/src/manage-files.ts",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-server/src/manage-files.ts"
+            }
+          }
+        },
         {
-          "insert": "It takes locks in one order: "
+          "insert": " acquires "
+        },
+        {
+          "insert": ".changesets/.management-lock",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " first, then locks files in order: "
         },
         {
           "insert": "proposals.json",
@@ -814,7 +1261,7 @@
           }
         },
         {
-          "insert": ", sidecars, then "
+          "insert": ", sidecars, and "
         },
         {
           "insert": "annotations.json",
@@ -823,256 +1270,63 @@
           }
         },
         {
-          "insert": ", destination paths included."
+          "insert": "."
         }
       ],
       "children": []
     },
-    "b-mm-concurrency-read": {
-      "id": "b-mm-concurrency-read",
+    "b-mut-rule-forward": {
+      "id": "b-mut-rule-forward",
       "type": "list-item",
       "props": {},
       "text": [
         {
-          "insert": "A read takes no store lock.",
+          "insert": "Forwarded Component Actions",
           "attributes": {
             "bold": true
           }
         }
       ],
       "children": [
-        "b-mm-concurrency-read-r0"
+        "b-mut-rule-forward-1",
+        "b-mut-rule-forward-2"
       ]
     },
-    "b-mm-concurrency-read-r0": {
-      "id": "b-mm-concurrency-read-r0",
+    "b-mut-rule-forward-1": {
+      "id": "b-mut-rule-forward-1",
       "type": "list-item",
       "props": {},
       "text": [
         {
-          "insert": "Each file write is an atomic rename, so a read sees the old bytes or the new bytes."
-        }
-      ],
-      "children": []
-    },
-    "b-10-save-pipeline-typed-block-actions-the-21": {
-      "id": "b-10-save-pipeline-typed-block-actions-the-21",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "Component Actions (the Seventh Op)"
-        }
-      ],
-      "children": []
-    },
-    "b-10-save-pipeline-structured-object-blocks-22": {
-      "id": "b-10-save-pipeline-structured-object-blocks-22",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "The structured bundles (tables, file trees, interaction surfaces, code, and the diagram types) expose named actions for their collections. A "
-        },
-        {
-          "insert": "componentAction",
+          "insert": "forwardCanvasAction",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " carries an action name plus params. The folded registry validates the params schema, applies, and returns the same inverse-op contract as every generic op. Discovery lists the current roster."
-        }
-      ],
-      "children": []
-    },
-    "b-10-save-pipeline-checklist-action-23": {
-      "id": "b-10-save-pipeline-checklist-action-23",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Rich text has one action for a scalar prop, "
+          "insert": " and "
         },
         {
-          "insert": "list-item.setChecked",
+          "insert": "forwardSequenceAction",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": ". It gives agents a named verb for the checklist toggle."
-        }
-      ],
-      "children": []
-    },
-    "b-10-save-pipeline-block-action-examples-23": {
-      "id": "b-10-save-pipeline-block-action-examples-23",
-      "type": "interaction-surface",
-      "props": {
-        "operations": [
-          {
-            "name": "structured-table.updateCell",
-            "description": "Set one cell, addressing the column by name (column) or position (columnIndex)",
-            "params": [
-              {
-                "name": "rowIndex",
-                "type": "number",
-                "required": true
-              },
-              {
-                "name": "column",
-                "type": "string",
-                "required": false,
-                "description": "exactly one of column/columnIndex"
-              },
-              {
-                "name": "columnIndex",
-                "type": "number",
-                "required": false
-              },
-              {
-                "name": "value",
-                "type": "string",
-                "required": true
-              }
-            ],
-            "returns": "updateBlock props patch (standard inverse)",
-            "kind": "action"
-          },
-          {
-            "name": "code.setAnnotation",
-            "description": "Upsert a line annotation keyed by its exact \"lines\" string",
-            "params": [
-              {
-                "name": "lines",
-                "type": "string",
-                "required": true,
-                "description": "line range key, e.g. \"4-9\""
-              },
-              {
-                "name": "note",
-                "type": "string",
-                "required": true
-              },
-              {
-                "name": "label",
-                "type": "string",
-                "required": false
-              }
-            ],
-            "returns": "updateBlock props patch (standard inverse)",
-            "kind": "action"
-          }
-        ],
-        "title": "componentAction examples"
-      },
-      "children": []
-    },
-    "b-mm25-forwarded-1": {
-      "id": "b-mm25-forwarded-1",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Canvas and sequence actions are the exception that proves the authority boundary: they carry their owning engine's schema truth and forward to that engine's authority instead of patching document props."
-        }
-      ],
-      "children": []
-    },
-    "b-mm25-forwarded-1-r0": {
-      "id": "b-mm25-forwarded-1-r0",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A forwarded action travels alone. A batch that mixes one with any other op is refused, because no single transaction can span the document file and another authority's sidecar, and the model does not pretend otherwise."
-        }
-      ],
-      "children": []
-    },
-    "b-mm25-forwarded-1-r1": {
-      "id": "b-mm25-forwarded-1-r1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The document's bytes stay unchanged. The sidecar authority applies the action under its own hash precondition and returns its own hash and undo token."
-        }
-      ],
-      "children": []
-    },
-    "b-20-mutation-model-change-events-15": {
-      "id": "b-20-mutation-model-change-events-15",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "Change Events"
-        }
-      ],
-      "children": []
-    },
-    "b-20-mutation-model-change-events-sse-16": {
-      "id": "b-20-mutation-model-change-events-sse-16",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "A successful apply broadcasts an SSE change event carrying the ids of blocks whose content or placement changed. Consumers use that id set to flash the affected blocks. The event is a notification of the applied patch, not a second write path."
-        }
-      ],
-      "children": []
-    },
-    "b-mm25-event-shape-1": {
-      "id": "b-mm25-event-shape-1",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "The event carries "
+          "insert": " in "
         },
         {
-          "insert": "{ path, changedIds, patchId, actor }",
+          "insert": "packages/docs-server/src/store.ts",
           "attributes": {
-            "code": true
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-server/src/store.ts"
+            }
           }
         },
         {
-          "insert": " and publishes only after the mutation commits, never for a refused write. It is a hint, not state: canonical content stays on disk and consumers re-fetch it. Out-of-band filesystem edits enter the same stream under the actor "
-        },
-        {
-          "insert": "fs",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". Derived indexes such as backlinks update best-effort after the commit. A broken or unavailable index can make derived lookups stale but can never veto a valid save."
-        }
-      ],
-      "children": []
-    },
-    "b-20-mutation-model-dirty-suppression-17": {
-      "id": "b-20-mutation-model-dirty-suppression-17",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Auto-apply of incoming change events is held while a consumer has an unsaved or dirty draft. Remote changes therefore never clobber local work. If both sides touched overlapping state, the overlap appears as the "
-        },
-        {
-          "insert": "409",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " when the dirty draft is saved against its stale "
+          "insert": " check "
         },
         {
           "insert": "expected_hash",
@@ -1081,55 +1335,19 @@
           }
         },
         {
-          "insert": "."
-        }
-      ],
-      "children": []
-    },
-    "b-10-save-pipeline-callout-dirty-suppress-20": {
-      "id": "b-10-save-pipeline-callout-dirty-suppress-20",
-      "type": "callout",
-      "props": {
-        "kind": "Gotcha",
-        "title": "Why didn't the live update apply?",
-        "tone": "info"
-      },
-      "text": [
+          "insert": " on "
+        },
         {
-          "insert": "SSE auto-apply is suppressed while your editor is dirty or a save is in flight. Incoming remote changes are held rather than clobbering your unsaved draft. Nothing is lost: once you save (or reload), any true overlap surfaces as the save-time 409 instead of a silent merge."
-        }
-      ],
-      "children": []
-    },
-    "b-20-mutation-model-discovery-18": {
-      "id": "b-20-mutation-model-discovery-18",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "Discovery"
-        }
-      ],
-      "children": []
-    },
-    "b-20-mutation-model-discovery-surface-19": {
-      "id": "b-20-mutation-model-discovery-surface-19",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "GET /api/blocks",
+          "insert": "doc.json",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " exposes "
+          "insert": " before checking "
         },
         {
-          "insert": "{ schemaVersion: 2, ops, components }",
+          "insert": "expected_component_hash",
           "attributes": {
             "code": true
           }
@@ -1140,125 +1358,125 @@
       ],
       "children": []
     },
-    "b-20-mutation-model-discovery-surface-19-r0": {
-      "id": "b-20-mutation-model-discovery-surface-19-r0",
+    "b-mut-rule-forward-2": {
+      "id": "b-mut-rule-forward-2",
       "type": "list-item",
       "props": {},
       "text": [
         {
-          "insert": "Ops carry kernel descriptions."
+          "insert": "Forwarded writes mutate only the referenced sidecar file and store its full prior snapshot in the patch ledger."
         }
       ],
       "children": []
     },
-    "b-20-mutation-model-discovery-surface-19-r1": {
-      "id": "b-20-mutation-model-discovery-surface-19-r1",
+    "b-mut-rule-sse": {
+      "id": "b-mut-rule-sse",
       "type": "list-item",
       "props": {},
       "text": [
         {
-          "insert": "Each component has name, description, types, and actions."
+          "insert": "SSE Change Broadcast",
+          "attributes": {
+            "bold": true
+          }
         }
       ],
       "children": [
-        "b-20-mutation-model-discovery-surface-19-r2",
-        "b-20-mutation-model-discovery-surface-19-r3"
+        "b-mut-rule-sse-1",
+        "b-mut-rule-sse-2"
       ]
     },
-    "b-20-mutation-model-discovery-surface-19-r2": {
-      "id": "b-20-mutation-model-discovery-surface-19-r2",
+    "b-mut-rule-sse-1": {
+      "id": "b-mut-rule-sse-1",
       "type": "list-item",
       "props": {},
       "text": [
         {
-          "insert": "Types contain "
-        },
-        {
-          "insert": "{ type, carriesText, state }",
+          "insert": "publishDocsChangeEvent",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": "."
-        }
-      ],
-      "children": []
-    },
-    "b-20-mutation-model-discovery-surface-19-r3": {
-      "id": "b-20-mutation-model-discovery-surface-19-r3",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Actions contain "
+          "insert": " in "
         },
         {
-          "insert": "{ action, description, params }",
+          "insert": "packages/docs-server/src/docs-events.ts",
           "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
-        }
-      ],
-      "children": []
-    },
-    "b-20-mutation-model-discovery-surface-19-r4": {
-      "id": "b-20-mutation-model-discovery-surface-19-r4",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "TypeBox state and params schemas are served verbatim as JSON Schema."
-        }
-      ],
-      "children": []
-    },
-    "b-20-mutation-model-discovery-surface-19-r5": {
-      "id": "b-20-mutation-model-discovery-surface-19-r5",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "There is no text/object category."
-        }
-      ],
-      "children": []
-    },
-    "b-mm-change-sets-h-20": {
-      "id": "b-mm-change-sets-h-20",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "Multi-Document Change-Sets"
-        }
-      ],
-      "children": []
-    },
-    "b-mm-change-sets-bridge-21": {
-      "id": "b-mm-change-sets-bridge-21",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Multi-document change-sets extend this model without adding a second mutation path. Each member proposal still accepts through the per-document path, preserving its hash precondition, draft lock, and ledger inverse; the coordinator accepts members in recorded order, interleaves document-tree operations and annotation migrations, and rolls back the applied prefix on failure. A successful set records one compound ledger entry, so undo is one action. "
-        },
-        {
-          "insert": "The change-sets page",
-          "attributes": {
+            "code": true,
             "reference": {
-              "kind": "doc",
-              "path": "10-system-design/30-data-model/60-change-sets"
+              "kind": "source",
+              "path": "packages/docs-server/src/docs-events.ts"
             }
           }
         },
         {
-          "insert": " defines the record and protocol."
+          "insert": " emits "
+        },
+        {
+          "insert": "DocsChangeEvent",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " payloads over an in-process SSE stream scoped by canonical docs root."
+        }
+      ],
+      "children": []
+    },
+    "b-mut-rule-sse-2": {
+      "id": "b-mut-rule-sse-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Each event reports "
+        },
+        {
+          "insert": "path",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "changedIds",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "patchId",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "actor",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and optional "
+        },
+        {
+          "insert": "annotation",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " metadata."
         }
       ],
       "children": []

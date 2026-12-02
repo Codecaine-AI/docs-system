@@ -26,7 +26,7 @@ Read tools also work without opening an authoring task. A task is only a pinned 
 
 - **Topics.** Without arguments it lists each topic and its size.
   - `style` holds the style guide pages. `workflow` holds the editor workflow. `components` holds the component catalog and visual guidance.
-  - Each structure standard has its own `standards-*` topic. `standards` lists them.
+  - Each flat standard has its own `standards-*` topic, including the opt-in `standards-layout-patterns` and `standards-code-mapping`. `standards` lists them.
   - `all` is the full text. The `codecaine://docs/guidance` resource serves the same text.
 - **Component references.** Pass `component` for one component's canonical detailed reference.
 - **Style gate.** Tree, annotation, review, asset, undo, and restore tools skip the style read. Every other write needs it.
@@ -88,6 +88,8 @@ The setup handoff holds dated acceptance evidence. Keep current operating instru
 ## Document and Asset Management
 
 Page operations cover whole sections, including descendants. `docs_move` takes `to` to move or `name` to rename inside the parent, and rewrites descendant document links, Canvas links, and shared or external asset paths. `docs_set_title` changes the display title without changing its address. `docs_delete` supports `recursive:true` for a reviewed subtree.
+
+Tree health: `docs_tree`, `docs_create`, an applied `docs_move` and `docs_check` return `tree_health`. It lists numbered folders that hold more than 9 siblings, pack prefixes one step apart, hold a single child, or nest deeper than 4 levels. Unnumbered host folders are skipped. On a page the task created, `docs_check` with `task_id` fails on sibling-cap, dense-numbering and max-depth findings on its folder and lists them in `tree_gate`. Other findings are advisory.
 
 Management calls preview by default. Read the source hash, review `files`, `children`, and `rewritten_sources`, then apply with `preview:false` and `expected_tree_hash` from `tree_hash`. Corpus changes invalidate the preview. Destinations must be absent and stay inside the selected project.
 

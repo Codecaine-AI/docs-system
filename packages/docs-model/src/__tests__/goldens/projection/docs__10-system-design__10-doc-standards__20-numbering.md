@@ -1,39 +1,60 @@
-Every doc and folder carries a two-digit prefix, and every listing sorts by it identically, whether in the sidebar, the terminal, or a render.
+In a curated ordered corpus, every doc and folder carries a two-digit prefix so every listing sorts identically in the sidebar, the terminal, and a render. Host-managed corpora, such as Knowledge Sessions ordered by record type or date, can use host slugs instead of numeric prefixes.
 
-This page states the scheme, the reserved ranges, and what running out of gap space actually means.
+This page defines tens-first numbering, the 9-sibling cap, reserved ranges, host-managed exemptions, and live `tree_health` checks on folder structure.
 
 ## Structure
 
 ```
-00-foundation/  # 00 is the early or foundational slot, used sparingly
-10-system-design/  # top-level sections gap by ten: 10-, 20-, 30-…
-├── 10-doc-standards/
-│   ├── 10-structure/  # children start at 10
-│   ├── 20-numbering/  # siblings continue 20-, 30-, 40-…
-│   └── 25-new-standard/  # ← a mid-gap insertion lands here; nothing renumbers (hypothetical)
-└── 40-block-vocabulary/10-text-and-media/10-rich-text/  # the named deviation: type pages run 10–17 dense, one family as a unit
-20-agents/  # participating agents and their definitions
-30-implementation/  # the current code: design mapping and implementation choices
+00-foundation/  # 00 is the early or foundational prefix, used sparingly
+10-system-design/  # top-level sections step by ten: 10-, 30-, 40-
+└── 10-doc-standards/
+    ├── 10-structure/  # children start at 10
+    ├── 20-numbering/  # appends continue by ten: 20-, 30-, 40-
+    ├── 25-new-standard/  # insert-only mid-gap prefix (hypothetical, counts toward the 9-sibling cap)
+    └── 30-cross-doc-linking/  # existing sibling stays at 30 without URL churn
+30-implementation/  # design mapping and implementation choices for the current code
+40-guides/  # task-focused guides and runbooks
+99-appendix/  # appendix and meta material
 ```
 
 ## The Rule
 
-- Prefix every doc and directory with two digits and a hyphen: `XX-lowercase-hyphenated-name`.
+Curated trees follow tens-first numbering and a 9-sibling cap, checked by `tree_health`, while host-managed folders use host slugs.
 
-- Leave gaps of ten (`10-`, `20-`, `30-`) so a new doc can be inserted without renumbering anything.
+- **Prefix Format and Tens-First Appends**
 
-- Insert mid-gap first, such as `25-` between `20-` and `30-`, before considering any reorganization.
+  - Prefix every curated doc and folder with two digits and a hyphen, such as `XX-lowercase-hyphenated-name`.
 
-- When the gaps are exhausted, the number line tells you the section has outgrown its shape: reorganize into a subfolder rather than packing consecutive numbers.
+  - Default to tens (`10-`, `20-`, `30-` through `90-`) when you append new siblings.
 
-| Range     | Reserved for |
+- **Nine-Sibling Cap and Mid-Gap Inserts**
+
+  - Cap every curated numbered folder at 9 numbered siblings.
+
+  - Use mid-gap prefixes such as `15-` or `25-` only to insert between existing siblings without changing URLs. Each mid-gap sibling still uses one of the 9 slots.
+
+  - Never pack consecutive numbers such as `10-`, `11-`, and `12-`. Group crowded siblings into sub-bundles instead.
+
+- **Live Tree Health Checks**
+
+  - When a folder crosses 9 numbered siblings or packs consecutive numbers, `docs_create`, `docs_move`, `docs_tree`, and `docs_check` return live `tree_health` findings.
+
+  - The `tree.sibling-cap` and `tree.dense-numbering` findings direct the author to group siblings into sub-bundles before finishing.
+
+- **Host-Managed Corpora**
+
+  - Host-managed corpora ordered by record type, date, or host ID can use unnumbered host slugs instead of numeric prefixes.
+
+  - `tree_health` skips unnumbered and mixed host-managed folders automatically, including Knowledge Base `areas/`, `projects/`, and `sessions/`.
+
+| Range | Reserved for |
 | --- | --- |
-| 00–09 | Early or foundational content, used sparingly. 00 is a plain sort prefix, not a reserved slot. New sections start children at 10. |
-| 10–89 | Main content |
-| 90–98 | Late or supplementary content |
+| 00 to 09 | Early or foundational content, used sparingly. 00 is a plain sort prefix, not a reserved slot. New sections start children at 10. |
+| 10 to 89 | Main content |
+| 90 to 98 | Late or supplementary content |
 | 99 | Appendix and meta |
 
-Violations look like consecutive numbers with no gaps, mixed formats (`1-intro`, `02-setup`, `section-3`), `99-` on anything but appendix material.
+Violations in curated folders include more than 9 numbered siblings, consecutive dense packing (`10-`, `11-`, `12-`), mixed prefix formats, and `99-` outside appendix pages.
 
 ## Why
 
@@ -45,7 +66,7 @@ Violations look like consecutive numbers with no gaps, mixed formats (`1-intro`,
 
 - **Insertion is local**
 
-  - A new doc lands mid-gap and nothing else moves, which matters when paths are reference targets.
+  - A new doc lands mid-gap without moving siblings, which preserves reference targets while the folder stays within 9 siblings.
 
 - **A clean search path for agents**
 
@@ -55,4 +76,4 @@ Violations look like consecutive numbers with no gaps, mixed formats (`1-intro`,
 
 - **Exhaustion is a signal**
 
-  - The moment you cannot number a doc, the section needs a subfolder. Packing consecutive numbers silences that signal.
+  - Crossing 9 siblings means the folder needs sub-bundles. Packing consecutive numbers hides that signal and triggers `tree.dense-numbering`.

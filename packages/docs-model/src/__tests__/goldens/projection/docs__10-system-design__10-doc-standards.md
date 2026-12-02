@@ -1,82 +1,89 @@
-Documentation defines what a system should do without the code. 
+These standards define the universal rules that govern every docs-system corpus and the optional code linking built on top of them. Universal protocol and quality rules cover bundles, tree depth, numbering, linking, layout axis choice, and lint gates. Corpora tied to a codebase can add Code Mapping on top of their chosen Layout Patterns axis without weakening any universal rule.
 
-The structure defined in these standards is built for many agents at once. 
+## Three Layers of Guidance
 
-- With 10, 20, or 100+ agents working a codebase, every change needs one canonical place to land
+Every corpus shares the universal protocol, quality gates, and one declared L1 layout pattern, while code-bound corpora can add typed source links. Blue marks protocol rules, green marks quality gates, and purple marks layout and optional code-linking conventions.
 
-## The Four Layers
+```
+Universal Block & Tree Protocol [core] — Bundles, L1 to L3 target (L4 max), 9-cap, refs
+↓ verified by
+── Every write passes schema validation through MCP, CLI, or server ──
+Quality & Style Gates [checks] — Authoring lints, STE style, visual standards
+↓ organized by
+── Every corpus keeps universal gates across any layout axis ──
+Layout Patterns & Code Mapping [conventions] — One declared L1 axis, optional typed code links
+```
 
-| Layer | Holds | Changes |
+## Enforcement Index
+
+This table lists each standard under Doc standards in tree order, its scope, and its current or proposed enforcement mechanism. The Style Guide rules live separately in the appendix.
+
+**Doc standards scope and enforcement**
+
+| Standard | Scope | Enforced by |
 | --- | --- | --- |
-| `00-foundation` | Core idea behind the system and why it exists | Rarely |
-| `10-system-design` | Behavior, implementation-agnostic | When behavior changes |
-| `20-agents` | Participating agents, their definitions, context, tools, outputs, and responsibilities | When agent contracts change |
-| `30-implementation` | How the current code realizes the system design, including its organization and the reasons for key implementation choices | With the code |
-
-A repo may declare additional numbered root tiers (40 and above, below 99) for procedural guide content the four layers cannot hold. The structure standard owns the rule.
-
-## The "Why" Travels With Every Decision
-
-Every decision in these docs carries its why
-
-- The what can be re-derived from the system, but the why cannot
-
-- Recorded, it does two jobs
-
-  - A returning human sees exactly why a choice was made a month ago and easily re-onboard to the project
-
-  - An agent checking its work against the docs cannot overturn deliberate intent by accident
-
-## The Shape on Disk
-
-```
-00-foundation/  # intent: what this is and why, the reference every change is compared against
-10-system-design/  # behavior: what the system does and why, implementation-agnostic
-└── 10-doc-standards/  # this section: the structure itself, plus its standards docs
-20-agents/  # the agents involved: definitions, context, tools, outputs, and responsibilities
-30-implementation/  # the current code: mirrors the source tree, churns with it
-```
+| Structure | Universal | Schema checks, authoring lints, and `tree_health` |
+| Numbering | Universal | `tree_health` checks (`docs_create`, `docs_move`, `docs_tree`, `docs_check`) |
+| Cross-doc linking | Universal | `docs links check` and move rewrite |
+| Layout Patterns | Universal | Manual review |
+| Code Mapping | Optional (code-bound corpora) | `docs links check` and `code_links` |
+| Authoring Lints | Universal | `docs_check` and lint engine |
+| Style Enforcement | Universal | `docs style` pipeline (proposed) |
 
 ## The Standards
 
-Each standard owns one concern. Every one shows how things are laid out, states the rule, and defends it.
+Each standard owns one concern. Every page shows the structure, states the rule, and explains why it holds.
 
-- **Layout and Linking**
+- **Universal Structure and Linking**
 
   - Structure
 
-    - The four layers, the depth ladder, folders and parent docs, and when a topic earns a folder.
+    - Bundle folders, L1 to L3 target (L4 max), parent abstracts, and split thresholds.
 
   - Numbering
 
-    - Two-digit prefixes, reading order in the filesystem, gaps, and the one named deviation.
+    - Tens-first prefixes, the 9-sibling cap, and host-managed slug scope.
 
   - Cross-doc linking
 
-    - Reference spans, canonical-home targets, and the restraint rules against overlinking.
+    - Typed doc and source references, backlink tracking, and restraint rules.
 
-  - Code linking
-
-    - One-way doc-to-code references by full path, updated when code moves.
-
-- **Content and Checks**
-
-  - In-code docs
-
-    - File headers, docstrings, and inline comments: where documentation continues into the source.
-
-  - Implementation layer
-
-    - Area pages, decision entries, the design-to-code mapping, and lazy accretion.
-
-  - Document Purpose
-
-    - One primary reader purpose within the existing layers, with supporting reasons and reference details.
+- **Universal Quality and Style**
 
   - Authoring Lints
 
-    - Rule ownership, draft and completion checks, and the distinction between required findings and editorial warnings.
+    - Shared rule ownership, draft and completion gates, and required versus warning findings.
 
   - Style Enforcement
 
-    - Proposed tiers that prime writers with STE, then verify pages with lints, judgment rules, and model rewrites.
+    - Proposed pipeline that primes writers with STE and verifies pages in tiers.
+
+  - Show the Shape (Style Guide)
+
+    - Shape-to-block routing table from plain lists to native typed blocks.
+
+- **Layout and Code Mapping**
+
+  - Layout Patterns
+
+    - One declared L1 axis, voluntary patterns versus enforced host profiles, four example patterns, and Layered mechanics.
+
+  - Code Mapping
+
+    - Optional direct links from docs to repo-relative source files, exported symbols, and lines.
+
+## Why
+
+Shared rules let many humans and agents edit the same corpus without drifting into conflicting layouts.
+
+- **One Canonical Home**
+
+  - When ten or more agents edit a corpus, every concept needs one predictable address.
+
+  - Separating universal protocol rules from a corpus's chosen layout pattern keeps that address scheme consistent across projects.
+
+- **Reasoning Travels With Decisions**
+
+  - A reader can re-derive what exists from the artifact, but not why it exists.
+
+  - Recorded reasoning helps returning humans onboard fast and stops agents from overturning deliberate choices.

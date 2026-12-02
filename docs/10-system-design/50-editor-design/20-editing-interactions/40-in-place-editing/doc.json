@@ -248,7 +248,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/30-data-model/20-block-design/20-typed-actions"
+              "path": "10-system-design/30-data-model/20-block-design"
             }
           }
         },

@@ -1,0 +1,1012 @@
+{
+  "schemaVersion": 1,
+  "id": "doc-aa8a657ad2c4bf8bf82144ad9d83d978",
+  "title": "Layout Patterns",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": [
+        "b-cp-intro",
+        "b-lp-structure-h",
+        "b-lp-structure-lead",
+        "b-lp-patterns-table",
+        "b-lp-profile-callout",
+        "b-lp-rule-h",
+        "b-lp-rule-lead",
+        "b-lp-rule-axis",
+        "b-lp-rule-owner",
+        "b-lp-rule-host",
+        "b-lp-rule-codemapping",
+        "b-lp-layered-h",
+        "b-lp-layered-lead",
+        "b-lp-layered-stack",
+        "b-lp-disk-lead",
+        "b-lp-disk-tree",
+        "b-lp-layered-rules-lead",
+        "b-lp-layered-agents",
+        "b-lp-layered-guides",
+        "b-lp-layered-gov",
+        "b-lp-why-h",
+        "b-lp-why-lead",
+        "b-lp-why-axis",
+        "b-lp-why-churn",
+        "b-lp-why-honest"
+      ]
+    },
+    "b-cp-intro": {
+      "id": "b-cp-intro",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Every docs-system corpus chooses one L1 organizing axis for its root folders instead of forcing one fixed tree on every domain. A voluntary layout pattern guides that choice, while an enforced host profile fixes the tree in server code. This page states the universal placement rule, compares four example layout patterns, defines the Layered mechanics, and explains why one clear axis prevents drift."
+        }
+      ],
+      "children": []
+    },
+    "b-lp-structure-h": {
+      "id": "b-lp-structure-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Structure"
+        }
+      ],
+      "children": []
+    },
+    "b-lp-structure-lead": {
+      "id": "b-lp-structure-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Four common L1 layout patterns show how different domains organize their root folders. These four patterns are examples rather than a closed list, so a corpus can define another axis when its domain requires one."
+        }
+      ],
+      "children": []
+    },
+    "b-lp-patterns-table": {
+      "id": "b-lp-patterns-table",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Pattern",
+          "Root Shape",
+          "Best Fit",
+          "Examples"
+        ],
+        "rows": [
+          [
+            "Layered",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "00-foundation"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "10-system-design"
+              },
+              {
+                "insert": ", optional "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "20-agents"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "30-implementation"
+              },
+              {
+                "insert": ", optional "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "40-89"
+              },
+              {
+                "insert": " guides, "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "90-specs"
+              },
+              {
+                "insert": ", and "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "99-appendix"
+              }
+            ],
+            "One stable contract spans multiple packages or implementations",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs-system"
+              }
+            ]
+          ],
+          [
+            "Pipeline",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "10-overview"
+              },
+              {
+                "insert": ", stage bundles, and "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "95-run-and-deploy"
+              },
+              {
+                "insert": " bookends"
+              }
+            ],
+            "Each stage contract, model or algorithm choice, and code pointer changes together",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "piece-finder"
+              }
+            ]
+          ],
+          [
+            "Concept Arc",
+            [
+              {
+                "insert": "Sequential concept bundles with optional trailing "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "90-implementation"
+              }
+            ],
+            "Single-system apps and conceptual models read in sequence",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "knowledge-system"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "meal-planning"
+              }
+            ]
+          ],
+          [
+            "Phase",
+            "Chronological phases or physical build stages",
+            "Time-bounded workflows, physical builds, and phased investigations",
+            [
+              {
+                "insert": "Knowledge Sessions, "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "gaze-desk"
+              }
+            ]
+          ]
+        ],
+        "title": "Example L1 layout patterns"
+      },
+      "children": []
+    },
+    "b-lp-profile-callout": {
+      "id": "b-lp-profile-callout",
+      "type": "callout",
+      "props": {
+        "kind": "Voluntary Pattern Versus Host Profile",
+        "tone": "info"
+      },
+      "text": [
+        {
+          "insert": "A voluntary layout pattern is an authoring choice declared on the root page. An enforced host profile fixes required folders in server code, such as Knowledge Sessions enforcing "
+        },
+        {
+          "insert": "10-align",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " through "
+        },
+        {
+          "insert": "60-report",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "b-lp-rule-h": {
+      "id": "b-lp-rule-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "The Rule"
+        }
+      ],
+      "children": []
+    },
+    "b-lp-rule-lead": {
+      "id": "b-lp-rule-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Four universal rules govern root layout choice across every docs-system corpus."
+        }
+      ],
+      "children": []
+    },
+    "b-lp-rule-axis": {
+      "id": "b-lp-rule-axis",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Pick One L1 Axis",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-lp-rule-axis-1",
+        "b-lp-rule-axis-2"
+      ]
+    },
+    "b-lp-rule-axis-1": {
+      "id": "b-lp-rule-axis-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Choose one organizing axis at the corpus root and declare it on the root or overview page."
+        }
+      ],
+      "children": []
+    },
+    "b-lp-rule-axis-2": {
+      "id": "b-lp-rule-axis-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Never mix a second organizing axis into the same root level."
+        }
+      ],
+      "children": []
+    },
+    "b-lp-rule-owner": {
+      "id": "b-lp-rule-owner",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Record Once on the Narrowest Owner",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-lp-rule-owner-1",
+        "b-lp-rule-owner-2"
+      ]
+    },
+    "b-lp-rule-owner-1": {
+      "id": "b-lp-rule-owner-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Record each contract, code map, and decision entry once on the narrowest owning page on that axis."
+        }
+      ],
+      "children": []
+    },
+    "b-lp-rule-owner-2": {
+      "id": "b-lp-rule-owner-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Link to that owning page from other affected pages using "
+        },
+        {
+          "insert": "Cross-doc linking",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/30-cross-doc-linking"
+            }
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "b-lp-rule-host": {
+      "id": "b-lp-rule-host",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Separate Voluntary Patterns From Host Profiles",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-lp-rule-host-1",
+        "b-lp-rule-host-2"
+      ]
+    },
+    "b-lp-rule-host-1": {
+      "id": "b-lp-rule-host-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Treat a layout pattern as a declared convention chosen to fit the domain."
+        }
+      ],
+      "children": []
+    },
+    "b-lp-rule-host-2": {
+      "id": "b-lp-rule-host-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Follow the server contract when a host enforces a fixed profile, and let that server own the required slots."
+        }
+      ],
+      "children": []
+    },
+    "b-lp-rule-codemapping": {
+      "id": "b-lp-rule-codemapping",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Keep Code-Mapping Rules Layout-Neutral",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-lp-rule-codemapping-1",
+        "b-lp-rule-codemapping-2"
+      ]
+    },
+    "b-lp-rule-codemapping-1": {
+      "id": "b-lp-rule-codemapping-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Every software corpus follows the same source boundary and decision-entry format regardless of its L1 layout."
+        }
+      ],
+      "children": []
+    },
+    "b-lp-rule-codemapping-2": {
+      "id": "b-lp-rule-codemapping-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "See optional "
+        },
+        {
+          "insert": "Code Mapping",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/50-code-mapping"
+            }
+          }
+        },
+        {
+          "insert": " for direct source-link rules that apply across any code-bound layout."
+        }
+      ],
+      "children": []
+    },
+    "b-lp-layered-h": {
+      "id": "b-lp-layered-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Layered Pattern Mechanics"
+        }
+      ],
+      "children": []
+    },
+    "b-lp-layered-lead": {
+      "id": "b-lp-layered-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "A corpus that chooses the Layered pattern splits stable intent from volatile code across four descending tiers. Foundation changes rarely, system design tracks behavior, optional agents hold agent contracts, and implementation maps the current code."
+        }
+      ],
+      "children": []
+    },
+    "b-lp-layered-stack": {
+      "id": "b-lp-layered-stack",
+      "type": "stack",
+      "props": {
+        "boundaries": [
+          {
+            "after": "00-foundation",
+            "rule": "Changes rarely and anchors every design contract below"
+          },
+          {
+            "after": "10-system-design",
+            "rule": "Never links down to implementation or embeds code details"
+          },
+          {
+            "after": "20-agents",
+            "rule": "Omit when the corpus has no participating agents"
+          }
+        ],
+        "nodes": [
+          {
+            "badge": "intent",
+            "detail": "Core idea behind the system and why it exists",
+            "name": "00-foundation",
+            "uses": "anchors"
+          },
+          {
+            "badge": "behavior",
+            "detail": "Implementation-agnostic contracts and behavior",
+            "name": "10-system-design",
+            "uses": "governs"
+          },
+          {
+            "badge": "optional",
+            "detail": "Agent definitions, context, tools, outputs, and ownership",
+            "name": "20-agents",
+            "uses": "directs"
+          },
+          {
+            "badge": "mapping",
+            "detail": "How current code realizes design and key choices",
+            "name": "30-implementation"
+          }
+        ]
+      },
+      "children": []
+    },
+    "b-lp-disk-lead": {
+      "id": "b-lp-disk-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "On disk, a Layered corpus places these tiers at the root alongside optional guide tiers and the appendix."
+        }
+      ],
+      "children": []
+    },
+    "b-lp-disk-tree": {
+      "id": "b-lp-disk-tree",
+      "type": "file-tree",
+      "props": {
+        "entries": [
+          {
+            "note": "Core intent and principles every change compares against",
+            "path": "00-foundation/"
+          },
+          {
+            "note": "Implementation-agnostic behavior and contracts",
+            "path": "10-system-design/"
+          },
+          {
+            "note": "Optional agent definitions, tools, context, and outputs",
+            "path": "20-agents/"
+          },
+          {
+            "note": "Shallow mirror of top-level source directories",
+            "path": "30-implementation/"
+          },
+          {
+            "note": "Optional non-normative procedural guide tier (40 to 89)",
+            "path": "40-guides/"
+          },
+          {
+            "note": "Optional working specs and active proposals before adoption",
+            "path": "90-specs/"
+          },
+          {
+            "note": "Style guides, glossaries, and reference material",
+            "path": "99-appendix/"
+          }
+        ]
+      },
+      "children": []
+    },
+    "b-lp-layered-rules-lead": {
+      "id": "b-lp-layered-rules-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Three extra rules apply when a corpus adopts the Layered pattern."
+        }
+      ],
+      "children": []
+    },
+    "b-lp-layered-agents": {
+      "id": "b-lp-layered-agents",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Optional Agents Tier",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-lp-layered-agents-1",
+        "b-lp-layered-agents-2"
+      ]
+    },
+    "b-lp-layered-agents-1": {
+      "id": "b-lp-layered-agents-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Include "
+        },
+        {
+          "insert": "20-agents",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " only when the system defines participating agents with distinct tools, context, and outputs."
+        }
+      ],
+      "children": []
+    },
+    "b-lp-layered-agents-2": {
+      "id": "b-lp-layered-agents-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Omit "
+        },
+        {
+          "insert": "20-agents",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " when no agent contracts exist so the root never carries an empty tier."
+        }
+      ],
+      "children": []
+    },
+    "b-lp-layered-guides": {
+      "id": "b-lp-layered-guides",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Extension Guide Tiers (40 to 89)",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-lp-layered-guides-1",
+        "b-lp-layered-guides-2",
+        "b-lp-layered-guides-3"
+      ]
+    },
+    "b-lp-layered-guides-1": {
+      "id": "b-lp-layered-guides-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Declare numbered root tiers from 40 through 89 for procedural guides, use 90-specs for working proposals before adoption, and reserve 99-appendix for style and reference material."
+        }
+      ],
+      "children": []
+    },
+    "b-lp-layered-guides-2": {
+      "id": "b-lp-layered-guides-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Announce the tier as a guides tier on its parent page and link up to normative tiers instead of restating contracts."
+        }
+      ],
+      "children": []
+    },
+    "b-lp-layered-guides-3": {
+      "id": "b-lp-layered-guides-3",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Keep point-in-time reports and run logs out of guides tiers."
+        }
+      ],
+      "children": []
+    },
+    "b-lp-layered-gov": {
+      "id": "b-lp-layered-gov",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Upward Governed-By Links",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-lp-layered-gov-1",
+        "b-lp-layered-gov-2"
+      ]
+    },
+    "b-lp-layered-gov-1": {
+      "id": "b-lp-layered-gov-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Link one-way up from "
+        },
+        {
+          "insert": "30-implementation",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " area pages to the "
+        },
+        {
+          "insert": "10-system-design",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " pages that constrain them."
+        }
+      ],
+      "children": []
+    },
+    "b-lp-layered-gov-2": {
+      "id": "b-lp-layered-gov-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Never link down from "
+        },
+        {
+          "insert": "10-system-design",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " into "
+        },
+        {
+          "insert": "30-implementation",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and follow every restraint rule in "
+        },
+        {
+          "insert": "Cross-doc linking",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/30-cross-doc-linking"
+            }
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "b-lp-why-h": {
+      "id": "b-lp-why-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Why"
+        }
+      ],
+      "children": []
+    },
+    "b-lp-why-lead": {
+      "id": "b-lp-why-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Declaring one L1 axis keeps documentation predictable without forcing unrelated domains into one rigid template."
+        }
+      ],
+      "children": []
+    },
+    "b-lp-why-axis": {
+      "id": "b-lp-why-axis",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "One Predictable Address Per Axis",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-lp-why-axis-1",
+        "b-lp-why-axis-2"
+      ]
+    },
+    "b-lp-why-axis-1": {
+      "id": "b-lp-why-axis-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "When many humans and agents edit one corpus, a declared root axis tells every author where a new page belongs."
+        }
+      ],
+      "children": []
+    },
+    "b-lp-why-axis-2": {
+      "id": "b-lp-why-axis-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Mixing two root axes creates duplicate homes and forces readers to search both branches for one answer."
+        }
+      ],
+      "children": []
+    },
+    "b-lp-why-churn": {
+      "id": "b-lp-why-churn",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Fit Structure to Rate of Change",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-lp-why-churn-1",
+        "b-lp-why-churn-2"
+      ]
+    },
+    "b-lp-why-churn-1": {
+      "id": "b-lp-why-churn-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Multi-package contracts stay clear when "
+        },
+        {
+          "insert": "10-system-design",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " stays separate from "
+        },
+        {
+          "insert": "30-implementation",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "b-lp-why-churn-2": {
+      "id": "b-lp-why-churn-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Stage pipelines stay accurate when each stage owns its contract and code pointers together."
+        }
+      ],
+      "children": []
+    },
+    "b-lp-why-honest": {
+      "id": "b-lp-why-honest",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Voluntary Patterns Stay Honest",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-lp-why-honest-1"
+      ]
+    },
+    "b-lp-why-honest-1": {
+      "id": "b-lp-why-honest-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Distinguishing authoring patterns from server-enforced profiles stops teams from treating an unverified folder convention as a hard platform rule."
+        }
+      ],
+      "children": []
+    }
+  }
+}

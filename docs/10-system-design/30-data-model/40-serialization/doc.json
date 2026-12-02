@@ -9,45 +9,730 @@
       "type": "paragraph",
       "props": {},
       "children": [
-        "b-50-canonical-bytes-lead-2",
-        "b-50-canonical-bytes-serializer-3",
-        "b-50-canonical-bytes-serializer-rules-4",
-        "b-50-canonical-bytes-key-order-table-5",
-        "b-50-canonical-bytes-diff-callout-6",
-        "b-50-canonical-bytes-defensive-7",
-        "b-ser-render-pointer-1",
-        "b-50-canonical-bytes-hashing-11",
-        "b-50-canonical-bytes-hashing-shape-12",
-        "b-50-canonical-bytes-hashing-why-13"
+        "b-ser-intro",
+        "b-ser-contract-card",
+        "b-ser-layout-h",
+        "b-ser-layout-lead",
+        "b-ser-corpus-tree",
+        "b-ser-hashes-h",
+        "b-ser-hashes-lead",
+        "b-ser-hashes-table",
+        "b-ser-canon-h",
+        "b-ser-canon-lead",
+        "b-ser-rule-order",
+        "b-ser-rule-coerce",
+        "b-ser-rule-sidecar",
+        "b-ser-derived-callout"
       ]
     },
-    "b-50-canonical-bytes-lead-2": {
-      "id": "b-50-canonical-bytes-lead-2",
+    "b-ser-intro": {
+      "id": "b-ser-intro",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "The same document must always become identical bytes. Everything downstream leans on that: git diffs stay reviewable, goldens stay byte-exact, and a SHA-256 hash of the file is a usable identity. A document has three derived forms: canonical JSON on disk, a markdown render for agents, and a content hash for write preconditions. All three exist because serialization is deterministic."
+          "insert": "Each page bundle persists canonical JSON on disk so git diffs stay small and writes verify exact hash preconditions. In "
+        },
+        {
+          "insert": "docs/10-guides/20-retries",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", canonical bytes produce one "
+        },
+        {
+          "insert": "docHash",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for "
+        },
+        {
+          "insert": "retries-guide",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", while raw-byte hashes guard history blobs, sidecars, and tree plans."
         }
       ],
       "children": []
     },
-    "b-50-canonical-bytes-serializer-3": {
-      "id": "b-50-canonical-bytes-serializer-3",
+    "b-ser-contract-card": {
+      "id": "b-ser-contract-card",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Contract",
+          "Source",
+          "Stored Path",
+          "Hash Scope",
+          "Write Path"
+        ],
+        "density": "compact",
+        "rows": [
+          [
+            "Canonical doc tree",
+            [
+              {
+                "insert": "model "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "doc-schema.ts"
+              }
+            ],
+            [
+              {
+                "insert": "bundle "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "doc.json"
+              }
+            ],
+            [
+              {
+                "insert": "Canonical "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docHash"
+              }
+            ],
+            [
+              {
+                "insert": "server "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "doc-ops.ts"
+              }
+            ]
+          ],
+          [
+            "Page history",
+            [
+              {
+                "insert": "server "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "doc-history.ts"
+              }
+            ],
+            [
+              {
+                "insert": "root "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": ".doc-history/"
+              }
+            ],
+            [
+              {
+                "insert": "Raw "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "sha256Hex"
+              }
+            ],
+            [
+              {
+                "insert": "server "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "doc-history.ts"
+              }
+            ]
+          ],
+          [
+            "Bundle sidecars",
+            [
+              {
+                "insert": "server "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "bundle.ts"
+              }
+            ],
+            [
+              {
+                "insert": "bundle "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "*.json"
+              }
+            ],
+            "Raw UTF-8 text",
+            [
+              {
+                "insert": "safe-path "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "atomicWrite"
+              }
+            ]
+          ],
+          [
+            "Tree revision & plan",
+            [
+              {
+                "insert": "server "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "tree-etag.ts"
+              }
+            ],
+            "Corpus tree & read set",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "treeEtag"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "tree_hash"
+              }
+            ],
+            [
+              {
+                "insert": "server "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "manage-files.ts"
+              }
+            ]
+          ],
+          [
+            "Markdown projection",
+            [
+              {
+                "insert": "model "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "project-markdown"
+              }
+            ],
+            "Computed at read time",
+            "None (derived)",
+            "Read-only"
+          ]
+        ],
+        "title": "Serialization Contract Card"
+      },
+      "children": []
+    },
+    "b-ser-layout-h": {
+      "id": "b-ser-layout-h",
       "type": "heading",
       "props": {
         "level": 2
       },
       "text": [
         {
-          "insert": "The Deterministic Serializer"
+          "insert": "Persisted Corpus Layout"
         }
       ],
       "children": []
     },
-    "b-50-canonical-bytes-serializer-rules-4": {
-      "id": "b-50-canonical-bytes-serializer-rules-4",
+    "b-ser-layout-lead": {
+      "id": "b-ser-layout-lead",
       "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Blue marks the "
+        },
+        {
+          "insert": "retries-guide",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " page bundle, green marks durable page history, and orange marks corpus-level change sets and locks."
+        }
+      ],
+      "children": []
+    },
+    "b-ser-corpus-tree": {
+      "id": "b-ser-corpus-tree",
+      "type": "file-tree",
+      "props": {
+        "entries": [
+          {
+            "color": "blue",
+            "note": "Page bundle for retries-guide (root b-root)",
+            "path": "10-guides/20-retries/"
+          },
+          {
+            "note": "Canonical block tree with b-h1, b-limit, and b-tbl",
+            "path": "10-guides/20-retries/doc.json"
+          },
+          {
+            "note": "Optional review annotations sidecar",
+            "path": "10-guides/20-retries/annotations.json"
+          },
+          {
+            "note": "Staged and resolved DocProposal records",
+            "path": "10-guides/20-retries/proposals.json"
+          },
+          {
+            "note": "Embedded Canvas sidecar (./assets/canvases/...)",
+            "path": "10-guides/20-retries/assets/canvases/flow.canvas.json"
+          },
+          {
+            "note": "Embedded Sequence sidecar (./assets/sequences/...)",
+            "path": "10-guides/20-retries/assets/sequences/retry.sequence.json"
+          },
+          {
+            "color": "green",
+            "note": "Durable raw-byte page history root",
+            "path": ".doc-history/"
+          },
+          {
+            "note": "Content-addressed doc.json copies (<hash[0..2]>/<hash>)",
+            "path": ".doc-history/blobs/"
+          },
+          {
+            "note": "Append-only DocVersion log, oldest first",
+            "path": ".doc-history/pages/10-guides/20-retries/versions.jsonl"
+          },
+          {
+            "color": "orange",
+            "note": "Corpus-level change sets and journals",
+            "path": ".changesets/"
+          },
+          {
+            "note": "Persisted DocChangeSet record",
+            "path": ".changesets/<id>.json"
+          },
+          {
+            "note": "Crash-recovery apply journal for an in-flight accept",
+            "path": ".changesets/<id>.journal.json"
+          },
+          {
+            "note": "Durable delete staging (<id>/deleted and manifest.json)",
+            "path": ".changesets/tree-journal/"
+          },
+          {
+            "note": "Corpus lock serializing manageFiles and restoreManagedFiles",
+            "path": ".changesets/.management-lock"
+          }
+        ]
+      },
+      "children": []
+    },
+    "b-ser-hashes-h": {
+      "id": "b-ser-hashes-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Four Live Hash Scopes"
+        }
+      ],
+      "children": []
+    },
+    "b-ser-hashes-lead": {
+      "id": "b-ser-hashes-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Four SHA-256 hash scopes separate logical document identity from raw disk bytes in "
+        },
+        {
+          "insert": "packages/docs-server/src/content-hash.ts",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-server/src/content-hash.ts"
+            }
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "packages/docs-server/src/doc-history.ts",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-server/src/doc-history.ts"
+            }
+          }
+        },
+        {
+          "insert": ", and "
+        },
+        {
+          "insert": "packages/docs-server/src/tree-etag.ts",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-server/src/tree-etag.ts"
+            }
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "b-ser-hashes-table": {
+      "id": "b-ser-hashes-table",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Hash Scope",
+          "Input Bytes",
+          "Read Field",
+          "Write Precondition"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "insert": "Canonical "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docHash"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "serializeDocDocument"
+              },
+              {
+                "insert": " output after legacy coercion"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "doc_hash"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "expected_hash"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "DocProposal.baseHash"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "Raw "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "doc.json"
+              },
+              {
+                "insert": " bytes"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "sha256Hex"
+              },
+              {
+                "insert": " on exact disk bytes"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "DocVersion.hash"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "liveHash"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "ChangeSetJournalEntry.beforeHash"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "createdDocSha256"
+              }
+            ]
+          ],
+          [
+            "Raw UTF-8 sidecar text",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "createContentHash"
+              },
+              {
+                "insert": " on raw sidecar text"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "annotations_hash"
+              },
+              {
+                "insert": " (or "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "null"
+              },
+              {
+                "insert": "), "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "content_hash"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "expected_hash"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "expected_component_hash"
+              }
+            ]
+          ],
+          [
+            "Tree revision hash",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "treeEtag(tree)"
+              },
+              {
+                "insert": " or "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "manageFiles"
+              },
+              {
+                "insert": " plan entries"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "ETag"
+              },
+              {
+                "insert": ", preview "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "tree_hash"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "If-None-Match"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "expected_tree_hash"
+              }
+            ]
+          ]
+        ],
+        "title": "Live Hash Scopes and Preconditions"
+      },
+      "children": []
+    },
+    "b-ser-canon-h": {
+      "id": "b-ser-canon-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Canonicalization Rules"
+        }
+      ],
+      "children": []
+    },
+    "b-ser-canon-lead": {
+      "id": "b-ser-canon-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The serializer in "
+        },
+        {
+          "insert": "packages/docs-model/src/doc-schema.ts",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-model/src/doc-schema.ts"
+            }
+          }
+        },
+        {
+          "insert": " defines exact byte boundaries between canonical document identity and raw disk files."
+        }
+      ],
+      "children": []
+    },
+    "b-ser-rule-order": {
+      "id": "b-ser-rule-order",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Fixed Key Order and DFS Blocks",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-ser-rule-order-1",
+        "b-ser-rule-order-2"
+      ]
+    },
+    "b-ser-rule-order-1": {
+      "id": "b-ser-rule-order-1",
+      "type": "list-item",
       "props": {},
       "text": [
         {
@@ -57,61 +742,62 @@
           }
         },
         {
-          "insert": " fixes every degree of freedom JSON leaves open: a stable key order at every level, blocks emitted in depth-first document order, two-space indentation, and a trailing newline. In-memory key insertion order is irrelevant. The same document becomes identical bytes, every time. Because blocks are emitted in document order, a sibling reorder reads as a localized line move in the diff, not a file-wide shuffle."
+          "insert": " writes 2-space JSON with a trailing newline, fixed top-level and block key order, and depth-first block order from "
+        },
+        {
+          "insert": "docBlockOrder",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []
     },
-    "b-50-canonical-bytes-key-order-table-5": {
-      "id": "b-50-canonical-bytes-key-order-table-5",
-      "type": "structured-table",
-      "props": {
-        "columns": [
-          "level",
-          "key order"
-        ],
-        "density": "compact",
-        "rows": [
-          [
-            "document",
-            "schemaVersion, id, title, root, blocks"
-          ],
-          [
-            "block",
-            "id, type, props, text, children"
-          ],
-          [
-            "props",
-            "alphabetical"
-          ],
-          [
-            "span",
-            "insert, attributes"
-          ],
-          [
-            "attributes",
-            "bold, italic, strike, code, link, reference"
-          ],
-          [
-            "reference",
-            "kind, path, symbol, line, section, label"
-          ]
-        ],
-        "title": "Canonical key orders"
-      },
-      "children": []
-    },
-    "b-50-canonical-bytes-diff-callout-6": {
-      "id": "b-50-canonical-bytes-diff-callout-6",
-      "type": "callout",
-      "props": {
-        "kind": "Git-diff discipline",
-        "tone": "decision"
-      },
+    "b-ser-rule-order-2": {
+      "id": "b-ser-rule-order-2",
+      "type": "list-item",
+      "props": {},
       "text": [
         {
-          "insert": "Canonical bytes are a contract, not a convenience: every write path (server saves, migrations, authoring scripts) must round-trip through "
+          "insert": "Top-level keys of "
         },
+        {
+          "insert": "block.props",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " sort alphabetically, but arbitrary nested prop objects keep their original key order without recursive sorting."
+        }
+      ],
+      "children": []
+    },
+    "b-ser-rule-coerce": {
+      "id": "b-ser-rule-coerce",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Coercion and Raw-Byte Divergence",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-ser-rule-coerce-1",
+        "b-ser-rule-coerce-2"
+      ]
+    },
+    "b-ser-rule-coerce-1": {
+      "id": "b-ser-rule-coerce-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
         {
           "insert": "validateDocDocument",
           "attributes": {
@@ -119,109 +805,228 @@
           }
         },
         {
-          "insert": " and "
+          "insert": " coerces retired "
         },
         {
-          "insert": "serializeDocDocument",
+          "insert": "quote",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " before bytes reach disk. A hand-edited doc.json that validates but is not canonical will re-serialize to different bytes on its next save, polluting that diff."
-        }
-      ],
-      "children": []
-    },
-    "b-50-canonical-bytes-defensive-7": {
-      "id": "b-50-canonical-bytes-defensive-7",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "One defensive edge: if the serializer is handed an invalid document with unreachable blocks, it appends them after the document-order walk, sorted by id. Even broken input serializes deterministically instead of depending on map iteration order."
-        }
-      ],
-      "children": []
-    },
-    "b-ser-render-pointer-1": {
-      "id": "b-ser-render-pointer-1",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "The second derived form is the runtime markdown render: pure, never written to disk, so it can never go stale against the source of truth. Its per-type mappings belong to each block's "
+          "insert": " blocks to "
         },
         {
-          "insert": "agent renderer",
+          "insert": "paragraph",
           "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and unknown string types to "
+        },
+        {
+          "insert": "callout",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " before "
+        },
+        {
+          "insert": "docHash",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " is computed."
+        }
+      ],
+      "children": []
+    },
+    "b-ser-rule-coerce-2": {
+      "id": "b-ser-rule-coerce-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "On a hand-edited non-canonical file, "
+        },
+        {
+          "insert": "docHash",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " differs from raw "
+        },
+        {
+          "insert": "liveHash",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " until the next save writes canonical bytes."
+        }
+      ],
+      "children": []
+    },
+    "b-ser-rule-sidecar": {
+      "id": "b-ser-rule-sidecar",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Sidecar and Tree Preconditions",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-ser-rule-sidecar-1",
+        "b-ser-rule-sidecar-2"
+      ]
+    },
+    "b-ser-rule-sidecar-1": {
+      "id": "b-ser-rule-sidecar-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Sidecar loaders in "
+        },
+        {
+          "insert": "packages/docs-server/src/bundle.ts",
+          "attributes": {
+            "code": true,
             "reference": {
-              "kind": "doc",
-              "path": "10-system-design/30-data-model/20-block-design/40-agent-renderer"
+              "kind": "source",
+              "path": "packages/docs-server/src/bundle.ts"
             }
           }
         },
         {
-          "insert": ", and the read contract to the "
+          "insert": " hash raw UTF-8 text and return "
         },
         {
-          "insert": "agent surface",
+          "insert": "null",
           "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/20-translation-layer/20-agent-surface"
-            }
+            "code": true
           }
         },
         {
-          "insert": "."
+          "insert": " for "
+        },
+        {
+          "insert": "annotations_hash",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " when "
+        },
+        {
+          "insert": "annotations.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " is absent."
         }
       ],
       "children": []
     },
-    "b-50-canonical-bytes-hashing-11": {
-      "id": "b-50-canonical-bytes-hashing-11",
-      "type": "heading",
+    "b-ser-rule-sidecar-2": {
+      "id": "b-ser-rule-sidecar-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Tree moves, deletes, and renames in "
+        },
+        {
+          "insert": "packages/docs-server/src/manage-files.ts",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-server/src/manage-files.ts"
+            }
+          }
+        },
+        {
+          "insert": " check "
+        },
+        {
+          "insert": "expected_tree_hash",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " against the reviewed preview plan before taking locks."
+        }
+      ],
+      "children": []
+    },
+    "b-ser-derived-callout": {
+      "id": "b-ser-derived-callout",
+      "type": "callout",
       "props": {
-        "level": 2
+        "title": "Derived Projections & Bundle Paths",
+        "tone": "info"
       },
       "text": [
         {
-          "insert": "Content Hashes"
-        }
-      ],
-      "children": []
-    },
-    "b-50-canonical-bytes-hashing-shape-12": {
-      "id": "b-50-canonical-bytes-hashing-shape-12",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "The content hash is SHA-256 hex over the on-disk bytes. One hash definition is shared by every surface that hashes content: doc hashes, annotation-sidecar hashes, and canvas hashes all derive byte-identical values for identical content."
-        }
-      ],
-      "children": []
-    },
-    "b-50-canonical-bytes-hashing-why-13": {
-      "id": "b-50-canonical-bytes-hashing-why-13",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Hashes are the staleness precondition on writes: a mutation names the hash of the document it thinks it is editing, and the write authority rejects the op if the file has moved on. That only works because serialization is canonical — the hash changes when and only when the document actually changes. A successful write persists the validated, normalized document rather than the raw operation result, so the hash a save returns is exactly the hash the next load computes from disk. The refusal, locking, and atomicity behavior built on this precondition lives in "
-        },
-        {
-          "insert": "the mutation model",
+          "insert": "projectToMarkdown",
           "attributes": {
+            "code": true,
             "reference": {
-              "kind": "doc",
-              "path": "10-system-design/30-data-model/50-mutation-model"
+              "kind": "source",
+              "path": "packages/docs-model/src/project-markdown.ts"
             }
           }
         },
         {
-          "insert": "."
+          "insert": " computes Markdown at read time and never persists a mirror file. "
+        },
+        {
+          "insert": "canonicalBundleSrc",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-model/src/bundle-src.ts"
+            }
+          }
+        },
+        {
+          "insert": " normalizes bare "
+        },
+        {
+          "insert": "assets/...",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " paths to "
+        },
+        {
+          "insert": "./assets/...",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " so bundle links resolve consistently."
         }
       ],
       "children": []

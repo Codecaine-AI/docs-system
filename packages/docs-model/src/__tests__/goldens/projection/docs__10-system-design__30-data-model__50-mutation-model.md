@@ -1,145 +1,192 @@
-Every document change is one of seven ops. Six are generic structural/text mutations. The seventh, `componentAction`, is the typed-action bridge for component-owned actions. A successful apply always yields exact inverse ops, so undo is just another apply in the opposite direction.
+Every page edit runs through one server write pipeline that checks preconditions, validates ops, writes history first, and persists canonical JSON. Updating `b-limit` in `docs/10-guides/20-retries` executes this pipeline, while Undo and History, Proposals and Change Sets, Copy and Paste, and Translation Layer own their respective flows.
 
-The model is transport-agnostic: it defines the algebra, invariants, inverses, and refusal rules, not the UI or file write path. For the exact op surface, read the data model — doc.json shapes. For package structure and transport wiring, read the implementation tier.
+**Mutation Model Contract Card**
 
-The point is standardization. Components define what can change: their own actions. This model defines how any change behaves: validated, inverted, recorded, broadcast. A table cell edit and a file-tree entry undo the same way, not because they share code, but because both are ops.
+| Contract | Source | Stored Path | Hash Scope | Write Path |
+| --- | --- | --- | --- | --- |
+| DocOp algebra | model `doc-ops.ts` | In-memory transform | None (pure) | pure `applyOps` |
+| Bundle save pipeline | server `doc-ops.ts` | bundle `doc.json` | Canonical `docHash` | locked `doc-ops.ts` |
+| Forwarded sidecar op | server `store.ts` | bundle `assets/*/*.json` | Doc + sidecar hash | store `forward*Action` |
+| Draft lock lease | server `draft-locks.ts` | In-memory per root | None (180 s TTL) | store `DraftLockStore` |
+| Change broadcast | server `docs-events.ts` | In-memory SSE stream | None (ephemeral) | pub/sub `docs-events.ts` |
 
-## The Interactions
+## Seven DocOp Primitives
 
-- Undo & redo
+The pure op reducer in `packages/docs-model/src/doc-ops.ts` transforms `retries-guide` without mutating its input and returns exact inverse ops in reverse apply order.
 
-  - Inverses, the patch ledger, undo by patch id, redo as undoing the undo, and the editor's local history.
-
-- Copy & paste
-
-  - Typed clipboard payloads, top-level block-run pastes, fresh ids for copies, and the validation gate.
-
-## The Op Algebra
-
-The six generic ops cover document structure and rich text. `componentAction` is the seventh: it names a component-owned action, whose TypeBox params the dispatcher validates before apply, then expands to `updateBlock` semantics. Param issues use `$.params.<name>`, and unknown extra params remain tolerated.
-
-**Seven mutation ops**
-
-| op | semantic role |
-| --- | --- |
-| insertBlock | Adds a fresh non-colliding block under an existing parent at an ordered child index. |
-| updateBlock | Mutates an existing block in place: shallow-merge props and/or replace text while preserving the id. |
-| deleteBlock | Removes a block subtree, or splices its children into the former slot when reparenting is requested. |
-| moveBlock | Detaches a block and inserts it under another parent, rejecting moves that would create cycles. |
-| splitBlock | Splits one text-bearing block into two sibling blocks; the new sibling gets a fresh id. |
-| mergeBlocks | Combines contiguous siblings into one fresh block. |
-| componentAction | Runs a component-owned typed action and applies its validated result as an updateBlock patch. |
-
-`updateBlock` is a shallow patch, not a replacement object.
-
-- `props` keys merge one level deep.
-
-- A key set to `undefined` removes that prop.
-
-- `text` replaces the block's rich-text array wholesale when present.
-
-- The block id is preserved, which keeps comment and backlink anchors stable through ordinary edits.
-
-`splitBlock` and `mergeBlocks` mint fresh ids because they change identity boundaries. `updateBlock` preserves the id because the same conceptual block remains in place.
-
-## Inverse Ops and Undo
-
-Every successful apply returns exact inverse ops for the state it actually changed. Applying those inverses to the resulting document reverts the change, including order, props, text, and subtree placement. The undo ledger records the inverse batch under a `patch_id`; that patch id is the unit a user or agent undoes. A multi-op patch therefore rolls back as one conceptual edit instead of as individual low-level steps.
-
-## Refusing an Apply
-
-A syntactically valid op batch can still be refused before bytes change: hash staleness, a draft lock, or strict props validation. For `insertBlock` and `updateBlock`, applyOp validates the resulting props against the owning component’s closed state schema. `componentAction` reaches the same gate through updateBlock. Nonconforming writes return `{ ok: false, issues }` at `$.op.props.<key>`. splitBlock and mergeBlocks are not revalidated because they copy existing props. Ops also refuse structural illegality outright: a missing target block, an invalid child index, an illegal root change, or a move that would create a cycle. Reads and loads remain tolerant: structural validation never rejects a document for props content. Undo replay is exempt from strict props validation because it restores a previously-accepted state.
-
-- `expected_hash`: the content hash the change was computed against. If the current content has a different hash, the apply is rejected; over HTTP this is `409`, and nothing is written.
-
-- draft lock
-
-  - An expiring, heartbeat-renewed per-session claim rejects a writer with a different session identity.
-
-  - Over HTTP this is `423`.
-
-  - The lock is coordination, not correctness: expiry, absence, or loss of a lock never proves freshness, so the hash precondition remains the correctness check.
-
-One session identity threads through all of this. Each editing session (a browser tab, an agent run) carries a single `session_id` on its writes. That one id is checked against the draft lock, names the actor on the resulting change event, and lets a session filter its own echoes out of the change stream. If a session's locks and writes named different identities, the authority would reject the session's own saves as a foreign writer.
-
-## Atomicity and the Validation Gate
-
-The write authority serializes the whole read–check–apply–write sequence per document, and the `expected_hash` comparison occurs inside that critical section. Two writers holding the same baseline cannot both pass and overwrite one another. Writes to different documents proceed concurrently, and a refused batch does not poison the writers queued behind it. A batch is all-or-nothing: on success every op applies, the inverse batch is recorded under a `patch_id`, a change event broadcasts, and the new document and hash return to the caller. On any refusal, nothing is written.
-
-> **Write gate: Invalid post-op documents never reach disk** — Applying ops cannot by itself establish that every span and cross-reference is reloadable, so the authority validates the complete post-op document before persistence. Failure refuses the batch (`422` over HTTP) with typed issue paths. The existing file, undo ledger, and derived indexes stay untouched. What persists on success is the validator's normalized document, so the returned hash matches the next load's canonical bytes. An editor or agent bug cannot save a document the next load refuses.
-
-## Concurrency
-
-One runtime serves every agent on a corpus. A tree change waits only for writers that touch its read set.
-
-- **A one-doc write keeps its per-doc lock and `expected_hash`.**
-
-  - A shared mode of the store lock for writes comes only if the measured wait on that lock is over 1 s.
-
-- **A tree change checks only its read set.**
-
-  - A tree change is a move, rename, delete, title change, asset move, or restore.
-
-  - Its read set is the files it moves, deletes, or rewrites, and each file that references them.
-
-  - It takes locks in one order: `proposals.json`, `doc.json`, sidecars, then `annotations.json`, destination paths included.
-
-- **A read takes no store lock.**
-
-  - Each file write is an atomic rename, so a read sees the old bytes or the new bytes.
-
-## Component Actions (the Seventh Op)
-
-The structured bundles (tables, file trees, interaction surfaces, code, and the diagram types) expose named actions for their collections. A `componentAction` carries an action name plus params. The folded registry validates the params schema, applies, and returns the same inverse-op contract as every generic op. Discovery lists the current roster.
-
-Rich text has one action for a scalar prop, `list-item.setChecked`. It gives agents a named verb for the checklist toggle.
-
-**componentAction examples**
+**DocOp Reducer Surface**
 
 ```
-[action] structured-table.updateCell(rowIndex: number, column?: string, columnIndex?: number, value: string) -> updateBlock props patch (standard inverse)  # Set one cell, addressing the column by name (column) or position (columnIndex)
-  rowIndex: number
-  column?: string  # exactly one of column/columnIndex
-  columnIndex?: number
-  value: string
-[action] code.setAnnotation(lines: string, note: string, label?: string) -> updateBlock props patch (standard inverse)  # Upsert a line annotation keyed by its exact "lines" string
-  lines: string  # line range key, e.g. "4-9"
-  note: string
-  label?: string
+[action] applyOp(doc, { type: "insertBlock" }) -> DocOpResult  # Inserts a new block with a unique ASCII id into parent.children at index. Validates props with checkStateProps unless validateProps is false. Inverse deletes the inserted subtree.
+  doc: DocDocument  # Current document before the insert.
+  op: object  # Insert operation payload.
+    type: "insertBlock"  # Literal op discriminant.
+    blockId: string  # New stable ASCII id not present in doc.blocks.
+    parentId: string  # Existing parent block id.
+    index: number  # Insertion slot in [0, parent.children.length].
+    blockType: DocBlockType  # One of the 23 canonical DOC_BLOCK_TYPES.
+    props: Record<string, unknown>  # Typed props validated against the block schema.
+    text?: DeltaSpan[]  # Optional rich-text spans.
+  Example call:
+    applyOp(doc, { type: "insertBlock", blockId: "b-note", parentId: "b-root", index: 2, blockType: "paragraph", props: {}, text: [{ insert: "Backoff uses jitter." }] })
+[action] applyOp(doc, { type: "updateBlock" }) -> DocOpResult  # Shallow-merges props (keys set to undefined are deleted) and replaces text (null clears text) while keeping blockId stable for annotations and backlinks. Inverse restores prior prop keys and text.
+  doc: DocDocument  # Current document before the update.
+  op: object  # Update operation payload.
+    type: "updateBlock"  # Literal op discriminant.
+    blockId: string  # Existing block id preserved across the edit.
+    props?: Record<string, unknown>  # Shallow-merge patch where undefined deletes a key.
+    text?: DeltaSpan[] | null  # Replacement spans, or null to remove text.
+  Example call:
+    applyOp(doc, { type: "updateBlock", blockId: "b-limit", text: [{ insert: "Wait 45 seconds before retrying." }] })
+[action] applyOp(doc, { type: "deleteBlock" }) -> DocOpResult  # Removes a non-root block in subtree mode (default, removes descendants) or reparent mode (splices children into the parent). Dangling annotations remain detectable. Inverse re-inserts removed blocks and restores child edges.
+  doc: DocDocument  # Current document before the delete.
+  op: object  # Delete operation payload.
+    type: "deleteBlock"  # Literal op discriminant.
+    blockId: string  # Existing non-root block id to remove.
+    mode?: "subtree" | "reparent"  # "subtree" (default) or "reparent".
+  Example call:
+    applyOp(doc, { type: "deleteBlock", blockId: "b-note", mode: "subtree" })
+[action] applyOp(doc, { type: "moveBlock" }) -> DocOpResult  # Detaches a non-root block and inserts it at toIndex inside toParentId, rejecting moves into itself or any descendant. Block id stays stable. Inverse moves the block back to its original parent and index.
+  doc: DocDocument  # Current document before the move.
+  op: object  # Move operation payload.
+    type: "moveBlock"  # Literal op discriminant.
+    blockId: string  # Existing non-root block id to relocate.
+    toParentId: string  # Destination parent outside blockId subtree.
+    toIndex: number  # Target slot after detachment.
+  Example call:
+    applyOp(doc, { type: "moveBlock", blockId: "b-tbl", toParentId: "b-root", toIndex: 1 })
+[action] applyOp(doc, { type: "splitBlock" }) -> DocOpResult  # Splits a non-root block at a UTF-16 offset in [0, textLength], keeping children on the original id and minting a fresh non-colliding id for the tail sibling via idFactory. Inverse deletes the new sibling and restores original text.
+  doc: DocDocument  # Current document before the split.
+  op: object  # Split operation payload.
+    type: "splitBlock"  # Literal op discriminant.
+    blockId: string  # Existing non-root block id to split.
+    offset: number  # UTF-16 code-unit cut offset in [0, textLength].
+  idFactory: DocIdFactory  # Required factory that mints the fresh tail block id.
+  Example call:
+    applyOp(doc, { type: "splitBlock", blockId: "b-limit", offset: 15 }, idFactory)
+[action] applyOp(doc, { type: "mergeBlocks" }) -> DocOpResult  # Joins two or more contiguous non-root siblings into a freshly minted id via idFactory, keeping the first block type and props and concatenating texts and children. Inverse re-inserts originals, moves children back, and deletes the merged block.
+  doc: DocDocument  # Current document before the merge.
+  op: object  # Merge operation payload.
+    type: "mergeBlocks"  # Literal op discriminant.
+    blockIds: string[]  # At least two distinct contiguous sibling ids in document order.
+  idFactory: DocIdFactory  # Required factory that mints the merged block id.
+  Example call:
+    applyOp(doc, { type: "mergeBlocks", blockIds: ["b-limit", "b-note"] }, idFactory)
+[action] applyOp(doc, { type: "componentAction" }) -> DocOpResult  # Runs a registered "<blockType>.<verb>" action on blockId. Local actions delegate through updateBlock (keeping blockId and producing an updateBlock inverse). Forwarded canvas or sequence actions fail in applyOp and run via DocsStore with both expected_hash and expected_component_hash.
+  doc: DocDocument  # Current document before the action.
+  op: object  # Component action payload.
+    type: "componentAction"  # Literal op discriminant.
+    blockId: string  # Existing block matching the action blockType.
+    action: string  # Registry key formatted as "<blockType>.<verb>".
+    params: Record<string, unknown>  # Action arguments validated by checkParams.
+  Example call:
+    applyOp(doc, { type: "componentAction", blockId: "b-tbl", action: "structured-table.updateCell", params: { row: 0, column: 1, value: "45 seconds" } })
 ```
 
-Canvas and sequence actions are the exception that proves the authority boundary: they carry their owning engine's schema truth and forward to that engine's authority instead of patching document props.
+## Server Write Pipeline
 
-- A forwarded action travels alone. A batch that mixes one with any other op is refused, because no single transaction can span the document file and another authority's sidecar, and the model does not pretend otherwise.
+`applyDocOpsToBundle` in `packages/docs-server/src/doc-ops.ts` runs the entire read, guard, validate, history-first persist, and notify path inside one per-file lock.
 
-- The document's bytes stay unchanged. The sidecar authority applies the action under its own hash precondition and returns its own hash and undo token.
+```process-outline
+Apply Doc Ops Pipeline
+     -> Acquire Lock and Check Preconditions
+          -> Resolve bundle path and acquire withPathLock on canonical doc.json path
+          -> Load and validate bundle via loadDocBundle
+          -> If expected_hash is missing and CODECAINE_DOCS_REQUIRE_HASH=1
+               -> Return 428 with PAGE_HASH_REQUIRED and current_hash
+          -> If expected_hash does not match canonical docHash
+               -> Return 409 with current_hash and expected_hash
+          -> If DraftLockStore reports a foreign active lease
+               -> Return 423 with held_by lease info
+     -> Apply Ops and Normalize
+          -> Run applyOps with strict checkStateProps validation
+               > Op or strict prop refusal returns 400 with issues and writes nothing.
+          -> Revalidate the full result with validateDocDocument
+               > Schema failure returns 422 and leaves doc.json unchanged.
+          -> If normalize is not false
+               -> Run titleHeadingFixOps to remove a duplicate opening H1 and prepend its inverse
+     -> Run Blocking Lint Gate
+          -> Await textMeasureReady and run lintDocument against the pre-write baseline
+          -> If lint.blocking is nonempty
+               -> Return 422 with lint.blocking findings and leave disk unchanged
+     -> Persist History and Document
+          -> Serialize canonical bytes with serializeDocDocument
+          -> Record raw bytes in .doc-history/ via recordDocVersion first
+               > DocHistoryWriteError returns 500 before doc.json changes.
+          -> Write doc.json via docsFs(docsRoot).atomicWrite
+               > A lost docs root returns 503 via isDocsPathRefusal.
+     -> Record Undo and Notify
+          -> Mint patchId and call recordDocPatch with inverse ops and new hash
+          -> Trigger async backlinks reindex with indexDocSourceBestEffort
+          -> Broadcast DocsChangeEvent on the root SSE stream when called through DocsStore
+```
 
-## Change Events
+## Draft Lock Leases
 
-A successful apply broadcasts an SSE change event carrying the ids of blocks whose content or placement changed. Consumers use that id set to flash the affected blocks. The event is a notification of the applied patch, not a second write path.
+`DraftLockStore.forRoot(docsRoot)` isolates active editor leases per `canonicalDocsRoot` with a 180 s (`180_000` ms) TTL so foreign sessions receive 423 while an editor types.
 
-The event carries `{ path, changedIds, patchId, actor }` and publishes only after the mutation commits, never for a refused write. It is a hint, not state: canonical content stays on disk and consumers re-fetch it. Out-of-band filesystem edits enter the same stream under the actor `fs`. Derived indexes such as backlinks update best-effort after the commit. A broken or unavailable index can make derived lookups stale but can never veto a valid save.
+**DraftLockKey** — packages/docs-server/src/draft-locks.ts#DraftLockKey
 
-Auto-apply of incoming change events is held while a consumer has an unsaved or dirty draft. Remote changes therefore never clobber local work. If both sides touched overlapping state, the overlap appears as the `409` when the dirty draft is saved against its stale `expected_hash`.
+```
+kind: "doc" | "canvas" | "sequence"  # Resource category: `"doc"`, `"canvas"`, or `"sequence"`.
+path: string  # Normalized docs-root-relative path stripped of leading `docs/` and trailing `/doc.json` by `canonicalDraftLockPath`.
+```
 
-> **Gotcha: Why didn't the live update apply?** — SSE auto-apply is suppressed while your editor is dirty or a save is in flight. Incoming remote changes are held rather than clobbering your unsaved draft. Nothing is lost: once you save (or reload), any true overlap surfaces as the save-time 409 instead of a silent merge.
+```json
+{
+  "kind": "doc",
+  "path": "10-guides/20-retries"
+}
+```
 
-## Discovery
+**DraftLockInfo** — packages/docs-server/src/draft-locks.ts#DraftLockInfo
 
-`GET /api/blocks` exposes `{ schemaVersion: 2, ops, components }`.
+```
+sessionId: string  # Session identifier owning the lease. Writes carrying this same `sessionId` pass `checkForMutation`.
+acquiredAt: string  # ISO-8601 UTC timestamp when `acquire` or `heartbeat` created or renewed the lease.
+expiresAt: string  # ISO-8601 UTC expiry timestamp computed as `acquiredAt + 180_000` ms. Expired entries prune on lookup.
+```
 
-- Ops carry kernel descriptions.
+```json
+{
+  "sessionId": "sess-editor-1",
+  "acquiredAt": "2026-12-01T10:00:00.000Z",
+  "expiresAt": "2026-12-01T10:03:00.000Z"
+}
+```
 
-- Each component has name, description, types, and actions.
+## Write Refusals and Lock Ordering
 
-  - Types contain `{ type, carriesText, state }`.
+Every refusal returns a typed HTTP status code and leaves `doc.json` untouched before disk persistence.
 
-  - Actions contain `{ action, description, params }`.
+**Write Refusal Status Codes**
 
-- TypeBox state and params schemas are served verbatim as JSON Schema.
+| Status | Trigger | Response Fields | Disk Effect |
+| --- | --- | --- | --- |
+| `400` | Invalid bundle path, malformed op, or strict prop failure | `detail`, `issues` | No write |
+| `409` | Stale expected_hash or sidecar hash mismatch | `current_hash`, `expected_hash` | No write |
+| `422` | Post-op schema failure or blocking lint findings | `issues`, `lint` | No write |
+| `423` | Foreign active DraftLock lease held by another session | `held_by` | No write |
+| `428` | Missing expected_hash when CODECAINE_DOCS_REQUIRE_HASH=1 | `detail`, `current_hash` | No write |
+| `500` | recordDocVersion failed to write .doc-history/ | `detail` | No doc write |
+| `503` | Lost or unavailable docs root on atomicWrite | `detail` | No doc write |
 
-- There is no text/object category.
+Three coordination rules keep concurrent edits, forwarded sidecar actions, and multi-file rewrites deadlock-free.
 
-## Multi-Document Change-Sets
+- **Mutex and Multi-File Lock Order**
 
-Multi-document change-sets extend this model without adding a second mutation path. Each member proposal still accepts through the per-document path, preserving its hash precondition, draft lock, and ledger inverse; the coordinator accepts members in recorded order, interleaves document-tree operations and annotation migrations, and rolls back the applied prefix on failure. A successful set records one compound ledger entry, so undo is one action. The change-sets page defines the record and protocol.
+  - `withPathLock` in `packages/docs-server/src/path-mutex.ts` serializes read-check-write sections per canonical file path inside one server process.
+
+  - `manageFiles` in `packages/docs-server/src/manage-files.ts` acquires `.changesets/.management-lock` first, then locks files in order: `proposals.json`, `doc.json`, sidecars, and `annotations.json`.
+
+- **Forwarded Component Actions**
+
+  - `forwardCanvasAction` and `forwardSequenceAction` in `packages/docs-server/src/store.ts` check `expected_hash` on `doc.json` before checking `expected_component_hash`.
+
+  - Forwarded writes mutate only the referenced sidecar file and store its full prior snapshot in the patch ledger.
+
+- **SSE Change Broadcast**
+
+  - `publishDocsChangeEvent` in `packages/docs-server/src/docs-events.ts` emits `DocsChangeEvent` payloads over an in-process SSE stream scoped by canonical docs root.
+
+  - Each event reports `path`, `changedIds`, `patchId`, `actor`, and optional `annotation` metadata.

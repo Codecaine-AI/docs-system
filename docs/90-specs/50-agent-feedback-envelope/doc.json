@@ -1,0 +1,764 @@
+{
+  "schemaVersion": 1,
+  "id": "doc-698e3802d2102a51c88c836efbff9699",
+  "title": "Agent Mutation Feedback Envelope",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": [
+        "opener",
+        "status",
+        "envelope-h",
+        "envelope-lead",
+        "envelope-shape",
+        "coverage-h",
+        "coverage-lead",
+        "coverage-table",
+        "loop-h",
+        "loop-lead",
+        "loop-outline",
+        "decisions-h",
+        "decisions-lead",
+        "decision-schema",
+        "decision-latency",
+        "decision-scope"
+      ]
+    },
+    "opener": {
+      "id": "opener",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Every agent write tool in docs-system can return one uniform response envelope with mutation status, lint findings, an inline visual preview, and the next required action. Document edits, corpus tree tools, Canvas tools, and Sequence tools ship parts of this pattern under separate payload shapes. Sequence tools return inline rendered PNGs today, while Canvas tools return lint findings without an inline PNG. This spec defines the shared cross-block envelope so Canvas blocks, "
+        },
+        {
+          "insert": "html",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " blocks, and future diagrams return the same visual feedback contract."
+        }
+      ],
+      "children": []
+    },
+    "status": {
+      "id": "status",
+      "type": "callout",
+      "props": {
+        "kind": "Proposed",
+        "tone": "info"
+      },
+      "text": [
+        {
+          "insert": "Only Sequence tools return inline rendered PNGs today, while Canvas, document, and tree tools ship non-visual parts of this contract. This spec generalizes the unified envelope and inline rendering across Canvas blocks, "
+        },
+        {
+          "insert": "html",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " blocks, and future charts."
+        }
+      ],
+      "children": []
+    },
+    "envelope-h": {
+      "id": "envelope-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "The Unified Envelope"
+        }
+      ],
+      "children": []
+    },
+    "envelope-lead": {
+      "id": "envelope-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Every mutating agent tool returns one "
+        },
+        {
+          "insert": "AgentMutationEnvelope",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " object instead of a tool-specific payload. Each field reports one part of the mutation outcome so an agent can verify its edit in one round trip."
+        }
+      ],
+      "children": []
+    },
+    "envelope-shape": {
+      "id": "envelope-shape",
+      "type": "state-shape",
+      "props": {
+        "example": "{\n  \"ok\": true,\n  \"expected_hash\": \"sha256:9f4c1a8e2b7d\",\n  \"findings\": {\n    \"style_findings\": [],\n    \"component_findings\": [],\n    \"tree_health\": []\n  },\n  \"render\": {\n    \"available\": true,\n    \"mimeType\": \"image/png\",\n    \"data\": \"iVBORw0KGgoAAAANSUhEUg...\",\n    \"blockIds\": [\n      \"blk-diagram-1\"\n    ]\n  },\n  \"next\": \"Run docs_check with task_id.\"\n}",
+        "fields": [
+          {
+            "description": "Outcome of the mutation. A false value rejects the batch and writes nothing, preventing silent partial saves.",
+            "name": "ok",
+            "type": "boolean"
+          },
+          {
+            "description": "Next revision hash after the write. Pass this value as `expected_hash` on the next edit for optimistic concurrency.",
+            "name": "expected_hash",
+            "type": "string"
+          },
+          {
+            "description": "Structured validation buckets for the mutated document and touched blocks.",
+            "fields": [
+              {
+                "description": "Prose and structure lints for touched blocks. Each item sets `introduced` for task-scoped completion gates.",
+                "name": "style_findings",
+                "required": false,
+                "type": "StyleFinding[]"
+              },
+              {
+                "description": "Block-specific lints from visual components such as Canvas, Sequence, or HTML checks. Each item sets `introduced` for task-scoped completion gates.",
+                "name": "component_findings",
+                "required": false,
+                "type": "ComponentFinding[]"
+              },
+              {
+                "description": "Corpus tree and link checks from tree operations. Each item sets `introduced` for task-scoped completion gates.",
+                "name": "tree_health",
+                "required": false,
+                "type": "TreeFinding[]"
+              }
+            ],
+            "name": "findings",
+            "type": "object"
+          },
+          {
+            "description": "Inline rendered image payload returned in the same call for every touched visual block or UI element so the agent sees its own work at once.",
+            "fields": [
+              {
+                "description": "Set to `false` when headless rendering is unavailable so writes fail open instead of blocking text edits.",
+                "name": "available",
+                "type": "boolean"
+              },
+              {
+                "description": "Media type of the inline image payload when `available` is `true`.",
+                "name": "mimeType",
+                "required": false,
+                "type": "\"image/png\""
+              },
+              {
+                "description": "Base64-encoded PNG bytes returned inline in the tool response.",
+                "name": "data",
+                "required": false,
+                "type": "string"
+              },
+              {
+                "description": "Stable IDs of the visual blocks rendered during this batch.",
+                "name": "blockIds",
+                "required": false,
+                "type": "string[]"
+              }
+            ],
+            "name": "render",
+            "required": false,
+            "type": "object"
+          },
+          {
+            "description": "Deterministic next-step directive naming open work, such as resolving findings or running `docs_check`, before ending the session.",
+            "name": "next",
+            "type": "string"
+          }
+        ],
+        "name": "AgentMutationEnvelope"
+      },
+      "children": []
+    },
+    "coverage-h": {
+      "id": "coverage-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Current Coverage vs. Target"
+        }
+      ],
+      "children": []
+    },
+    "coverage-lead": {
+      "id": "coverage-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The table below compares current write surfaces against the proposed unified envelope, ordered from shipped surfaces to planned visual blocks."
+        }
+      ],
+      "children": []
+    },
+    "coverage-table": {
+      "id": "coverage-table",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Write Surface",
+          "Tools",
+          "Status",
+          "Envelope Fields and Gates"
+        ],
+        "rows": [
+          [
+            "Document text and structure",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_apply_ops"
+              }
+            ],
+            "Shipped",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "ok"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "expected_hash"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "style_findings"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "claims_to_check"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "next"
+              },
+              {
+                "insert": ", and "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "style_gate"
+              }
+            ]
+          ],
+          [
+            "Corpus tree",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_create"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_move"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_tree"
+              }
+            ],
+            "Shipped",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "ok"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "tree_health"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "next"
+              },
+              {
+                "insert": ", and "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "tree_gate"
+              }
+            ]
+          ],
+          [
+            "Sequence blocks",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_sequence_*"
+              }
+            ],
+            "Shipped",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "ok"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "component_findings"
+              },
+              {
+                "insert": ", inline rendered PNG, "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "next"
+              },
+              {
+                "insert": ", and "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "components"
+              },
+              {
+                "insert": " gate"
+              }
+            ]
+          ],
+          [
+            "Canvas blocks",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_canvas_*"
+              }
+            ],
+            "Partial",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "ok"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "component_findings"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "next"
+              },
+              {
+                "insert": ", and "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "components"
+              },
+              {
+                "insert": " gate shipped. Inline rendered PNG planned."
+              }
+            ]
+          ],
+          [
+            "HTML blocks",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "html"
+              },
+              {
+                "insert": " block writes"
+              }
+            ],
+            "Planned",
+            "Inline headless screenshot render plus HTML, overflow, and console findings in the same write call"
+          ],
+          [
+            "Future visual blocks",
+            "Charts, ERDs, and custom diagrams",
+            "Planned",
+            "Each visual block registers a linter and render callback into the shared envelope instead of a bespoke tool shape"
+          ]
+        ],
+        "title": "Current coverage and target envelope by write surface"
+      },
+      "children": []
+    },
+    "loop-h": {
+      "id": "loop-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Agent Verification Loop"
+        }
+      ],
+      "children": []
+    },
+    "loop-lead": {
+      "id": "loop-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "An agent edits prose and visual blocks in one closed loop until every completion gate passes."
+        }
+      ],
+      "children": []
+    },
+    "loop-outline": {
+      "id": "loop-outline",
+      "type": "process-outline",
+      "props": {
+        "steps": [
+          {
+            "steps": [
+              {
+                "steps": [
+                  {
+                    "text": "Submit edits through `docs_apply_ops` or a component tool"
+                  },
+                  {
+                    "text": "Pass the active `task_id` and `expected_hash`"
+                  }
+                ],
+                "text": "Mutate Through Typed Tools"
+              },
+              {
+                "steps": [
+                  {
+                    "text": "Read `style_findings`, `component_findings`, and `tree_health`"
+                  },
+                  {
+                    "text": "Inspect the inline PNG in `render` for layout defects"
+                  }
+                ],
+                "text": "Inspect Findings and Inline Render"
+              },
+              {
+                "steps": [
+                  {
+                    "steps": [
+                      {
+                        "text": "Apply targeted fixes in the same task"
+                      },
+                      {
+                        "text": "Follow the returned `next` directive"
+                      }
+                    ],
+                    "text": "When findings or visual defects remain"
+                  }
+                ],
+                "text": "Resolve Blocking or Visual Defects"
+              },
+              {
+                "steps": [
+                  {
+                    "text": "Repeat `docs_check` with `task_id` until all gates pass"
+                  },
+                  {
+                    "kind": "note",
+                    "text": "Introduced style, component, and tree gates must reach zero before finishing."
+                  }
+                ],
+                "text": "Verify Completion Gates"
+              }
+            ],
+            "text": "Agent Verification Loop"
+          }
+        ]
+      },
+      "children": []
+    },
+    "decisions-h": {
+      "id": "decisions-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Open Design Decisions for Implementation"
+        }
+      ],
+      "children": []
+    },
+    "decisions-lead": {
+      "id": "decisions-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Three implementation decisions remain open before the shared envelope rolls out across every visual block type."
+        }
+      ],
+      "children": []
+    },
+    "decision-schema": {
+      "id": "decision-schema",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Shared TypeBox Envelope Schema",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "decision-schema-1",
+        "decision-schema-2"
+      ]
+    },
+    "decision-schema-1": {
+      "id": "decision-schema-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Define one TypeBox schema for "
+        },
+        {
+          "insert": "AgentMutationEnvelope",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " shared across "
+        },
+        {
+          "insert": "docs-model",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "docs-server",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and "
+        },
+        {
+          "insert": "docs-mcp",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "decision-schema-2": {
+      "id": "decision-schema-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Export the same schema contract to external block packages so Canvas, Sequence, and future visual blocks emit identical fields."
+        }
+      ],
+      "children": []
+    },
+    "decision-latency": {
+      "id": "decision-latency",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Bounded Render Latency and Fail-Open Behavior",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "decision-latency-1",
+        "decision-latency-2"
+      ]
+    },
+    "decision-latency-1": {
+      "id": "decision-latency-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Cap headless render latency per mutation call so complex visual blocks cannot stall interactive editing."
+        }
+      ],
+      "children": []
+    },
+    "decision-latency-2": {
+      "id": "decision-latency-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Return "
+        },
+        {
+          "insert": "render.available: false",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " when headless renderers are unavailable so writes still persist and return non-visual findings."
+        }
+      ],
+      "children": []
+    },
+    "decision-scope": {
+      "id": "decision-scope",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Touched-Block Render Scoping",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "decision-scope-1",
+        "decision-scope-2"
+      ]
+    },
+    "decision-scope-1": {
+      "id": "decision-scope-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Render only visual blocks touched in the current mutation batch instead of re-rendering every visual block on the page."
+        }
+      ],
+      "children": []
+    },
+    "decision-scope-2": {
+      "id": "decision-scope-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Report the rendered IDs in "
+        },
+        {
+          "insert": "render.blockIds",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " so the agent knows which visuals reflect the latest write."
+        }
+      ],
+      "children": []
+    }
+  }
+}

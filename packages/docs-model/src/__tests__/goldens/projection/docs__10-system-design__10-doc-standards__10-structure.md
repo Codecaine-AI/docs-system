@@ -1,101 +1,101 @@
-Within every layer, the docs keep the same substructure.
-
-A tree of bundle folders descending L1–L6
-
-- Three levels in the doc tree
-
-- Three in the source
-
-This page states the depth ladder, the folder rules, and why the shape holds.
+Every docs-system corpus organizes content as a tree of bundle folders targeting three levels (L1 to L3) with L4 as the maximum depth. Each folder holds a validated `doc.json` file alongside any local sidecars and assets. This page defines universal bundle anatomy, the L1 to L4 depth ladder, folder rules, and live `tree_health` checks.
 
 ## Structure
 
+A bundle folder is both the document's address and its storage unit. Every section folder carries its own parent bundle so readers can scan a domain before opening a leaf.
+
 ```
-10-system-design/  # L1 — the layer's parent doc: summary plus an index of every section
-└── 10-doc-standards/  # L2 — a section: the folder is itself a doc introducing its children
-    └── 10-structure/  # L3 — a concept doc: one coherent idea (this one)
-30-implementation/
-├── 20-workbench/  # a single doc — one concept covers it
-└── 40-theming/  # a folder — themes split four ways
+10-domain/  # L1 parent bundle covering one top-level domain
+├── 10-section/  # L2 section bundle grouping up to 9 children
+│   ├── 10-concept/  # L3 default leaf bundle owning one coherent idea
+│   │   ├── diagram.canvas.json  # Optional canvas sidecar owned by a block
+│   │   ├── doc.json  # Validated block tree and rich text
+│   │   └── flow.seq.json  # Optional sequence sidecar owned by a block
+│   ├── 20-sub-group/  # L3 sub-bundle added when an L2 folder crosses 9 siblings
+│   │   ├── 10-first-leaf/  # First L4 maximum-depth leaf under the split sub-bundle
+│   │   │   └── doc.json  # Validated block tree at maximum depth L4
+│   │   ├── 20-second-leaf/  # Second L4 leaf so the sub-bundle never holds one child
+│   │   │   └── doc.json  # Validated block tree at maximum depth L4
+│   │   └── doc.json  # Sub-bundle overview indexing its L4 children
+│   └── doc.json  # Section scope and one-line child index
+└── doc.json  # Domain abstract and links to immediate sections
 ```
 
 ## The Depth Ladder
 
-Six levels — three in the doc tree, three in the source:
+The universal tree targets L1 to L3 for default navigation and caps depth at L4 when a folder splits over 9 siblings. Each level narrows scope so a reader descends only where the task lives.
 
-| Level | Lives at | Carries |
-| --- | --- | --- |
-| L1 | A layer's parent doc (00-foundation, 10-system-design, 20-agents, 30-implementation) | Layer summary plus a section index linking every L2 |
-| L2 | XX-section (the section's parent doc) | Section scope and its children, one line each |
-| L3 | A concept doc | One coherent idea — atomic, link-rich, code-connected |
-| L4 | Top of a source file | The file's contract: responsibilities, dependencies, invariants — kept under 50 lines |
-| L5 | Function docstrings | The function's contract: purpose, inputs, outputs, side effects, errors |
-| L6 | The code | The implementation itself — read only after L4/L5 confirm you are in the right place |
+```
+L1 Domain [abstract] — Top-level bundle summarizing scope and L2 sections
+↓ indexes
+── Descend only into the section that owns the active task ──
+L2 Section [group] — Folder bundle introducing up to 9 immediate L3 children
+↓ splits >9 into L3 sub-bundles
+── Split at about 3 children, collapse at 1, cap at 9 ──
+L3 Concept [target] — Default leaf, or L3 sub-bundle from an L2 split
+↓ groups L4 leaves
+── When an L2 split creates an L3 sub-bundle, leaves stop at L4 ──
+L4 Leaf [max] — Maximum-depth leaf bundle under a split L3 sub-bundle
+```
 
-- The ladder is the same in every layer
+Each corpus declares one L1 organizing axis under Layout Patterns, and code-bound corpora link owning pages directly to source files under optional Code Mapping.
 
-  - L1–L3 structure foundation, system design, and agents exactly as they structure implementation.
+## The Rule
 
-- The doc tree stays at three levels. A subsection appears only when a section genuinely subdivides.
+Five rules govern how bundles form, split, and stay valid across every corpus.
 
-- Below L3 the rungs live in the source — in-code docs owns them.
+- **Bundle Per Folder**
 
-## Folders and Bundles
+  - Every page is a folder holding `doc.json` plus any owned sidecars or assets, never a bare markdown file.
 
-- A doc is a folder containing `doc.json` — `10-authentication/` holding a bundle, not `10-authentication.md`. The folder name is the doc's address; the bundle inside is its state.
+  - The folder path is the document's address, and the bundle inside is its persisted state.
 
-- Implementation mirrors the source: `src/core/workflow/` documents at `docs/30-implementation/10-core/10-workflow/`. Cross-cutting concerns (logging, caching, error handling) get one primary home, never a scatter.
+- **Parent Doc as Abstract**
 
-  - The mirror goes one level per genuine subdivision: deeper structure becomes entries on the area page, not sub-pages. The implementation layer standard owns the rule.
+  - A section folder is itself a document that introduces its immediate children, one level deep, one line each.
 
-- A section folder is itself a document. It carries its own `doc.json` (the parent doc), introducing its immediate children, one level deep, one line each.
+  - Write an abstract instead of a bare title list so a reader understands the section before descending.
 
-  - An abstract, not a table of contents: after reading it, a reader can explain the domain and descends only where the task lives.
+- **L3 Target, L4 Maximum**
 
-- A topic becomes a folder when it needs about three related docs or has clear room to grow; until then it stays a single doc. A folder holding only its parent doc plus one child collapses back into a single doc.
+  - Keep L1 Domain, L2 Section, and L3 Concept as the default navigation depth.
 
-## Extension Tiers
+  - Use L4 only when a crowded folder crosses the cap of nine siblings, and never nest deeper than L4.
 
-Foundation owns intent, design owns behavior, agents owns agent definitions, and implementation maps the design to the current code and explains key choices. None owns procedure. A repo may declare additional numbered root tiers (40 and above, below 99) for procedural how-to content the four layers cannot hold: authoring recipes, operator guides.
+  - No catalog or reference tree receives an unbounded depth exemption. Branches deeper than L4 trigger `tree.max-depth`.
 
-- **Announced as a guides tier**
+- **Split at Three, Collapse at One**
 
-  - The tier's parent doc names it a guides tier, so a reader knows on arrival that it carries procedure, not contracts.
+  - Promote a topic into a folder at about three pages, and split any folder that crosses the cap of nine siblings in Numbering.
 
-- **Non-normative**
+  - Collapse any numbered folder that holds only its parent page and one child back into a single leaf page.
 
-  - The tier defers authority to the four layers via links and never restates their contracts. A rule found there is a pointer, not a source.
+  - Live `tree_health` checks (`tree.sibling-cap`, `tree.single-child`, and `tree.max-depth`) report violations on `docs_create`, `docs_move`, `docs_tree`, and `docs_check`.
 
-- **Reports stay banned**
+- **One Canonical Home**
 
-  - Point-in-time reports are banned in an extension tier exactly as they are everywhere else in the docs tree.
+  - Give every concept and cross-cutting topic one owning bundle, and link to it from everywhere else.
 
-- An authoring guide tier holding `defineContext` and `defineState` recipes extends the tree without stretching design to hold procedure.
+  - Never scatter partial copies of the same rule across multiple folders.
 
 ## Why
 
-- **On disk, next to the code**
+This layout keeps large corpora fast to navigate and safe for concurrent tools.
 
-  - Every doc is a folder in the repo, versioned with the source it describes.
+- **One Validated Write Authority**
 
-    - An agent reads and edits it with plain file access: no special tooling.
+  - Agents and tools read and edit bundles through `docs-mcp`, `docs-cli`, or the docs server, never by editing `doc.json` or sidecars directly on disk.
 
-    - Docs and code change in the same place, so they track together.
+  - Routing every write through one authority enforces schema checks, hash preconditions, and backlink updates on every save.
 
-- **Progressive disclosure**
+- **Progressive Disclosure**
 
-  - Read only what the task needs.
+  - A reader loads only the level the task requires.
 
-    - The concept doc points at a source file; the file's header says whether to keep going; docstrings answer for each function.
+  - Each parent abstract rules child folders in or out, avoiding scattered searches across unrelated pages.
 
-    - Each level rules the next in or out
+- **A Clear Place for Everything**
 
-      - No scattered hunting.
+  - The tree answers both where an existing concept lives and where a new page belongs.
 
-- **A clear place for everything**
-
-  - The structure answers where a thing lives and where a new thing goes.
-
-    - A human files and finds by walking the numbered tree.
-
-    - An agent searches along the same explicit structure instead of guessing.
+  - Humans and agents follow the same explicit hierarchy instead of guessing.

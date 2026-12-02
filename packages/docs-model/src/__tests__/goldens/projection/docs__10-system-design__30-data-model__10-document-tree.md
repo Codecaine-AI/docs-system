@@ -1,145 +1,169 @@
-A `doc.json` document is a normalized block tree: a root pointer, a flat id-keyed `blocks` map, and ordered child-id arrays. There is no nesting in the JSON itself. Tree order lives entirely in the `children` arrays. The vocabulary of valid block shapes stays deliberately small (see the block vocabulary).
+A page stores its content as one `DocDocument` block graph inside `doc.json`, using a flat ID-keyed block map and ordered child arrays. This page owns the single-page block tree, while the multi-page folder hierarchy (`docs_tree` and `tree_health`) lives in Structure.
 
-## The Document Envelope
+**Document tree contract card**
+
+| Contract | Source | Stored Path | Hash Scope | Write Path |
+| --- | --- | --- | --- | --- |
+| `DocDocument` & `DocBlock` | `model doc-schema.ts` | Bundle `doc.json` | Canonical docHash (UTF-8) | `applyDocOpsToBundle` via `POST /api/ops` |
+| `DeltaSpan` & `SpectreRef` | `model spectre-ref.ts` | Inline `text` in `doc.json` | Included in canonical docHash | `updateBlock`, `splitBlock`, `mergeBlocks` |
+
+## Document and Block Shape
+
+Every page parses into one `DocDocument` whose blocks draw from 23 closed block types in `DOC_BLOCK_TYPES` across 14 component families in `ALL_COMPONENTS`, shown below with `docs/10-guides/20-retries`.
+
+**DocDocument** — packages/docs-model/src/doc-schema.ts#DocDocument
+
+```
+schemaVersion: 1  # Schema version enforced by `validateDocDocument`. Must equal `1`.
+id: string  # Stable ASCII document ID matching `^[A-Za-z0-9][A-Za-z0-9_.:-]{0,96}$`.
+title?: string  # Display title rendered as page chrome. Omit to derive a title from the bundle folder name.
+root: string  # Block ID of the single tree root. Must exist in `blocks` and never appear in any `children` array.
+blocks: Record<string, DocBlock>  # Flat ID-keyed map of every block in the page. Every non-root block must be reachable from `root` once.
+  <blockId>: DocBlock  # One block record whose `id` matches its enclosing map key.
+    id: string  # Stable ASCII anchor matching the map key. Preserved by `updateBlock` and `moveBlock`.
+    type: DocBlockType  # One of 23 types in `DOC_BLOCK_TYPES`. Retired `quote` coerces to `paragraph` on read.
+    props: Record<string, unknown>  # Typed block properties validated against the block family's closed TypeBox schema.
+    text?: DeltaSpan[]  # Inline rich-text spans carried only on block types where `carriesText` is `true`.
+    children: string[]  # Ordered child block IDs defining tree nesting and depth-first document order.
+```
 
 ```json
 {
   "schemaVersion": 1,
-  "id": "example-data-shape",
-  "title": "Tiny doc",
-  "root": "b-example-root",
+  "id": "retries-guide",
+  "title": "Retry Policy",
+  "root": "b-root",
   "blocks": {
-    "b-example-root": {
-      "id": "b-example-root",
+    "b-root": {
+      "id": "b-root",
       "type": "paragraph",
       "props": {},
       "children": [
-        "b-example-title",
-        "b-example-body"
+        "b-h1",
+        "b-limit",
+        "b-tbl"
       ]
     },
-    "b-example-title": {
-      "id": "b-example-title",
+    "b-h1": {
+      "id": "b-h1",
       "type": "heading",
-      "props": { "level": 1 },
-      "text": [{ "insert": "Tiny doc" }],
+      "props": {
+        "level": 1
+      },
+      "text": [
+        {
+          "insert": "Retry Policy"
+        }
+      ],
       "children": []
     },
-    "b-example-body": {
-      "id": "b-example-body",
+    "b-limit": {
+      "id": "b-limit",
       "type": "paragraph",
       "props": {},
-      "text": [{ "insert": "A normalized block tree." }],
+      "text": [
+        {
+          "insert": "Wait 30 seconds before retrying."
+        },
+        {
+          "insert": "backoff",
+          "attributes": {
+            "reference": {
+              "kind": "source",
+              "path": "packages/client/retry.ts",
+              "symbol": "backoff"
+            }
+          }
+        }
+      ],
+      "children": []
+    },
+    "b-tbl": {
+      "id": "b-tbl",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Attempt",
+          "Delay"
+        ],
+        "rows": [
+          [
+            "1",
+            "30 seconds"
+          ]
+        ]
+      },
       "children": []
     }
   }
 }
 ```
-> **L5 (Root pointer):** The document root names a block shell. Both the viewer and the markdown render skip the root's own paragraph wrapper and walk only its children.
-> **L6-15 (Normalized tree):** Storage is a flat id-keyed map; ordered children arrays carry tree order. A sibling reorder is localized to the children array under the deterministic serializer.
-> **L8,17,24 (Anchor invariant):** The map key and block id match. Comments, patches, and backlinks anchor to ids; updateBlock preserves them, while split and merge mint fresh ids.
 
-## The Block
+## Inline Spans and References
+
+Text-bearing blocks store inline formatting and typed mention chips as `DeltaSpan` entries whose `reference` mark uses `SpectreRef`. On a codebase corpus, `docs_check` extracts every `source` reference and verifies its target path in `code_links`.
+
+**DeltaSpan & SpectreRef** — packages/docs-model/src/spectre-ref.ts#SpectreRef
+
+```
+insert: string  # Literal text content of the span. Inline markdown syntax is not parsed inside `insert`.
+attributes?: DeltaSpanAttributes  # Optional formatting marks and typed link metadata validated by `validateDeltaSpans`.
+  bold?: true  # Renders the span in bold when set to literal `true`.
+  italic?: true  # Renders the span in italic when set to literal `true`.
+  strike?: true  # Renders the span with strikethrough when set to literal `true`.
+  code?: true  # Renders the span in inline code face when set to literal `true`.
+  link?: string  # Non-empty outbound URL string.
+  reference?: SpectreRef  # Typed doc or source reference chip shared with canvas link targets.
+    kind: "doc" | "source"  # Allowed values: `"doc"` for a corpus bundle or `"source"` for a repo file.
+    path: string  # Non-empty repo-relative path or bundle path checked by `validateSpectreRef`.
+    symbol?: string  # Optional exported or local symbol name inside a source file.
+    line?: number  # Optional finite line number inside a source file.
+    section?: string  # Optional section or heading anchor inside a target doc.
+    label?: string  # Optional display override shown on the rendered chip.
+```
 
 ```json
 {
-  "id": "b-example-code-7",
-  "type": "code",
-  "props": {
-    "language": "ts",
-    "annotations": [
-      {
-        "lines": "3-5",
-        "label": "Invariant",
-        "note": "Validation keeps shape errors explicit."
-      }
-    ]
-  },
-  "text": [
-    { "insert": "export const stable = true;\n" }
-  ],
-  "children": []
+  "insert": "backoff",
+  "attributes": {
+    "reference": {
+      "kind": "source",
+      "path": "packages/client/retry.ts",
+      "symbol": "backoff",
+      "line": 42,
+      "label": "retry.ts#backoff"
+    }
+  }
 }
 ```
-> **L3 (Canonical type):** The canonical kind key is type — one of the 14 canonical block types. Legacy aliases and retired types are handled on read; see below.
-> **L4-12 (Typed props):** Props are typed per block type: code uses language and annotations, heading uses level, image uses src/alt/caption, and so on. The per-type schemas are the block-state page.
-> **L14-16 (Optional text):** text is present only on types that carry delta rich text; the span shape is the rich-text page.
-> **L17 (Ordered children):** children is always present. It stores ordered child ids, even when the block has no children.
 
-The kind key is `type`; the retired `flavour` key is rejected with a typed validation issue. An unknown type name coerces to a callout with the name kept in `props.kind` — a retired type never fails validation.
+## Graph Invariants and Legacy Coercion
 
-## Ids Are Anchors
+`validateDocDocument` checks five graph invariants without throwing and coerces legacy block types on read before returning a typed result.
 
-Document ids, block ids, and child references are all stable ASCII ids matching `^[A-Za-z0-9][A-Za-z0-9_.:-]{0,96}$`. Every block's `id` must equal its key in the `blocks` map. The id is stored twice on purpose, so a block stays self-describing when it travels without its map.
+**Graph invariants and read-time coercion rules**
 
-> **Anchor contract** — Annotations, patches, and backlinks anchor to block ids, so id stability is a behavioral contract: `updateBlock` and `moveBlock` preserve ids, while `splitBlock` and `mergeBlocks` mint fresh ids for the blocks they create. A type change is an identity boundary too: a block converted to another type is a new block with a fresh id. In-place edits keep identity, changes of kind do not. Anything that anchors to a split, merged, or converted block must expect the anchor to dangle.
+| Rule | Condition Checked | Validator Result |
+| --- | --- | --- |
+| Single root | `blocks[root]` exists and `root` never appears in any `children` array | Returns validation issue at $.root or the offending children entry |
+| Single parent | Each non-root block ID appears in at most one children array | Rejects shared child references with both parent IDs reported |
+| Acyclic walk | Depth-first walk from root never revisits an already visited block ID | Stops and returns a cycle issue at the revisited block |
+| No orphan blocks | Every child ID resolves in blocks and every non-root block is reachable from root | Rejects missing child IDs and detached subtrees |
+| ID stability | Every ID matches the ASCII pattern and equals its blocks map key | Rejects mismatches. In-place edits preserve IDs while split and merge mint new IDs |
+| Retired quote type | `type` equals `"quote"` in `RETIRED_BLOCK_TYPE_REPLACEMENTS` | Coerces on read to paragraph, keeps text and children, and drops props |
+| Unknown block type | Non-empty `type` string outside `DOC_BLOCK_TYPES` | Coerces on read to callout and stores the original type in props.kind if absent |
+| Retired flavour key | Block contains the legacy `flavour` property | Rejected with an issue at $.blocks.<id>.flavour requiring type |
 
-## Graph Invariants
+Two structural conventions govern how surfaces anchor into the tree and keep block nesting predictable.
 
-`validateDocDocument` treats the tree as a real graph, not a bag of blocks. It is pure and never throws. Failures come back as a typed issue list with JSONPath-style paths. Beyond per-block shape checks, five structural invariants hold:
+- **Anchor Stability and Root Shell**
 
-- **No orphan references**
+  - Annotations, patches, and backlinks anchor to block IDs, so `updateBlock` and `moveBlock` keep IDs while `splitBlock` and `mergeBlocks` mint fresh IDs.
 
-  - Every id in a `children` array must resolve to a block in the map.
+  - The `root` block is a container shell, and both viewer rendering and markdown projection walk only its ordered `children`.
 
-- **Single parent**
+- **Nesting and Block Vocabulary**
 
-  - A block may be referenced as a child by at most one parent, and shared children are rejected.
+  - Any block can parent another in the schema, while editor conventions nest only `list-item` and `callout` children and keep other blocks flat.
 
-- **Root is nobody's child**
-
-  - The root block must exist in `blocks` and cannot appear in any children array.
-
-- **No cycles**
-
-  - The walk from root must never revisit a block.
-
-- **Everything reachable**
-
-  - Every non-root block must be reachable from the root exactly once. Detached subtrees are rejected.
-
-## Nesting
-
-Any block may parent any block. The invariants constrain the graph, not the pairing. Convention keeps the tree flat:
-
-- List-items nest: a list-item's children render as indented sub-bullets.
-
-- Callouts group: a callout may hold the blocks that support it.
-
-- Everything else stays flat. The editor lands block drops and block-run pastes at top level, never inside a neighbor — depth is authored deliberately, not created by accident.
-
-## Seven Ops, One Write Path
-
-Everything that changes a document is one of seven ops. Every successful apply returns exact inverse ops that become undo units. The full mutation concept lives in the mutation model. This surface is the data shape.
-
-**DocOp kernel**
-
-```
-[action] insertBlock(blockId: string, parentId: string, index: number, blockType: DocBlockType, props: object, text?: DeltaSpan[]) -> { doc, inverse: DocOp[] }  # Insert a fresh non-colliding block under parentId at index.
-  blockId: string  # Stable id for the new block.
-  parentId: string  # Existing parent block id.
-  index: number  # Position within the parent's children.
-  blockType: DocBlockType  # One of the 14 canonical block types.
-  props: object  # Initial typed props.
-  text?: DeltaSpan[]  # Optional initial rich text.
-[action] updateBlock(blockId: string, props?: object, text?: DeltaSpan[] | null) -> { doc, inverse: DocOp[] }  # Shallow-merge props and/or replace text while preserving the block id.
-  blockId: string  # Target block id.
-  props?: object  # Patch; a key set to undefined removes that prop.
-  text?: DeltaSpan[] | null  # Replacement text; null clears text.
-[action] deleteBlock(blockId: string, mode?: "subtree" | "reparent") -> { doc, inverse: DocOp[] }  # Delete a block as a subtree, or splice its children into the parent.
-  blockId: string  # Target block id.
-  mode?: "subtree" | "reparent"  # subtree is the default; reparent splices children into the former slot.
-[action] moveBlock(blockId: string, toParentId: string, toIndex: number) -> { doc, inverse: DocOp[] }  # Move a block under toParentId at toIndex, checking cycles.
-  blockId: string  # Block being moved.
-  toParentId: string  # Destination parent id.
-  toIndex: number  # Destination child index after detach.
-[action] splitBlock(blockId: string, offset: number) -> { doc, inverse: DocOp[] }  # Split a block's delta text at a character offset; the new sibling gets a fresh id.
-  blockId: string  # Text block to split.
-  offset: number  # Character offset in [0, textLength].
-[action] mergeBlocks(blockIds: string[]) -> { doc, inverse: DocOp[] }  # Merge two or more contiguous siblings in document order into a fresh block.
-  blockIds: string[]  # The contiguous sibling ids to merge.
-[action] componentAction(blockId: string, action: string, params: object) -> { doc, inverse: DocOp[] }  # Resolve a named typed action and apply its validated result through updateBlock.
-  blockId: string  # Target block id.
-  action: string  # Registry key in the form <blockType>.<verb>.
-  params: object  # Action-specific params validated by the action.
-```
+  - All 23 block types in `DOC_BLOCK_TYPES` partition across 14 component families in `ALL_COMPONENTS`, documented per type in Block Vocabulary.

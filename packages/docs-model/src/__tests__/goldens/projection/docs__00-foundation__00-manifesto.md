@@ -1,147 +1,143 @@
-# Intro
+What is intelligence?
 
-The most powerful ability of our species is the ability to transfer of knowledge from one mind to another
+What separates human intelligence from the rest of the animal kingdom?
 
-- This allowing so the next mind is able to pick up where the previous left off.
+- **Reasoning alone hits a ceiling**
 
-Every leap in that technology shortened the distance between minds. 
+  - Many people point to reasoning and problem solving, and those matter.
 
-- Spoken / Physical language
+  - Other animals solve problems too, such as using a stone or stick as a tool, yet that insight rarely compounds beyond the individual.
 
-  - Transmission of knowledge from person to person
+- **Compounding transfer sets humanity apart**
 
-    - 1 to 1 knowledge transfer
+  - Our species transfers understanding so another mind can absorb it, verify it, and stack new knowledge on top.
 
-    - Don't eat this berry, it kill you
+  - That compounding transfer took us from making fire to reaching the stars.
 
-- Written language 
+  - We stand on the shoulders of giants, and Docs System is built around that idea.
 
-  - Mass transmission capability
+## The Distance Between Minds
 
-    - 1 to many possiblility
+Most species reset each generation.
 
-    - Knowledge can outlive the author
+Even rare exceptions, such as crows teaching offspring to recognize a dangerous caveman mask, pass a single threat signal.
 
-      - IE, don't need to tell everyone not to eat the berry
+Humans scaled communication and absorption by inventing mediums that outlasted the moment and shortened the distance between minds.
 
-- Diagrams
+- **Spoken language**
 
-  - 1 to many
+  - Enabled 1-to-1 transfer between people in the same room.
 
-  - Conveys an idea
+  - Ideas still died with the speaker or drifted across retellings.
 
-  - Cross languages
+- **Written language**
 
-- The Internet 
+  - Enabled 1-to-many transfer so knowledge outlived its author across centuries.
 
-  - Near free access to all the information around the world
+  - Flat prose struggled to convey spatial relationships and complex structure clearly.
 
-  - New forms of media allowed for various flavors of 1 to many and many to many distribution
+- **Diagrams**
 
-- AI 
+  - Conveyed structure, geometry, and system relationships across spoken languages.
 
-  - Gives us the ability to sift through the mountains of information
+  - Physical prints stayed slow to reproduce, update, and share across distance.
 
-# The Issue
+- **The Internet**
 
-In the age of AI, the ideas we need to represent are rapidly gaining in complexity
+  - Distributed text, diagrams, and media worldwide at near-zero cost.
 
-- Before a system could be service that needs to balance users and such
+  - Humans still had to search, synthesize, and act on everything by hand.
 
-- Now everything is becoming and massively complex autonomous distributed system
+- **AI**
 
-Simple mermaid diagrams and hacky flowcharts done in Excalibur no longer fit the bill required to do these massive projects.
+  - Gave us systems that sift vast information and execute complex plans alongside us.
 
-Further, as AI integrates to greater and greater capacities in our workflows, it can introduce slop and drift that we need to be able to fight against. 
+  - Transfer now hits a new ceiling because aligning a human mind with an AI mind requires shared intent.
 
-We need to be able to clearly represent ideas about what the system is designed to do so that the AI will follow our desired intent. 
+## Alignment Is the Bottleneck
 
-# The Gap
+Every medium above moved understanding from one human mind to another mind wired the same way.
 
-In the physical disciplines, the knowledge is written down.
+AI changes the problem. For the first time, we must prepare our understanding for a different kind of intelligence that processes information differently from us.
 
-- A car ships with a repair manual that can walk a stranger from symptom to torque spec. 
+- **Local alignment is every builder's bottleneck**
 
-- A building leaves drawings detailed enough to renovate it a century later. 
+  - Model labs work on global alignment for base models.
 
-- etc
+  - Every builder faces local alignment between their own intent and their agents.
 
-Software does not have this
+- **Scale outran informal handoffs**
 
-- Most software is API reference
+  - One builder now runs several complex projects at once, each at a scale that once required a whole team.
 
-- You are lucky if there is a single diagram in the docs
+  - Today we squeeze that entire handoff through flat text and token streams.
 
-There were two excuses
+- **The bottleneck spans intent in general**
 
-- The pace of change of code was near impossible to keep the docs up to date
+  - This is not only a software problem.
 
-  - Many people working on project, the intent drifts
+  - It covers software architecture, physical builds such as 3D models and hardware layouts, plans, and research alike.
 
-  - Everyone needs to know how to use the docs tools 
+## A Picture Is Worth a Thousand Words: Why Text Alone Fails
 
-- The tools were never built for it
+Words can only carry so much meaning.
 
-  - Most diagramming and docs tools are half baked as it wasn't a huge priority given the above
+The real bottleneck is representation and information compression. Flat Markdown forces both minds through a narrow channel where structure disappears.
 
-Agents ended both. 
+- **Visualizations made complex human knowledge possible**
 
-- Agents can easily upkeep the docs as you make changes
+  - Open any textbook on advanced mathematics, physics, or engineering and you will not find a wall of plain text.
 
-- Tooling can now be easily made as what was once a whole product, has turned into a side project
+  - Diagrams, graphs, tables, and spatial models compress relationships so a human mind can grasp and verify the whole picture in seconds.
 
-# Why We Need This
+- **Each intelligence reads differently**
 
-2 major shifts have happened with the advent of AI
+  - An AI can ingest hundreds of thousands of tokens in an instant and operates well in structured, deterministic text.
 
-1. One builder is now able to (and should be) working on multiple projects at a time
+  - Humans cannot read a thousand words a second, so long Markdown walls get skipped and intent silently drifts.
 
-2. The projects you work on have meaningfully scaled in complexity
+  - Visual and spatial layouts match human reading bandwidth so one diagram replaces ten paragraphs of prose.
 
-They can carry the upkeep — and they raised the stakes, because one builder now runs several projects at once, each with the complexity that used to take a team. 
+- **Coherent representation unlocks AI fan-out**
 
-Comprehensive documentation has become a non negotiatable.
+  - When you capture your understanding in one shared block tree, an AI system can absorb it faster than any human reader.
 
-## Trust Is the Point
+  - It can fan that exact intent out across parallel copies of itself and build on top of your thinking alongside you.
 
-Agents will continue to write more and more code. 
+Docs System is the communication protocol built for that handoff. One canonical tree of typed blocks renders as rich visuals for humans and as compact deterministic text for agents, as described in Foundation.
 
-That only scales on trust.
+## The Two-Way Handshake
 
-Trust does not come from reviewing diffs faster.
+Working with AI every day depends on a two-way handshake of understanding. Trust scales when both directions stay clear and verifiable.
 
-Trust comes from knowing that the outputted code will match the initial intent you gave to the system. 
+- **Represent your intent before the agent acts**
 
-The underpinning idea here is our current documentation pieces do not actually fully capture our design and intent, and thus agents fail to be effective
+  - Documents, graphs, diagrams, and visual models pull every piece together so you confirm your own understanding first.
 
-- It is not their fault though as they are provided inferior intent
+  - You hand that coherent picture to the agent instead of hoping it guesses what you meant.
 
-- Written down, that turns autonomy from drift into expansion — the system builds on your design decisions instead of guessing past them.
+- **Verify what the agent sends back**
 
-Slop is what intent transfer looks like when it fails. 
+  - When an agent plans, builds, or changes work, it returns diagrams, structured models, and visual proof instead of opaque walls of text.
 
-- An agent that cannot find the why fills the gap with plausible guesses, and plausible guesses compound. 
+  - Seeing those artifacts match your mental model confirms the agent is doing the right thing.
 
-- The fix is not a stricter reviewer at the end of the pipeline; it is a sharper definition at the top. 
+- **Slop is what a broken handshake looks like**
 
-- Defining the identity of the software
+  - An agent that cannot find your intent fills the gap with plausible guesses, and those guesses compound.
 
-  - Exactly, durably, in a form both kinds of readers consume well — is the work this system is built for.
+  - The fix is a sharper shared handshake at the top, not a stricter reviewer at the end.
 
 ---
 
-# The Conviction
+## The Conviction
 
-The docs are the durable artifact. The code is the current projection. 
+This handshake is the most important thing we can build right now. It is the understanding bridge between us and the other intelligence we work with every day.
 
-When they disagree, the right question is not which file is newer — it is where the intent is most clearly preserved.
+The docs are the durable artifact, and any code or physical build is its projection. When a stronger model arrives next year, hand it the same shared understanding and get a better projection back with nothing lost in the handoff.
 
-When a better model arrives next year, hand it Foundation and System Design and you should get a better implementation back, with nothing lost in the handoff. 
+## References
 
-That is the bet: intent outlives any one projection.
+- [Specs are the New Code](https://www.youtube.com/watch?v=8rABwKRsec4) by Sean Grove.
 
-References: 
-
-- [Specs are the New Code](https://www.youtube.com/watch?v=8rABwKRsec4) (Sean Grove)
-
-- [Advanced Context Engineering for Coding Agents](https://github.com/humanlayer/advanced-context-engineering-for-coding-agents) (Dex Horthy).
+- [Advanced Context Engineering for Coding Agents](https://github.com/humanlayer/advanced-context-engineering-for-coding-agents) by Dex Horthy.

@@ -9,61 +9,35 @@
       "type": "paragraph",
       "props": {},
       "children": [
-        "b-ann-intro-1",
-        "pm-mruwavol-1-4mo7xu",
-        "b-ann-sidecar-hash",
-        "b-ann-laidout-h-2",
-        "b-ann-example-3",
-        "b-ann-fields-h-4",
-        "b-ann-fields-intro-5",
-        "b-ann-fields-table-6",
-        "b-ann2-targets-h-1",
-        "b-ann2-targets-lead-2",
-        "b-ann2-targets-capture",
-        "b-ann2-tk-block-3",
-        "b-ann2-tk-range-4",
-        "b-ann2-tk-point-5",
-        "b-ann2-tk-element-6",
-        "b-ann2-oneshape-7",
-        "b-ann-lifecycle-h-12",
-        "b-ann-life-queue-13",
-        "b-ann-life-receipt-15",
-        "b-ann-life-exec-27",
-        "b-ann-life-kept-18",
-        "b-ann-additive-22",
-        "b-ann-shared-23",
-        "b-ann-dangling-h-24",
-        "b-ann-dangling-blocks-25",
-        "b-ann-dangling-canvas-26"
+        "b-ann3-opener",
+        "b-ann3-card",
+        "b-ann3-shape-h",
+        "b-ann3-shape-lead",
+        "b-ann3-doc-shape",
+        "b-ann3-targets-h",
+        "b-ann3-targets-lead",
+        "b-ann3-targets-tbl",
+        "b-ann3-targets-notes-lead",
+        "b-ann3-grp-fp",
+        "b-ann3-grp-dang",
+        "b-ann3-ops-h",
+        "b-ann3-ops-lead",
+        "b-ann3-ops-surface",
+        "b-ann3-events-h",
+        "b-ann3-events-lead",
+        "b-ann3-events-tbl",
+        "b-ann3-events-notes-lead",
+        "b-ann3-events-n1",
+        "b-ann3-events-n2"
       ]
     },
-    "b-ann-intro-1": {
-      "id": "b-ann-intro-1",
+    "b-ann3-opener": {
+      "id": "b-ann3-opener",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "An annotation marks a spot in a doc and says what should change there. It is the human-to-agent channel: this system is one person working with agents, and annotations carry the requests. "
-        }
-      ],
-      "children": []
-    },
-    "pm-mruwavol-1-4mo7xu": {
-      "id": "pm-mruwavol-1-4mo7xu",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "They never live inside "
-        },
-        {
-          "insert": "doc.json",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " — each bundle may carry an "
+          "insert": "Annotations store human margin notes and agent change requests in a bundle's sibling "
         },
         {
           "insert": "annotations.json",
@@ -72,600 +46,188 @@
           }
         },
         {
-          "insert": " sidecar, so annotation churn never touches content bytes or content hashes."
-        }
-      ],
-      "children": []
-    },
-    "b-ann-sidecar-hash": {
-      "id": "b-ann-sidecar-hash",
-      "type": "paragraph",
-      "props": {},
-      "text": [
+          "insert": " sidecar rather than inside "
+        },
         {
-          "insert": "Annotation writes carry a sidecar hash precondition: a write against stale sidecar bytes fails instead of overwriting a concurrent edit."
-        }
-      ],
-      "children": []
-    },
-    "b-ann-laidout-h-2": {
-      "id": "b-ann-laidout-h-2",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "Structure"
-        }
-      ],
-      "children": []
-    },
-    "b-ann-example-3": {
-      "id": "b-ann-example-3",
-      "type": "code",
-      "props": {
-        "annotations": [
-          {
-            "lines": "3",
-            "label": "The canonical key",
-            "note": "The sidecar is annotations.json with an annotations array — the only accepted shape."
-          },
-          {
-            "lines": "25-30",
-            "label": "The receipt",
-            "note": "The agent run that handled the request — session, patch, summary, and exactly which ids changed."
+          "insert": "doc.json",
+          "attributes": {
+            "code": true
           }
-        ],
-        "language": "json"
-      },
-      "text": [
+        },
         {
-          "insert": "{\n  \"schemaVersion\": 1,\n  \"annotations\": [\n    {\n      \"id\": \"a-example-1\",\n      \"target\": { \"kind\": \"block\", \"blockId\": \"b-example-body\" },\n      \"body\": \"Tighten this paragraph.\",\n      \"intent\": \"agent-request\",\n      \"author\": \"ford\",\n      \"status\": \"open\",\n      \"createdAt\": \"2026-07-15T09:30:00Z\"\n    },\n    {\n      \"id\": \"a-example-2\",\n      \"target\": {\n        \"kind\": \"canvas-object\",\n        \"canvasSrc\": \"assets/flow.canvas.json\",\n        \"objectId\": \"node-auth\"\n      },\n      \"body\": \"Rename this node to match the doc.\",\n      \"intent\": \"agent-request\",\n      \"author\": \"ford\",\n      \"status\": \"resolved\",\n      \"createdAt\": \"2026-07-15T09:31:00Z\",\n      \"agentRun\": {\n        \"sessionId\": \"s-20260715-a\",\n        \"patchId\": \"p-114\",\n        \"summary\": \"Renamed node-auth to Session Manager.\",\n        \"changedIds\": [\"node-auth\"]\n      },\n      \"resolution\": \"Renamed as asked.\"\n    }\n  ]\n}"
+          "insert": ". Keeping workflow requests in a separate file ensures review churn never changes "
+        },
+        {
+          "insert": "doc.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " bytes or invalidates document hash preconditions."
         }
       ],
       "children": []
     },
-    "b-ann-fields-h-4": {
-      "id": "b-ann-fields-h-4",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "The Annotation"
-        }
-      ],
-      "children": []
-    },
-    "b-ann-fields-intro-5": {
-      "id": "b-ann-fields-intro-5",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Annotation ids follow the same stable-ASCII id rule as block ids and must be unique within the sidecar. Validation is the same style as the document validator: pure, no throw, typed issue list."
-        }
-      ],
-      "children": []
-    },
-    "b-ann-fields-table-6": {
-      "id": "b-ann-fields-table-6",
+    "b-ann3-card": {
+      "id": "b-ann3-card",
       "type": "structured-table",
       "props": {
         "columns": [
-          "field",
-          "shape",
-          "meaning"
+          "Contract",
+          "Source",
+          "Stored Path",
+          "Hash Scope",
+          "Write Path"
         ],
         "density": "compact",
         "rows": [
           [
-            "id",
-            "stable ASCII id, unique in the sidecar",
-            "Identity for resolve/edit flows."
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "DocAnnotation"
+              },
+              {
+                "insert": " record"
+              }
+            ],
+            "docs-model annotations-schema.ts",
+            [
+              {
+                "insert": "Bundle "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "annotations.json"
+              }
+            ],
+            "SHA-256 hex of raw sidecar bytes, or null when absent",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_annotation_write"
+              },
+              {
+                "insert": " or "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "/api/annotations"
+              }
+            ]
           ],
           [
-            "target",
-            "block | canvas-object | text-range",
-            "What the annotation is about; see targets below."
-          ],
-          [
-            "body",
-            "string",
-            "The request — what should change."
-          ],
-          [
-            "intent",
-            "\"note\" | \"agent-request\"",
-            "Margin note vs work item for an agent."
-          ],
-          [
-            "author",
-            "non-empty string",
-            "Who wrote it."
-          ],
-          [
-            "status",
-            "\"open\" | \"resolved\"",
-            "Lifecycle; resolved annotations stay in the file."
-          ],
-          [
-            "createdAt",
-            "string timestamp",
-            "When it was created."
-          ],
-          [
-            "agentRun?",
-            "{ sessionId, patchId, summary, changedIds? }",
-            "Receipt of the agent run that handled the request."
-          ],
-          [
-            "resolution?",
-            "string",
-            "Optional note persisted when resolving with a response."
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "DocsChangeEvent"
+              },
+              {
+                "insert": " annotation event"
+              }
+            ],
+            "docs-server docs-events.ts",
+            "In-process SSE stream per docs root",
+            "Not hashed (client reload signal only)",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "publishDocsChangeEvent"
+              },
+              {
+                "insert": " in "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "createDocsStore"
+              }
+            ]
           ]
-        ]
+        ],
+        "title": "Annotations contract card"
       },
       "children": []
     },
-    "b-ann2-targets-h-1": {
-      "id": "b-ann2-targets-h-1",
+    "b-ann3-shape-h": {
+      "id": "b-ann3-shape-h",
       "type": "heading",
       "props": {
         "level": 2
       },
       "text": [
         {
-          "insert": "The Target"
+          "insert": "Annotation Record Shape"
         }
       ],
       "children": []
     },
-    "b-ann2-targets-lead-2": {
-      "id": "b-ann2-targets-lead-2",
+    "b-ann3-shape-lead": {
+      "id": "b-ann3-shape-lead",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "A target addresses anything a reader can point at. The annotation shape is the same for every one of them. What differs is how it gets processed, and that is the block type's business, not the annotation's."
-        }
-      ],
-      "children": []
-    },
-    "b-ann2-targets-capture": {
-      "id": "b-ann2-targets-capture",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Capture is surface-native: pointing at a block emits a stable block target, Cmd/Ctrl+drag across a block's text emits a text-range target, and an embedded canvas emits canvas-object targets from the objects it renders."
-        }
-      ],
-      "children": []
-    },
-    "b-ann2-tk-block-3": {
-      "id": "b-ann2-tk-block-3",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "block",
-          "attributes": {
-            "code": true
-          }
-        }
-      ],
-      "children": [
-        "b-ann2-tk-block-s1"
-      ]
-    },
-    "b-ann2-tk-block-s1": {
-      "id": "b-ann2-tk-block-s1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A whole block by id; survives edits and moves because the generic ops preserve ids."
-        }
-      ],
-      "children": []
-    },
-    "b-ann2-tk-range-4": {
-      "id": "b-ann2-tk-range-4",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "text_range",
-          "attributes": {
-            "code": true
-          }
-        }
-      ],
-      "children": [
-        "b-ann2-tk-range-s1",
-        "b-ann2-tk-range-s2"
-      ]
-    },
-    "b-ann2-tk-range-s1": {
-      "id": "b-ann2-tk-range-s1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A span inside a block's text: offsets plus the quoted text and its surrounding context, so the anchor can re-attach after edits."
-        }
-      ],
-      "children": []
-    },
-    "b-ann2-tk-range-s2": {
-      "id": "b-ann2-tk-range-s2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The sidecar's text-range target ("
-        },
-        {
-          "insert": "blockId",
+          "insert": "validateAnnotationsDocument",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " plus "
+          "insert": " validates each entry in "
         },
         {
-          "insert": "start",
+          "insert": "annotations.json",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": "/"
+          "insert": ", shown below with a reviewer selecting "
         },
         {
-          "insert": "end",
+          "insert": "\"30 seconds\"",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " offsets into the block's rendered text and the quoted slice) is this kind's persisted form. A drifted quote surfaces as dangling rather than re-anchoring."
-        }
-      ],
-      "children": []
-    },
-    "b-ann2-tk-point-5": {
-      "id": "b-ann2-tk-point-5",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "visual_point",
-          "attributes": {
-            "code": true
-          }
-        }
-      ],
-      "children": [
-        "b-ann2-tk-point-s1"
-      ]
-    },
-    "b-ann2-tk-point-s1": {
-      "id": "b-ann2-tk-point-s1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A coordinate on a visual surface — a spot on a canvas or an image."
-        }
-      ],
-      "children": []
-    },
-    "b-ann2-tk-element-6": {
-      "id": "b-ann2-tk-element-6",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "custom_element",
-          "attributes": {
-            "code": true
-          }
-        }
-      ],
-      "children": [
-        "b-ann2-tk-element-s1",
-        "b-ann2-tk-element-s2"
-      ]
-    },
-    "b-ann2-tk-element-s1": {
-      "id": "b-ann2-tk-element-s1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "An element inside a complex component — a canvas object, a connection, a sequence participant — by element id and type."
-        }
-      ],
-      "children": []
-    },
-    "b-ann2-tk-element-s2": {
-      "id": "b-ann2-tk-element-s2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The sidecar's canvas-object target ("
+          "insert": " in "
         },
         {
-          "insert": "canvasSrc",
+          "insert": "b-limit",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " plus exactly one selector: "
+          "insert": " on "
         },
         {
-          "insert": "objectId",
+          "insert": "docs/10-guides/20-retries",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": ", "
+          "insert": " and requesting "
         },
         {
-          "insert": "connectionId",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", or a region rectangle) is this kind's persisted form."
-        }
-      ],
-      "children": []
-    },
-    "b-ann2-oneshape-7": {
-      "id": "b-ann2-oneshape-7",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "The shape never specializes: an annotation on a sequence diagram looks exactly like an annotation on a paragraph. Special cases are handled at processing time by the type's "
-        },
-        {
-          "insert": "agent adapter",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/30-data-model/20-block-design/60-agent-adapter"
-            }
-          }
-        },
-        {
-          "insert": ". The sidecar schema persists block, canvas-object, and text-range targets today. The remaining kinds land additively, under the same optional-fields growth rule."
-        }
-      ],
-      "children": []
-    },
-    "b-ann-lifecycle-h-12": {
-      "id": "b-ann-lifecycle-h-12",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "The Lifecycle"
-        }
-      ],
-      "children": []
-    },
-    "b-ann-life-queue-13": {
-      "id": "b-ann-life-queue-13",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Open annotations are the work queue",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-ann-life-queue-sub-14"
-      ]
-    },
-    "b-ann-life-queue-sub-14": {
-      "id": "b-ann-life-queue-sub-14",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "You mark spots and state requests. The set of open annotations is what the agent works through."
-        }
-      ],
-      "children": []
-    },
-    "b-ann-life-receipt-15": {
-      "id": "b-ann-life-receipt-15",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A handled request carries its receipt",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-ann-life-receipt-sub1-16",
-        "b-ann-life-receipt-sub2-17"
-      ]
-    },
-    "b-ann-life-receipt-sub1-16": {
-      "id": "b-ann-life-receipt-sub1-16",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The "
-        },
-        {
-          "insert": "agentRun",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " records the session and patch that produced the change, a human-readable summary, and optionally "
-        },
-        {
-          "insert": "changedIds",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ": the exact block or canvas-object ids touched."
-        }
-      ],
-      "children": []
-    },
-    "b-ann-life-receipt-sub2-17": {
-      "id": "b-ann-life-receipt-sub2-17",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "An open viewer can flash exactly those targets without re-diffing."
-        }
-      ],
-      "children": []
-    },
-    "b-ann-life-exec-27": {
-      "id": "b-ann-life-exec-27",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Execution is per-type",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-ann-life-exec-sub-28"
-      ]
-    },
-    "b-ann-life-exec-sub-28": {
-      "id": "b-ann-life-exec-sub-28",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "How the agent edits the target is the block type's business: the agent adapter in "
-        },
-        {
-          "insert": "block design",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/30-data-model/20-block-design"
-            }
-          }
-        },
-        {
-          "insert": ". Canvas and sequence bring their own agents."
-        }
-      ],
-      "children": []
-    },
-    "b-ann-life-kept-18": {
-      "id": "b-ann-life-kept-18",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Resolved annotations stay",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-ann-life-kept-sub1-19",
-        "b-ann-life-kept-sub2-20"
-      ]
-    },
-    "b-ann-life-kept-sub1-19": {
-      "id": "b-ann-life-kept-sub1-19",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Resolving persists an optional "
-        },
-        {
-          "insert": "resolution",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " note. Nothing is deleted."
-        }
-      ],
-      "children": []
-    },
-    "b-ann-life-kept-sub2-20": {
-      "id": "b-ann-life-kept-sub2-20",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The kept record is reference material: real request-to-change pairs, including for building eval sets."
-        }
-      ],
-      "children": []
-    },
-    "b-ann-additive-22": {
-      "id": "b-ann-additive-22",
-      "type": "callout",
-      "props": {
-        "kind": "Compatibility",
-        "tone": "info"
-      },
-      "text": [
-        {
-          "insert": "changedIds",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " and "
-        },
-        {
-          "insert": "resolution",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " are optional and additive: sidecars written before those fields existed still validate unchanged. The schema grows by adding optional fields, not by bumping "
-        },
-        {
-          "insert": "schemaVersion",
+          "insert": "\"45 seconds\"",
           "attributes": {
             "code": true
           }
@@ -676,38 +238,446 @@
       ],
       "children": []
     },
-    "b-ann-shared-23": {
-      "id": "b-ann-shared-23",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "The name is deliberately shared across packages: the canvas package's own agent processes annotations on canvas objects through this same concept and shape — one vocabulary everywhere annotations appear."
+    "b-ann3-doc-shape": {
+      "id": "b-ann3-doc-shape",
+      "type": "state-shape",
+      "props": {
+        "description": "One review note or agent request stored inside annotations.json under schemaVersion 1.",
+        "example": "{\n  \"id\": \"a-retry-limit-1\",\n  \"target\": {\n    \"kind\": \"text-range\",\n    \"blockId\": \"b-limit\",\n    \"start\": 5,\n    \"end\": 15,\n    \"quote\": \"30 seconds\",\n    \"fingerprint\": \"86cc09a7\"\n  },\n  \"intent\": \"agent-request\",\n  \"author\": \"ford\",\n  \"body\": \"Change the retry delay to 45 seconds.\",\n  \"status\": \"open\",\n  \"createdAt\": \"2026-12-01T18:00:00.000Z\",\n  \"replies\": [\n    {\n      \"id\": \"r-retry-1\",\n      \"author\": \"agent\",\n      \"body\": \"Updating b-limit and b-tbl to 45 seconds.\",\n      \"createdAt\": \"2026-12-01T18:01:00.000Z\"\n    }\n  ],\n  \"thread\": {\n    \"id\": \"thr-retries-45s\",\n    \"title\": \"Raise retry delay\"\n  }\n}",
+        "fields": [
+          {
+            "description": "Unique stable ASCII annotation ID generated by `randomUUID()` on creation.",
+            "name": "id",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "description": "Discriminated union selecting a `block`, `text-range`, or `canvas-object` anchor.",
+            "fields": [
+              {
+                "description": "Allowed values: `\"block\"`, `\"text-range\"`, or `\"canvas-object\"`.",
+                "name": "kind",
+                "required": true,
+                "type": "\"block\" | \"text-range\" | \"canvas-object\""
+              },
+              {
+                "description": "Required on `block` and `text-range`. Stable block ID inside `doc.json`.",
+                "name": "blockId",
+                "required": false,
+                "type": "string"
+              },
+              {
+                "description": "Required on `text-range`. Inclusive UTF-16 code-unit start offset (`>= 0`).",
+                "name": "start",
+                "required": false,
+                "type": "number"
+              },
+              {
+                "description": "Required on `text-range`. Exclusive UTF-16 code-unit end offset (`> start`).",
+                "name": "end",
+                "required": false,
+                "type": "number"
+              },
+              {
+                "description": "Required on `text-range`. Exact rendered text slice captured at creation.",
+                "name": "quote",
+                "required": false,
+                "type": "string"
+              },
+              {
+                "description": "Optional 8-hex-digit FNV-1a hash of normalized target text on `block` and `text-range`.",
+                "name": "fingerprint",
+                "required": false,
+                "type": "string"
+              },
+              {
+                "description": "Required on `canvas-object`. Sidecar canvas path paired with `objectId`, `connectionId`, or `region`.",
+                "name": "canvasSrc",
+                "required": false,
+                "type": "string"
+              }
+            ],
+            "name": "target",
+            "required": true,
+            "type": "AnnotationTarget"
+          },
+          {
+            "description": "Allowed values: `\"note\"` for a margin comment or `\"agent-request\"` for an agent work item.",
+            "name": "intent",
+            "required": true,
+            "type": "\"note\" | \"agent-request\""
+          },
+          {
+            "description": "Non-empty identifier of the reviewer or agent who filed the annotation.",
+            "name": "author",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "description": "Request or note text stating what should change at the target.",
+            "name": "body",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "description": "Allowed values: `\"open\"` or `\"resolved\"`. Resolved records stay in `annotations.json`.",
+            "name": "status",
+            "required": true,
+            "type": "\"open\" | \"resolved\""
+          },
+          {
+            "description": "ISO-8601 UTC timestamp recorded when the annotation is created.",
+            "name": "createdAt",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "description": "Optional ordered discussion replies (`id`, `author`, `body`, `createdAt`).",
+            "name": "replies",
+            "required": false,
+            "type": "DocAnnotationReply[]"
+          },
+          {
+            "description": "Optional bound T3 Code thread (`{ id, title? }`). Binding never changes `status`.",
+            "name": "thread",
+            "required": false,
+            "type": "DocAnnotationThread"
+          },
+          {
+            "description": "Optional completion receipt (`sessionId`, `patchId`, `summary`, `changedIds?`) written after an agent edit.",
+            "name": "agentRun",
+            "required": false,
+            "type": "AnnotationAgentRun"
+          },
+          {
+            "description": "Optional closing note persisted when resolving with a response.",
+            "name": "resolution",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "name": "DocAnnotation",
+        "source": {
+          "path": "packages/docs-model/src/annotations-schema.ts",
+          "symbol": "DocAnnotation"
         }
-      ],
+      },
       "children": []
     },
-    "b-ann-dangling-h-24": {
-      "id": "b-ann-dangling-h-24",
+    "b-ann3-targets-h": {
+      "id": "b-ann3-targets-h",
       "type": "heading",
       "props": {
         "level": 2
       },
       "text": [
         {
-          "insert": "Dangling Targets"
+          "insert": "Live Target Adapters"
         }
       ],
       "children": []
     },
-    "b-ann-dangling-blocks-25": {
-      "id": "b-ann-dangling-blocks-25",
+    "b-ann3-targets-lead": {
+      "id": "b-ann3-targets-lead",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "Because targets anchor by id, deletion — and the fresh ids minted by split and merge — can strand them. "
+          "insert": "docsAnnotationSchema",
+          "attributes": {
+            "code": true
+          }
         },
+        {
+          "insert": " registers exactly three live "
+        },
+        {
+          "insert": "AnnotationTarget",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " adapters and accepts no other target kinds."
+        }
+      ],
+      "children": []
+    },
+    "b-ann3-targets-tbl": {
+      "id": "b-ann3-targets-tbl",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Adapter Kind",
+          "Selector Fields",
+          "Fingerprint & Drift",
+          "Dangling Behavior"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "block"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "blockId"
+              },
+              {
+                "insert": " (stable ASCII ID)"
+              }
+            ],
+            "8-hex-digit FNV-1a hash of normalized block inline text via docTargetFingerprint",
+            "Dangles when doc.blocks[blockId] is absent"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "text-range"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "blockId"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "start >= 0"
+              },
+              {
+                "insert": ", exclusive "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "end > start"
+              },
+              {
+                "insert": " (UTF-16 code units), non-empty "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "quote"
+              }
+            ],
+            "8-hex-digit FNV-1a hash of normalized quote. docTargetFingerprintChanged flags text drift",
+            "Dangles if blockId is missing or normalized block text no longer contains normalized quote"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "canvas-object"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "canvasSrc"
+              },
+              {
+                "insert": " plus exactly one of "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "objectId"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "connectionId"
+              },
+              {
+                "insert": ", or "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "region"
+              }
+            ],
+            "docTargetFingerprint returns null and omits fingerprint",
+            "Skipped while canvases is null or undefined. Once loaded, dangles if canvasSrc, objectId, or connectionId is missing"
+          ]
+        ],
+        "title": "Live AnnotationTarget adapters"
+      },
+      "children": []
+    },
+    "b-ann3-targets-notes-lead": {
+      "id": "b-ann3-targets-notes-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Fingerprints record drift evidence without altering identity, and dangling targets are surfaced without deleting records."
+        }
+      ],
+      "children": []
+    },
+    "b-ann3-grp-fp": {
+      "id": "b-ann3-grp-fp",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Fingerprint Drift Evidence",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-ann3-grp-fp-1",
+        "b-ann3-grp-fp-2"
+      ]
+    },
+    "b-ann3-grp-fp-1": {
+      "id": "b-ann3-grp-fp-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "addBundleAnnotation",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " stamps "
+        },
+        {
+          "insert": "docTargetFingerprint",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " on "
+        },
+        {
+          "insert": "block",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "text-range",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " targets at creation time, never as target identity."
+        }
+      ],
+      "children": []
+    },
+    "b-ann3-grp-fp-2": {
+      "id": "b-ann3-grp-fp-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Canvas targets have no inline text projection, so "
+        },
+        {
+          "insert": "docTargetFingerprint",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " returns "
+        },
+        {
+          "insert": "null",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for every "
+        },
+        {
+          "insert": "canvas-object",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " target."
+        }
+      ],
+      "children": []
+    },
+    "b-ann3-grp-dang": {
+      "id": "b-ann3-grp-dang",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Dangling Target Handling",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-ann3-grp-dang-1",
+        "b-ann3-grp-dang-2"
+      ]
+    },
+    "b-ann3-grp-dang-1": {
+      "id": "b-ann3-grp-dang-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
         {
           "insert": "detectDanglingTargets",
           "attributes": {
@@ -715,21 +685,784 @@
           }
         },
         {
-          "insert": " flags annotations whose targets no longer resolve: a block target dangles when its blockId is missing from the document. Dangling annotations are reported, not auto-deleted — the record of what was asked outlives the block it pointed at."
+          "insert": " reports annotations stranded by block deletion, split, merge, or quote edits instead of deleting them from "
+        },
+        {
+          "insert": "annotations.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []
     },
-    "b-ann-dangling-canvas-26": {
-      "id": "b-ann-dangling-canvas-26",
+    "b-ann3-grp-dang-2": {
+      "id": "b-ann3-grp-dang-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Passing "
+        },
+        {
+          "insert": "null",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " or "
+        },
+        {
+          "insert": "undefined",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for "
+        },
+        {
+          "insert": "canvases",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " skips canvas checks during loading while still validating "
+        },
+        {
+          "insert": "block",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "text-range",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " anchors."
+        }
+      ],
+      "children": []
+    },
+    "b-ann3-ops-h": {
+      "id": "b-ann3-ops-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Annotation Write Operations"
+        }
+      ],
+      "children": []
+    },
+    "b-ann3-ops-lead": {
+      "id": "b-ann3-ops-lead",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "Canvas checks distinguish \"not loaded yet\" from \"loaded and absent\": while the canvas index loads, canvas-target checks are skipped entirely (block checks still run). Otherwise, every canvas-object annotation would flash \"target removed\" during load. Once loaded, a missing "
+          "insert": "Four user-facing writes check "
         },
         {
-          "insert": "canvasSrc",
+          "insert": "expected_annotations_hash",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " (omitted or "
+        },
+        {
+          "insert": "null",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " when "
+        },
+        {
+          "insert": "annotations.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " is absent) and "
+        },
+        {
+          "insert": "DraftLockStore",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " inside "
+        },
+        {
+          "insert": "withPathLock",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", while post-commit "
+        },
+        {
+          "insert": "attachAgentRun",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " records agent receipts after an edit lands."
+        }
+      ],
+      "children": []
+    },
+    "b-ann3-ops-surface": {
+      "id": "b-ann3-ops-surface",
+      "type": "interaction-surface",
+      "props": {
+        "operations": [
+          {
+            "description": "Appends a new open annotation stamped with docTargetFingerprint via POST /api/annotations or docs_annotation_write mode add. Omit expected_annotations_hash only when annotations.json is absent. Returns 409 on stale hash and 423 when another session holds the DraftLock.",
+            "exampleCall": "store.addAnnotation(\"10-guides/20-retries\", {\n  target: { kind: \"text-range\", blockId: \"b-limit\", start: 5, end: 15, quote: \"30 seconds\" },\n  body: \"Change the retry delay to 45 seconds.\",\n  intent: \"agent-request\",\n  author: \"ford\",\n}, \"sess-ford\")",
+            "kind": "action",
+            "name": "DocsStore.addAnnotation",
+            "params": [
+              {
+                "description": "Bundle path of the target page.",
+                "name": "path",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "description": "Annotation fields and optional sidecar hash precondition.",
+                "fields": [
+                  {
+                    "description": "Validated block, text-range, or canvas-object selector.",
+                    "name": "target",
+                    "required": true,
+                    "type": "AnnotationTarget"
+                  },
+                  {
+                    "description": "Request or comment text.",
+                    "name": "body",
+                    "required": true,
+                    "type": "string"
+                  },
+                  {
+                    "description": "Either \"note\" or \"agent-request\".",
+                    "name": "intent",
+                    "required": true,
+                    "type": "\"note\" | \"agent-request\""
+                  },
+                  {
+                    "description": "Non-empty author identifier.",
+                    "name": "author",
+                    "required": true,
+                    "type": "string"
+                  },
+                  {
+                    "description": "Current annotations.json hash, omitted when the sidecar file is absent.",
+                    "name": "expectedHash",
+                    "required": false,
+                    "type": "string"
+                  }
+                ],
+                "name": "input",
+                "required": true,
+                "type": "AddBundleAnnotationInput"
+              },
+              {
+                "description": "Caller session ID matched against DraftLockStore.",
+                "name": "sessionId",
+                "required": false,
+                "type": "string"
+              }
+            ],
+            "returnShape": {
+              "example": "{\n  \"ok\": true,\n  \"annotation\": { \"id\": \"a-retry-limit-1\", \"status\": \"open\" },\n  \"hash\": \"c3d4e5f6a7b8\"\n}",
+              "fields": [
+                {
+                  "description": "True when the sidecar validated and saved.",
+                  "name": "ok",
+                  "required": true,
+                  "type": "true | false"
+                },
+                {
+                  "description": "Only when ok is true. Newly created annotation record with stamped fingerprint.",
+                  "name": "annotation",
+                  "required": false,
+                  "type": "DocAnnotation"
+                },
+                {
+                  "description": "Only when ok is true. New SHA-256 hash of annotations.json.",
+                  "name": "hash",
+                  "required": false,
+                  "type": "string"
+                },
+                {
+                  "description": "Only when ok is false. Failure reason for 400, 409, 422, or 423.",
+                  "name": "detail",
+                  "required": false,
+                  "type": "string"
+                }
+              ]
+            },
+            "returns": "AddBundleAnnotationResult"
+          },
+          {
+            "description": "Appends one reply to an annotation's replies array via POST /api/annotations/:id/replies or docs_annotation_write mode reply. Requires expected_annotations_hash in MCP and returns 404 when the annotation is missing, 409 on stale hash, or 423 on a foreign DraftLock.",
+            "exampleCall": "store.addAnnotationReply(\"10-guides/20-retries\", \"a-retry-limit-1\", {\n  body: \"Updating b-limit and b-tbl to 45 seconds.\",\n  author: \"agent\",\n  expectedHash: \"c3d4e5f6a7b8\",\n}, \"sess-agent\")",
+            "kind": "action",
+            "name": "DocsStore.addAnnotationReply",
+            "params": [
+              {
+                "description": "Bundle path of the target page.",
+                "name": "path",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "description": "ID of the annotation receiving the reply.",
+                "name": "annotationId",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "description": "Reply body, author, and expected sidecar hash.",
+                "fields": [
+                  {
+                    "description": "Non-empty reply text.",
+                    "name": "body",
+                    "required": true,
+                    "type": "string"
+                  },
+                  {
+                    "description": "Non-empty reply author identifier.",
+                    "name": "author",
+                    "required": true,
+                    "type": "string"
+                  },
+                  {
+                    "description": "Current SHA-256 hash of annotations.json.",
+                    "name": "expectedHash",
+                    "required": false,
+                    "type": "string"
+                  }
+                ],
+                "name": "input",
+                "required": true,
+                "type": "AddBundleAnnotationReplyInput"
+              },
+              {
+                "description": "Caller session ID matched against DraftLockStore.",
+                "name": "sessionId",
+                "required": false,
+                "type": "string"
+              }
+            ],
+            "returnShape": {
+              "example": "{\n  \"ok\": true,\n  \"reply\": { \"id\": \"r-retry-1\", \"author\": \"agent\" },\n  \"hash\": \"d4e5f6a7b8c9\"\n}",
+              "fields": [
+                {
+                  "description": "True when the reply persisted.",
+                  "name": "ok",
+                  "required": true,
+                  "type": "true | false"
+                },
+                {
+                  "description": "Only when ok is true. Newly appended reply record.",
+                  "name": "reply",
+                  "required": false,
+                  "type": "DocAnnotationReply"
+                },
+                {
+                  "description": "Only when ok is true. New SHA-256 hash of annotations.json.",
+                  "name": "hash",
+                  "required": false,
+                  "type": "string"
+                },
+                {
+                  "description": "Only when ok is false. Failure reason for 404, 409, or 423.",
+                  "name": "detail",
+                  "required": false,
+                  "type": "string"
+                }
+              ]
+            },
+            "returns": "AddBundleAnnotationReplyResult"
+          },
+          {
+            "description": "Flips status to \"resolved\" and optionally records resolution text via POST /api/annotations/:id/resolve or docs_annotation_write mode resolve. Keeps the annotation in annotations.json. Requires expected_annotations_hash in MCP and returns 404, 409, or 423 on refusal.",
+            "exampleCall": "store.resolveAnnotation(\n  \"10-guides/20-retries\",\n  \"a-retry-limit-1\",\n  \"d4e5f6a7b8c9\",\n  \"sess-agent\",\n  \"Updated b-limit and b-tbl to 45 seconds.\",\n)",
+            "kind": "action",
+            "name": "DocsStore.resolveAnnotation",
+            "params": [
+              {
+                "description": "Bundle path of the target page.",
+                "name": "path",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "description": "ID of the annotation to resolve.",
+                "name": "annotationId",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "description": "Current SHA-256 hash of annotations.json.",
+                "name": "expectedHash",
+                "required": false,
+                "type": "string"
+              },
+              {
+                "description": "Caller session ID matched against DraftLockStore.",
+                "name": "sessionId",
+                "required": false,
+                "type": "string"
+              },
+              {
+                "description": "Optional closing note stored in resolution.",
+                "name": "response",
+                "required": false,
+                "type": "string"
+              }
+            ],
+            "returnShape": {
+              "example": "{\n  \"ok\": true,\n  \"hash\": \"e5f6a7b8c9d0\"\n}",
+              "fields": [
+                {
+                  "description": "True when the annotation flipped to resolved and saved.",
+                  "name": "ok",
+                  "required": true,
+                  "type": "true | false"
+                },
+                {
+                  "description": "Only when ok is true. New SHA-256 hash of annotations.json.",
+                  "name": "hash",
+                  "required": false,
+                  "type": "string"
+                },
+                {
+                  "description": "Only when ok is false. Failure reason for 404, 409, or 423.",
+                  "name": "detail",
+                  "required": false,
+                  "type": "string"
+                }
+              ]
+            },
+            "returns": "ResolveBundleAnnotationResult"
+          },
+          {
+            "description": "Binds a T3 Code thread or clears thread with null via PUT /api/annotations/:id/thread or docs_annotation_write mode thread. Leaves status unchanged as \"open\" while enforcing expectedHash (409) and DraftLock (423).",
+            "exampleCall": "store.setAnnotationThread(\"10-guides/20-retries\", \"a-retry-limit-1\", {\n  thread: { id: \"thr-retries-45s\", title: \"Raise retry delay\" },\n  expectedHash: \"c3d4e5f6a7b8\",\n}, \"sess-ford\")",
+            "kind": "action",
+            "name": "DocsStore.setAnnotationThread",
+            "params": [
+              {
+                "description": "Bundle path of the target page.",
+                "name": "path",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "description": "ID of the annotation to bind or unbind.",
+                "name": "annotationId",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "description": "Thread descriptor or null plus optional sidecar hash precondition.",
+                "fields": [
+                  {
+                    "description": "Thread object { id, title? } to bind, or null to clear the binding.",
+                    "name": "thread",
+                    "required": true,
+                    "type": "DocAnnotationThread | null"
+                  },
+                  {
+                    "description": "Current SHA-256 hash of annotations.json.",
+                    "name": "expectedHash",
+                    "required": false,
+                    "type": "string"
+                  }
+                ],
+                "name": "input",
+                "required": true,
+                "type": "SetBundleAnnotationThreadInput"
+              },
+              {
+                "description": "Caller session ID matched against DraftLockStore.",
+                "name": "sessionId",
+                "required": false,
+                "type": "string"
+              }
+            ],
+            "returnShape": {
+              "example": "{\n  \"ok\": true,\n  \"annotation\": { \"id\": \"a-retry-limit-1\", \"status\": \"open\", \"thread\": { \"id\": \"thr-retries-45s\", \"title\": \"Raise retry delay\" } },\n  \"hash\": \"f6a7b8c9d0e1\"\n}",
+              "fields": [
+                {
+                  "description": "True when the thread binding persisted.",
+                  "name": "ok",
+                  "required": true,
+                  "type": "true | false"
+                },
+                {
+                  "description": "Only when ok is true. Updated annotation still carrying status \"open\".",
+                  "name": "annotation",
+                  "required": false,
+                  "type": "DocAnnotation"
+                },
+                {
+                  "description": "Only when ok is true. New SHA-256 hash of annotations.json.",
+                  "name": "hash",
+                  "required": false,
+                  "type": "string"
+                },
+                {
+                  "description": "Only when ok is false. Failure reason for 404, 409, or 423.",
+                  "name": "detail",
+                  "required": false,
+                  "type": "string"
+                }
+              ]
+            },
+            "returns": "SetBundleAnnotationThreadResult"
+          },
+          {
+            "description": "Post-commit helper called after doc.json or canvas edits succeed. Writes agentRun and flips status to \"resolved\" inside withPathLock with no expectedHash or DraftLock check because the document edit already enforced them.",
+            "exampleCall": "store.attachAgentRun(\"10-guides/20-retries\", {\n  annotationId: \"a-retry-limit-1\",\n  sessionId: \"sess-agent\",\n  patchId: \"p-905\",\n  summary: \"Changed retry delay from 30 seconds to 45 seconds.\",\n  changedIds: [\"b-limit\", \"b-tbl\"],\n})",
+            "kind": "action",
+            "name": "DocsStore.attachAgentRun",
+            "params": [
+              {
+                "description": "Bundle path of the target page.",
+                "name": "path",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "description": "Completed agent run receipt fields.",
+                "fields": [
+                  {
+                    "description": "Target annotation ID to resolve with a receipt.",
+                    "name": "annotationId",
+                    "required": true,
+                    "type": "string"
+                  },
+                  {
+                    "description": "Agent session identifier that executed the edit.",
+                    "name": "sessionId",
+                    "required": true,
+                    "type": "string"
+                  },
+                  {
+                    "description": "Patch ledger ID produced by the committed edit.",
+                    "name": "patchId",
+                    "required": true,
+                    "type": "string"
+                  },
+                  {
+                    "description": "Short summary of what changed.",
+                    "name": "summary",
+                    "required": true,
+                    "type": "string"
+                  },
+                  {
+                    "description": "Block or canvas object IDs touched so viewers can highlight them.",
+                    "name": "changedIds",
+                    "required": true,
+                    "type": "string[]"
+                  }
+                ],
+                "name": "input",
+                "required": true,
+                "type": "AttachAgentRunInput"
+              }
+            ],
+            "returnShape": {
+              "example": "{\n  \"ok\": true,\n  \"annotation\": { \"id\": \"a-retry-limit-1\", \"status\": \"resolved\" },\n  \"hash\": \"a7b8c9d0e1f2\"\n}",
+              "fields": [
+                {
+                  "description": "True when agentRun persisted and status flipped to resolved.",
+                  "name": "ok",
+                  "required": true,
+                  "type": "true | false"
+                },
+                {
+                  "description": "Only when ok is true. Resolved annotation carrying its agentRun receipt.",
+                  "name": "annotation",
+                  "required": false,
+                  "type": "DocAnnotation"
+                },
+                {
+                  "description": "Only when ok is true. New SHA-256 hash of annotations.json.",
+                  "name": "hash",
+                  "required": false,
+                  "type": "string"
+                },
+                {
+                  "description": "Only when ok is false. Failure reason for 400, 404, or 422.",
+                  "name": "detail",
+                  "required": false,
+                  "type": "string"
+                }
+              ]
+            },
+            "returns": "AttachAgentRunResult"
+          }
+        ],
+        "title": "Annotation sidecar operations"
+      },
+      "children": []
+    },
+    "b-ann3-events-h": {
+      "id": "b-ann3-events-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Live Change Events"
+        }
+      ],
+      "children": []
+    },
+    "b-ann3-events-lead": {
+      "id": "b-ann3-events-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "createDocsStore",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " publishes a "
+        },
+        {
+          "insert": "DocsChangeEvent",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " carrying an "
+        },
+        {
+          "insert": "annotation",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " payload after each sidecar mutation so subscribed clients reread "
+        },
+        {
+          "insert": "annotations.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "b-ann3-events-tbl": {
+      "id": "b-ann3-events-tbl",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Event Kind",
+          "Triggering Operation",
+          "Event Payload",
+          "Client Action"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "created"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "addAnnotation"
+              },
+              {
+                "insert": " via "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "POST /api/annotations"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "{ id, intent, change: \"created\" }"
+              }
+            ],
+            "Reread annotations.json and render the new annotation pin"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "replied"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "addAnnotationReply"
+              },
+              {
+                "insert": " via replies route"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "{ id, intent, change: \"replied\" }"
+              }
+            ],
+            "Reread annotations.json and refresh the reply thread"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "resolved"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "resolveAnnotation"
+              },
+              {
+                "insert": " or "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "annotationResolve"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "{ id, intent, change: \"resolved\" }"
+              }
+            ],
+            "Reread annotations.json and move the item to resolved state"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "thread"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "setAnnotationThread"
+              },
+              {
+                "insert": " via thread route"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "{ id, intent, change: \"thread\" }"
+              }
+            ],
+            "Reread annotations.json and update the thread badge while status stays open"
+          ]
+        ],
+        "title": "DocsChangeEvent.annotation event kinds"
+      },
+      "children": []
+    },
+    "b-ann3-events-notes-lead": {
+      "id": "b-ann3-events-notes-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "SSE notifications signal state changes without carrying sidecar bodies over the stream."
+        }
+      ],
+      "children": []
+    },
+    "b-ann3-events-n1": {
+      "id": "b-ann3-events-n1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Each event sends only "
+        },
+        {
+          "insert": "path",
           "attributes": {
             "code": true
           }
@@ -738,22 +1471,77 @@
           "insert": ", "
         },
         {
-          "insert": "objectId",
+          "insert": "patchId",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": ", or "
+          "insert": ", "
         },
         {
-          "insert": "connectionId",
+          "insert": "actor",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " is genuinely dangling."
+          "insert": ", and "
+        },
+        {
+          "insert": "annotation",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " metadata, telling viewers to refetch "
+        },
+        {
+          "insert": "annotations.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " via "
+        },
+        {
+          "insert": "GET /api/annotations",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "b-ann3-events-n2": {
+      "id": "b-ann3-events-n2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "attachAgentRun",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " writes the receipt without emitting its own annotation event because the preceding document or canvas mutation already published its "
+        },
+        {
+          "insert": "changedIds",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []

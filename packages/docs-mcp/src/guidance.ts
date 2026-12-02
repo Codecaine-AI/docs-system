@@ -81,7 +81,11 @@ export const loadGuidanceEffect = Effect.fn("guidance.load")(function* (options:
   for (const input of inputs) sources.push({
     path: `docs/${input.bundle}/doc.json`,
     sha256: hashGuidanceContent(input.content),
-    kind: STANDARDS_BUNDLES.includes(input.bundle) ? "standard" : WORKFLOW_BUNDLES.includes(input.bundle) ? "workflow" : "style",
+    kind: STANDARDS_BUNDLES.includes(input.bundle)
+      ? "standard"
+      : WORKFLOW_BUNDLES.includes(input.bundle)
+        ? "workflow"
+        : "style",
   });
   const componentReferences: Record<string, string> = {};
   for (const component of components) {
@@ -122,6 +126,11 @@ export const componentReferenceText = (component: Pick<ComponentGuidance, "whenT
 export type GuidanceTopic = { topic: string; title: string; covers: string; text: string };
 /** Readable topic name for one structure-standards bundle, such as `standards-cross-doc-linking`. */
 const standardsTopic = (bundle: string): string => `standards-${bundle.slice(bundle.lastIndexOf("/") + 1).replace(/^\d+-/, "")}`;
+/** Cover lines for standards that need more than the default "<title> standard." line. */
+const STANDARDS_COVERS: Readonly<Record<string, string>> = {
+  "10-system-design/10-doc-standards/40-layout-patterns": "Layout patterns standard. Read when starting or reorganizing a corpus.",
+  "10-system-design/10-doc-standards/50-code-mapping": "Optional code mapping standard. Read when linking docs directly to repo-relative source files, symbols, or lines.",
+};
 /** Topic names in index order. Each stays small enough for a client to show inline, except `all`, the unsplit text. */
 export const GUIDANCE_TOPICS: readonly string[] = ["style", "workflow", "components", ...STANDARDS_BUNDLES.map(standardsTopic), "sequence-writing", "all"];
 const unescapeAttribute = (value: string): string => value.replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
@@ -165,7 +174,7 @@ function splitTopics(snapshot: Pick<GuidanceSnapshot, "text">): { topics: Guidan
     { topic: "components", title: "Components", covers: "Visual-component selection and the component catalog. Pass component for one component's full reference.", text: [...section("docs_visual_components"), ...section("docs_component_catalog")].join("\n") },
     ...STANDARDS_BUNDLES.map(bundle => {
       const doc = page(standards, bundle);
-      return { topic: standardsTopic(bundle), title: `${doc.title} Standard`, covers: `${doc.title} standard.`, text: [standards[0]!, ...doc.lines, standards.at(-1)!].join("\n") };
+      return { topic: standardsTopic(bundle), title: `${doc.title} Standard`, covers: STANDARDS_COVERS[bundle] ?? `${doc.title} standard.`, text: [standards[0]!, ...doc.lines, standards.at(-1)!].join("\n") };
     }),
     { topic: "sequence-writing", title: "Sequence Writing", covers: "The sequence language, column order, the writing rules for sequence programs, and the sequence design decisions. Required once per task before a sequence program or a new sequence sidecar.", text: section("sequence_writing").join("\n") },
     { topic: "all", title: "All Guidance", covers: "Every topic in one text. Prefer single topics.", text: snapshot.text },

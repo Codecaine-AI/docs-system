@@ -10,24 +10,26 @@
       "props": {},
       "children": [
         "b-xl2-intro-1",
-        "pm-mrurzsxw-1-g0jett",
         "b-xl2-laidout-h-2",
+        "b-xl2-shape-lead",
+        "b-xl2-ref-shape",
         "b-xl2-code-3",
-        "b-xl2-obj-4",
-        "b-xl2-text-7",
+        "b-xl2-compare-heading",
+        "b-xl2-compare-lead",
+        "b-xl2-compare-table",
+        "b-xl2-honesty-note",
         "b-xl2-rule-h-9",
+        "b-xl2-rule-lead",
         "b-xl2-spans-10",
         "b-xl2-home-12",
         "b-xl2-ancestors-15",
         "b-xl2-claim-17",
         "b-xl2-deferral-21",
-        "b-xl2-governedby-36",
         "b-xl2-why-h-24",
+        "b-xl2-why-lead",
         "b-xl2-why-rot-25",
-        "b-xl2-why-name-27",
-        "b-xl2-why-tree-29",
         "b-xl2-why-restraint-31",
-        "b-xl2-why-home-34"
+        "b-xl2-why-tree-29"
       ]
     },
     "b-xl2-intro-1": {
@@ -36,18 +38,25 @@
       "props": {},
       "text": [
         {
-          "insert": "Docs link to docs with typed reference spans (tracked by the backlinks index, held at zero stale, rewritten when targets move), never with raw paths in prose."
-        }
-      ],
-      "children": []
-    },
-    "pm-mrurzsxw-1-g0jett": {
-      "id": "pm-mrurzsxw-1-g0jett",
-      "type": "paragraph",
-      "props": {},
-      "text": [
+          "insert": "Pages link to other docs and to repository files through typed reference spans instead of plain paths in prose. One shared contract covers both internal "
+        },
         {
-          "insert": "This page states the reference object, which directions links run, and the restraint rules against overlinking."
+          "insert": "doc",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " references and external "
+        },
+        {
+          "insert": "source",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " references. This page defines the reference shape, compares link kinds and enforcement limits, and states the universal linking rules."
         }
       ],
       "children": []
@@ -65,20 +74,118 @@
       ],
       "children": []
     },
+    "b-xl2-shape-lead": {
+      "id": "b-xl2-shape-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Every typed reference uses "
+        },
+        {
+          "insert": "SpectreRef",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " inside a delta span's "
+        },
+        {
+          "insert": "attributes.reference",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " object. The span's "
+        },
+        {
+          "insert": "insert",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " text supplies the visible prose label unless "
+        },
+        {
+          "insert": "label",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " overrides it."
+        }
+      ],
+      "children": []
+    },
+    "b-xl2-ref-shape": {
+      "id": "b-xl2-ref-shape",
+      "type": "state-shape",
+      "props": {
+        "example": "{\"kind\":\"source\",\"path\":\"src/spectre-ref.ts\",\"symbol\":\"SpectreRef\",\"line\":10}",
+        "fields": [
+          {
+            "description": "Selects lookup mode. `doc` targets a corpus bundle and `source` targets a repo file or folder.",
+            "name": "kind",
+            "required": true,
+            "type": "\"doc\" | \"source\""
+          },
+          {
+            "description": "Non-empty corpus-relative bundle path for `doc`, or repo-relative path for `source`.",
+            "name": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "description": "Heading anchor inside a target `doc` bundle.",
+            "name": "section",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "description": "Exported symbol or identifier inside a `source` file.",
+            "name": "symbol",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "description": "Finite 1-based line number inside a `source` target.",
+            "name": "line",
+            "required": false,
+            "type": "number"
+          },
+          {
+            "description": "Display text override. When omitted, the viewer renders the span's insert text.",
+            "name": "label",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "name": "SpectreRef",
+        "source": {
+          "path": "packages/docs-model/src/spectre-ref.ts",
+          "symbol": "SpectreRef"
+        }
+      },
+      "children": []
+    },
     "b-xl2-code-3": {
       "id": "b-xl2-code-3",
       "type": "code",
       "props": {
         "annotations": [
           {
+            "label": "Prose label",
             "lines": "2",
-            "label": "The doc's name",
-            "note": "The span text inlines the target's name — it is the display on both surfaces; the object carries no label."
+            "note": "The span text renders inline as prose on both reading and agent surfaces."
           },
           {
+            "label": "Tracked doc path",
             "lines": "6",
-            "label": "The lookup key",
-            "note": "The docs path the backlinks index tracks; moving the target rewrites it here."
+            "note": "The backlinks index tracks this path and rewrites it when the target bundle moves."
           }
         ],
         "language": "json"
@@ -90,56 +197,100 @@
       ],
       "children": []
     },
-    "b-xl2-obj-4": {
-      "id": "b-xl2-obj-4",
-      "type": "list-item",
-      "props": {},
+    "b-xl2-compare-heading": {
+      "id": "b-xl2-compare-heading",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
       "text": [
         {
-          "insert": "The object is the path",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-xl2-obj-sub1-5",
-        "b-xl2-obj-sub2-6"
-      ]
-    },
-    "b-xl2-obj-sub1-5": {
-      "id": "b-xl2-obj-sub1-5",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "kind",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ": "
-        },
-        {
-          "insert": "\"doc\"",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " plus the target's docs path — nothing else."
+          "insert": "Link Kinds and Enforcement"
         }
       ],
       "children": []
     },
-    "b-xl2-obj-sub2-6": {
-      "id": "b-xl2-obj-sub2-6",
-      "type": "list-item",
+    "b-xl2-compare-lead": {
+      "id": "b-xl2-compare-lead",
+      "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "The backlinks index tracks every reference. "
+          "insert": "This table compares the three link forms in order from tracked doc references to external web links."
+        }
+      ],
+      "children": []
+    },
+    "b-xl2-compare-table": {
+      "id": "b-xl2-compare-table",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Kind",
+          "Target",
+          "Backlinks",
+          "Auto-rewrite on move",
+          "Verified by",
+          "UI action"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "doc"
+              }
+            ],
+            "Corpus bundle",
+            "Indexed",
+            "Yes",
+            "Local CLI",
+            "Side peek or open"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "source"
+              }
+            ],
+            "Repo file or folder",
+            "Indexed",
+            "No",
+            "Local CLI only",
+            "Tooltip only"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "link"
+              }
+            ],
+            "External URL",
+            "Not indexed",
+            "No",
+            "Not checked",
+            "New tab"
+          ]
+        ],
+        "title": "Comparison of doc references, source references, and external URLs"
+      },
+      "children": []
+    },
+    "b-xl2-honesty-note": {
+      "id": "b-xl2-honesty-note",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Running "
         },
         {
           "insert": "docs links check",
@@ -148,34 +299,70 @@
           }
         },
         {
-          "insert": " holds them at zero stale, and moving a doc rewrites its inbound paths."
-        }
-      ],
-      "children": []
-    },
-    "b-xl2-text-7": {
-      "id": "b-xl2-text-7",
-      "type": "list-item",
-      "props": {},
-      "text": [
+          "insert": " in "
+        },
         {
-          "insert": "The text is the doc's name",
+          "insert": "docs-cli",
           "attributes": {
-            "bold": true
+            "code": true
           }
-        }
-      ],
-      "children": [
-        "b-xl2-text-sub1-8"
-      ]
-    },
-    "b-xl2-text-sub1-8": {
-      "id": "b-xl2-text-sub1-8",
-      "type": "list-item",
-      "props": {},
-      "text": [
+        },
         {
-          "insert": "The span text inlines the target's name, so a reference reads as prose on both surfaces."
+          "insert": " rescans "
+        },
+        {
+          "insert": ".index/backlinks.db",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and verifies both "
+        },
+        {
+          "insert": "doc",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " bundle paths and "
+        },
+        {
+          "insert": "source",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " paths against the repository root. Neither CI nor MCP "
+        },
+        {
+          "insert": "docs_check",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " runs "
+        },
+        {
+          "insert": "source",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " path verification yet. In the workbench, "
+        },
+        {
+          "insert": "source",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " references display a path tooltip and have no click target yet."
         }
       ],
       "children": []
@@ -193,20 +380,32 @@
       ],
       "children": []
     },
+    "b-xl2-rule-lead": {
+      "id": "b-xl2-rule-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Five universal rules keep references accurate, sparse, and easy to follow."
+        }
+      ],
+      "children": []
+    },
     "b-xl2-spans-10": {
       "id": "b-xl2-spans-10",
       "type": "list-item",
       "props": {},
       "text": [
         {
-          "insert": "Reference spans, never raw paths",
+          "insert": "Typed Reference Spans, Never Raw Paths",
           "attributes": {
             "bold": true
           }
         }
       ],
       "children": [
-        "b-xl2-spans-sub1-11"
+        "b-xl2-spans-sub1-11",
+        "b-xl2-spans-sub2-12"
       ]
     },
     "b-xl2-spans-sub1-11": {
@@ -215,7 +414,36 @@
       "props": {},
       "text": [
         {
-          "insert": "A plain path in prose is invisible to the system and is not a link."
+          "insert": "Use "
+        },
+        {
+          "insert": "reference",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " spans for doc and source targets because a plain path in prose is invisible to the index."
+        }
+      ],
+      "children": []
+    },
+    "b-xl2-spans-sub2-12": {
+      "id": "b-xl2-spans-sub2-12",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Write full repo-relative paths for "
+        },
+        {
+          "insert": "source",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " targets, never bare filenames or vague pointers."
         }
       ],
       "children": []
@@ -226,7 +454,7 @@
       "props": {},
       "text": [
         {
-          "insert": "One canonical home",
+          "insert": "One Canonical Home",
           "attributes": {
             "bold": true
           }
@@ -243,7 +471,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Link to the concept's home doc, never into another section's internals."
+          "insert": "Link to a concept's owning bundle, never into another section's internal details."
         }
       ],
       "children": []
@@ -254,7 +482,7 @@
       "props": {},
       "text": [
         {
-          "insert": "What crosses a boundary is referenced at the boundary."
+          "insert": "Reference what crosses a boundary at that boundary."
         }
       ],
       "children": []
@@ -265,14 +493,15 @@
       "props": {},
       "text": [
         {
-          "insert": "No ancestor links",
+          "insert": "No Ancestor Links",
           "attributes": {
             "bold": true
           }
         }
       ],
       "children": [
-        "b-xl2-anc-sub1-16"
+        "b-xl2-anc-sub1-16",
+        "b-xl2-anc-sub2-17"
       ]
     },
     "b-xl2-anc-sub1-16": {
@@ -281,7 +510,60 @@
       "props": {},
       "text": [
         {
-          "insert": "The tree already provides them: parent docs link down, children do not link up."
+          "insert": "Avoid mechanical upward navigation links because the sidebar already shows parent pages. Link to an ancestor only when referring substantively to a concept or contract defined on that page."
+        }
+      ],
+      "children": []
+    },
+    "b-xl2-anc-sub2-17": {
+      "id": "b-xl2-anc-sub2-17",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Cross-doc and "
+        },
+        {
+          "insert": "source",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " links work across every organizing axis. Upward "
+        },
+        {
+          "insert": "governed-by",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " links are a Layered layout convention in "
+        },
+        {
+          "insert": "Layout Patterns",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/40-layout-patterns"
+            }
+          }
+        },
+        {
+          "insert": ", paired with optional direct code links in "
+        },
+        {
+          "insert": "Code Mapping",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/50-code-mapping"
+            }
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []
@@ -292,7 +574,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A link is a claim",
+          "insert": "A Link Is a Claim",
           "attributes": {
             "bold": true
           }
@@ -300,8 +582,7 @@
       ],
       "children": [
         "b-xl2-claim-sub1-18",
-        "b-xl2-claim-sub2-19",
-        "b-xl2-claim-sub3-20"
+        "b-xl2-claim-sub2-19"
       ]
     },
     "b-xl2-claim-sub1-18": {
@@ -310,7 +591,7 @@
       "props": {},
       "text": [
         {
-          "insert": "It says the reader may need the target for the task at hand."
+          "insert": "Link the first mention of a target where the reader needs it, inline with context explaining why it matters."
         }
       ],
       "children": []
@@ -321,18 +602,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Link the first mention in a doc, not every mention."
-        }
-      ],
-      "children": []
-    },
-    "b-xl2-claim-sub3-20": {
-      "id": "b-xl2-claim-sub3-20",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Decorative links are cut."
+          "insert": "Cut decorative links, and add a related files list at the end only when a page cites four or more source files."
         }
       ],
       "children": []
@@ -343,7 +613,7 @@
       "props": {},
       "text": [
         {
-          "insert": "No mutual deferral",
+          "insert": "No Mutual Deferral",
           "attributes": {
             "bold": true
           }
@@ -360,7 +630,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Two docs each pointing at the other for the full explanation means neither owns it."
+          "insert": "One page owns the substance of a topic, and every other page references it."
         }
       ],
       "children": []
@@ -371,58 +641,7 @@
       "props": {},
       "text": [
         {
-          "insert": "One doc owns the substance. The other doc references it."
-        }
-      ],
-      "children": []
-    },
-    "b-xl2-governedby-36": {
-      "id": "b-xl2-governedby-36",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Governed-by links run upward",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-xl2-gov-sub1-37",
-        "b-xl2-gov-sub2-38"
-      ]
-    },
-    "b-xl2-gov-sub1-37": {
-      "id": "b-xl2-gov-sub1-37",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "An implementation area page links one-way up to the design docs that constrain it, and design never links back down."
-        }
-      ],
-      "children": []
-    },
-    "b-xl2-gov-sub2-38": {
-      "id": "b-xl2-gov-sub2-38",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Every restraint rule on this page applies. The "
-        },
-        {
-          "insert": "implementation layer",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/10-doc-standards/60-implementation-layer"
-            }
-          }
-        },
-        {
-          "insert": " standard owns the area-page shape."
+          "insert": "Two pages pointing at each other for the full explanation mean neither page owns it."
         }
       ],
       "children": []
@@ -440,20 +659,32 @@
       ],
       "children": []
     },
+    "b-xl2-why-lead": {
+      "id": "b-xl2-why-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Typed spans turn references from fragile text into data the tooling can inspect and maintain."
+        }
+      ],
+      "children": []
+    },
     "b-xl2-why-rot-25": {
       "id": "b-xl2-why-rot-25",
       "type": "list-item",
       "props": {},
       "text": [
         {
-          "insert": "Tracked links cannot rot",
+          "insert": "Tracked Links Stay Auditable",
           "attributes": {
             "bold": true
           }
         }
       ],
       "children": [
-        "b-xl2-rot-sub1-26"
+        "b-xl2-rot-sub1-26",
+        "b-xl2-rot-sub2-27"
       ]
     },
     "b-xl2-rot-sub1-26": {
@@ -462,61 +693,36 @@
       "props": {},
       "text": [
         {
-          "insert": "A link the system tracks is held at zero stale, so a reader can trust every one they follow."
+          "insert": "Moving a bundle through the move pipeline rewrites every inbound "
+        },
+        {
+          "insert": "doc",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " reference automatically."
         }
       ],
       "children": []
     },
-    "b-xl2-why-name-27": {
-      "id": "b-xl2-why-name-27",
+    "b-xl2-rot-sub2-27": {
+      "id": "b-xl2-rot-sub2-27",
       "type": "list-item",
       "props": {},
       "text": [
         {
-          "insert": "The name is the prose",
+          "insert": "Running "
+        },
+        {
+          "insert": "docs links check",
           "attributes": {
-            "bold": true
+            "code": true
           }
-        }
-      ],
-      "children": [
-        "b-xl2-name-sub1-28"
-      ]
-    },
-    "b-xl2-name-sub1-28": {
-      "id": "b-xl2-name-sub1-28",
-      "type": "list-item",
-      "props": {},
-      "text": [
+        },
         {
-          "insert": "A reference reads as the target's name mid-sentence: no bracket noise on either surface."
-        }
-      ],
-      "children": []
-    },
-    "b-xl2-why-tree-29": {
-      "id": "b-xl2-why-tree-29",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A tree for navigation, a web for substance",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-xl2-tree-sub1-30"
-      ]
-    },
-    "b-xl2-tree-sub1-30": {
-      "id": "b-xl2-tree-sub1-30",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Parent docs stay the one place navigation occurs, so moving through the docs feels the same everywhere."
+          "insert": " locally reports both broken bundle targets and moved source paths."
         }
       ],
       "children": []
@@ -527,7 +733,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Restraint keeps links meaningful",
+          "insert": "Restraint and Inline Context Keep Links Useful",
           "attributes": {
             "bold": true
           }
@@ -544,7 +750,7 @@
       "props": {},
       "text": [
         {
-          "insert": "When every link is a claim of need, a reader can afford to follow them."
+          "insert": "A reference renders as prose mid-sentence so the reader arrives at the target with the question already framed."
         }
       ],
       "children": []
@@ -555,34 +761,34 @@
       "props": {},
       "text": [
         {
-          "insert": "Docs that link everything rank nothing."
+          "insert": "When every link signals genuine need, a reader can afford to follow them."
         }
       ],
       "children": []
     },
-    "b-xl2-why-home-34": {
-      "id": "b-xl2-why-home-34",
+    "b-xl2-why-tree-29": {
+      "id": "b-xl2-why-tree-29",
       "type": "list-item",
       "props": {},
       "text": [
         {
-          "insert": "One home per concept",
+          "insert": "A Tree for Navigation, a Web for Substance",
           "attributes": {
             "bold": true
           }
         }
       ],
       "children": [
-        "b-xl2-home2-sub1-35"
+        "b-xl2-tree-sub1-30"
       ]
     },
-    "b-xl2-home2-sub1-35": {
-      "id": "b-xl2-home2-sub1-35",
+    "b-xl2-tree-sub1-30": {
+      "id": "b-xl2-tree-sub1-30",
       "type": "list-item",
       "props": {},
       "text": [
         {
-          "insert": "Every link points at the concept's one home."
+          "insert": "Parent abstracts stay the one place hierarchy navigation happens, while typed references connect related concepts across branches."
         }
       ],
       "children": []

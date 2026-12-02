@@ -10,21 +10,28 @@
       "props": {},
       "children": [
         "b-hsurf-intro-1",
-        "pm-mrusl6tk-2-qlyv2s",
+        "hs-anatomy-h",
+        "hs-anatomy-lead",
+        "hs-anatomy-html",
+        "hs-wire-h",
+        "hs-wire-lead",
+        "hs-bundle-shape",
+        "hs-event-shape",
+        "hs-ops-surface",
+        "hs-refusals-table",
         "b-hsurf-read-h-2",
+        "b-hsurf-read-lead",
         "b-hsurf-read-blocks-3",
         "b-hsurf-read-title-4",
         "b-hsurf-edit-h-5",
+        "b-hsurf-edit-lead",
         "b-hsurf-edit-typing-6",
-        "b-hsurf-edit-direct-7",
         "b-hsurf-edit-comments-8",
         "b-hsurf-edit-ops-9",
         "b-hsurf-theme-h-10",
+        "b-hsurf-theme-lead",
         "b-hsurf-theme-tokens-11",
-        "b-hsurf-theme-embed-12",
-        "b-hsurf-why-h-13",
-        "b-hsurf-why-visual-14",
-        "b-hsurf-why-pen-16"
+        "b-hsurf-theme-embed-12"
       ]
     },
     "b-hsurf-intro-1": {
@@ -33,20 +40,289 @@
       "props": {},
       "text": [
         {
-          "insert": "A human meets a document as a Notion-style editor: rich blocks, direct manipulation, annotations, live theming. "
+          "insert": "The human surface renders every document inside the workbench as visual blocks first, with inline editing, bounded theme knobs, annotations, and staged proposals. This page states what the surface owes a human reader and how every edit reaches canonical state."
         }
       ],
       "children": []
     },
-    "pm-mrusl6tk-2-qlyv2s": {
-      "id": "pm-mrusl6tk-2-qlyv2s",
+    "hs-anatomy-h": {
+      "id": "hs-anatomy-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Inside the Human Surface"
+        }
+      ],
+      "children": []
+    },
+    "hs-anatomy-lead": {
+      "id": "hs-anatomy-lead",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "This page states what the surface owes a human reader and how a human's edits reach the shared state."
+          "insert": "Every workbench view maps user interaction to a concrete server endpoint without exposing raw JSON. Switch modes below to inspect reading, in-place editing, annotation review, and bounded styling alongside their wire calls."
         }
       ],
+      "children": []
+    },
+    "hs-anatomy-html": {
+      "id": "hs-anatomy-html",
+      "type": "html",
+      "props": {
+        "allowScripts": true,
+        "html": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<style>\n:root {\n  --ds-color-surface-page: #fdfdfd;\n  --ds-color-surface-panel: #f8f8f7;\n  --ds-color-surface-inset: #f9f9f9;\n  --ds-color-surface-sunken: color-mix(in srgb, #1f1f1f 5%, #f8f8f7);\n  --ds-color-code-bg: color-mix(in srgb, #ebeced 30%, transparent);\n  --ds-color-text-ink: #1f1f1f;\n  --ds-color-text-body: #2a2a2a;\n  --ds-color-text-muted: #666562;\n  --ds-color-text-faint: #9b9a97;\n  --ds-color-border-default: #e6e5e3;\n  --ds-color-border-subtle: #efeeec;\n  --ds-color-code-border: #e6e5e3;\n  --ds-color-blue-soft: #ddebf1;\n  --ds-color-blue-text: #0b6e99;\n  --ds-color-blue-solid: #0b6e99;\n  --ds-color-violet-soft: #eae4f2;\n  --ds-color-violet-text: #6940a5;\n  --ds-color-green-soft: #e2efe6;\n  --ds-color-green-text: #26744f;\n  --ds-color-green-solid: #287c55;\n  --ds-color-amber-soft: #f5ecd7;\n  --ds-color-amber-text: #945d00;\n  --ds-color-red-soft: #fbe4e4;\n  --ds-color-red-text: #c62121;\n  --ds-font-family-sans: Inter, ui-sans-serif, system-ui, sans-serif;\n  --ds-font-family-mono: \"IBM Plex Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;\n  --ds-font-size-ui-xs: 12px;\n  --ds-font-size-ui-sm: 13px;\n  --ds-font-weight-medium: 500;\n  --ds-font-weight-semibold: 600;\n  --ds-radius-pill: 9999px;\n  --ds-border-width-hairline: 1px;\n  --ds-shadow-card: 0 0 0 1px #0000000f, 0 1px 2px -1px #0000000f, 0 2px 4px 0 #0000000a;\n}\n@media (prefers-color-scheme: dark) {\n  :root {\n    --ds-color-surface-page: #0d1117;\n    --ds-color-surface-panel: #151b23;\n    --ds-color-surface-inset: #010409;\n    --ds-color-surface-sunken: color-mix(in srgb, #f0f6fc 5%, #151b23);\n    --ds-color-code-bg: #1e1e1e;\n    --ds-color-text-ink: #f0f6fc;\n    --ds-color-text-body: #d1d9e0;\n    --ds-color-text-muted: #9198a1;\n    --ds-color-text-faint: #656c76;\n    --ds-color-border-default: #3d444d;\n    --ds-color-border-subtle: #262c36;\n    --ds-color-code-border: #3c3c3c;\n    --ds-color-blue-soft: color-mix(in srgb, #4493f8 13%, #151b23);\n    --ds-color-blue-text: #4493f8;\n    --ds-color-blue-solid: #4493f8;\n    --ds-color-violet-soft: color-mix(in srgb, #ab7df8 13%, #151b23);\n    --ds-color-violet-text: #ab7df8;\n    --ds-color-green-soft: color-mix(in srgb, #3fb950 13%, #151b23);\n    --ds-color-green-text: #3fb950;\n    --ds-color-green-solid: #3fb950;\n    --ds-color-amber-soft: color-mix(in srgb, #d29922 14%, #151b23);\n    --ds-color-amber-text: #e3b341;\n    --ds-color-red-soft: color-mix(in srgb, #f85149 13%, #151b23);\n    --ds-color-red-text: #f85b53;\n    --ds-shadow-card: 0 0 0 1px #ffffff14;\n  }\n}\n* { box-sizing: border-box; }\nhtml, body {\n  margin: 0; padding: 0;\n  font-family: var(--ds-font-family-sans);\n  color: var(--ds-color-text-body);\n  font-size: var(--ds-font-size-ui-sm);\n  line-height: 1.45;\n}\n.wrap { padding: 12px 2px 6px; }\n.bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }\n.caption { font-size: var(--ds-font-size-ui-xs); color: var(--ds-color-text-muted); }\n.tabs { display: inline-flex; gap: 2px; padding: 2px; background: var(--ds-color-surface-sunken); border: var(--ds-border-width-hairline) solid var(--ds-color-border-subtle); border-radius: 6px; }\n.tab { appearance: none; border: 0; background: transparent; color: var(--ds-color-text-muted); font: var(--ds-font-weight-medium) var(--ds-font-size-ui-xs)/1 var(--ds-font-family-sans); padding: 6px 10px; border-radius: 4px; cursor: pointer; }\n.tab[aria-selected=\"true\"] { background: var(--ds-color-surface-page); color: var(--ds-color-text-ink); box-shadow: var(--ds-shadow-card); }\n.shell {\n  border: var(--ds-border-width-hairline) solid var(--ds-color-border-default);\n  border-radius: 8px;\n  overflow: hidden;\n  background: var(--ds-color-surface-page);\n}\n.topbar {\n  display: flex; align-items: center; justify-content: space-between;\n  padding: 7px 12px;\n  background: var(--ds-color-surface-panel);\n  border-bottom: var(--ds-border-width-hairline) solid var(--ds-color-border-subtle);\n  font-size: 11.5px;\n}\n.crumb { font-family: var(--ds-font-family-mono); color: var(--ds-color-text-muted); }\n.actions { display: flex; gap: 6px; align-items: center; }\n.chip {\n  font-size: 11px; padding: 2px 8px; border-radius: 4px;\n  border: var(--ds-border-width-hairline) solid var(--ds-color-border-default);\n  background: var(--ds-color-surface-page); color: var(--ds-color-text-body);\n}\n.chip.active { border-color: var(--ds-color-blue-solid); background: var(--ds-color-blue-soft); color: var(--ds-color-blue-text); font-weight: 600; }\n.chip.green { border-color: var(--ds-color-green-solid); background: var(--ds-color-green-soft); color: var(--ds-color-green-text); font-weight: 600; }\n.grid {\n  display: grid;\n  grid-template-columns: 180px 1fr 220px;\n  min-height: 225px;\n}\n@media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }\n.side {\n  background: var(--ds-color-surface-panel);\n  border-right: var(--ds-border-width-hairline) solid var(--ds-color-border-subtle);\n  padding: 10px 8px;\n  font-size: 11.5px;\n}\n.nav { padding: 4px 7px; border-radius: 4px; color: var(--ds-color-text-muted); margin-bottom: 2px; white-space: nowrap; }\n.nav.sub { padding-left: 16px; }\n.nav.cur { background: var(--ds-color-blue-soft); color: var(--ds-color-blue-text); font-weight: 600; }\n.main { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }\n.doc-h { font-size: 16px; font-weight: 700; color: var(--ds-color-text-ink); }\n.blk {\n  border: var(--ds-border-width-hairline) solid var(--ds-color-border-subtle);\n  border-radius: 6px; padding: 8px 10px; position: relative;\n}\n.blk.focus { border-color: var(--ds-color-blue-solid); background: var(--ds-color-blue-soft); }\n.ref { display: inline-block; padding: 1px 6px; border-radius: 4px; background: var(--ds-color-violet-soft); color: var(--ds-color-violet-text); font-size: 11.5px; font-weight: 500; }\n.drawer {\n  background: var(--ds-color-surface-panel);\n  border-left: var(--ds-border-width-hairline) solid var(--ds-color-border-subtle);\n  padding: 10px 12px;\n  display: flex; flex-direction: column; gap: 8px;\n  font-size: 12px;\n}\n.d-title { font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ds-color-text-muted); }\n.menu { background: var(--ds-color-surface-page); border: var(--ds-border-width-hairline) solid var(--ds-color-border-default); border-radius: 6px; padding: 4px; box-shadow: var(--ds-shadow-card); }\n.mi { padding: 4px 8px; border-radius: 4px; font-size: 11.5px; display: flex; justify-content: space-between; }\n.mi.sel { background: var(--ds-color-blue-soft); color: var(--ds-color-blue-text); font-weight: 600; }\n.diff-del { background: var(--ds-color-red-soft); color: var(--ds-color-red-text); padding: 2px 5px; border-radius: 3px; text-decoration: line-through; font-size: 11.5px; }\n.diff-add { background: var(--ds-color-green-soft); color: var(--ds-color-green-text); padding: 2px 5px; border-radius: 3px; font-size: 11.5px; }\n.knob-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 7px; background: var(--ds-color-surface-page); border: var(--ds-border-width-hairline) solid var(--ds-color-border-subtle); border-radius: 4px; font-size: 11.5px; }\n.wirebar {\n  padding: 7px 12px;\n  background: var(--ds-color-code-bg);\n  border-top: var(--ds-border-width-hairline) solid var(--ds-color-border-subtle);\n  font-family: var(--ds-font-family-mono);\n  font-size: 11px;\n  color: var(--ds-color-text-muted);\n  display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;\n}\n.wirebar strong { color: var(--ds-color-text-ink); }\n</style>\n</head>\n<body>\n<div class=\"wrap\">\n  <div class=\"bar\">\n    <div class=\"caption\" id=\"cap\">Click a mode to see what the workbench renders and which API call it emits.</div>\n    <div class=\"tabs\" role=\"tablist\">\n      <button class=\"tab\" role=\"tab\" aria-selected=\"true\" data-mode=\"read\">Read &amp; Peek</button>\n      <button class=\"tab\" role=\"tab\" aria-selected=\"false\" data-mode=\"edit\">In-Place Edit</button>\n      <button class=\"tab\" role=\"tab\" aria-selected=\"false\" data-mode=\"review\">Annotate &amp; Proposals</button>\n      <button class=\"tab\" role=\"tab\" aria-selected=\"false\" data-mode=\"style\">Style &amp; Export</button>\n    </div>\n  </div>\n  <div class=\"shell\" id=\"shell\"></div>\n</div>\n<script>\nconst MODES = {\n  read: {\n    cap: 'Reading renders typed visual blocks natively and opens linked docs in Side Peek without losing context.',\n    top: `<span class=\"chip\">Saved</span><span class=\"chip\">Style</span><span class=\"chip\">Export</span>`,\n    main: `\n      <div class=\"doc-h\">Translation Layer</div>\n      <div class=\"blk\">Every page lives in a <code>doc.json</code> bundle defined by <span class=\"ref\">Data Model</span>.</div>\n      <div class=\"blk\" style=\"background:var(--ds-color-surface-panel)\">\n        <div style=\"font-size:11px;font-weight:600;color:var(--ds-color-text-muted);margin-bottom:4px\">TYPED VISUAL BLOCK</div>\n        <div style=\"display:flex;gap:6px;font-size:11.5px\">\n          <span class=\"chip active\">Human UI</span><span>↔</span><span class=\"chip\">DocsStore</span><span>↔</span><span class=\"chip green\">Agent MCP</span>\n        </div>\n      </div>`,\n    drawer: `\n      <div class=\"d-title\">Side Peek · Data Model</div>\n      <div style=\"font-weight:600;color:var(--ds-color-text-ink)\">30-data-model</div>\n      <div style=\"color:var(--ds-color-text-muted)\">Shows the linked contract beside the active page while keeping your scroll position.</div>\n      <div class=\"chip active\" style=\"align-self:flex-start\">Open full page</div>`,\n    wire: `<strong>GET api/bundle?path=20-translation-layer</strong><span>→ BundlePayload { doc, doc_hash, annotations }</span>`\n  },\n  edit: {\n    cap: 'Typing, slash menus, and block drags acquire a DraftLock and submit typed operations against expected_hash.',\n    top: `<span class=\"chip active\">DraftLock · s-42</span><span class=\"chip\">Style</span><span class=\"chip\">Export</span>`,\n    main: `\n      <div class=\"doc-h\">Translation Layer</div>\n      <div class=\"blk focus\">\n        <div style=\"font-family:var(--ds-font-family-mono);font-size:10.5px;color:var(--ds-color-blue-text);margin-bottom:2px\">⋮⋮ block: intro · typing</div>\n        <div>Ready for review|</div>\n      </div>\n      <div class=\"menu\">\n        <div class=\"mi sel\"><span>State Shape</span><span>/state</span></div>\n        <div class=\"mi\"><span>Interaction Surface</span><span>/surface</span></div>\n        <div class=\"mi\"><span>Canvas / Sequence</span><span>/diagram</span></div>\n      </div>`,\n    drawer: `\n      <div class=\"d-title\">Autosave Pipeline</div>\n      <div style=\"color:var(--ds-color-text-muted)\">1. Heartbeat <code>DraftLock</code> while editing.<br>2. Debounce keystrokes into <code>updateBlock</code>.<br>3. Submit with <code>expected_hash</code> and <code>session_id</code>.</div>`,\n    wire: `<strong>POST api/ops</strong><span>{ path, session_id: \"s-42\", expected_hash: \"H1\", ops: [updateBlock] }</span>`\n  },\n  review: {\n    cap: 'Annotations anchor to stable block IDs, and agent proposals render inline diffs for one-click accept or reject.',\n    top: `<span class=\"chip\">Saved</span><span class=\"chip active\">1 Proposal</span><span class=\"chip\">Export</span>`,\n    main: `\n      <div class=\"doc-h\">Translation Layer</div>\n      <div class=\"blk focus\">\n        <div style=\"font-size:11px;font-weight:600;color:var(--ds-color-blue-text);margin-bottom:4px\">STAGED PROPOSAL · block: intro</div>\n        <div style=\"display:flex;gap:6px;flex-wrap:wrap;align-items:center\">\n          <span class=\"diff-del\">Draft</span><span>→</span><span class=\"diff-add\">Ready for review</span>\n        </div>\n        <div style=\"display:flex;gap:6px;margin-top:8px\">\n          <span class=\"chip green\">Accept</span><span class=\"chip\">Reject</span>\n        </div>\n      </div>`,\n    drawer: `\n      <div class=\"d-title\">Block Annotation</div>\n      <div style=\"font-weight:600;color:var(--ds-color-text-ink)\">@agent-request on intro</div>\n      <div style=\"color:var(--ds-color-text-muted)\">\"Show the 409 retry step explicitly.\"</div>\n      <div class=\"chip\" style=\"align-self:flex-start\">Resolve thread</div>`,\n    wire: `<strong>POST api/proposals/:id/accept</strong><span>→ validates hash, writes doc.json, broadcasts SSE</span>`\n  },\n  style: {\n    cap: 'Bounded Style Rail knobs tune theme tokens without altering canonical content; Export builds PDF or ZIP bundles.',\n    top: `<span class=\"chip\">Saved</span><span class=\"chip active\">Style</span><span class=\"chip active\">Export</span>`,\n    main: `\n      <div class=\"doc-h\">Translation Layer</div>\n      <div class=\"blk\">Content structure stays invariant while typography, color tokens, and code themes update live.</div>\n      <div style=\"display:flex;gap:6px;margin-top:4px\">\n        <span class=\"chip active\">Export page (PDF)</span>\n        <span class=\"chip\">Export selection (ZIP)</span>\n      </div>`,\n    drawer: `\n      <div class=\"d-title\">Style Rail</div>\n      <div class=\"knob-row\"><span>Theme</span><strong>Editorial</strong></div>\n      <div class=\"knob-row\"><span>Code</span><strong>GitHub</strong></div>\n      <div class=\"knob-row\"><span>Density</span><strong>Balanced</strong></div>`,\n    wire: `<strong>PUT api/themes · POST api/export/pdf</strong><span>→ saves theme tokens or renders printable PDF</span>`\n  }\n};\nfunction render(key) {\n  const m = MODES[key];\n  document.getElementById('cap').textContent = m.cap;\n  document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.mode === key)));\n  document.getElementById('shell').innerHTML = `\n    <div class=\"topbar\">\n      <span class=\"crumb\">docs/10-system-design/20-translation-layer</span>\n      <div class=\"actions\">${m.top}</div>\n    </div>\n    <div class=\"grid\">\n      <div class=\"side\">\n        <div class=\"nav\">00-foundation</div>\n        <div class=\"nav\">10-system-design</div>\n        <div class=\"nav sub cur\">20-translation-layer</div>\n        <div class=\"nav sub\">30-data-model</div>\n        <div class=\"nav sub\">40-block-vocabulary</div>\n      </div>\n      <div class=\"main\">${m.main}</div>\n      <div class=\"drawer\">${m.drawer}</div>\n    </div>\n    <div class=\"wirebar\">${m.wire}</div>`;\n}\ndocument.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => render(b.dataset.mode)));\nrender('read');\n</script>\n</body>\n</html>",
+        "title": "Inside the Human Surface"
+      },
+      "children": []
+    },
+    "hs-wire-h": {
+      "id": "hs-wire-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Wire Payloads and Operations"
+        }
+      ],
+      "children": []
+    },
+    "hs-wire-lead": {
+      "id": "hs-wire-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The workbench loads a bundle snapshot, listens for live SSE frames, and sends every user action through typed HTTP operations."
+        }
+      ],
+      "children": []
+    },
+    "hs-bundle-shape": {
+      "id": "hs-bundle-shape",
+      "type": "state-shape",
+      "props": {
+        "example": "{\n  \"path\": \"10-system-design/20-translation-layer\",\n  \"document_path\": \"docs/10-system-design/20-translation-layer/doc.json\",\n  \"doc\": { \"schemaVersion\": 1, \"title\": \"Translation layer\", \"root\": \"root\" },\n  \"doc_hash\": \"H2\",\n  \"annotations\": null,\n  \"annotations_hash\": null\n}",
+        "fields": [
+          {
+            "description": "Bundle path relative to the corpus docs root.",
+            "name": "path",
+            "type": "string"
+          },
+          {
+            "description": "Repo-relative path to the bundle's doc.json file on disk.",
+            "name": "document_path",
+            "type": "string"
+          },
+          {
+            "description": "Validated canonical DocDocument tree rendered by docs-viewer.",
+            "name": "doc",
+            "type": "DocDocument"
+          },
+          {
+            "description": "Content hash passed back as expected_hash on the next POST api/ops write.",
+            "name": "doc_hash",
+            "type": "string"
+          },
+          {
+            "description": "Anchored review threads from annotations.json, or null when absent.",
+            "name": "annotations",
+            "type": "AnnotationsDocument | null"
+          },
+          {
+            "description": "Revision hash guarding concurrent annotation writes, or null when absent.",
+            "name": "annotations_hash",
+            "type": "string | null"
+          }
+        ],
+        "name": "BundlePayload",
+        "source": {
+          "path": "packages/docs-workbench/web/src/data/api/docs.ts",
+          "symbol": "BundlePayload"
+        }
+      },
+      "children": []
+    },
+    "hs-event-shape": {
+      "id": "hs-event-shape",
+      "type": "state-shape",
+      "props": {
+        "example": "{\n  \"path\": \"10-system-design/20-translation-layer\",\n  \"changedIds\": [\"intro\"],\n  \"patchId\": \"p-91a4\",\n  \"actor\": \"external-agent\"\n}",
+        "fields": [
+          {
+            "description": "Canonical bundle path whose doc.json changed on disk.",
+            "name": "path",
+            "type": "string"
+          },
+          {
+            "description": "Block IDs modified by the applied write so open tabs refresh targeted blocks.",
+            "name": "changedIds",
+            "type": "string[]"
+          },
+          {
+            "description": "Patch ledger identifier recorded for guarded undo.",
+            "name": "patchId",
+            "type": "string"
+          },
+          {
+            "description": "Origin of the mutation, such as workbench session or external-agent.",
+            "name": "actor",
+            "type": "string"
+          }
+        ],
+        "name": "DocsChangeEventFrame",
+        "source": {
+          "path": "packages/docs-workbench/web/src/data/api/events.ts",
+          "symbol": "DocsChangeEventFrame"
+        }
+      },
+      "children": []
+    },
+    "hs-ops-surface": {
+      "id": "hs-ops-surface",
+      "type": "interaction-surface",
+      "props": {
+        "operations": [
+          {
+            "description": "Load the active bundle document, its content hash, and anchored annotations for rendering.",
+            "exampleCall": "getBundle(\"10-system-design/20-translation-layer\")",
+            "kind": "query",
+            "name": "getBundle",
+            "params": [
+              {
+                "description": "Bundle path relative to the corpus docs root.",
+                "name": "path",
+                "required": true,
+                "type": "string"
+              }
+            ],
+            "returns": "Promise<BundlePayload>"
+          },
+          {
+            "description": "Acquire or heartbeat an exclusive browser editing lock for the current session_id. Fails with 423 when another session holds the lock.",
+            "exampleCall": "acquireDraftLock(\"10-system-design/20-translation-layer\")",
+            "kind": "action",
+            "name": "acquireDraftLock",
+            "params": [
+              {
+                "description": "Bundle path being edited in place.",
+                "name": "path",
+                "required": true,
+                "type": "string"
+              }
+            ],
+            "returns": "Promise<DraftLockResult>"
+          },
+          {
+            "description": "Submit typed DocOp mutations from typing, slash inserts, or block drags with expected_hash and session_id. Fails with 409 on stale hash or 423 on foreign lock.",
+            "exampleCall": "applyDocOps(\"10-system-design/20-translation-layer\", [updateOp], \"H1\")",
+            "kind": "action",
+            "name": "applyDocOps",
+            "params": [
+              {
+                "description": "Bundle path to mutate.",
+                "name": "path",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "description": "Ordered typed operations generated by the editor.",
+                "name": "ops",
+                "required": true,
+                "type": "DocOp[]"
+              },
+              {
+                "description": "Last read doc_hash for optimistic concurrency.",
+                "name": "expected_hash",
+                "required": true,
+                "type": "string"
+              }
+            ],
+            "returns": "Promise<ApplyOpsResult>"
+          },
+          {
+            "description": "Subscribe to server-sent DocsChangeEventFrame broadcasts on /api/events so external agent writes update open pages live.",
+            "exampleCall": "subscribeSharedDocsEvents((frame) => reloadIfOpen(frame.path))",
+            "kind": "event",
+            "name": "subscribeSharedDocsEvents",
+            "params": [
+              {
+                "description": "Listener invoked with each parsed DocsChangeEventFrame.",
+                "name": "onEvent",
+                "required": true,
+                "type": "(frame: DocsChangeEventFrame) => void"
+              }
+            ],
+            "returns": "() => void"
+          },
+          {
+            "description": "Accept or reject a staged agent proposal or export the current page to PDF or a multi-page ZIP bundle.",
+            "exampleCall": "acceptProposal(\"10-system-design/20-translation-layer\", \"prop-12\")",
+            "kind": "action",
+            "name": "acceptProposal",
+            "params": [
+              {
+                "description": "Bundle path holding the staged proposal.",
+                "name": "path",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "description": "Identifier of the proposal being accepted.",
+                "name": "proposalId",
+                "required": true,
+                "type": "string"
+              }
+            ],
+            "returns": "Promise<ProposalDecisionResult>"
+          }
+        ],
+        "title": "Workbench Document, Lock, and Review Operations"
+      },
+      "children": []
+    },
+    "hs-refusals-table": {
+      "id": "hs-refusals-table",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Status",
+          "Trigger",
+          "Workbench Recovery"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "409 Conflict"
+              }
+            ],
+            "Another client saved a newer doc_hash before POST api/ops arrived",
+            "Reloads the latest BundlePayload and prompts before overwriting newer changes"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "423 Locked"
+              }
+            ],
+            "Another browser session holds an active DraftLock (returns held_by)",
+            "Shows the lock banner and keeps the page read-only until the lock expires or releases"
+          ]
+        ],
+        "title": "Concurrency refusals in the workbench"
+      },
       "children": []
     },
     "b-hsurf-read-h-2": {
@@ -57,7 +333,18 @@
       },
       "text": [
         {
-          "insert": "Reading"
+          "insert": "Reading and Show the Shape"
+        }
+      ],
+      "children": []
+    },
+    "b-hsurf-read-lead": {
+      "id": "b-hsurf-read-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Visual and structured blocks carry system shapes directly so humans scan structure before reading prose."
         }
       ],
       "children": []
@@ -68,11 +355,15 @@
       "props": {},
       "text": [
         {
-          "insert": "Blocks render as rich components"
+          "insert": "Visuals First",
+          "attributes": {
+            "bold": true
+          }
         }
       ],
       "children": [
-        "b-hsurf-read-blocks-3-gloss"
+        "b-hsurf-read-blocks-3-gloss",
+        "b-hsurf-read-blocks-prose"
       ]
     },
     "b-hsurf-read-blocks-3-gloss": {
@@ -81,7 +372,20 @@
       "props": {},
       "text": [
         {
-          "insert": "Tables, canvases, annotated code, file trees — not walls of text."
+          "insert": "Tables, state shapes, stacks, sequences, canvases, annotated code, and file trees replace walls of plain text."
+        }
+      ],
+      "children": []
+    },
+    "b-hsurf-read-blocks-prose": {
+      "id": "b-hsurf-read-blocks-prose",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Prose states intent, constraints, and transitions around each visual block instead of repeating what the block shows."
         }
       ],
       "children": []
@@ -92,7 +396,39 @@
       "props": {},
       "text": [
         {
-          "insert": "The page title is furniture derived from the doc's name. The sidebar walks the numbered tree in reading order."
+          "insert": "Document Navigation",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-hsurf-read-title-sub1",
+        "b-hsurf-read-title-sub2"
+      ]
+    },
+    "b-hsurf-read-title-sub1": {
+      "id": "b-hsurf-read-title-sub1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "The page title renders as chrome derived from bundle metadata, separate from body headings."
+        }
+      ],
+      "children": []
+    },
+    "b-hsurf-read-title-sub2": {
+      "id": "b-hsurf-read-title-sub2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "The sidebar walks the numbered tree in reading order, while cross-doc links and side peeks inspect related contracts in place."
         }
       ],
       "children": []
@@ -105,7 +441,18 @@
       },
       "text": [
         {
-          "insert": "Editing"
+          "insert": "Inline Editing and Review"
+        }
+      ],
+      "children": []
+    },
+    "b-hsurf-edit-lead": {
+      "id": "b-hsurf-edit-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Humans edit documents directly in place and collaborate with agents through anchored annotations and staged proposals."
         }
       ],
       "children": []
@@ -116,11 +463,15 @@
       "props": {},
       "text": [
         {
-          "insert": "Typing follows Notion semantics"
+          "insert": "Inline Editing",
+          "attributes": {
+            "bold": true
+          }
         }
       ],
       "children": [
-        "b-hsurf-edit-typing-6-gloss"
+        "b-hsurf-edit-typing-6-gloss",
+        "b-hsurf-edit-direct-sub"
       ]
     },
     "b-hsurf-edit-typing-6-gloss": {
@@ -129,18 +480,20 @@
       "props": {},
       "text": [
         {
-          "insert": "Enter, backspace, markdown shortcuts, and the slash menu behave the way a Notion user expects."
+          "insert": "Typing follows Notion semantics for Enter, Backspace, markdown shortcuts, and the slash menu."
         }
       ],
       "children": []
     },
-    "b-hsurf-edit-direct-7": {
-      "id": "b-hsurf-edit-direct-7",
+    "b-hsurf-edit-direct-sub": {
+      "id": "b-hsurf-edit-direct-sub",
       "type": "list-item",
-      "props": {},
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
-          "insert": "Direct manipulation: a drag grip on every block, band selection from the margins, structure-preserving copy and paste."
+          "insert": "Every block carries a drag handle for reordering, margin band selection, and structure-preserving copy and paste."
         }
       ],
       "children": []
@@ -151,7 +504,39 @@
       "props": {},
       "text": [
         {
-          "insert": "Annotations anchor to blocks and to text spans."
+          "insert": "Annotations and Proposals",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-hsurf-edit-comments-sub1",
+        "b-hsurf-edit-comments-sub2"
+      ]
+    },
+    "b-hsurf-edit-comments-sub1": {
+      "id": "b-hsurf-edit-comments-sub1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Annotations anchor to stable block IDs or text spans so humans can request targeted edits or leave review notes."
+        }
+      ],
+      "children": []
+    },
+    "b-hsurf-edit-comments-sub2": {
+      "id": "b-hsurf-edit-comments-sub2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Agent proposals and multi-document change-sets render inline diffs so reviewers accept or reject changes on the page."
         }
       ],
       "children": []
@@ -162,7 +547,7 @@
       "props": {},
       "text": [
         {
-          "insert": "No edit touches the file. Every change the surface makes lands as a typed operation against the canonical state. The "
+          "insert": "No edit writes raw bytes to disk. Every workbench action submits a typed operation through the server write authority defined in the "
         },
         {
           "insert": "mutation model",
@@ -174,7 +559,7 @@
           }
         },
         {
-          "insert": " defines them."
+          "insert": "."
         }
       ],
       "children": []
@@ -187,7 +572,18 @@
       },
       "text": [
         {
-          "insert": "Theming and Embedding"
+          "insert": "Bounded Theming and Embedding"
+        }
+      ],
+      "children": []
+    },
+    "b-hsurf-theme-lead": {
+      "id": "b-hsurf-theme-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Bounded theme controls let authors tune the reading surface without breaking layout or application chrome."
         }
       ],
       "children": []
@@ -198,7 +594,39 @@
       "props": {},
       "text": [
         {
-          "insert": "The surface is themable through an open token contract: colors, fonts, spacing. The theme evolves live while editing."
+          "insert": "Bounded Theme Knobs",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-hsurf-theme-tokens-sub1",
+        "b-hsurf-theme-tokens-sub2"
+      ]
+    },
+    "b-hsurf-theme-tokens-sub1": {
+      "id": "b-hsurf-theme-tokens-sub1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Each typed block exposes color, font, and spacing controls through a closed token contract in the Style Rail."
+        }
+      ],
+      "children": []
+    },
+    "b-hsurf-theme-tokens-sub2": {
+      "id": "b-hsurf-theme-tokens-sub2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Changes apply live and auto-save to the shared Global theme, while system UI chrome stays fixed."
         }
       ],
       "children": []
@@ -209,86 +637,51 @@
       "props": {},
       "text": [
         {
-          "insert": "It is embeddable: the same editor serves the workbench and any host that wants the docs in place."
+          "insert": "Embeddable Surface",
+          "attributes": {
+            "bold": true
+          }
         }
       ],
-      "children": []
+      "children": [
+        "b-hsurf-theme-embed-sub1",
+        "b-hsurf-theme-embed-sub2"
+      ]
     },
-    "b-hsurf-why-h-13": {
-      "id": "b-hsurf-why-h-13",
-      "type": "heading",
+    "b-hsurf-theme-embed-sub1": {
+      "id": "b-hsurf-theme-embed-sub1",
+      "type": "list-item",
       "props": {
-        "level": 2
+        "ordered": false
       },
       "text": [
         {
-          "insert": "Why"
+          "insert": "The same viewer and editor package serves the standalone workbench and any host application that embeds docs in place."
         }
       ],
       "children": []
     },
-    "b-hsurf-why-visual-14": {
-      "id": "b-hsurf-why-visual-14",
+    "b-hsurf-theme-embed-sub2": {
+      "id": "b-hsurf-theme-embed-sub2",
       "type": "list-item",
-      "props": {},
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
-          "insert": "Humans learn visually",
+          "insert": "Full layout, interaction, and token specifications live in "
+        },
+        {
+          "insert": "Editor Design",
           "attributes": {
-            "bold": true
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/50-editor-design"
+            }
           }
-        }
-      ],
-      "children": [
-        "b-hsurf-why-visual-sub-15"
-      ]
-    },
-    "b-hsurf-why-visual-sub-15": {
-      "id": "b-hsurf-why-visual-sub-15",
-      "type": "list-item",
-      "props": {},
-      "text": [
+        },
         {
-          "insert": "Rich components and layout carry more than text alone. The reading surface uses them everywhere it can."
-        }
-      ],
-      "children": []
-    },
-    "b-hsurf-why-pen-16": {
-      "id": "b-hsurf-why-pen-16",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The editor is the only pen",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-hsurf-why-pen-sub1-17",
-        "b-hsurf-why-pen-sub2-18"
-      ]
-    },
-    "b-hsurf-why-pen-sub1-17": {
-      "id": "b-hsurf-why-pen-sub1-17",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A human never edits bytes. The surface turns intent into typed operations."
-        }
-      ],
-      "children": []
-    },
-    "b-hsurf-why-pen-sub2-18": {
-      "id": "b-hsurf-why-pen-sub2-18",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "That is what keeps a human's edits and an agent's edits the same kind of change."
+          "insert": "."
         }
       ],
       "children": []

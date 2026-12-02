@@ -9,88 +9,75 @@
       "type": "paragraph",
       "props": {},
       "children": [
-        "b-dprin-intro",
-        "b-dprin-readers-heading",
-        "b-dprin-readers-rule",
-        "b-dprin-readers-home",
-        "b-dprin-readers-why-heading",
-        "b-dprin-readers-different",
-        "b-dprin-readers-equal",
-        "b-dprin-contracts-heading",
-        "b-dprin-contracts-rule",
-        "b-dprin-contracts-home",
-        "b-dprin-contracts-allow-list",
-        "b-dprin-contracts-why-heading",
-        "b-dprin-contracts-safe",
-        "b-dprin-contracts-local",
-        "b-dprin-contracts-afternoon",
-        "b-dprin-vocabulary-heading",
-        "b-dprin-vocabulary-rule",
-        "b-dprin-vocabulary-boundary",
-        "b-dprin-vocabulary-why-heading",
-        "b-dprin-vocabulary-tractable",
-        "b-dprin-vocabulary-earned",
-        "b-dprin-own-heading",
-        "b-dprin-own-rule",
-        "b-dprin-own-living-theme",
-        "b-dprin-own-boundary",
-        "b-dprin-own-why-heading",
-        "b-dprin-own-visual-feedback",
-        "b-dprin-own-safe",
-        "b-dprin-restraint-heading",
-        "b-dprin-restraint-rule",
-        "b-dprin-restraint-encodings",
-        "b-dprin-restraint-why-heading",
-        "b-dprin-restraint-paper",
-        "b-dprin-identity-heading",
-        "b-dprin-identity-rule",
-        "b-dprin-identity-anchors",
-        "b-dprin-identity-why-heading",
-        "b-dprin-identity-addressable"
+        "dp-proto-h",
+        "dp-readers-h",
+        "dp-readers-p",
+        "dp-readers-1",
+        "dp-readers-2",
+        "dp-id-h",
+        "dp-id-p",
+        "pm-mx675l7o-4-ivt9lj",
+        "dp-id-1",
+        "dp-contracts-1",
+        "dp-contracts-2",
+        "dp-auth-h",
+        "dp-auth-p",
+        "pm-mx675l7o-5-exdgro",
+        "dp-auth-1",
+        "dp-auth-2",
+        "dp-style-h",
+        "dp-style-p",
+        "dp-style-1",
+        "dp-style-2",
+        "dp-exp-h",
+        "dp-shape-h",
+        "dp-shape-p",
+        "pm-mx675l7o-6-dl8j19",
+        "dp-shape-1",
+        "dp-shape-2",
+        "dp-shape-3",
+        "dp-own-h",
+        "dp-own-p",
+        "dp-own-1",
+        "dp-own-2"
       ]
     },
-    "b-dprin-intro": {
-      "id": "b-dprin-intro",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "The system is one addressable artifact with a small, closed block vocabulary, rendered for two equal readers and styled through bounded theme controls. Stable identity anchors operations; visual restraint removes competing encodings. This page owns why those constraints are goals; their operational contracts live in system design."
-        }
-      ],
-      "children": []
-    },
-    "b-dprin-readers-heading": {
-      "id": "b-dprin-readers-heading",
+    "dp-proto-h": {
+      "id": "dp-proto-h",
       "type": "heading",
       "props": {
         "level": 2
       },
       "text": [
         {
-          "insert": "One Artifact, Two Equal Readers"
+          "insert": "Protocol Principles"
         }
       ],
       "children": []
     },
-    "b-dprin-readers-rule": {
-      "id": "b-dprin-readers-rule",
-      "type": "paragraph",
-      "props": {},
+    "dp-readers-h": {
+      "id": "dp-readers-h",
+      "type": "heading",
+      "props": {
+        "level": 3
+      },
       "text": [
         {
-          "insert": "One canonical document serves humans and agents through separate, equally important reading and editing surfaces."
+          "insert": "One Artifact, Two Native Surfaces"
         }
       ],
       "children": []
     },
-    "b-dprin-readers-home": {
-      "id": "b-dprin-readers-home",
+    "dp-readers-p": {
+      "id": "dp-readers-p",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "Translation layer",
+          "insert": "One canonical document serves humans and agents through separate, equally important reading and editing surfaces. "
+        },
+        {
+          "insert": "Translation Layer",
           "attributes": {
             "reference": {
               "kind": "doc",
@@ -99,77 +86,60 @@
           }
         },
         {
-          "insert": " owns how canonical state becomes each reader's interaction surface."
+          "insert": " owns how canonical state projects to each surface."
         }
       ],
       "children": []
     },
-    "b-dprin-readers-why-heading": {
-      "id": "b-dprin-readers-why-heading",
+    "dp-readers-1": {
+      "id": "dp-readers-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Humans and agents process information differently, so each needs a surface tuned to how it reads and acts."
+        }
+      ],
+      "children": []
+    },
+    "dp-readers-2": {
+      "id": "dp-readers-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Neither reader is primary, so canonical state carries the structure both renderers need without degrading either view."
+        }
+      ],
+      "children": []
+    },
+    "dp-id-h": {
+      "id": "dp-id-h",
       "type": "heading",
       "props": {
         "level": 3
       },
       "text": [
         {
-          "insert": "Why"
+          "insert": "Stable Identity and Typed Contracts"
         }
       ],
       "children": []
     },
-    "b-dprin-readers-different": {
-      "id": "b-dprin-readers-different",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Humans and agents consume information differently. Each needs a surface optimized for how it reads and edits."
-        }
-      ],
-      "children": []
-    },
-    "b-dprin-readers-equal": {
-      "id": "b-dprin-readers-equal",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Neither reader is primary. When their needs diverge, canonical state carries the structure both renderers need so neither surface degrades."
-        }
-      ],
-      "children": []
-    },
-    "b-dprin-contracts-heading": {
-      "id": "b-dprin-contracts-heading",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "Blocks Are Closed Contracts"
-        }
-      ],
-      "children": []
-    },
-    "b-dprin-contracts-rule": {
-      "id": "b-dprin-contracts-rule",
+    "dp-id-p": {
+      "id": "dp-id-p",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "A block type owns its closed state schema, typed actions, human renderer, agent renderer, and theme."
-        }
-      ],
-      "children": []
-    },
-    "b-dprin-contracts-home": {
-      "id": "b-dprin-contracts-home",
-      "type": "paragraph",
-      "props": {},
-      "text": [
+          "insert": "Every block carries a stable ID that outlives edits and reordering, and every block type registers a closed schema, typed actions, and deterministic agent projection in "
+        },
         {
-          "insert": "Block design",
+          "insert": "Block Design",
           "attributes": {
             "reference": {
               "kind": "doc",
@@ -178,348 +148,386 @@
           }
         },
         {
-          "insert": " owns this contract and the add-a-type path."
+          "insert": ". "
         }
       ],
       "children": []
     },
-    "b-dprin-contracts-allow-list": {
-      "id": "b-dprin-contracts-allow-list",
+    "pm-mx675l7o-4-ivt9lj": {
+      "id": "pm-mx675l7o-4-ivt9lj",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "DOC_BLOCK_TYPES",
+          "insert": "Annotations, patches, proposals, and cross-doc links anchor directly to those IDs."
+        }
+      ],
+      "children": []
+    },
+    "dp-id-1": {
+      "id": "dp-id-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Stable block IDs let humans and agents target the exact same block without fragile text matching."
+        }
+      ],
+      "children": []
+    },
+    "dp-contracts-1": {
+      "id": "dp-contracts-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Closed schemas protect the shared tree while letting the block catalog grow cleanly as new visual types earn their place."
+        }
+      ],
+      "children": []
+    },
+    "dp-contracts-2": {
+      "id": "dp-contracts-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Generalized blocks stay bounded at their envelope: sandboxed "
+        },
+        {
+          "insert": "html",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " remains the deliberate central allow-list. Extension is controlled, not plug-in discovery."
-        }
-      ],
-      "children": []
-    },
-    "b-dprin-contracts-why-heading": {
-      "id": "b-dprin-contracts-why-heading",
-      "type": "heading",
-      "props": {
-        "level": 3
-      },
-      "text": [
-        {
-          "insert": "Why"
-        }
-      ],
-      "children": []
-    },
-    "b-dprin-contracts-safe": {
-      "id": "b-dprin-contracts-safe",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Closed schemas protect the shared tree. A block cannot hold state its type did not declare, so corruption is refused at the door."
-        }
-      ],
-      "children": []
-    },
-    "b-dprin-contracts-local": {
-      "id": "b-dprin-contracts-local",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "State, actions, renderers, and theme travel together, so adding a type touches one bundle per home instead of scattered files."
-        }
-      ],
-      "children": []
-    },
-    "b-dprin-contracts-afternoon": {
-      "id": "b-dprin-contracts-afternoon",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The boundary stays explicit while remaining bounded enough that a stranger can add a block in an afternoon."
-        }
-      ],
-      "children": []
-    },
-    "b-dprin-vocabulary-heading": {
-      "id": "b-dprin-vocabulary-heading",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "The Vocabulary Stays Small"
-        }
-      ],
-      "children": []
-    },
-    "b-dprin-vocabulary-rule": {
-      "id": "b-dprin-vocabulary-rule",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "The canonical types in "
+          "insert": " handles one-off visuals, and "
         },
         {
-          "insert": "DOC_BLOCK_TYPES",
+          "insert": "app-embed",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " form a deliberately small, curated vocabulary. Database blocks and other attractive general-purpose features stay outside it when they do not serve code documentation."
+          "insert": " renders live server views inline."
         }
       ],
       "children": []
     },
-    "b-dprin-vocabulary-boundary": {
-      "id": "b-dprin-vocabulary-boundary",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "There is no arbitrary React escape hatch. Unsupported interaction requires a deliberate new type with the full block contract."
-        }
-      ],
-      "children": []
-    },
-    "b-dprin-vocabulary-why-heading": {
-      "id": "b-dprin-vocabulary-why-heading",
+    "dp-auth-h": {
+      "id": "dp-auth-h",
       "type": "heading",
       "props": {
         "level": 3
       },
       "text": [
         {
-          "insert": "Why"
+          "insert": "One Validated Write Authority"
         }
       ],
       "children": []
     },
-    "b-dprin-vocabulary-tractable": {
-      "id": "b-dprin-vocabulary-tractable",
-      "type": "list-item",
+    "dp-auth-p": {
+      "id": "dp-auth-p",
+      "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "A small vocabulary keeps the render stable, the editor learnable, and the agent edit surface enumerable."
+          "insert": "Every write from the browser editor, MCP tools, or CLI flows through one shared server authority. "
         }
       ],
       "children": []
     },
-    "b-dprin-vocabulary-earned": {
-      "id": "b-dprin-vocabulary-earned",
-      "type": "list-item",
+    "pm-mx675l7o-5-exdgro": {
+      "id": "pm-mx675l7o-5-exdgro",
+      "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "Existing types represent the material honestly until a new interaction earns the cost of becoming a first-class type."
+          "insert": "Every mutation checks block schemas, optimistic content hashes, active draft locks, and history-first saves before replacing "
+        },
+        {
+          "insert": "doc.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []
     },
-    "b-dprin-own-heading": {
-      "id": "b-dprin-own-heading",
+    "dp-auth-1": {
+      "id": "dp-auth-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Shared write guards prevent concurrent human and agent edits from silently overwriting each other."
+        }
+      ],
+      "children": []
+    },
+    "dp-auth-2": {
+      "id": "dp-auth-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Atomic validation guarantees that neither surface can leave a corrupt document or broken sidecar behind."
+        }
+      ],
+      "children": []
+    },
+    "dp-style-h": {
+      "id": "dp-style-h",
+      "type": "heading",
+      "props": {
+        "level": 3
+      },
+      "text": [
+        {
+          "insert": "Feedback and Quality at the Gate"
+        }
+      ],
+      "children": []
+    },
+    "dp-style-p": {
+      "id": "dp-style-p",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Structural, style, tree-health, and visual checks run as automated gates during editing and before completion rather than living as passive advice. "
+        },
+        {
+          "insert": "Authoring Lints",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/80-authoring-lints"
+            }
+          }
+        },
+        {
+          "insert": " and the proposed "
+        },
+        {
+          "insert": "Agent Mutation Feedback Envelope",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "90-specs/50-agent-feedback-envelope"
+            }
+          }
+        },
+        {
+          "insert": " define how every edit reports what is wrong before work continues."
+        }
+      ],
+      "children": []
+    },
+    "dp-style-1": {
+      "id": "dp-style-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Automated lints, tree-health checks, and visual previews catch broken layout, crowded folders, and prose walls immediately."
+        }
+      ],
+      "children": []
+    },
+    "dp-style-2": {
+      "id": "dp-style-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Every block mutation returns structured feedback in the same loop so agents fix defects before moving on."
+        }
+      ],
+      "children": []
+    },
+    "dp-exp-h": {
+      "id": "dp-exp-h",
       "type": "heading",
       "props": {
         "level": 2
       },
       "text": [
         {
-          "insert": "Make It Your Own"
+          "insert": "Experience Principles"
         }
       ],
       "children": []
     },
-    "b-dprin-own-rule": {
-      "id": "b-dprin-own-rule",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Every block type ships its style capabilities as theme knobs. Components do not hardcode looks."
-        }
-      ],
-      "children": []
-    },
-    "b-dprin-own-living-theme": {
-      "id": "b-dprin-own-living-theme",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Style adjustments auto-save to one shared Global theme that every project renders. Hand-edited themes use a closed token vocabulary, and unknown keys are ignored."
-        }
-      ],
-      "children": []
-    },
-    "b-dprin-own-boundary": {
-      "id": "b-dprin-own-boundary",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Customization is bounded: system UI remains fixed so every theme feels like the same tool."
-        }
-      ],
-      "children": []
-    },
-    "b-dprin-own-why-heading": {
-      "id": "b-dprin-own-why-heading",
+    "dp-shape-h": {
+      "id": "dp-shape-h",
       "type": "heading",
       "props": {
         "level": 3
       },
       "text": [
         {
-          "insert": "Why"
+          "insert": "Show the Shape, Support With Prose"
         }
       ],
       "children": []
     },
-    "b-dprin-own-visual-feedback": {
-      "id": "b-dprin-own-visual-feedback",
-      "type": "list-item",
+    "dp-shape-p": {
+      "id": "dp-shape-p",
+      "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "The visual controls let an author adjust style “pretty easily based off of visuals and such.”"
+          "insert": "Visualizations and structured blocks are the first line of defense when explaining how a system, physical build, or plan works. "
         }
       ],
       "children": []
     },
-    "b-dprin-own-safe": {
-      "id": "b-dprin-own-safe",
-      "type": "list-item",
+    "pm-mx675l7o-6-dl8j19": {
+      "id": "pm-mx675l7o-6-dl8j19",
+      "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "Typed knobs make the artifact ownable without letting theme data break the application or replace the tool's identity."
+          "insert": "Prose plays the supporting role by stating why, constraints, and transitions rather than repeating what the block already shows. "
+        },
+        {
+          "insert": "Style Guide (Structure)",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "99-appendix/10-style-guide/20-structure"
+            }
+          }
+        },
+        {
+          "insert": " owns the shape-to-block routing table and escalation razor."
         }
       ],
       "children": []
     },
-    "b-dprin-restraint-heading": {
-      "id": "b-dprin-restraint-heading",
-      "type": "heading",
+    "dp-shape-1": {
+      "id": "dp-shape-1",
+      "type": "list-item",
       "props": {
-        "level": 2
+        "ordered": false
       },
       "text": [
         {
-          "insert": "Restraint Is the Aesthetic"
+          "insert": "An AI absorbs hundreds of thousands of tokens in an instant, while a human cannot read a thousand words a second."
         }
       ],
       "children": []
     },
-    "b-dprin-restraint-rule": {
-      "id": "b-dprin-restraint-rule",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Each surface uses one ink and one accent. Interaction reveals the rest, and boxes appear only when a step needs clarification."
-        }
-      ],
-      "children": []
-    },
-    "b-dprin-restraint-encodings": {
-      "id": "b-dprin-restraint-encodings",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Restraint removes competing encodings such as per-kind colors, icons, badges, and decorative framing. It does not merely mute them."
-        }
-      ],
-      "children": []
-    },
-    "b-dprin-restraint-why-heading": {
-      "id": "b-dprin-restraint-why-heading",
-      "type": "heading",
-      "props": {
-        "level": 3
-      },
-      "text": [
-        {
-          "insert": "Why"
-        }
-      ],
-      "children": []
-    },
-    "b-dprin-restraint-paper": {
-      "id": "b-dprin-restraint-paper",
+    "dp-shape-2": {
+      "id": "dp-shape-2",
       "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The intended surface is a virtual version of pen-and-paper thinking. Fewer competing colors and markers keep too much from occurring at once."
-        }
-      ],
-      "children": []
-    },
-    "b-dprin-identity-heading": {
-      "id": "b-dprin-identity-heading",
-      "type": "heading",
       "props": {
-        "level": 2
+        "ordered": false
       },
       "text": [
         {
-          "insert": "Stable Identity Is a Contract"
+          "insert": "Visual and spatial blocks match human reading bandwidth so one diagram conveys what ten paragraphs of prose hide."
         }
       ],
       "children": []
     },
-    "b-dprin-identity-rule": {
-      "id": "b-dprin-identity-rule",
-      "type": "paragraph",
-      "props": {},
+    "dp-shape-3": {
+      "id": "dp-shape-3",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
-          "insert": "A block ID is stable identity, not an implementation detail."
-        }
-      ],
-      "children": []
-    },
-    "b-dprin-identity-anchors": {
-      "id": "b-dprin-identity-anchors",
-      "type": "paragraph",
-      "props": {},
-      "text": [
+          "insert": "Use a native typed block when one fits the shape, and reserve sandboxed "
+        },
         {
-          "insert": "Comments, patches, views, and links anchor to block IDs."
+          "insert": "html",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " or "
+        },
+        {
+          "insert": "app-embed",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for custom visuals or live inline apps."
         }
       ],
       "children": []
     },
-    "b-dprin-identity-why-heading": {
-      "id": "b-dprin-identity-why-heading",
+    "dp-own-h": {
+      "id": "dp-own-h",
       "type": "heading",
       "props": {
         "level": 3
       },
       "text": [
         {
-          "insert": "Why"
+          "insert": "Restrained, Bounded Surfaces"
         }
       ],
       "children": []
     },
-    "b-dprin-identity-addressable": {
-      "id": "b-dprin-identity-addressable",
-      "type": "list-item",
+    "dp-own-p": {
+      "id": "dp-own-p",
+      "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "The artifact is fully node-based so everything is addressable from a queryable standpoint. Stable addresses let people and agents target the same part without positional guesswork."
+          "insert": "Each reading surface aims for the quiet clarity of pen-and-paper thinking, while bounded theme knobs let authors tune typography, spacing, and contrast live without touching system chrome."
+        }
+      ],
+      "children": []
+    },
+    "dp-own-1": {
+      "id": "dp-own-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "One ink, one accent, and controls revealed on interaction remove decorative clutter so structure stands out."
+        }
+      ],
+      "children": []
+    },
+    "dp-own-2": {
+      "id": "dp-own-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Closed token vocabularies auto-save to one shared Global theme without letting theme data break layout or hijack application chrome."
         }
       ],
       "children": []

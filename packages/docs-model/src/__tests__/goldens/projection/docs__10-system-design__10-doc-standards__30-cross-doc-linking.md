@@ -1,8 +1,28 @@
-Docs link to docs with typed reference spans (tracked by the backlinks index, held at zero stale, rewritten when targets move), never with raw paths in prose.
-
-This page states the reference object, which directions links run, and the restraint rules against overlinking.
+Pages link to other docs and to repository files through typed reference spans instead of plain paths in prose. One shared contract covers both internal `doc` references and external `source` references. This page defines the reference shape, compares link kinds and enforcement limits, and states the universal linking rules.
 
 ## Structure
+
+Every typed reference uses `SpectreRef` inside a delta span's `attributes.reference` object. The span's `insert` text supplies the visible prose label unless `label` overrides it.
+
+**SpectreRef** — packages/docs-model/src/spectre-ref.ts#SpectreRef
+
+```
+kind: "doc" | "source"  # Selects lookup mode. `doc` targets a corpus bundle and `source` targets a repo file or folder.
+path: string  # Non-empty corpus-relative bundle path for `doc`, or repo-relative path for `source`.
+section?: string  # Heading anchor inside a target `doc` bundle.
+symbol?: string  # Exported symbol or identifier inside a `source` file.
+line?: number  # Finite 1-based line number inside a `source` target.
+label?: string  # Display text override. When omitted, the viewer renders the span's insert text.
+```
+
+```json
+{
+  "kind": "source",
+  "path": "src/spectre-ref.ts",
+  "symbol": "SpectreRef",
+  "line": 10
+}
+```
 
 ```json
 {
@@ -15,75 +35,73 @@ This page states the reference object, which directions links run, and the restr
   }
 }
 ```
-> **L2 (The doc's name):** The span text inlines the target's name — it is the display on both surfaces; the object carries no label.
-> **L6 (The lookup key):** The docs path the backlinks index tracks; moving the target rewrites it here.
+> **L2 (Prose label):** The span text renders inline as prose on both reading and agent surfaces.
+> **L6 (Tracked doc path):** The backlinks index tracks this path and rewrites it when the target bundle moves.
 
-- **The object is the path**
+## Link Kinds and Enforcement
 
-  - `kind`: `"doc"` plus the target's docs path — nothing else.
+This table compares the three link forms in order from tracked doc references to external web links.
 
-  - The backlinks index tracks every reference. `docs links check` holds them at zero stale, and moving a doc rewrites its inbound paths.
+**Comparison of doc references, source references, and external URLs**
 
-- **The text is the doc's name**
+| Kind | Target | Backlinks | Auto-rewrite on move | Verified by | UI action |
+| --- | --- | --- | --- | --- | --- |
+| `doc` | Corpus bundle | Indexed | Yes | Local CLI | Side peek or open |
+| `source` | Repo file or folder | Indexed | No | Local CLI only | Tooltip only |
+| `link` | External URL | Not indexed | No | Not checked | New tab |
 
-  - The span text inlines the target's name, so a reference reads as prose on both surfaces.
+Running `docs links check` in `docs-cli` rescans `.index/backlinks.db` and verifies both `doc` bundle paths and `source` paths against the repository root. Neither CI nor MCP `docs_check` runs `source` path verification yet. In the workbench, `source` references display a path tooltip and have no click target yet.
 
 ## The Rule
 
-- **Reference spans, never raw paths**
+Five universal rules keep references accurate, sparse, and easy to follow.
 
-  - A plain path in prose is invisible to the system and is not a link.
+- **Typed Reference Spans, Never Raw Paths**
 
-- **One canonical home**
+  - Use `reference` spans for doc and source targets because a plain path in prose is invisible to the index.
 
-  - Link to the concept's home doc, never into another section's internals.
+  - Write full repo-relative paths for `source` targets, never bare filenames or vague pointers.
 
-  - What crosses a boundary is referenced at the boundary.
+- **One Canonical Home**
 
-- **No ancestor links**
+  - Link to a concept's owning bundle, never into another section's internal details.
 
-  - The tree already provides them: parent docs link down, children do not link up.
+  - Reference what crosses a boundary at that boundary.
 
-- **A link is a claim**
+- **No Ancestor Links**
 
-  - It says the reader may need the target for the task at hand.
+  - Avoid mechanical upward navigation links because the sidebar already shows parent pages. Link to an ancestor only when referring substantively to a concept or contract defined on that page.
 
-  - Link the first mention in a doc, not every mention.
+  - Cross-doc and `source` links work across every organizing axis. Upward `governed-by` links are a Layered layout convention in Layout Patterns, paired with optional direct code links in Code Mapping.
 
-  - Decorative links are cut.
+- **A Link Is a Claim**
 
-- **No mutual deferral**
+  - Link the first mention of a target where the reader needs it, inline with context explaining why it matters.
 
-  - Two docs each pointing at the other for the full explanation means neither owns it.
+  - Cut decorative links, and add a related files list at the end only when a page cites four or more source files.
 
-  - One doc owns the substance. The other doc references it.
+- **No Mutual Deferral**
 
-- **Governed-by links run upward**
+  - One page owns the substance of a topic, and every other page references it.
 
-  - An implementation area page links one-way up to the design docs that constrain it, and design never links back down.
-
-  - Every restraint rule on this page applies. The implementation layer standard owns the area-page shape.
+  - Two pages pointing at each other for the full explanation mean neither page owns it.
 
 ## Why
 
-- **Tracked links cannot rot**
+Typed spans turn references from fragile text into data the tooling can inspect and maintain.
 
-  - A link the system tracks is held at zero stale, so a reader can trust every one they follow.
+- **Tracked Links Stay Auditable**
 
-- **The name is the prose**
+  - Moving a bundle through the move pipeline rewrites every inbound `doc` reference automatically.
 
-  - A reference reads as the target's name mid-sentence: no bracket noise on either surface.
+  - Running `docs links check` locally reports both broken bundle targets and moved source paths.
 
-- **A tree for navigation, a web for substance**
+- **Restraint and Inline Context Keep Links Useful**
 
-  - Parent docs stay the one place navigation occurs, so moving through the docs feels the same everywhere.
+  - A reference renders as prose mid-sentence so the reader arrives at the target with the question already framed.
 
-- **Restraint keeps links meaningful**
+  - When every link signals genuine need, a reader can afford to follow them.
 
-  - When every link is a claim of need, a reader can afford to follow them.
+- **A Tree for Navigation, a Web for Substance**
 
-  - Docs that link everything rank nothing.
-
-- **One home per concept**
-
-  - Every link points at the concept's one home.
+  - Parent abstracts stay the one place hierarchy navigation happens, while typed references connect related concepts across branches.

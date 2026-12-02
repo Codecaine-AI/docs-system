@@ -1,164 +1,174 @@
 # docs-system
 
-`docs-system` (Codecaine-AI/docs-system) is a self-hosted documentation system:
-a normalized, id-keyed document model (`doc.json`), a mutation authority that
-serves and edits it safely, a React viewer/editor, a runnable workbench app,
-and a CLI — plus the framework skill (a manual for coding agents) that
-describes how to use all of it.
+`docs-system` (`Codecaine-AI/docs-system`) is a human-AI communication protocol for intent transfer across software systems, physical builds, plans, and research.
 
-It used to be a skill-content-only repo (`docs-framework`, Markdown +
-templates only). It is now the full system: content is stored as normalized
-`doc.json` bundles instead of raw Markdown/MDX, edited through a real
-mutation API with locks and undo, viewed/edited through a React app, and
-served by a runnable workbench (`docs serve`) or exported to a static site
-(`docs export`). The old skill content lives on as `packages/framework` —
-still the manual, still consumed as a skill by agents, now describing this
-larger system.
+Every document is a normalized, ID-keyed tree of **23 closed typed blocks** stored on disk as a `doc.json` bundle. Neither reader works in raw JSON directly. One canonical tree renders to two equal surfaces:
+
+- **Human surface** — an interactive visual reader and editor with diagrams, structured tables, state shapes, inline annotations, and bounded theming.
+- **Agent surface** — compact deterministic Markdown paired with rendered visuals, typed mutation tools, and automated style/structural gates.
+
+Every write from the browser editor, MCP tools, or CLI flows through one validated server authority with schema checks, optimistic revision hashes, draft locks, and undo.
+
+---
+
+## Core Concepts
+
+- **One artifact, two native surfaces.** Humans grasp structure spatially; agents operate in structured, deterministic text. One canonical `doc.json` block tree serves both without forcing either reader through flat Markdown walls.
+- **23 closed typed blocks.** Every block type in `DOC_BLOCK_TYPES` owns its schema, typed actions, human renderer, agent renderer, and theme controls:
+  - *Text and media:* `paragraph`, `heading`, `list-item`, `callout`, `divider`, `image`, `image-grid`, `video`, `html` (sandboxed escape hatch), `app-embed`
+  - *Code:* `code`, `pseudocode`
+  - *Trees and paths:* `file-tree`, `file-explorer`, `component-tree`
+  - *Structured reference:* `structured-table`, `state-shape`, `interaction-surface`
+  - *Flow and diagrams:* `process-outline`, `stack`, `call-stack`, `sequence`, `canvas`
+- **Six flat standards.** Universal protocol standards (`structure`, `numbering`, `cross-doc-linking`, `layout-patterns`, `authoring-lints`) apply to any corpus. Corpora tied to a codebase can also opt into `code-mapping` for direct typed source links.
+- **MCP primary, CLI companion.** Agents read, edit, and verify corpora primarily through the **Docs MCP** server (`docs-mcp`), which serves pinned authoring guidance, enforces style and sequence gates, and executes typed block edits. The **`docs` CLI** (`docs-cli`) is the local companion for rendering, searching, link checking, structural auditing, style sweeps, Markdown migration, serving, and static export.
 
 ---
 
 ## Package Map
 
-| Package | What it is |
+### Workspace packages (`packages/`)
+
+| Package | Role |
 |---|---|
-| [`packages/framework`](packages/framework/SKILL.md) | The skill/manual: `SKILL.md` entry point plus `10-cookbook` (navigate/produce/maintain) and `30-workflows` (interview scripts). Standards live only in the corpus (`docs/10-system-design/10-doc-standards`); agent contexts render them from there. |
-| [`packages/docs-model`](packages/docs-model) | Pure TypeScript, no React, no I/O. The `doc.json` schema (a normalized, id-keyed block tree, 14 block types, delta/rich-text spans), a 7-op mutation vocabulary — six generic structural/text ops plus `blockAction`, which expands typed per-block actions (13, defined in `src/components/`) into `updateBlock` patches — with a pure `applyOp(doc, op) -> { doc, inverse }`, the comments schema, and Markdown projection in both directions (`projectToMarkdown`, Markdown → delta). |
-| [`packages/docs-index`](packages/docs-index) | A `bun:sqlite`-backed backlinks index. Derived state lives at `<docsRoot>/.index/` (gitignored — always rebuildable via rescan). Also: reference matching, `move-doc` with inbound-reference rewriting, and path-confinement helpers so operations can't escape the docs root. |
-| [`packages/docs-server`](packages/docs-server) | The embeddable mutation authority. `createDocsStore(docsRoot)` gives per-path mutexed, atomic (temp-then-rename) writes, TTL-based draft locks (423 on conflict), a single-use inverse-op undo ledger, and SSE change events. `createDocsRoutes(store)` turns that into an Elysia route factory exposing the full read+write `/api/*` table; mutating ops take an `expected_hash` and return 409 on staleness. |
-| [`packages/docs-viewer`](packages/docs-viewer) | React: `DocBlockRenderer` and the 14 block types (with read-surface syntax highlighting and render-time JSON pretty-printing), a TipTap-based editor (slash menu, Markdown input rules, reference chips, `Cmd/Ctrl+K` link authoring, paste/drop video embeds), Plannotator-style comments, `DocTargetingLayer` (hover outline, type chips, pinpoint and text-selection targeting), and the `DocsClientProvider` seam a host uses to inject its own client and a canvas-embed slot. |
-| [`packages/docs-workbench`](packages/docs-workbench) | The runnable app. `docs serve` starts a loopback-only (127.0.0.1:4800 by default; `--host` to expose) read+write workbench — always-editable Edit mode (Notion-style auto-save) plus an Annotate mode — with SSE change flashes and one-click undo. `docs export` produces a fully static, read-only site (relative paths — works from any subpath). |
-| [`packages/docs-cli`](packages/docs-cli) | The `docs` CLI: `render`, `grep`, `backlinks rescan`, `links check`, `migrate`, `serve`, `export`. |
-| [`external/canvas`](external/canvas) | Git submodule ([`Codecaine-AI/canvas`](https://github.com/Codecaine-AI/canvas)) powering canvas embeds inside the workbench. Lives under `external/` (not `packages/`) because it is a sibling Codecaine project the docs system *supports*, not a part of it. See the caveat below before cloning recursively. |
+| [`packages/docs-model`](packages/docs-model) | Pure TypeScript, zero React, zero I/O. The `doc.json` schema for all 23 typed block types, component manifests and typed actions, the pure mutation engine (`applyOp` with inverses), Markdown projection (`projectToMarkdown`, Markdown-to-delta), annotation schemas, authoring lints, and shared guidance assembly. |
+| [`packages/docs-style`](packages/docs-style) | Prose-style rule engine and CLI (`docs style lint\|sweep\|report\|stage`) enforcing the Simplified Technical English (STE) writing profile, vocabulary rules, and automated judgment gates. |
+| [`packages/docs-index`](packages/docs-index) | `bun:sqlite`-backed backlinks index (`<docsRoot>/.index/`, gitignored and rebuildable), reference matching, `move-doc` with inbound reference rewriting, and path-confinement helpers. |
+| [`packages/docs-server`](packages/docs-server) | Embeddable mutation authority. `createDocsStore(docsRoot)` provides per-path mutexed atomic writes, TTL draft locks (HTTP 423 on conflict), an inverse-op undo ledger, and SSE change events. `createDocsRoutes(store)` exposes the `/api/*` Elysia route table with `expected_hash` optimistic concurrency (HTTP 409 on staleness). |
+| [`packages/docs-viewer`](packages/docs-viewer) | Embeddable React UI: `DocBlockRenderer` across all 23 block types, TipTap-based in-place editor (slash menu, reference chips, link authoring, media drop), Plannotator-style annotations, `DocTargetingLayer`, and the `DocsClientProvider` seam for host integration. |
+| [`packages/docs-workbench`](packages/docs-workbench) | Runnable browser and Electron workbench app (`docs serve`) plus static-site export (`docs export`) and PDF/ZIP export. Connects to the installed central service by default or runs isolated with `--standalone`. |
+| [`packages/docs-mcp`](packages/docs-mcp) | Primary agent interface: local stdio MCP server and authenticated loopback daemon exposing workspace discovery (`docs_capabilities`), pinned guidance tasks (`docs_begin`, `docs_guidance`), typed block/component/tree mutations, proposals/changesets, annotations, and gated completion checks (`docs_check`). |
+| [`packages/docs-cli`](packages/docs-cli) | Companion CLI (`docs`): `render`, `grep`, `backlinks rescan`, `links check`, `audit`, `style`, `migrate`, `serve`, `export`, and `code-theme`. |
+| [`packages/docs-publish`](packages/docs-publish) | Standalone Node/browser publishing package (`publishCollection`) that renders allowlisted collections to static HTML with bundled fonts, static SVG diagrams, fullscreen viewers, client-side search, and an optional local draft editor entry point. |
+| [`packages/framework`](packages/framework/SKILL.md) | Operational agent skill (`SKILL.md`, `10-cookbook/`, `30-workflows/`) pointing to the canonical standards and workflows in the host corpus. |
+
+### External submodules (`external/`)
+
+| Submodule | Role |
+|---|---|
+| [`external/canvas`](external/canvas) | Interactive node-and-edge diagram engine (`@codecaine-ai/canvas`) powering `canvas` blocks and full-screen diagram inspection. |
+| [`external/sequence`](external/sequence) | Sequence diagram DSL, layout engine, and writing guide (`@codecaine-ai/sequence`) powering `sequence` blocks. |
+| [`external/annotations`](external/annotations) | Shared annotation primitives and React UI (`@codecaine-ai/annotations`) powering block comments and review threads. |
 
 ### Package separation
 
-`docs-viewer` is the embeddable product — all doc-viewing/editing UX lives
-there — and `docs-workbench` is one thin host of it (data via the
-`DocsClient` seam, navigation via callbacks). The rule: if a website
-embedding the viewer would still want it, it goes in `docs-viewer`; if it's
-about where the app runs or where data comes from, it goes in the host. See
-[`VIEWER-HOST-SEPARATION.md`](VIEWER-HOST-SEPARATION.md) before placing a new
-feature in either package.
-
----
-
-## Quickstart
-
-Adopt this system in a project that already has (or will have) a `docs/`
-tree, then serve it:
-
-```bash
-git submodule add https://github.com/Codecaine-AI/docs-system.git packages/docs-framework
-cd packages/docs-framework && bun install && cd -
-echo '  "docs": "bun packages/docs-framework/packages/docs-cli/src/index.ts"' # add to your package.json scripts
-bun run docs migrate   # only if docs/ currently holds .md/.mdx files
-bun run docs serve      # http://127.0.0.1:4800
-```
-
-That's the whole loop: add the submodule, install its dependencies, wire a
-`docs` script, migrate existing Markdown (non-destructive — see below), and
-serve. The Adoption section below covers the skill-mount convention for
-Claude Code / Codex agents; `serve` takes `--root`/`--host`/`--port` flags.
-
-`docs migrate` is non-destructive by default: it writes `doc.json` bundles
-alongside existing `.md`/`.mdx` sources and never deletes them. `.mdx` is
-preferred over a same-stem `.md` twin when both exist. Retiring the
-superseded Markdown files requires the explicit, double-confirmed
-`--retire-twins --yes-delete-markdown` pair (or `--dry-run` to preview).
+`docs-viewer` is the embeddable UI product and `docs-workbench` is one host of it. Dependency direction is strictly `docs-workbench -> docs-viewer -> docs-model`, with `docs-model` kept React-free and no package importing host-app code. See [`VIEWER-HOST-SEPARATION.md`](VIEWER-HOST-SEPARATION.md); boundaries are enforced by [`import-boundaries.test.ts`](import-boundaries.test.ts).
 
 ---
 
 ## Hosting Model
 
-A **host** adopts this system by adding it as a git submodule, then either
-embeds its packages or just runs the workbench.
+### 1. Central Service (default)
 
-### (a) Embed
+When the `docs-mcp` background service is installed, it runs one authenticated loopback authority shared across MCP clients and local browser workbenches:
 
-A host with its own backend imports `docs-server` (the mutation authority)
-and `docs-viewer` (the React UI) directly, wiring its own concerns on top —
-for example, resolving a project id to a `docsRoot`, or plugging in its own
-agent runtime. Spectre is the reference example of this: it embeds both
-packages and layers project→docsRoot resolution and its agent tooling on
-top of `createDocsStore`/`createDocsRoutes`.
-
-### (b) Run the workbench
-
-Any repo with a `docs/` tree can just run:
+- Agents connect via MCP (`docs_capabilities` -> `docs_begin` -> `docs_guidance` -> typed edits -> `docs_check`), discovering workspace projects through `members.json`, package workspaces, or `codecaine.docs.json`.
+- Running `bun run docs serve --root <path>` automatically detects the running central service, registers the corpus, and opens/proxies through the shared authority so human edits and agent edits share locks, revision hashes, SSE updates, and undo.
 
 ```bash
-bun run docs serve
+# Preview and install the MCP integration for supported clients
+bun packages/docs-mcp/src/cli.ts install
+bun packages/docs-mcp/src/cli.ts install --write
+bun packages/docs-mcp/src/cli.ts doctor
+
+# Open a registered project in the shared workbench
+bun packages/docs-mcp/src/cli.ts ui --workspace .. --project docs-system --port 4808
 ```
 
-from a directory that has this repo mounted (`--root` defaults to `./docs`
-relative to the current working directory). No host backend required — the
-workbench is a complete, self-contained read+write app.
+### 2. Standalone Mode
 
-### Adoption steps (detailed)
+Pass `--standalone` to run a completely self-contained local workbench (process-local store, API, and static or HMR SPA) with no central daemon required — ideal for isolated development, CI checks, or one-off repo browsing:
 
-1. `git submodule add https://github.com/Codecaine-AI/docs-system.git packages/docs-framework`
-   — use `tools/docs-framework` instead of `packages/docs-framework` if the
-   superproject's own workspace globs (e.g. `packages/*`) would otherwise
-   swallow this submodule as a workspace member. This has bitten a real
-   host repo; check your `package.json`'s `workspaces` field before picking
-   a mount path.
-2. `bun install` **inside the mount** (`cd packages/docs-framework && bun install`)
-   — and again after every pin bump (`git submodule update --remote`). This
-   has also bitten us: forgetting the post-bump install leaves the mount's
-   own `node_modules` stale even though the host's install succeeded.
-3. Add a `docs` script to the host's `package.json` forwarding to
-   `packages/docs-framework/packages/docs-cli/src/index.ts` (adjust the path
-   to wherever you mounted it).
-4. Run `docs migrate` if the target `docs/` tree is still Markdown.
-5. Run `docs serve`.
+```bash
+bun run docs serve --standalone --root ./docs --port 4800
+```
 
-### Boundary guarantees
-
-- `docs-model` is React-free.
-- No package under `packages/` may import host-app code.
-- `docs-viewer` never imports `docs-workbench` (dependency direction is
-  workbench → viewer → model; see [`VIEWER-HOST-SEPARATION.md`](VIEWER-HOST-SEPARATION.md)).
-
-All are enforced by [`import-boundaries.test.ts`](import-boundaries.test.ts) at the repo root.
-
-### Canvas submodule cycle caveat
-
-`external/canvas` is itself a git submodule. Host repos that also embed the
-canvas engine directly (not just through this repo) create a submodule
-cycle: this repo depends on `canvas`, and a canvas-embedding host may in
-turn depend on this repo. **Never `git clone --recursive` blindly** in that
-situation — it can recurse into a submodule that points back at a
-superproject you're already inside. Clone flat, then `git submodule update
---init` only the specific paths you need.
+Hosts with their own backend can also embed `docs-server` (`createDocsStore` / `createDocsRoutes`) and `docs-viewer` directly, or build read-only static sites via `docs export --root ./docs --out ./dist` and `@codecaine-ai/docs-publish`.
 
 ---
 
-## Development
+## Quickstart
+
+### Work in this repository
 
 ```bash
-make install    # bun install, from the repo root
-make test       # full workspace test suite (= bun run test)
-make typecheck  # tsc --noEmit across the workspace (= bun run typecheck)
-make check      # both
-make dev        # self-docs workbench with vite HMR on :4803
-make serve      # self-docs workbench on :4802 (static SPA build, cached at startup)
-make canvas     # sibling canvas project's docs with hot reload on :4801
-make spa        # rebuild the static SPA cache (fixes docs-cli test timeouts after docs-viewer changes)
+# In a fresh git worktree, link workspace packages and mirrored dependencies first
+make link
+
+# Serve this repo's own docs corpus (or run Vite HMR in dev-web)
+make serve      # cached static SPA on :4802
+make dev-web    # Vite HMR on :4803
 ```
 
-`make help` lists all targets. Note that `make serve` caches the SPA build at
-startup — source changes need a restart (or `make spa`); use `make dev` when
-iterating on the tooling itself.
+### Adopt in another repository
 
-`bun run test` runs `docs-model`, `docs-index`, `docs-cli`, `docs-server`,
-`docs-viewer`, and both `docs-workbench` test trees (`src` and `web/src`).
+1. Add `docs-system` (or configure your workspace) and install dependencies inside the mount.
+   - If your repo uses `packages/*` workspaces, mount under a path outside your workspace globs (such as `tools/docs-system`) to avoid workspace collisions.
+   - Never run `git clone --recursive` blindly if your superproject also embeds `external/canvas`; clone flat and initialize only the submodules you need.
+2. Add a script to your `package.json`:
+   ```json
+   "docs": "bun path/to/docs-system/packages/docs-cli/src/index.ts"
+   ```
+3. Migrate existing Markdown non-destructively (writes `doc.json` beside `.md`/`.mdx` without deleting originals):
+   ```bash
+   bun run docs migrate --dry-run
+   bun run docs migrate
+   ```
+4. Serve or inspect the corpus:
+   ```bash
+   bun run docs serve --standalone --root ./docs --port 4800
+   bun run docs audit ./docs
+   bun run docs links check ./docs
+   ```
 
-**Known flake**: `packages/docs-workbench/web/src/__tests__/workbench.test.tsx`
-— `annotate mode > hover-targets a block (outline + block type chip) and
-selecting via the layer opens the composer` — intermittently fails with an
-`ENOENT` reading a temp-dir `comments.json` fixture (a test-harness timing
-issue around the canvas-embed comments seam, not a product bug). Re-run the
-suite if only this test fails; a clean run passes the full suite.
+---
+
+## Development and Testing
+
+Run all commands from the `docs-system` root. Never run a bare `bun test` (it sweeps `external/` and non-suite trees); use the `Makefile` targets instead.
+
+### Worktree setup
+
+```bash
+make link                 # link @codecaine-ai/docs-* packages, bins, and mirrored dependencies
+```
+
+### Verification tiers
+
+```bash
+# Tier 1 — fast check on every change
+make typecheck            # tsc --noEmit across the workspace
+
+# Tier 2 — changed-files gates before opening a PR
+make test-changed         # Bun test areas reached by changes against origin/main
+make test-keepers-changed # Playwright e2e keeper suites reached by changes (excluding @quarantine)
+
+# Tier 3 — full suite
+make check                # make typecheck + all 10 Bun test areas
+bunx playwright test --grep-invert @quarantine
+```
+
+### Per-area test targets and dev helpers
+
+```bash
+# Run a single Bun test area (matches CI jobs)
+make test-docs-model
+make test-docs-style
+make test-docs-index
+make test-docs-cli
+make test-docs-server
+make test-docs-viewer
+make test-docs-workbench
+make test-docs-mcp        # runs from packages/docs-mcp with its own bunfig preload
+make test-docs-publish
+make test-repo            # import-boundaries, link-packages, and root eval suites
+
+# Workbench dev helpers
+make dev                  # Electron app with hot reload
+make dev-web              # Browser workbench with Vite HMR on :4803
+make spa                  # Rebuild the cached static SPA bundle
+make help                 # List all Makefile targets
+```
 
 ---
 
@@ -166,13 +176,9 @@ suite if only this test fails; a clean run passes the full suite.
 
 MIT (see [`LICENSE`](LICENSE)) for original code in this repository.
 
-Two files are vendored, labeled, non-verbatim ports from
-[BlockSuite](https://github.com/toeverything/blocksuite) (MPL-2.0), each
-with its own `NOTICE` explaining provenance and why the port satisfies
-MPL-2.0 file-level copyleft:
+Two files are vendored, labeled, non-verbatim ports from [BlockSuite](https://github.com/toeverything/blocksuite) (MPL-2.0), each with its own `NOTICE` explaining provenance and MPL-2.0 file-level compliance:
 
 - [`packages/docs-viewer/src/editor/menus/vendor/blocksuite/NOTICE`](packages/docs-viewer/src/editor/menus/vendor/blocksuite/NOTICE)
 - `external/canvas/packages/canvas/src/vendor/blocksuite/NOTICE` (inside the `canvas` submodule)
 
-Do not modify the vendored/ported files without updating their NOTICE and
-file-header provenance comments accordingly.
+Do not modify the vendored/ported files without updating their `NOTICE` and file-header provenance comments accordingly.

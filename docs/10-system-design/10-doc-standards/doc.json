@@ -10,21 +10,21 @@
       "props": {},
       "children": [
         "b-da3-title-1",
-        "b-da3-scale-lead-3",
-        "pm-mruq0c12-107-u8o42s",
-        "b-da3-layers-heading-7",
-        "b-da3-layers-table-8",
-        "b-da3-ext-tiers-9",
-        "b-da3-why-heading-10",
-        "b-da3-why-para-11",
-        "pm-mruq0c12-108-dfykqf",
-        "pm-mruq0c12-109-0j73yx",
-        "b-da3-shape-heading-12",
-        "b-da3-shape-tree-13",
+        "b-ds-layers-heading",
+        "b-ds-layers-lead",
+        "b-ds-guidance-stack",
+        "b-ds-index-heading",
+        "b-ds-index-lead",
+        "b-ds-standards-table",
         "b-darch-standards-heading-27",
         "b-darch-standards-intro-28",
-        "b-ds-std-group-layout",
-        "b-ds-std-group-content"
+        "b-ds-std-group-universal",
+        "b-ds-std-group-quality",
+        "b-ds-std-group-profile",
+        "b-da3-why-heading-10",
+        "b-da3-why-para-11",
+        "b-ds-why-home",
+        "b-ds-why-reasoning"
       ]
     },
     "b-da3-title-1": {
@@ -33,241 +33,271 @@
       "props": {},
       "text": [
         {
-          "insert": "Documentation defines what a system should do without the code. "
-        }
-      ],
-      "children": []
-    },
-    "b-da3-scale-lead-3": {
-      "id": "b-da3-scale-lead-3",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "The structure defined in these standards is built for many agents at once. "
-        }
-      ],
-      "children": []
-    },
-    "pm-mruq0c12-107-u8o42s": {
-      "id": "pm-mruq0c12-107-u8o42s",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "With 10, 20, or 100+ agents working a codebase, every change needs one canonical place to land"
-        }
-      ],
-      "children": []
-    },
-    "b-da3-layers-heading-7": {
-      "id": "b-da3-layers-heading-7",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "The Four Layers"
-        }
-      ],
-      "children": []
-    },
-    "b-da3-layers-table-8": {
-      "id": "b-da3-layers-table-8",
-      "type": "structured-table",
-      "props": {
-        "columns": [
-          "Layer",
-          "Holds",
-          "Changes"
-        ],
-        "rows": [
-          [
-            [
-              {
-                "insert": "00-foundation",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
-            "Core idea behind the system and why it exists",
-            "Rarely"
-          ],
-          [
-            [
-              {
-                "insert": "10-system-design",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
-            "Behavior, implementation-agnostic",
-            "When behavior changes"
-          ],
-          [
-            [
-              {
-                "insert": "20-agents",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
-            "Participating agents, their definitions, context, tools, outputs, and responsibilities",
-            "When agent contracts change"
-          ],
-          [
-            [
-              {
-                "insert": "30-implementation",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
-            "How the current code realizes the system design, including its organization and the reasons for key implementation choices",
-            "With the code"
-          ]
-        ]
-      },
-      "children": []
-    },
-    "b-da3-ext-tiers-9": {
-      "id": "b-da3-ext-tiers-9",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "A repo may declare additional numbered root tiers (40 and above, below 99) for procedural guide content the four layers cannot hold. The "
+          "insert": "These standards define the universal rules that govern every docs-system corpus and the optional code linking built on top of them. Universal protocol and quality rules cover bundles, tree depth, numbering, linking, layout axis choice, and lint gates. Corpora tied to a codebase can add "
         },
         {
-          "insert": "structure",
+          "insert": "Code Mapping",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/10-doc-standards/10-structure"
+              "path": "10-system-design/10-doc-standards/50-code-mapping"
             }
           }
         },
         {
-          "insert": " standard owns the rule."
+          "insert": " on top of their chosen "
+        },
+        {
+          "insert": "Layout Patterns",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/40-layout-patterns"
+            }
+          }
+        },
+        {
+          "insert": " axis without weakening any universal rule."
         }
       ],
       "children": []
     },
-    "b-da3-why-heading-10": {
-      "id": "b-da3-why-heading-10",
+    "b-ds-layers-heading": {
+      "id": "b-ds-layers-heading",
       "type": "heading",
       "props": {
         "level": 2
       },
       "text": [
         {
-          "insert": "The \"Why\" Travels With Every Decision"
+          "insert": "Three Layers of Guidance"
         }
       ],
       "children": []
     },
-    "b-da3-why-para-11": {
-      "id": "b-da3-why-para-11",
+    "b-ds-layers-lead": {
+      "id": "b-ds-layers-lead",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "Every decision in these docs carries its why"
+          "insert": "Every corpus shares the universal protocol, quality gates, and one declared L1 layout pattern, while code-bound corpora can add typed source links. Blue marks protocol rules, green marks quality gates, and purple marks layout and optional code-linking conventions."
         }
       ],
       "children": []
     },
-    "pm-mruq0c12-108-dfykqf": {
-      "id": "pm-mruq0c12-108-dfykqf",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The what can be re-derived from the system, but the why cannot"
-        }
-      ],
+    "b-ds-guidance-stack": {
+      "id": "b-ds-guidance-stack",
+      "type": "stack",
+      "props": {
+        "boundaries": [
+          {
+            "after": "Universal Block & Tree Protocol",
+            "rule": "Every write passes schema validation through MCP, CLI, or server"
+          },
+          {
+            "after": "Quality & Style Gates",
+            "rule": "Every corpus keeps universal gates across any layout axis"
+          }
+        ],
+        "nodes": [
+          {
+            "badge": "core",
+            "color": "blue",
+            "detail": "Bundles, L1 to L3 target (L4 max), 9-cap, refs",
+            "name": "Universal Block & Tree Protocol",
+            "uses": "verified by"
+          },
+          {
+            "badge": "checks",
+            "color": "green",
+            "detail": "Authoring lints, STE style, visual standards",
+            "name": "Quality & Style Gates",
+            "uses": "organized by"
+          },
+          {
+            "badge": "conventions",
+            "color": "purple",
+            "detail": "One declared L1 axis, optional typed code links",
+            "name": "Layout Patterns & Code Mapping"
+          }
+        ]
+      },
       "children": []
     },
-    "pm-mruq0c12-109-0j73yx": {
-      "id": "pm-mruq0c12-109-0j73yx",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Recorded, it does two jobs"
-        }
-      ],
-      "children": [
-        "pm-mruq0c12-110-6eqeyi",
-        "pm-mruq0c12-111-fquofo"
-      ]
-    },
-    "pm-mruq0c12-110-6eqeyi": {
-      "id": "pm-mruq0c12-110-6eqeyi",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A returning human sees exactly why a choice was made a month ago and easily re-onboard to the project"
-        }
-      ],
-      "children": []
-    },
-    "pm-mruq0c12-111-fquofo": {
-      "id": "pm-mruq0c12-111-fquofo",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "An agent checking its work against the docs cannot overturn deliberate intent by accident"
-        }
-      ],
-      "children": []
-    },
-    "b-da3-shape-heading-12": {
-      "id": "b-da3-shape-heading-12",
+    "b-ds-index-heading": {
+      "id": "b-ds-index-heading",
       "type": "heading",
       "props": {
         "level": 2
       },
       "text": [
         {
-          "insert": "The Shape on Disk"
+          "insert": "Enforcement Index"
         }
       ],
       "children": []
     },
-    "b-da3-shape-tree-13": {
-      "id": "b-da3-shape-tree-13",
-      "type": "file-tree",
+    "b-ds-index-lead": {
+      "id": "b-ds-index-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "This table lists each standard under Doc standards in tree order, its scope, and its current or proposed enforcement mechanism. The Style Guide rules live separately in the appendix."
+        }
+      ],
+      "children": []
+    },
+    "b-ds-standards-table": {
+      "id": "b-ds-standards-table",
+      "type": "structured-table",
       "props": {
-        "entries": [
-          {
-            "path": "00-foundation/",
-            "note": "intent: what this is and why, the reference every change is compared against"
-          },
-          {
-            "path": "10-system-design/",
-            "note": "behavior: what the system does and why, implementation-agnostic"
-          },
-          {
-            "path": "10-system-design/10-doc-standards/",
-            "note": "this section: the structure itself, plus its standards docs"
-          },
-          {
-            "path": "20-agents/",
-            "note": "the agents involved: definitions, context, tools, outputs, and responsibilities"
-          },
-          {
-            "path": "30-implementation/",
-            "note": "the current code: mirrors the source tree, churns with it"
-          }
-        ]
+        "columns": [
+          "Standard",
+          "Scope",
+          "Enforced by"
+        ],
+        "rows": [
+          [
+            "Structure",
+            "Universal",
+            [
+              {
+                "insert": "Schema checks, authoring lints, and "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "tree_health"
+              }
+            ]
+          ],
+          [
+            "Numbering",
+            "Universal",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "tree_health"
+              },
+              {
+                "insert": " checks ("
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_create"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_move"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_tree"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_check"
+              },
+              {
+                "insert": ")"
+              }
+            ]
+          ],
+          [
+            "Cross-doc linking",
+            "Universal",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs links check"
+              },
+              {
+                "insert": " and move rewrite"
+              }
+            ]
+          ],
+          [
+            "Layout Patterns",
+            "Universal",
+            "Manual review"
+          ],
+          [
+            "Code Mapping",
+            "Optional (code-bound corpora)",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs links check"
+              },
+              {
+                "insert": " and "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "code_links"
+              }
+            ]
+          ],
+          [
+            "Authoring Lints",
+            "Universal",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_check"
+              },
+              {
+                "insert": " and lint engine"
+              }
+            ]
+          ],
+          [
+            "Style Enforcement",
+            "Universal",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs style"
+              },
+              {
+                "insert": " pipeline (proposed)"
+              }
+            ]
+          ]
+        ],
+        "title": "Doc standards scope and enforcement"
       },
       "children": []
     },
@@ -290,18 +320,18 @@
       "props": {},
       "text": [
         {
-          "insert": "Each standard owns one concern. Every one shows how things are laid out, states the rule, and defends it."
+          "insert": "Each standard owns one concern. Every page shows the structure, states the rule, and explains why it holds."
         }
       ],
       "children": []
     },
-    "b-ds-std-group-layout": {
-      "id": "b-ds-std-group-layout",
+    "b-ds-std-group-universal": {
+      "id": "b-ds-std-group-universal",
       "type": "list-item",
       "props": {},
       "text": [
         {
-          "insert": "Layout and Linking",
+          "insert": "Universal Structure and Linking",
           "attributes": {
             "bold": true
           }
@@ -310,8 +340,7 @@
       "children": [
         "b-ds-std-structure-1",
         "b-ds-std-numbering-2",
-        "b-ds-std-xlink-3",
-        "b-ds-std-clink-4"
+        "b-ds-std-xlink-3"
       ]
     },
     "b-ds-std-structure-1": {
@@ -339,7 +368,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The four layers, the depth ladder, folders and parent docs, and when a topic earns a folder."
+          "insert": "Bundle folders, L1 to L3 target (L4 max), parent abstracts, and split thresholds."
         }
       ],
       "children": []
@@ -369,7 +398,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Two-digit prefixes, reading order in the filesystem, gaps, and the one named deviation."
+          "insert": "Tens-first prefixes, the 9-sibling cap, and host-managed slug scope."
         }
       ],
       "children": []
@@ -399,168 +428,40 @@
       "props": {},
       "text": [
         {
-          "insert": "Reference spans, canonical-home targets, and the restraint rules against overlinking."
+          "insert": "Typed doc and source references, backlink tracking, and restraint rules."
         }
       ],
       "children": []
     },
-    "b-ds-std-clink-4": {
-      "id": "b-ds-std-clink-4",
+    "b-ds-std-group-quality": {
+      "id": "b-ds-std-group-quality",
       "type": "list-item",
       "props": {},
       "text": [
         {
-          "insert": "Code linking",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/10-doc-standards/40-code-linking"
-            }
-          }
-        }
-      ],
-      "children": [
-        "b-ds-std-clink-4-gloss"
-      ]
-    },
-    "b-ds-std-clink-4-gloss": {
-      "id": "b-ds-std-clink-4-gloss",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "One-way doc-to-code references by full path, updated when code moves."
-        }
-      ],
-      "children": []
-    },
-    "b-ds-std-group-content": {
-      "id": "b-ds-std-group-content",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Content and Checks",
+          "insert": "Universal Quality and Style",
           "attributes": {
             "bold": true
           }
         }
       ],
       "children": [
-        "b-ds-std-icd-5",
-        "b-ds-std-impl-6",
-        "standards-b-standards-document-purpose-docs-1",
         "standards-b-standards-authoring-lints-docs-1-3",
-        "standards-style-enforcement"
+        "standards-style-enforcement",
+        "b-ds-std-show-shape"
       ]
-    },
-    "b-ds-std-icd-5": {
-      "id": "b-ds-std-icd-5",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "In-code docs",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/10-doc-standards/50-in-code-docs"
-            }
-          }
-        }
-      ],
-      "children": [
-        "b-ds-std-icd-5-gloss"
-      ]
-    },
-    "b-ds-std-icd-5-gloss": {
-      "id": "b-ds-std-icd-5-gloss",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "File headers, docstrings, and inline comments: where documentation continues into the source."
-        }
-      ],
-      "children": []
-    },
-    "b-ds-std-impl-6": {
-      "id": "b-ds-std-impl-6",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Implementation layer",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/10-doc-standards/60-implementation-layer"
-            }
-          }
-        }
-      ],
-      "children": [
-        "b-ds-std-impl-6-gloss"
-      ]
-    },
-    "b-ds-std-impl-6-gloss": {
-      "id": "b-ds-std-impl-6-gloss",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Area pages, decision entries, the design-to-code mapping, and lazy accretion."
-        }
-      ],
-      "children": []
-    },
-    "standards-b-standards-document-purpose-docs-1": {
-      "id": "standards-b-standards-document-purpose-docs-1",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Document Purpose",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "docs/10-system-design/10-doc-standards/70-document-purpose"
-            }
-          }
-        }
-      ],
-      "children": [
-        "standards-b-standards-one-primary-reader-purpo-2"
-      ]
-    },
-    "standards-b-standards-one-primary-reader-purpo-2": {
-      "id": "standards-b-standards-one-primary-reader-purpo-2",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "One primary reader purpose within the existing layers, with supporting reasons and reference details."
-        }
-      ],
-      "children": []
     },
     "standards-b-standards-authoring-lints-docs-1-3": {
       "id": "standards-b-standards-authoring-lints-docs-1-3",
       "type": "list-item",
-      "props": {
-        "ordered": false
-      },
+      "props": {},
       "text": [
         {
           "insert": "Authoring Lints",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "docs/10-system-design/10-doc-standards/80-authoring-lints"
+              "path": "10-system-design/10-doc-standards/80-authoring-lints"
             }
           }
         }
@@ -572,12 +473,10 @@
     "standards-b-standards-rule-ownership-draft-an-4": {
       "id": "standards-b-standards-rule-ownership-draft-an-4",
       "type": "list-item",
-      "props": {
-        "ordered": false
-      },
+      "props": {},
       "text": [
         {
-          "insert": "Rule ownership, draft and completion checks, and the distinction between required findings and editorial warnings."
+          "insert": "Shared rule ownership, draft and completion gates, and required versus warning findings."
         }
       ],
       "children": []
@@ -607,7 +506,216 @@
       "props": {},
       "text": [
         {
-          "insert": "Proposed tiers that prime writers with STE, then verify pages with lints, judgment rules, and model rewrites."
+          "insert": "Proposed pipeline that primes writers with STE and verifies pages in tiers."
+        }
+      ],
+      "children": []
+    },
+    "b-ds-std-show-shape": {
+      "id": "b-ds-std-show-shape",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Show the Shape (Style Guide)",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "99-appendix/10-style-guide/20-structure"
+            }
+          }
+        }
+      ],
+      "children": [
+        "b-ds-std-show-shape-gloss"
+      ]
+    },
+    "b-ds-std-show-shape-gloss": {
+      "id": "b-ds-std-show-shape-gloss",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Shape-to-block routing table from plain lists to native typed blocks."
+        }
+      ],
+      "children": []
+    },
+    "b-ds-std-group-profile": {
+      "id": "b-ds-std-group-profile",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Layout and Code Mapping",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-ds-std-codebase-profile",
+        "b-ds-std-impl-6"
+      ]
+    },
+    "b-ds-std-codebase-profile": {
+      "id": "b-ds-std-codebase-profile",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Layout Patterns",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/40-layout-patterns"
+            }
+          }
+        }
+      ],
+      "children": [
+        "b-ds-std-codebase-profile-gloss"
+      ]
+    },
+    "b-ds-std-codebase-profile-gloss": {
+      "id": "b-ds-std-codebase-profile-gloss",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "One declared L1 axis, voluntary patterns versus enforced host profiles, four example patterns, and Layered mechanics."
+        }
+      ],
+      "children": []
+    },
+    "b-ds-std-impl-6": {
+      "id": "b-ds-std-impl-6",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Code Mapping",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/50-code-mapping"
+            }
+          }
+        }
+      ],
+      "children": [
+        "b-ds-std-impl-6-gloss"
+      ]
+    },
+    "b-ds-std-impl-6-gloss": {
+      "id": "b-ds-std-impl-6-gloss",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Optional direct links from docs to repo-relative source files, exported symbols, and lines."
+        }
+      ],
+      "children": []
+    },
+    "b-da3-why-heading-10": {
+      "id": "b-da3-why-heading-10",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Why"
+        }
+      ],
+      "children": []
+    },
+    "b-da3-why-para-11": {
+      "id": "b-da3-why-para-11",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Shared rules let many humans and agents edit the same corpus without drifting into conflicting layouts."
+        }
+      ],
+      "children": []
+    },
+    "b-ds-why-home": {
+      "id": "b-ds-why-home",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "One Canonical Home",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-ds-why-home-1",
+        "b-ds-why-home-2"
+      ]
+    },
+    "b-ds-why-home-1": {
+      "id": "b-ds-why-home-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "When ten or more agents edit a corpus, every concept needs one predictable address."
+        }
+      ],
+      "children": []
+    },
+    "b-ds-why-home-2": {
+      "id": "b-ds-why-home-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Separating universal protocol rules from a corpus's chosen layout pattern keeps that address scheme consistent across projects."
+        }
+      ],
+      "children": []
+    },
+    "b-ds-why-reasoning": {
+      "id": "b-ds-why-reasoning",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Reasoning Travels With Decisions",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-ds-why-reasoning-1",
+        "b-ds-why-reasoning-2"
+      ]
+    },
+    "b-ds-why-reasoning-1": {
+      "id": "b-ds-why-reasoning-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "A reader can re-derive what exists from the artifact, but not why it exists."
+        }
+      ],
+      "children": []
+    },
+    "b-ds-why-reasoning-2": {
+      "id": "b-ds-why-reasoning-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Recorded reasoning helps returning humans onboard fast and stops agents from overturning deliberate choices."
         }
       ],
       "children": []

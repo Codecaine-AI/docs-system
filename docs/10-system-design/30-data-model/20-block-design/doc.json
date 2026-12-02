@@ -9,38 +9,75 @@
       "type": "paragraph",
       "props": {},
       "children": [
-        "b-bd-intro-1",
-        "b-bd-contract-h-4",
-        "b-bd-state-5",
-        "b-bd-actions-8",
-        "b-bd-docrender-11",
-        "b-bd-agentrender-13",
-        "b-bd-theme-15",
-        "b-bd-adapter-32",
-        "b-bd-perfamily-36",
-        "b-bd-adding-h-17",
-        "b-bd-add-1-18",
-        "b-bd-add-2-19",
-        "b-bd-add-3-20",
-        "b-bd-add-4-21",
-        "b-bd-add-5-22",
-        "b-bd-closed-23",
-        "b-bd-why-h-24",
-        "b-bd-why-component-25",
-        "b-bd-why-closed-27",
-        "b-bd-why-two-29"
+        "b-bd3-opener",
+        "b-bd3-card",
+        "b-bd3-bundle-h",
+        "b-bd3-bundle-lead",
+        "b-bd3-bundle-shape",
+        "b-bd3-surfaces-lead",
+        "b-bd3-surf-1",
+        "b-bd3-surf-2",
+        "b-bd3-fanout-h",
+        "b-bd3-fanout-lead",
+        "b-bd3-fanout-stack",
+        "b-bd3-actions-h",
+        "b-bd3-actions-lead",
+        "b-bd3-actions-tbl",
+        "b-bd3-surf-lead",
+        "b-bd3-action-surface",
+        "b-bd3-add-h",
+        "b-bd3-add-lead",
+        "b-bd3-add-outline",
+        "b-bd3-prop-h",
+        "b-bd3-prop-callout"
       ]
     },
-    "b-bd-intro-1": {
-      "id": "b-bd-intro-1",
+    "b-bd3-opener": {
+      "id": "b-bd3-opener",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "A block type is a component with a closed contract: it owns its state schema, its update logic, its renderer on each surface, and its theme. This page states that contract and the path for adding a new block type. What each type is for (with an example) is the "
+          "insert": "Every block type belongs to one "
         },
         {
-          "insert": "block vocabulary",
+          "insert": "ComponentBundle",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " that combines a closed TypeBox state schema, typed actions, and a markdown "
+        },
+        {
+          "insert": "agentView",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Fourteen component families in "
+        },
+        {
+          "insert": "ALL_COMPONENTS",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " partition all 23 types in "
+        },
+        {
+          "insert": "DOC_BLOCK_TYPES",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", detailed per type in "
+        },
+        {
+          "insert": "Block Vocabulary",
           "attributes": {
             "reference": {
               "kind": "doc",
@@ -49,307 +86,865 @@
           }
         },
         {
-          "insert": "'s story."
+          "insert": "."
         }
       ],
       "children": []
     },
-    "b-bd-contract-h-4": {
-      "id": "b-bd-contract-h-4",
+    "b-bd3-card": {
+      "id": "b-bd3-card",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Contract",
+          "Source",
+          "Stored Path",
+          "Hash Scope",
+          "Write Path"
+        ],
+        "density": "compact",
+        "rows": [
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "ComponentBundle"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "model types.ts"
+              }
+            ],
+            "Compiled in ALL_COMPONENTS",
+            [
+              {
+                "insert": "Boot-checked ("
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "assertComponentRegistry"
+              },
+              {
+                "insert": ")"
+              }
+            ],
+            [
+              {
+                "insert": "Static export via "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "GET /api/blocks"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "Local "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "ComponentAction"
+              },
+              {
+                "insert": " (46)"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "model index.ts"
+              }
+            ],
+            [
+              {
+                "insert": "Block in "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "doc.json"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "expected_hash"
+              },
+              {
+                "insert": " (canonical)"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "componentAction"
+              },
+              {
+                "insert": " via "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "applyDocOpsToBundle"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "Forwarded "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "ComponentAction"
+              },
+              {
+                "insert": " (9)"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "server store.ts"
+              }
+            ],
+            "Linked canvas or sequence sidecar",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "expected_hash"
+              },
+              {
+                "insert": " + "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "expected_component_hash"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "forwardCanvasAction"
+              },
+              {
+                "insert": " / "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "forwardSequenceAction"
+              }
+            ]
+          ]
+        ],
+        "title": "Block design contract card"
+      },
+      "children": []
+    },
+    "b-bd3-bundle-h": {
+      "id": "b-bd3-bundle-h",
       "type": "heading",
       "props": {
         "level": 2
       },
       "text": [
         {
-          "insert": "The Contract"
+          "insert": "Component Bundle Contract"
         }
       ],
       "children": []
     },
-    "b-bd-state-5": {
-      "id": "b-bd-state-5",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "State schema",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/30-data-model/20-block-design/10-state-schema"
-            }
-          }
-        }
-      ],
-      "children": [
-        "b-bd-state-sub1-6",
-        "b-bd-state-sub2-7",
-        "b-bd-state-sub3-31"
-      ]
-    },
-    "b-bd-state-sub1-6": {
-      "id": "b-bd-state-sub1-6",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A closed TypeBox schema over "
-        },
-        {
-          "insert": "props",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " — unknown keys and wrong shapes are rejected at validation, not discovered at render."
-        }
-      ],
-      "children": []
-    },
-    "b-bd-state-sub2-7": {
-      "id": "b-bd-state-sub2-7",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The schema is the block's whole state. Nothing renders that the schema does not declare."
-        }
-      ],
-      "children": []
-    },
-    "b-bd-state-sub3-31": {
-      "id": "b-bd-state-sub3-31",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Text is no exception: delta spans are the "
-        },
-        {
-          "insert": "rich text",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/40-block-vocabulary/10-text-and-media/10-rich-text"
-            }
-          }
-        },
-        {
-          "insert": " family's state, held in the block's dedicated text field."
-        }
-      ],
-      "children": []
-    },
-    "b-bd-actions-8": {
-      "id": "b-bd-actions-8",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Typed actions",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/30-data-model/20-block-design/20-typed-actions"
-            }
-          }
-        }
-      ],
-      "children": [
-        "b-bd-actions-sub1-9",
-        "b-bd-actions-sub2-10"
-      ]
-    },
-    "b-bd-actions-sub1-9": {
-      "id": "b-bd-actions-sub1-9",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The update logic: every state change is an action (data, not code calls) keyed "
-        },
-        {
-          "insert": "<type>.<verb>",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " so any surface can list and invoke them."
-        }
-      ],
-      "children": []
-    },
-    "b-bd-actions-sub2-10": {
-      "id": "b-bd-actions-sub2-10",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "An action returns a props patch, which is what makes inverses — and undo — free."
-        }
-      ],
-      "children": []
-    },
-    "b-bd-docrender-11": {
-      "id": "b-bd-docrender-11",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Doc renderer",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/30-data-model/20-block-design/30-doc-renderer"
-            }
-          }
-        }
-      ],
-      "children": [
-        "b-bd-docrender-sub1-12"
-      ]
-    },
-    "b-bd-docrender-sub1-12": {
-      "id": "b-bd-docrender-sub1-12",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The Notion-style component a human reads and edits, including the in-place editing node view where the type supports it."
-        }
-      ],
-      "children": []
-    },
-    "b-bd-agentrender-13": {
-      "id": "b-bd-agentrender-13",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Agent renderer",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/30-data-model/20-block-design/40-agent-renderer"
-            }
-          }
-        }
-      ],
-      "children": [
-        "b-bd-agentrender-sub1-14"
-      ]
-    },
-    "b-bd-agentrender-sub1-14": {
-      "id": "b-bd-agentrender-sub1-14",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The markdown view an agent reads: the same state rendered to stable, greppable text."
-        }
-      ],
-      "children": []
-    },
-    "b-bd-theme-15": {
-      "id": "b-bd-theme-15",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Theming",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/30-data-model/20-block-design/50-theming"
-            }
-          }
-        }
-      ],
-      "children": [
-        "b-bd-theme-sub1-16"
-      ]
-    },
-    "b-bd-theme-sub1-16": {
-      "id": "b-bd-theme-sub1-16",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The component ships its style capabilities as theme knobs, resolvable per theme — never hardcoded looks."
-        }
-      ],
-      "children": []
-    },
-    "b-bd-adapter-32": {
-      "id": "b-bd-adapter-32",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Agent adapter",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/30-data-model/20-block-design/60-agent-adapter"
-            }
-          }
-        }
-      ],
-      "children": [
-        "b-bd-adapter-sub1-33",
-        "b-bd-adapter-sub2-34"
-      ]
-    },
-    "b-bd-adapter-sub1-33": {
-      "id": "b-bd-adapter-sub1-33",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "How an agent edits the type when it processes an annotation. The default is generic: typed ops over the doc render — most types need nothing more."
-        }
-      ],
-      "children": []
-    },
-    "b-bd-adapter-sub2-34": {
-      "id": "b-bd-adapter-sub2-34",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Complex types (canvas, sequence) declare their own agent: a context loader that assembles what that agent needs, and writeback through the type's own actions."
-        }
-      ],
-      "children": []
-    },
-    "b-bd-perfamily-36": {
-      "id": "b-bd-perfamily-36",
+    "b-bd3-bundle-lead": {
+      "id": "b-bd3-bundle-lead",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "The contract is generic. The instances are not. Each block family defines how every element works for it in its "
+          "insert": "Each family registers four model parts inside "
         },
         {
-          "insert": "block vocabulary",
+          "insert": "@codecaine-ai/docs-model",
           "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/40-block-vocabulary"
-            }
+            "code": true
           }
         },
         {
-          "insert": " doc: inline where short, subpages where a family needs depth."
+          "insert": ", while "
+        },
+        {
+          "insert": "EMPTY_STATE_BY_TYPE",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " derives blank insert props directly from every closed schema."
         }
       ],
       "children": []
     },
-    "b-bd-adding-h-17": {
-      "id": "b-bd-adding-h-17",
+    "b-bd3-bundle-shape": {
+      "id": "b-bd3-bundle-shape",
+      "type": "state-shape",
+      "props": {
+        "description": "Four-part model contract registered in ALL_COMPONENTS for each component family.",
+        "example": "{\n  \"manifest\": {\n    \"name\": \"state-shape\",\n    \"ownedTypes\": [\"state-shape\"],\n    \"description\": \"Typed field tree with a source pointer and JSON example.\",\n    \"authoring\": {\n      \"whenToUse\": \"Document a persisted or in-memory record.\",\n      \"example\": \"Define DocDocument and its fields.\",\n      \"docsPath\": \"10-system-design/40-block-vocabulary/40-structured-reference/10-state-shape\"\n    }\n  },\n  \"states\": {\n    \"state-shape\": {\n      \"schema\": \"StateShapeState (additionalProperties: false)\",\n      \"carriesText\": false,\n      \"check\": \"checkSiblingNames and JSON.parse on example\"\n    }\n  },\n  \"actions\": [\n    \"state-shape.addField\",\n    \"state-shape.updateField\",\n    \"state-shape.removeField\",\n    \"state-shape.setExample\"\n  ],\n  \"agentView\": \"projectStateShape(block, ctx) -> markdown\"\n}",
+        "fields": [
+          {
+            "description": "Family identity, owned block types, summary, and optional authoring guidance.",
+            "fields": [
+              {
+                "description": "Component folder name, discovery key, and viewer mirror key.",
+                "name": "name",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "description": "Block types owned by this family. Together all bundles partition `DOC_BLOCK_TYPES`.",
+                "name": "ownedTypes",
+                "required": true,
+                "type": "readonly DocBlockType[]"
+              },
+              {
+                "description": "Agent-facing summary served verbatim by `buildBlocksDiscovery`.",
+                "name": "description",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "description": "Selection guidance (`whenToUse`, `example`, `docsPath`) for the authoring catalog.",
+                "name": "authoring",
+                "required": false,
+                "type": "{ whenToUse: string; example: string; docsPath: string }"
+              }
+            ],
+            "name": "manifest",
+            "required": true,
+            "type": "ComponentManifest"
+          },
+          {
+            "description": "Per-type state definitions checked as total over `ownedTypes` at boot.",
+            "fields": [
+              {
+                "description": "Closed schema, text capability flag, and optional semantic check for one block type.",
+                "fields": [
+                  {
+                    "description": "Closed TypeBox object schema (`additionalProperties: false`) used for validation and `EMPTY_STATE_BY_TYPE`.",
+                    "name": "schema",
+                    "required": true,
+                    "type": "TObject"
+                  },
+                  {
+                    "description": "True when blocks of this type hold inline `DeltaSpan[]` text.",
+                    "name": "carriesText",
+                    "required": true,
+                    "type": "boolean"
+                  },
+                  {
+                    "description": "Optional semantic check run after schema validation, reporting issues relative to `basePath`.",
+                    "name": "check",
+                    "required": false,
+                    "type": "(props: Record<string, unknown>, basePath: string) => DocValidationIssue[]"
+                  }
+                ],
+                "name": "<blockType>",
+                "required": true,
+                "type": "BlockStateDefinition"
+              }
+            ],
+            "name": "states",
+            "required": true,
+            "type": "Partial<Record<DocBlockType, BlockStateDefinition>>"
+          },
+          {
+            "description": "Typed `<blockType>.<verb>` mutations with TypeBox `params` and either local `apply` or `forward: { authority }`.",
+            "name": "actions",
+            "required": true,
+            "type": "readonly ComponentAction[]"
+          },
+          {
+            "description": "Projects one block into deterministic markdown for agents. Returns `null` to omit the block.",
+            "name": "agentView",
+            "required": true,
+            "type": "(block: DocBlock, ctx: ProjectionContext) => string | null"
+          }
+        ],
+        "name": "ComponentBundle",
+        "source": {
+          "path": "packages/docs-model/src/components/types.ts",
+          "symbol": "ComponentBundle"
+        }
+      },
+      "children": []
+    },
+    "b-bd3-surfaces-lead": {
+      "id": "b-bd3-surfaces-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Two browser-side companions consume the same block state outside the model package."
+        }
+      ],
+      "children": []
+    },
+    "b-bd3-surf-1": {
+      "id": "b-bd3-surf-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Doc Renderer descriptors live in "
+        },
+        {
+          "insert": "packages/docs-viewer/src/render/block-registry.ts",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and are documented in "
+        },
+        {
+          "insert": "Human Surface",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/20-translation-layer/10-human-surface"
+            }
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "b-bd3-surf-2": {
+      "id": "b-bd3-surf-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Bounded theming knobs live in "
+        },
+        {
+          "insert": "packages/docs-workbench/web/src/shared/style-rail-settings/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and are documented in "
+        },
+        {
+          "insert": "Style Rail",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/50-editor-design/30-style-rail"
+            }
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "b-bd3-fanout-h": {
+      "id": "b-bd3-fanout-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Surface Fan-Out and Boot Checks"
+        }
+      ],
+      "children": []
+    },
+    "b-bd3-fanout-lead": {
+      "id": "b-bd3-fanout-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "One registered "
+        },
+        {
+          "insert": "ComponentBundle",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " fans out to viewer rendering on the human side and "
+        },
+        {
+          "insert": "agentView",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " plus action dispatch on the agent side."
+        }
+      ],
+      "children": []
+    },
+    "b-bd3-fanout-stack": {
+      "id": "b-bd3-fanout-stack",
+      "type": "stack",
+      "props": {
+        "boundaries": [
+          {
+            "after": "ComponentBundle Registry",
+            "rule": "`assertComponentRegistry` enforces exact 23-type partitioning, closed TypeBox schemas, `<type>.<verb>` keys, and `KNOWN_AUTHORITIES`. Import-time `EMPTY_STATE_BY_TYPE` checks every derived blank with `checkStateProps`."
+          },
+          {
+            "after": "Dual-Surface Fan-Out",
+            "rule": "`buildRegistry` in `packages/docs-viewer/src/render/block-registry.ts` throws at import time if viewer descriptors drift from `DOC_BLOCK_TYPES`."
+          }
+        ],
+        "nodes": [
+          {
+            "badge": "model",
+            "detail": "packages/docs-model/src/components/index.ts · ALL_COMPONENTS, EMPTY_STATE_BY_TYPE, ACTION_REGISTRY",
+            "name": "ComponentBundle Registry",
+            "uses": "supplies schemas & actions"
+          },
+          {
+            "badge": "surfaces",
+            "children": [
+              {
+                "badge": "react",
+                "detail": "packages/docs-viewer/src/render/block-registry.ts · DocBlockDescriptor & style-rail tokens",
+                "name": "Human Viewer & Theme Knobs"
+              },
+              {
+                "badge": "runtime",
+                "detail": "packages/docs-model/src/discovery.ts · agentView, buildBlocksDiscovery, ACTION_REGISTRY",
+                "name": "Agent View & Action Dispatch"
+              }
+            ],
+            "columns": 2,
+            "name": "Dual-Surface Fan-Out"
+          }
+        ]
+      },
+      "children": []
+    },
+    "b-bd3-actions-h": {
+      "id": "b-bd3-actions-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Local and Forwarded Actions"
+        }
+      ],
+      "children": []
+    },
+    "b-bd3-actions-lead": {
+      "id": "b-bd3-actions-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "ACTION_REGISTRY",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " holds 55 actions across 14 families and 23 block types, split into 46 local "
+        },
+        {
+          "insert": "apply",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " actions and 9 forwarded sidecar actions. "
+        },
+        {
+          "insert": "GET /api/blocks",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " calls "
+        },
+        {
+          "insert": "buildBlocksDiscovery",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " ("
+        },
+        {
+          "insert": "schemaVersion: 2",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ") to serve "
+        },
+        {
+          "insert": "{ ops, components }",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " while omitting "
+        },
+        {
+          "insert": "forward",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " so authority routing stays in-process."
+        }
+      ],
+      "children": []
+    },
+    "b-bd3-actions-tbl": {
+      "id": "b-bd3-actions-tbl",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Aspect",
+          "Local apply Action (46)",
+          "Forwarded Action (9)"
+        ],
+        "rows": [
+          [
+            "Definition",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "apply(block, params)"
+              },
+              {
+                "insert": " returning "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "ComponentActionResult"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "forward: { authority }"
+              },
+              {
+                "insert": " in "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "KNOWN_AUTHORITIES"
+              },
+              {
+                "insert": " (canvas, sequence)"
+              }
+            ]
+          ],
+          [
+            "Live count",
+            "46 actions across 12 non-diagram families",
+            "6 canvas actions and 3 sequence actions"
+          ],
+          [
+            "Execution path",
+            "Runs pure in applyOps as a shallow-merge props patch with inverse ops",
+            "Routed in docs-server to forwardCanvasAction or forwardSequenceAction"
+          ],
+          [
+            "Batching rule",
+            "Combines with other DocOp items inside one atomic batch",
+            "Must be sent alone (one op on POST /api/ops or a dedicated MCP tool)"
+          ],
+          [
+            "Hash precondition",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "expected_hash"
+              },
+              {
+                "insert": " on canonical doc.json"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "expected_hash"
+              },
+              {
+                "insert": " on doc.json plus "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "expected_component_hash"
+              },
+              {
+                "insert": " on the sidecar"
+              }
+            ]
+          ],
+          [
+            "Discovery payload",
+            "Included in GET /api/blocks with action, description, and params",
+            "Included in GET /api/blocks without forward metadata"
+          ]
+        ],
+        "title": "Local apply versus forwarded authority actions"
+      },
+      "children": []
+    },
+    "b-bd3-surf-lead": {
+      "id": "b-bd3-surf-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The two calls below contrast a local action on "
+        },
+        {
+          "insert": "docs/10-guides/20-retries",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " with a forwarded sequence action that guards both files."
+        }
+      ],
+      "children": []
+    },
+    "b-bd3-action-surface": {
+      "id": "b-bd3-action-surface",
+      "type": "interaction-surface",
+      "props": {
+        "operations": [
+          {
+            "description": "Updates a state-shape block's JSON example inside doc.json through componentAction. Rejects invalid JSON with status 400, stale expected_hash with 409, and foreign draft locks with 423.",
+            "exampleCall": "docs_state_shape_set_example({\n  project: \"docs-system-79bdfb95\",\n  path: \"10-guides/20-retries\",\n  blockId: \"b-shape\",\n  expected_hash: \"a1b2c3d4e5f6\",\n  params: { example: \"{\\\"delaySeconds\\\": 30}\" },\n})",
+            "kind": "action",
+            "name": "state-shape.setExample",
+            "params": [
+              {
+                "description": "Bundle path of the target page.",
+                "name": "path",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "description": "Target state-shape block ID in doc.json.",
+                "name": "blockId",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "description": "Current SHA-256 hash of canonical doc.json.",
+                "name": "expected_hash",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "description": "Action payload validated against the setExample TypeBox schema.",
+                "fields": [
+                  {
+                    "description": "Valid JSON text for the example pane, or null to remove the example.",
+                    "name": "example",
+                    "required": true,
+                    "type": "string | null"
+                  }
+                ],
+                "name": "params",
+                "required": true,
+                "type": "object"
+              }
+            ],
+            "returnShape": {
+              "example": "{\n  \"ok\": true,\n  \"hash\": \"f7e8d9c0b1a2\",\n  \"patch_id\": \"p-901\"\n}",
+              "fields": [
+                {
+                  "description": "True when the props patch validated and persisted.",
+                  "name": "ok",
+                  "required": true,
+                  "type": "true | false"
+                },
+                {
+                  "description": "Only when ok is true. New SHA-256 hash of canonical doc.json.",
+                  "name": "hash",
+                  "required": false,
+                  "type": "string"
+                },
+                {
+                  "description": "Only when ok is true. Patch ledger ID recorded for undo.",
+                  "name": "patch_id",
+                  "required": false,
+                  "type": "string"
+                },
+                {
+                  "description": "Only when ok is false. Refusal reason for 400, 409, or 423.",
+                  "name": "detail",
+                  "required": false,
+                  "type": "string"
+                }
+              ]
+            },
+            "returns": "ApplyDocOpsResult"
+          },
+          {
+            "description": "Forwards a whole-program rewrite to the sequence authority for the block's .sequence.json sidecar. Must be sent alone and checks both expected_hash on doc.json and expected_component_hash on the sidecar.",
+            "exampleCall": "docs_sequence_set_program({\n  project: \"docs-system-79bdfb95\",\n  path: \"10-guides/20-retries\",\n  blockId: \"b-seq\",\n  expected_hash: \"a1b2c3d4e5f6\",\n  expected_component_hash: \"9988776655aa\",\n  params: { program: \"Client -> Server: retry after 30s\" },\n})",
+            "kind": "action",
+            "name": "sequence.setProgram",
+            "params": [
+              {
+                "description": "Bundle path containing the sequence block.",
+                "name": "path",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "description": "Target sequence block ID whose src points to the sidecar.",
+                "name": "blockId",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "description": "Current SHA-256 hash of canonical doc.json.",
+                "name": "expected_hash",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "description": "Current SHA-256 hash of the .sequence.json sidecar from docs_component_read.",
+                "name": "expected_component_hash",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "description": "Whole-program payload forwarded to sequence_apply_patch.",
+                "fields": [
+                  {
+                    "description": "Complete sequence program text replacing every participant and item.",
+                    "name": "program",
+                    "required": true,
+                    "type": "string"
+                  }
+                ],
+                "name": "params",
+                "required": true,
+                "type": "object"
+              }
+            ],
+            "returnShape": {
+              "example": "{\n  \"ok\": true,\n  \"sequenceHash\": \"1122334455bb\",\n  \"patchId\": \"p-902\"\n}",
+              "fields": [
+                {
+                  "description": "True when both hash preconditions passed and the sidecar saved.",
+                  "name": "ok",
+                  "required": true,
+                  "type": "true | false"
+                },
+                {
+                  "description": "Only when ok is true. New SHA-256 hash of the sequence sidecar.",
+                  "name": "sequenceHash",
+                  "required": false,
+                  "type": "string"
+                },
+                {
+                  "description": "Only when ok is true. Patch ledger ID recorded for sidecar undo.",
+                  "name": "patchId",
+                  "required": false,
+                  "type": "string"
+                },
+                {
+                  "description": "Only when ok is false. Refusal reason for 400, 409, or 423.",
+                  "name": "detail",
+                  "required": false,
+                  "type": "string"
+                }
+              ]
+            },
+            "returns": "ForwardSequenceActionResult"
+          }
+        ],
+        "title": "Local versus forwarded action dispatch"
+      },
+      "children": []
+    },
+    "b-bd3-add-h": {
+      "id": "b-bd3-add-h",
       "type": "heading",
       "props": {
         "level": 2
@@ -361,193 +956,132 @@
       ],
       "children": []
     },
-    "b-bd-add-1-18": {
-      "id": "b-bd-add-1-18",
-      "type": "list-item",
-      "props": {
-        "ordered": true
-      },
-      "text": [
-        {
-          "insert": "Define the state schema and its typed actions."
-        }
-      ],
-      "children": []
-    },
-    "b-bd-add-2-19": {
-      "id": "b-bd-add-2-19",
-      "type": "list-item",
-      "props": {
-        "ordered": true
-      },
-      "text": [
-        {
-          "insert": "Write the agent renderer: state to markdown."
-        }
-      ],
-      "children": []
-    },
-    "b-bd-add-3-20": {
-      "id": "b-bd-add-3-20",
-      "type": "list-item",
-      "props": {
-        "ordered": true
-      },
-      "text": [
-        {
-          "insert": "Write the doc renderer, with a node view when the block edits in place."
-        }
-      ],
-      "children": []
-    },
-    "b-bd-add-4-21": {
-      "id": "b-bd-add-4-21",
-      "type": "list-item",
-      "props": {
-        "ordered": true
-      },
-      "text": [
-        {
-          "insert": "Ship the component's theme file."
-        }
-      ],
-      "children": []
-    },
-    "b-bd-add-5-22": {
-      "id": "b-bd-add-5-22",
-      "type": "list-item",
-      "props": {
-        "ordered": true
-      },
-      "text": [
-        {
-          "insert": "Register the bundle. Discovery ("
-        },
-        {
-          "insert": "GET /api/blocks",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ") serves the new type's schema and actions to every surface."
-        }
-      ],
-      "children": []
-    },
-    "b-bd-closed-23": {
-      "id": "b-bd-closed-23",
+    "b-bd3-add-lead": {
+      "id": "b-bd3-add-lead",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "The set stays closed. Both surfaces know every block they will ever meet, and discovery exists so an agent learns the roster (schemas and actions included) without reading code."
+          "insert": "Registering a new block type follows five ordered phases across the model registry, viewer descriptors, theme knobs, and boot checks."
         }
       ],
       "children": []
     },
-    "b-bd-why-h-24": {
-      "id": "b-bd-why-h-24",
+    "b-bd3-add-outline": {
+      "id": "b-bd3-add-outline",
+      "type": "process-outline",
+      "props": {
+        "steps": [
+          {
+            "steps": [
+              {
+                "steps": [
+                  {
+                    "text": "Add the block type string to DOC_BLOCK_TYPES in packages/docs-model/src/doc-schema.ts."
+                  },
+                  {
+                    "text": "Define a closed TypeBox BlockStateDefinition and optional check function in packages/docs-model/src/components/<family>/state.ts."
+                  },
+                  {
+                    "kind": "note",
+                    "text": "EMPTY_STATE_BY_TYPE derives blank insert props from required schema keys and validates them at import time."
+                  }
+                ],
+                "text": "Register Schema and Empty State"
+              },
+              {
+                "steps": [
+                  {
+                    "text": "Define <type>.<verb> actions with TypeBox params using local apply or a KNOWN_AUTHORITIES forward target."
+                  },
+                  {
+                    "text": "Export the ComponentBundle in ALL_COMPONENTS inside packages/docs-model/src/components/index.ts."
+                  }
+                ],
+                "text": "Add Typed Actions"
+              },
+              {
+                "steps": [
+                  {
+                    "text": "Implement agentView(block, ctx) to project the block state into deterministic markdown."
+                  },
+                  {
+                    "kind": "note",
+                    "text": "Return null only when the block intentionally emits no markdown."
+                  }
+                ],
+                "text": "Implement Agent View"
+              },
+              {
+                "steps": [
+                  {
+                    "text": "Register a DocBlockDescriptor in packages/docs-viewer/src/render/block-registry.ts with layout and React renderers."
+                  },
+                  {
+                    "text": "Declare bounded theme knobs in packages/docs-workbench/web/src/shared/style-rail-settings/ instead of hardcoded colors."
+                  }
+                ],
+                "text": "Register Viewer Descriptor and Theme Knobs"
+              },
+              {
+                "steps": [
+                  {
+                    "text": "Run make typecheck and make test-changed to verify assertComponentRegistry, EMPTY_STATE_BY_TYPE, and buildRegistry."
+                  },
+                  {
+                    "text": "Update discovery and projection goldens, then confirm GET /api/blocks serves the new type and actions."
+                  }
+                ],
+                "text": "Verify Boot Checks and Goldens"
+              }
+            ],
+            "text": "Add a Block Type"
+          }
+        ]
+      },
+      "children": []
+    },
+    "b-bd3-prop-h": {
+      "id": "b-bd3-prop-h",
       "type": "heading",
       "props": {
         "level": 2
       },
       "text": [
         {
-          "insert": "Why"
+          "insert": "Proposed Extensions"
         }
       ],
       "children": []
     },
-    "b-bd-why-component-25": {
-      "id": "b-bd-why-component-25",
-      "type": "list-item",
-      "props": {},
+    "b-bd3-prop-callout": {
+      "id": "b-bd3-prop-callout",
+      "type": "callout",
+      "props": {
+        "title": "Proposed: Unified Feedback & Sub-Profiles",
+        "tone": "info"
+      },
       "text": [
         {
-          "insert": "A block is a component, not a snippet",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-bd-why-component-sub-26"
-      ]
-    },
-    "b-bd-why-component-sub-26": {
-      "id": "b-bd-why-component-sub-26",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "State, logic, renderers, and theme travel together. Adding a type touches one bundle per home, not scattered files."
-        }
-      ],
-      "children": []
-    },
-    "b-bd-why-closed-27": {
-      "id": "b-bd-why-closed-27",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Closed schemas keep the tree safe",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-bd-why-closed-sub-28"
-      ]
-    },
-    "b-bd-why-closed-sub-28": {
-      "id": "b-bd-why-closed-sub-28",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A block cannot hold state its type did not declare. Corruption is refused at the door."
-        }
-      ],
-      "children": []
-    },
-    "b-bd-why-two-29": {
-      "id": "b-bd-why-two-29",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Two renderers by design",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-bd-why-two-sub-30"
-      ]
-    },
-    "b-bd-why-two-sub-30": {
-      "id": "b-bd-why-two-sub-30",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Every type answers both readers from one state — the "
-        },
-        {
-          "insert": "translation layer",
+          "insert": "Agent Mutation Feedback Envelope",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/20-translation-layer"
+              "path": "90-specs/50-agent-feedback-envelope"
             }
           }
         },
         {
-          "insert": "'s promise, kept per block."
+          "insert": " proposes an "
+        },
+        {
+          "insert": "AgentMutationEnvelope",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " that returns domain lints and inline visual renders across visual blocks. Upcoming chart kinds and canvas diagram families will register as typed sub-profiles inside this closed component contract."
         }
       ],
       "children": []

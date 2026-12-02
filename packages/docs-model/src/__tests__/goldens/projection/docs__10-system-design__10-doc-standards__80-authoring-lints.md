@@ -1,251 +1,197 @@
-Authoring lints report writing, page structure, and layout problems through one docs-model engine. The corpus defines the rules. Tools display findings and enforce only the checks assigned to their stage.
+Authoring lints check writing, page structure, components, and layout through one shared docs-model engine. The corpus defines the rules, and tools display findings and enforce only the checks assigned to their stage. Judgment rules add model-answered checks inside the docs MCP service.
 
 ## Structure
 
-Rule ownership follows the thing being checked.
+Automated verification runs in five stages, from schema validation through the final completion gate.
+
+```process-outline
+Task-Scoped `docs_check` Verification Pipeline
+     -> Schema Validation
+          > Schema validation runs before linting on every save and read.
+          -> Validate the document against TypeBox block schemas
+          -> Reject unknown props, invalid references, or malformed block trees
+     -> Deterministic Lints
+          > A rule that throws becomes a non-blocking warning so every other check still runs.
+          -> Run all 36 registered rules through `lintDocument`
+          -> When a rule throws an error
+               -> Skip the throwing rule
+               -> Record one non-blocking warning naming the error
+     -> Judgment Rules (Conditional)
+          > Conditional stage during task-scoped `docs_check` when Jev is enabled.
+          -> Select touched blocks that match each rule
+          -> Query Jev for calibrated probabilities on those blocks
+          -> When Jev is disabled or unavailable
+               -> Skip model judgment
+               -> Report judgment unavailable without blocking
+     -> Baseline Diff
+          -> Compare deterministic findings against the session or task baseline
+          -> Mark matching semantic evidence as existing, respecting duplicate counts
+          -> Drop judged findings already present on the same baseline block
+     -> `docs_check` Gate
+          -> Check Canvas and Sequence sidecars for unreadable or blocking findings
+          -> When blocking errors, touched-board failures, or `style_gate` entries remain
+               -> Return `ok` as `false` with every open finding
+          -> When every required check passes
+               -> Return `ok` as `true`
+```
+
+Rule ownership follows the artifact being checked, keeping each rule beside its tests and source standard.
 
 - **Shared Engine**
 
-  - lint/index.ts exports lintDocument and lintRules. lint/engine.ts collects findings, compares a baseline, and formats reports.
+  - lint/index.ts exports `lintDocument` and `lintRules`, while lint/engine.ts collects findings, diffs baselines, and formats reports.
 
-  - A rule that throws is skipped and leaves one non-blocking warning that names the error. One broken check never fails a save, an audit, or `docs_check`, and never hides the other rules' findings.
+  - A rule that throws is skipped with one non-blocking warning so one broken check never fails a save, an audit, or `docs_check`.
 
-- **Writing Rules**
+- **Writing and Structure Rules**
 
-  - writing/rules.ts registers rule folders with checks and tests derived from Writing Style.
+  - writing/rules.ts derives prose checks from Writing Style over authored prose and metadata, excluding code, references, paths, signatures, and embedded diagrams.
 
-  - Authored prose includes descriptive metadata and document-owned prose fields. Code blocks, inline code, reference spans, paths, signatures, literal examples, and embedded Canvas or Sequence payloads are excluded.
+  - page-structure/rules.ts derives page-structure checks from Structure.
 
-- **Page Structure Rules**
+- **Layout and Component Rules**
 
-  - page-structure/rules.ts registers rule folders with checks and tests derived from Structure.
+  - layout/rules.ts measures text against stock widths in layout/metrics.ts through `@codecaine-ai/text-measure`, using HarfBuzz when loaded as Text Measurement explains.
 
-  - The rules inspect the opening paragraph and its length, heading levels and Title Case, and image alt text. They also inspect list nesting, list length, list-item sentences, label-colon openers, lone label bullets, and numbered lists that a block splits.
+  - Component rules live with their components, block guidance stays in Block Vocabulary, and Canvas and Sequence own their embedded formats.
 
-- **Layout Rules**
+- **Judgment Engine**
 
-  - layout/rules.ts registers the layout rules. layout/metrics.ts holds the stock widths the viewer lays blocks out with, and drift tests in docs-viewer and docs-workbench keep both copies equal.
-
-  - The rules measure text with the bundled Inter and IBM Plex Mono faces through `@codecaine-ai/text-measure`, against the lanes and sizes of the stock theme. A theme or style-rail pick that changes them makes the findings describe stock settings, and each message says so.
-
-  - The docs MCP service, docs-cli, and docs-server load the exact HarfBuzz backend of text-measure at startup. Without it the rules still run and call their widths approximate, as Text Measurement explains.
-
-- **Other Owners**
-
-  - Existing schema validators own valid block data. Component rules belong with the component whose state they inspect.
-
-  - Canvas and Sequence own their embedded formats. The docs-model lint engine does not inspect those formats or duplicate their checks.
-
-  - Block usage guidance stays in Block Vocabulary.
-
-## The Rule
-
-Every registered rule has a stable ID, a corpus docsPath, a severity, enforcement phases, applicability, exclusions, and a repair suggestion. A finding identifies its field, evidence, and block when available. Optional audit metadata preserves legacy CLI labels and severities without moving rule decisions into the adapter.
-
-- **Draft Checks**
-
-  - Draft reports show findings while an author builds incomplete content. The current catalog does not block draft edits.
-
-  - Direct UI saves and create-only blank tree operations remain draft or diagnostic operations. They do not create a general finalization workflow.
-
-  - Full Docs Writer writes and Docs Lab proposal acceptance enforce introduced required findings. This policy does not gate every disk write.
-
-- **Completion Checks**
-
-  - In the lint engine, a finding blocks completion only when it is introduced, has error severity, and its rule enforces the complete phase.
-
-  - With a baseline, matching semantic evidence counts as existing even when block IDs change. Matching respects duplicate counts.
-
-  - Without a baseline, all findings count as introduced.
-
-  - Existing findings remain visible. A baseline does not waive a different finding introduced by an edit.
-
-  - Docs Writer keeps the original valid document for the session after the first successful write.
-
-    - Later writes and docs_check compare against that original. Checking an untouched document runs an absolute audit.
-
-    - The Docs Writer baseline is session-local and does not persist across sessions.
-
-- **Docs MCP Style Gate**
-
-  - `docs_check` with `task_id` fails when the task introduced a gated warning on the page. Its `style_gate` field lists each one.
-
-  - `STYLE_RULE_POLICY` in lint-feedback.ts sets which warnings are gated. `writing.sentence-length`, `writing.filler`, and unlisted rules stay editorial.
-
-  - The docs MCP baseline is the page as it stood before the task's first successful write to it. Each task keeps one per page until the task expires.
-
-  - Write results list up to 5 `style_findings` that the write introduced or that sit on blocks it touched. `style_gate_open` counts the gated violations the task still has open on the page.
-
-  - Findings from gated Judgment Rules at 0.85 or higher on blocks the task changed also enter `style_gate`.
-
-- **Required Repairs**
-
-  - Agents read the lint response, fix every blocking finding within the task, and check the result again before reporting completion.
-
-  - If a required repair cannot be completed, report the remaining finding. Do not claim the document passed.
-
-- **Editorial Review**
-
-  - Warnings ask the author to inspect a passage and do not prove the passage is wrong. Only the docs MCP style gate blocks completion on them.
-
-  - Human judgment still governs sentence clarity, purpose, the join test, Title Case, and most style patterns. A clean lint result does not certify every writing rule.
-
-## Current Checks
-
-The executable catalog is the source for exact applicability and exclusions. These checks cover only part of the corpus guidance.
-
-- **Writing Errors**
-
-  - writing.no-em-dash flags em dashes in authored prose and descriptive metadata. It enforces completion and respects the writing exclusions above.
-
-  - `writing.literal-backticks` flags a backtick pair in the plain text of a paragraph, heading, list item, or callout, because the reader sees delta text as typed. The fix is a span with the code mark, which `docs_write_text` makes from markdown.
-
-- **Writing Warnings**
-
-  - writing.filler flags `in order to`, `due to the fact that`, `it is important to note that`, and `as mentioned above`.
-
-  - writing.dense-paragraph flags paragraphs over 120 prose words. This threshold is separate from the sentence-length review guidance.
-
-  - writing.semicolon flags a semicolon in authored prose. Semicolons in code spans, URLs, and HTML entities are literal and do not count.
-
-  - writing.sentence-length flags a prose sentence over 30 words and reports its word count. Review the sentence and split it only at a second thought.
-
-  - `writing.mixed-literal-marks` flags a sentence that puts one literal in code and another of 3 words or fewer in double quotes, such as one that replaces `in order to` with `"to"`. When a task adds such a sentence, `docs_check` with its `task_id` fails until the task gives both literals the code mark.
-
-- **Page Structure Warnings**
-
-  - structure.opening-paragraph requires a nonempty opening paragraph after an optional initial H1. structure.opening-length checks its length.
-
-  - structure.opening-length flags an opening paragraph with more than four sentences. A one-sentence opener is not flagged.
-
-  - H1 headings are permitted in the document body, including multiple H1 sections. The former structure.single-h1 warning is no longer active. structure.heading-order still flags skipped heading levels.
-
-  - structure.image-alt requires nonempty alt text on standalone images and every image-grid entry. Grid headings and captions also pass through the shared prose checks.
-
-  - These rules are warnings in the lint engine, matching the existing audit policy. After reviewing corpus impact, promote a rule by changing its own severity and enforcement metadata.
-
-- **List and Heading Warnings**
-
-  - structure.deep-list flags list nesting deeper than three list items.
-
-    - Nested supporting details remain valid. Review whether a branch needs its own section.
-
-  - structure.list-length flags more than six consecutive sibling list items, or more than six sibling Process Outline steps. Notes and runs made only of task items do not count, and the item count is part of the evidence.
-
-  - structure.list-item-sentences flags a list item whose own text has three or more sentences. Nested items are checked separately.
-
-  - structure.heading-title-case flags heading words that break Title Case. Minor words such as "of" and "the" stay lowercase unless first or last, and code-marked spans are skipped.
-
-  - structure.label-colon-opener flags text that opens with a short label and a colon, or a short lead-in that ends in a colon. A plain label has up to three words and a bold label up to five.
-
-  - structure.lone-label-parent flags label bullets that stand in for headings. It flags a list whose only bullet is a short label over 2 or more list items, and a list of 2 or more label groups with no lead paragraph before it. The items move up under the lead, or each label becomes an h3 heading.
-
-  - structure.split-ordered-list flags a block between two numbered steps, such as a code block after step 4. The next step would render as "1.", so the block moves into the children of the step above it.
-
-    - `structure.sequence-bullets` flags a bullet run whose later item opens with an order word, such as "Then read" after "Start with". The run becomes a numbered list. docs_check fails until the task fixes it.
-
-    - `structure.split-bullet-list` flags a code block or callout between two bullets under one parent. The block moves into the children of the bullet above it, so the list stays whole.
-
-- **Component and Asset Checks**
-
-  - process-outline.single-parent requires one named, non-note root with at least one action child in every completed Process Outline.
-
-    - Empty outlines, childless roots, and multiple roots produce errors.
-
-    - Draft edits remain writable. New violations block completion.
-
-    - Nest related phases under one parent, or split independent processes into separate blocks.
-
-  - process-outline.phase-title-case flags a Process Outline root title or phase that breaks Title Case. A phase is a first-level step with its own substeps, the line the renderer draws bold.
-
-    - It shares the heading rule's minor words and skips backtick code spans, acronyms, and code-looking identifiers. Substeps and notes stay sentence case.
-
-    - Each warning names the step field, such as `props.steps[0].steps[1].text`, and its suggestion carries the Title Case text.
-
-  - interaction-surface.returns-prose flags an operation whose returns holds a sentence or a condition, such as "{ ok, doc } for a doc patch." The page renders returns as type text, so the condition moves into the operation's description. docs_check fails until the task fixes it.
-
-  - `structure.callout-focus` flags a callout title that opens with its tone word, such as "Decided:" under the Decision label, and a title whose topic words mostly repeat the body's first sentence. It also flags a callout body of more than 2 sentences. docs_check fails until the task fixes it.
-
-  - code.language flags a code block with no language.
-
-    - The page shows such a block as plain text with no language label.
-
-    - Set the language to the file's language, or to text for plain output.
-
-    - docs_check fails until the task fixes it.
-
-  - code.annotation-range flags a code annotation whose lines key does not parse, covers no line, or reaches past the listing's last line. The reader cannot pair such a note with its code. docs_check fails until the task fixes it.
-
-  - pseudocode.code-syntax flags an operator such as === or ??, an object literal, or an index such as [part.name] in a pseudocode line, outside its strings and comment. The message gives the plain words for each one, such as "does not equal" for !==. docs_check fails until the task fixes it.
-
-  - `component-tree.bare-ellipsis` flags a component or hook row with a `…` outside braces and quotes, such as `<Pane settings={settings} …>`.
-
-    - The row reads as broken JSX. The writer drops those props with no marker and writes an omitted value as `{…}`.
-
-    - It is a warning with no enforcement phase, so it never blocks a save or `docs_check`.
-
-  - interaction-surface.example-missing flags an operation with no exampleCall, and a returnShape that lists fields but has no example. docs_check fails until the task adds them.
-
-  - interaction-surface.field-shape flags a param or returned field whose name has a space or a colon outside quotes, such as "open: true". It also flags nested fields under a primitive or literal type. docs_check fails until the task fixes them.
-
-  - `stack.badge-repeats-name` flags a stack node whose badge holds only words of the node name, such as `host` on "Host app". The badge draws as the card's role word, so it must name a role that the name does not state.
-
-  - bundle-relative-src rejects bare assets/... src values on completed canvas, sequence, image, and video blocks. Prefix bundle assets with ./, or use a docs-root-relative path or URL.
-
-- **Layout Warnings**
-
-  - `layout.code-line-width` flags a code line wider than the code panel shows.
-
-    - The read page wraps such a line, and the edit panel scrolls it sideways.
-
-    - At stock settings the panel shows 118 columns, with or without notes, because notes move under their lines when the code needs the width.
-
-    - The rule measures each line in px in 13px IBM Plex Mono against the panel's code width in px, and its message states the line in columns.
-
-  - layout.table-fit flags a structured table whose columns cannot shrink to the width it has on screen, so it scrolls sideways. It also flags text that cannot wrap inside its column in PDF export, where every column gets an equal share of the page.
-
-  - layout.stack-detail-fit flags a stack leaf detail that needs a second line at its 60ch cap, or at its card's width inside two-column containers.
-
-  - A finding within 1px of the edge says the content may overflow. Characters the bundled fonts lack never count as an overflow, and a finding that rests on them calls its widths approximate.
-
-  - The layout rules are warnings with no enforcement phase and stay out of `STYLE_RULE_POLICY`, so they never block a save or `docs_check`.
-
-## Judgment Rules
-
-Judgment rules are style checks that a model answers. Jev, the TypeSafe System One model, returns a calibrated probability for each typed question about a block.
-
-- **Rule IDs**
-
-  - `judgment.packed-bullet` asks whether a bullet without sub-bullets or a task box holds one point, unrelated points, a dense paragraph, or a bare label. Each diagnosis carries its own fix.
-
-  - `judgment.flat-hierarchy` asks whether a run of three or more flat top-level bullets, none of them task items, is a wall of text that needs bold-label parents. It judges the run once, on its first item.
-
-  - `judgment.join-test` asks whether a paragraph and the list right after it fail to read as prose.
-
-  - `judgment.callout-message` is gated and asks whether a callout carries one message whose force fits its printed label. It reports a second, unrelated message, and a label that does not fit the message, such as a plain fact under a warning label.
-
-- **Thresholds**
-
-  - Write results report a judged finding at 0.6 for packed-bullet, 0.7 for flat-hierarchy, 0.5 for join-test, and 0.6 for callout-message.
-
-  - `docs_check` with `task_id` blocks on a gated rule only at 0.85 or higher. A finding the task's baseline already had on the same block does not block.
-
-- **Failure and the Kill Switch**
-
-  - A missing `TYPESAFE_API_KEY`, no answer within 4 seconds, or an HTTP error makes judgment unavailable. Writes then report deterministic findings only.
-
-  - `docs_check` then adds `judgment` with `available` set to false and a `reason`. It does not block on judgment.
-
-  - `CODECAINE_DOCS_JUDGMENT=off` in the environment or the shared env file turns judgment off. The engine reads the setting on every call.
-
-- **Ownership**
-
-  - The rules live in `packages/docs-mcp/src/lint-feedback.ts`, and the engine lives in `jev-engine.ts` beside it.
+  - Model-judged style rules live in lint-feedback.ts and call Jev through `jev-engine.ts` beside it.
 
   - docs-model holds deterministic rules only, so its lint engine never calls a network service.
 
+## The Rule
+
+Every registered rule declares a stable ID, a corpus docsPath, a severity, enforcement phases, applicability, exclusions, and a repair suggestion. Enforcement tightens from draft edits to completion gates while keeping baselines fair.
+
+- **Draft Checks**
+
+  - Draft reports display findings while an author builds incomplete content, and no current rule blocks direct UI saves or blank page creation.
+
+  - Full Docs Writer writes and Docs Lab proposal acceptance enforce newly introduced required findings rather than gating every disk write.
+
+- **Completion and Baselines**
+
+  - In the lint engine, a finding blocks completion only when it is introduced, has error severity, and enforces the `complete` phase.
+
+  - With a baseline, matching semantic evidence counts as existing across block ID changes and duplicate counts, while untouched documents run an absolute audit.
+
+  - Docs Writer keeps a session-local baseline from its first valid write, and the docs MCP keeps one per page until the task expires.
+
+- **Docs MCP Style Gate**
+
+  - `docs_check` with `task_id` fails when the task introduced a gated warning in `STYLE_RULE_POLICY` or a gated judgment finding at 0.85 or higher.
+
+  - Write results list up to 5 `style_findings` on introduced or touched blocks and report `style_gate_open` for open gated violations.
+
+  - Unlisted warnings, `writing.sentence-length`, and `writing.filler` stay advisory and never enter `style_gate`.
+
+- **Automatic Title Cleanup**
+
+  - Every document save strips an opening H1 that repeats the display title before linting and persistence, keeping its children in the same undo patch.
+
+  - Distinct opening H1s and later H1s remain unchanged, and cleanup never demotes heading levels.
+
+- **Required Repairs and Editorial Review**
+
+  - Agents repair every blocking finding within the task and re-run `docs_check`, or report any remaining finding without claiming a pass.
+
+  - Warnings ask the author to inspect a passage, and human judgment still governs clarity, document purpose, and most style rules.
+
+## Current Checks
+
+Each table lists every registered rule in source order with its severity and enforcement gate. Exact applicability and exclusions live in the rule definitions.
+
+### Page Structure Rules
+
+Fifteen rules in `page-structure/rules.ts` check openings, headings, images, lists, and callouts. Multiple H1 sections are allowed in the body.
+
+**Page structure lint rules**
+
+| Rule ID | Checks | Severity | Gate |
+| --- | --- | --- | --- |
+| structure.opening-paragraph | Requires a nonempty opening paragraph after an optional initial H1 (audit W4) | Warning | `docs_check` |
+| structure.title-heading | Rejects an opening H1 repeating the display title, auto-stripped on save | Error | Complete phase |
+| structure.heading-order | Flags skipped heading levels | Warning | `docs_check` |
+| structure.image-alt | Requires nonempty alt text on standalone images and image-grid entries (audit W2) | Warning | `docs_check` |
+| structure.deep-list | Flags list nesting deeper than three list items | Warning | `docs_check` |
+| structure.opening-length | Flags an opening paragraph over four sentences | Warning | `docs_check` |
+| structure.list-length | Flags over six consecutive sibling list items or Process Outline steps, skipping checklists and notes | Warning | `docs_check` |
+| structure.list-item-sentences | Flags a list item whose own text has three or more sentences | Warning | `docs_check` |
+| structure.heading-title-case | Flags headings breaking Title Case while skipping code spans and references | Warning | `docs_check` |
+| structure.label-colon-opener | Flags short label-colon openers or short lead-ins ending in a colon | Warning | `docs_check` |
+| structure.lone-label-parent | Flags a lone label bullet over sub-items or label groups with no lead paragraph | Warning | Advisory |
+| structure.split-ordered-list | Flags a block sitting between two numbered list items under one parent | Warning | `docs_check` |
+| structure.callout-focus | Flags redundant callout titles or callout bodies over two sentences | Warning | `docs_check` |
+| structure.sequence-bullets | Flags a bullet run whose later item opens with an order word such as Then or Next | Warning | `docs_check` |
+| structure.split-bullet-list | Flags a code block or callout sitting between two sibling bullets under one parent | Warning | `docs_check` |
+
+### Writing Style Rules
+
+Seven rules in `writing/rules.ts` check punctuation, code marks, paragraph density, filler phrases, and sentence length across authored prose.
+
+**Writing style lint rules**
+
+| Rule ID | Checks | Severity | Gate |
+| --- | --- | --- | --- |
+| writing.no-em-dash | Rejects em dashes in authored prose and descriptive metadata | Error | Complete phase |
+| writing.filler | Flags `in order to`, `due to the fact that`, `it is important to note that`, and `as mentioned above` | Warning | Advisory |
+| writing.dense-paragraph | Flags paragraphs over 120 prose words | Warning | `docs_check` |
+| writing.semicolon | Flags semicolons in authored prose outside code spans, URLs, and HTML entities | Warning | `docs_check` |
+| writing.sentence-length | Flags prose sentences over 30 words and reports word counts | Warning | Advisory |
+| writing.literal-backticks | Rejects backtick pairs in plain text spans of paragraphs, headings, list items, and callouts | Error | Complete phase |
+| writing.mixed-literal-marks | Flags sentences mixing an inline code span with a quoted literal of three words or fewer | Warning | `docs_check` |
+
+### Component and Asset Rules
+
+Eleven rules check component-specific contracts and asset paths across Process Outline, Interaction Surface, Code, Pseudocode, Component Tree, Stack, and media blocks.
+
+**Component and asset lint rules**
+
+| Rule ID | Checks | Severity | Gate |
+| --- | --- | --- | --- |
+| process-outline.single-parent | Requires one named, non-note root with at least one action child | Error | Complete phase |
+| process-outline.phase-title-case | Flags Process Outline root titles or phases breaking Title Case while keeping substeps sentence case | Warning | `docs_check` |
+| interaction-surface.returns-prose | Flags prose sentences or conditions inside an operation's `returns` type string | Warning | `docs_check` |
+| code.language | Flags code blocks missing `props.language` | Warning | `docs_check` |
+| code.annotation-range | Flags code annotation `lines` keys that do not parse, cover no line, or pass the listing end | Warning | `docs_check` |
+| pseudocode.code-syntax | Flags raw code operators, object literals, or index brackets outside strings and comments | Warning | `docs_check` |
+| component-tree.bare-ellipsis | Flags bare ellipses outside braces or quotes in component or hook rows | Warning | Advisory |
+| interaction-surface.example-missing | Flags operations missing `exampleCall` or field `returnShape` missing `example` | Warning | `docs_check` |
+| interaction-surface.field-shape | Flags unquoted spaces or colons in field names, or fields nested under primitive types | Warning | `docs_check` |
+| stack.badge-repeats-name | Flags stack badges repeating only words already in the node name | Warning | Advisory |
+| bundle-relative-src | Rejects bare `assets/...` paths on canvas, sequence, image, video, and app-embed poster props | Error | Complete phase |
+
+### Layout Rules
+
+Three rules in `layout/rules.ts` measure rendered text at stock theme settings in bundled Inter and IBM Plex Mono. Findings within 1px warn of possible overflow, and uncovered characters never count as overflows.
+
+**Layout lint rules**
+
+| Rule ID | Checks | Severity | Gate |
+| --- | --- | --- | --- |
+| layout.code-line-width | Flags code lines wider than 118 columns at stock settings, or narrower lanes inside nested blocks | Warning | Advisory |
+| layout.table-fit | Flags tables exceeding 1,100px on screen or equal column shares in 688px PDF export | Warning | Advisory |
+| layout.stack-detail-fit | Flags stack leaf details wrapping past 60ch or their container width in two-column layouts | Warning | Advisory |
+
+### Judgment Rules
+
+Four rules in `lint-feedback.ts` ask Jev, the TypeSafe System One model, calibrated questions about touched blocks. Write results report findings at each rule's report threshold, and `docs_check` blocks on introduced findings at 0.85 or higher.
+
+**Judgment style rules**
+
+| Rule ID | Checks | Severity | Gate |
+| --- | --- | --- | --- |
+| judgment.packed-bullet | Classifies leaf bullets for unrelated points, dense paragraphs, or bare labels (report at 0.6) | Warning | `docs_check` at 0.85+ |
+| judgment.flat-hierarchy | Checks runs of three or more flat bullets needing bold-label parents (report at 0.7) | Warning | `docs_check` at 0.85+ |
+| judgment.join-test | Checks whether a lead paragraph and its following list fail to read as prose (report at 0.5) | Warning | `docs_check` at 0.85+ |
+| judgment.callout-message | Checks whether a callout carries one message matching its printed label (report at 0.6) | Warning | `docs_check` at 0.85+ |
+
+A missing `TYPESAFE_API_KEY`, a 4-second timeout, an HTTP error, or `CODECAINE_DOCS_JUDGMENT=off` disables judgment on every call. Writes then return deterministic findings only, and `docs_check` sets `judgment.available` to false with a reason without blocking.
+
 ## Why
 
-structure.title-heading detects only an opening H1 that repeats the display title. Every document save removes that duplicate before linting and persistence, preserving its children. Distinct opening H1s and later H1s remain unchanged. Heading levels are never demoted by cleanup. The edit and correction share one undo patch, and the response returns the final document and revision. Ordinary edits need no repair-tool call.
+Shared rules let CLI checks, editor surfaces, and agent tools report identical evidence and repair guidance from one source of truth. Baseline diffing forces each task to fix its own introduced violations without inheriting legacy debt on touched pages.
 
-Shared rules let CLI checks and agent tools report the same evidence and repair guidance. Completion checks require new errors to be repaired at the supported completion boundaries. The docs MCP gates only warnings a task introduced, so an agent repairs its own violations without inheriting existing findings. Filler and sentence length stay ungated so a phrase match or word count cannot overrule a correct quotation, precise term, or useful explanation.
+Filler, sentence length, and layout checks stay advisory. A phrase match, a word count, or a custom theme never overrules a verbatim quotation, a precise term, or a valid source listing.

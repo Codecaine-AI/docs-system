@@ -28,7 +28,11 @@ Page structure carries meaning through bullets, lists, headings, titles, and ope
 
     - Bullets that open with order words, such as "Start with" and "Then", are a sequence. Number them.
 
-  - A code block, note, or callout that belongs to a step is a child of that step. It renders inside the step, and the next step keeps its number. Between two steps, it restarts the numbering at 1.
+  - A code block, note, or callout that belongs to a step is a child of that step.
+
+    - It renders inside the step, and the next step keeps its number.
+
+    - Placed between two steps, it restarts the numbering at 1.
 
   - A numbered procedure holds only the steps of its one task, in order. A step that applies only after a later change, such as a rebuild or an undo, goes after the procedure under its own heading.
 
@@ -60,7 +64,7 @@ Headings and lists expose the order in which a reader needs information.
 
 - Introduce a list with a complete sentence and keep its items parallel.
 
-- Preserve the established page template. Supporting reasons or reference details can serve the page's primary purpose, as defined in Document Purpose.
+- Preserve the established page template. Supporting reasons or reference details stay in service of the page's primary purpose.
 
 - Give every image nonempty alt text that describes the information it contributes.
 
@@ -98,3 +102,15 @@ Typed blocks are the main value of this docs system. A typed block shows a shape
   - Keep a short list of plain facts as a list. Never force a fact into a diagram only to have one.
 
   - Keep steps that the reader follows as a numbered list, as Number Sequential Actions says.
+
+- **Choose the Most Constrained Block That Carries the Shape**
+
+  - Keep a short list of plain facts as a list when no visual or structured shape exists.
+
+  - Use a closed typed block from the table above whenever a shape matches, because both surfaces render it natively and the schema checks every write.
+
+  - Use a sandboxed `html` block only as an earned exception for a real physical layout, bespoke pipeline, or interactive model that typed blocks cannot express honestly.
+
+  - Pair every `html` block with a short prose claim or typed block so the agent surface gets the contract without parsing markup.
+
+  - Promote any recurring `html` diagram pattern into a first-class typed block rather than copying raw markup across pages.
