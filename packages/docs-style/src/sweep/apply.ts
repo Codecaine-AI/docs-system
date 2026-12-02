@@ -12,8 +12,8 @@ import { appendFile, copyFile, constants, mkdir, readdir, readFile, realpath, un
 import path from "node:path";
 import { validateDocDocument } from "@codecaine-ai/docs-model";
 import type { SweepResult } from "../types";
-import { docHash, planStage } from "./stage";
-import { Schema } from "effect"
+import { Data, Effect, Result, Schema } from "effect";
+import { docHash, planStageEffect, type StagePlan } from "./stage";
 
 /** The session the rollout's writes carry, so docs-server's draft locks can tell them apart. */
 const SESSION = "ste-rollout";
@@ -67,20 +67,27 @@ export type ApplyReport = typeof ApplyReport.Type
 
 export const APPLY_REPORT = "apply-report.json";
 
-// TODO(port:A-FN): applyApproved: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+/** An apply or a restore that cannot go on: a reused backup folder, a failed git status, or a file call that failed. */
+export class ApplyError extends Data.TaggedError("ApplyError")<{ readonly message: string; readonly cause?: unknown }> {}
+
+/** A file system call or a module load. A failure keeps the system's own message. */
+const fsCall = <A>(run: () => Promise<A>) =>
+  Effect.tryPromise({ try: run, catch: (cause) => new ApplyError({ message: cause instanceof Error ? cause.message : String(cause), cause }) });
+
 /**
  * Applies the approved changes page by page. apply-report.json in the backup folder is rewritten
  * after every page, so a run that stops halfway still records every page it wrote. A dry run
  * writes nothing at all: it only returns the report.
  */
-export async function applyApproved(options: ApplyOptions): Promise<ApplyReport> {
+export const applyApprovedEffect = Effect.fn("applyApproved")(function* (options: ApplyOptions) {
   const log = options.log ?? (() => {});
-  const docsRoot = await realpath(options.docsRoot);
+  const docsRoot = yield* fsCall(() => realpath(options.docsRoot));
   const backupDir = path.resolve(options.backupDir);
   if (!options.dryRun) {
     // One folder per run: a reused folder would mix two runs' backups and lose one run's report.
-    if ((await readdir(backupDir).catch(() => [])).length) throw new Error(`The backup folder is not empty: ${backupDir}`);
-    await mkdir(backupDir, { recursive: true });
+    const existing = yield* fsCall(() => readdir(backupDir)).pipe(Effect.orElseSucceed((): string[] => []));
+    if (existing.length) return yield* new ApplyError({ message: `The backup folder is not empty: ${backupDir}` });
+    yield* fsCall(() => mkdir(backupDir, { recursive: true }));
   }
   const report: ApplyReport = {
     docsRoot,
@@ -95,12 +102,11 @@ export async function applyApproved(options: ApplyOptions): Promise<ApplyReport>
     skipped: [],
     held: [],
   };
-  // TODO(port:A-CALLBACK): saveReport: convertible: no await or throw in try, no runner in reach, no returned Promise
-  const saveReport = async () => {
-    if (!options.dryRun) await writeFile(path.join(backupDir, APPLY_REPORT), `${JSON.stringify(report, null, 2)}\n`);
-  };
-  const dirty = gitDirtyFiles(docsRoot);
-  const touched = await readTouched(options.touchedFile);
+  const saveReport = options.dryRun
+    ? Effect.void
+    : Effect.suspend(() => fsCall(() => writeFile(path.join(backupDir, APPLY_REPORT), `${JSON.stringify(report, null, 2)}\n`)));
+  const dirty = yield* gitDirtyFilesEffect(docsRoot);
+  const touched = yield* readTouched(options.touchedFile);
   const skip = (page: string, reason: string, keys: string[]) => {
     report.skipped.push({ page, reason, keys });
     log(`skipped ${page || "."}: ${reason}`);
@@ -110,13 +116,12 @@ export async function applyApproved(options: ApplyOptions): Promise<ApplyReport>
     const keys = [...options.approved].filter((key) => key.startsWith(`${page.path}#`)).sort();
     if (!keys.length) continue;
     const doc = path.join(docsRoot, page.path, "doc.json");
-    let raw: string;
-    try {
-      raw = await readFile(doc, "utf8");
-    } catch (error) {
-      skip(page.path, `cannot read doc.json: ${messageOf(error)}`, keys);
+    const read = yield* Effect.result(fsCall(() => readFile(doc, "utf8")));
+    if (Result.isFailure(read)) {
+      skip(page.path, `cannot read doc.json: ${messageOf(read.failure)}`, keys);
       continue;
     }
+    const raw = read.success;
     const loaded = parseDoc(raw);
     if (!loaded) {
       skip(page.path, "doc.json is not a valid page", keys);
@@ -130,13 +135,12 @@ export async function applyApproved(options: ApplyOptions): Promise<ApplyReport>
       skip(page.path, "uncommitted changes that the rollout did not make", keys);
       continue;
     }
-    let plan: ReturnType<typeof planStage>;
-    try {
-      plan = planStage(loaded, page, options.approved);
-    } catch (error) {
-      skip(page.path, messageOf(error), keys);
+    const planned = yield* Effect.result(planStageEffect(loaded, page, options.approved));
+    if (Result.isFailure(planned)) {
+      skip(page.path, messageOf(planned.failure), keys);
       continue;
     }
+    const plan: StagePlan = planned.success;
     report.held.push(...plan.held);
     if (!plan.ops.length) {
       skip(page.path, "no approved change can be staged", keys);
@@ -149,42 +153,48 @@ export async function applyApproved(options: ApplyOptions): Promise<ApplyReport>
     }
 
     const backup = path.join(backupDir, page.path, "doc.json");
-    await mkdir(path.dirname(backup), { recursive: true });
+    yield* fsCall(() => mkdir(path.dirname(backup), { recursive: true }));
     // Never overwrite a backup: an older backup is the only copy of an older state.
-    await copyFile(doc, backup, constants.COPYFILE_EXCL);
+    yield* fsCall(() => copyFile(doc, backup, constants.COPYFILE_EXCL));
     const beforeHash = sha256(raw);
-    let refusal: string | undefined;
-    try {
-      const { applyDocOpsToBundle } = await import("@codecaine-ai/docs-server");
-      // normalize: false keeps the write to the approved changes alone (no title-heading cleanup).
-      const written = await applyDocOpsToBundle(docsRoot, page.path || "doc.json", plan.ops, page.baseHash, SESSION, {
-        lintPhase: "draft",
-        normalize: false,
-      });
-      if (!written.ok) refusal = `the write was refused (${written.status}): ${written.detail}`;
-    } catch (error) {
-      refusal = `the write failed: ${messageOf(error)}`;
-    }
+    const baseHash = page.baseHash;
+    const write = yield* Effect.result(
+      Effect.tryPromise(async () => {
+        const { applyDocOpsToBundle } = await import("@codecaine-ai/docs-server");
+        // normalize: false keeps the write to the approved changes alone (no title-heading cleanup).
+        return applyDocOpsToBundle(docsRoot, page.path || "doc.json", plan.ops, baseHash, SESSION, { lintPhase: "draft", normalize: false });
+      }),
+    );
+    const refusal = Result.isFailure(write)
+      ? `the write failed: ${messageOf(write.failure.cause)}`
+      : write.success.ok
+        ? undefined
+        : `the write was refused (${write.success.status}): ${write.success.detail}`;
     // Trust the file, not the result: a write that failed late may still have changed it.
-    const afterHash = sha256(await readFile(doc, "utf8"));
+    const afterHash = sha256(yield* fsCall(() => readFile(doc, "utf8")));
     if (afterHash === beforeHash) {
-      await unlink(backup);
+      yield* fsCall(() => unlink(backup));
       skip(page.path, refusal ?? "the write changed nothing", keys);
       continue;
     }
     if (!touched.has(doc)) {
-      await mkdir(path.dirname(options.touchedFile), { recursive: true });
-      await appendFile(options.touchedFile, `${doc}\n`);
+      yield* fsCall(() => mkdir(path.dirname(options.touchedFile), { recursive: true }));
+      yield* fsCall(() => appendFile(options.touchedFile, `${doc}\n`));
       touched.add(doc);
     }
     report.applied.push({ page: page.path, doc, keys: plan.staged, ops: plan.ops.length, backup, beforeHash, afterHash });
-    await saveReport();
+    yield* saveReport;
     log(`applied ${page.path || "."}: ${count(plan.staged.length, "change")}, ${count(plan.ops.length, "op")}${refusal ? ` (${refusal})` : ""}`);
   }
 
   report.finishedAt = new Date().toISOString();
-  await saveReport();
+  yield* saveReport;
   return report;
+});
+
+/** applyApprovedEffect as a Promise. Rejects with ApplyError. */
+export async function applyApproved(options: ApplyOptions): Promise<ApplyReport> {
+  return Effect.runPromise(applyApprovedEffect(options));
 }
 
 export const RestoreReport = Schema.Struct({
@@ -196,61 +206,67 @@ export const RestoreReport = Schema.Struct({
 })
 export type RestoreReport = typeof RestoreReport.Type
 
-// TODO(port:A-FN): restoreBackups: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Puts back every page an apply wrote, from its backup. A page is restored only when its doc.json
  * still holds exactly the bytes the apply wrote. Anything else is a conflict, left as it is.
  */
-export async function restoreBackups(backupDir: string, log: (line: string) => void = () => {}): Promise<RestoreReport> {
+export const restoreBackupsEffect = Effect.fn("restoreBackups")(function* (backupDir: string, log: (line: string) => void = () => {}) {
   const dir = path.resolve(backupDir);
-  const applied = JSON.parse(await readFile(path.join(dir, APPLY_REPORT), "utf8")) as ApplyReport;
+  const appliedText = yield* fsCall(() => readFile(path.join(dir, APPLY_REPORT), "utf8"));
+  const applied = yield* Effect.try({
+    try: () => JSON.parse(appliedText) as ApplyReport,
+    catch: (cause) => new ApplyError({ message: messageOf(cause), cause }),
+  });
   const report: RestoreReport = { backupDir: dir, startedAt: new Date().toISOString(), finishedAt: "", restored: [], conflicts: [] };
   const conflict = (page: string, doc: string, reason: string) => {
     report.conflicts.push({ page, doc, reason });
     log(`conflict ${page || "."}: ${reason}`);
   };
-  const { atomicWriteFile } = await import("@codecaine-ai/docs-server");
-  const { recordDocFileVersion } = await import("@codecaine-ai/docs-server/doc-history");
+  const { atomicWriteFile } = yield* fsCall(() => import("@codecaine-ai/docs-server"));
+  const { recordDocFileVersion } = yield* fsCall(() => import("@codecaine-ai/docs-server/doc-history"));
   for (const entry of applied.applied ?? []) {
-    let current: string;
-    try {
-      current = await readFile(entry.doc, "utf8");
-    } catch (error) {
-      conflict(entry.page, entry.doc, `cannot read doc.json: ${messageOf(error)}`);
+    const read = yield* Effect.result(fsCall(() => readFile(entry.doc, "utf8")));
+    if (Result.isFailure(read)) {
+      conflict(entry.page, entry.doc, `cannot read doc.json: ${messageOf(read.failure)}`);
       continue;
     }
+    const current = read.success;
     if (sha256(current) !== entry.afterHash) {
       conflict(entry.page, entry.doc, "changed since apply");
       continue;
     }
-    const backup = await readFile(entry.backup, "utf8");
+    const backup = yield* fsCall(() => readFile(entry.backup, "utf8"));
     if (sha256(backup) !== entry.beforeHash) {
       conflict(entry.page, entry.doc, "the backup does not match the hash the apply recorded");
       continue;
     }
     // The put-back is a save: its version goes to the page history first (writer `restore`).
-    try {
-      await recordDocFileVersion(applied.docsRoot, entry.doc, backup, { writer: "restore", previous: current });
-    } catch (error) {
-      conflict(entry.page, entry.doc, `the page history could not record the restore: ${messageOf(error)}`);
+    const recorded = yield* Effect.result(fsCall(() => recordDocFileVersion(applied.docsRoot, entry.doc, backup, { writer: "restore", previous: current })));
+    if (Result.isFailure(recorded)) {
+      conflict(entry.page, entry.doc, `the page history could not record the restore: ${messageOf(recorded.failure)}`);
       continue;
     }
-    await atomicWriteFile(entry.doc, backup);
+    yield* fsCall(() => atomicWriteFile(entry.doc, backup));
     report.restored.push({ page: entry.page, doc: entry.doc });
     log(`restored ${entry.page || "."}`);
   }
   report.finishedAt = new Date().toISOString();
-  await writeFile(path.join(dir, "restore-report.json"), `${JSON.stringify(report, null, 2)}\n`);
+  yield* fsCall(() => writeFile(path.join(dir, "restore-report.json"), `${JSON.stringify(report, null, 2)}\n`));
   return report;
+});
+
+/** restoreBackupsEffect as a Promise. Rejects with ApplyError. */
+export async function restoreBackups(backupDir: string, log: (line: string) => void = () => {}): Promise<RestoreReport> {
+  return Effect.runPromise(restoreBackupsEffect(backupDir, log));
 }
 
 /**
  * The absolute paths of files git reports as modified, staged, or untracked under `docsRoot`.
  * Undefined when `docsRoot` is not in a git repository, so there is nothing to check.
  */
-export function gitDirtyFiles(docsRoot: string): Set<string> | undefined {
+export const gitDirtyFilesEffect = (docsRoot: string): Effect.Effect<Set<string> | undefined, ApplyError> => Effect.suspend(() => {
   const top = spawnSync("git", ["-C", docsRoot, "rev-parse", "--show-toplevel"], { encoding: "utf8" });
-  if (top.status !== 0) return undefined;
+  if (top.status !== 0) return Effect.succeed(undefined);
   const repo = top.stdout.trim();
   const scope = path.relative(repo, docsRoot) || ".";
   const status = spawnSync("git", ["-C", repo, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--", scope], {
@@ -258,7 +274,7 @@ export function gitDirtyFiles(docsRoot: string): Set<string> | undefined {
     maxBuffer: 64 * 1024 * 1024,
   });
   // A failed status must stop the apply: without it, a dirty page would look clean.
-  if (status.status !== 0) throw new Error(`git status failed in ${repo}: ${status.stderr.trim()}`);
+  if (status.status !== 0) return Effect.fail(new ApplyError({ message: `git status failed in ${repo}: ${status.stderr.trim()}` }));
   const dirty = new Set<string>();
   const entries = status.stdout.split("\0");
   for (let i = 0; i < entries.length; i += 1) {
@@ -268,20 +284,20 @@ export function gitDirtyFiles(docsRoot: string): Set<string> | undefined {
     // A rename or copy is followed by its source path, which is not a status entry.
     if (entry[0] === "R" || entry[0] === "C") i += 1;
   }
-  return dirty;
+  return Effect.succeed(dirty);
+});
+
+/** gitDirtyFilesEffect, run now. Throws ApplyError when git status fails. */
+export function gitDirtyFiles(docsRoot: string): Set<string> | undefined {
+  return Effect.runSync(gitDirtyFilesEffect(docsRoot));
 }
 
-// TODO(port:A-FN): readTouched: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** The absolute doc.json paths that touched.txt lists. See ApplyOptions.touchedFile for its lines. */
-async function readTouched(file: string): Promise<Set<string>> {
-  let text: string;
-  try {
-    text = await readFile(file, "utf8");
-  } catch {
-    return new Set();
-  }
+const readTouched = Effect.fn("readTouched")(function* (file: string) {
+  const text = yield* fsCall(() => readFile(file, "utf8")).pipe(Effect.orElseSucceed(() => undefined));
+  if (text === undefined) return new Set<string>();
   const projectDocs = path.resolve(path.dirname(file), "..", "..", "docs");
-  const docsRoot = await realpath(projectDocs).catch(() => projectDocs);
+  const docsRoot = yield* fsCall(() => realpath(projectDocs)).pipe(Effect.orElseSucceed(() => projectDocs));
   return new Set(
     text
       .split("\n")
@@ -292,7 +308,7 @@ async function readTouched(file: string): Promise<Set<string>> {
         return line.endsWith(".json") ? line : path.join(line, "doc.json");
       }),
   );
-}
+});
 
 function parseDoc(raw: string) {
   try {

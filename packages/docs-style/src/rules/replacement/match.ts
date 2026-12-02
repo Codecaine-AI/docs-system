@@ -254,7 +254,7 @@ function canFix(row: Replacement): boolean {
  * The finds in a find string, lowercase. Commas separate finds ("please note, note that"), and a
  * part in parentheses names a sense ("doc (as a noun)").
  */
-export function readFind(find: string): { words: string[]; sense?: string }[] {
+export function readFind(find: string): { words: string[]; sense?: string | undefined }[] {
   return find
     .toLowerCase()
     .split(/,\s+/)
@@ -278,9 +278,9 @@ interface Variant {
   /** True when the find can also be a noun, so a noun use still counts. */
   noun: boolean;
   /** The swap in dictionary form, for a row with one replacement. */
-  lemma?: string;
+  lemma?: string | undefined;
   /** The part of speech the find's sense needs, from "(as a noun)". */
-  sense?: PartOfSpeech;
+  sense?: PartOfSpeech | undefined;
 }
 
 const PLAIN_WORDS = /^[a-z]+(?:-[a-z]+)*(?: [a-z]+(?:-[a-z]+)*)*$/;
@@ -452,9 +452,9 @@ interface DenyHit {
   end: number;
   matched: string;
   /** The swap in the matched form. Undefined when the row has no single replacement or the form is unclear. */
-  swap?: string;
+  swap?: string | undefined;
   /** The edit that applies the swap or deletion with no review. Undefined when it is not safe. */
-  fix?: Fix;
+  fix?: Fix | undefined;
 }
 
 const TAGS: Record<PartOfSpeech, string> = { verb: "VERB", noun: "NOUN", adjective: "ADJ", adverb: "ADV" };
@@ -539,7 +539,7 @@ function isUse(text: string, hit: WordHit<Variant>, tokens: () => Token[]): bool
 }
 
 /** The swap in the matched form, and the fix when it is safe to apply with no review. */
-function swapFor(text: string, hit: WordHit<Variant>, tokens: () => Token[], page: () => PageFacts): { insert?: string; fix?: Fix } {
+function swapFor(text: string, hit: WordHit<Variant>, tokens: () => Token[], page: () => PageFacts): { insert?: string | undefined; fix?: Fix | undefined } {
   const { row, lemma, verb, noun } = hit.value;
   if (lemma === undefined) return {};
   const token = tokenAt(tokens(), hit.start);
@@ -900,15 +900,17 @@ export function denyListRule(spec: DenyListRuleSpec): StyleRule {
         const located = sentenceSpans(field.text);
         const block = field.blockId ? context.document.blocks[field.blockId] : undefined;
         const ranges = fixableRanges(block, field.field, field.text);
-        for (const hit of hits)
+        for (const hit of hits) {
+          const sentence = sentenceAt(located, hit.start);
           matches.push({
-            blockId: field.blockId,
+            ...(field.blockId === undefined ? {} : { blockId: field.blockId }),
             field: field.field,
             message: denyMessage(hit),
             evidence: hit.matched,
-            sentence: sentenceAt(located, hit.start),
+            ...(sentence === undefined ? {} : { sentence }),
             autofixable: hit.fix !== undefined && ranges.some(([a, b]) => hit.fix!.from >= a && hit.fix!.to <= b),
           });
+        }
       }
       return matches;
     },

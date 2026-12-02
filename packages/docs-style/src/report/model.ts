@@ -168,8 +168,9 @@ export function summarize(result: SweepResult): Summary {
   const rewrites = allRewrites.filter((c) => c.status !== "unchanged");
   const before = deep.flatMap((p) => tier1(p.findings));
   const after = deep.flatMap((p) => p.findingsAfter);
+  const judgeError = result.config.judgeError?.trim();
   return {
-    judgeError: result.config.judgeError?.trim() || undefined,
+    ...(judgeError ? { judgeError } : {}),
     tiers: { judge: !!result.config.judge, rewriter: !!result.config.rewriter },
     pages: result.pages.length,
     deepPages: deep.length,
@@ -359,7 +360,7 @@ export function ruleExamples(result: SweepResult, perRule = 5): Map<string, Exam
         evidence: f.evidence,
         message: f.message,
         tier: f.tier,
-        probability: f.probability,
+        ...(f.probability === undefined ? {} : { probability: f.probability }),
       });
       local.set(f.ruleId, list);
     }

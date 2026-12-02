@@ -224,7 +224,7 @@ export const dashGlossRule: StyleRule = {
         field: "text",
         message: message(found),
         evidence: sentence ?? spanProse(block.text),
-        sentence,
+        ...(sentence === undefined ? {} : { sentence }),
         autofixable: found.text !== undefined,
       });
     }

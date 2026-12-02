@@ -37,7 +37,7 @@ const factCheckState = (input: RewriteText & Pick<VerifyInput, "afterDepths">) =
 
 const unavailable = (reason: string): GuardrailResult => ({ id: "fact-check", ok: false, detail: `fact check unavailable: ${reason}` });
 
-// TODO(port:A-FN): checkFactCheck: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+// Stays async: it awaits the Judge seam. A Judge that cannot answer becomes an unavailable check.
 /**
  * "fact-check": Jev says the rewrite drops or changes no fact and adds no claim. The check gates:
  * without a Judge, or when the Judge throws or gives no answer, it fails, so the original block

@@ -3,30 +3,23 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { JudgeUnavailable } from "../types";
-import { createJevJudge } from "./jev";
+import { ConfigProvider } from "effect";
+import { createJevJudge, type JevJudgeOptions } from "./jev";
 
-// Every test runs against an empty env file and no key or model in the process, so the result
-// never depends on the developer's ~/.config/codecaine/env. No test reaches the network.
-const ENV_NAMES = ["CODECAINE_ENV_FILE", "TYPESAFE_API_KEY", "CODECAINE_DOCS_JUDGMENT_MODEL"] as const;
-let saved: Record<string, string | undefined>;
+// Every test runs against an empty env file and no key or model in its env, so the result never
+// depends on the developer's process env or ~/.config/codecaine/env. No test reaches the network.
 let dir: string;
 let envFile: string;
 beforeEach(() => {
-  saved = Object.fromEntries(ENV_NAMES.map((name) => [name, process.env[name]]));
   dir = mkdtempSync(join(tmpdir(), "jev-judge-"));
   envFile = join(dir, "env");
   writeFileSync(envFile, "");
-  process.env.CODECAINE_ENV_FILE = envFile;
-  delete process.env.TYPESAFE_API_KEY;
-  delete process.env.CODECAINE_DOCS_JUDGMENT_MODEL;
 });
 afterEach(() => {
-  for (const name of ENV_NAMES) {
-    if (saved[name] === undefined) delete process.env[name];
-    else process.env[name] = saved[name];
-  }
   rmSync(dir, { recursive: true, force: true });
 });
+/** A Jev judge whose env holds only CODECAINE_ENV_FILE. */
+const jev = (options: JevJudgeOptions) => createJevJudge({ configProvider: ConfigProvider.fromEnvRecord({ CODECAINE_ENV_FILE: envFile }), ...options });
 
 type Call = { url: string; headers: Headers; body: any };
 /** A fetch that records each request and answers with `respond`. */
@@ -44,7 +37,7 @@ const ask = (block: string, key = block) => ({ key, question: "Is `block` bad?",
 
 test("asks each question in its own noul request and returns P(true) by key", async () => {
   const { fetch, calls } = fakeFetch((body) => noul(body.state.block === "a" ? 0.9 : 0.2));
-  const answers = await createJevJudge({ apiKey: "key", fetch }).ask([ask("a", "one"), ask("b", "two")]);
+  const answers = await jev({ apiKey: "key", fetch }).ask([ask("a", "one"), ask("b", "two")]);
   expect(answers).toEqual(new Map([["one", 0.9], ["two", 0.2]]));
   expect(calls.map((call) => call.url)).toEqual(["https://api.typesafe.ai/v1/systemone", "https://api.typesafe.ai/v1/systemone"]);
   expect(calls[0]!.headers.get("authorization")).toBe("Bearer key");
@@ -57,7 +50,7 @@ test("asks each question in its own noul request and returns P(true) by key", as
 
 test("asks once for a repeated question and state, within a call and across calls", async () => {
   const { fetch, calls } = fakeFetch(() => noul(0.7));
-  const judge = createJevJudge({ apiKey: "key", fetch });
+  const judge = jev({ apiKey: "key", fetch });
   expect(await judge.ask([ask("a", "x"), ask("a", "y")])).toEqual(new Map([["x", 0.7], ["y", 0.7]]));
   expect(await judge.ask([ask("a", "z")])).toEqual(new Map([["z", 0.7]]));
   expect(calls).toHaveLength(1);
@@ -69,7 +62,7 @@ test("retries a timeout and a rate limit, then answers", async () => {
     if (calls.length === 2) return new Response("busy", { status: 429, headers: { "retry-after": "0" } });
     return noul(0.6);
   });
-  expect(await createJevJudge({ apiKey: "key", fetch, timeoutMs: 20 }).ask([ask("a")])).toEqual(new Map([["a", 0.6]]));
+  expect(await jev({ apiKey: "key", fetch, timeoutMs: 20 }).ask([ask("a")])).toEqual(new Map([["a", 0.6]]));
   expect(calls).toHaveLength(3);
 });
 
@@ -77,7 +70,7 @@ test("a request that still fails after two retries drops only its own answer", a
   const { fetch, calls } = fakeFetch((body) =>
     body.state.block === "broken" ? new Response("down", { status: 503, headers: { "retry-after": "0" } }) : noul(0.4),
   );
-  const judge = createJevJudge({ apiKey: "key", fetch });
+  const judge = jev({ apiKey: "key", fetch });
   expect(await judge.ask([ask("a"), ask("broken"), ask("b")])).toEqual(new Map([["a", 0.4], ["b", 0.4]]));
   expect(calls.filter((call) => call.body.state.block === "broken")).toHaveLength(3);
   // Only a call in which every request fails makes Jev unavailable.
@@ -87,10 +80,10 @@ test("a request that still fails after two retries drops only its own answer", a
 test("reads the key from the shared env file, and without a key sends nothing", async () => {
   const { fetch, calls } = fakeFetch(() => noul(0.5));
   writeFileSync(envFile, "TYPESAFE_API_KEY=from-file\n");
-  await createJevJudge({ fetch }).ask([ask("a")]);
+  await jev({ fetch }).ask([ask("a")]);
   expect(calls[0]!.headers.get("authorization")).toBe("Bearer from-file");
 
   writeFileSync(envFile, "# no key here\n");
-  await expect(createJevJudge({ fetch }).ask([ask("b")])).rejects.toBeInstanceOf(JudgeUnavailable);
+  await expect(jev({ fetch }).ask([ask("b")])).rejects.toBeInstanceOf(JudgeUnavailable);
   expect(calls).toHaveLength(1);
 });

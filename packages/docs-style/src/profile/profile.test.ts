@@ -2,9 +2,11 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { ConfigProvider, Effect } from "effect";
 import {
   exemptionsFor,
   loadSteDictionary,
+  loadSteDictionaryEffect,
   modals,
   namingCanon,
   profileFor,
@@ -153,14 +155,10 @@ describe("local STE dictionary", () => {
       "least (at least)/adv/unapproved",
       "utilize/v/unapproved",
     ]);
-    const previous = process.env[STE_DICTIONARY_ENV];
-    process.env[STE_DICTIONARY_ENV] = file;
-    try {
-      expect(loadSteDictionary()).toHaveLength(5);
-    } finally {
-      if (previous === undefined) delete process.env[STE_DICTIONARY_ENV];
-      else process.env[STE_DICTIONARY_ENV] = previous;
-    }
+    const fromEnv = loadSteDictionaryEffect().pipe(
+      Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromEnvRecord({ [STE_DICTIONARY_ENV]: file })),
+    );
+    expect(Effect.runSync(fromEnv)).toHaveLength(5);
     expect(loadSteDictionary(join(dir, "missing.json"))).toBeUndefined();
   });
 

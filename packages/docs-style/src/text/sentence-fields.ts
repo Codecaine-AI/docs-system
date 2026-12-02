@@ -13,7 +13,7 @@ import { Schema } from "effect"
 
 // TODO(port:S-STRUCT) SentenceField stays a TypeScript type: it uses the imported type ProseField.
 export interface SentenceField extends ProseField {
-  block?: DocBlock;
+  block?: DocBlock | undefined;
   /**
    * True for a step: a numbered list item, a task item (`- [ ]` / `- [x]`), or a process-outline
    * action that is not a note. A step that opens with a verb is an instruction.

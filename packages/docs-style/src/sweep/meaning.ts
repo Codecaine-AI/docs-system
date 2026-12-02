@@ -15,7 +15,7 @@ export function limitVerifier(verifier: Verifier, concurrency: number): Verifier
   return { compare: (input) => slot(() => verifier.compare(input)) };
 }
 
-// TODO(port:A-FN): checkAutofixes: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: it awaits the Promise-based Verifier seam. A failed compare becomes an error status.
 /**
  * Checks each accepted autofix on a page. Returns one change per checked block: the same change
  * with its meaning verdict when Sol finds the meaning unchanged, or a rejected change when it finds
@@ -27,7 +27,7 @@ export async function checkAutofixes(
   verifier: Verifier,
   onVerdict: (verdict: MeaningVerdict) => void,
 ): Promise<Map<string, BlockChange>> {
-  // TODO(port:A-CALLBACK): map callback: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+  // Stays async: one Verifier compare per autofix. A failed compare becomes an error status.
   const checked = await Promise.all(
     changes
       .filter((change) => change.kind === "autofix" && change.status === "accepted" && change.produced)

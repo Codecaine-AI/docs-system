@@ -22,7 +22,7 @@ export const paragraphLengthRule: StyleRule = {
       if (count <= limit) return [];
       return [
         {
-          blockId: field.blockId,
+          ...(field.blockId === undefined ? {} : { blockId: field.blockId }),
           field: field.field,
           message: `Paragraph has ${count} sentences. The limit is ${limit}.`,
           evidence: field.text,

@@ -80,9 +80,9 @@ export interface RewriteServices {
    * The judge for the fact-check guardrail and the Tier 2 re-check. The fact check fails when Jev
    * cannot answer, so a rewrite that Jev did not check is never accepted.
    */
-  judge?: Judge;
+  judge?: Judge | undefined;
   /** The meaning verifier: Sol must find that the rewrite says exactly what the block said. */
-  verifier?: Verifier;
+  verifier?: Verifier | undefined;
 }
 
 /**
@@ -226,7 +226,7 @@ export function reuseRewrite(first: BlockChange, firstKey: string, job: RewriteJ
   };
 }
 
-// TODO(port:A-FN): runRewrite: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: it awaits the Promise-based Rewriter, Judge, and Verifier seams.
 /** Rewrites one block: the fast model first, then the strong model once if the first attempt fails. */
 export async function runRewrite(job: RewriteJob, services: RewriteServices): Promise<BlockChange> {
   const { markdown, tokens } = protectSpans(job.block.text ?? []);
@@ -275,7 +275,7 @@ interface Attempt {
   blocks?: RestoredBlock[];
 }
 
-// TODO(port:A-FN): attempt: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+// Stays async: it awaits the Rewriter seam. A failed call becomes an error status, not a thrown error.
 async function attempt(
   job: RewriteJob,
   plan: RequestPlan,
@@ -337,7 +337,7 @@ function scratchRewrite(job: RewriteJob, blocks: RestoredBlock[]): Scratch {
   }
 }
 
-// TODO(port:A-FN): recheckTier2: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+// Stays async: it awaits the Judge seam. A Judge that cannot answer leaves the list empty.
 /**
  * Re-asks Jev the Tier 2 questions that started the rewrite, about the blocks it produced. Code
  * cannot see a Tier 2 problem, so without fresh answers the guardrails could not tell whether the
@@ -359,7 +359,7 @@ async function recheckTier2(job: RewriteJob, doc: DocDocument, produced: Readonl
   }
 }
 
-// TODO(port:A-FN): verify: it returns `verifyRewrite(input, services.judge, services...`, which may be a Promise
+// Stays async: it returns verifyRewrite, which awaits the Judge and Verifier seams.
 async function verify(
   job: RewriteJob,
   plan: RequestPlan,
@@ -395,19 +395,28 @@ export function applyRewrites(doc: DocDocument, rewrites: readonly BlockChange[]
   let working = doc;
   const changes = rewrites.map((change) => {
     if (change.status !== "accepted" || !change.produced) return change;
-    try {
-      const ops = changeOps(working, change);
-      if (ops.length === 0) throw new Error(NO_OPS);
-      const applied = applyOps(working, ops);
-      if (!applied.ok) throw new Error(issuesLine(applied.issues));
-      working = applied.doc;
-      return { ...change, ops };
-    } catch (error) {
-      const reason = `accepted, but the ops do not apply to the page: ${messageOf(error)}`;
+    const placed = placeRewrite(working, change);
+    if (typeof placed === "string") {
+      const reason = `accepted, but the ops do not apply to the page: ${placed}`;
       return { ...change, status: "error" as const, reason, produced: undefined, ops: [] };
     }
+    working = placed.doc;
+    return { ...change, ops: placed.ops };
   });
   return { doc: working, changes };
+}
+
+/** One accepted rewrite rebuilt and applied to `doc`, or why it does not apply. */
+function placeRewrite(doc: DocDocument, change: BlockChange): { doc: DocDocument; ops: DocOp[] } | string {
+  try {
+    const ops = changeOps(doc, change);
+    if (ops.length === 0) return NO_OPS;
+    const applied = applyOps(doc, ops);
+    if (!applied.ok) return issuesLine(applied.issues);
+    return { doc: applied.doc, ops };
+  } catch (error) {
+    return messageOf(error);
+  }
 }
 
 /** The lead line, then one "- " line per bullet, indented two spaces per level below the first. */

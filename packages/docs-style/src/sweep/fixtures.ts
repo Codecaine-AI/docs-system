@@ -76,7 +76,7 @@ export const jev = (answers: Record<string, number> = {}) => recordingJudge((que
 
 /** A fake Sol that records each comparison and answers with `differences` (none means same meaning). */
 export function recordingVerifier(differences: (input: { before: string; after: string }) => MeaningDifference[] = () => []) {
-  const compared: { before: string; after: string; blockType: string; heading?: string }[] = [];
+  const compared: { before: string; after: string; blockType: string; heading?: string | undefined }[] = [];
   const verifier = createFakeVerifier((input) => {
     compared.push(input);
     return differences(input);

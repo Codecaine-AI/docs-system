@@ -30,11 +30,17 @@ export function blockContext(doc: DocDocument, blockId: string): BlockContext {
   const parent = parentOf(doc, blockId);
   const siblings = parent?.children ?? [];
   const index = siblings.indexOf(blockId);
-  return {
+  const found = {
     heading: snippet(heading),
     previous: snippet(doc.blocks[siblings[index - 1] ?? ""]),
     next: snippet(doc.blocks[siblings[index + 1] ?? ""]),
     parent: parent && parent.id !== doc.root ? snippet(parent) : undefined,
+  };
+  return {
+    ...(found.heading === undefined ? {} : { heading: found.heading }),
+    ...(found.previous === undefined ? {} : { previous: found.previous }),
+    ...(found.next === undefined ? {} : { next: found.next }),
+    ...(found.parent === undefined ? {} : { parent: found.parent }),
   };
 }
 

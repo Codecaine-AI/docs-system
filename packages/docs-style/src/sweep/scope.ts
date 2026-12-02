@@ -10,7 +10,7 @@ import type { StyleRule } from "../types";
 // TODO(port:S-STRUCT) Scope stays a TypeScript type: it uses the imported type StyleRule.
 export interface Scope {
   /** The project name, such as "docs-system". Undefined applies only the rows every corpus shares. */
-  corpus?: string;
+  corpus?: string | undefined;
   rules: readonly StyleRule[];
   exemptions: CorpusExemptions;
 }

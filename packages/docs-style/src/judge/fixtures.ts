@@ -32,7 +32,7 @@ export function page(...blocks: DocBlock[]): DocDocument {
   };
 }
 
-// TODO(port:A-FN): judgedBlocks: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: a test helper over the Promise-based Judge seam.
 /** The blocks a rule asks Jev about, in page order. */
 export async function judgedBlocks(rule: StyleRule, doc: DocDocument): Promise<string[]> {
   const judged = await judgeBlocks({ doc, targets: [{ rule, blockIds: Object.keys(doc.blocks) }], judge: createFakeJudge(() => 1) });

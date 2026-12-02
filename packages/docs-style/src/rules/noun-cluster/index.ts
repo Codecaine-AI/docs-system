@@ -28,7 +28,7 @@ export const nounClusterRule: StyleRule = {
           .filter((run) => run.length > thresholds.nounClusterNouns && !isQuoted(sentence, run[0]!.start))
           .map(
             (run): StyleMatch => ({
-              blockId: field.blockId,
+              ...(field.blockId === undefined ? {} : { blockId: field.blockId }),
               field: field.field,
               message: `${run.length} nouns in a row.`,
               evidence: sentence.slice(run[0]!.start, run.at(-1)!.end),
@@ -105,8 +105,8 @@ function isFiniteVerb(unit: Unit): boolean {
   return unit.pos === "AUX" || (unit.pos === "VERB" && !unit.compound && !/(?:ed|ing)$/.test(unit.text));
 }
 
-function nounRuns(clause: readonly Unit[]): { run: Unit[]; next?: Unit }[] {
-  const runs: { run: Unit[]; next?: Unit }[] = [];
+function nounRuns(clause: readonly Unit[]): { run: Unit[]; next?: Unit | undefined }[] {
+  const runs: { run: Unit[]; next?: Unit | undefined }[] = [];
   let run: Unit[] = [];
   clause.forEach((unit, i) => {
     if (isNounLike(unit)) run.push(unit);

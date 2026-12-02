@@ -109,7 +109,7 @@ export interface ExportOptions {
   /** The rule IDs to make jobs for. Default: defaultJobRules. */
   rules?: ReadonlySet<string>;
   /** Asks Jev the judge-only rules in the set. Without it, those rules make no jobs. */
-  judge?: Judge;
+  judge?: Judge | undefined;
 }
 
 // TODO(port:S-STRUCT) ExportResult stays a TypeScript type: it uses EditorJob, which stays a TypeScript type.
@@ -120,7 +120,7 @@ export interface ExportResult {
   exempt: number;
 }
 
-// TODO(port:A-FN): exportJobs: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: it awaits the Promise-based Judge seam for Tier 2 answers.
 /** One job per editable block with a finding from the rule set. Exempt and held blocks get none. */
 export async function exportJobs(options: ExportOptions): Promise<ExportResult> {
   const scope = scopeFor(options.corpus);
@@ -217,11 +217,11 @@ export interface ImportOptions {
   pages: readonly SweepPage[];
   corpus?: string;
   /** For the fact check, and to ask again any Tier 2 question a job was made for. */
-  judge?: Judge;
+  judge?: Judge | undefined;
   /** The meaning check. Every accepted answer must mean exactly what the block meant. */
-  verifier?: Verifier;
+  verifier?: Verifier | undefined;
   /** Answers checked at once. Default 8. */
-  concurrency?: number;
+  concurrency?: number | undefined;
   onAnswer?(key: string, status: BlockChange["status"]): void;
 }
 
@@ -232,7 +232,7 @@ export interface ImportResult {
   problems: string[];
 }
 
-// TODO(port:A-FN): importAnswers: it uses `recordModels` where the rule cannot yield an Effect, and a runner must not run inside an Effect
+// Stays async: it awaits the Promise-based Judge and Verifier seams for each answer.
 /** Checks every answer like a model rewrite and returns a SweepResult with one change per answer. */
 export async function importAnswers(options: ImportOptions): Promise<ImportResult> {
   const startedAt = new Date().toISOString();
@@ -258,14 +258,14 @@ export async function importAnswers(options: ImportOptions): Promise<ImportResul
     }
   }
 
-  // TODO(port:A-CALLBACK): map callback: it uses `checkAnswer` where the rule cannot yield an Effect, and a runner must not run inside an Effect
+  // Stays async: each answer awaits a slot of the Promise limiter and the seams in checkAnswer.
   const results = await Promise.all(
     [...byPage].map(async ([path, entries]): Promise<PageResult> => {
       const { doc } = pages.get(path)!;
       const baseHash = docHash(doc);
       const before = lintPage(path, doc, scope);
       const order = new Map(orderedBlocks(doc).map((block, i) => [block.id, i]));
-      // TODO(port:A-CALLBACK): slot callback: convertible: no await or throw in try, no runner in reach, no returned Promise
+      // Stays async: the Promise limiter runs it.
       const changes = await Promise.all(
         entries.map(({ job, answer }) =>
           slot(async () => {
@@ -322,11 +322,11 @@ interface AnswerInput {
   scope: Scope;
   /** Tier 1 findings on the page as it is. */
   before: readonly StyleFinding[];
-  judge?: Judge;
-  verifier?: Verifier;
+  judge?: Judge | undefined;
+  verifier?: Verifier | undefined;
 }
 
-// TODO(port:A-FN): checkAnswer: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: it awaits the Promise-based Judge and Verifier seams.
 /** One answer through the same checks a model rewrite gets, except that bullets are allowed. */
 async function checkAnswer({ job, answer, doc, path, scope, before, judge, verifier }: AnswerInput): Promise<BlockChange> {
   const block = doc.blocks[job.blockId];
@@ -419,7 +419,7 @@ function tierTwoFindings(job: EditorJob): StyleFinding[] {
     }));
 }
 
-// TODO(port:A-FN): recheck: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+// Stays async: it awaits the Promise-based Judge seam. A Judge that cannot answer leaves the list empty.
 /** Asks Jev the job's Tier 2 questions again, about the blocks the answer produced. */
 async function recheck(tierTwo: readonly StyleFinding[], doc: DocDocument, produced: ReadonlySet<string>, judge: Judge | undefined): Promise<StyleFinding[]> {
   const rules = [...new Set(tierTwo.map((finding) => finding.ruleId))].flatMap((id) => ruleById(id) ?? []).filter((rule) => rule.judge);
@@ -436,7 +436,7 @@ async function recheck(tierTwo: readonly StyleFinding[], doc: DocDocument, produ
 }
 
 function recordModels(verifier: Verifier, models: Set<string>): Verifier {
-  // TODO(port:A-CALLBACK): compare: it uses `compare` where the rule cannot yield an Effect, and a runner must not run inside an Effect
+  // Stays async: it awaits the Promise-based Verifier seam.
   return {
     async compare(input) {
       const verdict = await verifier.compare(input);

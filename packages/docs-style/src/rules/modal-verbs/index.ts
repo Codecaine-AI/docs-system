@@ -20,7 +20,7 @@ export function modalVerbsRuleFor(rules: readonly ModalRule[]): StyleRule {
       replace: modal.use,
       tier: "flag",
       category: "modal",
-      note: modal.note,
+      ...(modal.note === undefined ? {} : { note: modal.note }),
       origin: "style-guides",
     })),
   });

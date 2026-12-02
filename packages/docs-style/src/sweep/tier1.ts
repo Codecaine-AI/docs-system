@@ -59,13 +59,13 @@ function fromCore(finding: LintFinding): StyleFinding[] {
     source: "core",
     layer: coreRule(finding.ruleId).layer,
     tier: 1,
-    blockId: finding.blockId,
+    ...(finding.blockId === undefined ? {} : { blockId: finding.blockId }),
     field: finding.field,
     message: finding.message,
     evidence: finding.evidence,
     // The core sentence-length rule reports one proseText sentence as its evidence. Naming it lets
     // the rewrite touch only that sentence.
-    sentence: finding.ruleId === "writing.sentence-length" ? finding.evidence : undefined,
+    ...(finding.ruleId === "writing.sentence-length" ? { sentence: finding.evidence } : {}),
     hint: coreRule(finding.ruleId).hint ?? finding.suggestion,
   };
   // The evidence of these rules is the field's proseText, so its sentences are the lint's sentences.
@@ -80,14 +80,14 @@ function fromRule(rule: StyleRule, match: StyleMatch): StyleFinding {
     source: "ste",
     layer: rule.layer,
     tier: 1,
-    blockId: match.blockId,
+    ...(match.blockId === undefined ? {} : { blockId: match.blockId }),
     field: match.field,
     message: match.message,
     evidence: match.evidence,
-    sentence: match.sentence,
+    ...(match.sentence === undefined ? {} : { sentence: match.sentence }),
     // A match may name its exact fix, the same override the lint engine honors.
     hint: match.suggestion ?? rule.hint,
-    autofixable: match.autofixable,
+    ...(match.autofixable === undefined ? {} : { autofixable: match.autofixable }),
   };
 }
 
