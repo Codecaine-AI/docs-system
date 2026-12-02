@@ -8,7 +8,6 @@ import {
   DocBlockRendererEvents,
   DocBlockRendererMessage,
   makeDocBlockRenderer,
-  makeDocBlockRendererContent,
   type DocBlockRendererHost,
 } from "./doc-block-view"
 
@@ -64,7 +63,6 @@ const descriptors: Record<string, DocBlockDescriptor> = {
 }
 const lookup = (type: string) => descriptors[type] ?? null
 const Renderer = makeDocBlockRenderer(lookup)
-const Content = makeDocBlockRendererContent(lookup)
 
 const block = (id: string, type: string, extra: Partial<DocBlock> = {}): DocBlock =>
   ({ id, type, props: {}, children: [], ...extra }) as DocBlock
@@ -216,18 +214,6 @@ describe("DocBlockRenderer", () => {
   test("a document with no root block renders no page", async () => {
     const mounted = await mountComponent(Renderer, { document: { schemaVersion: 1, id: "d", root: "gone", blocks: {} } as DocDocument })
     expect(mounted.container.children.length).toBe(0)
-    await mounted.unmount()
-  })
-})
-
-describe("DocBlockRendererContent", () => {
-  test("the lanes are direct children of the host's element", async () => {
-    const document = doc([block("p1", "paragraph"), block("p2", "paragraph")], ["p1", "p2"])
-    const mounted = await mountComponent(Content, { document })
-    expect([...mounted.container.children].map((lane) => lane.getAttribute("data-doc-lane"))).toEqual([
-      docBlockLaneName(undefined),
-      docBlockLaneName(undefined),
-    ])
     await mounted.unmount()
   })
 })

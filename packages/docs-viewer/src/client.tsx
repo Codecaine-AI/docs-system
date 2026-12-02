@@ -13,9 +13,7 @@
  * with no backend. A component never reads the service itself: the Command
  * that loads data captures it when its Layer is built (see peek/). Canvas and
  * sequence embeds reach an Effect UI renderer through `DocBlockRendererHost`
- * (render/doc-block-view.ts). A React host still wires both through
- * `DocsClientProvider` of client.react.tsx, which this module does not
- * import, so the "./client" subpath stays React-free.
+ * (render/doc-block-view.ts).
  *
  * Mutation-capable methods are OPTIONAL on `DocsClient`: a read-only client
  * simply omits them and the components degrade gracefully (e.g. DocEditor

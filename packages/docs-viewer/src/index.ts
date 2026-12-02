@@ -1,12 +1,11 @@
 /**
  * @codecaine-ai/docs-viewer — Effect UI read/edit surface for doc.json bundles.
- * A React host embeds the read surface through the one mount entry, "./react".
  *
  * Extracted from Spectre apps/frontend/src/components/docs (+ the React
  * block registry from lib/docs-model). Host integration happens through
- * ./client: a `DocsClient` (backend operations) and a `CanvasEmbedComponent`
- * (canvas rendering slot), both provided via `DocsClientProvider`. Without a
- * provider the components render read-only with a neutral "canvas embed
+ * ./client: a `DocsClient` (backend operations), provided as the `DocsBackend`
+ * service, and the canvas and sequence embeds of `DocBlockRendererHost`.
+ * Without a backend the components render read-only with a neutral "canvas embed
  * unavailable" card in place of canvas blocks.
  */
 

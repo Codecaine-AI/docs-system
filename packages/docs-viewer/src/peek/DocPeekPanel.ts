@@ -77,9 +77,7 @@ export const DocPeekPanelProps = Schema.Struct({
    */
   resolveAssetSrc: Schema.optionalKey(AssetResolverData),
   /**
-   * Canvas, sequence and app-embed renderers for the peeked page (what a
-   * React host gave through `DocsClientProvider`'s `canvasEmbed` and
-   * `sequenceEmbed`). Omit them and those blocks show the neutral
+   * Canvas, sequence and app-embed renderers for the peeked page. Omit them and those blocks show the neutral
    * "embed unavailable" card. An object: keep its identity stable.
    */
   embeds: Schema.optionalKey(DocPeekEmbedsData),

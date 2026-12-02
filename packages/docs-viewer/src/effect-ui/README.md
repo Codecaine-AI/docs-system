@@ -109,34 +109,7 @@ export const HtmlEditorNodeView = Html.component({
 - The node view's own element keeps tiptap's classes: `react-renderer node-<name>`. Events and undo grouping are what tiptap's React node views did.
 - The editor needs the `EffectUiRuntime` extension once. Every node view of the editor runs on that one runtime.
 
-## 4. How a React mount entry is made
-
-A public React subpath stays a React component while a React host remains. Its file is `<Name>.react.tsx`. It renders the element main rendered and mounts the Effect UI component inside with `useEffectUiMount` (`src/effect-ui/react-mount.tsx`). The model is `src/render/doc-block-entry.react.tsx`.
-
-```tsx
-import { useId } from "react";
-import { useEffectUiMount } from "../effect-ui/react-mount";
-import { Board, BoardProps } from "./Board";
-
-export function BoardEntry({ title, onPick }: { title: string; onPick: (row: string) => void }) {
-  const ref = useEffectUiMount({
-    component: Board,     // its root is the content of the host element
-    schema: BoardProps,   // the props cross as data encoded with this Schema
-    props: { title },     // compared field by field: an equal render does nothing
-    onEmit: (event) => onPick(event.row),
-    key: useId(),
-  });
-  return <section ref={ref} className="board" />;
-}
-```
-
-- The hook adds no element. When the content is several siblings, the component's view returns `Fragment(h, { slots: { children } })`.
-- A function or an object in the props needs `Schema.declare`. Keep its identity stable with `useMemo`: a new identity re-renders the tree.
-- The first render is in the same task as the React commit. A later props change renders on a microtask: a test awaits it.
-- React content inside the tree, such as a host-injected embed, goes in `ReactSlot(h, { key, slots, render })`, with `const { slots, portals } = useReactSlots()` and `{portals}` beside the host element. It adds one `display: contents` element.
-- A component with requirements gets them through the `layer` option.
-
-## 5. How to write a browser check
+## 4. How to write a browser check
 
 A file with a `Mount` needs `<file>.browser.test.ts` beside it. It is a bun test that builds one page module, serves it on a port from 4860 to 4869 and drives Chromium with Playwright (`src/effect-ui/testing/browser-check.ts`). The page module is `<name>.page.ts` (or `.page.tsx`) and sets `globalThis.__t`. Put it beside the test, or in a `__browser__` folder inside a block's folder. Never add a folder to `src/components` itself: `component-mirror.test.ts` counts those folders. The model is `src/components/disclosure.browser.test.ts`.
 
@@ -186,7 +159,7 @@ test("the mount does its work and leaves nothing", async () => {
 - `probes.ts` counts listeners, timers and fibers. For fibers, give the runtime `Layer.succeed(Metric.FiberRuntimeMetrics, fiberMetrics)`.
 - Two actions in one undo window are one undo step. A test that counts undo steps closes the history first.
 
-## 6. Tests in happy-dom
+## 5. Tests in happy-dom
 
 `src/effect-ui/testing/mount.ts` replaces `render` and `renderToStaticMarkup`. Each helper is async.
 
@@ -198,4 +171,4 @@ const page = await componentHtml(DocBlockRenderer, { document });         // was
 
 - The HTML is DOM HTML: `<wbr>`, not `<wbr/>`, and a quote in text stays a quote.
 - A file with `Html.component(...)` needs `<file>.story.test.ts` or `<file>.scene.test.ts` beside it. Use `Story` from `@effect/ui/testing` for the logic.
-- The read renderer has two forms. `src/render/DocBlockRenderer.ts` is the Effect UI component over the block registry. `src/render/DocBlockRenderer.react.tsx` is the React entry, which the index and `./doc-block-renderer` export.
+- The read renderer is `src/render/DocBlockRenderer.ts`: the Effect UI component over the block registry, which the index and `./doc-block-renderer` export.

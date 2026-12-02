@@ -37,9 +37,9 @@ export type ViewAttrs = Readonly<Record<string, string | undefined>>
 /**
  * Several sibling nodes as one view root: `Fragment(h, { slots: { children: [a, b] } })`.
  *
- * A component's view returns one node. A React mount entry mounts into the
- * element its host rendered, so a root that is a list of siblings would need
- * a wrapper element. `Fragment` places the list with no element of its own.
+ * A component's view returns one node, so a root that is a list of siblings
+ * would need a wrapper element. `Fragment` places the list with no element of
+ * its own.
  * Inside a view, pass a list to `.children(...)` and do not use this.
  */
 export const Fragment = Html.component({
