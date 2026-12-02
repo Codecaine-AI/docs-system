@@ -347,7 +347,9 @@ export const SequenceEmbedDiagramNoDeps = SequenceEmbedDiagramDef.make({
 
     // The dialog was a portal to document.body in React. Here it is the
     // preview's next sibling; its CSS fixes it over the page. PanZoom owns
-    // the view; the dialog and every control are drawn here.
+    // the view; the dialog and every control are drawn here. It sits inside
+    // the page's `.docs-markdown.prose`, so it restores the body's type
+    // (1rem, leading-ui) that the portal inherited.
     const dialog = model.viewer === "closed"
       ? null
       : PanZoom(h, {
@@ -355,7 +357,7 @@ export const SequenceEmbedDiagramNoDeps = SequenceEmbedDiagramDef.make({
         view: (panZoom) =>
           h.dialog
             .attrs({
-              class: "docs-sequence-dialog not-prose bg-background text-foreground",
+              class: "docs-sequence-dialog not-prose bg-background text-foreground text-[1rem] leading-ui",
               "data-docs-viewer": "",
               "aria-label": `${viewerTitle} sequence viewer`,
             })

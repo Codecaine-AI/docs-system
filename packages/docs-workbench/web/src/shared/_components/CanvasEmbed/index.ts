@@ -391,6 +391,9 @@ export const CanvasEmbedBoardNoDeps = CanvasEmbedBoardDef.make({
 
     // The viewer was a portal to document.body in React. Here it is the
     // preview's next sibling, fixed over the page (as docs-viewer's image viewer).
+    // It sits inside the page's `.docs-markdown.prose`, so its root restores the
+    // body's type (1rem, leading-ui, foreground) that the portal inherited, and its
+    // link outranks the unlayered `.docs-markdown :where(a)` link color.
     const fullscreenViewer = model.viewer === "closed"
       ? null
       : h.div
@@ -398,7 +401,7 @@ export const CanvasEmbedBoardNoDeps = CanvasEmbedBoardDef.make({
           role: "dialog",
           "aria-label": `${viewerTitle} canvas viewer`,
           "data-docs-viewer": "",
-          class: "fixed inset-[var(--docs-viewer-inset,0)] z-[100] flex flex-col bg-background",
+          class: "fixed inset-[var(--docs-viewer-inset,0)] z-[100] flex flex-col bg-background text-[1rem] leading-ui text-foreground",
         })
         .style({ transformOrigin: "top left" })
         .onMount(
@@ -417,7 +420,7 @@ export const CanvasEmbedBoardNoDeps = CanvasEmbedBoardDef.make({
             ),
             h.div.class("flex items-center gap-2").children(
               showEditAction
-                ? editLink("inline-flex h-9 items-center gap-2 rounded border px-3 text-ui-lg font-medium text-foreground hover:bg-muted")
+                ? editLink("inline-flex h-9 items-center gap-2 rounded border px-3 text-ui-lg font-medium text-foreground! hover:bg-muted")
                 : null,
               h.button
                 .attrs({
