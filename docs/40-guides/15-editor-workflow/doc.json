@@ -1801,7 +1801,19 @@
       "props": {},
       "text": [
         {
-          "insert": "The layers read in the order Foundation, System Design, Agents, then Implementation. Implementation briefly maps the design to the code and explains the key choices."
+          "insert": "Read the corpus root tree and overview page to see its organizing axis, following "
+        },
+        {
+          "insert": "Layout Patterns",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/40-layout-patterns"
+            }
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []
@@ -1812,7 +1824,19 @@
       "props": {},
       "text": [
         {
-          "insert": "Agent definitions belong in Agents."
+          "insert": "Place each contract, code map, and Decision / Why / Applies to entry once on the narrowest owning page on that axis, following "
+        },
+        {
+          "insert": "Code Mapping and Decisions",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/50-code-mapping"
+            }
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []

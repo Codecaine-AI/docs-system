@@ -1,0 +1,284 @@
+{
+  "schemaVersion": 1,
+  "id": "translation-layer",
+  "title": "One state, two surfaces",
+  "mode": "diagram",
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  },
+  "size": {
+    "width": 1480,
+    "height": 520
+  },
+  "objects": [
+    {
+      "id": "human-surface",
+      "type": "section",
+      "text": "Human surface",
+      "color": "blue",
+      "parentId": null,
+      "geometry": {
+        "x": 40,
+        "y": 40,
+        "width": 340,
+        "height": 420
+      },
+      "style": {
+        "shape": "section"
+      },
+      "layout": {
+        "mode": "free",
+        "padding": 30,
+        "gap": 40
+      }
+    },
+    {
+      "id": "human-ui",
+      "type": "process",
+      "text": "Human Workbench",
+      "color": "blue",
+      "parentId": "human-surface",
+      "geometry": {
+        "x": 70,
+        "y": 120,
+        "width": 280,
+        "height": 90
+      },
+      "style": {
+        "shape": "rounded-rect"
+      }
+    },
+    {
+      "id": "human-view",
+      "type": "rectangle",
+      "text": "Visual blocks, inline edits, annotations, and themes",
+      "color": "blue",
+      "parentId": "human-surface",
+      "geometry": {
+        "x": 70,
+        "y": 310,
+        "width": 280,
+        "height": 110
+      },
+      "style": {
+        "shape": "rounded-rect"
+      }
+    },
+    {
+      "id": "canonical-core",
+      "type": "section",
+      "text": "Canonical State",
+      "color": "gray",
+      "parentId": null,
+      "geometry": {
+        "x": 560,
+        "y": 40,
+        "width": 360,
+        "height": 420
+      },
+      "style": {
+        "shape": "section"
+      },
+      "layout": {
+        "mode": "free",
+        "padding": 30,
+        "gap": 40
+      }
+    },
+    {
+      "id": "write-authority",
+      "type": "process",
+      "text": "Write Authority",
+      "color": "violet",
+      "parentId": "canonical-core",
+      "geometry": {
+        "x": 590,
+        "y": 110,
+        "width": 300,
+        "height": 110
+      },
+      "style": {
+        "shape": "rounded-rect"
+      }
+    },
+    {
+      "id": "doc-json",
+      "type": "rectangle",
+      "text": "doc.json + Sidecars",
+      "color": "green",
+      "parentId": "canonical-core",
+      "geometry": {
+        "x": 590,
+        "y": 300,
+        "width": 300,
+        "height": 120
+      },
+      "style": {
+        "shape": "rounded-rect"
+      }
+    },
+    {
+      "id": "agent-surface",
+      "type": "section",
+      "text": "Agent surface",
+      "color": "green",
+      "parentId": null,
+      "geometry": {
+        "x": 1100,
+        "y": 40,
+        "width": 340,
+        "height": 420
+      },
+      "style": {
+        "shape": "section"
+      },
+      "layout": {
+        "mode": "free",
+        "padding": 30,
+        "gap": 40
+      }
+    },
+    {
+      "id": "agent-clients",
+      "type": "process",
+      "text": "Agent Surface\ndocs-mcp, docs-cli",
+      "color": "green",
+      "parentId": "agent-surface",
+      "geometry": {
+        "x": 1130,
+        "y": 120,
+        "width": 280,
+        "height": 90
+      },
+      "style": {
+        "shape": "rounded-rect"
+      }
+    },
+    {
+      "id": "agent-view",
+      "type": "rectangle",
+      "text": "Markdown projection, block IDs, style gate, Sequence PNGs",
+      "color": "green",
+      "parentId": "agent-surface",
+      "geometry": {
+        "x": 1130,
+        "y": 310,
+        "width": 280,
+        "height": 110
+      },
+      "style": {
+        "shape": "rounded-rect"
+      }
+    }
+  ],
+  "connections": [
+    {
+      "id": "e-human-write",
+      "from": {
+        "objectId": "human-ui",
+        "anchor": "right"
+      },
+      "to": {
+        "objectId": "write-authority",
+        "anchor": "left"
+      },
+      "label": "api/ops + DraftLock",
+      "style": "solid",
+      "arrow": "forward",
+      "color": "gray"
+    },
+    {
+      "id": "e-agent-write",
+      "from": {
+        "objectId": "agent-clients",
+        "anchor": "left"
+      },
+      "to": {
+        "objectId": "write-authority",
+        "anchor": "right"
+      },
+      "label": "MCP typed ops",
+      "style": "solid",
+      "arrow": "forward",
+      "color": "gray"
+    },
+    {
+      "id": "e-auth-doc",
+      "from": {
+        "objectId": "write-authority",
+        "anchor": "bottom"
+      },
+      "to": {
+        "objectId": "doc-json",
+        "anchor": "top"
+      },
+      "label": "atomic write + ledger",
+      "style": "solid",
+      "arrow": "forward",
+      "color": "gray"
+    },
+    {
+      "id": "e-doc-human",
+      "from": {
+        "objectId": "doc-json",
+        "anchor": "left"
+      },
+      "to": {
+        "objectId": "human-view",
+        "anchor": "right"
+      },
+      "label": "bundle + SSE",
+      "style": "solid",
+      "arrow": "forward",
+      "color": "gray"
+    },
+    {
+      "id": "e-doc-agent",
+      "from": {
+        "objectId": "doc-json",
+        "anchor": "right"
+      },
+      "to": {
+        "objectId": "agent-view",
+        "anchor": "left"
+      },
+      "label": "read + lints",
+      "style": "solid",
+      "arrow": "forward",
+      "color": "gray"
+    },
+    {
+      "id": "e-human-loop",
+      "from": {
+        "objectId": "human-view",
+        "anchor": "top"
+      },
+      "to": {
+        "objectId": "human-ui",
+        "anchor": "bottom"
+      },
+      "label": "inspect & edit",
+      "style": "dashed",
+      "arrow": "forward",
+      "color": "gray"
+    },
+    {
+      "id": "e-agent-loop",
+      "from": {
+        "objectId": "agent-view",
+        "anchor": "top"
+      },
+      "to": {
+        "objectId": "agent-clients",
+        "anchor": "bottom"
+      },
+      "label": "read & verify",
+      "style": "dashed",
+      "arrow": "forward",
+      "color": "gray"
+    }
+  ],
+  "annotations": []
+}

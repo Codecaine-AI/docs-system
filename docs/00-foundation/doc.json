@@ -10,9 +10,19 @@
       "props": {},
       "children": [
         "b-found-intro",
-        "b-found-register-heading",
-        "b-found-manifesto",
-        "b-found-principles"
+        "f-bridge-h",
+        "f-bridge-lead",
+        "f-bridge-html",
+        "f-bridge-1",
+        "f-bridge-2",
+        "f-bridge-3",
+        "f-org-h",
+        "f-org-lead",
+        "f-ladder-h",
+        "f-ladder-lead",
+        "f-ladder-group-intent",
+        "f-ladder-group-arch",
+        "f-ladder-group-code"
       ]
     },
     "b-found-intro": {
@@ -21,28 +31,190 @@
       "props": {},
       "text": [
         {
-          "insert": "The foundation layer holds the system's durable intent. It records why documentation transfers intent and preserves trust, then turns that purpose into principles. Those principles shape the shared artifact, block vocabulary, stable identity, customization boundary, and visual restraint. A reader descends only when the task needs the underlying argument."
+          "insert": "Docs System is a communication protocol designed to minimize the gap of understanding between humans and AI. It bridges both minds across intent in general, spanning software systems, physical builds, plans, and research."
         }
       ],
       "children": []
     },
-    "b-found-register-heading": {
-      "id": "b-found-register-heading",
+    "f-bridge-h": {
+      "id": "f-bridge-h",
       "type": "heading",
       "props": {
         "level": 2
       },
       "text": [
         {
-          "insert": "The Intent Register"
+          "insert": "One Block, Two Native Surfaces"
         }
       ],
       "children": []
     },
-    "b-found-manifesto": {
-      "id": "b-found-manifesto",
-      "type": "list-item",
+    "f-bridge-lead": {
+      "id": "f-bridge-lead",
+      "type": "paragraph",
       "props": {},
+      "text": [
+        {
+          "insert": "Inspired by Notion, every document is a tree of closed typed blocks stored as raw JSON. Neither reader works in raw JSON directly. The human surface renders interactive visuals, and the agent surface renders compact deterministic text paired with rendered images for visual blocks."
+        }
+      ],
+      "children": []
+    },
+    "f-bridge-html": {
+      "id": "f-bridge-html",
+      "type": "html",
+      "props": {
+        "allowScripts": true,
+        "html": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<style>\n:root {\n  --ds-color-surface-page: #fdfdfd;\n  --ds-color-surface-panel: #f8f8f7;\n  --ds-color-surface-inset: #f9f9f9;\n  --ds-color-surface-sunken: color-mix(in srgb, #1f1f1f 5%, #f8f8f7);\n  --ds-color-code-bg: color-mix(in srgb, #ebeced 30%, transparent);\n  --ds-color-text-ink: #1f1f1f;\n  --ds-color-text-body: #2a2a2a;\n  --ds-color-text-muted: #666562;\n  --ds-color-text-faint: #9b9a97;\n  --ds-color-border-default: #e6e5e3;\n  --ds-color-border-subtle: #efeeec;\n  --ds-color-code-border: #e6e5e3;\n  --ds-color-blue-soft: #ddebf1;\n  --ds-color-blue-text: #0b6e99;\n  --ds-color-blue-solid: #0b6e99;\n  --ds-color-violet-soft: #eae4f2;\n  --ds-color-violet-text: #6940a5;\n  --ds-color-violet-solid: #6940a5;\n  --ds-color-green-soft: #e2efe6;\n  --ds-color-green-line: color-mix(in srgb, #287c55 38%, #f8f8f7);\n  --ds-color-green-text: #26744f;\n  --ds-color-green-solid: #287c55;\n  --ds-color-amber-soft: #f5ecd7;\n  --ds-color-amber-text: #945d00;\n  --ds-color-syntax-key: #001080;\n  --ds-color-syntax-string: #a31515;\n  --ds-color-syntax-number: #098658;\n  --ds-color-syntax-punctuation: #000000;\n  --ds-color-syntax-type: #267f99;\n  --ds-color-syntax-comment: #008000;\n  --ds-font-family-sans: Inter, ui-sans-serif, system-ui, sans-serif;\n  --ds-font-family-mono: \"IBM Plex Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;\n  --ds-font-size-ui-xs: 12px;\n  --ds-font-size-ui-sm: 13px;\n  --ds-font-weight-medium: 500;\n  --ds-font-weight-semibold: 600;\n  --ds-font-weight-bold: 700;\n  --ds-space-2: 8px;\n  --ds-radius-base: 2px;\n  --ds-radius-pill: 9999px;\n  --ds-border-width-hairline: 1px;\n  --ds-shadow-card: 0 0 0 1px #0000000f, 0 1px 2px -1px #0000000f, 0 2px 4px 0 #0000000a;\n}\n@media (prefers-color-scheme: dark) {\n  :root {\n    --ds-color-surface-page: #0d1117;\n    --ds-color-surface-panel: #151b23;\n    --ds-color-surface-inset: #010409;\n    --ds-color-surface-sunken: color-mix(in srgb, #f0f6fc 5%, #151b23);\n    --ds-color-code-bg: #1e1e1e;\n    --ds-color-text-ink: #f0f6fc;\n    --ds-color-text-body: #d1d9e0;\n    --ds-color-text-muted: #9198a1;\n    --ds-color-text-faint: #656c76;\n    --ds-color-border-default: #3d444d;\n    --ds-color-border-subtle: #262c36;\n    --ds-color-code-border: #3c3c3c;\n    --ds-color-blue-soft: color-mix(in srgb, #4493f8 13%, #151b23);\n    --ds-color-blue-text: #4493f8;\n    --ds-color-blue-solid: #4493f8;\n    --ds-color-violet-soft: color-mix(in srgb, #ab7df8 13%, #151b23);\n    --ds-color-violet-text: #ab7df8;\n    --ds-color-violet-solid: #ab7df8;\n    --ds-color-green-soft: color-mix(in srgb, #3fb950 13%, #151b23);\n    --ds-color-green-line: color-mix(in srgb, #3fb950 45%, #151b23);\n    --ds-color-green-text: #3fb950;\n    --ds-color-green-solid: #3fb950;\n    --ds-color-amber-soft: color-mix(in srgb, #d29922 14%, #151b23);\n    --ds-color-amber-text: #e3b341;\n    --ds-color-syntax-key: #9cdcfe;\n    --ds-color-syntax-string: #ce9178;\n    --ds-color-syntax-number: #b5cea8;\n    --ds-color-syntax-punctuation: #d4d4d4;\n    --ds-color-syntax-type: #4ec9b0;\n    --ds-color-syntax-comment: #6a9955;\n    --ds-shadow-card: 0 0 0 1px #ffffff14;\n  }\n}\n\n* { box-sizing: border-box; }\nhtml, body {\n  margin: 0;\n  padding: 0;\n  font-family: var(--ds-font-family-sans);\n  color: var(--ds-color-text-ink);\n  -webkit-font-smoothing: antialiased;\n}\n\n.wrap {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  padding: 4px 0;\n}\n\n.topbar {\n  display: flex;\n  align-items: center;\n  justify-content: flex-end;\n}\n\n.switcher {\n  display: inline-flex;\n  padding: 2px;\n  background: var(--ds-color-surface-sunken);\n  border: var(--ds-border-width-hairline) solid var(--ds-color-border-default);\n  border-radius: var(--ds-radius-base);\n  gap: 2px;\n}\n\n.switch-btn {\n  appearance: none;\n  border: 0;\n  background: transparent;\n  color: var(--ds-color-text-muted);\n  font-family: var(--ds-font-family-sans);\n  font-size: var(--ds-font-size-ui-xs);\n  font-weight: var(--ds-font-weight-medium);\n  padding: 4px 10px;\n  border-radius: var(--ds-radius-base);\n  cursor: pointer;\n  white-space: nowrap;\n}\n\n.switch-btn[aria-pressed=\"true\"] {\n  background: var(--ds-color-surface-page);\n  color: var(--ds-color-text-ink);\n  box-shadow: var(--ds-shadow-card);\n}\n\n.bridge {\n  display: grid;\n  grid-template-columns: minmax(0, 1.04fr) 26px minmax(0, 1fr) 26px minmax(0, 1.04fr);\n  align-items: stretch;\n  gap: 0;\n}\n\n.panel {\n  display: flex;\n  flex-direction: column;\n  background: var(--ds-color-surface-panel);\n  border: var(--ds-border-width-hairline) solid var(--ds-color-border-default);\n  border-radius: var(--ds-radius-base);\n  overflow: hidden;\n  min-width: 0;\n}\n\n.panel.human { border-top: 2px solid var(--ds-color-blue-solid); }\n.panel.state { border-top: 2px solid var(--ds-color-violet-solid); }\n.panel.agent { border-top: 2px solid var(--ds-color-green-solid); }\n\n.panel-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 6px;\n  padding: var(--ds-space-2) 10px;\n  border-bottom: var(--ds-border-width-hairline) solid var(--ds-color-border-subtle);\n  background: var(--ds-color-surface-page);\n}\n\n.role {\n  font-size: 10.5px;\n  font-weight: var(--ds-font-weight-bold);\n  letter-spacing: 0.04em;\n  text-transform: uppercase;\n  white-space: nowrap;\n}\n\n.panel.human .role { color: var(--ds-color-blue-text); }\n.panel.state .role { color: var(--ds-color-violet-text); }\n.panel.agent .role { color: var(--ds-color-green-text); }\n\n.pill {\n  font-family: var(--ds-font-family-mono);\n  font-size: 10px;\n  font-weight: var(--ds-font-weight-medium);\n  padding: 2px 7px;\n  border-radius: var(--ds-radius-pill);\n  white-space: nowrap;\n}\n\n.panel.human .pill { background: var(--ds-color-blue-soft); color: var(--ds-color-blue-text); }\n.panel.state .pill { background: var(--ds-color-violet-soft); color: var(--ds-color-violet-text); }\n.panel.agent .pill { background: var(--ds-color-green-soft); color: var(--ds-color-green-text); }\n\n.panel-body {\n  flex: 1;\n  padding: 10px;\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n}\n\n.visual-card {\n  flex: 1;\n  background: var(--ds-color-surface-page);\n  border: var(--ds-border-width-hairline) solid var(--ds-color-border-default);\n  border-radius: var(--ds-radius-base);\n  padding: 10px;\n  box-shadow: var(--ds-shadow-card);\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n}\n\n.vc-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 6px;\n  border-bottom: var(--ds-border-width-hairline) solid var(--ds-color-border-subtle);\n  padding-bottom: 6px;\n}\n\n.vc-name {\n  font-size: var(--ds-font-size-ui-sm);\n  font-weight: var(--ds-font-weight-semibold);\n  color: var(--ds-color-text-ink);\n}\n\n.vc-tag {\n  font-family: var(--ds-font-family-mono);\n  font-size: 10px;\n  color: var(--ds-color-blue-text);\n  background: var(--ds-color-blue-soft);\n  padding: 1px 6px;\n  border-radius: var(--ds-radius-base);\n  white-space: nowrap;\n}\n\n.vc-tag.amber {\n  color: var(--ds-color-amber-text);\n  background: var(--ds-color-amber-soft);\n}\n\n.canvas-stage {\n  flex: 1;\n  background: var(--ds-color-surface-inset);\n  border: var(--ds-border-width-hairline) solid var(--ds-color-border-subtle);\n  border-radius: var(--ds-radius-base);\n  padding: 10px 6px;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n}\n\n.field-list {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n}\n\n.field-row {\n  display: grid;\n  grid-template-columns: auto 1fr;\n  gap: 6px;\n  align-items: baseline;\n  font-size: 11.5px;\n  line-height: 1.35;\n}\n\n.field-key {\n  font-family: var(--ds-font-family-mono);\n  font-weight: var(--ds-font-weight-semibold);\n  color: var(--ds-color-text-ink);\n}\n\n.field-type {\n  font-family: var(--ds-font-family-mono);\n  font-size: 10.5px;\n  color: var(--ds-color-syntax-type);\n  background: var(--ds-color-surface-sunken);\n  padding: 0 5px;\n  border-radius: var(--ds-radius-base);\n  justify-self: start;\n}\n\n.field-desc {\n  grid-column: 1 / -1;\n  font-size: 11px;\n  color: var(--ds-color-text-muted);\n  padding-left: 8px;\n  border-left: 2px solid var(--ds-color-border-subtle);\n}\n\n.cad-box {\n  flex: 1;\n  background: var(--ds-color-surface-inset);\n  border: var(--ds-border-width-hairline) solid var(--ds-color-border-subtle);\n  border-radius: var(--ds-radius-base);\n  padding: 8px;\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  justify-content: center;\n  gap: 8px;\n}\n\n.cad-specs {\n  display: grid;\n  grid-template-columns: 1fr 1fr;\n  gap: 4px 8px;\n  width: 100%;\n  font-size: 11px;\n}\n\n.cad-spec {\n  display: flex;\n  justify-content: space-between;\n  padding: 3px 6px;\n  background: var(--ds-color-surface-sunken);\n  border-radius: var(--ds-radius-base);\n}\n\n.cad-spec b {\n  font-family: var(--ds-font-family-mono);\n  font-weight: var(--ds-font-weight-semibold);\n  color: var(--ds-color-text-ink);\n}\n\n.cad-spec span {\n  color: var(--ds-color-text-muted);\n}\n\n.agent-stack {\n  flex: 1;\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n}\n\n.agent-thumb {\n  background: var(--ds-color-surface-page);\n  border: var(--ds-border-width-hairline) solid var(--ds-color-green-line);\n  border-radius: var(--ds-radius-base);\n  overflow: hidden;\n}\n\n.thumb-bar {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  padding: 3px 8px;\n  background: var(--ds-color-green-soft);\n  font-family: var(--ds-font-family-mono);\n  font-size: 9.5px;\n  color: var(--ds-color-green-text);\n  border-bottom: var(--ds-border-width-hairline) solid var(--ds-color-green-line);\n}\n\n.thumb-frame {\n  padding: 6px;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  background: var(--ds-color-surface-inset);\n}\n\npre.blob {\n  margin: 0;\n  padding: 8px 10px;\n  background: var(--ds-color-code-bg);\n  border: var(--ds-border-width-hairline) solid var(--ds-color-code-border);\n  border-radius: var(--ds-radius-base);\n  font-family: var(--ds-font-family-mono);\n  font-size: 10px;\n  line-height: 1.44;\n  color: var(--ds-color-text-body);\n  overflow-x: auto;\n  white-space: pre-wrap;\n  word-break: break-word;\n  flex: 1;\n}\n\n.k { color: var(--ds-color-syntax-key); }\n.s { color: var(--ds-color-syntax-string); }\n.n { color: var(--ds-color-syntax-number); }\n.t { color: var(--ds-color-syntax-type); }\n.c { color: var(--ds-color-syntax-comment); }\n.p { color: var(--ds-color-syntax-punctuation); opacity: 0.72; }\n\n.connector {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n}\n\n.hidden { display: none !important; }\n\n@media (max-width: 700px) {\n  .bridge {\n    grid-template-columns: 1fr;\n    gap: 8px;\n  }\n  .connector svg {\n    transform: rotate(90deg);\n  }\n}\n</style>\n</head>\n<body>\n<div class=\"wrap\">\n  <div class=\"topbar\">\n    <div class=\"switcher\" role=\"group\" aria-label=\"Block example\">\n      <button class=\"switch-btn\" type=\"button\" data-mode=\"canvas\" aria-pressed=\"true\">Flow Diagram</button>\n      <button class=\"switch-btn\" type=\"button\" data-mode=\"state\" aria-pressed=\"false\">State Shape</button>\n      <button class=\"switch-btn\" type=\"button\" data-mode=\"html\" aria-pressed=\"false\">3D Layout</button>\n    </div>\n  </div>\n\n  <div class=\"bridge\">\n    <section class=\"panel human\" aria-label=\"Human surface\">\n      <div class=\"panel-head\">\n        <span class=\"role\">Human Surface</span>\n        <span class=\"pill\">visual</span>\n      </div>\n      <div class=\"panel-body\">\n        <div class=\"visual-card\" data-view=\"canvas\">\n          <div class=\"vc-head\">\n            <span class=\"vc-name\">Write Pipeline</span>\n            <span class=\"vc-tag\">canvas</span>\n          </div>\n          <div class=\"canvas-stage\">\n            <svg width=\"210\" height=\"156\" viewBox=\"0 0 210 156\" fill=\"none\" aria-label=\"Write pipeline diagram\">\n              <rect x=\"10\" y=\"10\" width=\"76\" height=\"32\" rx=\"3\" fill=\"var(--ds-color-blue-soft)\" stroke=\"var(--ds-color-blue-solid)\" stroke-width=\"1.3\"/>\n              <text x=\"48\" y=\"30\" text-anchor=\"middle\" font-family=\"var(--ds-font-family-sans)\" font-size=\"11\" font-weight=\"600\" fill=\"var(--ds-color-blue-text)\">Human UI</text>\n\n              <rect x=\"124\" y=\"10\" width=\"76\" height=\"32\" rx=\"3\" fill=\"var(--ds-color-green-soft)\" stroke=\"var(--ds-color-green-solid)\" stroke-width=\"1.3\"/>\n              <text x=\"162\" y=\"30\" text-anchor=\"middle\" font-family=\"var(--ds-font-family-sans)\" font-size=\"11\" font-weight=\"600\" fill=\"var(--ds-color-green-text)\">Agent MCP</text>\n\n              <path d=\"M48 42V58H105V66\" stroke=\"var(--ds-color-text-muted)\" stroke-width=\"1.3\"/>\n              <path d=\"M162 42V58H105V66\" stroke=\"var(--ds-color-text-muted)\" stroke-width=\"1.3\"/>\n              <polygon points=\"105,70 101,63 109,63\" fill=\"var(--ds-color-text-muted)\"/>\n\n              <rect x=\"44\" y=\"70\" width=\"122\" height=\"32\" rx=\"3\" fill=\"var(--ds-color-violet-soft)\" stroke=\"var(--ds-color-violet-solid)\" stroke-width=\"1.3\"/>\n              <text x=\"105\" y=\"90\" text-anchor=\"middle\" font-family=\"var(--ds-font-family-sans)\" font-size=\"11\" font-weight=\"600\" fill=\"var(--ds-color-violet-text)\">Write Authority</text>\n\n              <line x1=\"105\" y1=\"102\" x2=\"105\" y2=\"116\" stroke=\"var(--ds-color-text-muted)\" stroke-width=\"1.3\"/>\n              <polygon points=\"105,120 101,113 109,113\" fill=\"var(--ds-color-text-muted)\"/>\n\n              <rect x=\"58\" y=\"120\" width=\"94\" height=\"28\" rx=\"3\" fill=\"var(--ds-color-surface-page)\" stroke=\"var(--ds-color-border-default)\" stroke-width=\"1.3\"/>\n              <text x=\"105\" y=\"138\" text-anchor=\"middle\" font-family=\"var(--ds-font-family-mono)\" font-size=\"11\" fill=\"var(--ds-color-text-ink)\">doc.json</text>\n            </svg>\n          </div>\n        </div>\n\n        <div class=\"visual-card hidden\" data-view=\"state\">\n          <div class=\"vc-head\">\n            <span class=\"vc-name\">SessionDraft</span>\n            <span class=\"vc-tag\">state-shape</span>\n          </div>\n          <div class=\"field-list\">\n            <div class=\"field-row\">\n              <span class=\"field-key\">id*</span>\n              <span class=\"field-type\">string</span>\n              <span class=\"field-desc\">Stable block address shared by links and ops.</span>\n            </div>\n            <div class=\"field-row\">\n              <span class=\"field-key\">phase*</span>\n              <span class=\"field-type\">\"align\" | \"plan\" | \"run\"</span>\n              <span class=\"field-desc\">Current lifecycle gate of the work.</span>\n            </div>\n            <div class=\"field-row\">\n              <span class=\"field-key\">locked</span>\n              <span class=\"field-type\">boolean</span>\n              <span class=\"field-desc\">Blocks concurrent writes during an edit.</span>\n            </div>\n          </div>\n        </div>\n\n        <div class=\"visual-card hidden\" data-view=\"html\">\n          <div class=\"vc-head\">\n            <span class=\"vc-name\">Enclosure Cutaway</span>\n            <span class=\"vc-tag amber\">html</span>\n          </div>\n          <div class=\"cad-box\">\n            <svg width=\"168\" height=\"92\" viewBox=\"0 0 168 92\" fill=\"none\" aria-label=\"Isometric enclosure sketch\">\n              <polygon points=\"34,30 98,12 146,28 82,46\" fill=\"var(--ds-color-blue-soft)\" stroke=\"var(--ds-color-blue-solid)\" stroke-width=\"1.4\"/>\n              <polygon points=\"34,30 82,46 82,76 34,60\" fill=\"var(--ds-color-surface-panel)\" stroke=\"var(--ds-color-blue-solid)\" stroke-width=\"1.4\"/>\n              <polygon points=\"82,46 146,28 146,58 82,76\" fill=\"var(--ds-color-surface-sunken)\" stroke=\"var(--ds-color-blue-solid)\" stroke-width=\"1.4\"/>\n              <circle cx=\"52\" cy=\"30\" r=\"2.5\" fill=\"var(--ds-color-blue-solid)\"/>\n              <circle cx=\"98\" cy=\"18\" r=\"2.5\" fill=\"var(--ds-color-blue-solid)\"/>\n              <circle cx=\"128\" cy=\"28\" r=\"2.5\" fill=\"var(--ds-color-blue-solid)\"/>\n              <circle cx=\"82\" cy=\"40\" r=\"2.5\" fill=\"var(--ds-color-blue-solid)\"/>\n              <text x=\"114\" y=\"84\" font-family=\"var(--ds-font-family-mono)\" font-size=\"9\" fill=\"var(--ds-color-text-muted)\">140 mm</text>\n              <text x=\"8\" y=\"54\" font-family=\"var(--ds-font-family-mono)\" font-size=\"9\" fill=\"var(--ds-color-text-muted)\">32</text>\n              <text x=\"36\" y=\"16\" font-family=\"var(--ds-font-family-mono)\" font-size=\"9\" fill=\"var(--ds-color-text-muted)\">85 mm</text>\n            </svg>\n            <div class=\"cad-specs\">\n              <div class=\"cad-spec\"><span>Wall</span><b>3.0 mm</b></div>\n              <div class=\"cad-spec\"><span>Mounts</span><b>4x M3</b></div>\n            </div>\n          </div>\n        </div>\n      </div>\n    </section>\n\n    <div class=\"connector\" aria-hidden=\"true\">\n      <svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\">\n        <path d=\"M5 9H19M19 9L15.5 5.5M19 9L15.5 12.5\" stroke=\"var(--ds-color-blue-solid)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n        <path d=\"M19 15H5M5 15L8.5 11.5M5 15L8.5 18.5\" stroke=\"var(--ds-color-violet-solid)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n      </svg>\n    </div>\n\n    <section class=\"panel state\" aria-label=\"Canonical block state\">\n      <div class=\"panel-head\">\n        <span class=\"role\">Canonical State</span>\n        <span class=\"pill\">doc.json</span>\n      </div>\n      <div class=\"panel-body\">\n        <pre class=\"blob\" data-view=\"canvas\"><span class=\"p\">{</span>\n  <span class=\"k\">\"id\"</span><span class=\"p\">:</span> <span class=\"s\">\"blk_9c12\"</span><span class=\"p\">,</span>\n  <span class=\"k\">\"type\"</span><span class=\"p\">:</span> <span class=\"s\">\"canvas\"</span><span class=\"p\">,</span>\n  <span class=\"k\">\"objects\"</span><span class=\"p\">:</span> <span class=\"p\">[</span>\n    <span class=\"p\">{</span> <span class=\"k\">\"id\"</span><span class=\"p\">:</span> <span class=\"s\">\"n1\"</span><span class=\"p\">,</span> <span class=\"k\">\"x\"</span><span class=\"p\">:</span> <span class=\"n\">10</span><span class=\"p\">,</span> <span class=\"k\">\"y\"</span><span class=\"p\">:</span> <span class=\"n\">10</span><span class=\"p\">,</span>\n      <span class=\"k\">\"w\"</span><span class=\"p\">:</span> <span class=\"n\">76</span><span class=\"p\">,</span> <span class=\"k\">\"h\"</span><span class=\"p\">:</span> <span class=\"n\">32</span><span class=\"p\">,</span> <span class=\"k\">\"text\"</span><span class=\"p\">:</span> <span class=\"s\">\"Human UI\"</span> <span class=\"p\">},</span>\n    <span class=\"p\">{</span> <span class=\"k\">\"id\"</span><span class=\"p\">:</span> <span class=\"s\">\"n2\"</span><span class=\"p\">,</span> <span class=\"k\">\"x\"</span><span class=\"p\">:</span> <span class=\"n\">124</span><span class=\"p\">,</span> <span class=\"k\">\"y\"</span><span class=\"p\">:</span> <span class=\"n\">10</span><span class=\"p\">,</span>\n      <span class=\"k\">\"w\"</span><span class=\"p\">:</span> <span class=\"n\">76</span><span class=\"p\">,</span> <span class=\"k\">\"h\"</span><span class=\"p\">:</span> <span class=\"n\">32</span><span class=\"p\">,</span> <span class=\"k\">\"text\"</span><span class=\"p\">:</span> <span class=\"s\">\"Agent MCP\"</span> <span class=\"p\">},</span>\n    <span class=\"p\">{</span> <span class=\"k\">\"id\"</span><span class=\"p\">:</span> <span class=\"s\">\"n3\"</span><span class=\"p\">,</span> <span class=\"k\">\"x\"</span><span class=\"p\">:</span> <span class=\"n\">44</span><span class=\"p\">,</span> <span class=\"k\">\"y\"</span><span class=\"p\">:</span> <span class=\"n\">70</span><span class=\"p\">,</span>\n      <span class=\"k\">\"w\"</span><span class=\"p\">:</span> <span class=\"n\">122</span><span class=\"p\">,</span> <span class=\"k\">\"h\"</span><span class=\"p\">:</span> <span class=\"n\">32</span><span class=\"p\">,</span> <span class=\"k\">\"text\"</span><span class=\"p\">:</span> <span class=\"s\">\"Write Authority\"</span> <span class=\"p\">},</span>\n    <span class=\"p\">{</span> <span class=\"k\">\"id\"</span><span class=\"p\">:</span> <span class=\"s\">\"n4\"</span><span class=\"p\">,</span> <span class=\"k\">\"x\"</span><span class=\"p\">:</span> <span class=\"n\">58</span><span class=\"p\">,</span> <span class=\"k\">\"y\"</span><span class=\"p\">:</span> <span class=\"n\">120</span><span class=\"p\">,</span>\n      <span class=\"k\">\"w\"</span><span class=\"p\">:</span> <span class=\"n\">94</span><span class=\"p\">,</span> <span class=\"k\">\"h\"</span><span class=\"p\">:</span> <span class=\"n\">28</span><span class=\"p\">,</span> <span class=\"k\">\"text\"</span><span class=\"p\">:</span> <span class=\"s\">\"doc.json\"</span> <span class=\"p\">}</span>\n  <span class=\"p\">],</span>\n  <span class=\"k\">\"edges\"</span><span class=\"p\">:</span> <span class=\"p\">[</span>\n    <span class=\"p\">{</span> <span class=\"k\">\"from\"</span><span class=\"p\">:</span> <span class=\"s\">\"n1\"</span><span class=\"p\">,</span> <span class=\"k\">\"to\"</span><span class=\"p\">:</span> <span class=\"s\">\"n3\"</span> <span class=\"p\">},</span>\n    <span class=\"p\">{</span> <span class=\"k\">\"from\"</span><span class=\"p\">:</span> <span class=\"s\">\"n2\"</span><span class=\"p\">,</span> <span class=\"k\">\"to\"</span><span class=\"p\">:</span> <span class=\"s\">\"n3\"</span> <span class=\"p\">},</span>\n    <span class=\"p\">{</span> <span class=\"k\">\"from\"</span><span class=\"p\">:</span> <span class=\"s\">\"n3\"</span><span class=\"p\">,</span> <span class=\"k\">\"to\"</span><span class=\"p\">:</span> <span class=\"s\">\"n4\"</span> <span class=\"p\">}</span>\n  <span class=\"p\">]</span>\n<span class=\"p\">}</span></pre>\n\n        <pre class=\"blob hidden\" data-view=\"state\"><span class=\"p\">{</span>\n  <span class=\"k\">\"id\"</span><span class=\"p\">:</span> <span class=\"s\">\"blk_4f9a\"</span><span class=\"p\">,</span>\n  <span class=\"k\">\"type\"</span><span class=\"p\">:</span> <span class=\"s\">\"state-shape\"</span><span class=\"p\">,</span>\n  <span class=\"k\">\"props\"</span><span class=\"p\">:</span> <span class=\"p\">{</span>\n    <span class=\"k\">\"name\"</span><span class=\"p\">:</span> <span class=\"s\">\"SessionDraft\"</span><span class=\"p\">,</span>\n    <span class=\"k\">\"fields\"</span><span class=\"p\">:</span> <span class=\"p\">[</span>\n      <span class=\"p\">{</span> <span class=\"k\">\"name\"</span><span class=\"p\">:</span> <span class=\"s\">\"id\"</span><span class=\"p\">,</span>\n        <span class=\"k\">\"type\"</span><span class=\"p\">:</span> <span class=\"s\">\"string\"</span><span class=\"p\">,</span>\n        <span class=\"k\">\"required\"</span><span class=\"p\">:</span> <span class=\"n\">true</span> <span class=\"p\">},</span>\n      <span class=\"p\">{</span> <span class=\"k\">\"name\"</span><span class=\"p\">:</span> <span class=\"s\">\"phase\"</span><span class=\"p\">,</span>\n        <span class=\"k\">\"type\"</span><span class=\"p\">:</span> <span class=\"s\">\"align|plan|run\"</span><span class=\"p\">,</span>\n        <span class=\"k\">\"required\"</span><span class=\"p\">:</span> <span class=\"n\">true</span> <span class=\"p\">},</span>\n      <span class=\"p\">{</span> <span class=\"k\">\"name\"</span><span class=\"p\">:</span> <span class=\"s\">\"locked\"</span><span class=\"p\">,</span>\n        <span class=\"k\">\"type\"</span><span class=\"p\">:</span> <span class=\"s\">\"boolean\"</span> <span class=\"p\">}</span>\n    <span class=\"p\">]</span>\n  <span class=\"p\">}</span>\n<span class=\"p\">}</span></pre>\n\n        <pre class=\"blob hidden\" data-view=\"html\"><span class=\"p\">{</span>\n  <span class=\"k\">\"id\"</span><span class=\"p\">:</span> <span class=\"s\">\"blk_7e2d\"</span><span class=\"p\">,</span>\n  <span class=\"k\">\"type\"</span><span class=\"p\">:</span> <span class=\"s\">\"html\"</span><span class=\"p\">,</span>\n  <span class=\"k\">\"props\"</span><span class=\"p\">:</span> <span class=\"p\">{</span>\n    <span class=\"k\">\"title\"</span><span class=\"p\">:</span> <span class=\"s\">\"Enclosure Cutaway\"</span><span class=\"p\">,</span>\n    <span class=\"k\">\"allowScripts\"</span><span class=\"p\">:</span> <span class=\"n\">false</span><span class=\"p\">,</span>\n    <span class=\"k\">\"html\"</span><span class=\"p\">:</span> <span class=\"s\">\"&lt;svg viewBox='0 0 168 92'&gt;...&lt;/svg&gt;\"</span>\n  <span class=\"p\">}</span>\n<span class=\"p\">}</span></pre>\n      </div>\n    </section>\n\n    <div class=\"connector\" aria-hidden=\"true\">\n      <svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\">\n        <path d=\"M5 9H19M19 9L15.5 5.5M19 9L15.5 12.5\" stroke=\"var(--ds-color-violet-solid)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n        <path d=\"M19 15H5M5 15L8.5 11.5M5 15L8.5 18.5\" stroke=\"var(--ds-color-green-solid)\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n      </svg>\n    </div>\n\n    <section class=\"panel agent\" aria-label=\"Agent surface\">\n      <div class=\"panel-head\">\n        <span class=\"role\">Agent Surface</span>\n        <span class=\"pill\" data-view=\"canvas\">vision + text</span>\n        <span class=\"pill hidden\" data-view=\"state\">markdown</span>\n        <span class=\"pill hidden\" data-view=\"html\">vision + code</span>\n      </div>\n      <div class=\"panel-body\">\n        <div class=\"agent-stack\" data-view=\"canvas\">\n          <div class=\"agent-thumb\">\n            <div class=\"thumb-bar\">\n              <span>render.png</span>\n              <span>vision</span>\n            </div>\n            <div class=\"thumb-frame\">\n              <svg width=\"136\" height=\"86\" viewBox=\"0 0 210 156\" fill=\"none\" aria-label=\"Agent thumbnail of write pipeline\">\n                <rect x=\"10\" y=\"10\" width=\"76\" height=\"32\" rx=\"3\" fill=\"var(--ds-color-blue-soft)\" stroke=\"var(--ds-color-blue-solid)\" stroke-width=\"1.5\"/>\n                <text x=\"48\" y=\"30\" text-anchor=\"middle\" font-family=\"var(--ds-font-family-sans)\" font-size=\"11\" font-weight=\"600\" fill=\"var(--ds-color-blue-text)\">Human UI</text>\n                <rect x=\"124\" y=\"10\" width=\"76\" height=\"32\" rx=\"3\" fill=\"var(--ds-color-green-soft)\" stroke=\"var(--ds-color-green-solid)\" stroke-width=\"1.5\"/>\n                <text x=\"162\" y=\"30\" text-anchor=\"middle\" font-family=\"var(--ds-font-family-sans)\" font-size=\"11\" font-weight=\"600\" fill=\"var(--ds-color-green-text)\">Agent MCP</text>\n                <path d=\"M48 42V58H105V66\" stroke=\"var(--ds-color-text-muted)\" stroke-width=\"1.5\"/>\n                <path d=\"M162 42V58H105V66\" stroke=\"var(--ds-color-text-muted)\" stroke-width=\"1.5\"/>\n                <polygon points=\"105,70 101,63 109,63\" fill=\"var(--ds-color-text-muted)\"/>\n                <rect x=\"44\" y=\"70\" width=\"122\" height=\"32\" rx=\"3\" fill=\"var(--ds-color-violet-soft)\" stroke=\"var(--ds-color-violet-solid)\" stroke-width=\"1.5\"/>\n                <text x=\"105\" y=\"90\" text-anchor=\"middle\" font-family=\"var(--ds-font-family-sans)\" font-size=\"11\" font-weight=\"600\" fill=\"var(--ds-color-violet-text)\">Write Authority</text>\n                <line x1=\"105\" y1=\"102\" x2=\"105\" y2=\"116\" stroke=\"var(--ds-color-text-muted)\" stroke-width=\"1.5\"/>\n                <polygon points=\"105,120 101,113 109,113\" fill=\"var(--ds-color-text-muted)\"/>\n                <rect x=\"58\" y=\"120\" width=\"94\" height=\"28\" rx=\"3\" fill=\"var(--ds-color-surface-page)\" stroke=\"var(--ds-color-border-default)\" stroke-width=\"1.5\"/>\n                <text x=\"105\" y=\"138\" text-anchor=\"middle\" font-family=\"var(--ds-font-family-mono)\" font-size=\"11\" fill=\"var(--ds-color-text-ink)\">doc.json</text>\n              </svg>\n            </div>\n          </div>\n          <pre class=\"blob\"><span class=\"c\"># blk_9c12 (canvas)</span>\n<span class=\"t\">n1</span>: Human UI\n<span class=\"t\">n2</span>: Agent MCP\n<span class=\"t\">n3</span>: Write Authority\n<span class=\"t\">n4</span>: doc.json\nn1 -&gt; n3, n2 -&gt; n3, n3 -&gt; n4</pre>\n        </div>\n\n        <pre class=\"blob hidden\" data-view=\"state\"><span class=\"c\"># blk_4f9a (state-shape)</span>\n<span class=\"k\">**SessionDraft**</span>\n\n<span class=\"p\">```</span>\n<span class=\"t\">id</span>: string (required)\n  <span class=\"c\"># Stable block address</span>\n<span class=\"t\">phase</span>: align | plan | run\n  <span class=\"c\"># Current lifecycle gate</span>\n<span class=\"t\">locked</span>?: boolean\n  <span class=\"c\"># Blocks concurrent writes</span>\n<span class=\"p\">```</span></pre>\n\n        <div class=\"agent-stack hidden\" data-view=\"html\">\n          <div class=\"agent-thumb\">\n            <div class=\"thumb-bar\">\n              <span>preview.png</span>\n              <span>vision</span>\n            </div>\n            <div class=\"thumb-frame\">\n              <svg width=\"136\" height=\"74\" viewBox=\"0 0 168 92\" fill=\"none\" aria-label=\"Agent thumbnail of enclosure cutaway\">\n                <polygon points=\"34,30 98,12 146,28 82,46\" fill=\"var(--ds-color-blue-soft)\" stroke=\"var(--ds-color-blue-solid)\" stroke-width=\"1.5\"/>\n                <polygon points=\"34,30 82,46 82,76 34,60\" fill=\"var(--ds-color-surface-panel)\" stroke=\"var(--ds-color-blue-solid)\" stroke-width=\"1.5\"/>\n                <polygon points=\"82,46 146,28 146,58 82,76\" fill=\"var(--ds-color-surface-sunken)\" stroke=\"var(--ds-color-blue-solid)\" stroke-width=\"1.5\"/>\n                <circle cx=\"52\" cy=\"30\" r=\"2.5\" fill=\"var(--ds-color-blue-solid)\"/>\n                <circle cx=\"98\" cy=\"18\" r=\"2.5\" fill=\"var(--ds-color-blue-solid)\"/>\n                <circle cx=\"128\" cy=\"28\" r=\"2.5\" fill=\"var(--ds-color-blue-solid)\"/>\n                <circle cx=\"82\" cy=\"40\" r=\"2.5\" fill=\"var(--ds-color-blue-solid)\"/>\n                <text x=\"114\" y=\"84\" font-family=\"var(--ds-font-family-mono)\" font-size=\"9\" fill=\"var(--ds-color-text-muted)\">140 mm</text>\n                <text x=\"36\" y=\"16\" font-family=\"var(--ds-font-family-mono)\" font-size=\"9\" fill=\"var(--ds-color-text-muted)\">85 mm</text>\n              </svg>\n            </div>\n          </div>\n          <pre class=\"blob\"><span class=\"c\"># blk_7e2d (html)</span>\n<span class=\"p\">```html</span>\n&lt;svg viewBox=\"0 0 168 92\"&gt;...&lt;/svg&gt;\n<span class=\"p\">```</span></pre>\n        </div>\n      </div>\n    </section>\n  </div>\n</div>\n\n<script>\nconst buttons = document.querySelectorAll('.switch-btn');\nconst views = document.querySelectorAll('[data-view]');\nfor (const btn of buttons) {\n  btn.addEventListener('click', () => {\n    const mode = btn.getAttribute('data-mode');\n    for (const b of buttons) {\n      b.setAttribute('aria-pressed', String(b === btn));\n    }\n    for (const v of views) {\n      v.classList.toggle('hidden', v.getAttribute('data-view') !== mode);\n    }\n  });\n}\n</script>\n</body>\n</html>",
+        "title": "One Block, Two Native Surfaces"
+      },
+      "children": []
+    },
+    "f-bridge-1": {
+      "id": "f-bridge-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Every block carries a stable ID, schema-checked props, a human visual renderer, an agent text renderer, and typed operations."
+        }
+      ],
+      "children": []
+    },
+    "f-bridge-2": {
+      "id": "f-bridge-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Every write passes through one validated authority that enforces schema checks, optimistic hash checks, draft locks, and the prose style gate."
+        }
+      ],
+      "children": []
+    },
+    "f-bridge-3": {
+      "id": "f-bridge-3",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Built-in typed blocks handle recurring shapes natively across software and hardware, while sandboxed "
+        },
+        {
+          "insert": "html",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " blocks step in only when bespoke geometry or interactivity is required."
+        }
+      ],
+      "children": []
+    },
+    "f-org-h": {
+      "id": "f-org-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "How a Corpus Is Organized"
+        }
+      ],
+      "children": []
+    },
+    "f-org-lead": {
+      "id": "f-org-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Every corpus declares one top-level organizing axis on its root page, in numbered reading order, using "
+        },
+        {
+          "insert": "Layout Patterns",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/40-layout-patterns"
+            }
+          }
+        },
+        {
+          "insert": ". A corpus records each contract, decision, and code map once on its narrowest owning page, following "
+        },
+        {
+          "insert": "Code Mapping and Decisions",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/50-code-mapping"
+            }
+          }
+        },
+        {
+          "insert": ". Docs System itself uses the Layered pattern because one protocol spans multiple packages, mapped in the Reading Ladder below."
+        }
+      ],
+      "children": []
+    },
+    "f-ladder-h": {
+      "id": "f-ladder-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Reading Ladder"
+        }
+      ],
+      "children": []
+    },
+    "f-ladder-lead": {
+      "id": "f-ladder-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Start at the page that matches your question and follow references down when you need deeper contracts."
+        }
+      ],
+      "children": []
+    },
+    "f-ladder-group-intent": {
+      "id": "f-ladder-group-intent",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Core Intent",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "f-ladder-1",
+        "f-ladder-2"
+      ]
+    },
+    "f-ladder-1": {
+      "id": "f-ladder-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
           "insert": "Manifesto",
@@ -52,27 +224,19 @@
               "path": "00-foundation/00-manifesto"
             }
           }
-        }
-      ],
-      "children": [
-        "b-found-manifesto-gloss"
-      ]
-    },
-    "b-found-manifesto-gloss": {
-      "id": "b-found-manifesto-gloss",
-      "type": "list-item",
-      "props": {},
-      "text": [
+        },
         {
-          "insert": "Why documentation exists: knowledge transfer, trust, and preserving human intent as agents act on code."
+          "insert": " explains why compounding understanding and human-AI alignment require a dedicated protocol."
         }
       ],
       "children": []
     },
-    "b-found-principles": {
-      "id": "b-found-principles",
+    "f-ladder-2": {
+      "id": "f-ladder-2",
       "type": "list-item",
-      "props": {},
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
           "insert": "Design Principles",
@@ -82,19 +246,208 @@
               "path": "00-foundation/10-design-principles"
             }
           }
+        },
+        {
+          "insert": " defines the non-negotiable protocol and experience rules that govern every surface and block type."
+        }
+      ],
+      "children": []
+    },
+    "f-ladder-group-arch": {
+      "id": "f-ladder-group-arch",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Architecture and Contracts",
+          "attributes": {
+            "bold": true
+          }
         }
       ],
       "children": [
-        "b-found-principles-gloss"
+        "f-ladder-3",
+        "f-ladder-4",
+        "f-ladder-5"
       ]
     },
-    "b-found-principles-gloss": {
-      "id": "b-found-principles-gloss",
+    "f-ladder-3": {
+      "id": "f-ladder-3",
       "type": "list-item",
-      "props": {},
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
-          "insert": "Why the system uses one addressable artifact, equal reading surfaces, closed blocks, bounded customization, and restrained visuals."
+          "insert": "System Design",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design"
+            }
+          }
+        },
+        {
+          "insert": " maps the architecture across standards, the translation layer, the data model, and hosting."
+        }
+      ],
+      "children": []
+    },
+    "f-ladder-4": {
+      "id": "f-ladder-4",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Translation Layer",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/20-translation-layer"
+            }
+          }
+        },
+        {
+          "insert": " specifies how the human workbench, MCP tools, and CLI render and mutate the same canonical block tree."
+        }
+      ],
+      "children": []
+    },
+    "f-ladder-5": {
+      "id": "f-ladder-5",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Block Vocabulary",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/40-block-vocabulary"
+            }
+          }
+        },
+        {
+          "insert": " documents the closed catalog of 23 typed blocks and their dual-surface contracts."
+        }
+      ],
+      "children": []
+    },
+    "f-ladder-group-code": {
+      "id": "f-ladder-group-code",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Implementation, Guides, and Reference",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "f-ladder-6",
+        "f-ladder-7",
+        "f-ladder-8",
+        "f-ladder-9"
+      ]
+    },
+    "f-ladder-6": {
+      "id": "f-ladder-6",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Implementation Overview",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "30-implementation",
+              "label": "Implementation Overview"
+            }
+          }
+        },
+        {
+          "insert": " maps the system design to current packages, workbench wiring, and key implementation choices."
+        }
+      ],
+      "children": []
+    },
+    "f-ladder-7": {
+      "id": "f-ladder-7",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Guides",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "40-guides",
+              "label": "Guides"
+            }
+          }
+        },
+        {
+          "insert": " holds authoring workflows, component recipes, and operator walkthroughs."
+        }
+      ],
+      "children": []
+    },
+    "f-ladder-8": {
+      "id": "f-ladder-8",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Specs",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "90-specs",
+              "label": "Specs"
+            }
+          }
+        },
+        {
+          "insert": " holds working proposals and active design specifications before adoption."
+        }
+      ],
+      "children": []
+    },
+    "f-ladder-9": {
+      "id": "f-ladder-9",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Appendix",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "99-appendix",
+              "label": "Appendix"
+            }
+          }
+        },
+        {
+          "insert": " holds the prose style guide and shared reference pages."
         }
       ],
       "children": []

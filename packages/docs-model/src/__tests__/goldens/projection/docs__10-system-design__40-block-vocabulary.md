@@ -1,12 +1,12 @@
-Every block type defines two forms of itself: a rich component in the workbench and a deterministic, greppable markdown form on the agent surface. The vocabulary is the set of twenty-two types both renders speak. Fourteen component families own those types, and their reference pages sit in five groups.
+Every block type defines two forms of itself, rendering a visual component in the workbench and a deterministic, greppable markdown form on the agent surface. The vocabulary is the closed set of 23 types that both surfaces speak. Fourteen component families own those 23 types, and their reference pages sit in five groups.
 
-> **Decision: Twenty-Two Registered Types** — The source of truth is `DOC_BLOCK_TYPES` in docs-model's `doc-schema.ts`, which lists exactly twenty-two type strings. A small vocabulary keeps the render stable, the editor learnable, and the agent edit surface enumerable.
+> **Decision: Twenty-Three Registered Types** — The source of truth is `DOC_BLOCK_TYPES` in docs-model's `doc-schema.ts`, which lists 23 type strings. A small closed vocabulary keeps rendering predictable, the editor learnable, and the agent edit surface enumerable.
 
-For documenting agentic systems, three of those types carry the whole model:
+The vocabulary serves intent transfer across software systems, physical builds, plans, and research. Pick the most constrained built-in block that carries the shape, and reserve sandboxed `html` for bespoke visuals that no typed block can represent.
 
-A state-shape block carries the shape of state and an example instance side by side. An interaction-surface block lists the operations that change or query it. Annotated code blocks hold the source evidence.
+For structured contracts, `state-shape` pairs fields with an example instance, `interaction-surface` lists operations, and `code` holds annotated source evidence. For spatial, layered, or physical layouts, `canvas`, `stack`, `sequence`, `image-grid`, and `html` carry the geometry directly. See Structure for the shape-to-block routing table and Show the Shape escalation razor.
 
-## The Twenty-Two Types
+## The Twenty-Three Types
 
 | type | family | purpose |
 | --- | --- | --- |
@@ -19,6 +19,7 @@ A state-shape block carries the shape of state and an example instance side by s
 | image-grid | rich-text | Ordered images with individual headings, alt text, captions, and responsive columns. |
 | video | rich-text | Bundle video (src) or external URL (url). YouTube/Vimeo/Loom embed privacy-friendly players. |
 | html | rich-text | Self-contained HTML/CSS artifact in an opaque-origin sandbox. Optional inline scripts. |
+| app-embed | rich-text | Live view of a codebase-declared app in a sandboxed iframe. Carries app plus optional codebase, view, params, title, height, and poster. |
 | code | code | Source code in text. props.language plus optional props.annotations side notes. |
 | pseudocode | pseudocode | Algorithm sketch in text. Keywords and calls highlight, and optional props.diff reads leading +/- markers. |
 | structured-table | structured-table | Typed table from props.columns (string[]) and props.rows (string[][]). |
@@ -39,7 +40,7 @@ The family pages sit in five groups. Each group page opens with a table of its b
 
 - Text and media
 
-  - The Rich text family owns paragraph, heading, list-item, callout, divider, image, image-grid, video, and html.
+  - The Rich text family owns paragraph, heading, list-item, callout, divider, image, image-grid, video, html, and app-embed.
 
 - Code
 
@@ -73,6 +74,6 @@ Every family page follows one skeleton. The deep story of how a component operat
 
 - **Depth**
 
-  - Inline when short; a subpage when deep.
+  - Keep details inline when short, and move deep references to a subpage.
 
   - Rich text keeps per-type reference pages as subpages.

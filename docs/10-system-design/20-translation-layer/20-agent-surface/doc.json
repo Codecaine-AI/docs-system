@@ -10,18 +10,28 @@
       "props": {},
       "children": [
         "b-asurf-intro-1",
-        "pm-mruslbt4-3-zf4evd",
+        "as-loop-h",
+        "as-loop-lead",
+        "as-loop-html",
+        "as-contracts-h",
+        "as-contracts-lead",
+        "as-read-shape",
+        "as-write-shape",
+        "as-check-shape",
+        "as-ops-surface",
+        "b-asurf-transport-h",
+        "b-asurf-transport-lead",
+        "b-asurf-ops-table",
         "b-asurf-read-h-2",
-        "b-asurf-read-code-3",
+        "b-asurf-read-lead",
         "b-asurf-read-pinned-4",
         "b-asurf-read-greppable-5",
+        "b-asurf-read-code-3",
         "b-asurf-write-h-6",
+        "b-asurf-write-lead",
         "b-asurf-write-ops-7",
-        "b-asurf-write-locks-8",
         "b-asurf-write-gate-9",
-        "b-asurf-why-h-10",
-        "b-asurf-why-text-11",
-        "b-asurf-why-typed-13"
+        "b-asurf-write-envelope"
       ]
     },
     "b-asurf-intro-1": {
@@ -30,20 +40,556 @@
       "props": {},
       "text": [
         {
-          "insert": "An agent meets the same document as rendered markdown and writes through typed operations. "
+          "insert": "The agent surface is transport-agnostic, using "
+        },
+        {
+          "insert": "docs-mcp",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " as the primary protocol for live agent sessions and "
+        },
+        {
+          "insert": "docs-cli",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " as the shell companion for scripts and CI. This page defines the read projection, typed mutation contract, vision previews, and prose style gate."
         }
       ],
       "children": []
     },
-    "pm-mruslbt4-3-zf4evd": {
-      "id": "pm-mruslbt4-3-zf4evd",
+    "as-loop-h": {
+      "id": "as-loop-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Inside the Agent Surface"
+        }
+      ],
+      "children": []
+    },
+    "as-loop-lead": {
+      "id": "as-loop-lead",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "This page states the read contract and the write contract."
+          "insert": "Every agent editing task runs through four gated stages over docs-mcp. Step through the interactive figure below to inspect the exact calls, feedback fields, and completion gates."
         }
       ],
+      "children": []
+    },
+    "as-loop-html": {
+      "id": "as-loop-html",
+      "type": "html",
+      "props": {
+        "allowScripts": true,
+        "html": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<style>\n:root {\n  --ds-color-surface-page: #fdfdfd;\n  --ds-color-surface-panel: #f8f8f7;\n  --ds-color-surface-sunken: color-mix(in srgb, #1f1f1f 5%, #f8f8f7);\n  --ds-color-code-bg: color-mix(in srgb, #ebeced 30%, transparent);\n  --ds-color-text-ink: #1f1f1f;\n  --ds-color-text-body: #2a2a2a;\n  --ds-color-text-muted: #666562;\n  --ds-color-text-faint: #9b9a97;\n  --ds-color-border-default: #e6e5e3;\n  --ds-color-border-subtle: #efeeec;\n  --ds-color-code-border: #e6e5e3;\n  --ds-color-blue-soft: #ddebf1;\n  --ds-color-blue-text: #0b6e99;\n  --ds-color-blue-solid: #0b6e99;\n  --ds-color-violet-soft: #eae4f2;\n  --ds-color-violet-text: #6940a5;\n  --ds-color-green-soft: #e2efe6;\n  --ds-color-green-line: color-mix(in srgb, #287c55 38%, #f8f8f7);\n  --ds-color-green-text: #26744f;\n  --ds-color-green-solid: #287c55;\n  --ds-color-amber-soft: #f5ecd7;\n  --ds-color-amber-text: #945d00;\n  --ds-color-red-soft: #fbe4e4;\n  --ds-color-red-text: #c62121;\n  --ds-font-family-sans: Inter, ui-sans-serif, system-ui, sans-serif;\n  --ds-font-family-mono: \"IBM Plex Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;\n  --ds-font-size-ui-xs: 12px;\n  --ds-font-size-ui-sm: 13px;\n  --ds-font-weight-medium: 500;\n  --ds-font-weight-semibold: 600;\n  --ds-radius-pill: 9999px;\n  --ds-border-width-hairline: 1px;\n  --ds-shadow-card: 0 0 0 1px #0000000f, 0 1px 2px -1px #0000000f, 0 2px 4px 0 #0000000a;\n}\n@media (prefers-color-scheme: dark) {\n  :root {\n    --ds-color-surface-page: #0d1117;\n    --ds-color-surface-panel: #151b23;\n    --ds-color-surface-sunken: color-mix(in srgb, #f0f6fc 5%, #151b23);\n    --ds-color-code-bg: #1e1e1e;\n    --ds-color-text-ink: #f0f6fc;\n    --ds-color-text-body: #d1d9e0;\n    --ds-color-text-muted: #9198a1;\n    --ds-color-text-faint: #656c76;\n    --ds-color-border-default: #3d444d;\n    --ds-color-border-subtle: #262c36;\n    --ds-color-code-border: #3c3c3c;\n    --ds-color-blue-soft: color-mix(in srgb, #4493f8 13%, #151b23);\n    --ds-color-blue-text: #4493f8;\n    --ds-color-blue-solid: #4493f8;\n    --ds-color-violet-soft: color-mix(in srgb, #ab7df8 13%, #151b23);\n    --ds-color-violet-text: #ab7df8;\n    --ds-color-green-soft: color-mix(in srgb, #3fb950 13%, #151b23);\n    --ds-color-green-line: color-mix(in srgb, #3fb950 45%, #151b23);\n    --ds-color-green-text: #3fb950;\n    --ds-color-green-solid: #3fb950;\n    --ds-color-amber-soft: color-mix(in srgb, #d29922 14%, #151b23);\n    --ds-color-amber-text: #e3b341;\n    --ds-color-red-soft: color-mix(in srgb, #f85149 13%, #151b23);\n    --ds-color-red-text: #f85b53;\n    --ds-shadow-card: 0 0 0 1px #ffffff14;\n  }\n}\n* { box-sizing: border-box; }\nhtml, body { margin: 0; padding: 0; font-family: var(--ds-font-family-sans); color: var(--ds-color-text-body); font-size: var(--ds-font-size-ui-sm); line-height: 1.45; }\n.wrap { padding: 12px 2px 6px; }\n.bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }\n.caption { font-size: var(--ds-font-size-ui-xs); color: var(--ds-color-text-muted); }\n.tabs { display: inline-flex; gap: 2px; padding: 2px; background: var(--ds-color-surface-sunken); border: var(--ds-border-width-hairline) solid var(--ds-color-border-subtle); border-radius: 6px; }\n.tab { appearance: none; border: 0; background: transparent; color: var(--ds-color-text-muted); font: var(--ds-font-weight-medium) var(--ds-font-size-ui-xs)/1 var(--ds-font-family-sans); padding: 6px 10px; border-radius: 4px; cursor: pointer; }\n.tab[aria-selected=\"true\"] { background: var(--ds-color-surface-page); color: var(--ds-color-text-ink); box-shadow: var(--ds-shadow-card); }\n.grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 12px; }\n@media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }\n.card { background: var(--ds-color-surface-panel); border: var(--ds-border-width-hairline) solid var(--ds-color-border-default); border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; }\n.head { display: flex; align-items: center; justify-content: space-between; padding: 8px 11px; background: var(--ds-color-surface-page); border-bottom: var(--ds-border-width-hairline) solid var(--ds-color-border-subtle); }\n.title { font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ds-color-text-muted); }\n.pill { font-family: var(--ds-font-family-mono); font-size: 11px; padding: 2px 7px; border-radius: var(--ds-radius-pill); font-weight: 500; }\n.pill.blue { background: var(--ds-color-blue-soft); color: var(--ds-color-blue-text); }\n.pill.green { background: var(--ds-color-green-soft); color: var(--ds-color-green-text); }\n.pill.amber { background: var(--ds-color-amber-soft); color: var(--ds-color-amber-text); }\n.pill.red { background: var(--ds-color-red-soft); color: var(--ds-color-red-text); }\n.body { padding: 11px; display: flex; flex-direction: column; gap: 8px; flex: 1; }\n.code { font-family: var(--ds-font-family-mono); font-size: 11.5px; background: var(--ds-color-code-bg); border: var(--ds-border-width-hairline) solid var(--ds-color-code-border); border-radius: 6px; padding: 8px 10px; white-space: pre-wrap; word-break: break-word; color: var(--ds-color-text-ink); }\n.row { display: flex; align-items: center; justify-content: space-between; padding: 6px 9px; background: var(--ds-color-surface-page); border: var(--ds-border-width-hairline) solid var(--ds-color-border-subtle); border-radius: 6px; font-size: 12px; }\n.row.ok { border-color: var(--ds-color-green-line); background: var(--ds-color-green-soft); color: var(--ds-color-green-text); font-weight: 500; }\n.row.err { background: var(--ds-color-red-soft); color: var(--ds-color-red-text); font-weight: 500; }\n.preview-box { background: var(--ds-color-surface-page); border: var(--ds-border-width-hairline) solid var(--ds-color-border-default); border-radius: 6px; padding: 8px 10px; }\n.note { font-size: 11.5px; color: var(--ds-color-text-muted); }\n</style>\n</head>\n<body>\n<div class=\"wrap\">\n  <div class=\"bar\">\n    <div class=\"caption\" id=\"cap\">Every agent edit task follows four gated stages through docs-mcp.</div>\n    <div class=\"tabs\" role=\"tablist\">\n      <button class=\"tab\" role=\"tab\" aria-selected=\"true\" data-stage=\"begin\">1. Begin &amp; Unlock</button>\n      <button class=\"tab\" role=\"tab\" aria-selected=\"false\" data-stage=\"read\">2. Read &amp; Project</button>\n      <button class=\"tab\" role=\"tab\" aria-selected=\"false\" data-stage=\"mutate\">3. Mutate &amp; Feedback</button>\n      <button class=\"tab\" role=\"tab\" aria-selected=\"false\" data-stage=\"check\">4. Gate &amp; Finish</button>\n    </div>\n  </div>\n  <div class=\"grid\" id=\"grid\"></div>\n</div>\n<script>\nconst STAGES = {\n  begin: {\n    cap: 'A task pins the current guidance snapshot with docs_begin and unlocks writes by reading topic \"style\".',\n    reqPill: ['session setup', 'blue'], resPill: ['write-gated', 'green'],\n    req: `<div class=\"code\">1. docs_capabilities()\\n2. docs_begin({ project: \"docs-system\" })\\n3. docs_guidance({ task_id, topic: \"style\" })</div><div class=\"note\">Optional topics (standards-*, components, sequence-writing) load on demand.</div>`,\n    res: `<div class=\"row ok\"><span>task_id pinned</span><code>t-8f2a...</code></div><div class=\"row ok\"><span>topic \"style\" read</span><span>writes unlocked</span></div><div class=\"row err\"><span>Write before style?</span><span>403 Refused</span></div><div class=\"note\">First touch of any page pins its baseline so docs_check gates only violations this task introduced.</div>`\n  },\n  read: {\n    cap: 'docs_read delivers compact deterministic Markdown paired with stable block IDs, expected_hash, and current lints.',\n    reqPill: ['query', 'blue'], resPill: ['DocReadPayload', 'green'],\n    req: `<div class=\"code\">docs_read({\\n  project: \"docs-system\",\\n  path: \"10-system-design/20-translation-layer\"\\n})</div><div class=\"note\">CLI equivalent: <code>docs-cli render &lt;path&gt;</code> for scripts and grep.</div>`,\n    res: `<div class=\"code\">expected_hash: \"H2\"\\nmarkdown: \"Every page lives in a doc.json bundle...\"\\ndoc.blocks[\"intro\"]: { type: \"paragraph\", ... }\\nlint: { phase: \"complete\", blocking: [] }</div><div class=\"note\"><code>html</code> blocks project fenced source and prose claims; visual blocks carry bundle-relative sidecar paths.</div>`\n  },\n  mutate: {\n    cap: 'Every mutation returns ok, the next expected_hash, structured findings, and a next directive (plus inline PNG for Sequence).',\n    reqPill: ['typed op', 'blue'], resPill: ['DocWriteFeedback', 'green'],\n    req: `<div class=\"code\">docs_apply_ops({\\n  path, expected_hash: \"H2\", task_id,\\n  ops: [{ type: \"updateBlock\", blockId: \"intro\", ... }]\\n})</div><div class=\"note\">Tree ops (<code>docs_create</code>, <code>docs_move</code>) also return live <code>tree_health</code>.</div>`,\n    res: `<div class=\"row ok\"><span>ok: true · expected_hash: \"H3\"</span><span>0 style_findings</span></div><div class=\"preview-box\"><div style=\"display:flex;justify-content:space-between;align-items:center;margin-bottom:4px\"><strong style=\"font-size:11.5px\">Visual Feedback</strong><span class=\"pill green\">Sequence PNG shipped</span></div><div class=\"note\"><code>docs_sequence_*</code> returns an inline PNG today. <code>docs_canvas_*</code> returns lint findings only; Canvas and <code>html</code> inline renders are <span class=\"pill amber\">Proposed</span>.</div></div>`\n  },\n  check: {\n    cap: 'docs_check runs all completion gates against the task baseline before the agent declares done.',\n    reqPill: ['completion gate', 'blue'], resPill: ['DocCheckResult', 'green'],\n    req: `<div class=\"code\">docs_check({\\n  project: \"docs-system\",\\n  path: \"10-system-design/20-translation-layer\",\\n  task_id\\n})</div><div class=\"note\">Pre-existing debt on untouched blocks stays advisory; newly introduced issues block completion.</div>`,\n    res: `<div class=\"row ok\"><span>Schema &amp; structure</span><span>valid</span></div><div class=\"row ok\"><span>style_gate (task-introduced)</span><span>0 open</span></div><div class=\"row ok\"><span>components (touched Canvas / Sequence)</span><span>ok</span></div><div class=\"row ok\"><span>tree_gate (9-cap, dense, max-depth)</span><span>0 open</span></div>`\n  }\n};\nfunction render(key) {\n  const s = STAGES[key];\n  document.getElementById('cap').textContent = s.cap;\n  document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.stage === key)));\n  document.getElementById('grid').innerHTML = `<div class=\"card\"><div class=\"head\"><span class=\"title\">Agent Call</span><span class=\"pill ${s.reqPill[1]}\">${s.reqPill[0]}</span></div><div class=\"body\">${s.req}</div></div><div class=\"card\"><div class=\"head\"><span class=\"title\">Server Response</span><span class=\"pill ${s.resPill[1]}\">${s.resPill[0]}</span></div><div class=\"body\">${s.res}</div></div>`;\n}\ndocument.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => render(b.dataset.stage)));\nrender('begin');\n</script>\n</body>\n</html>",
+        "title": "Inside the Agent Surface"
+      },
+      "children": []
+    },
+    "as-contracts-h": {
+      "id": "as-contracts-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Payloads and Tool Contracts"
+        }
+      ],
+      "children": []
+    },
+    "as-contracts-lead": {
+      "id": "as-contracts-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Agent reads, mutations, and completion checks return structured payloads so tools verify every change before finishing a task."
+        }
+      ],
+      "children": []
+    },
+    "as-read-shape": {
+      "id": "as-read-shape",
+      "type": "state-shape",
+      "props": {
+        "example": "{\n  \"ok\": true,\n  \"bundlePath\": \"10-system-design/20-translation-layer\",\n  \"hash\": \"H2\",\n  \"expected_hash\": \"H2\",\n  \"markdown\": \"Every page lives in a doc.json bundle...\",\n  \"doc\": { \"schemaVersion\": 1, \"root\": \"root\" },\n  \"lint\": { \"phase\": \"complete\", \"findings\": [], \"blocking\": [] }\n}",
+        "fields": [
+          {
+            "description": "True when the bundle loaded and validated cleanly.",
+            "name": "ok",
+            "type": "boolean"
+          },
+          {
+            "description": "Normalized bundle path relative to the corpus docs root.",
+            "name": "bundlePath",
+            "type": "string"
+          },
+          {
+            "description": "Current SHA-256 content hash of doc.json.",
+            "name": "hash",
+            "type": "string"
+          },
+          {
+            "description": "Alias for hash passed verbatim to the next write tool.",
+            "name": "expected_hash",
+            "type": "string"
+          },
+          {
+            "description": "Deterministic Markdown projection used for fast reading and grep.",
+            "name": "markdown",
+            "type": "string"
+          },
+          {
+            "description": "Full validated block tree carrying stable block IDs.",
+            "name": "doc",
+            "type": "DocDocument"
+          },
+          {
+            "description": "Current complete-phase authoring lint report for the page.",
+            "name": "lint",
+            "type": "LintReport"
+          }
+        ],
+        "name": "DocReadPayload",
+        "source": {
+          "path": "packages/docs-mcp/src/tools.ts"
+        }
+      },
+      "children": []
+    },
+    "as-write-shape": {
+      "id": "as-write-shape",
+      "type": "state-shape",
+      "props": {
+        "example": "{\n  \"ok\": true,\n  \"expected_hash\": \"H3\",\n  \"style_findings\": { \"shown\": [], \"omitted\": 0 },\n  \"tree_health\": { \"ok\": true, \"findings\": [] },\n  \"next\": \"Changes are saved. Run docs_check with task_id before reporting completion.\",\n  \"doc_omitted_blocks\": 18\n}",
+        "fields": [
+          {
+            "description": "True when the mutation committed atomically to disk.",
+            "name": "ok",
+            "type": "boolean"
+          },
+          {
+            "description": "New revision hash required by any subsequent write in the same task.",
+            "name": "expected_hash",
+            "type": "string"
+          },
+          {
+            "description": "Up to 5 style findings on touched blocks from this write.",
+            "name": "style_findings",
+            "required": false,
+            "type": "StyleFeedback"
+          },
+          {
+            "description": "Live folder structure findings returned by docs_create and docs_move.",
+            "name": "tree_health",
+            "required": false,
+            "type": "TreeHealthReport"
+          },
+          {
+            "description": "Actionable directive telling the agent what remains open before completion.",
+            "name": "next",
+            "type": "string"
+          },
+          {
+            "description": "Count of untouched blocks pruned from the echoed doc to keep responses compact.",
+            "name": "doc_omitted_blocks",
+            "required": false,
+            "type": "number"
+          }
+        ],
+        "name": "DocWriteFeedback",
+        "source": {
+          "path": "packages/docs-mcp/src/tools.ts"
+        }
+      },
+      "children": []
+    },
+    "as-check-shape": {
+      "id": "as-check-shape",
+      "type": "state-shape",
+      "props": {
+        "example": "{\n  \"ok\": true,\n  \"structurally_valid\": true,\n  \"hash\": \"H3\",\n  \"lint\": { \"phase\": \"complete\", \"findings\": [], \"blocking\": [] },\n  \"components\": [],\n  \"style_gate\": [],\n  \"tree_health\": { \"ok\": true, \"findings\": [] }\n}",
+        "fields": [
+          {
+            "description": "True only when schema, blocking lints, touched components, style_gate, and tree_gate all pass.",
+            "name": "ok",
+            "type": "boolean"
+          },
+          {
+            "description": "Schema validation status of the persisted bundle.",
+            "name": "structurally_valid",
+            "type": "boolean"
+          },
+          {
+            "description": "Current revision hash of the checked page.",
+            "name": "hash",
+            "type": "string"
+          },
+          {
+            "description": "Complete-phase deterministic authoring lint findings.",
+            "name": "lint",
+            "type": "LintReport"
+          },
+          {
+            "description": "Per-block lint status for Canvas and Sequence sidecars. touched_by_task gates failures.",
+            "name": "components",
+            "type": "ComponentCheck[]"
+          },
+          {
+            "description": "Task-introduced style violations that fail ok when task_id is supplied.",
+            "name": "style_gate",
+            "required": false,
+            "type": "StyleFinding[]"
+          },
+          {
+            "description": "Live folder structure findings for the page parent and own children. Newly introduced cap, dense, or depth issues populate tree_gate.",
+            "name": "tree_health",
+            "type": "TreeHealthReport"
+          }
+        ],
+        "name": "DocCheckResult",
+        "source": {
+          "path": "packages/docs-mcp/src/tools.ts"
+        }
+      },
+      "children": []
+    },
+    "as-ops-surface": {
+      "id": "as-ops-surface",
+      "type": "interaction-surface",
+      "props": {
+        "operations": [
+          {
+            "description": "Start a pinned editing task and return task_id. All writes require reading guidance topic style under this task_id.",
+            "exampleCall": "docs_begin({ project: \"docs-system\" })",
+            "kind": "action",
+            "name": "docs_begin",
+            "params": [
+              {
+                "description": "Project ID discovered from docs_capabilities.",
+                "name": "project",
+                "required": true,
+                "type": "string"
+              }
+            ],
+            "returns": "{ ok: true, task_id: string, snapshot_id: string }"
+          },
+          {
+            "description": "Read a guidance topic under task_id. Reading topic style unlocks write tools, and sequence-writing unlocks sequence tools.",
+            "exampleCall": "docs_guidance({ task_id: \"t-8f2a9c\", topic: \"style\" })",
+            "kind": "query",
+            "name": "docs_guidance",
+            "params": [
+              {
+                "description": "Active task identifier from docs_begin.",
+                "name": "task_id",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "description": "Topic ID such as style, components, sequence-writing, or standards-layout-patterns.",
+                "name": "topic",
+                "required": true,
+                "type": "string"
+              }
+            ],
+            "returns": "{ ok: true, topic: string, guidance: string }"
+          },
+          {
+            "description": "Read a page's Markdown projection, stable block IDs, revision hash, and complete-phase lints.",
+            "exampleCall": "docs_read({ project: \"docs-system\", path: \"10-system-design/20-translation-layer\" })",
+            "kind": "query",
+            "name": "docs_read",
+            "params": [
+              {
+                "description": "Target project ID.",
+                "name": "project",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "description": "Bundle path relative to the corpus docs root.",
+                "name": "path",
+                "required": true,
+                "type": "string"
+              }
+            ],
+            "returns": "DocReadPayload"
+          },
+          {
+            "description": "Apply an atomic batch of typed DocOp mutations against expected_hash. Refuses with 409 on stale hash or 423 on active DraftLock.",
+            "exampleCall": "docs_apply_ops({ project: \"docs-system\", path: \"10-system-design/20-translation-layer\", expected_hash: \"H2\", task_id: \"t-8f2a9c\", ops: [updateOp] })",
+            "kind": "action",
+            "name": "docs_apply_ops",
+            "params": [
+              {
+                "description": "Target project ID.",
+                "name": "project",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "description": "Bundle path to update.",
+                "name": "path",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "description": "Revision hash from the latest docs_read or write.",
+                "name": "expected_hash",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "description": "Ordered typed operations to apply atomically.",
+                "name": "ops",
+                "required": true,
+                "type": "DocOp[]"
+              }
+            ],
+            "returns": "DocWriteFeedback"
+          },
+          {
+            "description": "Create a new bundle through the tree service and return live tree_health findings for its parent folder.",
+            "exampleCall": "docs_create({ project: \"docs-system\", path: \"90-specs/50-new-spec\", title: \"New Spec\", expected_absent: true, task_id: \"t-8f2a9c\" })",
+            "kind": "action",
+            "name": "docs_create",
+            "params": [
+              {
+                "description": "Target bundle path.",
+                "name": "path",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "description": "Display title for the new bundle.",
+                "name": "title",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "description": "Must be true so existing bundles are never overwritten.",
+                "name": "expected_absent",
+                "required": true,
+                "type": "true"
+              }
+            ],
+            "returns": "DocWriteFeedback"
+          },
+          {
+            "description": "Run final schema, style_gate, touched component, and tree_gate checks under task_id before reporting done.",
+            "exampleCall": "docs_check({ project: \"docs-system\", path: \"10-system-design/20-translation-layer\", task_id: \"t-8f2a9c\" })",
+            "kind": "query",
+            "name": "docs_check",
+            "params": [
+              {
+                "description": "Target project ID.",
+                "name": "project",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "description": "Bundle path to verify.",
+                "name": "path",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "description": "Active task identifier for baseline-scoped gates.",
+                "name": "task_id",
+                "required": true,
+                "type": "string"
+              }
+            ],
+            "returns": "DocCheckResult"
+          }
+        ],
+        "title": "Core Agent MCP Operations"
+      },
+      "children": []
+    },
+    "b-asurf-transport-h": {
+      "id": "b-asurf-transport-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Transport Mapping"
+        }
+      ],
+      "children": []
+    },
+    "b-asurf-transport-lead": {
+      "id": "b-asurf-transport-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Core agent workflows map across the MCP tools and the shell CLI without changing the underlying canonical state or validation rules."
+        }
+      ],
+      "children": []
+    },
+    "b-asurf-ops-table": {
+      "id": "b-asurf-ops-table",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Operation",
+          "MCP Tool (Primary)",
+          "CLI Command (Shell and CI)"
+        ],
+        "rows": [
+          [
+            "Discover projects and guidance",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_capabilities"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_guidance"
+              }
+            ],
+            "None (MCP session protocol)"
+          ],
+          [
+            "Start an edit task",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_begin"
+              }
+            ],
+            "None (MCP task pin)"
+          ],
+          [
+            "List or search pages",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_tree"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_search"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs-cli grep <term>"
+              }
+            ]
+          ],
+          [
+            "Read markdown and block IDs",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_read"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_component_read"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs-cli render <path>"
+              }
+            ]
+          ],
+          [
+            "Apply typed mutations",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_apply_ops"
+              },
+              {
+                "insert": ", component tools"
+              }
+            ],
+            "None (MCP or HTTP API)"
+          ],
+          [
+            "Validate and check style",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_check"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs-cli audit"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs-cli style lint"
+              }
+            ]
+          ]
+        ],
+        "title": "Agent operations by transport"
+      },
       "children": []
     },
     "b-asurf-read-h-2": {
@@ -54,32 +600,18 @@
       },
       "text": [
         {
-          "insert": "Reading"
+          "insert": "Reading and Visual Feedback"
         }
       ],
       "children": []
     },
-    "b-asurf-read-code-3": {
-      "id": "b-asurf-read-code-3",
-      "type": "code",
-      "props": {
-        "annotations": [
-          {
-            "lines": "1",
-            "label": "Render",
-            "note": "Prints the doc as stable markdown — title, then body."
-          },
-          {
-            "lines": "2",
-            "label": "Grep",
-            "note": "Searches every doc as its rendered text, not its bytes."
-          }
-        ],
-        "language": "bash"
-      },
+    "b-asurf-read-lead": {
+      "id": "b-asurf-read-lead",
+      "type": "paragraph",
+      "props": {},
       "text": [
         {
-          "insert": "docs render 10-system-design/10-doc-standards/10-structure\ndocs grep \"depth ladder\""
+          "insert": "Page reads return deterministic markdown paired with exact block IDs, revision hashes, and complete-phase lints. Inline PNG visual previews ship today on Sequence mutations, while Canvas and html previews are proposed."
         }
       ],
       "children": []
@@ -90,7 +622,45 @@
       "props": {},
       "text": [
         {
-          "insert": "The render is part of the contract. Every doc's markdown is pinned byte-for-byte by golden tests."
+          "insert": "Deterministic Projection and Block IDs",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-asurf-read-pinned-sub1",
+        "b-asurf-read-pinned-sub2"
+      ]
+    },
+    "b-asurf-read-pinned-sub1": {
+      "id": "b-asurf-read-pinned-sub1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Every block type implements a pure markdown projection pinned byte-for-byte by golden tests, keeping headings, callouts, tables, and references greppable."
+        }
+      ],
+      "children": []
+    },
+    "b-asurf-read-pinned-sub2": {
+      "id": "b-asurf-read-pinned-sub2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "docs_read",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " returns the normalized block tree alongside rendered markdown so agents target exact block IDs and carry the current revision hash."
         }
       ],
       "children": []
@@ -101,11 +671,15 @@
       "props": {},
       "text": [
         {
-          "insert": "Structure is greppable"
+          "insert": "Honest Visual Feedback (Shipped vs. Proposed)",
+          "attributes": {
+            "bold": true
+          }
         }
       ],
       "children": [
-        "b-asurf-read-greppable-5-gloss"
+        "b-asurf-read-greppable-5-gloss",
+        "b-asurf-read-vision-sub2"
       ]
     },
     "b-asurf-read-greppable-5-gloss": {
@@ -114,7 +688,94 @@
       "props": {},
       "text": [
         {
-          "insert": "Headings, labeled callouts, and reference names are all plain text in the render."
+          "insert": "Sequence edits ("
+        },
+        {
+          "insert": "docs_sequence_*",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ") return an inline rendered PNG alongside lint diagnostics today. Canvas edits ("
+        },
+        {
+          "insert": "docs_canvas_*",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ") return structured lint findings without an inline PNG yet."
+        }
+      ],
+      "children": []
+    },
+    "b-asurf-read-vision-sub2": {
+      "id": "b-asurf-read-vision-sub2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Sandboxed "
+        },
+        {
+          "insert": "html",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " blocks project their title and fenced source paired with required prose claims. Generalizing inline visual previews to Canvas, "
+        },
+        {
+          "insert": "html",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and future charts is proposed in "
+        },
+        {
+          "insert": "Agent Mutation Feedback Envelope",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "90-specs/50-agent-feedback-envelope",
+              "label": "Agent Mutation Feedback Envelope"
+            }
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "b-asurf-read-code-3": {
+      "id": "b-asurf-read-code-3",
+      "type": "code",
+      "props": {
+        "annotations": [
+          {
+            "label": "Render",
+            "lines": "1",
+            "note": "Prints the page as deterministic markdown from doc.json."
+          },
+          {
+            "label": "Grep",
+            "lines": "2",
+            "note": "Searches rendered markdown across every doc bundle in the tree."
+          }
+        ],
+        "language": "bash"
+      },
+      "text": [
+        {
+          "insert": "docs-cli render 10-system-design/10-doc-standards/10-structure\ndocs-cli grep \"depth ladder\""
         }
       ],
       "children": []
@@ -127,7 +788,27 @@
       },
       "text": [
         {
-          "insert": "Writing"
+          "insert": "Writing and the Style Gate"
+        }
+      ],
+      "children": []
+    },
+    "b-asurf-write-lead": {
+      "id": "b-asurf-write-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Agents never patch markdown text or edit "
+        },
+        {
+          "insert": "doc.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " directly on disk. Every edit runs as a validated typed operation inside a pinned task."
         }
       ],
       "children": []
@@ -138,7 +819,36 @@
       "props": {},
       "text": [
         {
-          "insert": "Writes are typed operations addressed by block id, never text patches. The "
+          "insert": "Typed Operations and Concurrency",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-asurf-write-ops-sub1",
+        "b-asurf-write-ops-sub2",
+        "b-asurf-write-ops-sub3"
+      ]
+    },
+    "b-asurf-write-ops-sub1": {
+      "id": "b-asurf-write-ops-sub1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Writes submit typed operations addressed by block ID through "
+        },
+        {
+          "insert": "docs_apply_ops",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " or component tools, as defined in the "
         },
         {
           "insert": "mutation model",
@@ -150,18 +860,42 @@
           }
         },
         {
-          "insert": " defines them."
+          "insert": "."
         }
       ],
       "children": []
     },
-    "b-asurf-write-locks-8": {
-      "id": "b-asurf-write-locks-8",
+    "b-asurf-write-ops-sub2": {
+      "id": "b-asurf-write-ops-sub2",
       "type": "list-item",
-      "props": {},
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
-          "insert": "Hash preconditions and draft locks keep concurrent writers off each other."
+          "insert": "Optimistic "
+        },
+        {
+          "insert": "expected_hash",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " preconditions and draft locks prevent concurrent human and agent writers from overwriting each other."
+        }
+      ],
+      "children": []
+    },
+    "b-asurf-write-ops-sub3": {
+      "id": "b-asurf-write-ops-sub3",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Every write validates against the closed block schemas before persisting, so a rejected batch leaves the document unchanged."
         }
       ],
       "children": []
@@ -172,99 +906,196 @@
       "props": {},
       "text": [
         {
-          "insert": "Every save is validated before anything persists. An invalid write is rejected whole, and the file is untouched."
+          "insert": "Pinned Guidance and Prose Style Gate",
+          "attributes": {
+            "bold": true
+          }
         }
       ],
-      "children": []
+      "children": [
+        "b-asurf-write-gate-sub1",
+        "b-asurf-write-gate-sub2"
+      ]
     },
-    "b-asurf-why-h-10": {
-      "id": "b-asurf-why-h-10",
-      "type": "heading",
+    "b-asurf-write-gate-sub1": {
+      "id": "b-asurf-write-gate-sub1",
+      "type": "list-item",
       "props": {
-        "level": 2
+        "ordered": false
       },
       "text": [
         {
-          "insert": "Why"
+          "insert": "docs_begin",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " pins the active guidance snapshot and refuses content writes until the task reads "
+        },
+        {
+          "insert": "docs_guidance",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " topic "
+        },
+        {
+          "insert": "style",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []
     },
-    "b-asurf-why-text-11": {
-      "id": "b-asurf-why-text-11",
+    "b-asurf-write-gate-sub2": {
+      "id": "b-asurf-write-gate-sub2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Every write returns immediate "
+        },
+        {
+          "insert": "style_findings",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for touched blocks, and "
+        },
+        {
+          "insert": "docs_check",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " with "
+        },
+        {
+          "insert": "task_id",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " blocks completion on introduced style violations or failing components."
+        }
+      ],
+      "children": []
+    },
+    "b-asurf-write-envelope": {
+      "id": "b-asurf-write-envelope",
       "type": "list-item",
       "props": {},
       "text": [
         {
-          "insert": "Agents live in text",
+          "insert": "Standardized Mutation Feedback Envelope",
           "attributes": {
             "bold": true
           }
         }
       ],
       "children": [
-        "b-asurf-why-text-sub-12"
+        "b-asurf-write-envelope-sub1",
+        "b-asurf-write-envelope-sub2"
       ]
     },
-    "b-asurf-why-text-sub-12": {
-      "id": "b-asurf-why-text-sub-12",
+    "b-asurf-write-envelope-sub1": {
+      "id": "b-asurf-write-envelope-sub1",
       "type": "list-item",
-      "props": {},
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
-          "insert": "Plain markdown through plain commands"
-        }
-      ],
-      "children": [
-        "b-asurf-why-text-sub-12-gloss"
-      ]
-    },
-    "b-asurf-why-text-sub-12-gloss": {
-      "id": "b-asurf-why-text-sub-12-gloss",
-      "type": "list-item",
-      "props": {},
-      "text": [
+          "insert": "Today, write tools return "
+        },
         {
-          "insert": "No special tooling between the agent and the docs, and nothing to learn beyond the shell."
-        }
-      ],
-      "children": []
-    },
-    "b-asurf-why-typed-13": {
-      "id": "b-asurf-why-typed-13",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Typed writes cannot corrupt",
+          "insert": "ok",
           "attributes": {
-            "bold": true
+            "code": true
           }
-        }
-      ],
-      "children": [
-        "b-asurf-why-typed-sub1-14",
-        "b-asurf-why-typed-sub2-15"
-      ]
-    },
-    "b-asurf-why-typed-sub1-14": {
-      "id": "b-asurf-why-typed-sub1-14",
-      "type": "list-item",
-      "props": {},
-      "text": [
+        },
         {
-          "insert": "An operation is validated against the schema before it lands."
+          "insert": ", "
+        },
+        {
+          "insert": "expected_hash",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "style_findings",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "component_findings",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "tree_health",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "next",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and inline rendered PNGs on Sequence mutations."
         }
       ],
       "children": []
     },
-    "b-asurf-why-typed-sub2-15": {
-      "id": "b-asurf-why-typed-sub2-15",
+    "b-asurf-write-envelope-sub2": {
+      "id": "b-asurf-write-envelope-sub2",
       "type": "list-item",
-      "props": {},
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
-          "insert": "A text patch could break the state in ways a reader only finds later. A rejected op breaks nothing."
+          "insert": "Agent Mutation Feedback Envelope",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "90-specs/50-agent-feedback-envelope"
+            }
+          }
+        },
+        {
+          "insert": " proposes generalizing this same cross-block feedback contract across every visual block type."
         }
       ],
       "children": []

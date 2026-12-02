@@ -300,7 +300,8 @@
       ],
       "children": [
         "b-bd-adapter-sub1-33",
-        "b-bd-adapter-sub2-34"
+        "b-bd-adapter-sub2-34",
+        "b-bd-adapter-sub3-37"
       ]
     },
     "b-bd-adapter-sub1-33": {
@@ -321,6 +322,29 @@
       "text": [
         {
           "insert": "Complex types (canvas, sequence) declare their own agent: a context loader that assembles what that agent needs, and writeback through the type's own actions."
+        }
+      ],
+      "children": []
+    },
+    "b-bd-adapter-sub3-37": {
+      "id": "b-bd-adapter-sub3-37",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Visual and interactive block types participate in the standardized agent mutation feedback envelope, returning domain lints and an inline rendered preview on every edit. "
+        },
+        {
+          "insert": "Agent Mutation Feedback Envelope",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "90-specs/50-agent-feedback-envelope"
+            }
+          }
+        },
+        {
+          "insert": " proposes extending this contract across all visual blocks."
         }
       ],
       "children": []

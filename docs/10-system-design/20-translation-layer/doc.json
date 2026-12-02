@@ -10,36 +10,29 @@
       "props": {},
       "children": [
         "b-is2-opener-1",
-        "pm-mruswus2-10-uqq1wb",
-        "pm-mruswus2-11-h370rw",
-        "pm-mrusksy4-1-vk2unu",
-        "pm-mrp81bx4-2839-23vo4v",
-        "pm-mrpfasf5-1-dsblal",
-        "pm-mrpe42kc-17-869urm",
-        "pm-mrpddwdu-766-1z1inz",
-        "pm-mrpddwdu-767-o2h9xx",
-        "pm-mrpddwdu-768-17aomg",
-        "pm-mrpddwdu-769-jbnmhs",
-        "pm-mrpfasf5-2-p1nfqi",
-        "pm-mrpfasf5-3-zz5vtb",
-        "pm-mrpd2dxn-75-25vx8w",
-        "pm-mrpddwdu-758-bfk1ce",
-        "pm-mrpddwdu-759-au9dee",
-        "pm-mrpddwdu-760-2e5vcv",
-        "pm-mrpddwdu-761-qj4gpg",
-        "pm-mrpddwdu-762-pil9qz",
-        "pm-mrpfkxn0-75-76u4o2",
         "pm-mrpddwdu-763-0b5gwr",
         "b-isurf-canvas-hero",
         "pm-mrpg8ecz-2-cir0id",
-        "pm-mrpg8ecz-3-t6poph",
-        "pm-mrpg8ecz-4-cdiuzv",
+        "b-isurf-arch-grp-state",
+        "b-isurf-arch-grp-auth",
+        "tl-roundtrip-h",
+        "tl-roundtrip-lead",
+        "tl-roundtrip-html",
+        "tl-seq-lead",
+        "tl-roundtrip-seq",
+        "tl-write-shape-lead",
+        "tl-write-shape",
         "b-is2-surfaces-h-2",
         "b-is2-idx-human-3",
         "b-is2-idx-agent-4",
         "b-isurf-symmetry-heading-13",
+        "b-isurf-symmetry-lead",
         "b-isurf-symmetry-table-14",
-        "b-isurf-symmetry-para-15"
+        "b-isurf-symmetry-para-15",
+        "b-isurf-html-h",
+        "b-isurf-html-lead",
+        "b-isurf-html-grp-proj",
+        "b-isurf-html-grp-claim"
       ]
     },
     "b-is2-opener-1": {
@@ -48,219 +41,31 @@
       "props": {},
       "text": [
         {
-          "insert": "A document is one canonical state that neither reader touches directly. "
-        }
-      ],
-      "children": []
-    },
-    "pm-mruswus2-10-uqq1wb": {
-      "id": "pm-mruswus2-10-uqq1wb",
-      "type": "paragraph",
-      "props": {},
-      "text": [
+          "insert": "The translation layer projects one canonical document tree onto two equal surfaces, rendering interactive visuals for humans and deterministic text with visual previews for agents. Read "
+        },
         {
-          "insert": "That state is a translation layer between humans and AI"
-        }
-      ],
-      "children": []
-    },
-    "pm-mruswus2-11-h370rw": {
-      "id": "pm-mruswus2-11-h370rw",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Each reader meets it through a renderer that speaks its language, and changes it through interactions built for how it works. "
-        }
-      ],
-      "children": []
-    },
-    "pm-mrusksy4-1-vk2unu": {
-      "id": "pm-mrusksy4-1-vk2unu",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "This section defines the idea and the contract between the surfaces. Each surface's own doc goes deeper."
-        }
-      ],
-      "children": []
-    },
-    "pm-mrp81bx4-2839-23vo4v": {
-      "id": "pm-mrp81bx4-2839-23vo4v",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "The Issue"
-        }
-      ],
-      "children": []
-    },
-    "pm-mrpfasf5-1-dsblal": {
-      "id": "pm-mrpfasf5-1-dsblal",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "The issue is that people are trying to fit the same medium to both humans and agents, even though we have very different optimal information consumption methods"
-        }
-      ],
-      "children": []
-    },
-    "pm-mrpe42kc-17-869urm": {
-      "id": "pm-mrpe42kc-17-869urm",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Humans",
+          "insert": "Manifesto",
           "attributes": {
-            "bold": true
+            "reference": {
+              "kind": "doc",
+              "path": "00-foundation/00-manifesto"
+            }
           }
-        }
-      ],
-      "children": []
-    },
-    "pm-mrpddwdu-766-1z1inz": {
-      "id": "pm-mrpddwdu-766-1z1inz",
-      "type": "list-item",
-      "props": {},
-      "text": [
+        },
         {
-          "insert": "Text is a great medium, but people learn and understand much more when you can use multiple senses "
-        }
-      ],
-      "children": []
-    },
-    "pm-mrpddwdu-767-o2h9xx": {
-      "id": "pm-mrpddwdu-767-o2h9xx",
-      "type": "list-item",
-      "props": {},
-      "text": [
+          "insert": " for why human-AI alignment needs separate surfaces, and read "
+        },
         {
-          "insert": "HTML is good as this allows for making significantly better visualizations"
-        }
-      ],
-      "children": []
-    },
-    "pm-mrpddwdu-768-17aomg": {
-      "id": "pm-mrpddwdu-768-17aomg",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Agents",
+          "insert": "Foundation",
           "attributes": {
-            "bold": true
+            "reference": {
+              "kind": "doc",
+              "path": "00-foundation"
+            }
           }
-        }
-      ],
-      "children": []
-    },
-    "pm-mrpddwdu-769-jbnmhs": {
-      "id": "pm-mrpddwdu-769-jbnmhs",
-      "type": "list-item",
-      "props": {},
-      "text": [
+        },
         {
-          "insert": "Excel at text but lacking in the visual space"
-        }
-      ],
-      "children": []
-    },
-    "pm-mrpfasf5-2-p1nfqi": {
-      "id": "pm-mrpfasf5-2-p1nfqi",
-      "type": "divider",
-      "props": {},
-      "children": []
-    },
-    "pm-mrpfasf5-3-zz5vtb": {
-      "id": "pm-mrpfasf5-3-zz5vtb",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Markdown has been the standard for interacting with agents, and for good reason"
-        }
-      ],
-      "children": []
-    },
-    "pm-mrpd2dxn-75-25vx8w": {
-      "id": "pm-mrpd2dxn-75-25vx8w",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Models operate largely in a text based world and simple text system allow for huge gains"
-        }
-      ],
-      "children": []
-    },
-    "pm-mrpddwdu-758-bfk1ce": {
-      "id": "pm-mrpddwdu-758-bfk1ce",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Markdown is not good for human readers, especially as the size of documents grows"
-        }
-      ],
-      "children": []
-    },
-    "pm-mrpddwdu-759-au9dee": {
-      "id": "pm-mrpddwdu-759-au9dee",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "I have found myself many a time just not reading the MD docs at all as the UX for it is terrible"
-        }
-      ],
-      "children": []
-    },
-    "pm-mrpddwdu-760-2e5vcv": {
-      "id": "pm-mrpddwdu-760-2e5vcv",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Recently HTML or MDX have been touted as the best way to do it, which has merit, but has flaws"
-        }
-      ],
-      "children": []
-    },
-    "pm-mrpddwdu-761-qj4gpg": {
-      "id": "pm-mrpddwdu-761-qj4gpg",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Extra tokens for HTML and no easy way to edit the components"
-        }
-      ],
-      "children": []
-    },
-    "pm-mrpddwdu-762-pil9qz": {
-      "id": "pm-mrpddwdu-762-pil9qz",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Similar issue with MDX"
-        }
-      ],
-      "children": []
-    },
-    "pm-mrpfkxn0-75-76u4o2": {
-      "id": "pm-mrpfkxn0-75-76u4o2",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "The key idea we need to accept is that AI and humans consume information differently, so there is no true single medium that is best for both of use."
+          "insert": " for the visual bridge overview."
         }
       ],
       "children": []
@@ -273,7 +78,7 @@
       },
       "text": [
         {
-          "insert": "The Solution"
+          "insert": "Dual-Surface Architecture"
         }
       ],
       "children": []
@@ -282,9 +87,8 @@
       "id": "b-isurf-canvas-hero",
       "type": "canvas",
       "props": {
-        "src": "./assets/canvases/interaction-surfaces.canvas.json",
-        "title": "One state, two readers",
-        "view": "one-state-two-readers"
+        "src": "./assets/canvases/translation-layer.canvas.json",
+        "title": "One state, two surfaces"
       },
       "children": []
     },
@@ -294,7 +98,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Every document is a "
+          "insert": "Every page lives in a "
         },
         {
           "insert": "doc.json",
@@ -303,7 +107,7 @@
           }
         },
         {
-          "insert": " bundle: an id-keyed tree of blocks (the "
+          "insert": " bundle whose normalized block tree follows the "
         },
         {
           "insert": "data model",
@@ -315,7 +119,7 @@
           }
         },
         {
-          "insert": ") serialized to "
+          "insert": " and deterministic "
         },
         {
           "insert": "serialization",
@@ -327,40 +131,228 @@
           }
         },
         {
+          "insert": ". Neither reader edits raw JSON directly because every mutation passes through one shared server write authority."
+        }
+      ],
+      "children": []
+    },
+    "b-isurf-arch-grp-state": {
+      "id": "b-isurf-arch-grp-state",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Canonical State",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-isurf-arch-state-1",
+        "b-isurf-arch-state-2"
+      ]
+    },
+    "b-isurf-arch-state-1": {
+      "id": "b-isurf-arch-state-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Stable block IDs keep links, annotations, and operations anchored across edits and reorders."
+        }
+      ],
+      "children": []
+    },
+    "b-isurf-arch-state-2": {
+      "id": "b-isurf-arch-state-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Canonical bytes make every save diffable, hashable, and verifiable by golden tests."
+        }
+      ],
+      "children": []
+    },
+    "b-isurf-arch-grp-auth": {
+      "id": "b-isurf-arch-grp-auth",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Shared Write Authority",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-isurf-arch-auth-1",
+        "b-isurf-arch-auth-2",
+        "b-isurf-arch-auth-3"
+      ]
+    },
+    "b-isurf-arch-auth-1": {
+      "id": "b-isurf-arch-auth-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Both the workbench editor and agent clients submit typed block operations through one validated server path."
+        }
+      ],
+      "children": []
+    },
+    "b-isurf-arch-auth-2": {
+      "id": "b-isurf-arch-auth-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Schema checks, optimistic content hashes, and draft locks guard every write before disk changes."
+        }
+      ],
+      "children": []
+    },
+    "b-isurf-arch-auth-3": {
+      "id": "b-isurf-arch-auth-3",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Prose checks report draft findings and enforce gates by write path and phase, as defined in "
+        },
+        {
+          "insert": "Authoring Lints",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/80-authoring-lints"
+            }
+          }
+        },
+        {
           "insert": "."
         }
       ],
       "children": []
     },
-    "pm-mrpg8ecz-3-t6poph": {
-      "id": "pm-mrpg8ecz-3-t6poph",
-      "type": "paragraph",
-      "props": {},
+    "tl-roundtrip-h": {
+      "id": "tl-roundtrip-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
       "text": [
         {
-          "insert": "No reader consumes this form directly"
-        },
-        {
-          "insert": ".",
-          "attributes": {
-            "bold": true
-          }
-        },
-        {
-          "insert": " "
+          "insert": "Live Cross-Surface Round Trip"
         }
       ],
       "children": []
     },
-    "pm-mrpg8ecz-4-cdiuzv": {
-      "id": "pm-mrpg8ecz-4-cdiuzv",
+    "tl-roundtrip-lead": {
+      "id": "tl-roundtrip-lead",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "It is built for precision, not reading: stable ids make every block addressable, canonical bytes make every change diffable and testable, and the whole tree is validated on every write."
+          "insert": "Both surfaces share one revision chain through the server write authority. Step through the interactive figure below to see a human edit, an agent write with SSE live reload, and a 409 or 423 refusal on the same paragraph block."
         }
       ],
+      "children": []
+    },
+    "tl-roundtrip-html": {
+      "id": "tl-roundtrip-html",
+      "type": "html",
+      "props": {
+        "allowScripts": true,
+        "html": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<style>\n:root {\n  --ds-color-surface-page: #fdfdfd;\n  --ds-color-surface-panel: #f8f8f7;\n  --ds-color-surface-inset: #f9f9f9;\n  --ds-color-surface-sunken: color-mix(in srgb, #1f1f1f 5%, #f8f8f7);\n  --ds-color-code-bg: color-mix(in srgb, #ebeced 30%, transparent);\n  --ds-color-text-ink: #1f1f1f;\n  --ds-color-text-body: #2a2a2a;\n  --ds-color-text-muted: #666562;\n  --ds-color-text-faint: #9b9a97;\n  --ds-color-border-default: #e6e5e3;\n  --ds-color-border-subtle: #efeeec;\n  --ds-color-code-border: #e6e5e3;\n  --ds-color-blue-soft: #ddebf1;\n  --ds-color-blue-text: #0b6e99;\n  --ds-color-blue-solid: #0b6e99;\n  --ds-color-violet-soft: #eae4f2;\n  --ds-color-violet-text: #6940a5;\n  --ds-color-violet-solid: #6940a5;\n  --ds-color-green-soft: #e2efe6;\n  --ds-color-green-line: color-mix(in srgb, #287c55 38%, #f8f8f7);\n  --ds-color-green-text: #26744f;\n  --ds-color-green-solid: #287c55;\n  --ds-color-amber-soft: #f5ecd7;\n  --ds-color-amber-text: #945d00;\n  --ds-color-red-soft: #fbe4e4;\n  --ds-color-red-text: #c62121;\n  --ds-color-red-solid: #e03e3e;\n  --ds-font-family-sans: Inter, ui-sans-serif, system-ui, sans-serif;\n  --ds-font-family-mono: \"IBM Plex Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;\n  --ds-font-size-ui-xs: 12px;\n  --ds-font-size-ui-sm: 13px;\n  --ds-font-weight-medium: 500;\n  --ds-font-weight-semibold: 600;\n  --ds-space-2: 8px;\n  --ds-radius-base: 4px;\n  --ds-radius-pill: 9999px;\n  --ds-border-width-hairline: 1px;\n  --ds-shadow-card: 0 0 0 1px #0000000f, 0 1px 2px -1px #0000000f, 0 2px 4px 0 #0000000a;\n}\n@media (prefers-color-scheme: dark) {\n  :root {\n    --ds-color-surface-page: #0d1117;\n    --ds-color-surface-panel: #151b23;\n    --ds-color-surface-inset: #010409;\n    --ds-color-surface-sunken: color-mix(in srgb, #f0f6fc 5%, #151b23);\n    --ds-color-code-bg: #1e1e1e;\n    --ds-color-text-ink: #f0f6fc;\n    --ds-color-text-body: #d1d9e0;\n    --ds-color-text-muted: #9198a1;\n    --ds-color-text-faint: #656c76;\n    --ds-color-border-default: #3d444d;\n    --ds-color-border-subtle: #262c36;\n    --ds-color-code-border: #3c3c3c;\n    --ds-color-blue-soft: color-mix(in srgb, #4493f8 13%, #151b23);\n    --ds-color-blue-text: #4493f8;\n    --ds-color-blue-solid: #4493f8;\n    --ds-color-violet-soft: color-mix(in srgb, #ab7df8 13%, #151b23);\n    --ds-color-violet-text: #ab7df8;\n    --ds-color-violet-solid: #ab7df8;\n    --ds-color-green-soft: color-mix(in srgb, #3fb950 13%, #151b23);\n    --ds-color-green-line: color-mix(in srgb, #3fb950 45%, #151b23);\n    --ds-color-green-text: #3fb950;\n    --ds-color-green-solid: #3fb950;\n    --ds-color-amber-soft: color-mix(in srgb, #d29922 14%, #151b23);\n    --ds-color-amber-text: #e3b341;\n    --ds-color-red-soft: color-mix(in srgb, #f85149 13%, #151b23);\n    --ds-color-red-text: #f85b53;\n    --ds-color-red-solid: #f85149;\n    --ds-shadow-card: 0 0 0 1px #ffffff14;\n  }\n}\n* { box-sizing: border-box; }\nhtml, body { margin: 0; padding: 0; font-family: var(--ds-font-family-sans); color: var(--ds-color-text-body); font-size: var(--ds-font-size-ui-sm); line-height: 1.45; -webkit-font-smoothing: antialiased; }\n.wrap { padding: 12px 2px 6px; }\n.bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }\n.caption { font-size: var(--ds-font-size-ui-xs); color: var(--ds-color-text-muted); }\n.tabs { display: inline-flex; gap: 2px; padding: 2px; background: var(--ds-color-surface-sunken); border: var(--ds-border-width-hairline) solid var(--ds-color-border-subtle); border-radius: 6px; }\n.tab { appearance: none; border: 0; background: transparent; color: var(--ds-color-text-muted); font: var(--ds-font-weight-medium) var(--ds-font-size-ui-xs)/1 var(--ds-font-family-sans); padding: 6px 10px; border-radius: 4px; cursor: pointer; }\n.tab[aria-selected=\"true\"] { background: var(--ds-color-surface-page); color: var(--ds-color-text-ink); box-shadow: var(--ds-shadow-card); }\n.stage { display: grid; grid-template-columns: 1fr 22px 1.1fr 22px 1fr; align-items: stretch; gap: 0; }\n@media (max-width: 720px) { .stage { grid-template-columns: 1fr; gap: 8px; } .connector { display: none; } }\n.pane { background: var(--ds-color-surface-panel); border: var(--ds-border-width-hairline) solid var(--ds-color-border-default); border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; }\n.pane.active-blue { border-color: var(--ds-color-blue-solid); }\n.pane.active-violet { border-color: var(--ds-color-violet-solid); }\n.pane.active-green { border-color: var(--ds-color-green-solid); }\n.pane.active-red { border-color: var(--ds-color-red-solid); }\n.pane-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 10px; border-bottom: var(--ds-border-width-hairline) solid var(--ds-color-border-subtle); background: var(--ds-color-surface-page); }\n.pane-title { font-size: 11px; font-weight: var(--ds-font-weight-semibold); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ds-color-text-muted); }\n.pill { font-family: var(--ds-font-family-mono); font-size: 11px; padding: 2px 7px; border-radius: var(--ds-radius-pill); font-weight: var(--ds-font-weight-medium); }\n.pill.blue { background: var(--ds-color-blue-soft); color: var(--ds-color-blue-text); }\n.pill.violet { background: var(--ds-color-violet-soft); color: var(--ds-color-violet-text); }\n.pill.green { background: var(--ds-color-green-soft); color: var(--ds-color-green-text); }\n.pill.amber { background: var(--ds-color-amber-soft); color: var(--ds-color-amber-text); }\n.pill.red { background: var(--ds-color-red-soft); color: var(--ds-color-red-text); }\n.pane-body { padding: 10px; display: flex; flex-direction: column; gap: 8px; flex: 1; }\n.doc-block { background: var(--ds-color-surface-page); border: var(--ds-border-width-hairline) solid var(--ds-color-border-default); border-radius: 6px; padding: 9px 10px; }\n.doc-block.hl-blue { border-color: var(--ds-color-blue-solid); background: var(--ds-color-blue-soft); }\n.doc-block.hl-green { border-color: var(--ds-color-green-solid); background: var(--ds-color-green-soft); }\n.doc-block.hl-red { border-color: var(--ds-color-red-solid); background: var(--ds-color-red-soft); }\n.block-meta { display: flex; align-items: center; justify-content: space-between; font-family: var(--ds-font-family-mono); font-size: 10.5px; color: var(--ds-color-text-muted); margin-bottom: 4px; }\n.block-text { color: var(--ds-color-text-ink); font-size: 13px; font-weight: var(--ds-font-weight-medium); }\n.wire { font-family: var(--ds-font-family-mono); font-size: 11px; background: var(--ds-color-code-bg); border: var(--ds-border-width-hairline) solid var(--ds-color-code-border); border-radius: 6px; padding: 7px 9px; color: var(--ds-color-text-body); white-space: pre-wrap; word-break: break-word; }\n.checks { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }\n.chk { font-family: var(--ds-font-family-mono); font-size: 11px; padding: 4px 7px; border-radius: 4px; background: var(--ds-color-surface-page); border: var(--ds-border-width-hairline) solid var(--ds-color-border-subtle); display: flex; align-items: center; justify-content: space-between; }\n.chk.ok { color: var(--ds-color-green-text); border-color: var(--ds-color-green-line); background: var(--ds-color-green-soft); }\n.chk.fail { color: var(--ds-color-red-text); border-color: var(--ds-color-red-solid); background: var(--ds-color-red-soft); }\n.store-box { background: var(--ds-color-surface-page); border: var(--ds-border-width-hairline) solid var(--ds-color-border-default); border-radius: 6px; padding: 7px 9px; margin-top: auto; }\n.store-row { display: flex; justify-content: space-between; align-items: center; font-family: var(--ds-font-family-mono); font-size: 11px; }\n.connector { display: flex; align-items: center; justify-content: center; font-family: var(--ds-font-family-mono); font-size: 13px; font-weight: 700; color: var(--ds-color-text-faint); }\n.connector.on-blue { color: var(--ds-color-blue-text); }\n.connector.on-green { color: var(--ds-color-green-text); }\n.connector.on-red { color: var(--ds-color-red-text); }\n.note { font-size: 11.5px; color: var(--ds-color-text-muted); }\n</style>\n</head>\n<body>\n<div class=\"wrap\">\n  <div class=\"bar\">\n    <div class=\"caption\" id=\"cap\">Human edits paragraph <code>intro</code> in the workbench; Write Authority advances <code>doc.json</code> from H1 to H2.</div>\n    <div class=\"tabs\" role=\"tablist\">\n      <button class=\"tab\" role=\"tab\" aria-selected=\"true\" data-step=\"human\">1. Human Edits</button>\n      <button class=\"tab\" role=\"tab\" aria-selected=\"false\" data-step=\"agent\">2. Agent Writes + SSE</button>\n      <button class=\"tab\" role=\"tab\" aria-selected=\"false\" data-step=\"conflict\">3. Conflict (409 / 423)</button>\n    </div>\n  </div>\n  <div class=\"stage\" id=\"stage\"></div>\n</div>\n<script>\nconst STEPS = {\n  human: {\n    caption: 'Human edits paragraph <code>intro</code> in the workbench; Write Authority advances <code>doc.json</code> from H1 to H2.',\n    c1: { sym: '→', cls: 'on-blue' },\n    c2: { sym: '·', cls: '' },\n    human: { cls: 'active-blue', pill: ['DraftLock s-42', 'blue'], html: `<div class=\"doc-block hl-blue\"><div class=\"block-meta\"><span>block: intro</span><span>edited live</span></div><div class=\"block-text\">Ready</div></div><div class=\"wire\">POST api/ops\\nexpected_hash: \"H1\"\\nsession_id: \"s-42\"\\nops: [updateBlock(\"intro\", \"Ready\")]</div><div class=\"note\">Typing emits typed ops, never raw JSON writes.</div>` },\n    center: { cls: 'active-violet', pill: ['DocsStore', 'violet'], html: `<div class=\"checks\"><div class=\"chk ok\"><span>Schema</span><span>OK</span></div><div class=\"chk ok\"><span>Hash H1</span><span>OK</span></div><div class=\"chk ok\"><span>Lock s-42</span><span>OK</span></div><div class=\"chk ok\"><span>Atomic save</span><span>OK</span></div></div><div class=\"store-box\"><div class=\"store-row\"><strong>doc.json</strong><span class=\"pill violet\">rev H2</span></div><div class=\"note\" style=\"margin-top:4px\">intro = \"Ready\" · sidecars untouched</div></div>` },\n    agent: { cls: '', pill: ['docs-mcp', 'green'], html: `<div class=\"doc-block\"><div class=\"block-meta\"><span>next docs_read</span><span>idle</span></div><div class=\"block-text\" style=\"color:var(--ds-color-text-muted)\">Will read \"Ready\" at H2</div></div><div class=\"note\">No manual sync needed. Both surfaces share one store.</div>` }\n  },\n  agent: {\n    caption: 'Agent reads H2, submits typed ops to advance to H3, and SSE updates the open workbench live.',\n    c1: { sym: '←', cls: 'on-blue' },\n    c2: { sym: '←', cls: 'on-green' },\n    human: { cls: 'active-blue', pill: ['SSE /api/events', 'blue'], html: `<div class=\"doc-block hl-blue\"><div class=\"block-meta\"><span>block: intro</span><span>live update</span></div><div class=\"block-text\">Ready for review</div></div><div class=\"wire\">DocsChangeEventFrame\\npath: \"20-translation-layer\"\\nchangedIds: [\"intro\"]\\nactor: \"external-agent\"</div><div class=\"note\">Open tab reloads H3 in place without losing scroll.</div>` },\n    center: { cls: 'active-violet', pill: ['DocsStore', 'violet'], html: `<div class=\"checks\"><div class=\"chk ok\"><span>Schema</span><span>OK</span></div><div class=\"chk ok\"><span>Hash H2</span><span>OK</span></div><div class=\"chk ok\"><span>Style gate</span><span>OK</span></div><div class=\"chk ok\"><span>SSE emit</span><span>OK</span></div></div><div class=\"store-box\"><div class=\"store-row\"><strong>doc.json</strong><span class=\"pill violet\">rev H3</span></div><div class=\"note\" style=\"margin-top:4px\">intro = \"Ready for review\" · patch logged</div></div>` },\n    agent: { cls: 'active-green', pill: ['docs-mcp', 'green'], html: `<div class=\"wire\">docs_apply_ops\\nexpected_hash: \"H2\", task_id\\nupdateBlock(\"intro\", \"Ready for review\")</div><div class=\"doc-block hl-green\"><div class=\"block-meta\"><span>response</span><span>ok: true</span></div><div class=\"note\" style=\"color:var(--ds-color-text-ink)\">expected_hash: \"H3\" · 0 style_findings · next: docs_check</div></div>` }\n  },\n  conflict: {\n    caption: 'Stale hash (409) or active DraftLock (423) stops the write before disk changes. The client reloads H3 and retries.',\n    c1: { sym: '·', cls: '' },\n    c2: { sym: '✕', cls: 'on-red' },\n    human: { cls: '', pill: ['workbench', 'blue'], html: `<div class=\"doc-block\"><div class=\"block-meta\"><span>block: intro</span><span>protected</span></div><div class=\"block-text\">Ready for review</div></div><div class=\"note\">Human edits and saved state at H3 stay untouched.</div>` },\n    center: { cls: 'active-red', pill: ['Refused', 'red'], html: `<div class=\"checks\"><div class=\"chk fail\"><span>Hash H1 != H3</span><span>409</span></div><div class=\"chk fail\"><span>DraftLock</span><span>423</span></div></div><div class=\"wire\">ok: false, status: 409\\ncurrent_hash: \"H3\"\\n(or status: 423, held_by: \"s-42\")</div><div class=\"store-box\"><div class=\"store-row\"><strong>doc.json</strong><span class=\"pill amber\">unchanged H3</span></div></div>` },\n    agent: { cls: 'active-red', pill: ['retry loop', 'red'], html: `<div class=\"wire\">docs_apply_ops\\nexpected_hash: \"H1\"  // stale!</div><div class=\"doc-block hl-red\"><div class=\"block-meta\"><span>recovery</span><span>re-read H3</span></div><div class=\"note\" style=\"color:var(--ds-color-text-ink)\">1. Call docs_read for H3<br>2. Re-apply op against H3</div></div>` }\n  }\n};\nfunction render(key) {\n  const s = STEPS[key];\n  document.getElementById('cap').innerHTML = s.caption;\n  document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.step === key)));\n  document.getElementById('stage').innerHTML = `<div class=\"pane ${s.human.cls}\"><div class=\"pane-head\"><span class=\"pane-title\">Human Surface</span><span class=\"pill ${s.human.pill[1]}\">${s.human.pill[0]}</span></div><div class=\"pane-body\">${s.human.html}</div></div><div class=\"connector ${s.c1.cls}\">${s.c1.sym}</div><div class=\"pane ${s.center.cls}\"><div class=\"pane-head\"><span class=\"pane-title\">Write Authority</span><span class=\"pill ${s.center.pill[1]}\">${s.center.pill[0]}</span></div><div class=\"pane-body\">${s.center.html}</div></div><div class=\"connector ${s.c2.cls}\">${s.c2.sym}</div><div class=\"pane ${s.agent.cls}\"><div class=\"pane-head\"><span class=\"pane-title\">Agent Surface</span><span class=\"pill ${s.agent.pill[1]}\">${s.agent.pill[0]}</span></div><div class=\"pane-body\">${s.agent.html}</div></div>`;\n}\ndocument.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => render(b.dataset.step)));\nrender('human');\n</script>\n</body>\n</html>",
+        "title": "Live Cross-Surface Round Trip"
+      },
+      "children": []
+    },
+    "tl-seq-lead": {
+      "id": "tl-seq-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The sequence diagram below traces the exact call order across the workbench, write authority, bundle store, and MCP client, including live SSE delivery and stale-hash recovery."
+        }
+      ],
+      "children": []
+    },
+    "tl-roundtrip-seq": {
+      "id": "tl-roundtrip-seq",
+      "type": "sequence",
+      "props": {
+        "src": "./assets/sequences/cross-surface-roundtrip.sequence.json",
+        "title": "Cross-surface round trip on block intro"
+      },
+      "children": []
+    },
+    "tl-write-shape-lead": {
+      "id": "tl-write-shape-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Both surfaces submit the same typed mutation core to the write authority, adding only their caller scope (session_id from the workbench or task_id from MCP)."
+        }
+      ],
+      "children": []
+    },
+    "tl-write-shape": {
+      "id": "tl-write-shape",
+      "type": "state-shape",
+      "props": {
+        "example": "{\n  \"path\": \"10-system-design/20-translation-layer\",\n  \"expected_hash\": \"H2\",\n  \"ops\": [\n    {\n      \"type\": \"updateBlock\",\n      \"blockId\": \"intro\",\n      \"text\": [{ \"insert\": \"Ready for review\" }]\n    }\n  ],\n  \"task_id\": \"t-8f2a9c\"\n}",
+        "fields": [
+          {
+            "description": "Canonical bundle path relative to the corpus docs root.",
+            "name": "path",
+            "type": "string"
+          },
+          {
+            "description": "SHA-256 content hash of the doc.json revision the caller read. Stale values fail with 409.",
+            "name": "expected_hash",
+            "type": "string"
+          },
+          {
+            "description": "Ordered batch of closed typed DocOp mutations applied atomically in one transaction.",
+            "name": "ops",
+            "type": "DocOp[]"
+          },
+          {
+            "description": "Workbench browser session identifier attached by the Human Surface for DraftLock ownership.",
+            "name": "session_id",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "description": "Pinned MCP task identifier attached by the Agent Surface for guidance and completion gates.",
+            "name": "task_id",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "name": "SharedWriteRequest"
+      },
       "children": []
     },
     "b-is2-surfaces-h-2": {
@@ -371,7 +363,7 @@
       },
       "text": [
         {
-          "insert": "The Surfaces"
+          "insert": "The Two Surfaces"
         }
       ],
       "children": []
@@ -401,7 +393,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The Notion-style editor: rich blocks, direct manipulation, annotations, themes."
+          "insert": "Renders interactive typed blocks, inline editing, bounded theme controls, annotations, and staged proposals in the workbench."
         }
       ],
       "children": []
@@ -431,7 +423,25 @@
       "props": {},
       "text": [
         {
-          "insert": "Rendered markdown and typed operations through the CLI."
+          "insert": "Projects deterministic markdown with stable block IDs and vision previews, and accepts typed mutations through "
+        },
+        {
+          "insert": "docs-mcp",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " as the primary protocol or "
+        },
+        {
+          "insert": "docs-cli",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " as the shell companion."
         }
       ],
       "children": []
@@ -444,7 +454,18 @@
       },
       "text": [
         {
-          "insert": "Symmetry, in Practice"
+          "insert": "Symmetry in Practice"
+        }
+      ],
+      "children": []
+    },
+    "b-isurf-symmetry-lead": {
+      "id": "b-isurf-symmetry-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Every core workflow maps cleanly across the human workbench and the transport-agnostic agent protocol."
         }
       ],
       "children": []
@@ -455,64 +476,193 @@
       "props": {
         "columns": [
           "Interaction",
-          "Human surface",
-          "Agent surface"
+          "Human Surface",
+          "Agent Surface"
         ],
         "rows": [
           [
             "Read",
-            "Blocks rendered as rich UI components",
-            "Deterministic markdown render (docs render)"
+            "Interactive typed blocks and side peek in the workbench",
+            [
+              {
+                "insert": "Deterministic markdown via "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_read"
+              },
+              {
+                "insert": " or "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs-cli render"
+              },
+              {
+                "insert": ", with block IDs and lints"
+              }
+            ]
           ],
           [
             "Search",
-            "Sidebar tree, backlinks, in-app navigation",
-            "docs grep across rendered docs"
-          ],
-          [
-            "Write",
-            "Direct manipulation in the editor",
-            "Typed block operations via CLI/API"
-          ],
-          [
-            "Safety",
-            "Autosave, live updates, single-use undo",
-            "Hash preconditions, draft locks"
-          ],
-          [
-            "Discovery",
-            "Slash menu and block UI",
+            "Sidebar tree, backlinks, and in-app navigation",
             [
               {
-                "insert": "GET /api/blocks, "
-              },
-              {
-                "insert": "docs_capabilities",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "docs_search"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_tree"
               },
               {
                 "insert": ", and "
               },
               {
-                "insert": "docs_guidance",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "docs-cli grep"
+              },
+              {
+                "insert": " across rendered text"
+              }
+            ]
+          ],
+          [
+            "Write",
+            "Inline editing, slash menu, drag handles, and proposals",
+            [
+              {
+                "insert": "Typed block ops via "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs-mcp"
+              },
+              {
+                "insert": " (plus HTTP API for scripts)"
+              }
+            ]
+          ],
+          [
+            "Concurrency & Live Sync",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "DraftLock"
+              },
+              {
+                "insert": " (423), optimistic hash (409), and live SSE "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "/api/events"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "expected_hash"
+              },
+              {
+                "insert": " (409), "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "task_id"
+              },
+              {
+                "insert": " first-touch baselines, and "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "tree_health"
+              }
+            ]
+          ],
+          [
+            "Visual Feedback",
+            "Live browser rendering for every block type",
+            [
+              {
+                "insert": "Inline PNG on "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_sequence_*"
+              },
+              {
+                "insert": " today. Canvas and "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "html"
+              },
+              {
+                "insert": " renders are proposed."
+              }
+            ]
+          ],
+          [
+            "Discovery",
+            "Slash menu and block controls",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_capabilities"
+              },
+              {
+                "insert": " and "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_guidance"
               },
               {
                 "insert": " topic "
               },
               {
-                "insert": "components",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "components"
               }
             ]
           ]
-        ]
+        ],
+        "title": "Surface symmetry across workflows"
       },
       "children": []
     },
@@ -522,7 +672,170 @@
       "props": {},
       "text": [
         {
-          "insert": "Neither column is primary. A feature that improves one surface must not degrade the other. When the two pull in different directions, the canonical state grows whatever structure lets each surface stay optimal. That is the point of keeping state and surface separate."
+          "insert": "Neither surface is primary. When a feature improves one surface, the canonical state adds whatever structure keeps both views accurate."
+        }
+      ],
+      "children": []
+    },
+    "b-isurf-html-h": {
+      "id": "b-isurf-html-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Honest Degradation for HTML Blocks"
+        }
+      ],
+      "children": []
+    },
+    "b-isurf-html-lead": {
+      "id": "b-isurf-html-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Built-in typed blocks carry structured semantics that project cleanly to both surfaces. Sandboxed "
+        },
+        {
+          "insert": "html",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " blocks hold freeform markup inside an opaque iframe, so the agent surface degrades them explicitly instead of guessing."
+        }
+      ],
+      "children": []
+    },
+    "b-isurf-html-grp-proj": {
+      "id": "b-isurf-html-grp-proj",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Agent Projection",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-isurf-html-proj-1",
+        "b-isurf-html-proj-2"
+      ]
+    },
+    "b-isurf-html-proj-1": {
+      "id": "b-isurf-html-proj-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "The markdown projection prints a labeled title quote followed by the raw source inside a fenced "
+        },
+        {
+          "insert": "html-embed",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " block."
+        }
+      ],
+      "children": []
+    },
+    "b-isurf-html-proj-2": {
+      "id": "b-isurf-html-proj-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Inline rendered image previews for "
+        },
+        {
+          "insert": "html",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " blocks are proposed in "
+        },
+        {
+          "insert": "Agent Mutation Feedback Envelope",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "90-specs/50-agent-feedback-envelope",
+              "label": "Agent Mutation Feedback Envelope"
+            }
+          }
+        },
+        {
+          "insert": " so vision-capable agents can verify rendered output alongside raw markup."
+        }
+      ],
+      "children": []
+    },
+    "b-isurf-html-grp-claim": {
+      "id": "b-isurf-html-grp-claim",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Required Prose Claim",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-isurf-html-claim-1",
+        "b-isurf-html-claim-2"
+      ]
+    },
+    "b-isurf-html-claim-1": {
+      "id": "b-isurf-html-claim-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Every "
+        },
+        {
+          "insert": "html",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " block needs surrounding prose that states the exact claim, dimensions, or behavior the visual shows."
+        }
+      ],
+      "children": []
+    },
+    "b-isurf-html-claim-2": {
+      "id": "b-isurf-html-claim-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "That prose claim makes sure text-only readers and search queries still capture the meaning when raw markup is noisy."
         }
       ],
       "children": []

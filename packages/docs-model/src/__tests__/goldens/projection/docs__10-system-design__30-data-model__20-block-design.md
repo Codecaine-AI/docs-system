@@ -34,6 +34,8 @@ A block type is a component with a closed contract: it owns its state schema, it
 
   - Complex types (canvas, sequence) declare their own agent: a context loader that assembles what that agent needs, and writeback through the type's own actions.
 
+  - Visual and interactive block types participate in the standardized agent mutation feedback envelope, returning domain lints and an inline rendered preview on every edit. Agent Mutation Feedback Envelope proposes extending this contract across all visual blocks.
+
 The contract is generic. The instances are not. Each block family defines how every element works for it in its block vocabulary doc: inline where short, subpages where a family needs depth.
 
 ## Adding a Block Type

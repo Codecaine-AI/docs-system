@@ -11,36 +11,41 @@
       "children": [
         "b-80-authoring-lints-authoring-lints-report-w-1",
         "b-80-authoring-lints-structure-2",
-        "b-80-authoring-lints-rule-ownership-follows-t-3",
-        "b-80-authoring-lints-shared-engine-4",
-        "b-80-authoring-lints-writing-rules-6",
-        "b-80-authoring-lints-page-structure-rules-9",
-        "layout-rules-owner",
-        "b-80-authoring-lints-other-owners-12",
+        "al-pipeline-lead",
+        "al-pipeline-outline",
+        "al-owners-lead",
+        "al-owner-engine",
+        "al-owner-prose",
+        "al-owner-layout",
+        "al-owner-judgment",
         "b-80-authoring-lints-the-rule-15",
-        "b-80-authoring-lints-every-registered-rule-ha-16",
-        "b-80-authoring-lints-draft-checks-17",
-        "b-80-authoring-lints-completion-checks-21",
-        "lint-mcp-style-gate",
-        "b-80-authoring-lints-required-repairs-25",
-        "b-80-authoring-lints-editorial-review-28",
+        "al-rule-lead",
+        "al-rule-draft",
+        "al-rule-complete",
+        "al-rule-mcp-gate",
+        "al-rule-title-cleanup",
+        "al-rule-repairs",
         "b-80-authoring-lints-current-checks-31",
-        "b-80-authoring-lints-the-executable-catalog-i-32",
-        "b-80-authoring-lints-writing-error-33",
-        "b-80-authoring-lints-writing-warnings-35",
-        "b-80-authoring-lints-page-structure-errors-38",
-        "b-80-authoring-lints-page-structure-warning-42",
-        "component-lints",
-        "layout-lints",
-        "lint-judgment-h",
-        "lint-judgment-lead",
-        "lint-judgment-ids",
-        "lint-judgment-thresholds",
-        "lint-judgment-failure",
-        "lint-judgment-owner",
+        "al-checks-lead",
+        "al-h3-structure",
+        "al-structure-lead",
+        "al-table-structure",
+        "al-h3-writing",
+        "al-writing-lead",
+        "al-table-writing",
+        "al-h3-components",
+        "al-components-lead",
+        "al-table-components",
+        "al-h3-layout",
+        "al-layout-lead",
+        "al-table-layout",
+        "al-h3-judgment",
+        "al-judgment-lead",
+        "al-table-judgment",
+        "al-judgment-killswitch",
         "b-80-authoring-lints-why-44",
-        "title-heading-lint",
-        "b-80-authoring-lints-shared-rules-let-cli-che-45"
+        "al-why-1",
+        "al-why-2"
       ]
     },
     "b-80-authoring-lints-authoring-lints-report-w-1": {
@@ -49,7 +54,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Authoring lints report writing, page structure, and layout problems through one docs-model engine. The corpus defines the rules. Tools display findings and enforce only the checks assigned to their stage."
+          "insert": "Authoring lints check writing, page structure, components, and layout through one shared docs-model engine. The corpus defines the rules, and tools display findings and enforce only the checks assigned to their stage. Judgment rules add model-answered checks inside the docs MCP service."
         }
       ],
       "children": []
@@ -67,19 +72,146 @@
       ],
       "children": []
     },
-    "b-80-authoring-lints-rule-ownership-follows-t-3": {
-      "id": "b-80-authoring-lints-rule-ownership-follows-t-3",
+    "al-pipeline-lead": {
+      "id": "al-pipeline-lead",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "Rule ownership follows the thing being checked."
+          "insert": "Automated verification runs in five stages, from schema validation through the final completion gate."
         }
       ],
       "children": []
     },
-    "b-80-authoring-lints-shared-engine-4": {
-      "id": "b-80-authoring-lints-shared-engine-4",
+    "al-pipeline-outline": {
+      "id": "al-pipeline-outline",
+      "type": "process-outline",
+      "props": {
+        "steps": [
+          {
+            "steps": [
+              {
+                "steps": [
+                  {
+                    "kind": "note",
+                    "text": "Schema validation runs before linting on every save and read."
+                  },
+                  {
+                    "text": "Validate the document against TypeBox block schemas"
+                  },
+                  {
+                    "text": "Reject unknown props, invalid references, or malformed block trees"
+                  }
+                ],
+                "text": "Schema Validation"
+              },
+              {
+                "steps": [
+                  {
+                    "kind": "note",
+                    "text": "A rule that throws becomes a non-blocking warning so every other check still runs."
+                  },
+                  {
+                    "text": "Run all 36 registered rules through `lintDocument`"
+                  },
+                  {
+                    "steps": [
+                      {
+                        "text": "Skip the throwing rule"
+                      },
+                      {
+                        "text": "Record one non-blocking warning naming the error"
+                      }
+                    ],
+                    "text": "When a rule throws an error"
+                  }
+                ],
+                "text": "Deterministic Lints"
+              },
+              {
+                "steps": [
+                  {
+                    "kind": "note",
+                    "text": "Conditional stage during task-scoped `docs_check` when Jev is enabled."
+                  },
+                  {
+                    "text": "Select touched blocks that match each rule"
+                  },
+                  {
+                    "text": "Query Jev for calibrated probabilities on those blocks"
+                  },
+                  {
+                    "steps": [
+                      {
+                        "text": "Skip model judgment"
+                      },
+                      {
+                        "text": "Report judgment unavailable without blocking"
+                      }
+                    ],
+                    "text": "When Jev is disabled or unavailable"
+                  }
+                ],
+                "text": "Judgment Rules (Conditional)"
+              },
+              {
+                "steps": [
+                  {
+                    "text": "Compare deterministic findings against the session or task baseline"
+                  },
+                  {
+                    "text": "Mark matching semantic evidence as existing, respecting duplicate counts"
+                  },
+                  {
+                    "text": "Drop judged findings already present on the same baseline block"
+                  }
+                ],
+                "text": "Baseline Diff"
+              },
+              {
+                "steps": [
+                  {
+                    "text": "Check Canvas and Sequence sidecars for unreadable or blocking findings"
+                  },
+                  {
+                    "steps": [
+                      {
+                        "text": "Return `ok` as `false` with every open finding"
+                      }
+                    ],
+                    "text": "When blocking errors, touched-board failures, or `style_gate` entries remain"
+                  },
+                  {
+                    "steps": [
+                      {
+                        "text": "Return `ok` as `true`"
+                      }
+                    ],
+                    "text": "When every required check passes"
+                  }
+                ],
+                "text": "`docs_check` Gate"
+              }
+            ],
+            "text": "Task-Scoped `docs_check` Verification Pipeline"
+          }
+        ]
+      },
+      "children": []
+    },
+    "al-owners-lead": {
+      "id": "al-owners-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Rule ownership follows the artifact being checked, keeping each rule beside its tests and source standard."
+        }
+      ],
+      "children": []
+    },
+    "al-owner-engine": {
+      "id": "al-owner-engine",
       "type": "list-item",
       "props": {
         "ordered": false
@@ -93,12 +225,12 @@
         }
       ],
       "children": [
-        "b-80-authoring-lints-lint-index-ts-package-5",
-        "lint-engine-isolation"
+        "al-owner-engine-1",
+        "al-owner-engine-2"
       ]
     },
-    "b-80-authoring-lints-lint-index-ts-package-5": {
-      "id": "b-80-authoring-lints-lint-index-ts-package-5",
+    "al-owner-engine-1": {
+      "id": "al-owner-engine-1",
       "type": "list-item",
       "props": {
         "ordered": false
@@ -115,7 +247,25 @@
           }
         },
         {
-          "insert": " exports lintDocument and lintRules. "
+          "insert": " exports "
+        },
+        {
+          "insert": "lintDocument",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "lintRules",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", while "
         },
         {
           "insert": "lint/engine.ts",
@@ -128,20 +278,20 @@
           }
         },
         {
-          "insert": " collects findings, compares a baseline, and formats reports."
+          "insert": " collects findings, diffs baselines, and formats reports."
         }
       ],
       "children": []
     },
-    "lint-engine-isolation": {
-      "id": "lint-engine-isolation",
+    "al-owner-engine-2": {
+      "id": "al-owner-engine-2",
       "type": "list-item",
       "props": {
         "ordered": false
       },
       "text": [
         {
-          "insert": "A rule that throws is skipped and leaves one non-blocking warning that names the error. One broken check never fails a save, an audit, or "
+          "insert": "A rule that throws is skipped with one non-blocking warning so one broken check never fails a save, an audit, or "
         },
         {
           "insert": "docs_check",
@@ -150,32 +300,32 @@
           }
         },
         {
-          "insert": ", and never hides the other rules' findings."
+          "insert": "."
         }
       ],
       "children": []
     },
-    "b-80-authoring-lints-writing-rules-6": {
-      "id": "b-80-authoring-lints-writing-rules-6",
+    "al-owner-prose": {
+      "id": "al-owner-prose",
       "type": "list-item",
       "props": {
         "ordered": false
       },
       "text": [
         {
-          "insert": "Writing Rules",
+          "insert": "Writing and Structure Rules",
           "attributes": {
             "bold": true
           }
         }
       ],
       "children": [
-        "b-80-authoring-lints-writing-rules-ts-pack-7",
-        "b-80-authoring-lints-authored-prose-includes-8"
+        "al-owner-prose-1",
+        "al-owner-prose-2"
       ]
     },
-    "b-80-authoring-lints-writing-rules-ts-pack-7": {
-      "id": "b-80-authoring-lints-writing-rules-ts-pack-7",
+    "al-owner-prose-1": {
+      "id": "al-owner-prose-1",
       "type": "list-item",
       "props": {
         "ordered": false
@@ -192,58 +342,26 @@
           }
         },
         {
-          "insert": " registers rule folders with checks and tests derived from "
+          "insert": " derives prose checks from "
         },
         {
           "insert": "Writing Style",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "docs/99-appendix/10-style-guide/10-writing-style",
+              "path": "99-appendix/10-style-guide/10-writing-style",
               "label": "Writing Style"
             }
           }
         },
         {
-          "insert": "."
+          "insert": " over authored prose and metadata, excluding code, references, paths, signatures, and embedded diagrams."
         }
       ],
       "children": []
     },
-    "b-80-authoring-lints-authored-prose-includes-8": {
-      "id": "b-80-authoring-lints-authored-prose-includes-8",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Authored prose includes descriptive metadata and document-owned prose fields. Code blocks, inline code, reference spans, paths, signatures, literal examples, and embedded Canvas or Sequence payloads are excluded."
-        }
-      ],
-      "children": []
-    },
-    "b-80-authoring-lints-page-structure-rules-9": {
-      "id": "b-80-authoring-lints-page-structure-rules-9",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Page Structure Rules",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-80-authoring-lints-page-structure-rules-ts-10",
-        "b-80-authoring-lints-the-rules-inspect-the-do-11"
-      ]
-    },
-    "b-80-authoring-lints-page-structure-rules-ts-10": {
-      "id": "b-80-authoring-lints-page-structure-rules-ts-10",
+    "al-owner-prose-2": {
+      "id": "al-owner-prose-2",
       "type": "list-item",
       "props": {
         "ordered": false
@@ -260,14 +378,14 @@
           }
         },
         {
-          "insert": " registers rule folders with checks and tests derived from "
+          "insert": " derives page-structure checks from "
         },
         {
           "insert": "Structure",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "docs/99-appendix/10-style-guide/20-structure",
+              "path": "99-appendix/10-style-guide/20-structure",
               "label": "Structure"
             }
           }
@@ -278,41 +396,31 @@
       ],
       "children": []
     },
-    "b-80-authoring-lints-the-rules-inspect-the-do-11": {
-      "id": "b-80-authoring-lints-the-rules-inspect-the-do-11",
+    "al-owner-layout": {
+      "id": "al-owner-layout",
       "type": "list-item",
       "props": {
         "ordered": false
       },
       "text": [
         {
-          "insert": "The rules inspect the opening paragraph and its length, heading levels and Title Case, and image alt text. They also inspect list nesting, list length, list-item sentences, label-colon openers, lone label bullets, and numbered lists that a block splits."
-        }
-      ],
-      "children": []
-    },
-    "layout-rules-owner": {
-      "id": "layout-rules-owner",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Layout Rules",
+          "insert": "Layout and Component Rules",
           "attributes": {
             "bold": true
           }
         }
       ],
       "children": [
-        "layout-rules-owner-files",
-        "layout-rules-owner-measure",
-        "layout-rules-owner-hosts"
+        "al-owner-layout-1",
+        "al-owner-layout-2"
       ]
     },
-    "layout-rules-owner-files": {
-      "id": "layout-rules-owner-files",
+    "al-owner-layout-1": {
+      "id": "al-owner-layout-1",
       "type": "list-item",
-      "props": {},
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
           "insert": "layout/rules.ts",
@@ -325,7 +433,7 @@
           }
         },
         {
-          "insert": " registers the layout rules. "
+          "insert": " measures text against stock widths in "
         },
         {
           "insert": "layout/metrics.ts",
@@ -338,18 +446,7 @@
           }
         },
         {
-          "insert": " holds the stock widths the viewer lays blocks out with, and drift tests in docs-viewer and docs-workbench keep both copies equal."
-        }
-      ],
-      "children": []
-    },
-    "layout-rules-owner-measure": {
-      "id": "layout-rules-owner-measure",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The rules measure text with the bundled Inter and IBM Plex Mono faces through "
+          "insert": " through "
         },
         {
           "insert": "@codecaine-ai/text-measure",
@@ -358,18 +455,7 @@
           }
         },
         {
-          "insert": ", against the lanes and sizes of the stock theme. A theme or style-rail pick that changes them makes the findings describe stock settings, and each message says so."
-        }
-      ],
-      "children": []
-    },
-    "layout-rules-owner-hosts": {
-      "id": "layout-rules-owner-hosts",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The docs MCP service, docs-cli, and docs-server load the exact HarfBuzz backend of text-measure at startup. Without it the rules still run and call their widths approximate, as "
+          "insert": ", using HarfBuzz when loaded as "
         },
         {
           "insert": "Text Measurement",
@@ -386,74 +472,95 @@
       ],
       "children": []
     },
-    "b-80-authoring-lints-other-owners-12": {
-      "id": "b-80-authoring-lints-other-owners-12",
+    "al-owner-layout-2": {
+      "id": "al-owner-layout-2",
       "type": "list-item",
       "props": {
         "ordered": false
       },
       "text": [
         {
-          "insert": "Other Owners",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-80-authoring-lints-existing-schema-validato-13",
-        "b-80-authoring-lints-canvas-and-sequence-own-14",
-        "b-80-authoring-lints-block-usage-guidance"
-      ]
-    },
-    "b-80-authoring-lints-existing-schema-validato-13": {
-      "id": "b-80-authoring-lints-existing-schema-validato-13",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Existing schema validators own valid block data. Component rules belong with the component whose state they inspect."
-        }
-      ],
-      "children": []
-    },
-    "b-80-authoring-lints-canvas-and-sequence-own-14": {
-      "id": "b-80-authoring-lints-canvas-and-sequence-own-14",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Canvas and Sequence own their embedded formats. The docs-model lint engine does not inspect those formats or duplicate their checks."
-        }
-      ],
-      "children": []
-    },
-    "b-80-authoring-lints-block-usage-guidance": {
-      "id": "b-80-authoring-lints-block-usage-guidance",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Block usage guidance stays in "
+          "insert": "Component rules live with their components, block guidance stays in "
         },
         {
           "insert": "Block Vocabulary",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "docs/10-system-design/40-block-vocabulary",
+              "path": "10-system-design/40-block-vocabulary",
               "label": "Block Vocabulary"
             }
           }
         },
         {
-          "insert": "."
+          "insert": ", and Canvas and Sequence own their embedded formats."
+        }
+      ],
+      "children": []
+    },
+    "al-owner-judgment": {
+      "id": "al-owner-judgment",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Judgment Engine",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "al-owner-judgment-1",
+        "al-owner-judgment-2"
+      ]
+    },
+    "al-owner-judgment-1": {
+      "id": "al-owner-judgment-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Model-judged style rules live in "
+        },
+        {
+          "insert": "lint-feedback.ts",
+          "attributes": {
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-mcp/src/lint-feedback.ts",
+              "label": "lint-feedback.ts"
+            }
+          }
+        },
+        {
+          "insert": " and call Jev through "
+        },
+        {
+          "insert": "jev-engine.ts",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " beside it."
+        }
+      ],
+      "children": []
+    },
+    "al-owner-judgment-2": {
+      "id": "al-owner-judgment-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "docs-model holds deterministic rules only, so its lint engine never calls a network service."
         }
       ],
       "children": []
@@ -471,19 +578,19 @@
       ],
       "children": []
     },
-    "b-80-authoring-lints-every-registered-rule-ha-16": {
-      "id": "b-80-authoring-lints-every-registered-rule-ha-16",
+    "al-rule-lead": {
+      "id": "al-rule-lead",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "Every registered rule has a stable ID, a corpus docsPath, a severity, enforcement phases, applicability, exclusions, and a repair suggestion. A finding identifies its field, evidence, and block when available. Optional audit metadata preserves legacy CLI labels and severities without moving rule decisions into the adapter."
+          "insert": "Every registered rule declares a stable ID, a corpus docsPath, a severity, enforcement phases, applicability, exclusions, and a repair suggestion. Enforcement tightens from draft edits to completion gates while keeping baselines fair."
         }
       ],
       "children": []
     },
-    "b-80-authoring-lints-draft-checks-17": {
-      "id": "b-80-authoring-lints-draft-checks-17",
+    "al-rule-draft": {
+      "id": "al-rule-draft",
       "type": "list-item",
       "props": {
         "ordered": false
@@ -497,162 +604,106 @@
         }
       ],
       "children": [
-        "b-80-authoring-lints-draft-reports-show-findi-18",
-        "b-80-authoring-lints-direct-ui-saves-and-crea-19",
-        "b-80-authoring-lints-full-docs-writer-writes-20"
+        "al-rule-draft-1",
+        "al-rule-draft-2"
       ]
     },
-    "b-80-authoring-lints-draft-reports-show-findi-18": {
-      "id": "b-80-authoring-lints-draft-reports-show-findi-18",
+    "al-rule-draft-1": {
+      "id": "al-rule-draft-1",
       "type": "list-item",
       "props": {
         "ordered": false
       },
       "text": [
         {
-          "insert": "Draft reports show findings while an author builds incomplete content. The current catalog does not block draft edits."
+          "insert": "Draft reports display findings while an author builds incomplete content, and no current rule blocks direct UI saves or blank page creation."
         }
       ],
       "children": []
     },
-    "b-80-authoring-lints-direct-ui-saves-and-crea-19": {
-      "id": "b-80-authoring-lints-direct-ui-saves-and-crea-19",
+    "al-rule-draft-2": {
+      "id": "al-rule-draft-2",
       "type": "list-item",
       "props": {
         "ordered": false
       },
       "text": [
         {
-          "insert": "Direct UI saves and create-only blank tree operations remain draft or diagnostic operations. They do not create a general finalization workflow."
+          "insert": "Full Docs Writer writes and Docs Lab proposal acceptance enforce newly introduced required findings rather than gating every disk write."
         }
       ],
       "children": []
     },
-    "b-80-authoring-lints-full-docs-writer-writes-20": {
-      "id": "b-80-authoring-lints-full-docs-writer-writes-20",
+    "al-rule-complete": {
+      "id": "al-rule-complete",
       "type": "list-item",
       "props": {
         "ordered": false
       },
       "text": [
         {
-          "insert": "Full Docs Writer writes and Docs Lab proposal acceptance enforce introduced required findings. This policy does not gate every disk write."
-        }
-      ],
-      "children": []
-    },
-    "b-80-authoring-lints-completion-checks-21": {
-      "id": "b-80-authoring-lints-completion-checks-21",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Completion Checks",
+          "insert": "Completion and Baselines",
           "attributes": {
             "bold": true
           }
         }
       ],
       "children": [
-        "b-80-authoring-lints-a-finding-blocks-complet-22",
-        "b-80-authoring-lints-with-a-baseline-matchin-23",
-        "b-80-authoring-lints-without-a-baseline",
-        "b-80-authoring-lints-existing-findings-remain-24",
-        "lint-doc-writer-baseline"
+        "al-rule-complete-1",
+        "al-rule-complete-2",
+        "al-rule-complete-3"
       ]
     },
-    "b-80-authoring-lints-a-finding-blocks-complet-22": {
-      "id": "b-80-authoring-lints-a-finding-blocks-complet-22",
+    "al-rule-complete-1": {
+      "id": "al-rule-complete-1",
       "type": "list-item",
       "props": {
         "ordered": false
       },
       "text": [
         {
-          "insert": "In the lint engine, a finding blocks completion only when it is introduced, has error severity, and its rule enforces the complete phase."
+          "insert": "In the lint engine, a finding blocks completion only when it is introduced, has error severity, and enforces the "
+        },
+        {
+          "insert": "complete",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " phase."
         }
       ],
       "children": []
     },
-    "b-80-authoring-lints-with-a-baseline-matchin-23": {
-      "id": "b-80-authoring-lints-with-a-baseline-matchin-23",
+    "al-rule-complete-2": {
+      "id": "al-rule-complete-2",
       "type": "list-item",
       "props": {
         "ordered": false
       },
       "text": [
         {
-          "insert": "With a baseline, matching semantic evidence counts as existing even when block IDs change. Matching respects duplicate counts."
+          "insert": "With a baseline, matching semantic evidence counts as existing across block ID changes and duplicate counts, while untouched documents run an absolute audit."
         }
       ],
       "children": []
     },
-    "b-80-authoring-lints-without-a-baseline": {
-      "id": "b-80-authoring-lints-without-a-baseline",
+    "al-rule-complete-3": {
+      "id": "al-rule-complete-3",
       "type": "list-item",
       "props": {
         "ordered": false
       },
       "text": [
         {
-          "insert": "Without a baseline, all findings count as introduced."
+          "insert": "Docs Writer keeps a session-local baseline from its first valid write, and the docs MCP keeps one per page until the task expires."
         }
       ],
       "children": []
     },
-    "b-80-authoring-lints-existing-findings-remain-24": {
-      "id": "b-80-authoring-lints-existing-findings-remain-24",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Existing findings remain visible. A baseline does not waive a different finding introduced by an edit."
-        }
-      ],
-      "children": []
-    },
-    "lint-doc-writer-baseline": {
-      "id": "lint-doc-writer-baseline",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Docs Writer keeps the original valid document for the session after the first successful write."
-        }
-      ],
-      "children": [
-        "lint-doc-writer-baseline-compare",
-        "lint-doc-writer-baseline-scope"
-      ]
-    },
-    "lint-doc-writer-baseline-compare": {
-      "id": "lint-doc-writer-baseline-compare",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Later writes and docs_check compare against that original. Checking an untouched document runs an absolute audit."
-        }
-      ],
-      "children": []
-    },
-    "lint-doc-writer-baseline-scope": {
-      "id": "lint-doc-writer-baseline-scope",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The Docs Writer baseline is session-local and does not persist across sessions."
-        }
-      ],
-      "children": []
-    },
-    "lint-mcp-style-gate": {
-      "id": "lint-mcp-style-gate",
+    "al-rule-mcp-gate": {
+      "id": "al-rule-mcp-gate",
       "type": "list-item",
       "props": {
         "ordered": false
@@ -666,15 +717,13 @@
         }
       ],
       "children": [
-        "lint-mcp-style-gate-check",
-        "lint-mcp-style-gate-policy",
-        "lint-mcp-style-gate-baseline",
-        "lint-mcp-style-gate-feedback",
-        "lint-mcp-style-gate-judged"
+        "al-rule-mcp-gate-1",
+        "al-rule-mcp-gate-2",
+        "al-rule-mcp-gate-3"
       ]
     },
-    "lint-mcp-style-gate-check": {
-      "id": "lint-mcp-style-gate-check",
+    "al-rule-mcp-gate-1": {
+      "id": "al-rule-mcp-gate-1",
       "type": "list-item",
       "props": {
         "ordered": false
@@ -696,27 +745,8 @@
           }
         },
         {
-          "insert": " fails when the task introduced a gated warning on the page. Its "
+          "insert": " fails when the task introduced a gated warning in "
         },
-        {
-          "insert": "style_gate",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " field lists each one."
-        }
-      ],
-      "children": []
-    },
-    "lint-mcp-style-gate-policy": {
-      "id": "lint-mcp-style-gate-policy",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
         {
           "insert": "STYLE_RULE_POLICY",
           "attributes": {
@@ -724,57 +754,13 @@
           }
         },
         {
-          "insert": " in "
-        },
-        {
-          "insert": "lint-feedback.ts",
-          "attributes": {
-            "reference": {
-              "kind": "source",
-              "path": "packages/docs-mcp/src/lint-feedback.ts",
-              "label": "lint-feedback.ts"
-            }
-          }
-        },
-        {
-          "insert": " sets which warnings are gated. "
-        },
-        {
-          "insert": "writing.sentence-length",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "writing.filler",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", and unlisted rules stay editorial."
+          "insert": " or a gated judgment finding at 0.85 or higher."
         }
       ],
       "children": []
     },
-    "lint-mcp-style-gate-baseline": {
-      "id": "lint-mcp-style-gate-baseline",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "The docs MCP baseline is the page as it stood before the task's first successful write to it. Each task keeps one per page until the task expires."
-        }
-      ],
-      "children": []
-    },
-    "lint-mcp-style-gate-feedback": {
-      "id": "lint-mcp-style-gate-feedback",
+    "al-rule-mcp-gate-2": {
+      "id": "al-rule-mcp-gate-2",
       "type": "list-item",
       "props": {
         "ordered": false
@@ -790,7 +776,7 @@
           }
         },
         {
-          "insert": " that the write introduced or that sit on blocks it touched. "
+          "insert": " on introduced or touched blocks and report "
         },
         {
           "insert": "style_gate_open",
@@ -799,18 +785,38 @@
           }
         },
         {
-          "insert": " counts the gated violations the task still has open on the page."
+          "insert": " for open gated violations."
         }
       ],
       "children": []
     },
-    "lint-mcp-style-gate-judged": {
-      "id": "lint-mcp-style-gate-judged",
+    "al-rule-mcp-gate-3": {
+      "id": "al-rule-mcp-gate-3",
       "type": "list-item",
-      "props": {},
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
-          "insert": "Findings from gated Judgment Rules at 0.85 or higher on blocks the task changed also enter "
+          "insert": "Unlisted warnings, "
+        },
+        {
+          "insert": "writing.sentence-length",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and "
+        },
+        {
+          "insert": "writing.filler",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " stay advisory and never enter "
         },
         {
           "insert": "style_gate",
@@ -824,92 +830,101 @@
       ],
       "children": []
     },
-    "b-80-authoring-lints-required-repairs-25": {
-      "id": "b-80-authoring-lints-required-repairs-25",
+    "al-rule-title-cleanup": {
+      "id": "al-rule-title-cleanup",
       "type": "list-item",
       "props": {
         "ordered": false
       },
       "text": [
         {
-          "insert": "Required Repairs",
+          "insert": "Automatic Title Cleanup",
           "attributes": {
             "bold": true
           }
         }
       ],
       "children": [
-        "b-80-authoring-lints-agents-read-the-lint-res-26",
-        "b-80-authoring-lints-if-a-required-repair-can-27"
+        "al-rule-title-cleanup-1",
+        "al-rule-title-cleanup-2"
       ]
     },
-    "b-80-authoring-lints-agents-read-the-lint-res-26": {
-      "id": "b-80-authoring-lints-agents-read-the-lint-res-26",
+    "al-rule-title-cleanup-1": {
+      "id": "al-rule-title-cleanup-1",
       "type": "list-item",
       "props": {
         "ordered": false
       },
       "text": [
         {
-          "insert": "Agents read the lint response, fix every blocking finding within the task, and check the result again before reporting completion."
+          "insert": "Every document save strips an opening H1 that repeats the display title before linting and persistence, keeping its children in the same undo patch."
         }
       ],
       "children": []
     },
-    "b-80-authoring-lints-if-a-required-repair-can-27": {
-      "id": "b-80-authoring-lints-if-a-required-repair-can-27",
+    "al-rule-title-cleanup-2": {
+      "id": "al-rule-title-cleanup-2",
       "type": "list-item",
       "props": {
         "ordered": false
       },
       "text": [
         {
-          "insert": "If a required repair cannot be completed, report the remaining finding. Do not claim the document passed."
+          "insert": "Distinct opening H1s and later H1s remain unchanged, and cleanup never demotes heading levels."
         }
       ],
       "children": []
     },
-    "b-80-authoring-lints-editorial-review-28": {
-      "id": "b-80-authoring-lints-editorial-review-28",
+    "al-rule-repairs": {
+      "id": "al-rule-repairs",
       "type": "list-item",
       "props": {
         "ordered": false
       },
       "text": [
         {
-          "insert": "Editorial Review",
+          "insert": "Required Repairs and Editorial Review",
           "attributes": {
             "bold": true
           }
         }
       ],
       "children": [
-        "b-80-authoring-lints-warnings-ask-the-author-29",
-        "b-80-authoring-lints-human-judgment-still-gov-30"
+        "al-rule-repairs-1",
+        "al-rule-repairs-2"
       ]
     },
-    "b-80-authoring-lints-warnings-ask-the-author-29": {
-      "id": "b-80-authoring-lints-warnings-ask-the-author-29",
+    "al-rule-repairs-1": {
+      "id": "al-rule-repairs-1",
       "type": "list-item",
       "props": {
         "ordered": false
       },
       "text": [
         {
-          "insert": "Warnings ask the author to inspect a passage and do not prove the passage is wrong. Only the docs MCP style gate blocks completion on them."
+          "insert": "Agents repair every blocking finding within the task and re-run "
+        },
+        {
+          "insert": "docs_check",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", or report any remaining finding without claiming a pass."
         }
       ],
       "children": []
     },
-    "b-80-authoring-lints-human-judgment-still-gov-30": {
-      "id": "b-80-authoring-lints-human-judgment-still-gov-30",
+    "al-rule-repairs-2": {
+      "id": "al-rule-repairs-2",
       "type": "list-item",
       "props": {
         "ordered": false
       },
       "text": [
         {
-          "insert": "Human judgment still governs sentence clarity, purpose, the join test, Title Case, and most style patterns. A clean lint result does not certify every writing rule."
+          "insert": "Warnings ask the author to inspect a passage, and human judgment still governs clarity, document purpose, and most style rules."
         }
       ],
       "children": []
@@ -927,1014 +942,700 @@
       ],
       "children": []
     },
-    "b-80-authoring-lints-the-executable-catalog-i-32": {
-      "id": "b-80-authoring-lints-the-executable-catalog-i-32",
+    "al-checks-lead": {
+      "id": "al-checks-lead",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "The executable catalog is the source for exact applicability and exclusions. These checks cover only part of the corpus guidance."
+          "insert": "Each table lists every registered rule in source order with its severity and enforcement gate. Exact applicability and exclusions live in the rule definitions."
         }
       ],
       "children": []
     },
-    "b-80-authoring-lints-writing-error-33": {
-      "id": "b-80-authoring-lints-writing-error-33",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Writing Errors",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-80-authoring-lints-writing-no-em-dash-flags-34",
-        "writing-literal-backticks-lint"
-      ]
-    },
-    "b-80-authoring-lints-writing-no-em-dash-flags-34": {
-      "id": "b-80-authoring-lints-writing-no-em-dash-flags-34",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "writing.no-em-dash flags em dashes in authored prose and descriptive metadata. It enforces completion and respects the writing exclusions above."
-        }
-      ],
-      "children": []
-    },
-    "writing-literal-backticks-lint": {
-      "id": "writing-literal-backticks-lint",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "writing.literal-backticks",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " flags a backtick pair in the plain text of a paragraph, heading, list item, or callout, because the reader sees delta text as typed. The fix is a span with the code mark, which "
-        },
-        {
-          "insert": "docs_write_text",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " makes from markdown."
-        }
-      ],
-      "children": []
-    },
-    "b-80-authoring-lints-writing-warnings-35": {
-      "id": "b-80-authoring-lints-writing-warnings-35",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Writing Warnings",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-80-authoring-lints-writing-filler-flags-in-36",
-        "b-80-authoring-lints-writing-dense-paragraph-37",
-        "writing-semicolon-lint",
-        "writing-sentence-length-lint",
-        "writing-mixed-literal-marks-lint"
-      ]
-    },
-    "b-80-authoring-lints-writing-filler-flags-in-36": {
-      "id": "b-80-authoring-lints-writing-filler-flags-in-36",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "writing.filler flags "
-        },
-        {
-          "insert": "in order to",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "due to the fact that",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "it is important to note that",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", and "
-        },
-        {
-          "insert": "as mentioned above",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
-        }
-      ],
-      "children": []
-    },
-    "b-80-authoring-lints-writing-dense-paragraph-37": {
-      "id": "b-80-authoring-lints-writing-dense-paragraph-37",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "writing.dense-paragraph flags paragraphs over 120 prose words. This threshold is separate from the sentence-length review guidance."
-        }
-      ],
-      "children": []
-    },
-    "writing-semicolon-lint": {
-      "id": "writing-semicolon-lint",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "writing.semicolon flags a semicolon in authored prose. Semicolons in code spans, URLs, and HTML entities are literal and do not count."
-        }
-      ],
-      "children": []
-    },
-    "writing-sentence-length-lint": {
-      "id": "writing-sentence-length-lint",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "writing.sentence-length flags a prose sentence over 30 words and reports its word count. Review the sentence and split it only at a second thought."
-        }
-      ],
-      "children": []
-    },
-    "writing-mixed-literal-marks-lint": {
-      "id": "writing-mixed-literal-marks-lint",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "writing.mixed-literal-marks",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " flags a sentence that puts one literal in code and another of 3 words or fewer in double quotes, such as one that replaces "
-        },
-        {
-          "insert": "in order to",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " with "
-        },
-        {
-          "insert": "\"to\"",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". When a task adds such a sentence, "
-        },
-        {
-          "insert": "docs_check",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " with its "
-        },
-        {
-          "insert": "task_id",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " fails until the task gives both literals the code mark."
-        }
-      ],
-      "children": []
-    },
-    "b-80-authoring-lints-page-structure-errors-38": {
-      "id": "b-80-authoring-lints-page-structure-errors-38",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Page Structure Warnings",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-80-authoring-lints-structure-opening-paragr-39",
-        "structure-opening-length-lint",
-        "b-80-authoring-lints-structure-single-h1-perm-40",
-        "b-80-authoring-lints-structure-image-alt-requ-41",
-        "b-80-authoring-lints-structure-rules-advisory"
-      ]
-    },
-    "b-80-authoring-lints-structure-opening-paragr-39": {
-      "id": "b-80-authoring-lints-structure-opening-paragr-39",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "structure.opening-paragraph requires a nonempty opening paragraph after an optional initial H1. structure.opening-length checks its length."
-        }
-      ],
-      "children": []
-    },
-    "structure-opening-length-lint": {
-      "id": "structure-opening-length-lint",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "structure.opening-length flags an opening paragraph with more than four sentences. A one-sentence opener is not flagged."
-        }
-      ],
-      "children": []
-    },
-    "b-80-authoring-lints-structure-single-h1-perm-40": {
-      "id": "b-80-authoring-lints-structure-single-h1-perm-40",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "H1 headings are permitted in the document body, including multiple H1 sections. The former structure.single-h1 warning is no longer active. structure.heading-order still flags skipped heading levels."
-        }
-      ],
-      "children": []
-    },
-    "b-80-authoring-lints-structure-image-alt-requ-41": {
-      "id": "b-80-authoring-lints-structure-image-alt-requ-41",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "structure.image-alt requires nonempty alt text on standalone images and every image-grid entry. Grid headings and captions also pass through the shared prose checks."
-        }
-      ],
-      "children": []
-    },
-    "b-80-authoring-lints-structure-rules-advisory": {
-      "id": "b-80-authoring-lints-structure-rules-advisory",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "These rules are warnings in the lint engine, matching the existing audit policy. After reviewing corpus impact, promote a rule by changing its own severity and enforcement metadata."
-        }
-      ],
-      "children": []
-    },
-    "b-80-authoring-lints-page-structure-warning-42": {
-      "id": "b-80-authoring-lints-page-structure-warning-42",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "List and Heading Warnings",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-80-authoring-lints-structure-deep-list-flag-43",
-        "structure-list-length-lint",
-        "structure-list-item-sentences-lint",
-        "structure-heading-title-case-lint",
-        "structure-label-colon-opener-lint",
-        "structure-lone-label-parent-lint",
-        "structure-split-ordered-list-lint"
-      ]
-    },
-    "b-80-authoring-lints-structure-deep-list-flag-43": {
-      "id": "b-80-authoring-lints-structure-deep-list-flag-43",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "structure.deep-list flags list nesting deeper than three list items."
-        }
-      ],
-      "children": [
-        "b-80-authoring-lints-deep-list-nested-detail"
-      ]
-    },
-    "b-80-authoring-lints-deep-list-nested-detail": {
-      "id": "b-80-authoring-lints-deep-list-nested-detail",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Nested supporting details remain valid. Review whether a branch needs its own section."
-        }
-      ],
-      "children": []
-    },
-    "structure-list-length-lint": {
-      "id": "structure-list-length-lint",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "structure.list-length flags more than six consecutive sibling list items, or more than six sibling Process Outline steps. Notes and runs made only of task items do not count, and the item count is part of the evidence."
-        }
-      ],
-      "children": []
-    },
-    "structure-list-item-sentences-lint": {
-      "id": "structure-list-item-sentences-lint",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "structure.list-item-sentences flags a list item whose own text has three or more sentences. Nested items are checked separately."
-        }
-      ],
-      "children": []
-    },
-    "structure-heading-title-case-lint": {
-      "id": "structure-heading-title-case-lint",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "structure.heading-title-case flags heading words that break Title Case. Minor words such as \"of\" and \"the\" stay lowercase unless first or last, and code-marked spans are skipped."
-        }
-      ],
-      "children": []
-    },
-    "structure-label-colon-opener-lint": {
-      "id": "structure-label-colon-opener-lint",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "structure.label-colon-opener flags text that opens with a short label and a colon, or a short lead-in that ends in a colon. A plain label has up to three words and a bold label up to five."
-        }
-      ],
-      "children": []
-    },
-    "structure-lone-label-parent-lint": {
-      "id": "structure-lone-label-parent-lint",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "structure.lone-label-parent flags label bullets that stand in for headings. It flags a list whose only bullet is a short label over 2 or more list items, and a list of 2 or more label groups with no lead paragraph before it. The items move up under the lead, or each label becomes an h3 heading."
-        }
-      ],
-      "children": []
-    },
-    "structure-split-ordered-list-lint": {
-      "id": "structure-split-ordered-list-lint",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "structure.split-ordered-list flags a block between two numbered steps, such as a code block after step 4. The next step would render as \"1.\", so the block moves into the children of the step above it."
-        }
-      ],
-      "children": [
-        "structure-sequence-bullets-lint",
-        "structure-split-bullet-list-lint"
-      ]
-    },
-    "structure-sequence-bullets-lint": {
-      "id": "structure-sequence-bullets-lint",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "structure.sequence-bullets",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " flags a bullet run whose later item opens with an order word, such as \"Then read\" after \"Start with\". The run becomes a numbered list. docs_check fails until the task fixes it."
-        }
-      ],
-      "children": []
-    },
-    "structure-split-bullet-list-lint": {
-      "id": "structure-split-bullet-list-lint",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "structure.split-bullet-list",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " flags a code block or callout between two bullets under one parent. The block moves into the children of the bullet above it, so the list stays whole."
-        }
-      ],
-      "children": []
-    },
-    "component-lints": {
-      "id": "component-lints",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Component and Asset Checks",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "process-outline-parent-lint",
-        "process-outline-title-case-lint",
-        "interaction-surface-returns-prose-lint",
-        "structure-callout-focus-lint",
-        "code-language-lint",
-        "code-annotation-range-lint",
-        "pseudocode-code-syntax-lint",
-        "component-tree-bare-ellipsis-lint",
-        "interaction-surface-example-missing-lint",
-        "interaction-surface-field-shape-lint",
-        "770899b7-1a12-406f-b788-2216bf20f25c",
-        "bundle-relative-src-lint"
-      ]
-    },
-    "process-outline-parent-lint": {
-      "id": "process-outline-parent-lint",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "process-outline.single-parent requires one named, non-note root with at least one action child in every completed Process Outline."
-        }
-      ],
-      "children": [
-        "process-outline-parent-lint-errors",
-        "process-outline-parent-lint-drafts",
-        "process-outline-parent-lint-repair"
-      ]
-    },
-    "process-outline-parent-lint-errors": {
-      "id": "process-outline-parent-lint-errors",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Empty outlines, childless roots, and multiple roots produce errors."
-        }
-      ],
-      "children": []
-    },
-    "process-outline-parent-lint-drafts": {
-      "id": "process-outline-parent-lint-drafts",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Draft edits remain writable. New violations block completion."
-        }
-      ],
-      "children": []
-    },
-    "process-outline-parent-lint-repair": {
-      "id": "process-outline-parent-lint-repair",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Nest related phases under one parent, or split independent processes into separate blocks."
-        }
-      ],
-      "children": []
-    },
-    "process-outline-title-case-lint": {
-      "id": "process-outline-title-case-lint",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "process-outline.phase-title-case flags a Process Outline root title or phase that breaks Title Case. A phase is a first-level step with its own substeps, the line the renderer draws bold."
-        }
-      ],
-      "children": [
-        "process-outline-title-case-lint-words",
-        "process-outline-title-case-lint-fix"
-      ]
-    },
-    "process-outline-title-case-lint-words": {
-      "id": "process-outline-title-case-lint-words",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "It shares the heading rule's minor words and skips backtick code spans, acronyms, and code-looking identifiers. Substeps and notes stay sentence case."
-        }
-      ],
-      "children": []
-    },
-    "process-outline-title-case-lint-fix": {
-      "id": "process-outline-title-case-lint-fix",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Each warning names the step field, such as "
-        },
-        {
-          "insert": "props.steps[0].steps[1].text",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", and its suggestion carries the Title Case text."
-        }
-      ],
-      "children": []
-    },
-    "interaction-surface-returns-prose-lint": {
-      "id": "interaction-surface-returns-prose-lint",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "interaction-surface.returns-prose flags an operation whose returns holds a sentence or a condition, such as \"{ ok, doc } for a doc patch.\" The page renders returns as type text, so the condition moves into the operation's description. docs_check fails until the task fixes it."
-        }
-      ],
-      "children": []
-    },
-    "structure-callout-focus-lint": {
-      "id": "structure-callout-focus-lint",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "structure.callout-focus",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " flags a callout title that opens with its tone word, such as \"Decided:\" under the Decision label, and a title whose topic words mostly repeat the body's first sentence. It also flags a callout body of more than 2 sentences. docs_check fails until the task fixes it."
-        }
-      ],
-      "children": []
-    },
-    "code-language-lint": {
-      "id": "code-language-lint",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "code.language flags a code block with no language."
-        }
-      ],
-      "children": [
-        "code-language-lint-shown",
-        "code-language-lint-fix",
-        "code-language-lint-gate"
-      ]
-    },
-    "code-language-lint-shown": {
-      "id": "code-language-lint-shown",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "The page shows such a block as plain text with no language label."
-        }
-      ],
-      "children": []
-    },
-    "code-language-lint-fix": {
-      "id": "code-language-lint-fix",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Set the language to the file's language, or to text for plain output."
-        }
-      ],
-      "children": []
-    },
-    "code-language-lint-gate": {
-      "id": "code-language-lint-gate",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "docs_check fails until the task fixes it."
-        }
-      ],
-      "children": []
-    },
-    "code-annotation-range-lint": {
-      "id": "code-annotation-range-lint",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "code.annotation-range flags a code annotation whose lines key does not parse, covers no line, or reaches past the listing's last line. The reader cannot pair such a note with its code. docs_check fails until the task fixes it."
-        }
-      ],
-      "children": []
-    },
-    "pseudocode-code-syntax-lint": {
-      "id": "pseudocode-code-syntax-lint",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "pseudocode.code-syntax flags an operator such as === or ??, an object literal, or an index such as [part.name] in a pseudocode line, outside its strings and comment. The message gives the plain words for each one, such as \"does not equal\" for !==. docs_check fails until the task fixes it."
-        }
-      ],
-      "children": []
-    },
-    "component-tree-bare-ellipsis-lint": {
-      "id": "component-tree-bare-ellipsis-lint",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "component-tree.bare-ellipsis",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " flags a component or hook row with a "
-        },
-        {
-          "insert": "…",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " outside braces and quotes, such as "
-        },
-        {
-          "insert": "<Pane settings={settings} …>",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
-        }
-      ],
-      "children": [
-        "component-tree-bare-ellipsis-fix",
-        "component-tree-bare-ellipsis-phase"
-      ]
-    },
-    "component-tree-bare-ellipsis-fix": {
-      "id": "component-tree-bare-ellipsis-fix",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The row reads as broken JSX. The writer drops those props with no marker and writes an omitted value as "
-        },
-        {
-          "insert": "{…}",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
-        }
-      ],
-      "children": []
-    },
-    "component-tree-bare-ellipsis-phase": {
-      "id": "component-tree-bare-ellipsis-phase",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "It is a warning with no enforcement phase, so it never blocks a save or "
-        },
-        {
-          "insert": "docs_check",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
-        }
-      ],
-      "children": []
-    },
-    "interaction-surface-example-missing-lint": {
-      "id": "interaction-surface-example-missing-lint",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "interaction-surface.example-missing flags an operation with no exampleCall, and a returnShape that lists fields but has no example. docs_check fails until the task adds them."
-        }
-      ],
-      "children": []
-    },
-    "interaction-surface-field-shape-lint": {
-      "id": "interaction-surface-field-shape-lint",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "interaction-surface.field-shape flags a param or returned field whose name has a space or a colon outside quotes, such as \"open: true\". It also flags nested fields under a primitive or literal type. docs_check fails until the task fixes them."
-        }
-      ],
-      "children": []
-    },
-    "770899b7-1a12-406f-b788-2216bf20f25c": {
-      "id": "770899b7-1a12-406f-b788-2216bf20f25c",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "stack.badge-repeats-name",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " flags a stack node whose badge holds only words of the node name, such as "
-        },
-        {
-          "insert": "host",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " on \"Host app\". The badge draws as the card's role word, so it must name a role that the name does not state."
-        }
-      ],
-      "children": []
-    },
-    "bundle-relative-src-lint": {
-      "id": "bundle-relative-src-lint",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "bundle-relative-src rejects bare assets/... src values on completed canvas, sequence, image, and video blocks. Prefix bundle assets with ./, or use a docs-root-relative path or URL."
-        }
-      ],
-      "children": []
-    },
-    "layout-lints": {
-      "id": "layout-lints",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Layout Warnings",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "layout-lints-code-line",
-        "layout-lints-table-fit",
-        "layout-lints-stack-detail",
-        "layout-lints-edge",
-        "layout-lints-never-block"
-      ]
-    },
-    "layout-lints-code-line": {
-      "id": "layout-lints-code-line",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "layout.code-line-width",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " flags a code line wider than the code panel shows."
-        }
-      ],
-      "children": [
-        "layout-lints-code-line-wrap",
-        "layout-lints-code-line-cols",
-        "layout-lints-code-line-px"
-      ]
-    },
-    "layout-lints-code-line-wrap": {
-      "id": "layout-lints-code-line-wrap",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The read page wraps such a line, and the edit panel scrolls it sideways."
-        }
-      ],
-      "children": []
-    },
-    "layout-lints-code-line-cols": {
-      "id": "layout-lints-code-line-cols",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "At stock settings the panel shows 118 columns, with or without notes, because notes move under their lines when the code needs the width."
-        }
-      ],
-      "children": []
-    },
-    "layout-lints-code-line-px": {
-      "id": "layout-lints-code-line-px",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The rule measures each line in px in 13px IBM Plex Mono against the panel's code width in px, and its message states the line in columns."
-        }
-      ],
-      "children": []
-    },
-    "layout-lints-table-fit": {
-      "id": "layout-lints-table-fit",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "layout.table-fit flags a structured table whose columns cannot shrink to the width it has on screen, so it scrolls sideways. It also flags text that cannot wrap inside its column in PDF export, where every column gets an equal share of the page."
-        }
-      ],
-      "children": []
-    },
-    "layout-lints-stack-detail": {
-      "id": "layout-lints-stack-detail",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "layout.stack-detail-fit flags a stack leaf detail that needs a second line at its 60ch cap, or at its card's width inside two-column containers."
-        }
-      ],
-      "children": []
-    },
-    "layout-lints-edge": {
-      "id": "layout-lints-edge",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A finding within 1px of the edge says the content may overflow. Characters the bundled fonts lack never count as an overflow, and a finding that rests on them calls its widths approximate."
-        }
-      ],
-      "children": []
-    },
-    "layout-lints-never-block": {
-      "id": "layout-lints-never-block",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The layout rules are warnings with no enforcement phase and stay out of "
-        },
-        {
-          "insert": "STYLE_RULE_POLICY",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", so they never block a save or "
-        },
-        {
-          "insert": "docs_check",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
-        }
-      ],
-      "children": []
-    },
-    "lint-judgment-h": {
-      "id": "lint-judgment-h",
+    "al-h3-structure": {
+      "id": "al-h3-structure",
       "type": "heading",
       "props": {
-        "level": 2
+        "level": 3
+      },
+      "text": [
+        {
+          "insert": "Page Structure Rules"
+        }
+      ],
+      "children": []
+    },
+    "al-structure-lead": {
+      "id": "al-structure-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Fifteen rules in "
+        },
+        {
+          "insert": "page-structure/rules.ts",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " check openings, headings, images, lists, and callouts. Multiple H1 sections are allowed in the body."
+        }
+      ],
+      "children": []
+    },
+    "al-table-structure": {
+      "id": "al-table-structure",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Rule ID",
+          "Checks",
+          "Severity",
+          "Gate"
+        ],
+        "rows": [
+          [
+            "structure.opening-paragraph",
+            "Requires a nonempty opening paragraph after an optional initial H1 (audit W4)",
+            "Warning",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_check"
+              }
+            ]
+          ],
+          [
+            "structure.title-heading",
+            "Rejects an opening H1 repeating the display title, auto-stripped on save",
+            "Error",
+            "Complete phase"
+          ],
+          [
+            "structure.heading-order",
+            "Flags skipped heading levels",
+            "Warning",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_check"
+              }
+            ]
+          ],
+          [
+            "structure.image-alt",
+            "Requires nonempty alt text on standalone images and image-grid entries (audit W2)",
+            "Warning",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_check"
+              }
+            ]
+          ],
+          [
+            "structure.deep-list",
+            "Flags list nesting deeper than three list items",
+            "Warning",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_check"
+              }
+            ]
+          ],
+          [
+            "structure.opening-length",
+            "Flags an opening paragraph over four sentences",
+            "Warning",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_check"
+              }
+            ]
+          ],
+          [
+            "structure.list-length",
+            "Flags over six consecutive sibling list items or Process Outline steps, skipping checklists and notes",
+            "Warning",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_check"
+              }
+            ]
+          ],
+          [
+            "structure.list-item-sentences",
+            "Flags a list item whose own text has three or more sentences",
+            "Warning",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_check"
+              }
+            ]
+          ],
+          [
+            "structure.heading-title-case",
+            "Flags headings breaking Title Case while skipping code spans and references",
+            "Warning",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_check"
+              }
+            ]
+          ],
+          [
+            "structure.label-colon-opener",
+            "Flags short label-colon openers or short lead-ins ending in a colon",
+            "Warning",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_check"
+              }
+            ]
+          ],
+          [
+            "structure.lone-label-parent",
+            "Flags a lone label bullet over sub-items or label groups with no lead paragraph",
+            "Warning",
+            "Advisory"
+          ],
+          [
+            "structure.split-ordered-list",
+            "Flags a block sitting between two numbered list items under one parent",
+            "Warning",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_check"
+              }
+            ]
+          ],
+          [
+            "structure.callout-focus",
+            "Flags redundant callout titles or callout bodies over two sentences",
+            "Warning",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_check"
+              }
+            ]
+          ],
+          [
+            "structure.sequence-bullets",
+            "Flags a bullet run whose later item opens with an order word such as Then or Next",
+            "Warning",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_check"
+              }
+            ]
+          ],
+          [
+            "structure.split-bullet-list",
+            "Flags a code block or callout sitting between two sibling bullets under one parent",
+            "Warning",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_check"
+              }
+            ]
+          ]
+        ],
+        "title": "Page structure lint rules"
+      },
+      "children": []
+    },
+    "al-h3-writing": {
+      "id": "al-h3-writing",
+      "type": "heading",
+      "props": {
+        "level": 3
+      },
+      "text": [
+        {
+          "insert": "Writing Style Rules"
+        }
+      ],
+      "children": []
+    },
+    "al-writing-lead": {
+      "id": "al-writing-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Seven rules in "
+        },
+        {
+          "insert": "writing/rules.ts",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " check punctuation, code marks, paragraph density, filler phrases, and sentence length across authored prose."
+        }
+      ],
+      "children": []
+    },
+    "al-table-writing": {
+      "id": "al-table-writing",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Rule ID",
+          "Checks",
+          "Severity",
+          "Gate"
+        ],
+        "rows": [
+          [
+            "writing.no-em-dash",
+            "Rejects em dashes in authored prose and descriptive metadata",
+            "Error",
+            "Complete phase"
+          ],
+          [
+            "writing.filler",
+            [
+              {
+                "insert": "Flags "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "in order to"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "due to the fact that"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "it is important to note that"
+              },
+              {
+                "insert": ", and "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "as mentioned above"
+              }
+            ],
+            "Warning",
+            "Advisory"
+          ],
+          [
+            "writing.dense-paragraph",
+            "Flags paragraphs over 120 prose words",
+            "Warning",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_check"
+              }
+            ]
+          ],
+          [
+            "writing.semicolon",
+            "Flags semicolons in authored prose outside code spans, URLs, and HTML entities",
+            "Warning",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_check"
+              }
+            ]
+          ],
+          [
+            "writing.sentence-length",
+            "Flags prose sentences over 30 words and reports word counts",
+            "Warning",
+            "Advisory"
+          ],
+          [
+            "writing.literal-backticks",
+            "Rejects backtick pairs in plain text spans of paragraphs, headings, list items, and callouts",
+            "Error",
+            "Complete phase"
+          ],
+          [
+            "writing.mixed-literal-marks",
+            "Flags sentences mixing an inline code span with a quoted literal of three words or fewer",
+            "Warning",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_check"
+              }
+            ]
+          ]
+        ],
+        "title": "Writing style lint rules"
+      },
+      "children": []
+    },
+    "al-h3-components": {
+      "id": "al-h3-components",
+      "type": "heading",
+      "props": {
+        "level": 3
+      },
+      "text": [
+        {
+          "insert": "Component and Asset Rules"
+        }
+      ],
+      "children": []
+    },
+    "al-components-lead": {
+      "id": "al-components-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Eleven rules check component-specific contracts and asset paths across Process Outline, Interaction Surface, Code, Pseudocode, Component Tree, Stack, and media blocks."
+        }
+      ],
+      "children": []
+    },
+    "al-table-components": {
+      "id": "al-table-components",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Rule ID",
+          "Checks",
+          "Severity",
+          "Gate"
+        ],
+        "rows": [
+          [
+            "process-outline.single-parent",
+            "Requires one named, non-note root with at least one action child",
+            "Error",
+            "Complete phase"
+          ],
+          [
+            "process-outline.phase-title-case",
+            "Flags Process Outline root titles or phases breaking Title Case while keeping substeps sentence case",
+            "Warning",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_check"
+              }
+            ]
+          ],
+          [
+            "interaction-surface.returns-prose",
+            [
+              {
+                "insert": "Flags prose sentences or conditions inside an operation's "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "returns"
+              },
+              {
+                "insert": " type string"
+              }
+            ],
+            "Warning",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_check"
+              }
+            ]
+          ],
+          [
+            "code.language",
+            [
+              {
+                "insert": "Flags code blocks missing "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "props.language"
+              }
+            ],
+            "Warning",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_check"
+              }
+            ]
+          ],
+          [
+            "code.annotation-range",
+            [
+              {
+                "insert": "Flags code annotation "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "lines"
+              },
+              {
+                "insert": " keys that do not parse, cover no line, or pass the listing end"
+              }
+            ],
+            "Warning",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_check"
+              }
+            ]
+          ],
+          [
+            "pseudocode.code-syntax",
+            "Flags raw code operators, object literals, or index brackets outside strings and comments",
+            "Warning",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_check"
+              }
+            ]
+          ],
+          [
+            "component-tree.bare-ellipsis",
+            "Flags bare ellipses outside braces or quotes in component or hook rows",
+            "Warning",
+            "Advisory"
+          ],
+          [
+            "interaction-surface.example-missing",
+            [
+              {
+                "insert": "Flags operations missing "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "exampleCall"
+              },
+              {
+                "insert": " or field "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "returnShape"
+              },
+              {
+                "insert": " missing "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "example"
+              }
+            ],
+            "Warning",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_check"
+              }
+            ]
+          ],
+          [
+            "interaction-surface.field-shape",
+            "Flags unquoted spaces or colons in field names, or fields nested under primitive types",
+            "Warning",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_check"
+              }
+            ]
+          ],
+          [
+            "stack.badge-repeats-name",
+            "Flags stack badges repeating only words already in the node name",
+            "Warning",
+            "Advisory"
+          ],
+          [
+            "bundle-relative-src",
+            [
+              {
+                "insert": "Rejects bare "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "assets/..."
+              },
+              {
+                "insert": " paths on canvas, sequence, image, video, and app-embed poster props"
+              }
+            ],
+            "Error",
+            "Complete phase"
+          ]
+        ],
+        "title": "Component and asset lint rules"
+      },
+      "children": []
+    },
+    "al-h3-layout": {
+      "id": "al-h3-layout",
+      "type": "heading",
+      "props": {
+        "level": 3
+      },
+      "text": [
+        {
+          "insert": "Layout Rules"
+        }
+      ],
+      "children": []
+    },
+    "al-layout-lead": {
+      "id": "al-layout-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Three rules in "
+        },
+        {
+          "insert": "layout/rules.ts",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " measure rendered text at stock theme settings in bundled Inter and IBM Plex Mono. Findings within 1px warn of possible overflow, and uncovered characters never count as overflows."
+        }
+      ],
+      "children": []
+    },
+    "al-table-layout": {
+      "id": "al-table-layout",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Rule ID",
+          "Checks",
+          "Severity",
+          "Gate"
+        ],
+        "rows": [
+          [
+            "layout.code-line-width",
+            "Flags code lines wider than 118 columns at stock settings, or narrower lanes inside nested blocks",
+            "Warning",
+            "Advisory"
+          ],
+          [
+            "layout.table-fit",
+            "Flags tables exceeding 1,100px on screen or equal column shares in 688px PDF export",
+            "Warning",
+            "Advisory"
+          ],
+          [
+            "layout.stack-detail-fit",
+            "Flags stack leaf details wrapping past 60ch or their container width in two-column layouts",
+            "Warning",
+            "Advisory"
+          ]
+        ],
+        "title": "Layout lint rules"
+      },
+      "children": []
+    },
+    "al-h3-judgment": {
+      "id": "al-h3-judgment",
+      "type": "heading",
+      "props": {
+        "level": 3
       },
       "text": [
         {
@@ -1943,137 +1644,23 @@
       ],
       "children": []
     },
-    "lint-judgment-lead": {
-      "id": "lint-judgment-lead",
+    "al-judgment-lead": {
+      "id": "al-judgment-lead",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "Judgment rules are style checks that a model answers. Jev, the TypeSafe System One model, returns a calibrated probability for each typed question about a block."
-        }
-      ],
-      "children": []
-    },
-    "lint-judgment-ids": {
-      "id": "lint-judgment-ids",
-      "type": "list-item",
-      "props": {},
-      "text": [
+          "insert": "Four rules in "
+        },
         {
-          "insert": "Rule IDs",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "lint-judgment-ids-packed",
-        "lint-judgment-ids-flat",
-        "lint-judgment-ids-join",
-        "lint-judgment-ids-callout"
-      ]
-    },
-    "lint-judgment-ids-packed": {
-      "id": "lint-judgment-ids-packed",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "judgment.packed-bullet",
+          "insert": "lint-feedback.ts",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " asks whether a bullet without sub-bullets or a task box holds one point, unrelated points, a dense paragraph, or a bare label. Each diagnosis carries its own fix."
-        }
-      ],
-      "children": []
-    },
-    "lint-judgment-ids-flat": {
-      "id": "lint-judgment-ids-flat",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "judgment.flat-hierarchy",
-          "attributes": {
-            "code": true
-          }
+          "insert": " ask Jev, the TypeSafe System One model, calibrated questions about touched blocks. Write results report findings at each rule's report threshold, and "
         },
-        {
-          "insert": " asks whether a run of three or more flat top-level bullets, none of them task items, is a wall of text that needs bold-label parents. It judges the run once, on its first item."
-        }
-      ],
-      "children": []
-    },
-    "lint-judgment-ids-join": {
-      "id": "lint-judgment-ids-join",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "judgment.join-test",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " asks whether a paragraph and the list right after it fail to read as prose."
-        }
-      ],
-      "children": []
-    },
-    "lint-judgment-ids-callout": {
-      "id": "lint-judgment-ids-callout",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "judgment.callout-message",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " is gated and asks whether a callout carries one message whose force fits its printed label. It reports a second, unrelated message, and a label that does not fit the message, such as a plain fact under a warning label."
-        }
-      ],
-      "children": []
-    },
-    "lint-judgment-thresholds": {
-      "id": "lint-judgment-thresholds",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Thresholds",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "lint-judgment-thresholds-report",
-        "lint-judgment-thresholds-gate"
-      ]
-    },
-    "lint-judgment-thresholds-report": {
-      "id": "lint-judgment-thresholds-report",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Write results report a judged finding at 0.6 for packed-bullet, 0.7 for flat-hierarchy, 0.5 for join-test, and 0.6 for callout-message."
-        }
-      ],
-      "children": []
-    },
-    "lint-judgment-thresholds-gate": {
-      "id": "lint-judgment-thresholds-gate",
-      "type": "list-item",
-      "props": {},
-      "text": [
         {
           "insert": "docs_check",
           "attributes": {
@@ -2081,41 +1668,94 @@
           }
         },
         {
-          "insert": " with "
-        },
-        {
-          "insert": "task_id",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " blocks on a gated rule only at 0.85 or higher. A finding the task's baseline already had on the same block does not block."
+          "insert": " blocks on introduced findings at 0.85 or higher."
         }
       ],
       "children": []
     },
-    "lint-judgment-failure": {
-      "id": "lint-judgment-failure",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Failure and the Kill Switch",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "lint-judgment-failure-open",
-        "lint-judgment-failure-check",
-        "lint-judgment-failure-off"
-      ]
+    "al-table-judgment": {
+      "id": "al-table-judgment",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Rule ID",
+          "Checks",
+          "Severity",
+          "Gate"
+        ],
+        "rows": [
+          [
+            "judgment.packed-bullet",
+            "Classifies leaf bullets for unrelated points, dense paragraphs, or bare labels (report at 0.6)",
+            "Warning",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_check"
+              },
+              {
+                "insert": " at 0.85+"
+              }
+            ]
+          ],
+          [
+            "judgment.flat-hierarchy",
+            "Checks runs of three or more flat bullets needing bold-label parents (report at 0.7)",
+            "Warning",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_check"
+              },
+              {
+                "insert": " at 0.85+"
+              }
+            ]
+          ],
+          [
+            "judgment.join-test",
+            "Checks whether a lead paragraph and its following list fail to read as prose (report at 0.5)",
+            "Warning",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_check"
+              },
+              {
+                "insert": " at 0.85+"
+              }
+            ]
+          ],
+          [
+            "judgment.callout-message",
+            "Checks whether a callout carries one message matching its printed label (report at 0.6)",
+            "Warning",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_check"
+              },
+              {
+                "insert": " at 0.85+"
+              }
+            ]
+          ]
+        ],
+        "title": "Judgment style rules"
+      },
+      "children": []
     },
-    "lint-judgment-failure-open": {
-      "id": "lint-judgment-failure-open",
-      "type": "list-item",
+    "al-judgment-killswitch": {
+      "id": "al-judgment-killswitch",
+      "type": "paragraph",
       "props": {},
       "text": [
         {
@@ -2128,60 +1768,8 @@
           }
         },
         {
-          "insert": ", no answer within 4 seconds, or an HTTP error makes judgment unavailable. Writes then report deterministic findings only."
-        }
-      ],
-      "children": []
-    },
-    "lint-judgment-failure-check": {
-      "id": "lint-judgment-failure-check",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "docs_check",
-          "attributes": {
-            "code": true
-          }
+          "insert": ", a 4-second timeout, an HTTP error, or "
         },
-        {
-          "insert": " then adds "
-        },
-        {
-          "insert": "judgment",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " with "
-        },
-        {
-          "insert": "available",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " set to false and a "
-        },
-        {
-          "insert": "reason",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". It does not block on judgment."
-        }
-      ],
-      "children": []
-    },
-    "lint-judgment-failure-off": {
-      "id": "lint-judgment-failure-off",
-      "type": "list-item",
-      "props": {},
-      "text": [
         {
           "insert": "CODECAINE_DOCS_JUDGMENT=off",
           "attributes": {
@@ -2189,64 +1777,25 @@
           }
         },
         {
-          "insert": " in the environment or the shared env file turns judgment off. The engine reads the setting on every call."
-        }
-      ],
-      "children": []
-    },
-    "lint-judgment-owner": {
-      "id": "lint-judgment-owner",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Ownership",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "lint-judgment-owner-mcp",
-        "lint-judgment-owner-model"
-      ]
-    },
-    "lint-judgment-owner-mcp": {
-      "id": "lint-judgment-owner-mcp",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The rules live in "
+          "insert": " disables judgment on every call. Writes then return deterministic findings only, and "
         },
         {
-          "insert": "packages/docs-mcp/src/lint-feedback.ts",
+          "insert": "docs_check",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": ", and the engine lives in "
+          "insert": " sets "
         },
         {
-          "insert": "jev-engine.ts",
+          "insert": "judgment.available",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " beside it."
-        }
-      ],
-      "children": []
-    },
-    "lint-judgment-owner-model": {
-      "id": "lint-judgment-owner-model",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "docs-model holds deterministic rules only, so its lint engine never calls a network service."
+          "insert": " to false with a reason without blocking."
         }
       ],
       "children": []
@@ -2264,24 +1813,24 @@
       ],
       "children": []
     },
-    "title-heading-lint": {
-      "id": "title-heading-lint",
+    "al-why-1": {
+      "id": "al-why-1",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "structure.title-heading detects only an opening H1 that repeats the display title. Every document save removes that duplicate before linting and persistence, preserving its children. Distinct opening H1s and later H1s remain unchanged. Heading levels are never demoted by cleanup. The edit and correction share one undo patch, and the response returns the final document and revision. Ordinary edits need no repair-tool call."
+          "insert": "Shared rules let CLI checks, editor surfaces, and agent tools report identical evidence and repair guidance from one source of truth. Baseline diffing forces each task to fix its own introduced violations without inheriting legacy debt on touched pages."
         }
       ],
       "children": []
     },
-    "b-80-authoring-lints-shared-rules-let-cli-che-45": {
-      "id": "b-80-authoring-lints-shared-rules-let-cli-che-45",
+    "al-why-2": {
+      "id": "al-why-2",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "Shared rules let CLI checks and agent tools report the same evidence and repair guidance. Completion checks require new errors to be repaired at the supported completion boundaries. The docs MCP gates only warnings a task introduced, so an agent repairs its own violations without inheriting existing findings. Filler and sentence length stay ungated so a phrase match or word count cannot overrule a correct quotation, precise term, or useful explanation."
+          "insert": "Filler, sentence length, and layout checks stay advisory. A phrase match, a word count, or a custom theme never overrules a verbatim quotation, a precise term, or a valid source listing."
         }
       ],
       "children": []

@@ -1,75 +1,77 @@
-The system is one addressable artifact with a small, closed block vocabulary, rendered for two equal readers and styled through bounded theme controls. Stable identity anchors operations; visual restraint removes competing encodings. This page owns why those constraints are goals; their operational contracts live in system design.
+These nine principles govern how Docs System transfers intent between humans and AI. Six protocol principles define the shared artifact, its block contracts, and its write authority. Three experience principles define how humans inspect, shape, and trust that artifact. Operational contracts live in System Design.
 
-## One Artifact, Two Equal Readers
+## Protocol Principles
 
-One canonical document serves humans and agents through separate, equally important reading and editing surfaces.
+### One Artifact, Two Equal Readers
 
-Translation layer owns how canonical state becomes each reader's interaction surface.
+One canonical document serves humans and agents through separate, equally important reading and editing surfaces. Translation Layer owns how canonical state projects to each surface.
 
-### Why
+- Humans and agents process information differently, so each needs a surface tuned to how it reads and acts.
 
-- Humans and agents consume information differently. Each needs a surface optimized for how it reads and edits.
+- Neither reader is primary, so canonical state carries the structure both renderers need without degrading either view.
 
-- Neither reader is primary. When their needs diverge, canonical state carries the structure both renderers need so neither surface degrades.
+### Stable Identity Is a Contract
 
-## Blocks Are Closed Contracts
+Every block carries a stable ID that outlives edits and reordering. Annotations, patches, proposals, and cross-doc links anchor directly to those IDs.
 
-A block type owns its closed state schema, typed actions, human renderer, agent renderer, and theme.
+- Stable addresses let humans and agents target the exact same block without positional guesswork or fragile text matching.
 
-Block design owns this contract and the add-a-type path.
+### Blocks Are Closed Contracts
 
-`DOC_BLOCK_TYPES` remains the deliberate central allow-list. Extension is controlled, not plug-in discovery.
+Each block type in `DOC_BLOCK_TYPES` owns its closed state schema, typed actions, human renderer, agent renderer, and theme knobs. Block Design owns this bundle contract.
 
-### Why
+- Closed schemas protect the shared tree by rejecting undeclared state before it reaches disk.
 
-- Closed schemas protect the shared tree. A block cannot hold state its type did not declare, so corruption is refused at the door.
+- The `html` block is the one sanctioned exception, closed at its sandboxed envelope while remaining opaque inside.
 
-- State, actions, renderers, and theme travel together, so adding a type touches one bundle per home instead of scattered files.
+- Co-located state, actions, renderers, and theme controls keep extension explicit and bounded enough to add a type cleanly.
 
-- The boundary stays explicit while remaining bounded enough that a stranger can add a block in an afternoon.
+### The Vocabulary Stays Small
 
-## The Vocabulary Stays Small
+The canonical block catalog stays deliberately curated for intent transfer across building and alignment work, spanning software, physical builds, plans, and research. General-purpose app features such as databases or Kanban boards stay out, and there is no arbitrary React plugin escape hatch.
 
-The canonical types in `DOC_BLOCK_TYPES` form a deliberately small, curated vocabulary. Database blocks and other attractive general-purpose features stay outside it when they do not serve code documentation.
+- A small vocabulary keeps rendering predictable, the editor learnable, and the agent edit surface enumerable.
 
-There is no arbitrary React escape hatch. Unsupported interaction requires a deliberate new type with the full block contract.
+- One-off visual shapes prove themselves in sandboxed `html` before recurring patterns earn promotion into a first-class block type.
 
-### Why
+### One Validated Write Authority
 
-- A small vocabulary keeps the render stable, the editor learnable, and the agent edit surface enumerable.
+Every write from the browser editor, MCP tools, or CLI flows through one shared server authority. Every mutation checks block schemas, optimistic content hashes, and active draft locks before touching disk.
 
-- Existing types represent the material honestly until a new interaction earns the cost of becoming a first-class type.
+- Shared write guards prevent concurrent human and agent edits from silently overwriting each other.
 
-## Make It Your Own
+- Atomic validation guarantees that neither surface can leave a corrupt document or broken sidecar behind.
 
-Every block type ships its style capabilities as theme knobs. Components do not hardcode looks.
+### Style Is Enforced at the Gate
 
-Style adjustments auto-save to one shared Global theme that every project renders. Hand-edited themes use a closed token vocabulary, and unknown keys are ignored.
+Clarity and structural rules run as automated gates during editing and before completion rather than living as passive advice. Style Guide owns the rules enforced at the gate.
 
-Customization is bounded: system UI remains fixed so every theme feels like the same tool.
+- Automated lints and judgment gates catch walls of prose, packed bullets, and mismatched counts before drift settles in.
 
-### Why
+- Every agent receives the same feedback immediately after each edit, turning writing quality into a verifiable invariant.
 
-- The visual controls let an author adjust style “pretty easily based off of visuals and such.”
+## Experience Principles
 
-- Typed knobs make the artifact ownable without letting theme data break the application or replace the tool's identity.
+### Show the Shape, Support With Prose
 
-## Restraint Is the Aesthetic
+Visualizations and structured blocks are the first line of defense when explaining how a system, physical build, or plan works. Prose plays the supporting role by stating why, constraints, and transitions rather than repeating what the block already shows. Style Guide (Structure) owns the shape-to-block routing table and escalation razor.
 
-Each surface uses one ink and one accent. Interaction reveals the rest, and boxes appear only when a step needs clarification.
+- An AI absorbs hundreds of thousands of tokens in an instant, while a human cannot read a thousand words a second.
 
-Restraint removes competing encodings such as per-kind colors, icons, badges, and decorative framing. It does not merely mute them.
+- Visual and spatial blocks match human reading bandwidth so one diagram conveys what ten paragraphs of prose hide.
 
-### Why
+- Pick the most constrained block that carries the shape so built-in typed blocks stay the default and sandboxed `html` remains an earned exception paired with a prose claim.
 
-- The intended surface is a virtual version of pen-and-paper thinking. Fewer competing colors and markers keep too much from occurring at once.
+### Make It Your Own
 
-## Stable Identity Is a Contract
+Every typed block exposes its visual capabilities through bounded theme knobs that auto-save to one shared Global theme. System UI chrome remains fixed so every customized theme still feels like the same tool.
 
-A block ID is stable identity, not an implementation detail.
+- Visual controls let authors tune typography, spacing, and contrast live without writing CSS by hand.
 
-Comments, patches, views, and links anchor to block IDs.
+- Closed token vocabularies make documents feel personal without letting theme data break layout or hijack application chrome.
 
-### Why
+### Restraint Is the Aesthetic
 
-- The artifact is fully node-based so everything is addressable from a queryable standpoint. Stable addresses let people and agents target the same part without positional guesswork.
+Each surface uses one ink and one accent, revealing extra controls on interaction and adding boxes only when clarity demands them. Restraint removes competing encodings such as decorative icons, rainbow badges, and heavy framing rather than merely muting them.
+
+- The reading surface aims for the quiet clarity of pen-and-paper thinking so structure and intent stand out immediately.

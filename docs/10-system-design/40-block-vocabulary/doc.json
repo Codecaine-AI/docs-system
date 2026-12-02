@@ -35,7 +35,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Every block type defines two forms of itself: a rich component in the workbench and a deterministic, greppable markdown form on the agent surface. The vocabulary is the set of twenty-two types both renders speak. Fourteen component families own those types, and their reference pages sit in five groups."
+          "insert": "Every block type defines two forms of itself, rendering a visual component in the workbench and a deterministic, greppable markdown form on the agent surface. The vocabulary is the closed set of 23 types that both surfaces speak. Fourteen component families own those 23 types, and their reference pages sit in five groups."
         }
       ],
       "children": []
@@ -45,7 +45,7 @@
       "type": "callout",
       "props": {
         "kind": "Decision",
-        "title": "Twenty-Two Registered Types",
+        "title": "Twenty-Three Registered Types",
         "tone": "decision"
       },
       "text": [
@@ -72,7 +72,7 @@
           }
         },
         {
-          "insert": ", which lists exactly twenty-two type strings. A small vocabulary keeps the render stable, the editor learnable, and the agent edit surface enumerable."
+          "insert": ", which lists 23 type strings. A small closed vocabulary keeps rendering predictable, the editor learnable, and the agent edit surface enumerable."
         }
       ],
       "children": []
@@ -83,7 +83,16 @@
       "props": {},
       "text": [
         {
-          "insert": "For documenting agentic systems, three of those types carry the whole model:"
+          "insert": "The vocabulary serves intent transfer across software systems, physical builds, plans, and research. Pick the most constrained built-in block that carries the shape, and reserve sandboxed "
+        },
+        {
+          "insert": "html",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for bespoke visuals that no typed block can represent."
         }
       ],
       "children": []
@@ -94,7 +103,91 @@
       "props": {},
       "text": [
         {
-          "insert": "A state-shape block carries the shape of state and an example instance side by side. An interaction-surface block lists the operations that change or query it. Annotated code blocks hold the source evidence."
+          "insert": "For structured contracts, "
+        },
+        {
+          "insert": "state-shape",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " pairs fields with an example instance, "
+        },
+        {
+          "insert": "interaction-surface",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " lists operations, and "
+        },
+        {
+          "insert": "code",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " holds annotated source evidence. For spatial, layered, or physical layouts, "
+        },
+        {
+          "insert": "canvas",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "stack",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "sequence",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "image-grid",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and "
+        },
+        {
+          "insert": "html",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " carry the geometry directly. See "
+        },
+        {
+          "insert": "Structure",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "99-appendix/10-style-guide/20-structure"
+            }
+          }
+        },
+        {
+          "insert": " for the shape-to-block routing table and Show the Shape escalation razor."
         }
       ],
       "children": []
@@ -107,7 +200,7 @@
       },
       "text": [
         {
-          "insert": "The Twenty-Two Types"
+          "insert": "The Twenty-Three Types"
         }
       ],
       "children": []
@@ -166,6 +259,11 @@
             "html",
             "rich-text",
             "Self-contained HTML/CSS artifact in an opaque-origin sandbox. Optional inline scripts."
+          ],
+          [
+            "app-embed",
+            "rich-text",
+            "Live view of a codebase-declared app in a sandboxed iframe. Carries app plus optional codebase, view, params, title, height, and poster."
           ],
           [
             "code",
@@ -297,7 +395,7 @@
           }
         },
         {
-          "insert": " family owns paragraph, heading, list-item, callout, divider, image, image-grid, video, and html."
+          "insert": " family owns paragraph, heading, list-item, callout, divider, image, image-grid, video, html, and app-embed."
         }
       ],
       "children": []
@@ -547,7 +645,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Inline when short; a subpage when deep."
+          "insert": "Keep details inline when short, and move deep references to a subpage."
         }
       ],
       "children": []

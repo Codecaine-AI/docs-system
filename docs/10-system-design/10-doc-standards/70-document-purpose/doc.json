@@ -11,19 +11,22 @@
       "children": [
         "b-70-document-purpose-every-document-has-one-p-1",
         "b-70-document-purpose-structure-2",
-        "b-70-document-purpose-diataxis-distinguishes-f-3",
-        "b-70-document-purpose-tutorial-4",
-        "b-70-document-purpose-how-to-6",
-        "b-70-document-purpose-reference-8",
-        "b-70-document-purpose-explanation-10",
+        "dp-postures-lead",
+        "dp-posture-evergreen",
+        "dp-posture-temporal",
+        "dp-archetype-table-lead",
+        "dp-archetype-table",
         "b-70-document-purpose-the-rule-12",
-        "b-70-document-purpose-choose-the-primary-purpo-13",
-        "b-70-document-purpose-preserve-the-three-layer-14",
-        "b-70-document-purpose-keep-one-main-reader-tas-17",
-        "b-70-document-purpose-keep-the-established-sta-20",
-        "b-70-document-purpose-match-the-detail-to-the-23",
+        "dp-rule-lead",
+        "dp-rule-task",
+        "dp-rule-epistemic",
+        "dp-rule-posture",
+        "dp-rule-detail",
+        "dp-rule-flow",
+        "dp-codebase-scope-note",
         "b-70-document-purpose-why-26",
-        "b-70-document-purpose-a-primary-purpose-gives-27",
+        "dp-why-1",
+        "dp-why-2",
         "b-70-document-purpose-the-diataxis-distinction-28"
       ]
     },
@@ -33,7 +36,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Every document has one primary reader purpose within the corpus's existing layers. Supporting reasons and reference details belong when they help the reader finish that purpose."
+          "insert": "Every document has one primary reader purpose across any corpus, whether it serves a codebase, a Knowledge Session, a physical build, or research. Purpose transfers intent from the author to the reader with a clear completion signal. Supporting reasons and lookup details belong only when they help the reader finish that purpose."
         }
       ],
       "children": []
@@ -51,167 +54,395 @@
       ],
       "children": []
     },
-    "b-70-document-purpose-diataxis-distinguishes-f-3": {
-      "id": "b-70-document-purpose-diataxis-distinguishes-f-3",
+    "dp-postures-lead": {
+      "id": "dp-postures-lead",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "Diataxis distinguishes four purposes by whether the reader needs action or understanding, for learning or for work."
+          "insert": "Documents divide into two postures by whether they track living truth or record a bounded point in time. Each posture contains four archetypes that answer a distinct reader question."
         }
       ],
       "children": []
     },
-    "b-70-document-purpose-tutorial-4": {
-      "id": "b-70-document-purpose-tutorial-4",
+    "dp-posture-evergreen": {
+      "id": "dp-posture-evergreen",
       "type": "list-item",
       "props": {
         "ordered": false
       },
       "text": [
         {
-          "insert": "Tutorial",
+          "insert": "Evergreen Posture",
           "attributes": {
             "bold": true
           }
         }
       ],
       "children": [
-        "b-70-document-purpose-help-a-learner-build-som-5"
+        "dp-posture-evergreen-1",
+        "dp-posture-evergreen-2"
       ]
     },
-    "b-70-document-purpose-help-a-learner-build-som-5": {
-      "id": "b-70-document-purpose-help-a-learner-build-som-5",
+    "dp-posture-evergreen-1": {
+      "id": "dp-posture-evergreen-1",
       "type": "list-item",
       "props": {
         "ordered": false
       },
       "text": [
         {
-          "insert": "Help a learner build something through a controlled sequence. State the result at the start and show expected output throughout."
+          "insert": "Evergreen pages state living current truth and stay updated as the subject changes."
         }
       ],
       "children": []
     },
-    "b-70-document-purpose-how-to-6": {
-      "id": "b-70-document-purpose-how-to-6",
+    "dp-posture-evergreen-2": {
+      "id": "dp-posture-evergreen-2",
       "type": "list-item",
       "props": {
         "ordered": false
       },
       "text": [
         {
-          "insert": "How-To",
+          "insert": "This posture uses the four Diataxis modes of Reference, Concept and Design, How-To, and Tutorial."
+        }
+      ],
+      "children": []
+    },
+    "dp-posture-temporal": {
+      "id": "dp-posture-temporal",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Temporal Posture",
           "attributes": {
             "bold": true
           }
         }
       ],
       "children": [
-        "b-70-document-purpose-help-a-competent-reader-7",
-        "b-70-document-purpose-name-the-guide-by-the-task"
+        "dp-posture-temporal-1",
+        "dp-posture-temporal-2"
       ]
     },
-    "b-70-document-purpose-help-a-competent-reader-7": {
-      "id": "b-70-document-purpose-help-a-competent-reader-7",
+    "dp-posture-temporal-1": {
+      "id": "dp-posture-temporal-1",
       "type": "list-item",
       "props": {
         "ordered": false
       },
       "text": [
         {
-          "insert": "Help a competent reader finish a task. Use direct steps, relevant conditions, and decision points."
+          "insert": "Temporal pages capture scoped or dated work and freeze once their event or decision concludes."
         }
       ],
       "children": []
     },
-    "b-70-document-purpose-name-the-guide-by-the-task": {
-      "id": "b-70-document-purpose-name-the-guide-by-the-task",
+    "dp-posture-temporal-2": {
+      "id": "dp-posture-temporal-2",
       "type": "list-item",
       "props": {
         "ordered": false
       },
       "text": [
         {
-          "insert": "Name the guide by the task."
+          "insert": "This posture covers Alignment Brief, Plan and Spec, Decision Record, and Run and Evidence Log."
         }
       ],
       "children": []
     },
-    "b-70-document-purpose-reference-8": {
-      "id": "b-70-document-purpose-reference-8",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
+    "dp-archetype-table-lead": {
+      "id": "dp-archetype-table-lead",
+      "type": "paragraph",
+      "props": {},
       "text": [
         {
-          "insert": "Reference",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-70-document-purpose-supply-facts-for-lookup-9",
-        "b-70-document-purpose-generate-facts-from-code"
-      ]
-    },
-    "b-70-document-purpose-supply-facts-for-lookup-9": {
-      "id": "b-70-document-purpose-supply-facts-for-lookup-9",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Supply facts for lookup. Mirror the thing described and state its options, limits, and errors."
+          "insert": "Each row maps one document archetype to its posture, reader question, completion signal, and common typed blocks. Evergreen archetypes appear first, followed by Temporal archetypes."
         }
       ],
       "children": []
     },
-    "b-70-document-purpose-generate-facts-from-code": {
-      "id": "b-70-document-purpose-generate-facts-from-code",
-      "type": "list-item",
+    "dp-archetype-table": {
+      "id": "dp-archetype-table",
+      "type": "structured-table",
       "props": {
-        "ordered": false
+        "columns": [
+          "Archetype",
+          "Posture",
+          "Reader Question",
+          "Completion Signal",
+          "Typical Typed Blocks"
+        ],
+        "rows": [
+          [
+            "Reference",
+            "Evergreen",
+            "What are the exact facts, options, and limits?",
+            "Reader finds the exact fact or boundary",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "state-shape"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "structured-table"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "file-tree"
+              }
+            ]
+          ],
+          [
+            "Concept and Design",
+            "Evergreen",
+            "How does this system work and why is it shaped this way?",
+            "Reader explains the model and its tradeoffs",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "canvas"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "stack"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "sequence"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "state-shape"
+              }
+            ]
+          ],
+          [
+            "How-To",
+            "Evergreen",
+            "How do I complete this specific task?",
+            "Reader finishes the task with verified steps",
+            [
+              {
+                "insert": "numbered list, "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "code"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "callout"
+              }
+            ]
+          ],
+          [
+            "Tutorial",
+            "Evergreen",
+            "How do I build this from start to finish?",
+            "Learner reaches a working visible result",
+            [
+              {
+                "insert": "numbered list, "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "code"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "image-grid"
+              }
+            ]
+          ],
+          [
+            "Alignment Brief",
+            "Temporal",
+            "What problem are we solving and what is in scope?",
+            "Stakeholders agree on goals, bounds, and open choices",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "structured-table"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "canvas"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "callout"
+              }
+            ]
+          ],
+          [
+            "Plan and Spec",
+            "Temporal",
+            "What exact change will we build and how will we prove it?",
+            "Implementer builds without guessing the contract",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "process-outline"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "state-shape"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "file-explorer"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "stack"
+              }
+            ]
+          ],
+          [
+            "Decision Record",
+            "Temporal",
+            "What did we choose, why, and what did we reject?",
+            "Future reader understands the ruling and its constraints",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "structured-table"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "callout"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "stack"
+              }
+            ]
+          ],
+          [
+            "Run and Evidence Log",
+            "Temporal",
+            "What happened when we ran, tested, or built this?",
+            "Reviewer verifies the measured outcome and artifacts",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "structured-table"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "code"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "image-grid"
+              }
+            ]
+          ]
+        ],
+        "title": "Document archetypes by posture"
       },
-      "text": [
-        {
-          "insert": "Generate facts from code where practical."
-        }
-      ],
-      "children": []
-    },
-    "b-70-document-purpose-explanation-10": {
-      "id": "b-70-document-purpose-explanation-10",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Explanation",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-70-document-purpose-answer-a-bounded-why-que-11"
-      ]
-    },
-    "b-70-document-purpose-answer-a-bounded-why-que-11": {
-      "id": "b-70-document-purpose-answer-a-bounded-why-que-11",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Answer a bounded why question with context, constraints, alternatives, and reasons for a decision."
-        }
-      ],
       "children": []
     },
     "b-70-document-purpose-the-rule-12": {
@@ -227,247 +458,288 @@
       ],
       "children": []
     },
-    "b-70-document-purpose-choose-the-primary-purpo-13": {
-      "id": "b-70-document-purpose-choose-the-primary-purpo-13",
+    "dp-rule-lead": {
+      "id": "dp-rule-lead",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "Choose the primary purpose before authoring. Purpose guides the reader's task. The corpus layers still determine location and authority."
+          "insert": "Choose one posture and one primary archetype before authoring a page. Purpose guides what belongs on the page, while the corpus's declared layout axis decides where the page lives."
         }
       ],
       "children": []
     },
-    "b-70-document-purpose-preserve-the-three-layer-14": {
-      "id": "b-70-document-purpose-preserve-the-three-layer-14",
+    "dp-rule-task": {
+      "id": "dp-rule-task",
       "type": "list-item",
       "props": {
         "ordered": false
       },
       "text": [
         {
-          "insert": "Preserve the four layers and the templates defined in "
+          "insert": "Keep One Main Reader Task",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "dp-rule-task-1",
+        "dp-rule-task-2"
+      ]
+    },
+    "dp-rule-task-1": {
+      "id": "dp-rule-task-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Give each page one primary reader task, and keep secondary context brief enough to serve that task."
+        }
+      ],
+      "children": []
+    },
+    "dp-rule-task-2": {
+      "id": "dp-rule-task-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Split and link to a new page when a secondary purpose becomes independently useful or interrupts the main task."
+        }
+      ],
+      "children": []
+    },
+    "dp-rule-epistemic": {
+      "id": "dp-rule-epistemic",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Separate Proposed Intent From Verified Fact",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "dp-rule-epistemic-1",
+        "dp-rule-epistemic-2"
+      ]
+    },
+    "dp-rule-epistemic-1": {
+      "id": "dp-rule-epistemic-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "State clearly whether a page describes proposed behavior, intended design, or observed current truth."
+        }
+      ],
+      "children": []
+    },
+    "dp-rule-epistemic-2": {
+      "id": "dp-rule-epistemic-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Cite real evidence, such as source files, traces, measurements, or test outputs, before claiming a design holds today."
+        }
+      ],
+      "children": []
+    },
+    "dp-rule-posture": {
+      "id": "dp-rule-posture",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Match Posture to Lifespan",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "dp-rule-posture-1",
+        "dp-rule-posture-2"
+      ]
+    },
+    "dp-rule-posture-1": {
+      "id": "dp-rule-posture-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Update Evergreen pages when current truth changes, and keep change-log narration out of them."
+        }
+      ],
+      "children": []
+    },
+    "dp-rule-posture-2": {
+      "id": "dp-rule-posture-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Date or scope Temporal pages clearly, and move lasting contracts into Evergreen pages when the work closes."
+        }
+      ],
+      "children": []
+    },
+    "dp-rule-detail": {
+      "id": "dp-rule-detail",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Match Detail to the Archetype",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "dp-rule-detail-1",
+        "dp-rule-detail-2"
+      ]
+    },
+    "dp-rule-detail-1": {
+      "id": "dp-rule-detail-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Show visible results in tutorials and link extended explanation, while keeping how-to guides direct for competent readers."
+        }
+      ],
+      "children": []
+    },
+    "dp-rule-detail-2": {
+      "id": "dp-rule-detail-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Present lookup facts directly in reference pages, and reserve alternatives and tradeoffs for design explanations and decision records."
+        }
+      ],
+      "children": []
+    },
+    "dp-rule-flow": {
+      "id": "dp-rule-flow",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Keep Standard Flows and Templates",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "dp-rule-flow-1",
+        "dp-rule-flow-2"
+      ]
+    },
+    "dp-rule-flow-1": {
+      "id": "dp-rule-flow-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Keep the established standard flow of Structure, The Rule, and Why on standards and design pages."
+        }
+      ],
+      "children": []
+    },
+    "dp-rule-flow-2": {
+      "id": "dp-rule-flow-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Templates define a page's outer shape, while document purpose determines what belongs inside that shape."
+        }
+      ],
+      "children": []
+    },
+    "dp-codebase-scope-note": {
+      "id": "dp-codebase-scope-note",
+      "type": "callout",
+      "props": {
+        "kind": "Scope",
+        "tone": "info"
+      },
+      "text": [
+        {
+          "insert": "Software repositories choose one L1 axis and keep code maps separate from stable contracts. See "
+        },
+        {
+          "insert": "Layout Patterns",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/40-layout-patterns"
+            }
+          }
+        },
+        {
+          "insert": " for organizing axes and Layered mechanics, "
+        },
+        {
+          "insert": "Code Mapping and Decisions",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/50-code-mapping"
+            }
+          }
+        },
+        {
+          "insert": " for code maps, and "
         },
         {
           "insert": "Structure",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "docs/10-system-design/10-doc-standards/10-structure"
+              "path": "10-system-design/10-doc-standards/10-structure"
             }
           }
         },
         {
-          "insert": "."
-        }
-      ],
-      "children": [
-        "b-70-document-purpose-foundation-owns-intent-15",
-        "b-70-document-purpose-design-owns-behavior",
-        "b-70-document-purpose-agents-owns-agent-defs",
-        "b-70-document-purpose-implementation-maps",
-        "b-70-document-purpose-procedure-belongs-in-an-16"
-      ]
-    },
-    "b-70-document-purpose-foundation-owns-intent-15": {
-      "id": "b-70-document-purpose-foundation-owns-intent-15",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Foundation owns intent."
-        }
-      ],
-      "children": []
-    },
-    "b-70-document-purpose-design-owns-behavior": {
-      "id": "b-70-document-purpose-design-owns-behavior",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Design owns behavior."
-        }
-      ],
-      "children": []
-    },
-    "b-70-document-purpose-agents-owns-agent-defs": {
-      "id": "b-70-document-purpose-agents-owns-agent-defs",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Agents owns agent definitions."
-        }
-      ],
-      "children": []
-    },
-    "b-70-document-purpose-implementation-maps": {
-      "id": "b-70-document-purpose-implementation-maps",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Implementation maps the design to current code and explains key implementation choices."
-        }
-      ],
-      "children": []
-    },
-    "b-70-document-purpose-procedure-belongs-in-an-16": {
-      "id": "b-70-document-purpose-procedure-belongs-in-an-16",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Procedure belongs in an existing, declared guides tier. Do not create new root categories merely to match Diataxis."
-        }
-      ],
-      "children": []
-    },
-    "b-70-document-purpose-keep-one-main-reader-tas-17": {
-      "id": "b-70-document-purpose-keep-one-main-reader-tas-17",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Keep one main reader task per page."
-        }
-      ],
-      "children": [
-        "b-70-document-purpose-a-standard-can-state-a-r-18",
-        "b-70-document-purpose-split-and-link-when-a-se-19"
-      ]
-    },
-    "b-70-document-purpose-a-standard-can-state-a-r-18": {
-      "id": "b-70-document-purpose-a-standard-can-state-a-r-18",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "A standard can state a rule and explain why. A how-to can include a small reference detail needed for its next step."
-        }
-      ],
-      "children": []
-    },
-    "b-70-document-purpose-split-and-link-when-a-se-19": {
-      "id": "b-70-document-purpose-split-and-link-when-a-se-19",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Split and link when a secondary purpose becomes an independently useful page or interrupts the main task."
-        }
-      ],
-      "children": []
-    },
-    "b-70-document-purpose-keep-the-established-sta-20": {
-      "id": "b-70-document-purpose-keep-the-established-sta-20",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Keep the established standard flow of Structure, The Rule, and Why."
-        }
-      ],
-      "children": [
-        "b-70-document-purpose-keep-implementation-area-21",
-        "b-70-document-purpose-templates-define-the-pag-22"
-      ]
-    },
-    "b-70-document-purpose-keep-implementation-area-21": {
-      "id": "b-70-document-purpose-keep-implementation-area-21",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Keep implementation area pages and decision entries in the "
-        },
-        {
-          "insert": "Implementation Layer",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "docs/10-system-design/10-doc-standards/60-implementation-layer"
-            }
-          }
-        },
-        {
-          "insert": " format."
-        }
-      ],
-      "children": []
-    },
-    "b-70-document-purpose-templates-define-the-pag-22": {
-      "id": "b-70-document-purpose-templates-define-the-pag-22",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Templates define the page's shape. Purpose determines what belongs inside that shape."
-        }
-      ],
-      "children": []
-    },
-    "b-70-document-purpose-match-the-detail-to-the-23": {
-      "id": "b-70-document-purpose-match-the-detail-to-the-23",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Match the detail to the task."
-        }
-      ],
-      "children": [
-        "b-70-document-purpose-tutorials-show-visible-r-24",
-        "b-70-document-purpose-reference-presents-facts-25"
-      ]
-    },
-    "b-70-document-purpose-tutorials-show-visible-r-24": {
-      "id": "b-70-document-purpose-tutorials-show-visible-r-24",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Tutorials show visible results and link extended explanation. How-to guides assume competence and omit lessons unrelated to the task."
-        }
-      ],
-      "children": []
-    },
-    "b-70-document-purpose-reference-presents-facts-25": {
-      "id": "b-70-document-purpose-reference-presents-facts-25",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Reference presents facts for lookup. Explanation weighs alternatives and states the reasoning."
+          "insert": " for bundle folders."
         }
       ],
       "children": []
@@ -485,13 +757,24 @@
       ],
       "children": []
     },
-    "b-70-document-purpose-a-primary-purpose-gives-27": {
-      "id": "b-70-document-purpose-a-primary-purpose-gives-27",
+    "dp-why-1": {
+      "id": "dp-why-1",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "A primary purpose gives the reader a predictable path through a document. Supporting reasons preserve the corpus's requirement that each decision carries its why, without turning every page into a tutorial or an exhaustive catalog."
+          "insert": "A primary purpose gives every reader a predictable path across software repositories, Knowledge Sessions, physical builds, and research. Separating Evergreen truth from Temporal artifacts stops working plans and run logs from posing as live contracts."
+        }
+      ],
+      "children": []
+    },
+    "dp-why-2": {
+      "id": "dp-why-2",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Distinguishing proposed intent from verified fact stops readers from acting on an unbuilt design as if it were current behavior. Supporting reasons preserve the corpus requirement that decisions carry their why without turning every page into a tutorial or a catalog."
         }
       ],
       "children": []
@@ -502,7 +785,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The Diataxis distinction comes from "
+          "insert": "The Evergreen learning and work distinction comes from "
         },
         {
           "insert": "Diataxis",

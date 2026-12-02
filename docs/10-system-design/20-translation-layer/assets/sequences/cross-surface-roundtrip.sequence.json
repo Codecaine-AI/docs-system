@@ -1,0 +1,210 @@
+{
+  "id": "cross-surface-roundtrip",
+  "items": [
+    {
+      "kind": "message",
+      "id": "m1",
+      "from": "p1",
+      "to": "p2",
+      "line": "sync",
+      "text": "edit intro (Ready)"
+    },
+    {
+      "kind": "message",
+      "id": "m2",
+      "from": "p2",
+      "to": "p3",
+      "line": "sync",
+      "text": "POST api/ops (H1, session_id)"
+    },
+    {
+      "kind": "message",
+      "id": "m3",
+      "from": "p3",
+      "to": "p4",
+      "line": "sync",
+      "text": "validate and save H2"
+    },
+    {
+      "kind": "message",
+      "id": "m4",
+      "from": "p4",
+      "to": "p3",
+      "line": "return",
+      "text": "saved H2"
+    },
+    {
+      "kind": "message",
+      "id": "m5",
+      "from": "p3",
+      "to": "p2",
+      "line": "return",
+      "text": "ok (H2)"
+    },
+    {
+      "kind": "message",
+      "id": "m6",
+      "from": "p2",
+      "to": "p1",
+      "line": "return",
+      "text": "saved"
+    },
+    {
+      "kind": "message",
+      "id": "m7",
+      "from": "p5",
+      "to": "p3",
+      "line": "sync",
+      "text": "docs_read"
+    },
+    {
+      "kind": "message",
+      "id": "m8",
+      "from": "p3",
+      "to": "p4",
+      "line": "sync",
+      "text": "load doc.json"
+    },
+    {
+      "kind": "message",
+      "id": "m9",
+      "from": "p4",
+      "to": "p3",
+      "line": "return",
+      "text": "intro=Ready (H2)"
+    },
+    {
+      "kind": "message",
+      "id": "m10",
+      "from": "p3",
+      "to": "p5",
+      "line": "return",
+      "text": "markdown + block IDs (H2)"
+    },
+    {
+      "kind": "message",
+      "id": "m11",
+      "from": "p5",
+      "to": "p3",
+      "line": "sync",
+      "text": "docs_apply_ops (H2, task_id)"
+    },
+    {
+      "kind": "message",
+      "id": "m12",
+      "from": "p3",
+      "to": "p4",
+      "line": "sync",
+      "text": "validate and save H3"
+    },
+    {
+      "kind": "message",
+      "id": "m13",
+      "from": "p4",
+      "to": "p3",
+      "line": "return",
+      "text": "saved H3"
+    },
+    {
+      "kind": "message",
+      "id": "m14",
+      "from": "p3",
+      "to": "p5",
+      "line": "return",
+      "text": "ok (H3, style_findings, next)"
+    },
+    {
+      "kind": "message",
+      "id": "m15",
+      "from": "p3",
+      "to": "p2",
+      "line": "async",
+      "text": "SSE /api/events (changedIds: intro)"
+    },
+    {
+      "kind": "message",
+      "id": "m16",
+      "from": "p2",
+      "to": "p1",
+      "line": "async",
+      "text": "live update intro (Ready for review)"
+    },
+    {
+      "kind": "fragment",
+      "id": "f1",
+      "op": "opt",
+      "operands": [
+        {
+          "guard": "stale hash or active DraftLock",
+          "items": [
+            {
+              "kind": "message",
+              "id": "m17",
+              "from": "p5",
+              "to": "p3",
+              "line": "sync",
+              "text": "docs_apply_ops (H1)"
+            },
+            {
+              "kind": "message",
+              "id": "m18",
+              "from": "p3",
+              "to": "p5",
+              "line": "return",
+              "text": "409 current_hash=H3 (or 423 locked)"
+            },
+            {
+              "kind": "message",
+              "id": "m19",
+              "from": "p5",
+              "to": "p3",
+              "line": "sync",
+              "text": "docs_read (reload H3)"
+            },
+            {
+              "kind": "message",
+              "id": "m20",
+              "from": "p3",
+              "to": "p5",
+              "line": "return",
+              "text": "markdown + block IDs (H3)"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "participants": [
+    {
+      "id": "p1",
+      "name": "Human",
+      "kind": "actor"
+    },
+    {
+      "id": "p2",
+      "name": "Workbench",
+      "kind": "participant"
+    },
+    {
+      "id": "p3",
+      "name": "Authority",
+      "kind": "participant",
+      "label": "Write Authority"
+    },
+    {
+      "id": "p4",
+      "name": "Store",
+      "kind": "participant",
+      "label": "Bundle Store"
+    },
+    {
+      "id": "p5",
+      "name": "Agent",
+      "kind": "participant",
+      "label": "Agent (MCP)"
+    }
+  ],
+  "style": {},
+  "title": "Cross-surface round trip on block intro",
+  "version": 1
+}

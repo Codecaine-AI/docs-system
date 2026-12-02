@@ -259,7 +259,7 @@
       "props": {},
       "text": [
         {
-          "insert": "This tier maps the design to current code and records key implementation choices. Design owns behavior, state models, and load-bearing schemas; Agents owns agent definitions; the code owns file-local detail; reports do not belong in the docs tree at all."
+          "insert": "This tier maps the design to current code and records key implementation choices. System Design owns behavior, state models, and load-bearing schemas. The source files own file-local detail, and point-in-time reports stay outside the docs tree."
         }
       ],
       "children": []
@@ -301,20 +301,33 @@
       "props": {},
       "text": [
         {
-          "insert": "The layer's shape, entry format, and rationale are defined by the "
+          "insert": "The layer's shape, entry format, and rationale follow the "
         },
         {
-          "insert": "Implementation layer",
+          "insert": "Code Mapping and Decisions",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/10-doc-standards/60-implementation-layer",
-              "label": "Implementation layer"
+              "path": "10-system-design/10-doc-standards/50-code-mapping",
+              "label": "Code Mapping and Decisions"
             }
           }
         },
         {
-          "insert": " standard."
+          "insert": " standard and the Layered layout in "
+        },
+        {
+          "insert": "Layout Patterns",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/40-layout-patterns",
+              "label": "Layout Patterns"
+            }
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []

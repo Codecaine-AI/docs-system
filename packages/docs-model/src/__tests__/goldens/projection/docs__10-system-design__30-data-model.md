@@ -1,41 +1,80 @@
-The docs system has one on-disk content format
+The data model defines canonical document state, block identity, annotations, deterministic serialization, typed mutations, and multi-document change-sets. Every document bundle stores a normalized `doc.json` tree alongside optional `annotations.json` and component sidecars, independent of transport wiring.
 
-- `doc.json`
+## Canonical Document Shape
 
-  - a normalized block tree
+Every page parses into one `DocDocument` envelope whose flat `blocks` map and ordered `children` arrays form a single-parent acyclic tree.
 
-- `annotations.json` 
+**DocDocument** — packages/docs-model/src/doc-schema.ts#DocDocument
 
-  - sidecar per bundle 
+```
+schemaVersion: 1  # Format version checked by `validateDocDocument`. Must equal `1`.
+id: string  # Stable ASCII document identifier matching `^[A-Za-z0-9][A-Za-z0-9_.:-]{0,96}$`.
+title?: string  # Display title rendered as page chrome. Omit to derive the title from the bundle folder name.
+root: string  # Block ID of the single tree root. Must exist in `blocks` and never appear in any `children` array.
+blocks: Record<string, DocBlock>  # Flat map of every block in the page keyed by block ID. Every non-root block must be reachable from `root` once.
+  <blockId>: DocBlock  # One block entry whose `id` equals its map key.
+    id: string  # Stable ASCII anchor matching the enclosing map key.
+    type: DocBlockType  # Registered type string from `DOC_BLOCK_TYPES`. `quote` coerces to `paragraph`, and other unknown strings coerce to `callout`.
+    props: Record<string, unknown>  # Typed properties validated by the block's closed component schema.
+    text?: DeltaSpan[]  # Attributed inline text spans for block types where `carriesText` is true.
+    children: string[]  # Ordered child block IDs forming a single-parent acyclic tree.
+```
 
-Four shapes describe the state. One behavior model describes every change.
+```json
+{
+  "schemaVersion": 1,
+  "id": "demo-page",
+  "title": "Demo Page",
+  "root": "b-root",
+  "blocks": {
+    "b-root": {
+      "id": "b-root",
+      "type": "paragraph",
+      "props": {},
+      "children": [
+        "b-intro"
+      ]
+    },
+    "b-intro": {
+      "id": "b-intro",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Hello world."
+        }
+      ],
+      "children": []
+    }
+  }
+}
+```
 
-This section describes shapes and invariants, not transport wiring. 
+## Child Contracts
 
-## The Four Shapes
+Six child contracts specify the document tree, component contract, sidecar annotations, hashing rules, single-document operations, and cross-document change-sets.
 
-- The document & block tree
+**Data model child contracts**
 
-  - The envelope, the flat id-keyed blocks map, ordered children arrays, stable anchor ids, and the graph invariants.
+| Contract | Artifact | Owns |
+| --- | --- | --- |
+| Document and Block Tree | `doc.json` | Envelope, flat ID-keyed block map, ordered children, and graph invariants |
+| Block Design | Component bundles | Per-type state schema, typed actions, human and agent renderers, themes, and adapters |
+| Annotations | `annotations.json` | Human-to-agent request channel, block and span anchors, receipts, and dangling checks |
+| Serialization and Hashing | Canonical UTF-8 bytes | Deterministic key ordering, markdown projection, and content hashes for write preconditions |
+| Mutation Model | Seven-op algebra | Typed block ops, inverses, undo and redo, copy and paste, and atomic refusal |
+| Multi-Document Change Sets | `docs/.changesets/` | Grouped cross-document proposals, tree ops, ordered accept with rollback, and compound undo |
 
-- Block design
+Follow each group into its child contract pages.
 
-  - The block contract: every type owns its state schema, typed actions, doc renderer, agent renderer, and theme — and the path for adding a custom component.
+- **Shapes and Storage**
 
-- Annotations
+  - Document and Block Tree, Block Design, Annotations, and Serialization define the on-disk shapes and deterministic bytes.
 
-  - The annotations.json sidecar: the human-to-agent request channel — anchors, intents, agent-run receipts, dangling-target detection.
+- **Mutations and Review Sets**
 
-- Serialization
-
-  - How a document is said: the deterministic serializer, the markdown render map, and the content hashes that make write preconditions possible.
-
-## The Behavior Model
-
-- The mutation model
-
-  - How the shapes change: the seven-op algebra, inverses, undo and redo, copy and paste, and what a refused write looks like.
+  - Mutation Model and Multi-Document Change Sets define single-page operations and grouped cross-page review transactions.
 
 ## Neighbors
 
-The roster of block types (what each is for, with an example) is the block vocabulary's subject. Type counts live there. Package structure and transport wiring are the implementation tier's.
+The roster of 23 registered block types and their 14 component families lives in Block Vocabulary. Package structure and transport wiring live in Implementation.

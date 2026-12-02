@@ -14,10 +14,11 @@
         "b-num-laidout-heading-15",
         "b-num-laidout-tree-16",
         "b-num-rule-heading-2",
-        "b-num-rule-prefix-3",
-        "b-num-rule-gap-4",
-        "b-num-rule-midgap-5",
-        "b-num-rule-exhaust-6",
+        "b-num-rule-lead",
+        "b-num-rule-group-format",
+        "b-num-rule-group-insert",
+        "b-num-rule-group-health",
+        "b-num-rule-group-scope",
         "b-num-rule-table-7",
         "b-num-rule-anti-8",
         "b-num-why-heading-12",
@@ -33,7 +34,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Every doc and folder carries a two-digit prefix, and every listing sorts by it identically, whether in the sidebar, the terminal, or a render."
+          "insert": "In a curated ordered corpus, every doc and folder carries a two-digit prefix so every listing sorts identically in the sidebar, the terminal, and a render. Host-managed corpora, such as Knowledge Sessions ordered by record type or date, can use host slugs instead of numeric prefixes."
         }
       ],
       "children": []
@@ -44,7 +45,16 @@
       "props": {},
       "text": [
         {
-          "insert": "This page states the scheme, the reserved ranges, and what running out of gap space actually means."
+          "insert": "This page defines tens-first numbering, the 9-sibling cap, reserved ranges, host-managed exemptions, and live "
+        },
+        {
+          "insert": "tree_health",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " checks on folder structure."
         }
       ],
       "children": []
@@ -68,36 +78,40 @@
       "props": {
         "entries": [
           {
-            "path": "00-foundation/",
-            "note": "00 is the early or foundational slot, used sparingly"
+            "note": "00 is the early or foundational prefix, used sparingly",
+            "path": "00-foundation/"
           },
           {
-            "path": "10-system-design/",
-            "note": "top-level sections gap by ten: 10-, 20-, 30-…"
+            "note": "top-level sections step by ten: 10-, 30-, 40-",
+            "path": "10-system-design/"
           },
           {
-            "path": "10-system-design/10-doc-standards/10-structure/",
-            "note": "children start at 10"
+            "note": "children start at 10",
+            "path": "10-system-design/10-doc-standards/10-structure/"
           },
           {
-            "path": "10-system-design/10-doc-standards/20-numbering/",
-            "note": "siblings continue 20-, 30-, 40-…"
+            "note": "appends continue by ten: 20-, 30-, 40-",
+            "path": "10-system-design/10-doc-standards/20-numbering/"
           },
           {
-            "path": "10-system-design/10-doc-standards/25-new-standard/",
-            "note": "← a mid-gap insertion lands here; nothing renumbers (hypothetical)"
+            "note": "insert-only mid-gap prefix (hypothetical, counts toward the 9-sibling cap)",
+            "path": "10-system-design/10-doc-standards/25-new-standard/"
           },
           {
-            "path": "10-system-design/40-block-vocabulary/10-text-and-media/10-rich-text/",
-            "note": "the named deviation: type pages run 10–17 dense, one family as a unit"
+            "note": "existing sibling stays at 30 without URL churn",
+            "path": "10-system-design/10-doc-standards/30-cross-doc-linking/"
           },
           {
-            "path": "20-agents/",
-            "note": "participating agents and their definitions"
+            "note": "design mapping and implementation choices for the current code",
+            "path": "30-implementation/"
           },
           {
-            "path": "30-implementation/",
-            "note": "the current code: design mapping and implementation choices"
+            "note": "task-focused guides and runbooks",
+            "path": "40-guides/"
+          },
+          {
+            "note": "appendix and meta material",
+            "path": "99-appendix/"
           }
         ]
       },
@@ -116,13 +130,50 @@
       ],
       "children": []
     },
+    "b-num-rule-lead": {
+      "id": "b-num-rule-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Curated trees follow tens-first numbering and a 9-sibling cap, checked by "
+        },
+        {
+          "insert": "tree_health",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", while host-managed folders use host slugs."
+        }
+      ],
+      "children": []
+    },
+    "b-num-rule-group-format": {
+      "id": "b-num-rule-group-format",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Prefix Format and Tens-First Appends",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-num-rule-prefix-3",
+        "b-num-rule-gap-4"
+      ]
+    },
     "b-num-rule-prefix-3": {
       "id": "b-num-rule-prefix-3",
       "type": "list-item",
       "props": {},
       "text": [
         {
-          "insert": "Prefix every doc and directory with two digits and a hyphen: "
+          "insert": "Prefix every curated doc and folder with two digits and a hyphen, such as "
         },
         {
           "insert": "XX-lowercase-hyphenated-name",
@@ -142,7 +193,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Leave gaps of ten ("
+          "insert": "Default to tens ("
         },
         {
           "insert": "10-",
@@ -169,10 +220,37 @@
           }
         },
         {
-          "insert": ") so a new doc can be inserted without renumbering anything."
+          "insert": " through "
+        },
+        {
+          "insert": "90-",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ") when you append new siblings."
         }
       ],
       "children": []
+    },
+    "b-num-rule-group-insert": {
+      "id": "b-num-rule-group-insert",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Nine-Sibling Cap and Mid-Gap Inserts",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-num-rule-midgap-5",
+        "b-num-rule-midgap-only",
+        "b-num-rule-exhaust-6"
+      ]
     },
     "b-num-rule-midgap-5": {
       "id": "b-num-rule-midgap-5",
@@ -180,7 +258,27 @@
       "props": {},
       "text": [
         {
-          "insert": "Insert mid-gap first, such as "
+          "insert": "Cap every curated numbered folder at 9 numbered siblings."
+        }
+      ],
+      "children": []
+    },
+    "b-num-rule-midgap-only": {
+      "id": "b-num-rule-midgap-only",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Use mid-gap prefixes such as "
+        },
+        {
+          "insert": "15-",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " or "
         },
         {
           "insert": "25-",
@@ -189,25 +287,7 @@
           }
         },
         {
-          "insert": " between "
-        },
-        {
-          "insert": "20-",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " and "
-        },
-        {
-          "insert": "30-",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", before considering any reorganization."
+          "insert": " only to insert between existing siblings without changing URLs. Each mid-gap sibling still uses one of the 9 slots."
         }
       ],
       "children": []
@@ -218,7 +298,208 @@
       "props": {},
       "text": [
         {
-          "insert": "When the gaps are exhausted, the number line tells you the section has outgrown its shape: reorganize into a subfolder rather than packing consecutive numbers."
+          "insert": "Never pack consecutive numbers such as "
+        },
+        {
+          "insert": "10-",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "11-",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and "
+        },
+        {
+          "insert": "12-",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Group crowded siblings into sub-bundles instead."
+        }
+      ],
+      "children": []
+    },
+    "b-num-rule-group-health": {
+      "id": "b-num-rule-group-health",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Live Tree Health Checks",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-num-rule-health-1",
+        "b-num-rule-health-2"
+      ]
+    },
+    "b-num-rule-health-1": {
+      "id": "b-num-rule-health-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "When a folder crosses 9 numbered siblings or packs consecutive numbers, "
+        },
+        {
+          "insert": "docs_create",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "docs_move",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "docs_tree",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and "
+        },
+        {
+          "insert": "docs_check",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " return live "
+        },
+        {
+          "insert": "tree_health",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " findings."
+        }
+      ],
+      "children": []
+    },
+    "b-num-rule-health-2": {
+      "id": "b-num-rule-health-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "The "
+        },
+        {
+          "insert": "tree.sibling-cap",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "tree.dense-numbering",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " findings direct the author to group siblings into sub-bundles before finishing."
+        }
+      ],
+      "children": []
+    },
+    "b-num-rule-group-scope": {
+      "id": "b-num-rule-group-scope",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Host-Managed Corpora",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-num-rule-scope-7",
+        "b-num-rule-scope-8"
+      ]
+    },
+    "b-num-rule-scope-7": {
+      "id": "b-num-rule-scope-7",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Host-managed corpora ordered by record type, date, or host ID can use unnumbered host slugs instead of numeric prefixes."
+        }
+      ],
+      "children": []
+    },
+    "b-num-rule-scope-8": {
+      "id": "b-num-rule-scope-8",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "tree_health",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " skips unnumbered and mixed host-managed folders automatically, including Knowledge Base "
+        },
+        {
+          "insert": "areas/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "projects/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and "
+        },
+        {
+          "insert": "sessions/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []
@@ -228,20 +509,20 @@
       "type": "structured-table",
       "props": {
         "columns": [
-          "Range    ",
+          "Range",
           "Reserved for"
         ],
         "rows": [
           [
-            "00–09",
+            "00 to 09",
             "Early or foundational content, used sparingly. 00 is a plain sort prefix, not a reserved slot. New sections start children at 10."
           ],
           [
-            "10–89",
+            "10 to 89",
             "Main content"
           ],
           [
-            "90–98",
+            "90 to 98",
             "Late or supplementary content"
           ],
           [
@@ -258,10 +539,10 @@
       "props": {},
       "text": [
         {
-          "insert": "Violations look like consecutive numbers with no gaps, mixed formats ("
+          "insert": "Violations in curated folders include more than 9 numbered siblings, consecutive dense packing ("
         },
         {
-          "insert": "1-intro",
+          "insert": "10-",
           "attributes": {
             "code": true
           }
@@ -270,7 +551,7 @@
           "insert": ", "
         },
         {
-          "insert": "02-setup",
+          "insert": "11-",
           "attributes": {
             "code": true
           }
@@ -279,13 +560,13 @@
           "insert": ", "
         },
         {
-          "insert": "section-3",
+          "insert": "12-",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": "), "
+          "insert": "), mixed prefix formats, and "
         },
         {
           "insert": "99-",
@@ -294,7 +575,7 @@
           }
         },
         {
-          "insert": " on anything but appendix material."
+          "insert": " outside appendix pages."
         }
       ],
       "children": []
@@ -373,7 +654,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A new doc lands mid-gap and nothing else moves, which matters when paths are reference targets."
+          "insert": "A new doc lands mid-gap without moving siblings, which preserves reference targets while the folder stays within 9 siblings."
         }
       ],
       "children": []
@@ -439,7 +720,16 @@
       "props": {},
       "text": [
         {
-          "insert": "The moment you cannot number a doc, the section needs a subfolder. Packing consecutive numbers silences that signal."
+          "insert": "Crossing 9 siblings means the folder needs sub-bundles. Packing consecutive numbers hides that signal and triggers "
+        },
+        {
+          "insert": "tree.dense-numbering",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []

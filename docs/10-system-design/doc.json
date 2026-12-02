@@ -12,36 +12,16 @@
         "b-sdov-opener",
         "b-sdov-docarch-h-2",
         "b-sdov-docarch-p-3",
-        "pm-mrtq81uh-19-qu48f4",
-        "pm-mrtq81uh-20-ogo0ro",
-        "b-sdov-docarch-li-foundation-4",
-        "b-sdov-docarch-li-design-5",
-        "b-sdov-docarch-li-impl-6",
-        "b-sdov-docarch-standards-p-7",
-        "b-sdov-surfaces-h-101",
-        "b-sdov-surfaces-p-102",
-        "pm-mrtqc2gp-6-s5nj3c",
-        "b-sdov-surfaces-li-human-103",
-        "b-sdov-surfaces-li-agent-104",
-        "b-sdov-surfaces-li-contract-105",
-        "b-sdov-datamodel-h-106",
-        "b-sdov-datamodel-p-107",
-        "b-sdov-datamodel-li-tree-108",
-        "b-sdov-datamodel-li-state-109",
-        "b-sdov-datamodel-li-bytes-110",
-        "b-sdov-datamodel-li-mutation-111",
-        "b-sdov-vocab-h-112",
-        "b-sdov-vocab-p-113",
-        "b-sdov-vocab-li-closed-114",
-        "b-sdov-vocab-li-docs-115",
-        "b-sdov-editor-h-116",
-        "b-sdov-editor-p-117",
-        "b-sdov-editor-li-contracts-118",
-        "b-sdov-editor-li-scope-119",
-        "core-version-index",
-        "hosting-h",
-        "central-service-index",
-        "hub-clients-index"
+        "b-sdov-map-h",
+        "b-sdov-map-lead",
+        "b-sdov-map-stack",
+        "b-sdov-index-h",
+        "b-sdov-index-lead",
+        "b-sdov-index-table",
+        "b-sdov-links-p",
+        "b-sdov-links-core",
+        "b-sdov-links-surfaces",
+        "b-sdov-links-hosting"
       ]
     },
     "b-sdov-opener": {
@@ -50,7 +30,7 @@
       "props": {},
       "text": [
         {
-          "insert": "System design defines the contracts for organizing documentation, rendering and editing canonical state, hosting project corpora, and identifying product releases. Its sections give each contract one primary home."
+          "insert": "System design defines the contracts for organizing documentation, projecting and editing canonical state, hosting project corpora, and versioning product releases. Its eight sections give each architectural contract one primary home."
         }
       ],
       "children": []
@@ -63,7 +43,7 @@
       },
       "text": [
         {
-          "insert": "Docs Architecture"
+          "insert": "Role in the Layered Layout"
         }
       ],
       "children": []
@@ -74,29 +54,40 @@
       "props": {},
       "text": [
         {
-          "insert": "Documentation is divided into three layers so each piece of knowledge has one canonical home."
-        }
-      ],
-      "children": []
-    },
-    "pm-mrtq81uh-19-qu48f4": {
-      "id": "pm-mrtq81uh-19-qu48f4",
-      "type": "list-item",
-      "props": {},
-      "text": [
+          "insert": "This repository uses the Layered layout because one protocol spans multiple packages, as "
+        },
         {
-          "insert": "Each change lands in the layer that owns its rationale."
-        }
-      ],
-      "children": []
-    },
-    "pm-mrtq81uh-20-ogo0ro": {
-      "id": "pm-mrtq81uh-20-ogo0ro",
-      "type": "paragraph",
-      "props": {},
-      "text": [
+          "insert": "Layout Patterns",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/40-layout-patterns"
+            }
+          }
+        },
         {
-          "insert": "Doc standards",
+          "insert": " describes. Within this corpus, "
+        },
+        {
+          "insert": "10-system-design",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " holds the stable protocol and architecture contracts that "
+        },
+        {
+          "insert": "30-implementation",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " realizes in shipped packages. "
+        },
+        {
+          "insert": "Doc Standards",
           "attributes": {
             "reference": {
               "kind": "doc",
@@ -105,245 +96,231 @@
           }
         },
         {
-          "insert": " defines that structure and the rules that preserve it."
+          "insert": " defines the numbering, linking, code mapping, and style gates that keep this corpus coherent."
         }
       ],
       "children": []
     },
-    "b-sdov-docarch-li-foundation-4": {
-      "id": "b-sdov-docarch-li-foundation-4",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Foundation",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-sdov-docarch-li-foundation-4-gloss"
-      ]
-    },
-    "b-sdov-docarch-li-foundation-4-gloss": {
-      "id": "b-sdov-docarch-li-foundation-4-gloss",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Why the system exists."
-        }
-      ],
-      "children": []
-    },
-    "b-sdov-docarch-li-design-5": {
-      "id": "b-sdov-docarch-li-design-5",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "System design",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-sdov-docarch-li-design-5-gloss"
-      ]
-    },
-    "b-sdov-docarch-li-design-5-gloss": {
-      "id": "b-sdov-docarch-li-design-5-gloss",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "What the system does and why."
-        }
-      ],
-      "children": []
-    },
-    "b-sdov-docarch-li-impl-6": {
-      "id": "b-sdov-docarch-li-impl-6",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Implementation",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-sdov-docarch-li-impl-6-gloss"
-      ]
-    },
-    "b-sdov-docarch-li-impl-6-gloss": {
-      "id": "b-sdov-docarch-li-impl-6-gloss",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "How this build realizes those contracts."
-        }
-      ],
-      "children": []
-    },
-    "b-sdov-docarch-standards-p-7": {
-      "id": "b-sdov-docarch-standards-p-7",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "The child docs cover directory structure, numbering, titles and openings, and linking. Each rule is paired with its rationale."
-        }
-      ],
-      "children": []
-    },
-    "b-sdov-surfaces-h-101": {
-      "id": "b-sdov-surfaces-h-101",
+    "b-sdov-map-h": {
+      "id": "b-sdov-map-h",
       "type": "heading",
       "props": {
         "level": 2
       },
       "text": [
         {
-          "insert": "Reader Surfaces"
+          "insert": "How the Eight Sections Connect"
         }
       ],
       "children": []
     },
-    "b-sdov-surfaces-p-102": {
-      "id": "b-sdov-surfaces-p-102",
+    "b-sdov-map-lead": {
+      "id": "b-sdov-map-lead",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "Each doc is a canonical JSON object with two rendering surfaces, one per reader type."
+          "insert": "The eight system design sections stack into three tiers, from canonical block state at the base up to reader surfaces and multi-machine hosting."
         }
       ],
       "children": []
     },
-    "pm-mrtqc2gp-6-s5nj3c": {
-      "id": "pm-mrtqc2gp-6-s5nj3c",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Translation layer",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/20-translation-layer"
-            }
+    "b-sdov-map-stack": {
+      "id": "b-sdov-map-stack",
+      "type": "stack",
+      "props": {
+        "boundaries": [
+          {
+            "after": "Hosting and Releases",
+            "rule": "Clients read and write only through validated server APIs."
+          },
+          {
+            "after": "Surfaces and Standards",
+            "rule": "Surfaces never edit raw JSON. Every write is a typed op."
           }
-        },
-        {
-          "insert": " defines both."
-        }
-      ],
-      "children": []
-    },
-    "b-sdov-surfaces-li-human-103": {
-      "id": "b-sdov-surfaces-li-human-103",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Humans",
-          "attributes": {
-            "bold": true
+        ],
+        "nodes": [
+          {
+            "children": [
+              {
+                "badge": "70",
+                "detail": "One daemon, project routing, signing, auto-updates",
+                "name": "Central Docs Service"
+              },
+              {
+                "badge": "80",
+                "detail": "Central hub on services-01 and machine clients",
+                "name": "Hub and Clients"
+              },
+              {
+                "badge": "60",
+                "detail": "Independent release, schema, and build identities",
+                "name": "Product Versioning"
+              }
+            ],
+            "color": "blue",
+            "name": "Hosting and Releases",
+            "uses": "serves corpora and versions"
+          },
+          {
+            "children": [
+              {
+                "badge": "20",
+                "detail": "Human workbench, MCP tools, and CLI over one state",
+                "name": "Translation Layer"
+              },
+              {
+                "badge": "50",
+                "detail": "Workbench chrome, interactions, and visual system",
+                "name": "Editor Design"
+              },
+              {
+                "badge": "10",
+                "detail": "Corpus layers, numbering, linking, and style gates",
+                "name": "Doc Standards"
+              }
+            ],
+            "color": "green",
+            "name": "Surfaces and Standards",
+            "uses": "projects and checks"
+          },
+          {
+            "children": [
+              {
+                "badge": "30",
+                "detail": "Normalized doc.json tree, ops, hashes, annotations",
+                "name": "Data Model"
+              },
+              {
+                "badge": "40",
+                "detail": "Closed catalog of 23 typed blocks in 14 families",
+                "name": "Block Vocabulary"
+              }
+            ],
+            "color": "purple",
+            "name": "Canonical Core"
           }
-        }
-      ],
-      "children": [
-        "b-sdov-surfaces-li-human-103-gloss"
-      ]
-    },
-    "b-sdov-surfaces-li-human-103-gloss": {
-      "id": "b-sdov-surfaces-li-human-103-gloss",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A Notion-style editor in the workbench."
-        }
-      ],
+        ]
+      },
       "children": []
     },
-    "b-sdov-surfaces-li-agent-104": {
-      "id": "b-sdov-surfaces-li-agent-104",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Agents",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-sdov-surfaces-li-agent-104-gloss"
-      ]
-    },
-    "b-sdov-surfaces-li-agent-104-gloss": {
-      "id": "b-sdov-surfaces-li-agent-104-gloss",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Rendered markdown and typed operations through the CLI."
-        }
-      ],
-      "children": []
-    },
-    "b-sdov-surfaces-li-contract-105": {
-      "id": "b-sdov-surfaces-li-contract-105",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Neither reader edits the file through read / write commands"
-        }
-      ],
-      "children": [
-        "pm-mrtqc2gq-7-cbrb54"
-      ]
-    },
-    "pm-mrtqc2gq-7-cbrb54": {
-      "id": "pm-mrtqc2gq-7-cbrb54",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Every change lands as a typed operation against the same state."
-        }
-      ],
-      "children": []
-    },
-    "b-sdov-datamodel-h-106": {
-      "id": "b-sdov-datamodel-h-106",
+    "b-sdov-index-h": {
+      "id": "b-sdov-index-h",
       "type": "heading",
       "props": {
         "level": 2
       },
       "text": [
         {
-          "insert": "Document State"
+          "insert": "Section Contracts"
         }
       ],
       "children": []
     },
-    "b-sdov-datamodel-p-107": {
-      "id": "b-sdov-datamodel-p-107",
+    "b-sdov-index-lead": {
+      "id": "b-sdov-index-lead",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "The data model",
+          "insert": "Each section owns one architectural boundary and links to its child contracts."
+        }
+      ],
+      "children": []
+    },
+    "b-sdov-index-table": {
+      "id": "b-sdov-index-table",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Section",
+          "Primary Contract",
+          "Builds On"
+        ],
+        "rows": [
+          [
+            "Doc Standards",
+            "Corpus layers, structure, numbering, linking, and style gates",
+            "00-foundation"
+          ],
+          [
+            "Translation Layer",
+            "Human and agent projections, write authority, and symmetry",
+            "Data Model, Block Vocabulary"
+          ],
+          [
+            "Data Model",
+            "Document tree, block contract, annotations, hashing, ops, change-sets",
+            "Canonical schema invariants"
+          ],
+          [
+            "Block Vocabulary",
+            "Closed catalog of 23 block types across 14 component families",
+            "Data Model"
+          ],
+          [
+            "Editor Design",
+            "Workbench reading surface, editing interactions, style rail, visual tokens",
+            "Translation Layer, Block Vocabulary"
+          ],
+          [
+            "Product Versioning",
+            "Independent release versions apart from build, schema, and signing IDs",
+            "Package boundaries"
+          ],
+          [
+            "Central Docs Service",
+            "Single daemon process, project routing, request signing, auto-updates",
+            "Data Model, Product Versioning"
+          ],
+          [
+            "Hub and Clients",
+            "Central server on services-01 and the clients that reach it",
+            "Central Docs Service"
+          ]
+        ],
+        "title": "System design sections"
+      },
+      "children": []
+    },
+    "b-sdov-links-p": {
+      "id": "b-sdov-links-p",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Each tier links directly to its section contract pages."
+        }
+      ],
+      "children": []
+    },
+    "b-sdov-links-core": {
+      "id": "b-sdov-links-core",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Canonical Core",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-sdov-links-core-sub"
+      ]
+    },
+    "b-sdov-links-core-sub": {
+      "id": "b-sdov-links-core-sub",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Data Model",
           "attributes": {
             "reference": {
               "kind": "doc",
@@ -352,75 +329,10 @@
           }
         },
         {
-          "insert": " defines canonical document state, block identity, annotations, serialization, and mutation."
-        }
-      ],
-      "children": []
-    },
-    "b-sdov-datamodel-li-tree-108": {
-      "id": "b-sdov-datamodel-li-tree-108",
-      "type": "list-item",
-      "props": {},
-      "text": [
+          "insert": " and "
+        },
         {
-          "insert": "A document is a tree of blocks. Rich text is attributed spans inside them."
-        }
-      ],
-      "children": []
-    },
-    "b-sdov-datamodel-li-state-109": {
-      "id": "b-sdov-datamodel-li-state-109",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Blocks carry typed state. Annotations anchor to blocks and spans."
-        }
-      ],
-      "children": []
-    },
-    "b-sdov-datamodel-li-bytes-110": {
-      "id": "b-sdov-datamodel-li-bytes-110",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The same document state always serializes to the same canonical bytes."
-        }
-      ],
-      "children": []
-    },
-    "b-sdov-datamodel-li-mutation-111": {
-      "id": "b-sdov-datamodel-li-mutation-111",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "State changes only through typed operations, validated before anything persists."
-        }
-      ],
-      "children": []
-    },
-    "b-sdov-vocab-h-112": {
-      "id": "b-sdov-vocab-h-112",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "Canonical Block Types"
-        }
-      ],
-      "children": []
-    },
-    "b-sdov-vocab-p-113": {
-      "id": "b-sdov-vocab-p-113",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Block vocabulary",
+          "insert": "Block Vocabulary",
           "attributes": {
             "reference": {
               "kind": "doc",
@@ -429,62 +341,62 @@
           }
         },
         {
-          "insert": " defines and exemplifies every canonical type in "
-        },
-        {
-          "insert": "DOC_BLOCK_TYPES",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
+          "insert": " define canonical document state and the 23 registered block types."
         }
       ],
       "children": []
     },
-    "b-sdov-vocab-li-closed-114": {
-      "id": "b-sdov-vocab-li-closed-114",
+    "b-sdov-links-surfaces": {
+      "id": "b-sdov-links-surfaces",
       "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Both surfaces know every block they will meet because the set is closed."
-        }
-      ],
-      "children": []
-    },
-    "b-sdov-vocab-li-docs-115": {
-      "id": "b-sdov-vocab-li-docs-115",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Each type's doc lists its props and typed actions, and shows the block in use."
-        }
-      ],
-      "children": []
-    },
-    "b-sdov-editor-h-116": {
-      "id": "b-sdov-editor-h-116",
-      "type": "heading",
       "props": {
-        "level": 2
+        "ordered": false
       },
       "text": [
         {
-          "insert": "Designed Editor Surface"
+          "insert": "Surfaces and Standards",
+          "attributes": {
+            "bold": true
+          }
         }
       ],
-      "children": []
+      "children": [
+        "b-sdov-links-surfaces-sub"
+      ]
     },
-    "b-sdov-editor-p-117": {
-      "id": "b-sdov-editor-p-117",
-      "type": "paragraph",
-      "props": {},
+    "b-sdov-links-surfaces-sub": {
+      "id": "b-sdov-links-surfaces-sub",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
-          "insert": "Editor design",
+          "insert": "Doc Standards",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards"
+            }
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "Translation Layer",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/20-translation-layer"
+            }
+          }
+        },
+        {
+          "insert": ", and "
+        },
+        {
+          "insert": "Editor Design",
           "attributes": {
             "reference": {
               "kind": "doc",
@@ -493,40 +405,38 @@
           }
         },
         {
-          "insert": " specifies the workbench surface around and between blocks."
+          "insert": " govern corpus organization, dual-surface projections, and workbench editing."
         }
       ],
       "children": []
     },
-    "b-sdov-editor-li-contracts-118": {
-      "id": "b-sdov-editor-li-contracts-118",
+    "b-sdov-links-hosting": {
+      "id": "b-sdov-links-hosting",
       "type": "list-item",
-      "props": {},
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
-          "insert": "Its contracts cover reading, editing, styling controls, shared visuals, and canvas and media behavior."
+          "insert": "Hosting and Releases",
+          "attributes": {
+            "bold": true
+          }
         }
       ],
-      "children": []
+      "children": [
+        "b-sdov-links-hosting-sub"
+      ]
     },
-    "b-sdov-editor-li-scope-119": {
-      "id": "b-sdov-editor-li-scope-119",
+    "b-sdov-links-hosting-sub": {
+      "id": "b-sdov-links-hosting-sub",
       "type": "list-item",
-      "props": {},
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
-          "insert": "Per-block appearance and editing behavior remain in the block vocabulary."
-        }
-      ],
-      "children": []
-    },
-    "core-version-index": {
-      "id": "core-version-index",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Core Product Versioning",
+          "insert": "Product Versioning",
           "attributes": {
             "reference": {
               "kind": "doc",
@@ -535,29 +445,8 @@
           }
         },
         {
-          "insert": " defines independent product releases and separates release versions from build, schema, and signing identities."
-        }
-      ],
-      "children": []
-    },
-    "hosting-h": {
-      "id": "hosting-h",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "Hosting and Clients"
-        }
-      ],
-      "children": []
-    },
-    "central-service-index": {
-      "id": "central-service-index",
-      "type": "paragraph",
-      "props": {},
-      "text": [
+          "insert": ", "
+        },
         {
           "insert": "Central Docs Service",
           "attributes": {
@@ -568,16 +457,8 @@
           }
         },
         {
-          "insert": " defines one Docs service process, project routing, signing, and automatic runtime updates."
-        }
-      ],
-      "children": []
-    },
-    "hub-clients-index": {
-      "id": "hub-clients-index",
-      "type": "paragraph",
-      "props": {},
-      "text": [
+          "insert": ", and "
+        },
         {
           "insert": "Hub and Clients",
           "attributes": {
@@ -588,7 +469,7 @@
           }
         },
         {
-          "insert": " defines the central Docs server on services-01 and the clients that reach it from each machine."
+          "insert": " govern release identities, daemon hosting, and multi-machine access."
         }
       ],
       "children": []

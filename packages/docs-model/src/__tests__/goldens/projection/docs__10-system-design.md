@@ -1,77 +1,58 @@
-System design defines the contracts for organizing documentation, rendering and editing canonical state, hosting project corpora, and identifying product releases. Its sections give each contract one primary home.
+System design defines the contracts for organizing documentation, projecting and editing canonical state, hosting project corpora, and versioning product releases. Its eight sections give each architectural contract one primary home.
 
-## Docs Architecture
+## Role in the Layered Layout
 
-Documentation is divided into three layers so each piece of knowledge has one canonical home.
+This repository uses the Layered layout because one protocol spans multiple packages, as Layout Patterns describes. Within this corpus, `10-system-design` holds the stable protocol and architecture contracts that `30-implementation` realizes in shipped packages. Doc Standards defines the numbering, linking, code mapping, and style gates that keep this corpus coherent.
 
-- Each change lands in the layer that owns its rationale.
+## How the Eight Sections Connect
 
-Doc standards defines that structure and the rules that preserve it.
+The eight system design sections stack into three tiers, from canonical block state at the base up to reader surfaces and multi-machine hosting.
 
-- **Foundation**
+```
+Hosting and Releases
+  Central Docs Service [70] — One daemon, project routing, signing, auto-updates
+  Hub and Clients [80] — Central hub on services-01 and machine clients
+  Product Versioning [60] — Independent release, schema, and build identities
+↓ serves corpora and versions
+── Clients read and write only through validated server APIs. ──
+Surfaces and Standards
+  Translation Layer [20] — Human workbench, MCP tools, and CLI over one state
+  Editor Design [50] — Workbench chrome, interactions, and visual system
+  Doc Standards [10] — Corpus layers, numbering, linking, and style gates
+↓ projects and checks
+── Surfaces never edit raw JSON. Every write is a typed op. ──
+Canonical Core
+  Data Model [30] — Normalized doc.json tree, ops, hashes, annotations
+  Block Vocabulary [40] — Closed catalog of 23 typed blocks in 14 families
+```
 
-  - Why the system exists.
+## Section Contracts
 
-- **System design**
+Each section owns one architectural boundary and links to its child contracts.
 
-  - What the system does and why.
+**System design sections**
 
-- **Implementation**
+| Section | Primary Contract | Builds On |
+| --- | --- | --- |
+| Doc Standards | Corpus layers, structure, numbering, linking, and style gates | 00-foundation |
+| Translation Layer | Human and agent projections, write authority, and symmetry | Data Model, Block Vocabulary |
+| Data Model | Document tree, block contract, annotations, hashing, ops, change-sets | Canonical schema invariants |
+| Block Vocabulary | Closed catalog of 23 block types across 14 component families | Data Model |
+| Editor Design | Workbench reading surface, editing interactions, style rail, visual tokens | Translation Layer, Block Vocabulary |
+| Product Versioning | Independent release versions apart from build, schema, and signing IDs | Package boundaries |
+| Central Docs Service | Single daemon process, project routing, request signing, auto-updates | Data Model, Product Versioning |
+| Hub and Clients | Central server on services-01 and the clients that reach it | Central Docs Service |
 
-  - How this build realizes those contracts.
+Each tier links directly to its section contract pages.
 
-The child docs cover directory structure, numbering, titles and openings, and linking. Each rule is paired with its rationale.
+- **Canonical Core**
 
-## Reader Surfaces
+  - Data Model and Block Vocabulary define canonical document state and the 23 registered block types.
 
-Each doc is a canonical JSON object with two rendering surfaces, one per reader type.
+- **Surfaces and Standards**
 
-Translation layer defines both.
+  - Doc Standards, Translation Layer, and Editor Design govern corpus organization, dual-surface projections, and workbench editing.
 
-- **Humans**
+- **Hosting and Releases**
 
-  - A Notion-style editor in the workbench.
-
-- **Agents**
-
-  - Rendered markdown and typed operations through the CLI.
-
-- Neither reader edits the file through read / write commands
-
-  - Every change lands as a typed operation against the same state.
-
-## Document State
-
-The data model defines canonical document state, block identity, annotations, serialization, and mutation.
-
-- A document is a tree of blocks. Rich text is attributed spans inside them.
-
-- Blocks carry typed state. Annotations anchor to blocks and spans.
-
-- The same document state always serializes to the same canonical bytes.
-
-- State changes only through typed operations, validated before anything persists.
-
-## Canonical Block Types
-
-Block vocabulary defines and exemplifies every canonical type in `DOC_BLOCK_TYPES`.
-
-- Both surfaces know every block they will meet because the set is closed.
-
-- Each type's doc lists its props and typed actions, and shows the block in use.
-
-## Designed Editor Surface
-
-Editor design specifies the workbench surface around and between blocks.
-
-- Its contracts cover reading, editing, styling controls, shared visuals, and canvas and media behavior.
-
-- Per-block appearance and editing behavior remain in the block vocabulary.
-
-Core Product Versioning defines independent product releases and separates release versions from build, schema, and signing identities.
-
-## Hosting and Clients
-
-Central Docs Service defines one Docs service process, project routing, signing, and automatic runtime updates.
-
-Hub and Clients defines the central Docs server on services-01 and the clients that reach it from each machine.
+  - Product Versioning, Central Docs Service, and Hub and Clients govern release identities, daemon hosting, and multi-machine access.

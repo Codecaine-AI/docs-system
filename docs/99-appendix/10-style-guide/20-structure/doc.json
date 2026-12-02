@@ -26,7 +26,8 @@
         "22bcd44c-7ec9-47db-a26f-8f7f248e5e47",
         "85998fe4-8918-4545-8d1b-db40087ffab5",
         "sg-struct-shape-group-use",
-        "sg-struct-shape-group-lists"
+        "sg-struct-shape-group-lists",
+        "sg-struct-shape-group-razor"
       ]
     },
     "b-sg-struct-intro-1": {
@@ -230,7 +231,36 @@
       "props": {},
       "text": [
         {
-          "insert": "A code block, note, or callout that belongs to a step is a child of that step. It renders inside the step, and the next step keeps its number. Between two steps, it restarts the numbering at 1."
+          "insert": "A code block, note, or callout that belongs to a step is a child of that step."
+        }
+      ],
+      "children": [
+        "shape-detail-3-3a",
+        "shape-detail-3-3b"
+      ]
+    },
+    "shape-detail-3-3a": {
+      "id": "shape-detail-3-3a",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "It renders inside the step, and the next step keeps its number."
+        }
+      ],
+      "children": []
+    },
+    "shape-detail-3-3b": {
+      "id": "shape-detail-3-3b",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Placed between two steps, it restarts the numbering at 1."
         }
       ],
       "children": []
@@ -722,6 +752,120 @@
       "text": [
         {
           "insert": "Keep steps that the reader follows as a numbered list, as Number Sequential Actions says."
+        }
+      ],
+      "children": []
+    },
+    "sg-struct-shape-group-razor": {
+      "id": "sg-struct-shape-group-razor",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Choose the Most Constrained Block That Carries the Shape",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "sg-struct-razor-1",
+        "sg-struct-razor-2",
+        "sg-struct-razor-3",
+        "sg-struct-razor-4",
+        "sg-struct-razor-5"
+      ]
+    },
+    "sg-struct-razor-1": {
+      "id": "sg-struct-razor-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Keep a short list of plain facts as a list when no visual or structured shape exists."
+        }
+      ],
+      "children": []
+    },
+    "sg-struct-razor-2": {
+      "id": "sg-struct-razor-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Use a closed typed block from the table above whenever a shape matches, because both surfaces render it natively and the schema checks every write."
+        }
+      ],
+      "children": []
+    },
+    "sg-struct-razor-3": {
+      "id": "sg-struct-razor-3",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Use a sandboxed "
+        },
+        {
+          "insert": "html",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " block only as an earned exception for a real physical layout, bespoke pipeline, or interactive model that typed blocks cannot express honestly."
+        }
+      ],
+      "children": []
+    },
+    "sg-struct-razor-4": {
+      "id": "sg-struct-razor-4",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Pair every "
+        },
+        {
+          "insert": "html",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " block with a short prose claim or typed block so the agent surface gets the contract without parsing markup."
+        }
+      ],
+      "children": []
+    },
+    "sg-struct-razor-5": {
+      "id": "sg-struct-razor-5",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Promote any recurring "
+        },
+        {
+          "insert": "html",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " diagram pattern into a first-class typed block rather than copying raw markup across pages."
         }
       ],
       "children": []

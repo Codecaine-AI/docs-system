@@ -12,7 +12,9 @@
         "specs-intro",
         "specs-child-ui-mockups",
         "specs-child-erd-diagrams",
-        "specs-child-html-diagrams"
+        "specs-child-html-diagrams",
+        "specs-child-org-profiles",
+        "specs-child-agent-feedback-envelope"
       ]
     },
     "specs-intro": {
@@ -100,6 +102,46 @@
         },
         {
           "insert": " proposes the html block as the home for interactive models of physical things and operable concepts, with canvas kept for how things relate. It records the routing rule, authoring rules from the network-setup rack figures, and a staged path from guidance to a theme bridge and drift checks. The work is tabled."
+        }
+      ],
+      "children": []
+    },
+    "specs-child-org-profiles": {
+      "id": "specs-child-org-profiles",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Organization Profiles",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "90-specs/40-organization-profiles"
+            }
+          }
+        },
+        {
+          "insert": " proposes selectable corpus conventions for software, runbook, and knowledge layouts while keeping the block model, writing style, and references shared."
+        }
+      ],
+      "children": []
+    },
+    "specs-child-agent-feedback-envelope": {
+      "id": "specs-child-agent-feedback-envelope",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Agent Mutation Feedback Envelope",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "90-specs/50-agent-feedback-envelope"
+            }
+          }
+        },
+        {
+          "insert": " proposes one response envelope across every mutating agent tool, pairing status, revision hash, scoped lint findings, inline rendered previews, and a deterministic next directive."
         }
       ],
       "children": []
