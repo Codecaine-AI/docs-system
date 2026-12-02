@@ -302,7 +302,7 @@ export interface DocsStore {
   subscribeChanges(listener: (event: DocsChangeEvent) => void): () => void;
 }
 
-// TODO(port:S-ALIAS) ForwardCanvasActionResult stays a TypeScript type: it uses the imported type InteractiveCanvasDocument.
+// Port note (S-ALIAS): ForwardCanvasActionResult stays a TypeScript type: it uses the imported type InteractiveCanvasDocument.
 export type ForwardCanvasActionResult =
   | {
       ok: true;
@@ -456,7 +456,7 @@ async function forwardCanvasAction(
   });
 }
 
-// TODO(port:S-ALIAS) ForwardSequenceActionResult stays a TypeScript type: it uses the imported type SequenceDocument.
+// Port note (S-ALIAS): ForwardSequenceActionResult stays a TypeScript type: it uses the imported type SequenceDocument.
 export type ForwardSequenceActionResult =
   | {
       ok: true;

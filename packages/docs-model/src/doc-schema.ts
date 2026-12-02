@@ -63,7 +63,7 @@ export const DOC_BLOCK_TYPES = [
 
 export type DocBlockType = (typeof DOC_BLOCK_TYPES)[number];
 
-// TODO(port:S-STRUCT) DeltaSpanAttributes stays a TypeScript type: it uses the imported type SpectreRef.
+// Port note (S-STRUCT): DeltaSpanAttributes stays a TypeScript type: it uses the imported type SpectreRef.
 export type DeltaSpanAttributes = {
   bold?: true;
   italic?: true;
@@ -75,13 +75,13 @@ export type DeltaSpanAttributes = {
   reference?: SpectreRef;
 };
 
-// TODO(port:S-STRUCT) DeltaSpan stays a TypeScript type: it uses DeltaSpanAttributes, which stays a TypeScript type.
+// Port note (S-STRUCT): DeltaSpan stays a TypeScript type: it uses DeltaSpanAttributes, which stays a TypeScript type.
 export type DeltaSpan = {
   insert: string;
   attributes?: DeltaSpanAttributes;
 };
 
-// TODO(port:S-STRUCT) DocBlock stays a TypeScript type: it uses DocBlockType, which stays a TypeScript type.
+// Port note (S-STRUCT): DocBlock stays a TypeScript type: it uses DocBlockType, which stays a TypeScript type.
 export type DocBlock = {
   /** Stable — annotations, patches, and backlinks anchor here (§8.3). */
   id: string;
@@ -94,7 +94,7 @@ export type DocBlock = {
   children: string[];
 };
 
-// TODO(port:S-STRUCT) DocDocument stays a TypeScript type: it uses DocBlock, which stays a TypeScript type.
+// Port note (S-STRUCT): DocDocument stays a TypeScript type: it uses DocBlock, which stays a TypeScript type.
 export type DocDocument = {
   schemaVersion: 1;
   id: string;
@@ -111,7 +111,7 @@ export const DocValidationIssue = Schema.Struct({
 })
 export type DocValidationIssue = typeof DocValidationIssue.Type
 
-// TODO(port:S-ALIAS) DocValidationResult stays a TypeScript type: it uses DocDocument, which stays a TypeScript type.
+// Port note (S-ALIAS): DocValidationResult stays a TypeScript type: it uses DocDocument, which stays a TypeScript type.
 export type DocValidationResult =
   | { ok: true; document: DocDocument }
   | { ok: false; issues: DocValidationIssue[] };

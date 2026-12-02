@@ -6,7 +6,6 @@ import {
   serializeDocDocument,
   validateDocDocument,
 } from "../packages/docs-model/src/index.ts";
-import { Schema } from "effect"
 
 const REPO_ROOT = process.cwd();
 const PROJECTION_ROOT = join(
@@ -14,15 +13,14 @@ const PROJECTION_ROOT = join(
   "packages/docs-model/src/__tests__/goldens/projection",
 );
 
-const Summary = Schema.Struct({
-  documents: Schema.mutableKey(Schema.Number),
-  normalized: Schema.mutableKey(Schema.Number),
-  canonical: Schema.mutableKey(Schema.Number),
-  projectionsWritten: Schema.mutableKey(Schema.Number),
-  projectionsUnchanged: Schema.mutableKey(Schema.Number),
-  failures: Schema.mutableKey(Schema.Number)
-})
-type Summary = typeof Summary.Type
+interface Summary {
+  documents: number;
+  normalized: number;
+  canonical: number;
+  projectionsWritten: number;
+  projectionsUnchanged: number;
+  failures: number;
+}
 
 function projectionPath(relativeDocumentPath: string): string {
   const filename = relativeDocumentPath
@@ -31,7 +29,6 @@ function projectionPath(relativeDocumentPath: string): string {
   return join(PROJECTION_ROOT, filename);
 }
 
-// Stays async: a one-off normalizer; main catches its failure per document.
 async function normalizeDocument(
   relativePath: string,
   summary: Summary,
@@ -74,7 +71,6 @@ async function normalizeDocument(
   }
 }
 
-// Stays async: a one-off script entry; its try/catch counts failures per document.
 async function main(): Promise<void> {
   const paths = Array.from(
     new Bun.Glob("docs/**/doc.json").scanSync({ cwd: REPO_ROOT }),

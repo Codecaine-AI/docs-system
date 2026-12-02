@@ -24,7 +24,6 @@ const r = (label: string, path: string): DeltaSpan => ({
   attributes: { reference: { kind: "doc", path, label } },
 });
 
-// TODO(port:S-STRUCT) BlockInput stays a TypeScript type: it intersects `Omit<DocBlock, "id" | "children">`, which is not a struct of this file.
 type BlockInput = Omit<DocBlock, "id" | "children"> & { children?: string[] };
 
 function writeValidated(dir: string, doc: DocDocument): void {

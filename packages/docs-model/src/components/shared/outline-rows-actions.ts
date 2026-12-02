@@ -8,7 +8,7 @@ import type { ComponentAction, ComponentActionResult } from "../types";
 import { readOutlineRows, type OutlineChange, type OutlineRow } from "./outline-rows";
 import { invariant } from "../../lib/invariant";
 
-// TODO(port:S-STRUCT) OutlineRowActionsConfig stays a TypeScript type: it uses the imported type DocBlockType.
+// Port note (S-STRUCT): OutlineRowActionsConfig stays a TypeScript type: it uses the imported type DocBlockType.
 /**
  * Path-addressed edits over the shared outline row tree (call-stack `frames`,
  * component-tree `nodes`). An index path walks the children key from the

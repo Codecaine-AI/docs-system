@@ -45,7 +45,7 @@ function fileTreeEntries(block: DocBlock): FileTreeEntry[] {
     }));
 }
 
-// TODO(port:S-STRUCT) FileTreeNode stays a TypeScript type: it uses the generic type `Map<string, FileTreeNode>`.
+// Port note (S-STRUCT): FileTreeNode stays a TypeScript type: it uses the generic type `Map<string, FileTreeNode>`.
 type FileTreeNode = {
   name: string;
   /** Explicit trailing-"/" entry, or has children (derived from prefixes). */

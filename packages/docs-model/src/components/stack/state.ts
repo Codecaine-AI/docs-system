@@ -9,7 +9,7 @@ import { Schema } from "effect"
 export const STACK_COLORS = ["gray", "blue", "green", "orange", "yellow", "red", "purple", "pink"] as const;
 export type StackColor = (typeof STACK_COLORS)[number];
 
-// TODO(port:S-STRUCT) StackNode stays a TypeScript type: it uses StackColor, which stays a TypeScript type.
+// Port note (S-STRUCT): StackNode stays a TypeScript type: it uses StackColor, which stays a TypeScript type.
 export type StackNode = {
   name: string;
   detail?: string;

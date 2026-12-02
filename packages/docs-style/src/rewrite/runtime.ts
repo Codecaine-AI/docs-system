@@ -85,7 +85,7 @@ const answers = (gatewayUrl: string, key: string) =>
     return response.ok;
   }).pipe(Effect.orElseSucceed(() => false));
 
-// TODO(port:S-STRUCT) Baml stays a TypeScript type: it uses `(typeof import("../../baml_client"))["b"]`, which has no exact Schema.
+// Port note (S-STRUCT): Baml stays a TypeScript type: it uses `(typeof import("../../baml_client"))["b"]`, which has no exact Schema.
 export type Baml = {
   b: (typeof import("../../baml_client"))["b"];
   ClientRegistry: typeof import("@boundaryml/baml").ClientRegistry;

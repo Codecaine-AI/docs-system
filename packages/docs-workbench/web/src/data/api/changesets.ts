@@ -7,7 +7,7 @@ import { getSessionId } from "../session";
 // Multi-document change-sets (serve only)
 // ---------------------------------------------------------------------------
 
-// TODO(port:S-STRUCT) DocChangeSetWire stays a TypeScript type: it uses `DocChangeSetView["status"]`, which has no exact Schema.
+// Port note (S-STRUCT): DocChangeSetWire stays a TypeScript type: it uses `DocChangeSetView["status"]`, which has no exact Schema.
 type DocChangeSetWire = {
   id: string;
   summary: string;

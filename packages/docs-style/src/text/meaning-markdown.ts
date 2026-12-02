@@ -9,7 +9,7 @@
  */
 import { wrapMarkdownMarks, type DeltaSpan, type SpectreRef } from "@codecaine-ai/docs-model";
 
-// TODO(port:S-STRUCT) MeaningBlock stays a TypeScript type: it uses the imported type DeltaSpan.
+// Port note (S-STRUCT): MeaningBlock stays a TypeScript type: it uses the imported type DeltaSpan.
 /** One block of a change: depth 0 is the lead (or the block itself), 1 a bullet, 2 a sub-bullet. */
 export interface MeaningBlock {
   spans: readonly DeltaSpan[];

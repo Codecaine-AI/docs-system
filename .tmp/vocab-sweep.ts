@@ -4,17 +4,15 @@ import {
   serializeDocDocument,
   validateDocDocument,
 } from "../packages/docs-model/src/index.ts";
-import { Schema } from "effect"
 
 const REPO = join(import.meta.dir, "..");
 
-const Edit = Schema.Struct({
-  block: Schema.mutableKey(Schema.optionalKey(Schema.String)),
-  path: Schema.mutableKey(Schema.String),
-  find: Schema.mutableKey(Schema.String),
-  replace: Schema.mutableKey(Schema.String)
-})
-type Edit = typeof Edit.Type
+type Edit = {
+  block?: string; // absent => top-level doc field
+  path: string; // "text[4]" | "props.rows[0][3]" | "title" (top-level) etc.
+  find: string;
+  replace: string;
+};
 
 const EDITS: Record<string, Edit[]> = {
   "10-system-design/20-data-model/00-overview": [

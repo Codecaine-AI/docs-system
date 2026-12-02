@@ -19,7 +19,7 @@ import { Schema } from "effect"
 export const CanvasDocLinkStatus = Schema.Literals(["resolved", "stale", "missing", "unresolved"])
 export type CanvasDocLinkStatus = typeof CanvasDocLinkStatus.Type
 
-// TODO(port:S-STRUCT) CanvasDocLink stays a TypeScript type: it uses the imported type SpectreRef.
+// Port note (S-STRUCT): CanvasDocLink stays a TypeScript type: it uses the imported type SpectreRef.
 export type CanvasDocLink = {
   id: string;
   objectId: string;
@@ -29,7 +29,7 @@ export type CanvasDocLink = {
   checkedAt?: string;
 };
 
-// TODO(port:S-STRUCT) CanvasDocumentWithLinks stays a TypeScript type: it intersects `InteractiveCanvasDocument`, which is not a struct of this file.
+// Port note (S-STRUCT): CanvasDocumentWithLinks stays a TypeScript type: it intersects `InteractiveCanvasDocument`, which is not a struct of this file.
 /** A canvas sidecar document as docs-index reads it: live schema + docs-domain links. */
 export type CanvasDocumentWithLinks = InteractiveCanvasDocument & {
   links?: CanvasDocLink[];

@@ -7,7 +7,7 @@ import type { DeltaSpan } from "@codecaine-ai/docs-model";
 import type { RewriteContext, RewriteFinding, RewriteToken } from "../../baml_client/types";
 import type { ProtectedToken, RewriteRequest } from "../types";
 
-// TODO(port:S-STRUCT) PromptArgs stays a TypeScript type: it uses the imported type RewriteFinding.
+// Port note (S-STRUCT): PromptArgs stays a TypeScript type: it uses the imported type RewriteFinding.
 export interface PromptArgs {
   blockType: string;
   markdown: string;

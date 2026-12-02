@@ -74,7 +74,7 @@ export const DocChangeSetEntryView = Schema.Struct({
 })
 export type DocChangeSetEntryView = typeof DocChangeSetEntryView.Type
 
-// TODO(port:S-STRUCT) DocChangeSetView stays a TypeScript type: it intersects `Omit<DocChangeSet, "entries">`, which is not a struct of this file.
+// Port note (S-STRUCT): DocChangeSetView stays a TypeScript type: it intersects `Omit<DocChangeSet, "entries">`, which is not a struct of this file.
 export type DocChangeSetView = Omit<DocChangeSet, "entries"> & {
   entries: DocChangeSetEntryView[];
   progress: { accepted: number; total: number };
@@ -87,7 +87,7 @@ export const ChangeSetFailure = Schema.Struct({
 })
 export type ChangeSetFailure = typeof ChangeSetFailure.Type
 
-// TODO(port:S-STRUCT) ChangeSetAcceptEntryResult stays a TypeScript type: it uses the imported type LintReport.
+// Port note (S-STRUCT): ChangeSetAcceptEntryResult stays a TypeScript type: it uses the imported type LintReport.
 export type ChangeSetAcceptEntryResult = {
   lint?: LintReport | undefined;
   kind: "entry";
@@ -102,7 +102,7 @@ export type ChangeSetAcceptEntryResult = {
   rolledBack?: boolean;
 };
 
-// TODO(port:S-STRUCT) ChangeSetAcceptTreeOpResult stays a TypeScript type: it uses the imported type PositionedDocChangeSetTreeOp.
+// Port note (S-STRUCT): ChangeSetAcceptTreeOpResult stays a TypeScript type: it uses the imported type PositionedDocChangeSetTreeOp.
 export type ChangeSetAcceptTreeOpResult = {
   kind: "tree-op";
   index: number;
@@ -115,7 +115,7 @@ export type ChangeSetAcceptTreeOpResult = {
   rolledBack?: boolean;
 };
 
-// TODO(port:S-ALIAS) ChangeSetAcceptStepResult stays a TypeScript type: it uses ChangeSetAcceptEntryResult, which stays a TypeScript type.
+// Port note (S-ALIAS): ChangeSetAcceptStepResult stays a TypeScript type: it uses ChangeSetAcceptEntryResult, which stays a TypeScript type.
 export type ChangeSetAcceptStepResult =
   | ChangeSetAcceptEntryResult
   | ChangeSetAcceptTreeOpResult;
@@ -137,7 +137,7 @@ export type AcceptChangeSetOptions = {
   resolvedBy?: DocChangeSetResolvedBy;
 };
 
-// TODO(port:S-ALIAS) AcceptChangeSetResult stays a TypeScript type: it uses DocChangeSetView, which stays a TypeScript type.
+// Port note (S-ALIAS): AcceptChangeSetResult stays a TypeScript type: it uses DocChangeSetView, which stays a TypeScript type.
 export type AcceptChangeSetResult =
   | {
       ok: true;
@@ -165,12 +165,12 @@ export const RejectChangeSetEntryResult = Schema.Struct({
 })
 export type RejectChangeSetEntryResult = typeof RejectChangeSetEntryResult.Type
 
-// TODO(port:S-ALIAS) RejectChangeSetResult stays a TypeScript type: it uses DocChangeSetView, which stays a TypeScript type.
+// Port note (S-ALIAS): RejectChangeSetResult stays a TypeScript type: it uses DocChangeSetView, which stays a TypeScript type.
 export type RejectChangeSetResult =
   | { ok: true; changeset: DocChangeSetView; results: RejectChangeSetEntryResult[] }
   | (ChangeSetFailure & { results?: RejectChangeSetEntryResult[] });
 
-// TODO(port:S-ALIAS) UndoChangeSetResult stays a TypeScript type: it uses DocChangeSetView, which stays a TypeScript type.
+// Port note (S-ALIAS): UndoChangeSetResult stays a TypeScript type: it uses DocChangeSetView, which stays a TypeScript type.
 export type UndoChangeSetResult =
   | { ok: true; changeset: DocChangeSetView; undonePatchIds: string[] }
   | (ChangeSetFailure & {
@@ -179,15 +179,15 @@ export type UndoChangeSetResult =
       proposalFailures?: ChangeSetRollbackFailure[];
     });
 
-// TODO(port:S-ALIAS) EnrichResult stays a TypeScript type: it uses DocChangeSetView, which stays a TypeScript type.
+// Port note (S-ALIAS): EnrichResult stays a TypeScript type: it uses DocChangeSetView, which stays a TypeScript type.
 type EnrichResult =
   | { ok: true; changeset: DocChangeSetView }
   | ChangeSetFailure;
 
-// TODO(port:S-STRUCT) ProposalSidecarWrite stays a TypeScript type: it uses the imported type SidecarWrite.
+// Port note (S-STRUCT): ProposalSidecarWrite stays a TypeScript type: it uses the imported type SidecarWrite.
 type ProposalSidecarWrite = { kind: "proposal" | "annotation"; write: SidecarWrite };
 
-// TODO(port:S-STRUCT) AppliedEntry stays a TypeScript type: it uses the imported type DocProposal.
+// Port note (S-STRUCT): AppliedEntry stays a TypeScript type: it uses the imported type DocProposal.
 type AppliedEntry = {
   kind: "entry";
   resultIndex: number;
@@ -198,7 +198,7 @@ type AppliedEntry = {
   sidecarWrites: ProposalSidecarWrite[];
 };
 
-// TODO(port:S-STRUCT) AppliedTreeOp stays a TypeScript type: it uses the imported type TreeOpInverse.
+// Port note (S-STRUCT): AppliedTreeOp stays a TypeScript type: it uses the imported type TreeOpInverse.
 type AppliedTreeOp = {
   kind: "tree-op";
   resultIndex: number;
@@ -213,10 +213,10 @@ const AppliedSidecars = Schema.Struct({
 })
 type AppliedSidecars = typeof AppliedSidecars.Type
 
-// TODO(port:S-STRUCT) AppliedAnnotation stays a TypeScript type: it uses the imported type SidecarWrite.
+// Port note (S-STRUCT): AppliedAnnotation stays a TypeScript type: it uses the imported type SidecarWrite.
 type AppliedAnnotation = { kind: "annotation"; docPath: string; write: SidecarWrite };
 
-// TODO(port:S-ALIAS) AppliedStep stays a TypeScript type: it uses AppliedEntry, which stays a TypeScript type.
+// Port note (S-ALIAS): AppliedStep stays a TypeScript type: it uses AppliedEntry, which stays a TypeScript type.
 type AppliedStep = AppliedEntry | AppliedTreeOp | AppliedSidecars | AppliedAnnotation;
 
 const AppliedProposalRef = Schema.Struct({
@@ -1212,7 +1212,7 @@ const rejectChangeSetLocked = Effect.fn("rejectChangeSet")(function* (
   return { ok: true, changeset: enriched.changeset, results };
 });
 
-// TODO(port:S-ALIAS) BindChangeSetResult stays a TypeScript type: it uses DocChangeSetView, which stays a TypeScript type.
+// Port note (S-ALIAS): BindChangeSetResult stays a TypeScript type: it uses DocChangeSetView, which stays a TypeScript type.
 export type BindChangeSetResult =
   | { ok: true; changeset: DocChangeSetView }
   | ChangeSetFailure;

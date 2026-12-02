@@ -216,7 +216,7 @@ function highlightToHtml(code: string, grammar: string): string {
   return tagRoleClasses(hljs.highlight(code, { language: grammar, ignoreIllegals: true }).value, grammar);
 }
 
-// TODO(port:S-STRUCT) HastNode stays a TypeScript type: it refers to itself, and a recursive Schema needs Schema.suspend.
+// Port note (S-STRUCT): HastNode stays a TypeScript type: it refers to itself, and a recursive Schema needs Schema.suspend.
 /** The slice of the hast shape rehypeHljsRoles reads (no @types/hast dependency). */
 type HastNode = {
   type: string;

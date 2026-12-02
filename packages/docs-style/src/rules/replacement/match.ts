@@ -265,7 +265,7 @@ export function readFind(find: string): { words: string[]; sense?: string | unde
     .filter((part) => part.words.length > 0);
 }
 
-// TODO(port:S-STRUCT) Variant stays a TypeScript type: it uses the imported type Replacement.
+// Port note (S-STRUCT): Variant stays a TypeScript type: it uses the imported type Replacement.
 /** One spelling of a row in prose: its own words or an inflected form. */
 interface Variant {
   row: Replacement;
@@ -348,7 +348,7 @@ function compileRows(rows: readonly Replacement[]): WordIndex<Variant> {
 // Page facts: what the rest of a page says about a swap
 // ---------------------------------------------------------------------------------------------
 
-// TODO(port:S-STRUCT) PageFacts stays a TypeScript type: it uses the generic type `ReadonlySet<Replacement>`.
+// Port note (S-STRUCT): PageFacts stays a TypeScript type: it uses the generic type `ReadonlySet<Replacement>`.
 /** What the rest of a page says about a swap. Read once per page, and only when a swap needs it. */
 interface PageFacts {
   /**
@@ -445,7 +445,7 @@ const Fix = Schema.Struct({
 })
 type Fix = typeof Fix.Type
 
-// TODO(port:S-STRUCT) DenyHit stays a TypeScript type: it uses the imported type Replacement.
+// Port note (S-STRUCT): DenyHit stays a TypeScript type: it uses the imported type Replacement.
 interface DenyHit {
   row: Replacement;
   start: number;
@@ -858,7 +858,7 @@ function fixableRanges(block: DocBlock | undefined, field: string, text: string)
   return plainRanges(block.text);
 }
 
-// TODO(port:S-STRUCT) DenyListRuleSpec stays a TypeScript type: it uses the imported type Replacement.
+// Port note (S-STRUCT): DenyListRuleSpec stays a TypeScript type: it uses the imported type Replacement.
 export interface DenyListRuleSpec {
   id: string;
   docsPath: string;

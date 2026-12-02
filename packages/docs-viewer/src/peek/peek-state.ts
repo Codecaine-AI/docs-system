@@ -42,21 +42,21 @@ export type DocBundle = typeof DocBundle.Type
 export const DocReferenceNavigateIntent = Schema.Literals(["peek", "navigate"])
 export type DocReferenceNavigateIntent = typeof DocReferenceNavigateIntent.Type
 
-// TODO(port:S-STRUCT) DocReferenceNavigateDetail stays a TypeScript type: it uses the imported type SpectreRef.
+// Port note (S-STRUCT): DocReferenceNavigateDetail stays a TypeScript type: it uses the imported type SpectreRef.
 /** `CustomEvent.detail` shape for `DOC_REFERENCE_NAVIGATE_EVENT`. */
 export type DocReferenceNavigateDetail = {
   ref: SpectreRef;
   intent: DocReferenceNavigateIntent;
 };
 
-// TODO(port:S-ALIAS) DocPeekLoadState stays a TypeScript type: it uses the imported type DocDocument.
+// Port note (S-ALIAS): DocPeekLoadState stays a TypeScript type: it uses the imported type DocDocument.
 /** Loading progression for the peeked doc's content. */
 export type DocPeekLoadState =
   | { status: "loading" }
   | { status: "loaded"; document: DocDocument; documentPath?: string }
   | { status: "error"; message: string };
 
-// TODO(port:S-ALIAS) DocPeekState stays a TypeScript type: it uses the imported type SpectreRef.
+// Port note (S-ALIAS): DocPeekState stays a TypeScript type: it uses the imported type SpectreRef.
 /**
  * Panel state: closed, or open on a ref with its load progression. Opening
  * while already open REPLACES the peeked ref (Notion behavior — one panel,
@@ -66,7 +66,7 @@ export type DocPeekState =
   | { open: false }
   | { open: true; ref: SpectreRef; requestId: symbol; load: DocPeekLoadState };
 
-// TODO(port:S-ALIAS) DocPeekAction stays a TypeScript type: it uses the imported type SpectreRef.
+// Port note (S-ALIAS): DocPeekAction stays a TypeScript type: it uses the imported type SpectreRef.
 export type DocPeekAction =
   | { type: "open"; ref: SpectreRef; requestId: symbol }
   | { type: "close" }

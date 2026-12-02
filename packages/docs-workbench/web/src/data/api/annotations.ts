@@ -11,7 +11,7 @@ import { getSessionId } from "../session";
 // Annotations (serve only)
 // ---------------------------------------------------------------------------
 
-// TODO(port:S-STRUCT) AnnotationsPayload stays a TypeScript type: it uses the imported type AnnotationsDocument.
+// Port note (S-STRUCT): AnnotationsPayload stays a TypeScript type: it uses the imported type AnnotationsDocument.
 export type AnnotationsPayload = { annotations: AnnotationsDocument; hash: string | null };
 
 // Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.

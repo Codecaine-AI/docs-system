@@ -137,7 +137,7 @@ export function writeCodeTheme(root: string, theme: CodeTheme): Promise<string> 
   return runFsPromise(writeCodeThemeEffect(root, theme));
 }
 
-// TODO(port:S-STRUCT) ActiveCodeTheme stays a TypeScript type: it uses the imported type CodeTheme.
+// Port note (S-STRUCT): ActiveCodeTheme stays a TypeScript type: it uses the imported type CodeTheme.
 export type ActiveCodeTheme = { id: string; codeTheme: CodeTheme };
 
 // Stays async: it never fails; every failure falls back to Dark+.
@@ -197,7 +197,7 @@ export type ImportCodeThemeOptions = {
   now?: () => Date;
 };
 
-// TODO(port:S-STRUCT) ImportCodeThemeResult stays a TypeScript type: it uses the imported type CodeTheme.
+// Port note (S-STRUCT): ImportCodeThemeResult stays a TypeScript type: it uses the imported type CodeTheme.
 export type ImportCodeThemeResult = {
   theme: CodeTheme;
   path: string;

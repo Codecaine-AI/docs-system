@@ -51,7 +51,7 @@ export async function buildRoutes() {
 // 2. Protect: replace inline code + links with ⟦n⟧ tokens so the model cannot edit them.
 //    Read spans from the delta (runs with `code` / `link` attributes), not from regexes.
 // ---------------------------------------------------------------------------
-// TODO(port:S-STRUCT) Protected stays a TypeScript type: it uses the imported type ProtectedSpan.
+// Port note (S-STRUCT): Protected stays a TypeScript type: it uses the imported type ProtectedSpan.
 type Protected = { masked: string; spans: ProtectedSpan[] };
 
 export function protect(markdown: string): Protected {
@@ -88,7 +88,7 @@ function invariantRuns(markdown: string): string[] {
     .map((o) => JSON.stringify([o.insert, o.attributes?.code ?? null, o.attributes?.link ?? null]));
 }
 
-// TODO(port:S-ALIAS) Verdict stays a TypeScript type: it uses the imported type LintFinding.
+// Port note (S-ALIAS): Verdict stays a TypeScript type: it uses the imported type LintFinding.
 type Verdict = { ok: true; markdown: string; remaining: LintFinding[] } | { ok: false; reason: string };
 
 function verify(doc: DocDocument, blockId: string, before: string, after: string, targeted: LintFinding[]): Verdict {
@@ -110,9 +110,9 @@ function verify(doc: DocDocument, blockId: string, before: string, after: string
 // ---------------------------------------------------------------------------
 // 4. One block: fast model, then the strong model once on failure, then give up (leave for a human).
 // ---------------------------------------------------------------------------
-// TODO(port:S-STRUCT) BlockJob stays a TypeScript type: it uses the imported type DocDocument.
+// Port note (S-STRUCT): BlockJob stays a TypeScript type: it uses the imported type DocDocument.
 export type BlockJob = { path: string; doc: DocDocument; blockId: string; kind: string; markdown: string; findings: LintFinding[] };
-// TODO(port:S-ALIAS) BlockOutcome stays a TypeScript type: it uses BlockJob, which stays a TypeScript type.
+// Port note (S-ALIAS): BlockOutcome stays a TypeScript type: it uses BlockJob, which stays a TypeScript type.
 export type BlockOutcome =
   | { status: "staged"; job: BlockJob; markdown: string; model: string; remaining: LintFinding[]; unsure: boolean; tokens: [number, number] }
   | { status: "skipped"; job: BlockJob; reason: string; tokens: [number, number] };

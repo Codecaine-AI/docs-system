@@ -9,7 +9,7 @@ import { invariant } from "../../lib/invariant";
 
 const EntryLabel = Schema.Literals(["File-tree", "File-explorer"])
 type EntryLabel = typeof EntryLabel.Type
-// TODO(port:S-STRUCT) FileEntryUpdate stays a TypeScript type: it intersects `Pick<FileTreeEntry, "path">`, which is not a struct of this file.
+// Port note (S-STRUCT): FileEntryUpdate stays a TypeScript type: it intersects `Pick<FileTreeEntry, "path">`, which is not a struct of this file.
 type FileEntryUpdate = Pick<FileTreeEntry, "path"> & {
   newPath?: string;
   note?: FileTreeEntry["note"] | null;

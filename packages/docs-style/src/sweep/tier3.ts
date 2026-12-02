@@ -38,7 +38,7 @@ const REWRITABLE: ReadonlySet<string> = new Set<RewritableBlockType>(["paragraph
 /** Jev's one-topic rule. Its finding starts a rewrite only when another trigger fires on the block. */
 const ONE_TOPIC = "ste.one-topic";
 
-// TODO(port:S-ALIAS) RewriteMode stays a TypeScript type: it uses the generic type `NonNullable<StyleRule["rewrite"]>`.
+// Port note (S-ALIAS): RewriteMode stays a TypeScript type: it uses the generic type `NonNullable<StyleRule["rewrite"]>`.
 type RewriteMode = NonNullable<StyleRule["rewrite"]>;
 
 /** rewriteToOps returns no ops for a shape the block cannot take, such as bullets on a callout. */
@@ -48,14 +48,14 @@ const LIST_NOT_ALLOWED = "list form not allowed";
 /** The model kept the block as it was: nothing to verify, retry, or stage. */
 const UNCHANGED = "model returned the block unchanged";
 
-// TODO(port:S-STRUCT) RestoredBlock stays a TypeScript type: it uses the imported type DeltaSpan.
+// Port note (S-STRUCT): RestoredBlock stays a TypeScript type: it uses the imported type DeltaSpan.
 /** One block of a rewrite, as restoreSpans returns it. Depth 0 is the lead; 1 and 2 are bullets. */
 export interface RestoredBlock {
   spans: DeltaSpan[];
   depth: number;
 }
 
-// TODO(port:S-STRUCT) RewriteJob stays a TypeScript type: it uses the imported type DocDocument.
+// Port note (S-STRUCT): RewriteJob stays a TypeScript type: it uses the imported type DocDocument.
 export interface RewriteJob {
   path: string;
   /** The page the rewrite reads: the page after its autofixes. */
@@ -73,7 +73,7 @@ export interface RewriteJob {
   before: StyleFinding[];
 }
 
-// TODO(port:S-STRUCT) RewriteServices stays a TypeScript type: it uses the imported type Rewriter.
+// Port note (S-STRUCT): RewriteServices stays a TypeScript type: it uses the imported type Rewriter.
 export interface RewriteServices {
   rewriter: Rewriter;
   /**
@@ -132,7 +132,7 @@ export function planRewrites(
   });
 }
 
-// TODO(port:S-STRUCT) RequestPlan stays a TypeScript type: it uses the imported type RewriteRequest.
+// Port note (S-STRUCT): RequestPlan stays a TypeScript type: it uses the imported type RewriteRequest.
 interface RequestPlan {
   request: RewriteRequest;
   targetRuleIds: string[];
@@ -265,7 +265,7 @@ export async function runRewrite(job: RewriteJob, services: RewriteServices): Pr
 
 type AttemptRecord = NonNullable<BlockChange["attempts"]>[number];
 
-// TODO(port:S-STRUCT) Attempt stays a TypeScript type: it uses `BlockChange["status"]`, which has no exact Schema.
+// Port note (S-STRUCT): Attempt stays a TypeScript type: it uses `BlockChange["status"]`, which has no exact Schema.
 interface Attempt {
   status: BlockChange["status"];
   record: AttemptRecord;
@@ -319,7 +319,7 @@ async function attempt(
   return { status: "accepted", record, verdict, ops: scratch.ops, blocks: restored.blocks };
 }
 
-// TODO(port:S-ALIAS) Scratch stays a TypeScript type: it uses the imported type DocOp.
+// Port note (S-ALIAS): Scratch stays a TypeScript type: it uses the imported type DocOp.
 type Scratch = { ops: DocOp[]; doc: DocDocument; produced: Set<string>; findingsAfter: StyleFinding[]; error?: undefined } | { error: string };
 
 /** Applies one rewrite to a scratch copy of the page, then lints the blocks the rewrite produced. */

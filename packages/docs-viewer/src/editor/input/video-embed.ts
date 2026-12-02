@@ -55,7 +55,7 @@ const DropAnchor = Schema.Struct({
   assoc: Schema.mutableKey(Schema.Literals([-1, 1]))
 })
 type DropAnchor = typeof DropAnchor.Type
-// TODO(port:S-STRUCT) DropUpdate stays a TypeScript type: it uses `symbol`, which has no exact Schema.
+// Port note (S-STRUCT): DropUpdate stays a TypeScript type: it uses `symbol`, which has no exact Schema.
 type DropUpdate = { id: symbol; anchor: DropAnchor | null };
 
 export const videoDropPluginKey = new PluginKey<ReadonlyMap<symbol, DropAnchor>>("docVideoDrop");

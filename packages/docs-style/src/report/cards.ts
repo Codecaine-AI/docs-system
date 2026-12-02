@@ -10,7 +10,7 @@ import { esc, fmtMs } from "./html";
 import { isReviewable, isStructural, needsReview } from "./model";
 import type { CardReview } from "./review";
 
-// TODO(port:S-STRUCT) CardContext stays a TypeScript type: it uses the imported type CardReview.
+// Port note (S-STRUCT): CardContext stays a TypeScript type: it uses the imported type CardReview.
 export interface CardContext {
   /** The element id, unique in the report. */
   id: string;

@@ -6,7 +6,7 @@ import { IS_STATIC, fetchJson, postJson, postJsonEffect, assertWritable, assertW
 import { getSessionId } from "../session";
 import { Effect, Schema } from "effect"
 
-// TODO(port:S-STRUCT) BundlePayload stays a TypeScript type: it uses the imported type AnnotationsDocument.
+// Port note (S-STRUCT): BundlePayload stays a TypeScript type: it uses the imported type AnnotationsDocument.
 export type BundlePayload = {
   path: string;
   document_path: string;
@@ -137,7 +137,7 @@ export async function getBacklinks(target: string): Promise<BacklinkRow[]> {
 // Doc ops (serve only)
 // ---------------------------------------------------------------------------
 
-// TODO(port:S-STRUCT) ApplyDocOpsResponse stays a TypeScript type: it uses the imported type DocOp.
+// Port note (S-STRUCT): ApplyDocOpsResponse stays a TypeScript type: it uses the imported type DocOp.
 export type ApplyDocOpsResponse = {
   normalization?: { ops: DocOp[]; message: string };
   doc: DocDocument;

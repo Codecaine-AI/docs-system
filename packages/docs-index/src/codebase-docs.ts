@@ -98,7 +98,7 @@ function placeFolders(root: string, read: string[]): string[] {
   return out;
 }
 
-// TODO(port:S-STRUCT) CodebaseScan stays a TypeScript type: it uses the generic type `Map<string, CodebaseDocs>`.
+// Port note (S-STRUCT): CodebaseScan stays a TypeScript type: it uses the generic type `Map<string, CodebaseDocs>`.
 export type CodebaseScan = {
   root: string;
   byId: Map<string, CodebaseDocs>;
@@ -201,7 +201,7 @@ export function createCodebaseIndex() {
     },
   };
 }
-// TODO(port:S-ALIAS) CodebaseIndex stays a TypeScript type: it uses the generic type `ReturnType<typeof createCodebaseIndex>`.
+// Port note (S-ALIAS): CodebaseIndex stays a TypeScript type: it uses the generic type `ReturnType<typeof createCodebaseIndex>`.
 export type CodebaseIndex = ReturnType<typeof createCodebaseIndex>;
 
 /** The folder that Codebase `path` values are relative to: CODECAINE_DOCS_CODEBASE_WORKSPACE, else the knowledge root's parent. */
@@ -269,7 +269,7 @@ function replicaCheckoutIn(workspace: string, codebase: CodebaseDocs): { checkou
   return at === real || at.startsWith(real + sep) ? { checkout: at } : { problem: `The replica ${repoPath} is outside the codebase workspace` };
 }
 
-// TODO(port:S-STRUCT) ReplicaTree stays a TypeScript type: it uses the generic type `Set<string>`.
+// Port note (S-STRUCT): ReplicaTree stays a TypeScript type: it uses the generic type `Set<string>`.
 /** One branch tree of a replica: every file and folder path at that commit. */
 export type ReplicaTree = { checkout: string; branch: string; commit: string; paths: Set<string> };
 
@@ -323,7 +323,7 @@ export function createReplicaTrees() {
     treeEffect,
   };
 }
-// TODO(port:S-ALIAS) ReplicaTrees stays a TypeScript type: it uses the generic type `ReturnType<typeof createReplicaTrees>`.
+// Port note (S-ALIAS): ReplicaTrees stays a TypeScript type: it uses the generic type `ReturnType<typeof createReplicaTrees>`.
 export type ReplicaTrees = ReturnType<typeof createReplicaTrees>;
 
 /** A code link target as a tree path: no leading ./ or /, no trailing /, and a #L12 anchor dropped. */

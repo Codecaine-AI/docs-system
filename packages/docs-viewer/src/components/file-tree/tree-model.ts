@@ -12,7 +12,7 @@ import { Schema } from "effect"
 export const FileTreeChange = Schema.Literals(["added", "removed", "modified", "renamed"])
 export type FileTreeChange = typeof FileTreeChange.Type
 
-// TODO(port:S-STRUCT) FileTreeEntry stays a TypeScript type: it uses the imported type DocsColor.
+// Port note (S-STRUCT): FileTreeEntry stays a TypeScript type: it uses the imported type DocsColor.
 export type FileTreeEntry = {
   /** "/"-separated path, no leading "./"; a trailing "/" marks an explicit directory. */
   path: string;
@@ -37,7 +37,7 @@ export function isFileTreeChange(value: unknown): value is FileTreeChange {
   return FILE_TREE_CHANGES.includes(value as FileTreeChange);
 }
 
-// TODO(port:S-STRUCT) FileTreeNode stays a TypeScript type: it uses the imported type DocsColor.
+// Port note (S-STRUCT): FileTreeNode stays a TypeScript type: it uses the imported type DocsColor.
 /**
  * One node of the nested tree built from the flat entry paths. Directories
  * are derived from path prefixes (or authored explicitly with a trailing
@@ -186,7 +186,7 @@ export function sortFileTreeNodes(nodes: Iterable<FileTreeNode>): FileTreeNode[]
   });
 }
 
-// TODO(port:S-ALIAS) TreeColorScope stays a TypeScript type: it uses the imported type DocsColor.
+// Port note (S-ALIAS): TreeColorScope stays a TypeScript type: it uses the imported type DocsColor.
 /**
  * A row's resolved group color and the path of the node that set it (its
  * nearest colored ancestor-or-self). Undefined outside every colored subtree.
@@ -209,7 +209,7 @@ export function colorSeams(scopes: readonly TreeColorScope[]): boolean[] {
   });
 }
 
-// TODO(port:S-STRUCT) TreeColorAttrs stays a TypeScript type: it uses the imported type DocsColor.
+// Port note (S-STRUCT): TreeColorAttrs stays a TypeScript type: it uses the imported type DocsColor.
 export type TreeColorAttrs = {
   "data-color"?: DocsColor;
   "data-color-head"?: "";

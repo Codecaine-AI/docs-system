@@ -19,7 +19,7 @@ import { reviewFor, reviewerBlock, reviewerTally, type ReviewOverlay } from "./r
 
 export type { ReviewLabel, ReviewOverlay } from "./review";
 
-// TODO(port:S-STRUCT) ReportOptions stays a TypeScript type: it uses the imported type ReviewOverlay.
+// Port note (S-STRUCT): ReportOptions stays a TypeScript type: it uses the imported type ReviewOverlay.
 export interface ReportOptions {
   /** The page title. Default: "STE style sweep: A-B report". */
   title?: string;

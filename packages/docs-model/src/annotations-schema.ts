@@ -69,7 +69,7 @@ export type AnnotationStatus = typeof AnnotationStatus.Type
 // highlight exactly those targets in an open viewer without re-diffing.
 // (Carried by `AnnotationAgentRun`, re-exported from the engine above.)
 
-// TODO(port:S-STRUCT) DocAnnotation stays a TypeScript type: it uses the imported type AnnotationAgentRun.
+// Port note (S-STRUCT): DocAnnotation stays a TypeScript type: it uses the imported type AnnotationAgentRun.
 export type DocAnnotation = {
   id: string;
   target: AnnotationTarget;
@@ -102,7 +102,7 @@ export const DocAnnotationThread = Schema.Struct({
 })
 export type DocAnnotationThread = typeof DocAnnotationThread.Type
 
-// TODO(port:S-STRUCT) AnnotationsDocument stays a TypeScript type: it uses DocAnnotation, which stays a TypeScript type.
+// Port note (S-STRUCT): AnnotationsDocument stays a TypeScript type: it uses DocAnnotation, which stays a TypeScript type.
 export type AnnotationsDocument = { schemaVersion: 1; annotations: DocAnnotation[] };
 
 export const AnnotationsValidationIssue = Schema.Struct({
@@ -110,18 +110,18 @@ export const AnnotationsValidationIssue = Schema.Struct({
   message: Schema.mutableKey(Schema.String)
 })
 export type AnnotationsValidationIssue = typeof AnnotationsValidationIssue.Type
-// TODO(port:S-ALIAS) AnnotationsValidationResult stays a TypeScript type: it uses AnnotationsDocument, which stays a TypeScript type.
+// Port note (S-ALIAS): AnnotationsValidationResult stays a TypeScript type: it uses AnnotationsDocument, which stays a TypeScript type.
 export type AnnotationsValidationResult =
   | { ok: true; document: AnnotationsDocument }
   | { ok: false; issues: AnnotationsValidationIssue[] };
 
-// TODO(port:S-ALIAS) BlockTarget stays a TypeScript type: it uses the generic type `Extract<AnnotationTarget, { kind: "block" }>`.
+// Port note (S-ALIAS): BlockTarget stays a TypeScript type: it uses the generic type `Extract<AnnotationTarget, { kind: "block" }>`.
 type BlockTarget = Extract<AnnotationTarget, { kind: "block" }>;
-// TODO(port:S-ALIAS) CanvasObjectTarget stays a TypeScript type: it uses the generic type `Extract<AnnotationTarget, { kind: "canvas-object" }>`.
+// Port note (S-ALIAS): CanvasObjectTarget stays a TypeScript type: it uses the generic type `Extract<AnnotationTarget, { kind: "canvas-object" }>`.
 type CanvasObjectTarget = Extract<AnnotationTarget, { kind: "canvas-object" }>;
-// TODO(port:S-ALIAS) TextRangeTarget stays a TypeScript type: it uses the generic type `Extract<AnnotationTarget, { kind: "text-range" }>`.
+// Port note (S-ALIAS): TextRangeTarget stays a TypeScript type: it uses the generic type `Extract<AnnotationTarget, { kind: "text-range" }>`.
 type TextRangeTarget = Extract<AnnotationTarget, { kind: "text-range" }>;
-// TODO(port:S-ALIAS) CanvasIndex stays a TypeScript type: it uses the generic type `ReadonlySet<string>`.
+// Port note (S-ALIAS): CanvasIndex stays a TypeScript type: it uses the generic type `ReadonlySet<string>`.
 type CanvasIndex = Record<string, { objectIds: ReadonlySet<string>; connectionIds: ReadonlySet<string> }>;
 
 const INVALID_FINGERPRINT = Symbol("invalid-fingerprint");

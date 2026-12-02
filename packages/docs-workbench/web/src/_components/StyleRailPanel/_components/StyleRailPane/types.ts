@@ -24,7 +24,7 @@ export type StyleRailPaneProps = {
 };
 
 
-// TODO(port:S-STRUCT) PaneBodyProps stays a TypeScript type: it intersects `StyleRailPaneProps`, which is not a struct of this file.
+// Port note (S-STRUCT): PaneBodyProps stays a TypeScript type: it intersects `StyleRailPaneProps`, which is not a struct of this file.
 export type PaneBodyProps = StyleRailPaneProps & {
   patchers: ReturnType<typeof createPanePatchers>;
   pane: ReturnType<typeof getStyleRailPaneItem>;

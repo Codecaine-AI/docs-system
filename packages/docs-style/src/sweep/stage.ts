@@ -45,7 +45,7 @@ export function changeOps(doc: DocDocument, change: BlockChange): DocOp[] {
 /** An approved change no longer applies to the page as it is now. */
 export class StageConflict extends Data.TaggedError("StageConflict")<{ readonly message: string }> {}
 
-// TODO(port:S-STRUCT) StagePlan stays a TypeScript type: it uses the imported type DocOp.
+// Port note (S-STRUCT): StagePlan stays a TypeScript type: it uses the imported type DocOp.
 export interface StagePlan {
   ops: DocOp[];
   /** The keys of the changes the ops stage, in order. */

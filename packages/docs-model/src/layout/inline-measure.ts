@@ -22,7 +22,7 @@ import { Schema } from "effect"
 export const WrapMode = Schema.Literals(["nowrap", "normal", "anywhere"])
 export type WrapMode = typeof WrapMode.Type
 
-// TODO(port:S-STRUCT) InlineContext stays a TypeScript type: it uses the imported type FontSpec.
+// Port note (S-STRUCT): InlineContext stays a TypeScript type: it uses the imported type FontSpec.
 export interface InlineContext {
   /** The box's own font. */
   font: FontSpec;
@@ -64,7 +64,7 @@ export const InlineLayout = Schema.Struct({
 })
 export type InlineLayout = typeof InlineLayout.Type
 
-// TODO(port:S-STRUCT) Glyph stays a TypeScript type: it uses the imported type FontSpec.
+// Port note (S-STRUCT): Glyph stays a TypeScript type: it uses the imported type FontSpec.
 interface Glyph {
   text: string;
   /** Collapsible white space, already collapsed to one space. */

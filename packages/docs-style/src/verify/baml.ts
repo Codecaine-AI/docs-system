@@ -9,7 +9,7 @@ import { chooseEndpoint, FINISHED_ONLY, loadBaml, OPENROUTER_HEADERS, RETRY_POLI
 import { Data, Effect } from "effect";
 import type { MeaningDifference, MeaningVerdict, Verifier } from "../types";
 
-// TODO(port:S-STRUCT) BamlVerifierOptions stays a TypeScript type: it uses the imported type RouteOptions.
+// Port note (S-STRUCT): BamlVerifierOptions stays a TypeScript type: it uses the imported type RouteOptions.
 export interface BamlVerifierOptions extends RouteOptions {
   /**
    * Independent model answers per comparison, run at once. The verdict is "same" only when every
@@ -20,7 +20,7 @@ export interface BamlVerifierOptions extends RouteOptions {
   effort?: "low" | "medium" | "high";
 }
 
-// TODO(port:S-STRUCT) MeasuredVerdict stays a TypeScript type: it intersects `MeaningVerdict`, which is not a struct of this file.
+// Port note (S-STRUCT): MeasuredVerdict stays a TypeScript type: it intersects `MeaningVerdict`, which is not a struct of this file.
 /** A verdict plus the tokens it cost, summed over every sample. */
 export type MeasuredVerdict = MeaningVerdict & { inputTokens?: number; outputTokens?: number };
 

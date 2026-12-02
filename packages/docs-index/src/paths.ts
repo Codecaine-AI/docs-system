@@ -47,7 +47,7 @@ const FOLDS: ReadonlyArray<(value: string) => string> = [
   (value) => value.normalize("NFD").toUpperCase().toLowerCase().normalize("NFD"),
 ];
 
-// TODO(port:S-STRUCT) CompiledExclude stays a TypeScript type: it uses GlobMatcher, which stays a TypeScript type.
+// Port note (S-STRUCT): CompiledExclude stays a TypeScript type: it uses GlobMatcher, which stays a TypeScript type.
 /** One glob (its source text) and the folded path form it is matched against (-1: the exact path). */
 type CompiledExclude = { fold: number; source: string; glob: GlobMatcher };
 const compiledGlobs = new Map<string, CompiledExclude[]>();
@@ -152,7 +152,7 @@ export function setDocsRootExclude(docsRoot: string, exclude: readonly string[] 
   }
 }
 
-// TODO(port:S-STRUCT) CachedPolicy stays a TypeScript type: it uses the imported type DocsProjectExcludeScope.
+// Port note (S-STRUCT): CachedPolicy stays a TypeScript type: it uses the imported type DocsProjectExcludeScope.
 /**
  * The on-disk policy (codecaine.docs.json at the docs root and its
  * ancestors), loaded lazily in every process, so hosts that never run
@@ -253,7 +253,7 @@ export function hasDocsRootExcludePolicy(docsRoot: string): boolean {
   return excludeByDocsRoot.has(resolve(docsRoot)) || diskPolicyScopes(docsRoot).length > 0;
 }
 
-// TODO(port:S-STRUCT) CompiledExcludeGroup stays a TypeScript type: it uses GlobMatcher, which stays a TypeScript type.
+// Port note (S-STRUCT): CompiledExcludeGroup stays a TypeScript type: it uses GlobMatcher, which stays a TypeScript type.
 /** One glob's compiled matcher and the folding forms (`FOLDS` index, -1 the exact path) it is matched against. */
 type CompiledExcludeGroup = { glob: GlobMatcher; folds: number[] };
 const compiledGroups = new Map<string, CompiledExcludeGroup[]>();

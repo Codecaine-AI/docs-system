@@ -13,7 +13,7 @@ import { Schema } from "effect"
 export const OutlineChange = Schema.Literals(["added", "modified", "removed"])
 export type OutlineChange = typeof OutlineChange.Type
 
-// TODO(port:S-STRUCT) OutlineRow stays a TypeScript type: it refers to itself, and a recursive Schema needs Schema.suspend.
+// Port note (S-STRUCT): OutlineRow stays a TypeScript type: it refers to itself, and a recursive Schema needs Schema.suspend.
 /** Normalized row: `children` always present, optional fields only when set. */
 export type OutlineRow = {
   text: string;

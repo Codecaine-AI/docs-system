@@ -14,18 +14,13 @@
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { serializeDocDocument, validateDocDocument } from "../packages/docs-model/src/index.ts";
-import { Schema } from "effect"
 
 const PATH = "docs/10-system-design/40-block-vocabulary/70-sequence/doc.json";
 
 // ---------------------------------------------------------------------------
 // Span helpers
 // ---------------------------------------------------------------------------
-const Span = Schema.Struct({
-  insert: Schema.mutableKey(Schema.String),
-  attributes: Schema.mutableKey(Schema.optionalKey(Schema.Record(Schema.String, Schema.mutableKey(Schema.Unknown))))
-})
-type Span = typeof Span.Type
+type Span = { insert: string; attributes?: Record<string, unknown> };
 const t = (insert: string): Span => ({ insert });
 const c = (insert: string): Span => ({ insert, attributes: { code: true } });
 const it = (insert: string): Span => ({ insert, attributes: { italic: true } });
@@ -42,14 +37,13 @@ const sref = (insert: string, path: string): Span => {
 // ---------------------------------------------------------------------------
 // Block helpers
 // ---------------------------------------------------------------------------
-const Block = Schema.Struct({
-  id: Schema.mutableKey(Schema.String),
-  type: Schema.mutableKey(Schema.String),
-  props: Schema.mutableKey(Schema.Record(Schema.String, Schema.mutableKey(Schema.Unknown))),
-  text: Schema.mutableKey(Schema.optionalKey(Schema.mutable(Schema.Array(Span)))),
-  children: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String)))
-})
-type Block = typeof Block.Type
+type Block = {
+  id: string;
+  type: string;
+  props: Record<string, unknown>;
+  text?: Span[];
+  children: string[];
+};
 const blocks: Record<string, Block> = {};
 const add = (b: Block): string => {
   if (blocks[b.id]) throw new Error(`duplicate id ${b.id}`);

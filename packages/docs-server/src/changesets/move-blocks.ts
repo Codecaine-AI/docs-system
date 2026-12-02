@@ -68,7 +68,7 @@ export const SplitDocChangeSetInput = Schema.Struct({
 })
 export type SplitDocChangeSetInput = typeof SplitDocChangeSetInput.Type
 
-// TODO(port:S-ALIAS) MoveBlocksChangeSetResult stays a TypeScript type: it uses the imported type DocChangeSetView.
+// Port note (S-ALIAS): MoveBlocksChangeSetResult stays a TypeScript type: it uses the imported type DocChangeSetView.
 export type MoveBlocksChangeSetResult =
   | { ok: true; changeset: DocChangeSetView }
   | ChangeSetFailure;
@@ -80,7 +80,7 @@ type BuildOptions = {
   treeOps?: (entryCount: number) => PositionedDocChangeSetTreeOp[];
 };
 
-// TODO(port:S-STRUCT) Loaded stays a TypeScript type: it uses the imported type DocDocument.
+// Port note (S-STRUCT): Loaded stays a TypeScript type: it uses the imported type DocDocument.
 type Loaded = { path: string; document: DocDocument };
 
 const loadDocument = (docsRoot: string, path: string): Effect.Effect<Loaded | ChangeSetFailure, Unanswered> =>

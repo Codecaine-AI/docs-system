@@ -14,7 +14,7 @@ import type {
 import type { DocProposal } from "../../../data/api";
 import { docAnnotationTargetFingerprintChanges } from "./annotation-fingerprints";
 
-// TODO(port:S-STRUCT) ProposalRow stays a TypeScript type: it intersects `DocProposal`, which is not a struct of this file.
+// Port note (S-STRUCT): ProposalRow stays a TypeScript type: it intersects `DocProposal`, which is not a struct of this file.
 export type ProposalRow = DocProposal & { stale: boolean };
 
 export function mapAnnotationTargetToDocEditTarget(

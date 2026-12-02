@@ -10,7 +10,7 @@ import type { BlockChange, SweepResult } from "../types";
 import { changeKey } from "./stage";
 import { Data, Effect, Schema } from "effect"
 
-// TODO(port:S-STRUCT) BatchLine stays a TypeScript type: it uses `BlockChange["kind"]`, which has no exact Schema.
+// Port note (S-STRUCT): BatchLine stays a TypeScript type: it uses `BlockChange["kind"]`, which has no exact Schema.
 /** One change as a reviewer reads it: both sides in the meaning view, plus the text around it. */
 export interface BatchLine {
   /** "page#blockId", or "page#blockId@autofix" for an autofix. */

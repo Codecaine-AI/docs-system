@@ -9,7 +9,7 @@ import { proseText, referenceTarget, sentences, type MeaningBlock } from "../tex
 import type { VerifyInput } from "../types";
 import { Schema } from "effect"
 
-// TODO(port:S-ALIAS) RewriteText stays a TypeScript type: it uses the generic type `Pick<VerifyInput, "beforeSpans" | "afterBlocks">`.
+// Port note (S-ALIAS): RewriteText stays a TypeScript type: it uses the generic type `Pick<VerifyInput, "beforeSpans" | "afterBlocks">`.
 /** The part of VerifyInput that holds the text: the original block and the blocks it became. */
 export type RewriteText = Pick<VerifyInput, "beforeSpans" | "afterBlocks">;
 

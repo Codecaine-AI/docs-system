@@ -24,7 +24,7 @@ import { Unanswered, attempt, parseJson, runFacade } from "./changesets/promise-
 
 export const PROPOSALS_SIDECAR_FILENAME = "proposals.json";
 
-// TODO(port:S-STRUCT) DocProposal stays a TypeScript type: it uses the imported type DocOp.
+// Port note (S-STRUCT): DocProposal stays a TypeScript type: it uses the imported type DocOp.
 export type DocProposal = {
   id: string;
   ops: DocOp[];
@@ -40,12 +40,12 @@ export type DocProposal = {
   lint?: LintReport;
 };
 
-// TODO(port:S-STRUCT) ProposalsDocument stays a TypeScript type: it uses DocProposal, which stays a TypeScript type.
+// Port note (S-STRUCT): ProposalsDocument stays a TypeScript type: it uses DocProposal, which stays a TypeScript type.
 export type ProposalsDocument = { schemaVersion: 1; proposals: DocProposal[] };
-// TODO(port:S-STRUCT) ListedDocProposal stays a TypeScript type: it intersects `DocProposal`, which is not a struct of this file.
+// Port note (S-STRUCT): ListedDocProposal stays a TypeScript type: it intersects `DocProposal`, which is not a struct of this file.
 export type ListedDocProposal = DocProposal & { stale: boolean };
 
-// TODO(port:S-STRUCT) ProposalFailure stays a TypeScript type: it uses the imported type LintReport.
+// Port note (S-STRUCT): ProposalFailure stays a TypeScript type: it uses the imported type LintReport.
 type ProposalFailure = {
   ok: false;
   status: number;
@@ -57,7 +57,7 @@ type ProposalFailure = {
   held_by?: DraftLockInfo | undefined;
 };
 
-// TODO(port:S-ALIAS) SidecarRead stays a TypeScript type: it uses ProposalsDocument, which stays a TypeScript type.
+// Port note (S-ALIAS): SidecarRead stays a TypeScript type: it uses ProposalsDocument, which stays a TypeScript type.
 type SidecarRead =
   | { ok: true; proposals: ProposalsDocument; hash: string; raw: Buffer }
   | { ok: true; proposals: ProposalsDocument; hash: null; raw: null }
@@ -171,7 +171,7 @@ function changedBlockIds(ops: DocOp[]): string[] {
   return [...ids];
 }
 
-// TODO(port:S-ALIAS) GetBundleProposalsResult stays a TypeScript type: it uses ListedDocProposal, which stays a TypeScript type.
+// Port note (S-ALIAS): GetBundleProposalsResult stays a TypeScript type: it uses ListedDocProposal, which stays a TypeScript type.
 export type GetBundleProposalsResult =
   | { ok: true; proposals: ListedDocProposal[]; hash: string | null; docHash: string }
   | ProposalFailure;
@@ -204,7 +204,7 @@ export async function getBundleProposals(
   return runFacade(getBundleProposalsEffect(docsRoot, path));
 }
 
-// TODO(port:S-STRUCT) StageBundleProposalInput stays a TypeScript type: it uses the imported type DocOp.
+// Port note (S-STRUCT): StageBundleProposalInput stays a TypeScript type: it uses the imported type DocOp.
 export type StageBundleProposalInput = {
   ops: DocOp[];
   summary: string;
@@ -214,7 +214,7 @@ export type StageBundleProposalInput = {
   sessionId?: string | undefined;
 };
 
-// TODO(port:S-ALIAS) StageBundleProposalResult stays a TypeScript type: it uses DocProposal, which stays a TypeScript type.
+// Port note (S-ALIAS): StageBundleProposalResult stays a TypeScript type: it uses DocProposal, which stays a TypeScript type.
 export type StageBundleProposalResult =
   | { ok: true; proposal: DocProposal; proposals: ProposalsDocument; hash: string; lint: LintReport }
   | ProposalFailure;
@@ -399,12 +399,12 @@ export const AcceptBundleProposalInput = Schema.Struct({
   sessionId: Schema.mutableKey(Schema.optionalKey(Schema.String))
 })
 export type AcceptBundleProposalInput = typeof AcceptBundleProposalInput.Type
-// TODO(port:S-ALIAS) AcceptBundleProposalResult stays a TypeScript type: it uses DocProposal, which stays a TypeScript type.
+// Port note (S-ALIAS): AcceptBundleProposalResult stays a TypeScript type: it uses DocProposal, which stays a TypeScript type.
 export type AcceptBundleProposalResult =
   | { ok: true; proposal: DocProposal; proposals: ProposalsDocument; proposalsHash: string; doc: DocDocument; hash: string; patchId: string; lint: LintReport; normalization?: { ops: DocOp[]; message: string } | undefined }
   | ProposalFailure;
 
-// TODO(port:S-STRUCT) AcceptBundleProposalOptions stays a TypeScript type: it holds callbacks.
+// Port note (S-STRUCT): AcceptBundleProposalOptions stays a TypeScript type: it holds callbacks.
 type AcceptBundleProposalOptions = {
   lintPhase?: "draft" | "complete";
   onApplied?: (entry: { patchId: string; proposal: DocProposal }) => void;
@@ -530,7 +530,7 @@ export const RejectBundleProposalInput = Schema.Struct({
   sessionId: Schema.mutableKey(Schema.optionalKey(Schema.String))
 })
 export type RejectBundleProposalInput = typeof RejectBundleProposalInput.Type
-// TODO(port:S-ALIAS) RejectBundleProposalResult stays a TypeScript type: it uses DocProposal, which stays a TypeScript type.
+// Port note (S-ALIAS): RejectBundleProposalResult stays a TypeScript type: it uses DocProposal, which stays a TypeScript type.
 export type RejectBundleProposalResult =
   | { ok: true; proposal: DocProposal; proposals: ProposalsDocument; hash: string }
   | ProposalFailure;

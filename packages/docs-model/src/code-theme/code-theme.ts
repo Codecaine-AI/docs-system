@@ -74,7 +74,7 @@ export const CodeThemeSource = Schema.Struct({
 })
 export type CodeThemeSource = typeof CodeThemeSource.Type
 
-// TODO(port:S-STRUCT) CodeTheme stays a TypeScript type: it uses `typeof CODE_THEME_FORMAT_VERSION`, which has no exact Schema.
+// Port note (S-STRUCT): CodeTheme stays a TypeScript type: it uses `typeof CODE_THEME_FORMAT_VERSION`, which has no exact Schema.
 export type CodeTheme = {
   version: typeof CODE_THEME_FORMAT_VERSION;
   /** Slug; for stored themes the file name (`<id>.json`) is authoritative. */

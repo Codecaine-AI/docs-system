@@ -259,7 +259,7 @@ export function removeCanvasReferenceFromContent(
 // Docs source-file + doc-relative sidecar loading
 // ---------------------------------------------------------------------------
 
-// TODO(port:S-STRUCT) DocsSourceFileLoadResult stays a TypeScript type: it uses the imported type DocsFormat.
+// Port note (S-STRUCT): DocsSourceFileLoadResult stays a TypeScript type: it uses the imported type DocsFormat.
 export type DocsSourceFileLoadResult = {
   docsRoot: string;
   fileAbs: string;
@@ -558,7 +558,7 @@ export const SaveCanvasSidecarInput = Schema.Struct({
 })
 export type SaveCanvasSidecarInput = typeof SaveCanvasSidecarInput.Type
 
-// TODO(port:S-ALIAS) SaveCanvasSidecarResult stays a TypeScript type: it uses the imported type DraftLockInfo.
+// Port note (S-ALIAS): SaveCanvasSidecarResult stays a TypeScript type: it uses the imported type DraftLockInfo.
 export type SaveCanvasSidecarResult =
   | { ok: true; response: CanvasSidecarWireResponse }
   | {
@@ -662,7 +662,7 @@ export const CanvasSidecarBySrcWireResponse = Schema.Struct({
 })
 export type CanvasSidecarBySrcWireResponse = typeof CanvasSidecarBySrcWireResponse.Type
 
-// TODO(port:S-ALIAS) SaveCanvasSidecarBySrcResult stays a TypeScript type: it uses the imported type DraftLockInfo.
+// Port note (S-ALIAS): SaveCanvasSidecarBySrcResult stays a TypeScript type: it uses the imported type DraftLockInfo.
 export type SaveCanvasSidecarBySrcResult =
   | { ok: true; response: CanvasSidecarBySrcWireResponse }
   | {
@@ -756,7 +756,7 @@ export const CreateCanvasSidecarInput = Schema.Struct({
 })
 export type CreateCanvasSidecarInput = typeof CreateCanvasSidecarInput.Type
 
-// TODO(port:S-ALIAS) CreateCanvasSidecarResult stays a TypeScript type: it uses the imported type DraftLockInfo.
+// Port note (S-ALIAS): CreateCanvasSidecarResult stays a TypeScript type: it uses the imported type DraftLockInfo.
 export type CreateCanvasSidecarResult =
   | { ok: true; response: CanvasSidecarWireResponse }
   | {

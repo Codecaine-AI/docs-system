@@ -16,7 +16,7 @@ const Client = Schema.Struct({
 })
 type Client = typeof Client.Type
 
-// TODO(port:S-STRUCT) Route stays a TypeScript type: it uses `Endpoint["name"]`, which has no exact Schema.
+// Port note (S-STRUCT): Route stays a TypeScript type: it uses `Endpoint["name"]`, which has no exact Schema.
 interface Route {
   name: Endpoint["name"];
   clients: Record<RewriteStrength, Client>;

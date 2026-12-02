@@ -8,7 +8,7 @@ export function fieldsPatch(fields: Field[]): Record<string, unknown> {
   return { fields: fields.map(cloneField) };
 }
 
-// TODO(port:S-STRUCT) FieldLocation stays a TypeScript type: it uses the imported type Field.
+// Port note (S-STRUCT): FieldLocation stays a TypeScript type: it uses the imported type Field.
 type FieldLocation = { siblings: Field[]; index: number };
 
 /** Resolve a parent path and create its child list if needed. An empty path names the root list. */

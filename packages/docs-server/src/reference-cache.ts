@@ -6,7 +6,7 @@ import { extractManagedRefs, holdsManagedRefs, type ManagedRef } from "./managed
 import { Data, Effect } from "effect";
 import { type FsError, runFsPromise, tryFs } from "./fs-effect";
 
-// TODO(port:S-STRUCT) ReferenceLookup stays a TypeScript type: it uses the generic type `Set<string>`.
+// Port note (S-STRUCT): ReferenceLookup stays a TypeScript type: it uses the generic type `Set<string>`.
 /**
  * One walk of the corpus: every corpus file, the unresolved references of each reference file, and every
  * symbolic link the walk met. A link is never followed, so it is in neither `files` nor `refs`: each
@@ -18,7 +18,7 @@ export type ReferenceCache = { lookup(): Promise<ReferenceLookup> };
 
 /** Service-owned metadata at the docs root, never corpus (the same names the asset inventory skips). */
 const ROOT_SKIPPED = new Set([".index", ".changesets", ".git"]);
-// TODO(port:S-STRUCT) Parsed stays a TypeScript type: it uses the imported type ManagedRef.
+// Port note (S-STRUCT): Parsed stays a TypeScript type: it uses the imported type ManagedRef.
 type Parsed = { size: bigint; mtimeNs: bigint; ino: bigint; refs: ManagedRef[] };
 
 const caches = new Map<string, ReferenceCache>();

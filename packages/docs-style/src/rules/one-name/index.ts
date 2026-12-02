@@ -43,7 +43,7 @@ const Name = Schema.Struct({
 })
 type Name = typeof Name.Type
 
-// TODO(port:S-STRUCT) Compiled stays a TypeScript type: it uses the generic type `WordIndex<Name>`.
+// Port note (S-STRUCT): Compiled stays a TypeScript type: it uses the generic type `WordIndex<Name>`.
 interface Compiled {
   names: WordIndex<Name>;
   /** Phrases a note keeps, such as "new thread". */

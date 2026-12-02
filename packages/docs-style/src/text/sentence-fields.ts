@@ -11,7 +11,7 @@ import type { LintContext } from "@codecaine-ai/docs-model/lint";
 import { authoredProse, type ProseField } from "@codecaine-ai/docs-model/writing/prose";
 import { Schema } from "effect"
 
-// TODO(port:S-STRUCT) SentenceField stays a TypeScript type: it uses the imported type ProseField.
+// Port note (S-STRUCT): SentenceField stays a TypeScript type: it uses the imported type ProseField.
 export interface SentenceField extends ProseField {
   block?: DocBlock | undefined;
   /**

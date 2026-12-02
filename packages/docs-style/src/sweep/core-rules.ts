@@ -6,7 +6,7 @@
  */
 import type { RuleLayer, StyleRule } from "../types";
 
-// TODO(port:S-STRUCT) CoreRule stays a TypeScript type: it uses the imported type RuleLayer.
+// Port note (S-STRUCT): CoreRule stays a TypeScript type: it uses the imported type RuleLayer.
 export interface CoreRule {
   layer: RuleLayer;
   /** See StyleRule.rewrite. Without a mode, the rule's findings start no rewrite. */

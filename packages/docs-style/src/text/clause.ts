@@ -8,7 +8,7 @@
 import nlp from "compromise";
 import { Schema } from "effect"
 
-// TODO(port:S-STRUCT) Term stays a TypeScript type: it uses the generic type `Set<string>`.
+// Port note (S-STRUCT): Term stays a TypeScript type: it uses the generic type `Set<string>`.
 export interface Term {
   /** Lowercase. */
   text: string;

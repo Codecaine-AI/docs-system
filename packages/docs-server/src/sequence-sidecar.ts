@@ -189,7 +189,7 @@ export const SaveSequenceSidecarInput = Schema.Struct({
 })
 export type SaveSequenceSidecarInput = typeof SaveSequenceSidecarInput.Type
 
-// TODO(port:S-ALIAS) SaveSequenceSidecarResult stays a TypeScript type: it uses the imported type DraftLockInfo.
+// Port note (S-ALIAS): SaveSequenceSidecarResult stays a TypeScript type: it uses the imported type DraftLockInfo.
 export type SaveSequenceSidecarResult =
   | { ok: true; response: SequenceSidecarWireResponse }
   | {
@@ -276,7 +276,7 @@ export const CreateSequenceSidecarInput = Schema.Struct({
 })
 export type CreateSequenceSidecarInput = typeof CreateSequenceSidecarInput.Type
 
-// TODO(port:S-ALIAS) CreateSequenceSidecarResult stays a TypeScript type: it uses the imported type DraftLockInfo.
+// Port note (S-ALIAS): CreateSequenceSidecarResult stays a TypeScript type: it uses the imported type DraftLockInfo.
 export type CreateSequenceSidecarResult =
   | { ok: true; response: SequenceSidecarWireResponse }
   | {

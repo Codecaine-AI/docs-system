@@ -18,7 +18,7 @@ type DeepPartial<Value> = Value extends object
   ? { [Key in keyof Value]?: DeepPartial<Value[Key]> }
   : Value;
 
-// TODO(port:S-STRUCT) ThemeManifest stays a TypeScript type: it uses the generic type `Partial<Record<"body" | "heading" | "code" | "number", string>>`.
+// Port note (S-STRUCT): ThemeManifest stays a TypeScript type: it uses the generic type `Partial<Record<"body" | "heading" | "code" | "number", string>>`.
 export type ThemeManifest = {
   name: string;
   /** Id of the theme this one layers over; missing token values fall through. */
@@ -38,7 +38,7 @@ export type ThemeManifest = {
   railDefaults?: StyleRailDefaults;
 };
 
-// TODO(port:S-STRUCT) ThemeDefinition stays a TypeScript type: it uses ThemeManifest, which stays a TypeScript type.
+// Port note (S-STRUCT): ThemeDefinition stays a TypeScript type: it uses ThemeManifest, which stays a TypeScript type.
 export type ThemeDefinition = {
   id: string;
   manifest: ThemeManifest;

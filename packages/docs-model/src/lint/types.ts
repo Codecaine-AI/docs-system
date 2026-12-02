@@ -29,12 +29,12 @@ export const LintReport = Schema.Struct({
   blocking: Schema.mutableKey(Schema.mutable(Schema.Array(LintFinding)))
 })
 export type LintReport = typeof LintReport.Type
-// TODO(port:S-STRUCT) LintOptions stays a TypeScript type: it uses the imported type DocDocument.
+// Port note (S-STRUCT): LintOptions stays a TypeScript type: it uses the imported type DocDocument.
 export interface LintOptions {
   phase: LintPhase;
   baseline?: DocDocument;
 }
-// TODO(port:S-STRUCT) LintContext stays a TypeScript type: it uses the imported type DocDocument.
+// Port note (S-STRUCT): LintContext stays a TypeScript type: it uses the imported type DocDocument.
 export interface LintContext {
   document: DocDocument;
   blocks: DocBlock[];
