@@ -282,7 +282,9 @@ export async function mountDraftEditor(container: HTMLElement, options: DraftEdi
       if (destroying) return destroying;
       // Unmount first: DocEditor's unmount flush still saves pending edits
       // (starting the request, which `track` picks up).
-      const unmounted = Effect.runPromise(Scope.close(scope, Exit.void));
+      const unmounted = Effect.runPromise(Scope.close(scope, Exit.void)).catch(error => {
+        console.warn(`[docs-publish] destroy for ${path} failed: ${reason(error)}`);
+      });
       destroyed = true;
       container.classList.remove('docs-draft-editor');
       destroying = unmounted.then(settle);
