@@ -10,7 +10,7 @@ const Block = Schema.Struct({
   props: Schema.mutableKey(Schema.Record(Schema.String, Schema.mutableKey(Schema.Unknown)))
 })
 type Block = typeof Block.Type
-// TODO(port:A-FN): block: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: a Playwright helper that drives the page; Playwright is the runner.
 async function block(request: APIRequestContext, path: string, blockId: string): Promise<Block> {
   const response = await request.get(`/api/bundle?path=${path}`);
   expect(response.ok()).toBe(true);
@@ -19,7 +19,7 @@ async function block(request: APIRequestContext, path: string, blockId: string):
 
 const opsSaved = (page: Page) => page.waitForResponse((r) => r.url().endsWith("/api/ops") && r.request().method() === "POST" && r.ok());
 
-// TODO(port:A-CALLBACK): test callback: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: a Playwright test callback; Playwright is the runner.
 test("edits a structured table cell and adds a row", async ({ page, request }) => {
   await page.goto("/#/31-table-edit");
   const table = page.getByRole("table", { name: "Keepers" });
@@ -44,7 +44,7 @@ test("edits a structured table cell and adds a row", async ({ page, request }) =
   await expect(page.getByRole("table", { name: "Keepers" }).getByRole("row", { name: "North Point Cora" })).toBeVisible();
 });
 
-// TODO(port:A-FN): dragAddBarInward: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: a Playwright helper that drives the page; Playwright is the runner.
 async function dragAddBarInward(page: Page, bar: Locator, axis: "row" | "column") {
   const bounds = await bar.boundingBox();
   if (!bounds) throw new Error("The table add bar is not visible");
@@ -56,7 +56,7 @@ async function dragAddBarInward(page: Page, bar: Locator, axis: "row" | "column"
   await page.mouse.up();
 }
 
-// TODO(port:A-CALLBACK): test callback: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: a Playwright test callback; Playwright is the runner.
 test("inward table drags remove empty tails and preserve pending edits", async ({ page }) => {
   await page.goto("/#/33-table-drag");
   const table = page.getByRole("table", { name: "Tide stations" });
@@ -96,7 +96,7 @@ test("inward table drags remove empty tails and preserve pending edits", async (
   }
 });
 
-// TODO(port:A-CALLBACK): test callback: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: a Playwright test callback; Playwright is the runner.
 test("opens a state shape field's description", async ({ page }) => {
   await page.goto("/#/30-blocks");
   const main = page.getByRole("main");
@@ -109,7 +109,7 @@ test("opens a state shape field's description", async ({ page }) => {
   await expect(main.getByRole("button", { name: "heightMeters (optional)" })).toBeVisible();
 });
 
-// TODO(port:A-CALLBACK): test callback: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: a Playwright test callback; Playwright is the runner.
 test("opens an interaction surface operation to its parameters", async ({ page }) => {
   await page.goto("/#/30-blocks");
   const main = page.getByRole("main");
@@ -125,7 +125,7 @@ test("opens an interaction surface operation to its parameters", async ({ page }
   await expect(main.getByRole("region", { name: "log.record returns" }).getByRole("heading")).toHaveText(/Returns\s*void/);
 });
 
-// TODO(port:A-CALLBACK): test callback: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: a Playwright test callback; Playwright is the runner.
 test("reads a file tree nested from its paths", async ({ page }) => {
   await page.goto("/#/30-blocks");
   const tree = page.getByRole("list", { name: "File tree" });
@@ -134,7 +134,7 @@ test("reads a file tree nested from its paths", async ({ page }) => {
   await expect(tree.getByRole("listitem", { level: 2 })).toHaveText(/north-point\.json\s*North Point readings/);
 });
 
-// TODO(port:A-CALLBACK): test callback: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: a Playwright test callback; Playwright is the runner.
 test("changes a code block's language", async ({ page, request }) => {
   await page.goto("/#/32-code-edit");
   const main = page.getByRole("main");

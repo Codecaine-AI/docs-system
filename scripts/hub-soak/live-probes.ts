@@ -27,7 +27,7 @@ const { walkDocsDir } = await import(resolve(args['docs-tree']!)) as { walkDocsD
 const mb = (n: number) => Math.round(n / 1048576);
 const memory = () => { const u = process.memoryUsage(); return { rssMb: mb(u.rss), heapUsedMb: mb(u.heapUsed), jscHeapMb: mb(heapStats().heapSize), externalMb: mb(u.external) }; };
 const fds = () => { try { return readdirSync('/dev/fd').length; } catch { return -1; } };
-// TODO(port:A-FN): timed: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: a timing wrapper over a Promise-returning probe; the flat script body awaits it.
 async function timed<T>(label: string, run: () => Promise<T>): Promise<T> {
   const cpu0 = process.cpuUsage(); const t0 = performance.now();
   const result = await run();

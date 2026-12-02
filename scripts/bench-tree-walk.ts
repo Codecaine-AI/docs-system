@@ -10,10 +10,12 @@
 // stderr when the 1-minute average is over 8, because the numbers then say
 // more about the machine than about the walk.
 import { loadavg } from "node:os";
+import { Console, Effect } from "effect";
 import { join, resolve } from "node:path";
 
 import { setDocsRootExclude } from "../packages/docs-index/src/paths";
 import { DOCS_PROJECT_CONFIG, readDocsProjectConfigSync } from "../packages/docs-index/src/project-policy";
+import { io, runScript } from "./lib/script-failure.ts";
 import { collectBundlePaths, walkDocsDir, type DocsTreeNode } from "../packages/docs-server/src/docs-tree";
 
 const [rootArg, runsArg] = process.argv.slice(2);
@@ -32,36 +34,41 @@ const countFolders = (nodes: DocsTreeNode[]): number =>
 
 const PROBE_MS = 5;
 
-// TODO(port:A-FN): timedWalk: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
-async function timedWalk(): Promise<{ ms: number; folders: number; bundles: number; bytes: number; maxStallMs: number }> {
+const timedWalk = Effect.fn("timedWalk")(function* () {
   let maxStall = 0;
   let last = performance.now();
-  const probe = setInterval(() => {
-    const now = performance.now();
-    maxStall = Math.max(maxStall, now - last - PROBE_MS);
-    last = now;
-  }, PROBE_MS);
   const started = performance.now();
-  try {
-    const tree = await walkDocsDir(root);
-    const ms = performance.now() - started;
-    return {
-      ms: Math.round(ms),
-      folders: countFolders(tree),
-      bundles: collectBundlePaths(tree).length,
-      bytes: JSON.stringify(tree).length,
-      maxStallMs: Math.round(maxStall),
-    };
-  } finally {
-    clearInterval(probe);
-  }
-}
+  return yield* Effect.acquireUseRelease(
+    Effect.sync(() =>
+      setInterval(() => {
+        const now = performance.now();
+        maxStall = Math.max(maxStall, now - last - PROBE_MS);
+        last = now;
+      }, PROBE_MS),
+    ),
+    () =>
+      io(() => walkDocsDir(root)).pipe(
+        Effect.map((tree) => ({
+          ms: Math.round(performance.now() - started),
+          folders: countFolders(tree),
+          bundles: collectBundlePaths(tree).length,
+          bytes: JSON.stringify(tree).length,
+          maxStallMs: Math.round(maxStall),
+        })),
+      ),
+    (probe) => Effect.sync(() => clearInterval(probe)),
+  );
+});
 
-for (let run = 0; run < runs; run += 1) {
-  console.log(JSON.stringify(await timedWalk()));
-}
-const load = loadavg().map((value) => Math.round(value * 100) / 100);
-console.log(JSON.stringify({ loadAverage: load, exclude: config?.exclude ?? [] }));
-if (load[0]! > 8) {
-  console.error(`warning: 1-minute load average ${load[0]} is over 8; the machine is busy and these numbers run high`);
-}
+const bench = Effect.gen(function* () {
+  for (let run = 0; run < runs; run += 1) {
+    yield* Console.log(JSON.stringify(yield* timedWalk()));
+  }
+  const load = loadavg().map((value) => Math.round(value * 100) / 100);
+  yield* Console.log(JSON.stringify({ loadAverage: load, exclude: config?.exclude ?? [] }));
+  if (load[0]! > 8) {
+    yield* Console.error(`warning: 1-minute load average ${load[0]} is over 8; the machine is busy and these numbers run high`);
+  }
+});
+
+await runScript(bench);

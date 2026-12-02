@@ -1,6 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
+import { Data, Effect } from "effect";
 import policy from "./environment.json";
+
+/** A safety check of the isolation preflight failed: the capture must not start. */
+export class PreflightFailure extends Data.TaggedError("PreflightFailure")<{ readonly message: string }> {}
 
 export const repo = resolve(import.meta.dir, "../..");
 const classified = new Set(Object.entries(policy).filter(([key]) => key !== "notEnv")
@@ -52,7 +56,7 @@ function unclassifiedReads(source: string, file: string): string[] {
 }
 
 const excluded = new Set(["node_modules", ".git", "dist", "coverage", "test-results", "playwright-report", "external"]);
-export function checkSource(root = repo): void {
+export const checkSourceEffect = Effect.fn("checkSource")(function* (root = repo) {
   const missing: string[] = [];
   function visit(dir: string) {
     for (const item of readdirSync(dir, { withFileTypes: true })) {
@@ -67,5 +71,10 @@ export function checkSource(root = repo): void {
     }
   }
   visit(root);
-  if (missing.length) throw new Error("Unclassified environment reads\n" + missing.join("\n"));
+  if (missing.length) return yield* new PreflightFailure({ message: "Unclassified environment reads\n" + missing.join("\n") });
+});
+
+/** Throws the PreflightFailure when a source file reads an env var that has no class. */
+export function checkSource(root = repo): void {
+  Effect.runSync(checkSourceEffect(root));
 }

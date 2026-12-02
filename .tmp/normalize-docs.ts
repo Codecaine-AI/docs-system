@@ -31,7 +31,7 @@ function projectionPath(relativeDocumentPath: string): string {
   return join(PROJECTION_ROOT, filename);
 }
 
-// TODO(port:A-FN): normalizeDocument: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: a one-off normalizer; main catches its failure per document.
 async function normalizeDocument(
   relativePath: string,
   summary: Summary,
@@ -74,7 +74,7 @@ async function normalizeDocument(
   }
 }
 
-// TODO(port:A-FN): main: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+// Stays async: a one-off script entry; its try/catch counts failures per document.
 async function main(): Promise<void> {
   const paths = Array.from(
     new Bun.Glob("docs/**/doc.json").scanSync({ cwd: REPO_ROOT }),
