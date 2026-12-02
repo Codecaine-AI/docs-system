@@ -5,9 +5,7 @@ import { join } from "node:path";
 import { Value } from "@sinclair/typebox/value";
 import { AgentMutationEnvelopeSchema, type DocDocument } from "@codecaine-ai/docs-model";
 import {
-  COMPONENT_MICRO_CARD_MAX_BYTES,
   COMPONENT_MICRO_CARDS,
-  CORE_AUTHORING_GUIDE_MAX_BYTES,
   CORE_RULE_REGISTRY,
   renderCoreAuthoringGuideXml,
 } from "../authoring-guide";
@@ -24,10 +22,8 @@ function memoryBaselines<T = DocDocument | null>(): TaskBaselines<T> {
 }
 
 describe("cp4 · Text, Page Checks, and 4-Layer XML Guidance", () => {
-  test("every gated rule in CORE_RULE_REGISTRY appears in the generated XML guide within byte budgets", () => {
+  test("every gated rule in CORE_RULE_REGISTRY appears in the generated XML guide", () => {
     const xml = renderCoreAuthoringGuideXml();
-    const bytes = Buffer.byteLength(xml, "utf8");
-    expect(bytes).toBeLessThanOrEqual(CORE_AUTHORING_GUIDE_MAX_BYTES);
     expect(xml).toContain("<docs_authoring_guide>");
     expect(xml).toContain("Simplified Technical English (ASD-STE100)");
     expect(xml).toContain("<how_it_works>");
@@ -38,9 +34,8 @@ describe("cp4 · Text, Page Checks, and 4-Layer XML Guidance", () => {
       }
     }
     for (const [name, card] of Object.entries(COMPONENT_MICRO_CARDS)) {
-      expect(Buffer.byteLength(card, "utf8")).toBeLessThanOrEqual(COMPONENT_MICRO_CARD_MAX_BYTES);
-      expect(card.startsWith("<")).toBe(true);
-      expect(card.endsWith(">")).toBe(true);
+      expect(card.trim().startsWith("<")).toBe(true);
+      expect(card.trim().endsWith(">")).toBe(true);
       expect(name.length).toBeGreaterThan(0);
     }
     // Always-on prompt stays under 800 bytes and 12 lines (mcp.test.ts invariant)

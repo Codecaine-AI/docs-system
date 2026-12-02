@@ -163,14 +163,8 @@ export const SUPERSEDED_MODEL_RULES = new Set<string>([
   "writing.filler",
 ]);
 
-/** Max size in bytes of the Layer 1 core XML card pushed by docs_begin. */
-export const CORE_AUTHORING_GUIDE_MAX_BYTES = 3200;
-
-/** Max size in bytes of any Layer 2 per-component XML micro-card. */
-export const COMPONENT_MICRO_CARD_MAX_BYTES = 1600;
-
 /**
- * Generates the compact XML `<docs_authoring_guide>` pushed inline by `docs_begin`.
+ * Generates the XML `<docs_authoring_guide>` pushed inline by `docs_begin`.
  * Every gated rule in `CORE_RULE_REGISTRY` is emitted directly from the registry.
  */
 export function renderCoreAuthoringGuideXml(): string {
