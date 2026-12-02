@@ -118,7 +118,7 @@ The viewer descriptor renders the block through the host's `renderSequence` slot
 
 - Workbench host
 
-  - `StandaloneSequenceEmbed` loads the sidecar through the serve/export data layer, validates with `validateSequenceDocument`, and renders the read-only `SequenceViewer`, with no editing and no saving.
+  - `StandaloneSequenceEmbed` loads the sidecar through the serve/export data layer, validates with `validateSequenceDocument`, and renders the read-only `SequenceDiagram`, with no editing and no saving.
 
   - A `sequenceId` without a `src` renders an Open in Sequence Studio affordance instead of an inline diagram.
 
@@ -150,7 +150,7 @@ The sequence engine measures every label before it draws it, with `@codecaine-ai
 
   - The workbench embed lays the diagram out again when the bundled fonts finish loading.
 
-  - A host can pass its own measurer through the `measure` prop of `SequenceViewer` or the `measure` argument of `layoutSequence`.
+  - A host can pass its own measurer as the `measure` argument of `layoutSequence` or `renderSequenceSvgString`. `SequenceDiagram` takes no measurer and lays out with the default metrics.
 
 ## Agent Renderer
 
