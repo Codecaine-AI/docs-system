@@ -7,13 +7,13 @@ import { ALL_COMPONENTS } from "./components";
 import { Schema } from "effect"
 import { invariant } from "./lib/invariant";
 
+/** The flat standards (universal protocol plus opt-in layout patterns and code mapping) rendered into <docs_structure_standards>, in reading order. */
 export const STANDARDS_BUNDLES: ReadonlyArray<string> = [
 	"10-system-design/10-doc-standards/10-structure",
 	"10-system-design/10-doc-standards/20-numbering",
 	"10-system-design/10-doc-standards/30-cross-doc-linking",
-	"10-system-design/10-doc-standards/40-code-linking",
-	"10-system-design/10-doc-standards/50-in-code-docs",
-	"10-system-design/10-doc-standards/60-implementation-layer",
+	"10-system-design/10-doc-standards/40-layout-patterns",
+	"10-system-design/10-doc-standards/50-code-mapping",
 	"10-system-design/10-doc-standards/70-document-purpose",
 	"10-system-design/10-doc-standards/80-authoring-lints",
 ];
@@ -101,7 +101,11 @@ export function renderComponentCatalog(components = componentGuidance()): string
   ].join("\n\n")).join("\n\n");
 }
 
-export const AUTHORING_BUNDLES = [...STANDARDS_BUNDLES, ...STYLE_GUIDE_BUNDLES, ...WORKFLOW_BUNDLES];
+export const AUTHORING_BUNDLES = [
+  ...STANDARDS_BUNDLES,
+  ...STYLE_GUIDE_BUNDLES,
+  ...WORKFLOW_BUNDLES,
+];
 export const guidanceBundleFile = (docsRoot: string, bundle: string): string => `${docsRoot.replace(/[\\/]$/, "")}/${bundle}/doc.json`;
 export const AuthoringInput = Schema.Struct({
   path: Schema.mutableKey(Schema.String),

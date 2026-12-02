@@ -48,6 +48,11 @@ test("guidance topics split the snapshot into whole pages without losing text", 
   expect(text("components")).toContain("<docs_visual_components");
   expect(text("components")).toContain("<docs_component_catalog");
   expect(topics.filter(topic => topic.topic.startsWith("standards-")).map(topic => pages(topic.text))).toEqual(STANDARDS_BUNDLES.map(bundle => [bundle]));
+  expect(topics.map(topic => topic.topic)).not.toContain("codebase-profile");
+  expect(pages(text("standards-layout-patterns"))).toEqual(["10-system-design/10-doc-standards/40-layout-patterns"]);
+  expect(pages(text("standards-code-mapping"))).toEqual(["10-system-design/10-doc-standards/50-code-mapping"]);
+  expect(topics.find(topic => topic.topic === "standards-layout-patterns")?.covers).toContain("starting or reorganizing a corpus");
+  expect(topics.find(topic => topic.topic === "standards-code-mapping")?.covers).toContain("Decision / Why / Applies to");
   expect(text("all")).toBe(snapshot.text);
   // Topics reuse the snapshot's own lines, and together they cover every line, so no section can drop out.
   const lines = new Set(snapshot.text.split("\n"));

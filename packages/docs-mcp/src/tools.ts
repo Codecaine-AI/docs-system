@@ -23,6 +23,7 @@ import type { CodeLink, CodeLinkReport } from "@codecaine-ai/docs-index/codebase
 import { checkDocsPath, docsFs, isDocsPathRefusal, realDocsRootPath } from "@codecaine-ai/docs-index/safe-path";
 import { normalizeBundlePath } from "@codecaine-ai/docs-server/bundle";
 import { isUploadTempName } from "@codecaine-ai/docs-server/confine";
+import { checkTreeHealth, parentBundlePath, treeHealthForPaths, type TreeHealthFinding } from "@codecaine-ai/docs-server/tree-health";
 import { createDocsStore, type DocsStore } from "@codecaine-ai/docs-server/store";
 import { withDocWriter } from "@codecaine-ai/docs-server/doc-history";
 import {
@@ -100,6 +101,9 @@ const nextHint = (findings: boolean, open: number, blocking = false) => blocking
 
 /** A doc.json write: who made it, where, the document it replaced, and the ops it applied. */
 interface DocWrite { ctx: DocsToolCallContext; project: string; before: DocDocument | null | undefined; ops?: readonly DocOp[] | undefined }
+const TREE_HEALTH_NEXT = "Resolve tree_health findings on this folder (group or split siblings) before finishing the session.";
+/** Tree rules a task that created a page answers for on its folder. A lone first child stays advisory: its siblings may follow. */
+const GATED_TREE_RULES = new Set<TreeHealthFinding["ruleId"]>(["tree.sibling-cap", "tree.dense-numbering", "tree.max-depth"]);
 const baselineKey = (project: string, path: string) => `${project}:${normalizeBundlePath(path)}`;
 const opBlockIds = (ops: readonly DocOp[] = []): string[] =>
   ops.flatMap((op) => "blockIds" in op ? op.blockIds : "blockId" in op ? [op.blockId] : []);
@@ -339,12 +343,15 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
   const lintSequence = context.sequenceLinter === undefined ? installedSequenceLinter : context.sequenceLinter;
 
   const tools = [
-    tool("docs_tree", "Discover the documentation tree for a project. Read documents through docs_read, never edit doc.json directly.", obj({ project: str }), async (_, store) => ({ ok: true, tree: await store.tree() })),
+    tool("docs_tree", "Discover the documentation tree for a project. Read documents through docs_read, never edit doc.json directly. tree_health reports numbered folders that break the sibling cap, numbering, single-child or depth rules.", obj({ project: str }), async (_, store) => {
+      const tree = await store.tree();
+      return { ok: true, tree, tree_health: checkTreeHealth(tree) };
+    }),
     tool("docs_read", "Read the document, rendered markdown, stable block IDs, revision hash, and current writing findings. Use its hash as expected_hash on every edit.", obj(target), async (args, store) => {
       const result = await store.docGet(args.path);
       return result.ok ? { ...result, expected_hash: result.hash, lint: lintDocument(result.doc, { phase: "complete" }) } : result;
     }, { rootBundleSelector: true }),
-    tool("docs_check", "Run final document validation and writing checks. Inspect blocking findings and resolve them before claiming the task is complete. With task_id, style violations the task introduced fail the check and appear in style_gate. Each Canvas and Sequence block reports its lint findings in components. With task_id, findings fail the check only on blocks the task touched, marked touched_by_task. Sequence lint warnings never fail it. An unreadable block always fails. On a page in a Codebase's docs folder, code_links lists each code link whose file the replica's default branch does not have, and each one fails the check.", obj(target), async (args, store, ctx) => {
+    tool("docs_check", "Run final document validation and writing checks. Inspect blocking findings and resolve them before claiming the task is complete. With task_id, style violations the task introduced fail the check and appear in style_gate. Each Canvas and Sequence block reports its lint findings in components. With task_id, findings fail the check only on blocks the task touched, marked touched_by_task. Sequence lint warnings never fail it. An unreadable block always fails. On a page in a Codebase's docs folder, code_links lists each code link whose file the replica's default branch does not have, and each one fails the check. tree_health reports the page's folder and its own children. With task_id on a page the task created, sibling-cap, dense-numbering and max-depth findings on its folder fail the check and appear in tree_gate.", obj(target), async (args, store, ctx) => {
       const result = await store.docGet(args.path);
       if (!result.ok) return result;
       const lint = lintDocument(result.doc, { phase: "complete" });
@@ -375,12 +382,19 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
       // A page in a Codebase's docs folder: each code link must name a file or folder on the replica's default branch.
       const links = extractDocRefs(result.doc).filter((ref) => ref.targetKind === "source").map((ref) => ({ blockId: ref.sourceBlockId, path: ref.targetPath }));
       const code_links = context.codeLinks ? await context.codeLinks(store.docsRoot, String(args.path).replace(/\/doc\.json$/, "").replace(/\/+$/, ""), links) : undefined;
+      // A task answers for the folder debt its new page made, as it answers for the style violations it introduced.
+      // Pre-existing debt, or debt on a page the task only edited, stays advisory.
+      const folder = parentBundlePath(args.path);
+      const tree_health = treeHealthForPaths(await store.tree(), [folder, normalizeBundlePath(args.path)]);
+      const tree_gate = ctx.taskId && baseline === null ? tree_health.findings.filter((finding) => finding.path === folder && GATED_TREE_RULES.has(finding.ruleId)) : undefined;
+      for (const finding of tree_gate ?? []) finding.introduced = true;
       // An unreadable block always fails: the page cannot load it, whoever broke it.
-      const ok = lint.blocking.length === 0 && components.every((entry) => entry.ok || (entry.touched_by_task === false && !("detail" in entry))) && !style_gate?.length && !code_links?.missing.length;
-      return { ok, structurally_valid: true, hash: result.hash, lint, components, ...(code_links ? { code_links } : {}),
+      const ok = lint.blocking.length === 0 && components.every((entry) => entry.ok || (entry.touched_by_task === false && !("detail" in entry))) && !style_gate?.length && !code_links?.missing.length && !tree_gate?.length;
+      return { ok, structurally_valid: true, hash: result.hash, lint, components, ...(code_links ? { code_links } : {}), tree_health,
+        ...(tree_gate?.length ? { tree_gate } : {}),
         ...(style_gate ? { style_gate } : {}), ...(judged && !judged.available ? { judgment: { available: false, reason: judged.reason } } : {}) };
     }),
-    tool("docs_create", "Create a new blank documentation bundle through the existing tree service. Refuses an existing destination. Write the whole page in one docs_apply_ops batch, since each extra write rereads the whole task. Then run docs_check.", obj({ ...target, title: str, expected_absent: Type.Literal(true) }), async (args, store, ctx) => {
+    tool("docs_create", "Create a new blank documentation bundle through the existing tree service. Refuses an existing destination. Write the whole page in one docs_apply_ops batch, since each extra write rereads the whole task. Then run docs_check. tree_health reports the new page's folder.", obj({ ...target, title: str, expected_absent: Type.Literal(true) }), async (args, store, ctx) => {
       await confined(store.docsRoot, resolve(store.docsRoot, ".changesets"));
       const staged = await store.changesetStage({ summary: `Create ${args.title}`, entries: [], treeOps: [{ kind: "create-doc", docPath: args.path, title: args.title, position: 0 }] });
       if (!staged.ok) return staged;
@@ -392,9 +406,13 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
       // which refuses before any change once the folder holds anything the create
       // did not make; its inverse lives in the service process only.
       // A successful create proves the page was absent, so its baseline is null.
-      return applied(store, args.path, { ...doc, creation_id: staged.changeset.id, undo_available: false }, { ctx, project: args.project, before: null });
+      const created = await applied(store, args.path, { ...doc, creation_id: staged.changeset.id, undo_available: false }, { ctx, project: args.project, before: null });
+      if (!created.ok) return created;
+      const tree_health = treeHealthForPaths(await store.tree(), [parentBundlePath(args.path)]);
+      const { ok, ...rest } = created;
+      return { ok, tree_health, ...rest, ...(tree_health.ok ? {} : { next: `${created.next} ${TREE_HEALTH_NEXT}` }) };
     }),
-    tool("docs_move", "Preview moving or renaming a page or entire section with descendants, or moving an asset. Send exactly one of to (the destination path) or name (a new folder name inside the same parent). Rewrites descendant doc links and asset references, including shared Canvas/Sequence assets. An asset path (one that holds /assets/) moves the asset to another page assets directory, takes its hash from docs_assets as expected_hash, and rewrites every src and poster that names it. Apply with preview:false and expected_tree_hash. Does not change the title: use docs_set_title.",
+    tool("docs_move", "Preview moving or renaming a page or entire section with descendants, or moving an asset. Send exactly one of to (the destination path) or name (a new folder name inside the same parent). Rewrites descendant doc links and asset references, including shared Canvas/Sequence assets. An asset path (one that holds /assets/) moves the asset to another page assets directory, takes its hash from docs_assets as expected_hash, and rewrites every src and poster that names it. Apply with preview:false and expected_tree_hash. Does not change the title: use docs_set_title. An applied page move reports tree_health on the source and destination folders.",
       obj({ ...writeTarget, preview: Type.Optional(Type.Boolean()), expected_tree_hash: Type.Optional(str), to: nullable(str), name: nullable(Type.String({ pattern: "^[A-Za-z0-9][A-Za-z0-9_-]*$" })) }),
       async (args, store) => {
         const mode = oneMode(args, ["to", "name"] as const);
@@ -410,7 +428,10 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
         await confined(store.docsRoot,file);
         await confined(store.docsRoot,resolve(store.docsRoot,".changesets"));
         await confined(store.docsRoot,resolve(store.docsRoot,".index"));
-        return mutateTree(store,args,destination);
+        const moved: Record<string, any> = await mutateTree(store,args,destination);
+        if (args.preview !== false || !moved.ok) return moved;
+        const tree_health = treeHealthForPaths(await store.tree(), [parentBundlePath(args.path), parentBundlePath(destination)]);
+        return { ...moved, tree_health, ...(tree_health.ok ? {} : { next: TREE_HEALTH_NEXT }) };
       }),
     tool("docs_delete", "Preview deleting a page or subtree and bundled assets. Set recursive:true for descendants. Refuses remaining external references. Relocate shared assets first with docs_move. An asset path (one that holds /assets/) deletes that unused asset, takes its hash from docs_assets as expected_hash, refuses while a page names it, and refuses recursive. Apply reviewed deletion with preview:false and expected_tree_hash. Recovery journal retained; no guarded undo.",
       obj({ ...writeTarget, preview: Type.Optional(Type.Boolean()), expected_tree_hash: Type.Optional(str), recursive: Type.Optional(Type.Boolean()) }),
