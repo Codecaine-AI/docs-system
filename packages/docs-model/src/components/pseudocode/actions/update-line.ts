@@ -13,6 +13,7 @@ import {
   readPseudocodeLines,
   writePseudocodeLines,
 } from "../lib";
+import { invariant } from "../../../lib/invariant";
 
 export const updateLine = defineComponentAction({
   action: "pseudocode.updateLine",
@@ -39,7 +40,9 @@ export const updateLine = defineComponentAction({
     checkLineIndex(params.index, lines.length, false, issues);
     if (issues.length > 0) return { ok: false, issues };
     const next = [...lines];
-    const line = { ...next[params.index] };
+    const current = next[params.index];
+    invariant(current, `Line index ${params.index} was checked to be in range.`);
+    const line = { ...current };
     if (params.text !== undefined) line.text = params.text;
     if (params.marker !== undefined) line.marker = params.marker ?? " ";
     next[params.index] = line;

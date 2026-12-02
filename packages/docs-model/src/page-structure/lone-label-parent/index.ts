@@ -1,6 +1,6 @@
 import type { LintRule } from "../../lint/types";
 
-const text = (b: { text?: { insert: string }[] }) => b.text?.map((s) => s.insert).join("") ?? "";
+const text = (b: { text?: { insert: string }[] | undefined }) => b.text?.map((s) => s.insert).join("") ?? "";
 
 /** A label: a short phrase with no sentence end, such as "Lane Rules". */
 const isLabel = (value: string) => {

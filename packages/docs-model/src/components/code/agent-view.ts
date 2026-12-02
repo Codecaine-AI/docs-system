@@ -19,7 +19,7 @@ function codeAnnotations(block: DocBlock): CodeAnnotation[] {
     )
     .map((entry) => ({
       lines: entry.lines as string,
-      label: typeof entry.label === "string" && entry.label.trim() ? entry.label.trim() : undefined,
+      ...(typeof entry.label === "string" && entry.label.trim() ? { label: entry.label.trim() } : {}),
       note: entry.note as string,
     }));
 }

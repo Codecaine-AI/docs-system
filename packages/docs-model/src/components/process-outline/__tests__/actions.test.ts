@@ -142,14 +142,14 @@ describe("process-outline.insertStep component action", () => {
     ["rejects an unresolvable path prefix and an out-of-range insert position", () => {
       const missing = run(insertStep, processOutlineBlock(), { path: [5, 0], text: "X" });
       expect(missing.ok).toBe(false);
-      if (!missing.ok) expect(missing.issues[0].path).toBe("$.params.path");
+      if (!missing.ok) expect(missing.issues[0]!.path).toBe("$.params.path");
       expect(run(insertStep, processOutlineBlock(), { path: [3], text: "X" }).ok).toBe(false);
       expect(run(insertStep, processOutlineBlock(), { path: [-1], text: "X" }).ok).toBe(false);
     }],
     ["rejects inserting under a note step", () => {
       const result = run(insertStep, processOutlineBlock(), { path: [0, 1, 0], text: "X" });
       expect(result.ok).toBe(false);
-      if (!result.ok) expect(result.issues[0].message).toContain("notes are leaves");
+      if (!result.ok) expect(result.issues[0]!.message).toContain("notes are leaves");
     }],
     ["rejects malformed params", () => {
       expect(run(insertStep, processOutlineBlock(), { path: [], text: "X" }).ok).toBe(false);
@@ -196,13 +196,13 @@ describe("process-outline.setStepText component action", () => {
           ],
         });
       const kept = mustOk(run(setStepText, traced(), { path: [0], text: "Run again" }));
-      expect((kept.steps as { trace?: boolean }[])[0].trace).toBe(true);
+      expect((kept.steps as { trace?: boolean }[])[0]!.trace).toBe(true);
 
       const cleared = mustOk(run(setStepText, traced(), { path: [0], text: "Run", trace: false }));
-      expect((cleared.steps as { trace?: boolean }[])[0].trace).toBeUndefined();
+      expect((cleared.steps as { trace?: boolean }[])[0]!.trace).toBeUndefined();
 
       const set = mustOk(run(setStepText, traced(), { path: [1], text: "Finish", trace: true }));
-      expect((set.steps as { trace?: boolean }[])[1].trace).toBe(true);
+      expect((set.steps as { trace?: boolean }[])[1]!.trace).toBe(true);
     }],
   ])("%s", (_title: string, run: () => void | Promise<void>) => run());
 
@@ -267,7 +267,7 @@ describe("process-outline.moveStep component action", () => {
       expect(run(moveStep, processOutlineBlock(), { from: [0], to: [0, 0, 0] }).ok).toBe(false);
       const noteDest = run(moveStep, processOutlineBlock(), { from: [1], to: [0, 1, 0] });
       expect(noteDest.ok).toBe(false);
-      if (!noteDest.ok) expect(noteDest.issues[0].message).toContain("notes are leaves");
+      if (!noteDest.ok) expect(noteDest.issues[0]!.message).toContain("notes are leaves");
     }],
     ["rejects an out-of-range insert position and malformed params", () => {
       expect(run(moveStep, processOutlineBlock(), { from: [0], to: [2] }).ok).toBe(false);
@@ -305,6 +305,6 @@ describe("process-outline trace mark across the actions", () => {
       trace: true,
     });
     const removed = mustOk(run(removeStep, traced(), { path: [1] }));
-    expect((removed.steps as { trace?: boolean }[])[0].trace).toBe(true);
+    expect((removed.steps as { trace?: boolean }[])[0]!.trace).toBe(true);
   });
 });

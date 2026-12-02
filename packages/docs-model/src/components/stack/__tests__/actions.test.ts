@@ -181,7 +181,7 @@ describe("stack.moveNode", () => {
   it.each([
     ["moves out of a container to the top level, keeping its boundary", () => {
       const block = stackBlock();
-      (block.props.nodes as Record<string, unknown>[])[1].children = [{ name: "docs-editor" }, { name: "docs-model" }];
+      (block.props.nodes as Record<string, unknown>[])[1]!.children = [{ name: "docs-editor" }, { name: "docs-model" }];
       const props = mustOk(run(moveNode, block, { name: "docs-model", parent: null, index: 2 }));
       expect(names(props.nodes)).toEqual(["Hosts", { Framework: ["docs-editor"] }, "docs-model", "Storage"]);
       expect(props.boundaries).toBeUndefined();

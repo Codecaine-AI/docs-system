@@ -10,9 +10,9 @@ type FileTreeChange = typeof FileTreeChange.Type
 
 const FileTreeEntry = Schema.Struct({
   path: Schema.mutableKey(Schema.String),
-  note: Schema.mutableKey(Schema.optionalKey(Schema.String)),
-  change: Schema.mutableKey(Schema.optionalKey(FileTreeChange)),
-  from: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  note: Schema.mutableKey(Schema.optional(Schema.String)),
+  change: Schema.mutableKey(Schema.optional(FileTreeChange)),
+  from: Schema.mutableKey(Schema.optional(Schema.String)),
   colored: Schema.mutableKey(Schema.Boolean)
 })
 type FileTreeEntry = typeof FileTreeEntry.Type

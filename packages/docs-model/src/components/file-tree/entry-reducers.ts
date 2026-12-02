@@ -5,6 +5,7 @@ import type { ComponentActionResult } from "../types";
 import { validateTreePath } from "./lib";
 import { readFileTreeEntries, type FileTreeEntry } from "./state";
 import { Schema } from "effect"
+import { invariant } from "../../lib/invariant";
 
 const EntryLabel = Schema.Literals(["File-tree", "File-explorer"])
 type EntryLabel = typeof EntryLabel.Type
@@ -87,7 +88,9 @@ export function updateFileEntry(
     };
   }
 
-  const updated: FileTreeEntry = { ...entries[index] };
+  const current = entries[index];
+  invariant(current, `Entry index ${index} came from findIndex.`);
+  const updated: FileTreeEntry = { ...current };
   if (newPath !== undefined) updated.path = newPath;
   if (note !== undefined) {
     if (note === null) delete updated.note;

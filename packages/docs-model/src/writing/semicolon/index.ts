@@ -23,7 +23,7 @@ export const semicolonRule: LintRule = {
       p.text.replace(literals, "\u0000").includes(";")
         ? [
             {
-              blockId: p.blockId,
+              ...(p.blockId !== undefined ? { blockId: p.blockId } : {}),
               field: p.field,
               evidence: p.text,
               message: "Prose contains a semicolon.",

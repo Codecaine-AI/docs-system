@@ -485,7 +485,7 @@ describe("interaction-surface.updateOperation", () => {
           patch: { params: [{ name: "entry", type: "FileTreeEntry", required: true }] },
         }),
       );
-      expect((props.operations as Array<{ params: unknown }>)[0].params).toEqual([
+      expect((props.operations as Array<{ params: unknown }>)[0]!.params).toEqual([
         { name: "entry", type: "FileTreeEntry", required: true },
       ]);
     }],

@@ -1,4 +1,5 @@
 import { Schema } from "effect"
+import { invariant } from "../lib/invariant";
 
 /**
  * Code themes — ONE central definition of how every code surface in the
@@ -123,6 +124,7 @@ export function normalizeHexColor(value: unknown): string | null {
   const match = /^#([0-9a-f]{3,8})$/i.exec(value.trim());
   if (!match) return null;
   let hex = match[1];
+  invariant(hex !== undefined, "The pattern has one capture group, and it matched.");
   if (hex.length === 3 || hex.length === 4) {
     hex = [...hex].map((ch) => ch + ch).join("");
   }

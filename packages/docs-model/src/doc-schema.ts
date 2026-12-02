@@ -3,6 +3,7 @@
 import type { SpectreRef } from "./spectre-ref";
 import { validateSpectreRef } from "./spectre-ref";
 import { Schema } from "effect"
+import { invariant } from "./lib/invariant";
 
 /**
  * doc.json schema (design record §9.2, D24/D25/D28):
@@ -88,7 +89,7 @@ export type DocBlock = {
   /** Typed per block type: {level}, {status}, {src, view}, ... */
   props: Record<string, unknown>;
   /** Rich text where the block type carries it (D24). */
-  text?: DeltaSpan[];
+  text?: DeltaSpan[] | undefined;
   /** Ordered child ids (D25). */
   children: string[];
 };
@@ -97,7 +98,7 @@ export type DocBlock = {
 export type DocDocument = {
   schemaVersion: 1;
   id: string;
-  title?: string;
+  title?: string | undefined;
   /** Root block id. */
   root: string;
   /** Flat, id-keyed (D25). */
@@ -372,8 +373,11 @@ export function validateDocDocument(value: unknown): DocValidationResult {
     }
     visited.add(id);
     const block = blocks[id];
+    invariant(block, `Block "${id}" was checked to be in blocks.`);
     for (let index = block.children.length - 1; index >= 0; index -= 1) {
-      stack.push(block.children[index]);
+      const childId = block.children[index];
+      invariant(childId !== undefined, `Child index ${index} is in range.`);
+      stack.push(childId);
     }
   }
 
@@ -467,6 +471,7 @@ export function serializeDocDocument(document: DocDocument): string {
   const blocks: Record<string, unknown> = {};
   for (const id of orderedIds) {
     const block = document.blocks[id];
+    invariant(block, `Block "${id}" comes from the document's own block ids.`);
     const raw: Record<string, unknown> = {
       id: block.id,
       type: block.type,

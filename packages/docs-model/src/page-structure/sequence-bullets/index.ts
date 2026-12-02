@@ -1,6 +1,6 @@
 import type { LintRule } from "../../lint/types";
 
-const text = (b: { text?: { insert: string }[] }) => b.text?.map((s) => s.insert).join("") ?? "";
+const text = (b: { text?: { insert: string }[] | undefined }) => b.text?.map((s) => s.insert).join("") ?? "";
 
 /** Openers that put an item after the one before it, so the run is a sequence. */
 /** The opener must end at a space or comma, so a name such as "Next.js" or "First-class" never matches. */

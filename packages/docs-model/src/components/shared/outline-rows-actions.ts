@@ -6,6 +6,7 @@ import type { DocBlock, DocBlockType } from "../../doc-schema";
 import { defineComponentAction, schemaIssues } from "../define";
 import type { ComponentAction, ComponentActionResult } from "../types";
 import { readOutlineRows, type OutlineChange, type OutlineRow } from "./outline-rows";
+import { invariant } from "../../lib/invariant";
 
 // TODO(port:S-STRUCT) OutlineRowActionsConfig stays a TypeScript type: it uses the imported type DocBlockType.
 /**
@@ -50,6 +51,7 @@ export function resolveRow(
   const siblings = resolveRowSiblings(rows, path.slice(0, -1));
   if (!siblings) return undefined;
   const index = path[path.length - 1];
+  invariant(index !== undefined, "The path is not empty, checked above.");
   const row = siblings[index];
   return row ? { siblings, index, row } : undefined;
 }
@@ -104,6 +106,7 @@ export function createOutlineRowActions(config: OutlineRowActionsConfig) {
       const siblings = resolveRowSiblings(rows, params.path.slice(0, -1));
       if (!siblings) return pathIssue("path", `Row path ${formatRowPath(params.path)} does not resolve.`);
       const index = params.path[params.path.length - 1];
+      invariant(index !== undefined, "The params schema sets minItems 1 on path.");
       if (index > siblings.length) {
         return pathIssue("path", `"path" must end with an insert position in [0, ${siblings.length}].`);
       }
@@ -182,9 +185,11 @@ export function createOutlineRowActions(config: OutlineRowActionsConfig) {
       const origin = resolveRow(rows, params.from);
       if (!origin) return pathIssue("from", `Row path ${formatRowPath(params.from)} does not resolve.`);
       const [moved] = origin.siblings.splice(origin.index, 1);
+      invariant(moved, "resolveRow returned an existing row at origin.index.");
       const dest = resolveRowSiblings(rows, params.to.slice(0, -1));
       if (!dest) return pathIssue("to", `Row path ${formatRowPath(params.to)} does not resolve after removal.`);
       const index = params.to[params.to.length - 1];
+      invariant(index !== undefined, "The params schema sets minItems 1 on to.");
       if (index > dest.length) {
         return pathIssue("to", `"to" must end with an insert position in [0, ${dest.length}].`);
       }

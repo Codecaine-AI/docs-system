@@ -18,6 +18,7 @@ import { componentTreeComponent } from "./component-tree";
 import { pseudocodeComponent } from "./pseudocode";
 import { fileExplorerComponent } from "./file-explorer";
 import type { ComponentBundle } from "./types";
+import { invariant } from "../lib/invariant";
 
 const COMPONENTS: readonly ComponentBundle[] = [
   richTextComponent,
@@ -40,7 +41,7 @@ const stateChecks = new Map(
   COMPONENTS.flatMap((component) =>
     component.manifest.ownedTypes.map((type) => {
       const state = component.states[type];
-      if (!state) throw new Error(`No component state registered for block type "${type}".`);
+      invariant(state, `No component state registered for block type "${type}".`);
       return [type, { compiled: TypeCompiler.Compile(state.schema), state }] as const;
     }),
   ),
@@ -51,7 +52,7 @@ export function checkStateProps(
   props: Record<string, unknown>,
 ): DocValidationIssue[] {
   const entry = stateChecks.get(type);
-  if (!entry) throw new Error(`No compiled component state registered for block type "${type}".`);
+  invariant(entry, `No compiled component state registered for block type "${type}".`);
   if (!entry.compiled.Check(props)) {
     return schemaIssues(entry.compiled.Errors(props), "$.op.props");
   }

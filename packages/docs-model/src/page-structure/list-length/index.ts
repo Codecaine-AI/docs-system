@@ -3,7 +3,7 @@ import type { LintRule, RuleMatch } from "../../lint/types";
 import { excludedBlockIds } from "../../writing/prose";
 const docsPath = "99-appendix/10-style-guide/20-structure";
 const limit = 6;
-const text = (b: { text?: { insert: string }[] }) =>
+const text = (b: { text?: { insert: string }[] | undefined }) =>
   b.text?.map((s) => s.insert).join("") ?? "";
 /** A task item (`- [ ]` / `- [x]`) carries a boolean checked prop. */
 const isTask = (b: DocBlock) => typeof b.props.checked === "boolean";

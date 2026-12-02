@@ -14,15 +14,15 @@ test("only an opening H1 matching the title is a completion error", () => {
 
 test("fix removes the opening duplicate, reparents children, preserves other headings, and is undoable and idempotent", () => {
   const doc = { ...document(heading("h", "  Provider  Sync "), heading("section", "Operation")), title: "Provider Sync" };
-  doc.blocks.h.children = ["child"];
+  doc.blocks.h!.children = ["child"];
   doc.blocks.child = paragraph("child", "Keep this content.");
   const result = applyOps(doc, titleHeadingFixOps(doc));
   expect(result.ok).toBe(true);
   if (!result.ok) return;
   expect(result.doc.blocks.h).toBeUndefined();
-  expect(result.doc.blocks.root.children).toEqual(["child", "section"]);
-  expect(result.doc.blocks.child.text).toEqual(doc.blocks.child.text);
-  expect(result.doc.blocks.section.props.level).toBe(1);
+  expect(result.doc.blocks.root!.children).toEqual(["child", "section"]);
+  expect(result.doc.blocks.child!.text).toEqual(doc.blocks.child.text);
+  expect(result.doc.blocks.section!.props.level).toBe(1);
   expect(titleHeadingFixOps(result.doc)).toEqual([]);
   const undo = applyOps(result.doc, result.inverse);
   expect(undo.ok && undo.doc).toEqual(doc);

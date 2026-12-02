@@ -5,6 +5,7 @@ import type { TObject } from "@sinclair/typebox";
 import { ALL_COMPONENTS } from "./components";
 import type { DocBlockType } from "./doc-schema";
 import type { DocOp } from "./doc-ops";
+import { invariant } from "./lib/invariant";
 
 // TODO(port:S-STRUCT) BlocksDiscoveryOp stays a TypeScript type: it uses `DocOp["type"]`, which has no exact Schema.
 export type BlocksDiscoveryOp = {
@@ -90,11 +91,7 @@ export function buildBlocksDiscovery(): BlocksDiscovery {
       description: component.manifest.description,
       types: component.manifest.ownedTypes.map((type) => {
         const state = component.states[type];
-        if (!state) {
-          throw new Error(
-            `Component "${component.manifest.name}" is missing state for owned type "${type}".`,
-          );
-        }
+        invariant(state, `Component "${component.manifest.name}" is missing state for owned type "${type}".`);
         return {
           type,
           carriesText: state.carriesText,

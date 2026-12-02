@@ -56,7 +56,7 @@ describe("validateDocDocument", () => {
     if (!result.ok) return;
     expect(result.document.root).toBe("root");
     expect(Object.keys(result.document.blocks)).toHaveLength(5);
-    expect(result.document.blocks.p1.text).toHaveLength(3);
+    expect(result.document.blocks.p1!.text).toHaveLength(3);
   });
 
   it.each([
@@ -84,8 +84,8 @@ describe("validateDocDocument", () => {
     }],
     ["rejects a block that carries the retired \"flavour\" key instead of \"type\"", () => {
       const doc = validDoc() as unknown as { blocks: Record<string, Record<string, unknown>> };
-      doc.blocks.p1.flavour = doc.blocks.p1.type;
-      delete doc.blocks.p1.type;
+      doc.blocks.p1!.flavour = doc.blocks.p1!.type;
+      delete doc.blocks.p1!.type;
       const result = validateDocDocument(doc);
       expect(result.ok).toBe(false);
       if (result.ok) return;
@@ -95,7 +95,7 @@ describe("validateDocDocument", () => {
     }],
     ["rejects the retired \"flavour\" key even alongside a valid \"type\"", () => {
       const doc = validDoc() as unknown as { blocks: Record<string, Record<string, unknown>> };
-      doc.blocks.p1.flavour = "paragraph";
+      doc.blocks.p1!.flavour = "paragraph";
       const result = validateDocDocument(doc);
       expect(result.ok).toBe(false);
       if (result.ok) return;
@@ -119,7 +119,7 @@ describe("validateDocDocument", () => {
     }],
     ["rejects orphan child references", () => {
       const doc = validDoc();
-      doc.blocks.root.children.push("missing-child");
+      doc.blocks.root!.children.push("missing-child");
       const result = validateDocDocument(doc);
       expect(result.ok).toBe(false);
       if (result.ok) return;
@@ -127,7 +127,7 @@ describe("validateDocDocument", () => {
     }],
     ["rejects a block shared by two parents", () => {
       const doc = validDoc();
-      doc.blocks.p1.children.push("nested");
+      doc.blocks.p1!.children.push("nested");
       const result = validateDocDocument(doc);
       expect(result.ok).toBe(false);
       if (result.ok) return;
@@ -148,7 +148,7 @@ describe("validateDocDocument", () => {
     }],
     ["rejects the root appearing as a child (cycle through root)", () => {
       const doc = validDoc();
-      doc.blocks.nested.children.push("root");
+      doc.blocks.nested!.children.push("root");
       const result = validateDocDocument(doc);
       expect(result.ok).toBe(false);
       if (result.ok) return;
@@ -164,17 +164,17 @@ describe("validateDocDocument", () => {
     }],
     ["rejects a block whose id does not match its map key", () => {
       const doc = validDoc();
-      doc.blocks.p1 = { ...doc.blocks.p1, id: "p2" };
+      doc.blocks.p1 = { ...doc.blocks.p1!, id: "p2" };
       const result = validateDocDocument(doc);
       expect(result.ok).toBe(false);
     }],
     ["rejects malformed delta spans and bad references", () => {
       const doc = validDoc();
-      doc.blocks.p1.text = [{ insert: 42 } as unknown as { insert: string }];
+      doc.blocks.p1!.text = [{ insert: 42 } as unknown as { insert: string }];
       expect(validateDocDocument(doc).ok).toBe(false);
 
       const doc2 = validDoc();
-      doc2.blocks.p1.text = [
+      doc2.blocks.p1!.text = [
         {
           insert: "x",
           attributes: { reference: { kind: "nope", path: "" } },
@@ -187,7 +187,7 @@ describe("validateDocDocument", () => {
   it.each([
     ["tolerates wrong-typed canvas props on read and preserves them", () => {
       const doc = validDoc();
-      doc.blocks.root.children.push("canvas-1");
+      doc.blocks.root!.children.push("canvas-1");
       doc.blocks["canvas-1"] = block("canvas-1", {
         type: "canvas",
         props: { canvasId: 42 },
@@ -195,11 +195,11 @@ describe("validateDocDocument", () => {
       const result = validateDocDocument(doc);
       expect(result.ok).toBe(true);
       if (!result.ok) return;
-      expect(result.document.blocks["canvas-1"].props.canvasId).toBe(42);
+      expect(result.document.blocks["canvas-1"]!.props.canvasId).toBe(42);
     }],
     ["tolerates stray canvas props on read and preserves them", () => {
       const doc = validDoc();
-      doc.blocks.root.children.push("canvas-1");
+      doc.blocks.root!.children.push("canvas-1");
       doc.blocks["canvas-1"] = block("canvas-1", {
         type: "canvas",
         props: { zoom: 3 },
@@ -207,7 +207,7 @@ describe("validateDocDocument", () => {
       const result = validateDocDocument(doc);
       expect(result.ok).toBe(true);
       if (!result.ok) return;
-      expect(result.document.blocks["canvas-1"].props.zoom).toBe(3);
+      expect(result.document.blocks["canvas-1"]!.props.zoom).toBe(3);
     }],
   ])("%s", (_title: string, run: () => void | Promise<void>) => run());
 });
@@ -239,12 +239,12 @@ describe("validateDocDocument — legacy type coercion", () => {
       expect(result.ok).toBe(true);
       if (!result.ok) return;
       const block = result.document.blocks.legacy;
-      expect(block.type).toBe("callout");
-      expect(block.props.kind).toBe("requirement");
+      expect(block!.type).toBe("callout");
+      expect(block!.props.kind).toBe("requirement");
       // Original props, text, and children survive verbatim.
-      expect(block.props.title).toBe("Id stability");
-      expect(block.text).toEqual([{ insert: "Update keeps ids; split and merge mint fresh ones." }]);
-      expect(block.children).toEqual([]);
+      expect(block!.props.title).toBe("Id stability");
+      expect(block!.text).toEqual([{ insert: "Update keeps ids; split and merge mint fresh ones." }]);
+      expect(block!.children).toEqual([]);
     }],
     ['reads the retired "quote" type as a paragraph, keeping its text and children', () => {
       const result = validateDocDocument(
@@ -259,10 +259,10 @@ describe("validateDocDocument — legacy type coercion", () => {
       expect(result.ok).toBe(true);
       if (!result.ok) return;
       const block = result.document.blocks.legacy;
-      expect(block.type).toBe("paragraph");
-      expect(block.props).toEqual({});
-      expect(block.text).toEqual([{ insert: "Quoted ", attributes: { italic: true } }, { insert: "text." }]);
-      expect(block.children).toEqual([]);
+      expect(block!.type).toBe("paragraph");
+      expect(block!.props).toEqual({});
+      expect(block!.text).toEqual([{ insert: "Quoted ", attributes: { italic: true } }, { insert: "text." }]);
+      expect(block!.children).toEqual([]);
       expect(serializeDocDocument(result.document)).toContain('"type": "paragraph"');
     }],
     ["coerces never-in-schema legacy types (e.g. \"overview\") the same way", () => {
@@ -277,8 +277,8 @@ describe("validateDocDocument — legacy type coercion", () => {
       );
       expect(result.ok).toBe(true);
       if (!result.ok) return;
-      expect(result.document.blocks.legacy.type).toBe("callout");
-      expect(result.document.blocks.legacy.props.kind).toBe("overview");
+      expect(result.document.blocks.legacy!.type).toBe("callout");
+      expect(result.document.blocks.legacy!.props.kind).toBe("overview");
     }],
     ['coerces the retired "data-model" type to a callout carrying kind "data-model"', () => {
       const result = validateDocDocument(
@@ -292,11 +292,11 @@ describe("validateDocDocument — legacy type coercion", () => {
       expect(result.ok).toBe(true);
       if (!result.ok) return;
       const block = result.document.blocks.legacy;
-      expect(block.type).toBe("callout");
-      expect(block.props.kind).toBe("data-model");
+      expect(block!.type).toBe("callout");
+      expect(block!.props.kind).toBe("data-model");
       // Original props survive verbatim alongside the coercion.
-      expect(block.props.title).toBe("Old model");
-      expect(block.props.entities).toEqual([{ name: "Doc", fields: [] }]);
+      expect(block!.props.title).toBe("Old model");
+      expect(block!.props.entities).toEqual([{ name: "Doc", fields: [] }]);
     }],
     ['coerces the retired "api-surface" type to a callout carrying kind "api-surface"', () => {
       const result = validateDocDocument(
@@ -311,9 +311,9 @@ describe("validateDocDocument — legacy type coercion", () => {
       expect(result.ok).toBe(true);
       if (!result.ok) return;
       const block = result.document.blocks.legacy;
-      expect(block.type).toBe("callout");
-      expect(block.props.kind).toBe("api-surface");
-      expect(block.text).toEqual([{ insert: "- GET /docs/sample -- Fetch the sample doc" }]);
+      expect(block!.type).toBe("callout");
+      expect(block!.props.kind).toBe("api-surface");
+      expect(block!.text).toEqual([{ insert: "- GET /docs/sample -- Fetch the sample doc" }]);
     }],
     ["keeps an existing non-empty props.kind instead of overwriting it", () => {
       const result = validateDocDocument(
@@ -326,8 +326,8 @@ describe("validateDocDocument — legacy type coercion", () => {
       );
       expect(result.ok).toBe(true);
       if (!result.ok) return;
-      expect(result.document.blocks.legacy.props.kind).toBe("ADR");
-      expect(result.document.blocks.legacy.type).toBe("callout");
+      expect(result.document.blocks.legacy!.props.kind).toBe("ADR");
+      expect(result.document.blocks.legacy!.type).toBe("callout");
     }],
     ['coerces the retired "mermaid" type to a callout carrying kind "mermaid"', () => {
       const result = validateDocDocument(
@@ -342,11 +342,11 @@ describe("validateDocDocument — legacy type coercion", () => {
       expect(result.ok).toBe(true);
       if (!result.ok) return;
       const block = result.document.blocks.legacy;
-      expect(block.type).toBe("callout");
-      expect(block.props.kind).toBe("mermaid");
+      expect(block!.type).toBe("callout");
+      expect(block!.props.kind).toBe("mermaid");
       // Original props and diagram source survive verbatim.
-      expect(block.props.title).toBe("Flow");
-      expect(block.text).toEqual([{ insert: "flowchart LR\n  A[Doc] --> B[Render]" }]);
+      expect(block!.props.title).toBe("Flow");
+      expect(block!.text).toEqual([{ insert: "flowchart LR\n  A[Doc] --> B[Render]" }]);
     }],
   ])("%s", (_title: string, run: () => void | Promise<void>) => run());
 
@@ -366,8 +366,8 @@ describe("validateDocDocument — legacy type coercion", () => {
       const parsed = JSON.parse(serialized) as {
         blocks: Record<string, { type: string; props: Record<string, unknown> }>;
       };
-      expect(parsed.blocks.legacy.type).toBe("callout");
-      expect(parsed.blocks.legacy.props.kind).toBe("requirement");
+      expect(parsed.blocks.legacy!.type).toBe("callout");
+      expect(parsed.blocks.legacy!.props.kind).toBe("requirement");
       // Re-validating the serialized form is a no-op (already canonical).
       const revalidated = validateDocDocument(JSON.parse(serialized));
       expect(revalidated.ok).toBe(true);

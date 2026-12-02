@@ -366,10 +366,10 @@ export const textRangeTargetAdapter: TargetAdapter<TextRangeTarget, DocDocument 
    * block-existence-only check — their rendered text is not derivable here.
    */
   dangling(target, doc) {
-    if (!doc || !doc.blocks[target.blockId]) {
+    const block = doc?.blocks[target.blockId];
+    if (!block) {
       return `Block "${target.blockId}" no longer exists.`;
     }
-    const block = doc.blocks[target.blockId];
     if (!block.text || block.text.length === 0) return null;
     const plain = normalizeQuote(deltaToPlainTextInline(block.text));
     if (plain.length === 0) return null;

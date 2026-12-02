@@ -15,7 +15,7 @@ export const RuleMatch = Schema.Struct({
 export type RuleMatch = typeof RuleMatch.Type
 export const LintFinding = Schema.Struct({
   ...RuleMatch.fields,
-  audit: Schema.mutableKey(Schema.optionalKey(Schema.Struct({ id: Schema.mutableKey(Schema.String), severity: Schema.mutableKey(LintSeverity) }))),
+  audit: Schema.mutableKey(Schema.optional(Schema.Struct({ id: Schema.mutableKey(Schema.String), severity: Schema.mutableKey(LintSeverity) }))),
   ruleId: Schema.mutableKey(Schema.String),
   severity: Schema.mutableKey(LintSeverity),
   suggestion: Schema.mutableKey(Schema.String),

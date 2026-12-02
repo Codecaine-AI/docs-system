@@ -5,6 +5,7 @@ import { visualComponentGuidance } from "./visual-component-guidance";
 import type { ComponentManifest } from "./components/types";
 import { ALL_COMPONENTS } from "./components";
 import { Schema } from "effect"
+import { invariant } from "./lib/invariant";
 
 export const STANDARDS_BUNDLES: ReadonlyArray<string> = [
 	"10-system-design/10-doc-standards/10-structure",
@@ -82,9 +83,10 @@ export type ComponentGuidance = typeof ComponentGuidance.Type
 /** Fails on missing metadata instead of hiding a registered component from agents. */
 export function componentGuidance(manifests = AUTHORING_COMPONENT_MANIFESTS): ComponentGuidance[] {
   return manifests.map(manifest => {
-    if (!manifest.authoring?.whenToUse || !manifest.authoring.example || !manifest.authoring.docsPath) {
-      throw new Error(`Component ${manifest.name} has no authoring guidance.`);
-    }
+    invariant(
+      manifest.authoring?.whenToUse && manifest.authoring.example && manifest.authoring.docsPath,
+      `Component ${manifest.name} has no authoring guidance.`,
+    );
     return { name: manifest.name, ownedTypes: [...manifest.ownedTypes], description: manifest.description, ...manifest.authoring };
   });
 }

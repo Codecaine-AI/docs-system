@@ -33,6 +33,7 @@ import {
 } from "./code-theme";
 import { resolveScopeStyle, ruleSelectors, type ScopeTarget, type TextMateRule } from "./textmate";
 import { Schema } from "effect"
+import { invariant } from "../lib/invariant";
 
 export const VscodeSemanticTokenRule = Schema.Struct({
   _selector: Schema.mutableKey(Schema.optionalKey(Schema.Unknown)),
@@ -165,7 +166,7 @@ export function detectThemeType(data: VscodeThemeData, background: string | null
 }
 
 // TODO(port:S-STRUCT) SemanticStyle stays a TypeScript type: it uses the imported type CodeThemeFontStyle.
-type SemanticStyle = { foreground?: string; fontStyle?: CodeThemeFontStyle };
+type SemanticStyle = { foreground?: string | undefined; fontStyle?: CodeThemeFontStyle | undefined };
 
 /** Collects semantic styles by selector; later entries override earlier ones. */
 function semanticStyles(data: VscodeThemeData): Map<string, SemanticStyle> {
@@ -262,7 +263,9 @@ export function importVscodeTheme(data: VscodeThemeData, options: CodeThemeImpor
     if (!resolved) {
       roles[role] = colors.foreground;
       provenance[role] = "editor.foreground";
-      roleFontStyle = fontStyleOf(resolveScopeStyle(rules, ROLE_SCOPES[role][0]).fontStyle);
+      const [firstScope] = ROLE_SCOPES[role];
+      invariant(firstScope, `ROLE_SCOPES.${role} lists at least one scope.`);
+      roleFontStyle = fontStyleOf(resolveScopeStyle(rules, firstScope).fontStyle);
     }
     if (roleFontStyle) fontStyle[role] = roleFontStyle;
   }
