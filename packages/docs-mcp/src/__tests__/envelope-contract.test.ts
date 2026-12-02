@@ -101,6 +101,13 @@ describe("AgentMutationEnvelope contract", () => {
       expect(refused.structuredContent?.ok).toBe(false);
 
       // 4. 3-tries stop rule: 2 more writes leaving the same semicolon open -> write 4 suppresses it
+      const texts = [
+        "",
+        "",
+        "Read the file; save the file.",
+        "Read the page; save the page.",
+        "Read the list; save the list.",
+      ];
       let currentHash = hash2;
       for (let attempt = 2; attempt <= 4; attempt++) {
         const res = await byName.get("docs_write_text")!.execute(
@@ -109,7 +116,7 @@ describe("AgentMutationEnvelope contract", () => {
             path: "10-intro",
             expected_hash: currentHash,
             blockId,
-            markdown: `Attempt ${attempt}; still has semicolon.`,
+            markdown: texts[attempt]!,
           },
           ctx,
         );

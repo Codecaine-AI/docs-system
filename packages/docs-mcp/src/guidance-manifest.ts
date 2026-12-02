@@ -109,7 +109,7 @@ const DOCS_UNITS: readonly UnitSpec[] = [
     id: "skill.style.gate", kind: "rule", file: "SKILL.md", lines: [25, 25], scenario: "edit-page", destination: workflow,
     text: "- Read `docs_guidance` with `task_id` and topic `style` before the first edit. The service refuses content writes until you do, once per task.",
     anchors: ["The service refuses content writes until the task reads topic `style`", "One read in each task is enough", "Read `docs_guidance` with that `task_id` and topic `style`"],
-    behavior: { tools: ["docs_guidance"], refusal: "Read the style guide before your first edit: call docs_guidance with task_id and topic \"style\". Required once per task." },
+    behavior: { tools: ["docs_guidance"] },
   },
   {
     id: "skill.style.findings", kind: "rule", file: "SKILL.md", lines: [26, 26], scenario: "edit-page", destination: workflow,

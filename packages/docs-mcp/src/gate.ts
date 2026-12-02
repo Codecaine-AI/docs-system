@@ -1,14 +1,18 @@
 import type { DocDocument, Issue } from "@codecaine-ai/docs-model";
-import { lintDocument, type LintFinding } from "@codecaine-ai/docs-model/lint";
+import { lintDocument, pageDensityRules, runLintRules, type LintFinding } from "@codecaine-ai/docs-model/lint";
+import { styleRules, toLintRule } from "@codecaine-ai/docs-style/rules";
 import type { CodeLinkReport } from "@codecaine-ai/docs-index/codebase-docs";
 import type { ComponentFinding } from "@codecaine-ai/docs-server/component-lints";
 import type { TreeHealthFinding } from "@codecaine-ai/docs-server/tree-health";
+import { GATED_CP4_RULE_IDS, SUPERSEDED_MODEL_RULES } from "./authoring-guide";
 import {
   judgedStyleGate,
   styleGate,
   type JudgmentEngine,
   type StyleFinding,
 } from "./lint-feedback";
+
+const CP4_LINT_RULES = [...styleRules.map(toLintRule), ...pageDensityRules];
 
 /** Tree rules a task that created a page answers for on its folder. */
 export const GATED_TREE_RULES = new Set<TreeHealthFinding["ruleId"]>([
@@ -151,14 +155,29 @@ export async function runWriteGate(input: WriteGateInput): Promise<{ blocking: I
   if (taskBaseline !== undefined) {
     const lint = lintDocument(doc, { phase: "complete", ...(taskBaseline ? { baseline: taskBaseline } : {}) });
     for (const match of lint.blocking) {
+      if (SUPERSEDED_MODEL_RULES.has(match.ruleId)) continue;
       const issue = ruleMatchToIssue(match, pageKey);
       if (touchedBlocks.size === 0 || !match.blockId || touchedBlocks.has(match.blockId)) {
         rawBlocking.push(issue);
       }
     }
     for (const finding of styleGate(lint)) {
+      if (SUPERSEDED_MODEL_RULES.has(finding.rule)) continue;
       const issue = styleFindingToIssue(finding, pageKey);
       if (touchedBlocks.size === 0 || !finding.block || touchedBlocks.has(finding.block)) {
+        rawBlocking.push(issue);
+      }
+    }
+    // Run BAML-free STE rules from @codecaine-ai/docs-style/rules + page density rules (one owner per rule).
+    const cp4Report = runLintRules(
+      doc,
+      { phase: "complete", ...(taskBaseline ? { baseline: taskBaseline } : {}) },
+      CP4_LINT_RULES,
+    );
+    for (const match of cp4Report.findings) {
+      if (!GATED_CP4_RULE_IDS.has(match.ruleId) || !match.introduced) continue;
+      const issue = ruleMatchToIssue(match, pageKey);
+      if (touchedBlocks.size === 0 || !match.blockId || touchedBlocks.has(match.blockId)) {
         rawBlocking.push(issue);
       }
     }
@@ -192,4 +211,31 @@ export async function runWriteGate(input: WriteGateInput): Promise<{ blocking: I
     ? tryTracker.filterForWrite(taskId, pageKey, touchedBlocks, deduped)
     : deduped;
   return { blocking };
+}
+
+/**
+ * Run the cp4 BAML-free STE rules and page-density rules for `docs_check`.
+ * Splits gated introduced findings into `blocking` and ungated/pre-existing findings into `advisory`.
+ */
+export function runCp4CheckRules(
+  doc: DocDocument,
+  taskBaseline: DocDocument | null | undefined,
+  pageKey: string,
+): { blocking: Issue[]; advisory: Issue[] } {
+  const report = runLintRules(
+    doc,
+    { phase: "complete", ...(taskBaseline ? { baseline: taskBaseline } : {}) },
+    CP4_LINT_RULES,
+  );
+  const blocking: Issue[] = [];
+  const advisory: Issue[] = [];
+  for (const match of report.findings) {
+    const issue = ruleMatchToIssue(match, pageKey);
+    if (taskBaseline !== undefined && GATED_CP4_RULE_IDS.has(match.ruleId) && match.introduced) {
+      blocking.push(issue);
+    } else {
+      advisory.push(issue);
+    }
+  }
+  return { blocking: dedupeIssues(blocking), advisory: dedupeIssues(advisory) };
 }

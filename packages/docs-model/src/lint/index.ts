@@ -12,7 +12,16 @@ import { bundleRelativeSrcRule } from "./bundle-relative-src";
 import { layoutRules } from "../layout/rules";
 import type { LintOptions, LintReport } from "./types";
 export * from "./types";
-export { formatLintReport, validateLintRules } from "./engine";
+export { formatLintReport, runLintRules, validateLintRules } from "./engine";
+export {
+  MAX_CONSECUTIVE_PROSE_PARAGRAPHS,
+  MAX_PAGE_PROSE_WORDS,
+  MAX_SECTION_PROSE_WORDS,
+  pageDensityRules,
+  sectionProseRule,
+  totalProseRule,
+  wallOfTextRule,
+} from "../page-structure/page-density";
 export const lintRules = [
   ...pageStructureRules,
   ...writingRules,

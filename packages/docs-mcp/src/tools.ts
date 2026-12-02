@@ -16,8 +16,9 @@ import { judgedStyleGate, styleGate, touchedBlockIds, type JudgmentEngine } from
 import { buildCheckEnvelope, buildMutationEnvelope, formatToolResponse, type ContinuationTokens } from "./envelope";
 import {
   GATED_TREE_RULES, TryTracker, codeLinkReportToIssues, componentFindingToIssue, dedupeIssues,
-  ruleMatchToIssue, runWriteGate, styleFindingToIssue, treeHealthFindingToIssue,
+  ruleMatchToIssue, runCp4CheckRules, runWriteGate, styleFindingToIssue, treeHealthFindingToIssue,
 } from "./gate";
+import { SUPERSEDED_MODEL_RULES } from "./authoring-guide";
 import {
   canonicalBundleSrc, classifyBlockSrc, resolveBundleRelativeSrc,
 } from "@codecaine-ai/docs-model/bundle-src";
@@ -429,6 +430,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
       const gatedStyle = taskLint ? styleGate(taskLint) : [];
       const gatedKeys = new Set<string>();
       for (const finding of gatedStyle) {
+        if (SUPERSEDED_MODEL_RULES.has(finding.rule)) continue;
         const issue = styleFindingToIssue(finding, pageKey);
         gatedKeys.add(`${issue.check}\0${issue.block}`);
         if (tryTracker.isSuppressed(ctx.taskId, pageKey, issue.block, issue.check)) {
@@ -437,8 +439,22 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
           blocking.push(issue);
         }
       }
+      // Run cp4 STE rules + page density rules (one owner per rule).
+      const cp4 = runCp4CheckRules(result.doc, baseline, pageKey);
+      for (const issue of cp4.blocking) {
+        gatedKeys.add(`${issue.check}\0${issue.block}`);
+        if (tryTracker.isSuppressed(ctx.taskId, pageKey, issue.block, issue.check)) {
+          advisory.push(issue);
+        } else {
+          blocking.push(issue);
+        }
+      }
+      for (const issue of cp4.advisory) {
+        advisory.push(issue);
+      }
       // All other lint findings (pre-existing debt, ungated rules) go to advisory.
       for (const match of lint.findings) {
+        if (SUPERSEDED_MODEL_RULES.has(match.ruleId)) continue;
         const issue = ruleMatchToIssue(match, pageKey);
         if (!gatedKeys.has(`${issue.check}\0${issue.block}`)) {
           advisory.push(issue);

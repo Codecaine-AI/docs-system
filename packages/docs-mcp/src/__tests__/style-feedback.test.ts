@@ -44,7 +44,7 @@ afterEach(async () => {
 describe("style feedback on writes", () => {
   test("a write reports blocking issues on the edited block and a clean write adds no issues", async () => {
     const tool = tools.find((entry) => entry.name === "docs_write_text")!;
-    const rawFlagged = await tool.execute({ project: "a", path: "page", blockId: "body", expected_hash: await hash(), markdown: "We ship on Tuesday — then we rest." }, task);
+    const rawFlagged = await tool.execute({ project: "a", path: "page", blockId: "body", expected_hash: await hash(), markdown: "We deploy on Tuesday — then we rest." }, task);
     expect(rawFlagged.isError).toBeUndefined();
     const flagged = rawFlagged.structuredContent as Record<string, any>;
     expect(flagged.ok).toBe(false);
@@ -57,7 +57,7 @@ describe("style feedback on writes", () => {
     expect("next" in flagged).toBe(false);
     expect("doc" in flagged).toBe(false);
     // The untouched legacy dense paragraph predates this write, so it is not reported.
-    const clean = await call("docs_write_text", { path: "page", blockId: "body", expected_hash: flagged.hash, markdown: "We ship on Tuesday." });
+    const clean = await call("docs_write_text", { path: "page", blockId: "body", expected_hash: flagged.hash, markdown: "We deploy on Tuesday." });
     expect(clean.ok).toBe(true);
     expect("issues" in clean).toBe(false);
     expect("style_findings" in clean).toBe(false);
@@ -127,7 +127,7 @@ describe("layout findings", () => {
 
 describe("the page in write results", () => {
   test("a write returns the compact envelope without echoing doc, and docs_read returns the whole page", async () => {
-    const written = await call("docs_write_text", { path: "page", blockId: "body", expected_hash: await hash(), markdown: "We ship on Tuesday." }, task);
+    const written = await call("docs_write_text", { path: "page", blockId: "body", expected_hash: await hash(), markdown: "We deploy on Tuesday." }, task);
     expect(written.ok).toBe(true);
     expect("doc" in written).toBe(false);
     expect("doc_omitted_blocks" in written).toBe(false);
@@ -140,21 +140,23 @@ describe("docs_check style gate", () => {
     expect(initial.ok).toBe(true);
     expect("issues" in initial).toBe(false);
     const inserted = await call("docs_insert", { path: "page", expected_hash: await hash(), parentId: "root", index: 3, type: "paragraph", markdown: dense("words") }, task);
-    const gated = {
-      check: "writing.dense-paragraph",
-      block: inserted.blockId,
-      problem: expect.stringContaining("Paragraph exceeds 120 words."),
-    };
+    const expectedIssues = [
+      { check: "ste.sentence-length", block: inserted.blockId, problem: expect.stringContaining("limit is 25") },
+      { check: "page.wall-of-text", block: inserted.blockId, problem: expect.stringContaining("prose paragraphs in a row") },
+    ];
     expect(inserted.ok).toBe(false);
-    expect(inserted.issues).toEqual([gated]);
+    expect(inserted.issues).toEqual(expectedIssues);
     // A later write must not move the baseline past the dense paragraph inserted above.
-    const later = await call("docs_write_text", { path: "page", blockId: "body", expected_hash: inserted.hash, markdown: "We ship on Tuesday." }, task);
+    const later = await call("docs_write_text", { path: "page", blockId: "body", expected_hash: inserted.hash, markdown: "We deploy on Tuesday." }, task);
     expect(later.ok).toBe(true);
     expect("issues" in later).toBe(false);
     expect("style_gate_open" in later).toBe(false);
     const checked = await call("docs_check", { path: "page" }, task);
     expect(checked.ok).toBe(false);
-    expect(checked.issues).toEqual([gated]);
+    expect(checked.issues).toEqual([
+      ...expectedIssues,
+      { check: "page.section-prose", block: inserted.blockId, problem: expect.stringContaining("prose words (max 250)") },
+    ]);
     const untasked = await call("docs_check", { path: "page" });
     expect(untasked.ok).toBe(true);
     expect("issues" in untasked).toBe(false);
@@ -218,7 +220,7 @@ describe("docs_check style gate", () => {
 });
 
 describe("docs_check judged gate", () => {
-  const bullets = ["The loader reads the file. It runs once.", "The router picks a node. It never retries.", "The writer saves the trace. It flushes on exit."];
+  const bullets = ["The loader reads the file. It starts early.", "The router picks a node. It never retries.", "The writer saves the trace. It flushes on exit."];
   const flatFinding = (blockId: string, probability: number): JudgedFinding => ({
     blockId, ruleId: "judgment.flat-hierarchy", probability, field: "text", evidence: bullets[0]!,
     message: "Flat list should be grouped under bold-label parents.", fix: "Group the bullets under bold-label parent bullets. Give each parent one-sentence sub-bullets.",

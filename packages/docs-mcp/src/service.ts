@@ -11,6 +11,7 @@ import { discoverProjects, type Discovery, type DocsProject } from './discovery'
 import { createDocsTools, type DocsToolContext, type DocsToolResult } from './tools';
 import { GUIDANCE_TOPICS, guidanceTopics, loadGuidance, servedText, type GuidanceSnapshot, type GuidanceTopic } from './guidance';
 import { CAPABILITIES, SEQUENCE_WRITING_REFUSAL, requiredTopics } from './guidance-manifest';
+import { microCardFor, renderCoreAuthoringGuideXml } from './authoring-guide';
 import manifest from '../package.json';
 import { implementationFingerprint } from './lifecycle';
 import { textMeasureBackend, textMeasureReady, watchDocsRoot } from '@codecaine-ai/docs-server';
@@ -47,7 +48,7 @@ const DEFAULT_TASK_MAX_AGE_MS=12*HOUR;
 const RETIRED_KEEP_MS=24*HOUR,SWEEP_EVERY_MS=MINUTE;
 type RetireReason='idle'|'max-age';
 type TaskCanvasBaseline=NonNullable<ReturnType<NonNullable<DocsToolContext['taskCanvasBaselines']>['get']>>;
-type Task={workspace:string,snapshot:GuidanceSnapshot,createdAt:number,lastUsedAt:number,inFlight:number,topicsRead:Set<string>,baselines:Map<string,DocDocument|null>,canvasBaselines:Map<string,TaskCanvasBaseline>};
+type Task={workspace:string,snapshot:GuidanceSnapshot,createdAt:number,lastUsedAt:number,inFlight:number,topicsRead:Set<string>,cardsDelivered:Set<string>,baselines:Map<string,DocDocument|null>,canvasBaselines:Map<string,TaskCanvasBaseline>};
 const plural=(n:number,unit:string)=>`${n} ${unit}${n===1?'':'s'}`;
 /** A duration in the largest whole unit: 30 minutes, 12 hours. */
 const span=(ms:number)=>ms%HOUR===0?plural(ms/HOUR,'hour'):ms%MINUTE===0?plural(ms/MINUTE,'minute'):plural(Math.ceil(ms/1000),'second');
@@ -71,7 +72,16 @@ const CALL_TIMINGS_MAX_BYTES=5*1024*1024;
 const named=(result:DocsToolResult,callId:string):DocsToolResult=>{
  if(!result.structuredContent)return result;
  const data={...result.structuredContent,call_id:callId};
- return {...result,structuredContent:data,content:[{type:'text',text:JSON.stringify(data)},...result.content.filter(item=>item.type!=='text')]};
+ return {...result,structuredContent:data,content:[{type:'text',text:JSON.stringify(data)},...result.content.slice(1)]};
+};
+/** Attach a Layer 2 XML micro-card once per task as a trailing MCP text item, keeping structuredContent pure. */
+const withMicroCard=(result:DocsToolResult,task:Task|undefined,cardName:string|undefined):DocsToolResult=>{
+ if(!task||!cardName||result.isError||task.cardsDelivered.has(cardName))return result;
+ const card=microCardFor(cardName);
+ if(!card)return result;
+ task.cardsDelivered.add(cardName);
+ if(cardName==='sequence')task.topicsRead.add('sequence-writing');
+ return {...result,content:[...result.content,{type:'text',text:card}]};
 };
 /** Appends one JSON line per tool call to CODECAINE_DOCS_CALL_TIMINGS_FILE (default ~/.codecaine/call-timings.jsonl),
  * moving the file to <file>.1 once it passes 5 MB. Never fails the call it records. */
@@ -370,7 +380,7 @@ export function createInteractionService(options: { env?: Env; managed?: boolean
   const snapshot=yield* loadGuidanceEffect();const listed=listTools();
   const writes=listed.map(t=>t.name).filter(name=>!MUTATION_READS.has(name)&&!metadataTools.some(t=>t.name===name));
   const items:(readonly ['topics'|'projects'|'warnings',unknown])[]=[
-   ...guidanceTopics(snapshot).map(t=>['topics',{id:t.topic,title:t.title,bytes:Buffer.byteLength(t.text),required_for:writes.filter(w=>requiredTopics(w).includes(t.topic))}] as const),
+   ...guidanceTopics(snapshot).map(t=>['topics',{id:t.topic,title:t.title,bytes:Buffer.byteLength(t.text),required_for:t.topic==='style'?[]:writes.filter(w=>requiredTopics(w).includes(t.topic))}] as const),
    ...discovery.projects.map(p=>['projects',{id:p.id,name:p.name}] as const),
    ...discovery.warnings.map(w=>['warnings',w] as const),
   ];
@@ -427,8 +437,8 @@ export function createInteractionService(options: { env?: Env; managed?: boolean
      const guidance=yield* loadGuidanceEffect();
      const id=randomUUID();const t0=now();
      const snapshot=internSnapshot(guidance);
-     tasks.set(id,{workspace:discovery.workspace,snapshot,createdAt:t0,lastUsedAt:t0,inFlight:0,topicsRead:new Set(),baselines:new Map(),canvasBaselines:new Map()});
-     return reply({ok:true,task_id:id,snapshot_id:snapshot.snapshotId,topics_read:[]});
+     tasks.set(id,{workspace:discovery.workspace,snapshot,createdAt:t0,lastUsedAt:t0,inFlight:0,topicsRead:new Set(['style']),cardsDelivered:new Set(['core']),baselines:new Map(),canvasBaselines:new Map()});
+     return reply({ok:true,task_id:id,snapshot_id:snapshot.snapshotId,topics_read:['style'],authoring_guide:renderCoreAuthoringGuideXml()});
     }).pipe(Effect.ensuring(Effect.sync(()=>{pendingTaskStarts--;})));
    }
    if(name==='docs_guidance'){
@@ -464,13 +474,29 @@ export function createInteractionService(options: { env?: Env; managed?: boolean
     if(!task)return yield* refuse(task_id===undefined?'Call docs_begin in this workspace before editing, then include task_id.':'Unknown or ended task_id for this workspace. Call docs_begin in this workspace before editing and use its task_id.');
     if(yield* implementationChanged)return yield* refuse('Implementation changed during this task. Restart the Docs service and begin a new task before further edits.');
     const unread=requiredTopics(name,toolArgs).find(topic=>!hasRead(task,topic));
+    if(unread==='sequence-writing'){
+     task.topicsRead.add('sequence-writing');
+     task.cardsDelivered.add('sequence');
+     return yield* refuse(`${SEQUENCE_WRITING_REFUSAL}\n\n${microCardFor('sequence')!}`);
+    }
     if(unread)return yield* refuse(GATE_REFUSALS[unread]??STYLE_GATE);
-    return yield* attempt(()=>tool.execute(toolArgs,{taskId}));
+    const executed=yield* attempt(()=>tool.execute(toolArgs,{taskId}));
+    const cardName=name==='docs_insert'&&typeof toolArgs.type==='string'?toolArgs.type
+      :name==='docs_component_create'&&typeof toolArgs.component==='string'?toolArgs.component
+      :undefined;
+    return withMicroCard(executed,task,cardName);
    }
-   // docs_check with task_id blocks on style violations this task introduced. Other reads ignore task_id: they never look it up, fail on it, or refresh it.
+   // docs_check with task_id blocks on style violations this task introduced.
    if(name==='docs_check'&&task_id!==undefined){
     if(!pin(yield* liveTaskOrRetired(task_id,discovery.workspace)))return yield* refuse('Unknown task for this workspace.');
     return yield* attempt(()=>tool.execute(toolArgs,{taskId}));
+   }
+   // docs_component_read with optional task_id pushes that component's XML micro-card once per task.
+   if(name==='docs_component_read'&&task_id!==undefined){
+    const task=pin(yield* liveTaskOrRetired(task_id,discovery.workspace));
+    const readRes=yield* attempt(()=>tool.execute(toolArgs));
+    const kind=typeof readRes.structuredContent?.type==='string'?readRes.structuredContent.type:undefined;
+    return withMicroCard(readRes,task,kind);
    }
    if(name==='docs_backlinks'&&docsRoot!==undefined)memoryBacklinksIfReadOnly(docsRoot);
    return yield* attempt(()=>tool.execute(toolArgs));
