@@ -24,10 +24,12 @@
     "@codecaine-ai/docs-index": "workspace:*",
     "@codecaine-ai/docs-workbench": "workspace:*",
     "@codecaine-ai/text-measure": "workspace:*",
-    "@codecaine-ai/design-system": "workspace:*"
+    "@codecaine-ai/design-system": "workspace:*",
+    "@effect/platform-bun": "4.1.6",
+    "effect": "4.1.6"
   },
   "devDependencies": {
     "@types/bun": "latest",
-    "typescript": "^5"
+    "typescript": "7.0.2"
   }
 }

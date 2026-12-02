@@ -129,7 +129,7 @@ test("docs_guidance lists topics by default and serves each topic from the task 
     // Each topic stays small enough for a client to show inline. Only the unsplit text is larger.
     // The required style topic carries three pages (writing style, structure, STE profile), so it gets a wider cap.
     const cap = entry.topic === "style" ? 35_000 : 20_000;
-    if (entry.topic !== "all") expect([entry.topic, Buffer.byteLength(result.content[0]!.text) < cap]).toEqual([entry.topic, true]);
+    if (entry.topic !== "all") expect([entry.topic, Buffer.byteLength((result.content[0] as { text: string }).text) < cap]).toEqual([entry.topic, true]);
   }
   expect((await invoke("docs_guidance", { task_id: task.task_id, topic: "style" })).guidance).toContain("<docs_style_guide");
   const all = await invoke("docs_guidance", { topic: "all" });

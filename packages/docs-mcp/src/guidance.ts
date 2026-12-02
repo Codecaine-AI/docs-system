@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { Config, Data, Effect } from "effect";
 import { WRITING_GUIDE } from "@codecaine-ai/sequence/language";
 import {
   AUTHORING_BUNDLES,
@@ -15,8 +16,10 @@ import {
 } from "../../docs-model/src/authoring-guidance";
 import { validateDocDocument } from "../../docs-model/src/doc-schema";
 import { projectToMarkdown } from "../../docs-model/src/project-markdown";
+import { readSetting } from "./codecaine-env";
+import { invariant } from "./lib/invariant";
 
-const PACKAGE_ROOT = process.env.CODECAINE_DOCS_PACKAGE_ROOT ?? resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const PACKAGE_ROOT = readSetting(Config.String("CODECAINE_DOCS_PACKAGE_ROOT").pipe(Config.withDefault(resolve(dirname(fileURLToPath(import.meta.url)), ".."))));
 const REPO_ROOT = resolve(PACKAGE_ROOT, "../..");
 export const GUIDANCE_SCHEMA_VERSION = 1;
 export type GuidanceSource = {
@@ -44,28 +47,37 @@ declare const __DOCS_RUNTIME_SOURCES__: Record<string, string> | undefined;
 /** The sequence package's WRITING_GUIDE, served as topic `sequence-writing`. */
 export const SEQUENCE_WRITING_SOURCE = "@codecaine-ai/sequence/language#WRITING_GUIDE";
 const sequenceWritingSection = (guide: string): string => `<sequence_writing source="${SEQUENCE_WRITING_SOURCE}">\n${guide.trimEnd()}\n</sequence_writing>`;
-const initialRuntimeSources = Promise.all(runtimeFiles.map(async path => ({ path, hash: typeof __DOCS_RUNTIME_SOURCES__ !== 'undefined' && __DOCS_RUNTIME_SOURCES__[path] || hashGuidanceContent(await readFile(join(REPO_ROOT, path), "utf8")) })));
 
-function renderChecked(file: string, content: string): string {
-  let parsed: unknown;
-  try { parsed = JSON.parse(content); }
-  catch { throw new Error(`Authoring guidance is not valid JSON: ${file}`); }
+/** Guidance could not be read: a file is missing or not a valid doc, a section is missing, or the runtime changed. */
+export class GuidanceInvalid extends Data.TaggedError("GuidanceInvalid")<{ readonly message: string }> {}
+
+const read = (file: string) =>
+  Effect.tryPromise({ try: () => readFile(file, "utf8"), catch: (cause) => new GuidanceInvalid({ message: cause instanceof Error ? cause.message : String(cause) }) });
+
+/** The hash of each runtime file when this process started: hashed once, at module load. */
+const initialRuntimeSources = Effect.runPromise(Effect.forEach(runtimeFiles, (path) =>
+  typeof __DOCS_RUNTIME_SOURCES__ !== "undefined" && __DOCS_RUNTIME_SOURCES__[path]
+    ? Effect.succeed({ path, hash: __DOCS_RUNTIME_SOURCES__[path] })
+    : read(join(REPO_ROOT, path)).pipe(Effect.map((content) => ({ path, hash: hashGuidanceContent(content) }))), { concurrency: "unbounded" }));
+
+const renderChecked = (file: string, content: string) => Effect.gen(function* () {
+  const parsed = yield* Effect.try({ try: (): unknown => JSON.parse(content), catch: () => new GuidanceInvalid({ message: `Authoring guidance is not valid JSON: ${file}` }) });
   const validated = validateDocDocument(parsed);
-  if (!validated.ok) throw new Error(`Authoring guidance is structurally invalid: ${file}: ${JSON.stringify(validated.issues)}`);
+  if (!validated.ok) return yield* new GuidanceInvalid({ message: `Authoring guidance is structurally invalid: ${file}: ${JSON.stringify(validated.issues)}` });
   return projectToMarkdown(validated.document);
-}
+});
 
 /** Read canonical guidance each task. No project overrides or cached corpus text. */
-export async function loadGuidance(options: { docsRoot?: string } = {}): Promise<GuidanceSnapshot> {
+export const loadGuidanceEffect = Effect.fn("guidance.load")(function* (options: { docsRoot?: string } = {}) {
   const docsRoot = resolve(options.docsRoot ?? join(REPO_ROOT, "docs"));
   const components = componentGuidance();
   const sources: GuidanceSource[] = [];
-  const inputs = await Promise.all(AUTHORING_BUNDLES.map(async bundle => {
+  const inputs = yield* Effect.forEach(AUTHORING_BUNDLES, (bundle) => Effect.gen(function* () {
     const file = guidanceBundleFile(docsRoot, bundle);
-    const content = await readFile(file, "utf8");
-    renderChecked(file, content);
+    const content = yield* read(file);
+    yield* renderChecked(file, content);
     return { path: file, status: "ok", content, bundle };
-  }));
+  }), { concurrency: "unbounded" });
   for (const input of inputs) sources.push({
     path: `docs/${input.bundle}/doc.json`,
     sha256: hashGuidanceContent(input.content),
@@ -74,21 +86,29 @@ export async function loadGuidance(options: { docsRoot?: string } = {}): Promise
   const componentReferences: Record<string, string> = {};
   for (const component of components) {
     const file = guidanceBundleFile(docsRoot, component.docsPath);
-    const content = await readFile(file, "utf8");
-    componentReferences[component.name] = renderChecked(file, content);
+    const content = yield* read(file);
+    componentReferences[component.name] = yield* renderChecked(file, content);
     sources.push({ path: `docs/${component.docsPath}/doc.json`, sha256: hashGuidanceContent(content), kind: "component-doc" });
   }
-  for (const initial of await initialRuntimeSources) {
-    const current = hashGuidanceContent(await readFile(join(REPO_ROOT, initial.path), "utf8"));
-    if (current !== initial.hash && process.env.CODECAINE_DOCS_MANAGED !== "1") throw new Error(`Authoring runtime changed: ${initial.path}. Restart the Docs System service before beginning a new task.`);
+  const managed = readSetting(Config.String("CODECAINE_DOCS_MANAGED").pipe(Config.withDefault(""))) === "1";
+  const initialSources = yield* Effect.tryPromise({ try: () => initialRuntimeSources, catch: (cause) => cause instanceof GuidanceInvalid ? cause : new GuidanceInvalid({ message: String(cause) }) });
+  for (const initial of initialSources) {
+    const current = hashGuidanceContent(yield* read(join(REPO_ROOT, initial.path)));
+    if (current !== initial.hash && !managed) return yield* new GuidanceInvalid({ message: `Authoring runtime changed: ${initial.path}. Restart the Docs System service before beginning a new task.` });
     sources.push({ path: initial.path, sha256: initial.hash, kind: initial.path.endsWith("manifest.ts") ? "component-manifest" : "renderer" });
   }
   sources.push({ path: SEQUENCE_WRITING_SOURCE, sha256: hashGuidanceContent(WRITING_GUIDE), kind: "sequence-writing" });
   const text = `${assembleAuthoringGuidance(docsRoot, inputs)}\n${sequenceWritingSection(WRITING_GUIDE)}`;
   // Include the projection itself so a changed projection dependency cannot keep the old identity.
+  const problem = splitTopics({ text }).problem;
+  if (problem) return yield* new GuidanceInvalid({ message: problem });
   const snapshotId = `sha256:${hashGuidanceContent(JSON.stringify({ version: GUIDANCE_SCHEMA_VERSION, sources, components, text, componentReferences }))}`;
-  return { text, snapshotId, components, sources, componentReferences };
-}
+  const snapshot: GuidanceSnapshot = { text, snapshotId, components, sources, componentReferences };
+  return snapshot;
+});
+
+/** Promise facade of loadGuidanceEffect. It rejects with GuidanceInvalid. */
+export const loadGuidance = (options: { docsRoot?: string } = {}): Promise<GuidanceSnapshot> => Effect.runPromise(loadGuidanceEffect(options));
 
 let servedTextHook: ((text: string) => string) | undefined;
 /** Test hook for the manifest mutation test. It rewrites each served topic text and component reference. The snapshot and the manifest stay unchanged. */
@@ -106,30 +126,40 @@ const standardsTopic = (bundle: string): string => `standards-${bundle.slice(bun
 export const GUIDANCE_TOPICS: readonly string[] = ["style", "workflow", "components", ...STANDARDS_BUNDLES.map(standardsTopic), "sequence-writing", "all"];
 const unescapeAttribute = (value: string): string => value.replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 
-/** Split a snapshot's assembled text into topics. Every topic line is a verbatim line of `snapshot.text`, so a task's topics come from its pinned snapshot. */
+/**
+ * Split a snapshot's assembled text into topics. Every topic line is a verbatim line of `snapshot.text`, so a task's
+ * topics come from its pinned snapshot. loadGuidance refuses a text with a missing section or page, so a loaded
+ * snapshot always splits.
+ */
 export function guidanceTopics(snapshot: Pick<GuidanceSnapshot, "text">): GuidanceTopic[] {
-  return splitTopics(snapshot).map(topic => ({ ...topic, text: servedText(topic.text) }));
+  const split = splitTopics(snapshot);
+  invariant(split.problem === undefined, split.problem ?? "");
+  return split.topics.map(topic => ({ ...topic, text: servedText(topic.text) }));
 }
-function splitTopics(snapshot: Pick<GuidanceSnapshot, "text">): GuidanceTopic[] {
+/** The topics of a text, or the first missing section or page as `problem`. */
+function splitTopics(snapshot: Pick<GuidanceSnapshot, "text">): { topics: GuidanceTopic[]; problem?: string } {
   const lines = snapshot.text.split("\n");
+  let problem: string | undefined;
+  const missing = (text: string) => { problem ??= text; };
   const section = (tag: string): string[] => {
     const start = lines.findIndex(line => line.startsWith(`<${tag} `) || line === `<${tag}>`);
     const end = start < 0 ? -1 : lines.indexOf(`</${tag}>`, start);
-    if (end < 0) throw new Error(`Authoring guidance has no ${tag} section.`);
-    return lines.slice(start, end + 1);
+    if (end < 0) missing(`Authoring guidance has no ${tag} section.`);
+    return end < 0 ? [] : lines.slice(start, end + 1);
   };
   // Section bodies are indented one level, so a page's closing tag is the first two-space `</doc>` after its opening line.
   const page = (block: string[], bundle: string) => {
     const start = block.findIndex(line => line.startsWith(`  <doc path="${bundle}"`));
-    const end = start < 0 ? -1 : block[start]!.endsWith("</doc>") ? start : block.indexOf("  </doc>", start);
-    if (end < 0) throw new Error(`Authoring guidance has no ${bundle} page.`);
-    const title = /\btitle="([^"]*)"/.exec(block[start]!)?.[1];
+    const opening = block[start] ?? "";
+    const end = start < 0 ? -1 : opening.endsWith("</doc>") ? start : block.indexOf("  </doc>", start);
+    if (end < 0) missing(`Authoring guidance has no ${bundle} page.`);
+    const title = /\btitle="([^"]*)"/.exec(opening)?.[1];
     return { lines: block.slice(start, end + 1), title: title ? unescapeAttribute(title) : bundle };
   };
   const style = section("docs_style_guide");
   const standards = section("docs_structure_standards");
   const workflow = section("docs_editor_workflow");
-  return [
+  const topics: GuidanceTopic[] = [
     { topic: "style", title: "Style Guide", covers: `Style guide pages ${STYLE_GUIDE_BUNDLES.map(bundle => page(style, bundle).title).join(", ").replace(/, ([^,]*)$/, " and $1")}. Required once per task before the first edit.`, text: style.join("\n") },
     { topic: "workflow", title: page(workflow, WORKFLOW_BUNDLES[0]!).title, covers: "Editor workflow: the task steps, requests, page titles, page and asset management, and html blocks.", text: workflow.join("\n") },
     { topic: "components", title: "Components", covers: "Visual-component selection and the component catalog. Pass component for one component's full reference.", text: [...section("docs_visual_components"), ...section("docs_component_catalog")].join("\n") },
@@ -140,4 +170,5 @@ function splitTopics(snapshot: Pick<GuidanceSnapshot, "text">): GuidanceTopic[] 
     { topic: "sequence-writing", title: "Sequence Writing", covers: "The sequence language, column order, the writing rules for sequence programs, and the sequence design decisions. Required once per task before a sequence program or a new sequence sidecar.", text: section("sequence_writing").join("\n") },
     { topic: "all", title: "All Guidance", covers: "Every topic in one text. Prefer single topics.", text: snapshot.text },
   ];
+  return problem === undefined ? { topics } : { topics, problem };
 }

@@ -42,7 +42,7 @@ test('a remote reply drops the server file path and keeps its image, and a local
   const data = { ok: true, svg_path: '/srv/tmp/flow.svg', program: 'seq' };
   const reply = { content: [{ type: 'text', text: JSON.stringify(data) }, { type: 'image', data: 'iVBORw0K', mimeType: 'image/png' }], structuredContent: data };
   const remote = clientReply(reply, { remote: true, workspace: '/srv/kb' });
-  expect(remote.structuredContent).toEqual({ ok: true, program: 'seq' });
+  expect(remote.structuredContent as unknown).toEqual({ ok: true, program: 'seq' });
   expect(remote.content).toEqual([{ type: 'text', text: JSON.stringify({ ok: true, program: 'seq' }) }, reply.content[1]!]);
   expect(clientReply(reply, { remote: false, workspace: '/home/u/kb' })).toBe(reply);
 });

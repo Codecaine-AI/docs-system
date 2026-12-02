@@ -8,28 +8,36 @@ import { handlePdfExport } from '@codecaine-ai/docs-workbench/pdf-export';
 import { dirname, join, resolve } from 'node:path';
 import { exitOnRootMarkerProblems } from './root-marker';
 import { inside } from './paths';
+import { Config, Option } from 'effect';
+import { readSetting } from './codecaine-env';
 
 // The supervisor passes its env, so the runtime repeats its root marker start check.
 exitOnRootMarkerProblems();
 
-const token = process.env.CODECAINE_DOCS_RUNTIME_TOKEN!;
+// The settings the supervisor passes. A runtime without its private token or its registry does not start.
+const setting = (name: string) => Option.getOrUndefined(readSetting(Config.option(Config.String(name))));
+const token = setting('CODECAINE_DOCS_RUNTIME_TOKEN');
+const registryFile = setting('CODECAINE_DOCS_REGISTRY');
 const supervisorPid = process.ppid;
 setInterval(() => { try { process.kill(supervisorPid, 0); } catch { process.exit(0); } }, 2000).unref();
-if (!token) throw new Error('Managed runtime requires a private token');
-const registry = await Bun.file(process.env.CODECAINE_DOCS_REGISTRY!).json() as { workspaces: string[]; projects: DocsProject[] };
+if (!token || !registryFile) { console.error(token ? 'Managed runtime requires CODECAINE_DOCS_REGISTRY' : 'Managed runtime requires a private token'); process.exit(1); }
+const build = setting('CODECAINE_DOCS_BUILD');
+const registry = await Bun.file(registryFile).json() as { workspaces: string[]; projects: DocsProject[] };
 // One shared global theme for every project this runtime serves: the
 // supervisor passes CODECAINE_DOCS_GLOBAL_THEMES; older supervisors only pass
 // the registry, which lives in the state directory, so derive it from there.
-const globalThemesRoot = resolve(process.env.CODECAINE_DOCS_GLOBAL_THEMES || join(dirname(process.env.CODECAINE_DOCS_REGISTRY!), 'themes'));
+const globalThemesRoot = resolve(setting('CODECAINE_DOCS_GLOBAL_THEMES') || join(dirname(registryFile), 'themes'));
 // The central code-theme folder sits beside it: <state dir>/code-themes.
-const codeThemesRoot = resolve(process.env.CODECAINE_DOCS_CODE_THEMES || join(dirname(process.env.CODECAINE_DOCS_REGISTRY!), 'code-themes'));
+const codeThemesRoot = resolve(setting('CODECAINE_DOCS_CODE_THEMES') || join(dirname(registryFile), 'code-themes'));
 // Layout lints measure with text-measure's exact HarfBuzz backend: load it before serving (health reports it as textMeasure).
 await textMeasureReady();
-const service = createInteractionService({ managed: true, watchFs: true, globalThemesRoot, codeThemesRoot, projectIds: new Map(registry.projects.map(p => [p.docsRoot, p.id])), registryFile: process.env.CODECAINE_DOCS_REGISTRY! });
+const service = createInteractionService({ managed: true, watchFs: true, globalThemesRoot, codeThemesRoot, projectIds: new Map(registry.projects.map(p => [p.docsRoot, p.id])), registryFile });
 await loadGuidance();
 // The scan of the registered workspaces runs after the ready line, so no workspace holds the start. It opens one file watcher
 // per docs root: 457 roots took 97 s on 2026-11-26, past the supervisor's 30 s start limit.
 let scanning = true;
+// The runtime entry stays Promise code: Bun.serve's fetch handler is its boundary, and each request answers with a
+// response, a 500 included, never a rejection.
 /**
  * The project of a request. While the startup scan runs, a registered project not scanned yet gets the workspaces at or above
  * its root scanned at once. Any of them can be the one that finds it and one can be slow, so the first that finds it answers.
@@ -52,7 +60,7 @@ const server = Bun.serve({ hostname: '127.0.0.1', port: 0, idleTimeout: 120, asy
       // newestTaskUseMs: ms since the most recent authoring-task call (null without tasks). patches: undo-ledger counts.
       // memory and jscHeapSize: process.memoryUsage() and JavaScriptCore's heap size in bytes (runtime-health.ts).
       const stats: ReturnType<typeof service.stats> & { newestTaskUseMs?: number | null } = service.stats();
-      return Response.json({ service: 'codecaine-docs-runtime', build: process.env.CODECAINE_DOCS_BUILD, ...stats, newestTaskUseMs: stats.newestTaskUseMs ?? null, patches: ledgerStats(), ...memoryReport() });
+      return Response.json({ service: 'codecaine-docs-runtime', build, ...stats, newestTaskUseMs: stats.newestTaskUseMs ?? null, patches: ledgerStats(), ...memoryReport() });
     }
     if (url.pathname === '/tools') return Response.json({ tools: service.listTools() });
     // The supervisor registers the complete discovery of a workspace after docs_capabilities, whose reply pages only project ids and names.

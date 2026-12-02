@@ -1,24 +1,35 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
+import { Data, Effect } from 'effect';
 import type { DocsProject } from '../discovery';
 
 export type Registry = { schemaVersion: 1; workspaces: string[]; projects: DocsProject[] };
-export async function readRegistry(file: string, workspace: string): Promise<Registry> {
-  try {
-    const value = JSON.parse(await readFile(file, 'utf8'));
-    if (value.schemaVersion !== 1 || !Array.isArray(value.workspaces) || !Array.isArray(value.projects)) throw new Error('Invalid Docs project registry');
-    return value;
-  } catch (error: any) {
-    if (error.code !== 'ENOENT') throw error;
-    return { schemaVersion: 1, workspaces: [workspace], projects: [] };
-  }
-}
-export async function writeRegistry(file: string, registry: Registry) {
-  await mkdir(dirname(file), { recursive: true, mode: 0o700 });
+/** The registry file is not a registry, or it could not be read or written. */
+export class RegistryError extends Data.TaggedError('RegistryError')<{ readonly message: string }> {}
+/** The registry file does not exist. */
+class NoRegistry extends Data.TaggedError('NoRegistry') {}
+const attempt = <A>(run: () => Promise<A>) => Effect.tryPromise({ try: run, catch: (cause) => new RegistryError({ message: cause instanceof Error ? cause.message : String(cause) }) });
+
+/** The registry, or a new one that lists `workspace` when the file does not exist. */
+const readRegistryEffect = (file: string, workspace: string) => Effect.gen(function* () {
+  const text = yield* Effect.tryPromise({
+    try: () => readFile(file, 'utf8'),
+    catch: (cause) => (cause as { code?: unknown })?.code === 'ENOENT' ? new NoRegistry() : new RegistryError({ message: cause instanceof Error ? cause.message : String(cause) }),
+  });
+  const value = yield* Effect.try({ try: (): any => JSON.parse(text), catch: (cause) => new RegistryError({ message: cause instanceof Error ? cause.message : String(cause) }) });
+  if (value.schemaVersion !== 1 || !Array.isArray(value.workspaces) || !Array.isArray(value.projects)) return yield* new RegistryError({ message: 'Invalid Docs project registry' });
+  return value as Registry;
+}).pipe(Effect.catchTag('NoRegistry', (): Effect.Effect<Registry> => Effect.succeed({ schemaVersion: 1, workspaces: [workspace], projects: [] })));
+/** Promise facade of readRegistryEffect. It rejects with RegistryError. */
+export const readRegistry = (file: string, workspace: string): Promise<Registry> => Effect.runPromise(readRegistryEffect(file, workspace));
+
+/** Write the registry through a temp file and a rename. Promise facade: it rejects with RegistryError. */
+export const writeRegistry = (file: string, registry: Registry): Promise<void> => Effect.runPromise(Effect.gen(function* () {
+  yield* attempt(() => mkdir(dirname(file), { recursive: true, mode: 0o700 }));
   const temporary = `${file}.${process.pid}.tmp`;
-  await writeFile(temporary, JSON.stringify(registry, null, 2) + '\n', { mode: 0o600 });
-  await rename(temporary, file);
-}
+  yield* attempt(() => writeFile(temporary, JSON.stringify(registry, null, 2) + '\n', { mode: 0o600 }));
+  yield* attempt(() => rename(temporary, file));
+}));
 export function mergeDiscovery(registry: Registry, workspace: string, projects: DocsProject[]): Registry {
   const next = new Map(registry.projects.map(p => [p.docsRoot, p]));
   for (const p of projects) next.set(p.docsRoot, { ...p, id: next.get(p.docsRoot)?.id ?? p.id });
@@ -37,8 +48,8 @@ export function createRegistrySaver(save: () => Promise<void>, log: (message: st
  * project, so the complete discovery of its scope.workspace comes from discover. Every other reply is its own
  * discovery, and the supervisor's remember ignores a reply that is not one.
  */
-export const replyDiscovery = async (reply: any, discover: (workspace: string) => Promise<unknown>): Promise<unknown> =>
-  reply?.ok && typeof reply.scope?.workspace === 'string' ? discover(reply.scope.workspace) : reply;
+export const replyDiscovery = (reply: any, discover: (workspace: string) => Promise<unknown>): Promise<unknown> =>
+  reply?.ok && typeof reply.scope?.workspace === 'string' ? discover(reply.scope.workspace) : Promise.resolve(reply);
 export function projectRoute(pathname: string): { id: string; apiPath?: string; redirect?: string } | null {
   const match = pathname.match(/^\/projects\/([a-z0-9-]+)\/docs(\/.*)?$/);
   if (!match) return null;

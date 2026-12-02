@@ -64,7 +64,7 @@ test('with an upstream key file and the viewer off, only /health passes without 
 test('a key file setting that names an empty or a missing file stops the supervisor with exit 78', async () => {
   const { root, env } = await scratch();
   await writeFile(join(root, 'empty'), '');
-  for (const [file, text] of [['empty', 'names an empty file'], ['missing', 'cannot be read']]) {
+  for (const [file, text] of [['empty', 'names an empty file'], ['missing', 'cannot be read']] as const) {
     const run = Bun.spawnSync([process.execPath, SUPERVISOR], { env: { ...env, CODECAINE_DOCS_UPSTREAM_KEY_FILE: join(root, file) }, timeout: 20000 });
     expect(run.exitCode).toBe(78);
     expect(run.stderr.toString()).toContain(text);

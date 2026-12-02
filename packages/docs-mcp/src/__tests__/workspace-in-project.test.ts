@@ -16,8 +16,7 @@ beforeEach(async () => {
   base = await realpath(await mkdtemp(join(tmpdir(), "docs-workspace-in-project-")));
   registryFile = join(base, "state", "projects.json");
   await mkdir(join(base, "state"));
-  process.env.CODECAINE_DOCS_BUILD ??= "workspace-in-project-test";
-  service = createInteractionService({ judgmentEngine: null, managed: true, registryFile });
+  service = createInteractionService({ judgmentEngine: null, managed: true, env: { CODECAINE_DOCS_BUILD: "workspace-in-project-test" }, registryFile });
 });
 afterEach(async () => {
   service.close();

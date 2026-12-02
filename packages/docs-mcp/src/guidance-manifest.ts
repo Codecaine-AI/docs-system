@@ -479,8 +479,8 @@ const SEQUENCE_UNITS: readonly UnitSpec[] = [
   },
 ];
 
-/** The full manifest, a fresh copy on each call. */
-export async function guidanceManifest(): Promise<ManifestUnit[]> {
+/** The full manifest, a fresh copy on each call. It reads nothing, so it is a plain function. */
+export function guidanceManifest(): ManifestUnit[] {
   return structuredClone([
     ...DOCS_UNITS.map(unit => ({ skill: "docs-system" as const, ...unit })),
     ...SEQUENCE_UNITS.map(unit => ({ skill: "sequence" as const, ...unit })),

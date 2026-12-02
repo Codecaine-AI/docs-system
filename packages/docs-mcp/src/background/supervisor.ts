@@ -7,22 +7,30 @@ import { createRegistrySaver, localBrowserRequest, mergeDiscovery, projectRoute,
 import { directoryHtml } from './home';
 import { DESIGN_SYSTEM_PREFIX, designSystemAssets } from './design-system-assets';
 import { deviceSearchRoots, emptyDeviceScan, scanDevice, scanWarning, type DeviceScan } from './device-discovery';
-import { loadCodecaineEnv } from '../codecaine-env';
+import { currentEnv, readSetting } from '../codecaine-env';
+import { Config as EffectConfig, Data, Effect } from 'effect';
 import { createActivator } from './activation';
 import { canActivate, createBackoff, createStateLog, rotateLog } from './activation-policy';
 import { hasUpstreamKey, loadUpstreamKey, UPSTREAM_KEY_HEADER, upstreamRefusal, viewerEnabled } from './upstream-guard';
 import { exitOnRootMarkerProblems, ROOT_MARKER_EXIT } from '../root-marker';
-// Background and client-launched processes do not inherit the shell. See codecaine-env.ts.
-loadCodecaineEnv();
+// The supervisor stays a Promise script: Bun.serve, file watchers, timers and child processes drive it. Each step that
+// can fail (a build, a runtime or viewer start, a discovery) is an Effect with a SupervisorError, run where it is used.
+// Background processes do not inherit the shell. Each child gets the process environment over the shared env file
+// (currentEnv, codecaine-env.ts), as when the supervisor copied that file into its own environment.
+
+/** A supervisor step failed. The message is what the status and background.log report. */
+class SupervisorError extends Data.TaggedError('SupervisorError')<{ readonly message: string }> {}
+const attempt = <A>(run: () => Promise<A>) => Effect.tryPromise({ try: run, catch: (cause) => new SupervisorError({ message: cause instanceof Error ? cause.message : String(cause) }) });
 // Start checks, before any lock or file write: each CODECAINE_DOCS_REQUIRED_ROOTS root has a valid marker, and a set key file holds a key.
 exitOnRootMarkerProblems();
-let upstreamKey: string | null = null;
-try { upstreamKey = loadUpstreamKey(); } catch (e) { console.error(`[docs] ${e instanceof Error ? e.message : e}`); process.exit(ROOT_MARKER_EXIT); }
+const upstreamKeyFile = loadUpstreamKey();
+if (!upstreamKeyFile.ok) { console.error(`[docs] ${upstreamKeyFile.problem}`); process.exit(ROOT_MARKER_EXIT); }
+const upstreamKey = upstreamKeyFile.key;
 const viewerOn = viewerEnabled();
 
 type Config = { sourceRoot: string; workspace: string; port: number; stateDirectory: string; legacyPort?: number };
 type Runtime = { process: ReturnType<typeof Bun.spawn>; url: string; hash: string; file: string };
-const configFile = process.env.CODECAINE_DOCS_BACKGROUND_CONFIG ?? join(homedir(), '.local/state/codecaine-docs/background.json');
+const configFile = readSetting(EffectConfig.String('CODECAINE_DOCS_BACKGROUND_CONFIG').pipe(EffectConfig.withDefault(join(homedir(), '.local/state/codecaine-docs/background.json'))));
 const config = JSON.parse(await readFile(configFile, 'utf8')) as Config;
 const stateDir = config.stateDirectory;
 // launchd appends stdout and stderr here (install-background.py StandardOutPath); nothing else rotates it.
@@ -67,7 +75,7 @@ const version = (await Bun.file(join(packageRoot, 'package.json')).json()).versi
 const startedAt = new Date().toISOString();
 function status() { return { service: 'codecaine-docs', pid: process.pid, version, startedAt, packageRoot, central: true, ready: !!active && (!viewerOn || !!viteUrl), viewer: viewerOn, build: active?.hash, buildState, error, port: server.port, projects: registry.projects.length, sourceRoot: config.sourceRoot }; }
 async function runtimeFetch(runtime: Runtime, path: string, body?: unknown) {
-  return fetch(new URL(path, runtime.url), { method: body === undefined ? 'GET' : 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(15000) });
+  return fetch(new URL(path, runtime.url), { method: body === undefined ? 'GET' : 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }), signal: AbortSignal.timeout(15000) });
 }
 async function remember(discovery: any) {
   if (!discovery?.ok || typeof discovery.workspace !== 'string' || !Array.isArray(discovery.projects)) return;
@@ -78,44 +86,62 @@ async function remember(discovery: any) {
 /** The complete discovery that an /rpc reply registers, from the runtime's /discovery. A failed read gives undefined, which remember ignores. */
 const registration = (runtime: Runtime, reply: any): Promise<any> => replyDiscovery(reply, workspace => runtimeFetch(runtime, '/discovery', { workspace }).then(r => r.json()).catch(() => undefined));
 /** A workspace's discovery on a runtime: docs_capabilities, then its complete discovery. */
-async function discoverOn(runtime: Runtime, workspace: string) {
-  const response = await runtimeFetch(runtime, '/rpc', { workspace, name: 'docs_capabilities', arguments: {} });
-  const result = await response.json() as any;
-  if (!response.ok || result.isError) throw new Error(result.structuredContent?.detail ?? result.detail ?? 'Discovery failed');
-  return registration(runtime, result.structuredContent);
-}
-async function buildRuntime(): Promise<{ hash: string; file: string }> {
+const discoverOnEffect = (runtime: Runtime, workspace: string) => Effect.gen(function* () {
+  const response = yield* attempt(() => runtimeFetch(runtime, '/rpc', { workspace, name: 'docs_capabilities', arguments: {} }));
+  const result = yield* attempt(() => response.json() as Promise<any>);
+  if (!response.ok || result.isError) return yield* new SupervisorError({ message: result.structuredContent?.detail ?? result.detail ?? 'Discovery failed' });
+  return yield* attempt(() => registration(runtime, result.structuredContent));
+});
+/** Promise facade of discoverOnEffect. It rejects with SupervisorError. */
+const discoverOn = (runtime: Runtime, workspace: string) => Effect.runPromise(discoverOnEffect(runtime, workspace));
+/** Bundle the managed runtime with the hashes of its guidance sources, and keep the artifact under builds/ by its hash. */
+const buildRuntime = Effect.gen(function* () {
   const sourcePaths = ['authoring-guidance.ts', 'visual-component-guidance.ts', 'project-markdown.ts'].map(p => `packages/docs-model/src/${p}`);
-  for await (const path of new Bun.Glob('packages/docs-model/src/components/*/manifest.ts').scan(config.sourceRoot)) sourcePaths.push(path);
-  const sourceHashes = Object.fromEntries(await Promise.all(sourcePaths.map(async path => [path, createHash('sha256').update(await readFile(join(config.sourceRoot, path))).digest('hex')])));
-  const result = await Bun.build({ entrypoints: [join(packageRoot, 'src/managed-runtime.ts')], target: 'bun', format: 'esm', packages: 'bundle', define: { __DOCS_RUNTIME_SOURCES__: JSON.stringify(sourceHashes) } });
-  if (!result.success) throw new Error(result.logs.map(String).join('\n'));
-  if (result.outputs.length !== 1) throw new Error('Managed runtime must produce one JavaScript artifact');
-  const bytes = await result.outputs[0]!.arrayBuffer();
+  sourcePaths.push(...yield* attempt(() => Array.fromAsync(new Bun.Glob('packages/docs-model/src/components/*/manifest.ts').scan(config.sourceRoot))));
+  const sourceHashes = Object.fromEntries(yield* Effect.forEach(sourcePaths, path => attempt(() => readFile(join(config.sourceRoot, path))).pipe(Effect.map(bytes => [path, createHash('sha256').update(bytes).digest('hex')] as const)), { concurrency: 'unbounded' }));
+  const result = yield* attempt(() => Bun.build({ entrypoints: [join(packageRoot, 'src/managed-runtime.ts')], target: 'bun', format: 'esm', packages: 'bundle', define: { __DOCS_RUNTIME_SOURCES__: JSON.stringify(sourceHashes) } }));
+  if (!result.success) return yield* new SupervisorError({ message: result.logs.map(String).join('\n') });
+  const output = result.outputs[0];
+  if (!output || result.outputs.length !== 1) return yield* new SupervisorError({ message: 'Managed runtime must produce one JavaScript artifact' });
+  const bytes = yield* attempt(() => output.arrayBuffer());
   const hash = createHash('sha256').update(new Uint8Array(bytes)).digest('hex');
   const file = join(builds, `runtime-${hash}.mjs`);
-  if (!existsSync(file)) await Bun.write(file, bytes);
+  if (!existsSync(file)) yield* attempt(() => Bun.write(file, bytes));
   return { hash, file };
-}
-async function startRuntime(build: { hash: string; file: string }): Promise<Runtime> {
-  const child = Bun.spawn([process.execPath, build.file], { cwd: config.sourceRoot, env: { ...process.env, CODECAINE_DOCS_PACKAGE_ROOT: packageRoot, CODECAINE_DOCS_MANAGED: '1', CODECAINE_DOCS_RUNTIME_TOKEN: token, CODECAINE_DOCS_REGISTRY: registryFile, CODECAINE_DOCS_GLOBAL_THEMES: join(stateDir, 'themes'), CODECAINE_DOCS_BUILD: build.hash }, stdout: 'pipe', stderr: 'inherit' });
-  const reader = (child.stdout as ReadableStream<Uint8Array>).getReader();
+});
+/** The first `{ ready, port }` JSON line a child prints on stdout. The child exiting first fails with `exited`. */
+const readyPort = (reader: ReadableStreamDefaultReader<Uint8Array>, exited: () => Promise<string>) => Effect.gen(function* () {
   let buffer = '';
-  let timeout: ReturnType<typeof setTimeout>;
-  try {
-    const port = await Promise.race([
-      (async () => { for (;;) { const part = await reader.read(); if (part.done) throw new Error(`Runtime exited before ready (${await child.exited})`); buffer += new TextDecoder().decode(part.value); for (const line of buffer.split('\n').slice(0, -1)) { try { const value = JSON.parse(line); if (value.ready && Number.isInteger(value.port)) return value.port as number; } catch {} } buffer = buffer.slice(buffer.lastIndexOf('\n') + 1); } })(),
-      new Promise<never>((_, reject) => { timeout = setTimeout(() => reject(new Error('Runtime startup timed out')), 30000); }),
-    ]);
-    clearTimeout(timeout!);
+  for (;;) {
+    const part = yield* attempt(() => reader.read());
+    if (part.done) return yield* new SupervisorError({ message: yield* attempt(exited) });
+    buffer += new TextDecoder().decode(part.value);
+    for (const line of buffer.split('\n').slice(0, -1)) {
+      const value: any = yield* Effect.try(() => JSON.parse(line)).pipe(Effect.orElseSucceed(() => undefined));
+      if (value?.ready && Number.isInteger(value.port)) return value.port as number;
+    }
+    buffer = buffer.slice(buffer.lastIndexOf('\n') + 1);
+  }
+});
+/** Read the rest of a child's stdout without keeping it, so the child never blocks on a full pipe. */
+const drain = (reader: ReadableStreamDefaultReader<Uint8Array>) => { void (async () => { while (!(await reader.read()).done) { /* Discard. */ } })().catch(() => {}); };
+/** Start a runtime build and wait for its ready line and a health check. A failed start kills the child. */
+const startRuntimeEffect = (build: { hash: string; file: string }) => Effect.gen(function* () {
+  const child = Bun.spawn([process.execPath, build.file], { cwd: config.sourceRoot, env: { ...currentEnv(), CODECAINE_DOCS_PACKAGE_ROOT: packageRoot, CODECAINE_DOCS_MANAGED: '1', CODECAINE_DOCS_RUNTIME_TOKEN: token, CODECAINE_DOCS_REGISTRY: registryFile, CODECAINE_DOCS_GLOBAL_THEMES: join(stateDir, 'themes'), CODECAINE_DOCS_BUILD: build.hash }, stdout: 'pipe', stderr: 'inherit' });
+  const reader = (child.stdout as ReadableStream<Uint8Array>).getReader();
+  return yield* Effect.gen(function* () {
+    const port = yield* readyPort(reader, async () => `Runtime exited before ready (${await child.exited})`).pipe(
+      Effect.timeoutOrElse({ duration: 30000, orElse: () => Effect.fail(new SupervisorError({ message: 'Runtime startup timed out' })) }),
+    );
     const runtime = { process: child, url: `http://127.0.0.1:${port}`, ...build };
-    const health = await (await runtimeFetch(runtime, '/health')).json() as any;
-    if (health.service !== 'codecaine-docs-runtime' || health.build !== build.hash) throw new Error('Replacement runtime failed its health check');
-    // Continue draining stdout without retaining child output in memory.
-    void (async () => { while (!(await reader.read()).done) {} })().catch(() => {});
+    const health = yield* attempt(async () => await (await runtimeFetch(runtime, '/health')).json() as any);
+    if (health.service !== 'codecaine-docs-runtime' || health.build !== build.hash) return yield* new SupervisorError({ message: 'Replacement runtime failed its health check' });
+    drain(reader);
     return runtime;
-  } catch (e) { clearTimeout(timeout!); child.kill(); throw e; }
-}
+  }).pipe(Effect.tapError(() => Effect.sync(() => child.kill())));
+});
+/** Promise facade of startRuntimeEffect. It rejects with SupervisorError. */
+const startRuntime = (build: { hash: string; file: string }): Promise<Runtime> => Effect.runPromise(startRuntimeEffect(build));
 // Refused activation and supervisor-update attempts back off 1 s → 60 s instead of retrying every tick.
 const activationBackoff = createBackoff();
 const updateBackoff = createBackoff();
@@ -148,9 +174,8 @@ function setCandidate(next: Runtime) {
   activationBackoff.reset(); waitLog.reset();
 }
 async function activate() {
-  let outcome;
-  try { outcome = await activator.activate(activationGuards); }
-  catch (e) { activationBackoff.refuse(); throw e; }
+  // A failed activation backs off, and the caller sees the failure.
+  const outcome = await activator.activate(activationGuards).catch((e: unknown) => { activationBackoff.refuse(); return Promise.reject(e); });
   if (outcome.status === 'waiting') {
     buildState = 'waiting-for-authoring-tasks';
     waitLog.report(`[docs] Replacement runtime waiting for ${outcome.tasks} authoring tasks, ${outcome.drafts} drafts`);
@@ -162,7 +187,7 @@ async function rebuild() {
   if (busy) { queued = true; return; }
   busy = true; buildState = 'building';
   try {
-    const build = await buildRuntime();
+    const build = await Effect.runPromise(buildRuntime);
     if (build.hash === active?.hash) { buildState = 'ready'; error = null; return; }
     const next = await startRuntime(build);
     setCandidate(next);
@@ -182,7 +207,7 @@ async function proxyRuntime(request: Request, pathname: string) {
   activeRequests++;
   requestRevision++;
   try {
-    const response = await fetch(`${runtime.url}${pathname}${url.search}`, { method: request.method, headers, body: ['GET', 'HEAD'].includes(request.method) ? undefined : request.body, signal: request.signal, redirect: 'error' });
+    const response = await fetch(`${runtime.url}${pathname}${url.search}`, { method: request.method, headers, ...(['GET', 'HEAD'].includes(request.method) ? {} : { body: request.body }), signal: request.signal, redirect: 'error' });
     if (pathname === '/rpc' && response.ok) {
       const body = await response.json() as any;
       // A failed registration read or save leaves the registry file as it was and never fails the reply.
@@ -210,18 +235,20 @@ async function registerDevice() {
   const scan: DeviceScan = { ...emptyDeviceScan(), phase: 'scanning', roots: deviceSearchRoots(registry.workspaces), startedAt: new Date().toISOString() };
   deviceScan = scan;
   // Keep the same write authority throughout the scan and its registration requests.
+  /** Register one candidate workspace the scan found. Promise facade: it rejects with SupervisorError. */
+  const register = (workspace: string) => Effect.runPromise(Effect.gen(function* () {
+    const discovery = yield* discoverOnEffect(runtime, workspace);
+    if (!discovery?.ok) return yield* new SupervisorError({ message: 'Discovery failed' });
+    for (const warning of discovery.warnings ?? []) scanWarning(scan, warning);
+    // Do not retain every Markdown-only directory as a registered workspace.
+    if (discovery.projects.length) yield* attempt(() => remember(discovery));
+    scan.added = registry.projects.filter(p => !initialRoots.has(p.docsRoot)).length;
+  }));
   activeRequests++;
   requestRevision++;
   try {
     await writeFile(scanFile, JSON.stringify(scan), { mode: 0o600 });
-    await scanDevice(scan, async workspace => {
-      const discovery = await discoverOn(runtime, workspace);
-      if (!discovery?.ok) throw new Error('Discovery failed');
-      for (const warning of discovery.warnings ?? []) scanWarning(scan, warning);
-      // Do not retain every Markdown-only directory as a registered workspace.
-      if (discovery.projects.length) await remember(discovery);
-      scan.added = registry.projects.filter(p => !initialRoots.has(p.docsRoot)).length;
-    }, scanAbort.signal, corpusRoots);
+    await scanDevice(scan, register, scanAbort.signal, corpusRoots);
     scan.phase = 'complete';
   } catch (e) { scan.phase = scanAbort.signal.aborted ? 'interrupted' : 'failed'; scanWarning(scan, String(e)); }
   finally {
@@ -285,15 +312,17 @@ const handler = async (request: Request, host: Bun.Server<SocketData>): Promise<
   }
   return new Response('Not found', { status: 404 });
 };
+/** A viewer WebSocket message as the upstream socket sends it: text as is, bytes as a Uint8Array view. */
+const frame = (message: string | Buffer): string | Uint8Array<ArrayBuffer> => typeof message === 'string' ? message : new Uint8Array(message);
 const socketHandlers = {
   open(ws: Bun.ServerWebSocket<SocketData>) {
     const upstream = new WebSocket(ws.data.url, 'vite-hmr'); ws.data.upstream = upstream;
-    upstream.addEventListener('open', () => { for (const message of ws.data.pending) upstream.send(message); ws.data.pending.length = 0; });
+    upstream.addEventListener('open', () => { for (const message of ws.data.pending) upstream.send(frame(message)); ws.data.pending.length = 0; });
     upstream.addEventListener('message', event => { if (typeof event.data === 'string') ws.send(event.data); });
     upstream.addEventListener('close', () => ws.close());
     upstream.addEventListener('error', () => ws.close());
   },
-  message(ws: Bun.ServerWebSocket<SocketData>, message: string | Buffer) { if (ws.data.upstream?.readyState === WebSocket.OPEN) ws.data.upstream.send(message); else ws.data.pending.push(message); },
+  message(ws: Bun.ServerWebSocket<SocketData>, message: string | Buffer) { if (ws.data.upstream?.readyState === WebSocket.OPEN) ws.data.upstream.send(frame(message)); else ws.data.pending.push(message); },
   close(ws: Bun.ServerWebSocket<SocketData>) { ws.data.upstream?.close(); },
 };
 const server = Bun.serve<SocketData>({ hostname: '127.0.0.1', port: config.port, idleTimeout: 120, fetch: handler, websocket: socketHandlers });
@@ -305,35 +334,24 @@ await rebuild();
 if (!active) {
   try { const last = await Bun.file(join(stateDir, 'last-good-runtime.json')).json(); active = await startRuntime(last); buildState = 'build-failed-serving-previous'; } catch {}
 }
-if (!active) throw new Error(`No working Docs runtime: ${error}`);
-async function startViewer() {
+if (!active) { console.error(`No working Docs runtime: ${error}`); process.exit(1); }
+/** Start the Vite viewer and wait for its ready line. A viewer not ready in 30 s is killed. */
+const startViewerEffect = Effect.gen(function* () {
   const bundledNode = join(dirname(process.execPath), 'node');
   const node = existsSync(bundledNode) ? bundledNode : Bun.which('node');
-  if (!node) throw new Error('Node is required for the Docs viewer');
+  if (!node) return yield* new SupervisorError({ message: 'Node is required for the Docs viewer' });
   const entry = join(stateDir, 'viewer-current.mjs');
-  await copyFile(join(packageRoot, 'src/background/viewer.mjs'), entry);
-  viewer = Bun.spawn([node, entry], { cwd: config.sourceRoot, env: { ...process.env, CODECAINE_DOCS_SOURCE_ROOT: config.sourceRoot, CODECAINE_DOCS_PUBLIC_PORT: String(server.port) }, stdout: 'pipe', stderr: 'inherit' });
-  const child = viewer;
+  yield* attempt(() => copyFile(join(packageRoot, 'src/background/viewer.mjs'), entry));
+  const child = Bun.spawn([node, entry], { cwd: config.sourceRoot, env: { ...currentEnv(), CODECAINE_DOCS_SOURCE_ROOT: config.sourceRoot, CODECAINE_DOCS_PUBLIC_PORT: String(server.port) }, stdout: 'pipe', stderr: 'inherit' });
+  viewer = child;
   const reader = (child.stdout as ReadableStream<Uint8Array>).getReader();
   const timeout = setTimeout(() => { child.kill(); }, 30000);
-  let buffer = '';
-  try {
-    for (;;) {
-      const part = await reader.read();
-      if (part.done) throw new Error('Viewer exited before ready');
-      buffer += new TextDecoder().decode(part.value);
-      for (const line of buffer.split('\n').slice(0, -1)) {
-        let value: any; try { value = JSON.parse(line); } catch { continue; }
-        if (value.ready && Number.isInteger(value.port)) {
-          viteUrl = `http://127.0.0.1:${value.port}`;
-          void (async () => { while (!(await reader.read()).done) {} })().catch(() => {});
-          return;
-        }
-      }
-      buffer = buffer.slice(buffer.lastIndexOf('\n') + 1);
-    }
-  } finally { clearTimeout(timeout); }
-}
+  const port = yield* readyPort(reader, () => Promise.resolve('Viewer exited before ready')).pipe(Effect.ensuring(Effect.sync(() => clearTimeout(timeout))));
+  viteUrl = `http://127.0.0.1:${port}`;
+  drain(reader);
+});
+/** Promise facade of startViewerEffect. It rejects with SupervisorError. */
+const startViewer = () => Effect.runPromise(startViewerEffect);
 if (viewerOn) await startViewer();
 await writeFile(join(stateDir, 'daemon.json'), JSON.stringify({ url: `http://127.0.0.1:${server.port}`, token, pid: process.pid, packageRoot, startedAt }), { mode: 0o600 });
 console.log(JSON.stringify({ ready: true, port: server.port, build: active!.hash }));
@@ -358,7 +376,7 @@ async function updateSupervisor() {
       if (!canActivate(health)) { buildState = 'waiting-for-authoring-tasks'; updateBackoff.refuse(); return; }
     }
     const result = await Bun.build({ entrypoints: [join(packageRoot, 'src/background/supervisor.ts')], target: 'bun', format: 'esm' });
-    if (!result.success) throw new Error(result.logs.map(String).join('\n'));
+    if (!result.success) { error = result.logs.map(String).join('\n'); buildState = 'build-failed-serving-previous'; selfPending = false; return; }
     // Requests may have started while building. Retry once the authority is idle.
     if (activeRequests) { updateBackoff.refuse(); return; }
     const requests = requestRevision;

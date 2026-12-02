@@ -3,17 +3,18 @@
 // users cannot call the supervisor port. With the setting unset, the guard is off.
 import { readFileSync } from 'node:fs';
 import { timingSafeEqual, createHash } from 'node:crypto';
+import { currentEnv, type Env } from '../codecaine-env';
 
 export const UPSTREAM_KEY_HEADER = 'x-kb-upstream-key';
 
-/** The key, or null when the setting is unset. A missing or empty key file throws: the supervisor exits 78. */
-export function loadUpstreamKey(env: NodeJS.ProcessEnv = process.env): string | null {
+/** The key, or null when the setting is unset. A missing or empty key file is a problem: the supervisor exits 78. */
+export function loadUpstreamKey(env: Env = currentEnv()): { ok: true; key: string | null } | { ok: false; problem: string } {
   const file = env.CODECAINE_DOCS_UPSTREAM_KEY_FILE;
-  if (!file) return null;
+  if (!file) return { ok: true, key: null };
   let key: string;
-  try { key = readFileSync(file, 'utf8').trim(); } catch { throw new Error(`CODECAINE_DOCS_UPSTREAM_KEY_FILE names a file that cannot be read: ${file}`); }
-  if (!key) throw new Error(`CODECAINE_DOCS_UPSTREAM_KEY_FILE names an empty file: ${file}`);
-  return key;
+  try { key = readFileSync(file, 'utf8').trim(); } catch { return { ok: false, problem: `CODECAINE_DOCS_UPSTREAM_KEY_FILE names a file that cannot be read: ${file}` }; }
+  if (!key) return { ok: false, problem: `CODECAINE_DOCS_UPSTREAM_KEY_FILE names an empty file: ${file}` };
+  return { ok: true, key };
 }
 
 /** Hashing both sides first gives equal lengths, so the compare takes the same time for any header value. */
@@ -35,4 +36,4 @@ export function upstreamRefusal(request: Request, key: string | null, log: (line
 }
 
 /** CODECAINE_DOCS_VIEWER=0 turns the Vite viewer off. Any other value, or none, keeps it on. */
-export const viewerEnabled = (env: NodeJS.ProcessEnv = process.env) => env.CODECAINE_DOCS_VIEWER !== '0';
+export const viewerEnabled = (env: Env = currentEnv()) => env.CODECAINE_DOCS_VIEWER !== '0';

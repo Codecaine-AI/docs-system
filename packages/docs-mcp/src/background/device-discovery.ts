@@ -1,4 +1,8 @@
-/** Enumerate local corpus candidates without rewriting them. Registration stays in the shared runtime. */
+/**
+ * Enumerate local corpus candidates without rewriting them. Registration stays in the shared runtime.
+ * The scan stays Promise code: every folder read races a 2.5 s timeout and the scan's AbortSignal, and a failed
+ * read becomes a scan warning, never a failure of the scan.
+ */
 import { lstat, readdir, readFile, realpath } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
@@ -57,8 +61,10 @@ async function reachedThroughSymlink(path: string, signal?: AbortSignal): Promis
   let current: string = sep;
   for (const part of parts) {
     current = join(current, part);
-    try { if ((await filesystemRead(lstat(current), signal)).isSymbolicLink()) return true; }
-    catch (e: any) { if (e?.code === 'ENOENT' || e?.code === 'ENOTDIR') return false; throw e; }
+    // A missing component ends the check. Any other failure rejects with the read's own error.
+    const stat = await filesystemRead(lstat(current), signal).catch((e: any) => e?.code === 'ENOENT' || e?.code === 'ENOTDIR' ? null : Promise.reject(e));
+    if (stat === null) return false;
+    if (stat.isSymbolicLink()) return true;
   }
   return false;
 }

@@ -23,6 +23,7 @@ export function designSystemPackage(fromDir: string) {
  * Both the requested path and the file's real path must be SERVED paths inside the package, with no dot
  * segment or dotfile, so a symlink cannot reach another folder; everything else is 404.
  * Files are read per request, so a design-system rebuild reaches the page on its next load.
+ * The handler stays async: Bun.serve's fetch awaits it, and every failure is a response.
  */
 export function designSystemAssets(fromDir: string) {
   let root: string | undefined;
