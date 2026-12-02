@@ -1,0 +1,145 @@
+import { describe, expect, test } from "bun:test";
+import {
+  JUDGE_CHECKS,
+  JudgeClient,
+  OpenAIJudgeAdapter,
+  PendingBlockTracker,
+  evaluateCheck,
+  type JudgeAdapter,
+  type JudgeCheck,
+} from "./index";
+
+describe("Decisions Judge and Eval Harness (cp3)", () => {
+  test("every JudgeCheck in JUDGE_CHECKS has version, hysteresis, and tune + held-out evalCases", () => {
+    expect(JUDGE_CHECKS.length).toBeGreaterThan(0);
+    for (const check of JUDGE_CHECKS) {
+      expect(check.version).toBeGreaterThanOrEqual(1);
+      expect(check.threshold).toBeGreaterThan(check.clearBelow);
+      expect(check.evalCases.length).toBeGreaterThan(0);
+      expect(check.evalCases.some((c) => c.split === "tune")).toBe(true);
+      expect(check.evalCases.some((c) => c.split === "held-out")).toBe(true);
+    }
+  });
+
+  test("caches verdicts by (contentHash, version, model) and enforces threshold/clearBelow hysteresis", async () => {
+    let calls = 0;
+    let nextProb = 0.9;
+    const adapter: JudgeAdapter = {
+      name: "mock",
+      model: "gpt-6-luna",
+      async evaluate({ checks }) {
+        calls++;
+        return new Map(checks.map((c) => [c.id, nextProb]));
+      },
+    };
+    const check: JudgeCheck = { ...JUDGE_CHECKS[0]!, mode: "gate", threshold: 0.85, clearBelow: 0.65 };
+    const client = new JudgeClient({ adapter });
+
+    // 1. First call: prob 0.90 >= 0.85 -> raised
+    const v1 = await client.evaluateBlock(
+      { blockId: "b1", blockType: "paragraph", contentHash: "h1", text: "Passive." },
+      [check],
+    );
+    expect(calls).toBe(1);
+    expect(v1[0]!.raised).toBe(true);
+    expect(v1[0]!.cached).toBe(false);
+
+    // 2. Same contentHash -> cache hit, 0 new adapter calls
+    const v2 = await client.evaluateBlock(
+      { blockId: "b1", blockType: "paragraph", contentHash: "h1", text: "Passive." },
+      [check],
+    );
+    expect(calls).toBe(1);
+    expect(v2[0]!.cached).toBe(true);
+    expect(v2[0]!.raised).toBe(true);
+
+    // 3. New contentHash with prob 0.72 (between clearBelow 0.65 and threshold 0.85) -> stays raised (hysteresis)
+    nextProb = 0.72;
+    const v3 = await client.evaluateBlock(
+      { blockId: "b1", blockType: "paragraph", contentHash: "h2", text: "Still passive." },
+      [check],
+    );
+    expect(calls).toBe(2);
+    expect(v3[0]!.raised).toBe(true);
+
+    // 4. New contentHash with prob 0.50 (< clearBelow 0.65) -> clears
+    nextProb = 0.5;
+    const v4 = await client.evaluateBlock(
+      { blockId: "b1", blockType: "paragraph", contentHash: "h3", text: "Active." },
+      [check],
+    );
+    expect(calls).toBe(3);
+    expect(v4[0]!.raised).toBe(false);
+  });
+
+  test("drift demotion moves a gated check to advise when agreement drops", () => {
+    const adapter: JudgeAdapter = { name: "mock", model: "gpt-6-luna", async evaluate() { return new Map(); } };
+    const client = new JudgeClient({ adapter });
+    const check: JudgeCheck = { ...JUDGE_CHECKS[0]!, mode: "gate", minAgreement: 0.85 };
+
+    expect(client.effectiveMode(check)).toBe("gate");
+    expect(client.checkDrift(check, 0.72)).toBe(true);
+    expect(client.effectiveMode(check)).toBe("advise");
+    expect(client.checkDrift(check, 0.90)).toBe(false);
+    expect(client.effectiveMode(check)).toBe("gate");
+  });
+
+  test("PendingBlockTracker defers part-built canvas blocks across 10 writes until another block or flushAll", () => {
+    const tracker = new PendingBlockTracker();
+    for (let i = 0; i < 10; i++) {
+      expect(tracker.recordTouch("task-1", "canvas-1", "canvas")).toEqual([]);
+    }
+    expect(tracker.isPending("task-1", "canvas-1")).toBe(true);
+    // Moving to another block releases canvas-1
+    expect(tracker.recordTouch("task-1", "p-1", "paragraph")).toEqual(["canvas-1"]);
+    expect(tracker.isPending("task-1", "canvas-1")).toBe(false);
+
+    // flushAll (docs_check) releases pending canvas blocks
+    tracker.recordTouch("task-1", "canvas-2", "canvas");
+    expect(tracker.flushAll("task-1")).toEqual(["canvas-2"]);
+    expect(tracker.flushAll("task-1")).toEqual([]);
+  });
+
+  test("fails open when OPENAI_API_KEY is unset or adapter throws", async () => {
+    const logs: string[] = [];
+    const noKey = new OpenAIJudgeAdapter({ apiKey: "" });
+    expect(noKey.available).toBe(false);
+    const clientNoKey = new JudgeClient({ adapter: noKey, logger: (m) => logs.push(m) });
+    const vNoKey = await clientNoKey.evaluateBlock(
+      { blockId: "b1", blockType: "paragraph", contentHash: "h1", text: "Hello." },
+      JUDGE_CHECKS,
+    );
+    expect(vNoKey).toEqual([]);
+
+    const broken: JudgeAdapter = {
+      name: "broken",
+      model: "gpt-6-luna",
+      async evaluate() {
+        throw new Error("network down");
+      },
+    };
+    const clientBroken = new JudgeClient({ adapter: broken, logger: (m) => logs.push(m) });
+    const vBroken = await clientBroken.evaluateBlock(
+      { blockId: "b1", blockType: "paragraph", contentHash: "h1", text: "Hello." },
+      JUDGE_CHECKS,
+    );
+    expect(vBroken).toEqual([]);
+    expect(logs.some((m) => m.includes("fail-open") && m.includes("network down"))).toBe(true);
+  });
+
+  test("evaluateCheck sweeps tune thresholds and reports held-out agreement", async () => {
+    const check = JUDGE_CHECKS[0]!;
+    const adapter: JudgeAdapter = {
+      name: "mock",
+      model: "gpt-6-luna",
+      async evaluate({ block }) {
+        const c = check.evalCases.find((x) => x.id === block.blockId)!;
+        return new Map([[check.id, c.label ? 0.92 : 0.12]]);
+      },
+    };
+    const report = await evaluateCheck(check, adapter);
+    expect(report.tuneAgreement).toBe(1);
+    expect(report.heldOutAgreement).toBe(1);
+    expect(report.meetsBar).toBe(true);
+  });
+});
