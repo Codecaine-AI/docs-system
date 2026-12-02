@@ -13,6 +13,7 @@ import { isQuoted } from "../../text/quotes";
 import { sentenceFields } from "../../text/sentence-fields";
 import { isAttributive, isBe, isParticiple, skipModifiers } from "../../text/verbs";
 import type { StyleMatch, StyleRule } from "../../types";
+import { Schema } from "effect"
 
 export const passiveVoiceRule: StyleRule = {
   id: "ste.passive-voice",
@@ -50,12 +51,13 @@ export const passiveVoiceRule: StyleRule = {
   },
 };
 
-interface Passive {
-  start: number;
-  end: number;
+const Passive = Schema.Struct({
+  start: Schema.mutableKey(Schema.Number),
+  end: Schema.mutableKey(Schema.Number),
   /** A "by" phrase in the same clause names the actor. */
-  byActor: boolean;
-}
+  byActor: Schema.mutableKey(Schema.Boolean)
+})
+type Passive = typeof Passive.Type
 
 /** Participles that read as a plain state after "be": "The sweep is done." */
 const STATES = new Set(["closed", "done", "finished", "gone", "locked", "opened", "unlocked"]);

@@ -3,6 +3,7 @@ import { cp, mkdir, mkdtemp, readdir, realpath, rm, utimes } from "node:fs/promi
 import { dirname, join, relative, resolve } from "node:path";
 import assert from "node:assert/strict";
 
+// TODO(port:A-FN): copyFixture: convertible: no await or throw in try, no runner in reach, no returned Promise
 async function copyFixture(source: string, target: string) {
   // Git does not version mtimes. Give the same checked-in files the same metadata on every checkout.
   await mkdir(target);
@@ -28,6 +29,7 @@ function maskBacklinkTimes(data: Record<string, unknown>) {
   }
 }
 
+// TODO(port:A-FN): capture: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 async function capture(workspace: string) {
   const { createDocsServeApp } = await import("../../packages/docs-workbench/src/server");
   const { createInteractionService } = await import("../../packages/docs-mcp/src/service");
@@ -46,6 +48,7 @@ async function capture(workspace: string) {
     "/api/events": "Unbounded server-sent event stream.",
     docs_changeset_read: "The corpus contains no staged changeset.",
   };
+  // TODO(port:A-CALLBACK): get: convertible: no await or throw in try, no runner in reach, no returned Promise
   async function get(route: string, args: Record<string, string> = {}, concrete = route, expectedStatus = 200) {
     const url = concrete + (Object.keys(args).length ? "?" + new URLSearchParams(args) : "");
     const response = await app.handle(new Request("http://localhost" + url));
@@ -64,6 +67,7 @@ async function capture(workspace: string) {
     http.set(url, { status: response.status, headers, body });
     return bytes;
   }
+  // TODO(port:A-CALLBACK): call: convertible: no await or throw in try, no runner in reach, no returned Promise
   async function call(name: string, args: Record<string, unknown>) {
     const result = await service.call(workspace, name, args);
     const data = result.structuredContent;
@@ -142,6 +146,7 @@ async function capture(workspace: string) {
 
 const temp = process.env.TMPDIR;
 assert(temp);
+// TODO(port:A-FN): requireChild: convertible: no await or throw in try, no runner in reach, no returned Promise
 async function requireChild(root: string, child: string | undefined) {
   assert(child);
   const rel = relative(await realpath(root), await realpath(child));

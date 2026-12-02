@@ -2,6 +2,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { realpath } from 'node:fs/promises';
 
+// TODO(port:A-FN): centralProjectUrl: it reads `arguments`
 /** Connect ordinary serve commands to the installed service without a reverse package dependency. */
 export async function centralProjectUrl(docsRoot: string): Promise<string | null> {
   const directory = process.env.CODECAINE_DOCS_STATE_DIR ?? join(homedir(), '.local/state/codecaine-docs');

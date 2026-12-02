@@ -45,6 +45,7 @@ const DEFAULT_CONCURRENCY = 16;
  */
 const JUDGE_PAGES = 1;
 
+// TODO(port:A-FN): sweep: convertible: no await or throw in try, no runner in reach, no returned Promise
 export async function sweep(options: SweepOptions): Promise<SweepResult> {
   const startedAt = new Date().toISOString();
   const emit = (event: SweepEvent) => options.onEvent?.(event);
@@ -66,6 +67,7 @@ export async function sweep(options: SweepOptions): Promise<SweepResult> {
   // only its first occurrence pays for model calls.
   const rewrites = new Map<string, Promise<{ change: BlockChange; key: string }>>();
 
+  // TODO(port:A-CALLBACK): tier2: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   async function tier2(page: SweepPage, findings: StyleFinding[], exempt: ReadonlySet<string>): Promise<JudgedPage | undefined> {
     if (!judgeUp) {
       emit({ type: "tier", path: page.path, tier: 2, detail: "skipped: the judge is unavailable" });
@@ -86,6 +88,7 @@ export async function sweep(options: SweepOptions): Promise<SweepResult> {
     }
   }
 
+  // TODO(port:A-CALLBACK): tier3: it returns `Promise.all( jobs.map(async (job) => { const ...`, which may be a Promise
   async function tier3(
     path: string,
     working: DocDocument,
@@ -105,6 +108,7 @@ export async function sweep(options: SweepOptions): Promise<SweepResult> {
     const jobs = planRewrites(path, working, rewriteFindings(path, working, judged, scope), exempt);
     emit({ type: "tier", path, tier: 3, detail: `${jobs.length} blocks to rewrite` });
     const services = { rewriter: options.rewriter!, judge, verifier };
+    // TODO(port:A-CALLBACK): map callback: it sits inside a ported function, and a runner must not run inside an Effect
     return Promise.all(
       jobs.map(async (job) => {
         const input = rewriteKey(job);
@@ -114,6 +118,7 @@ export async function sweep(options: SweepOptions): Promise<SweepResult> {
           const first = await earlier;
           change = reuseRewrite(first.change, first.key, job);
         } else {
+          // TODO(port:A-CALLBACK): rewriteSlot callback: it sits inside a ported function, and a runner must not run inside an Effect
           const pending = rewriteSlot(async () => {
             const fresh = await runRewrite(job, services);
             for (const attempt of fresh.attempts ?? []) if (attempt.model) models.add(attempt.model);
@@ -128,6 +133,7 @@ export async function sweep(options: SweepOptions): Promise<SweepResult> {
     );
   }
 
+  // TODO(port:A-CALLBACK): autofix: it sits inside a ported function, and a runner must not run inside an Effect
   /**
    * The autofixes of one page. The re-lint guard runs first, so Sol is asked only about fixes that
    * could land. When Sol refuses one, the guard runs again without it, and without every fix it did
@@ -167,6 +173,7 @@ export async function sweep(options: SweepOptions): Promise<SweepResult> {
     return { page, findings, candidates, guarded, exempt };
   });
 
+  // TODO(port:A-CALLBACK): map callback: it sits inside a ported function, and a runner must not run inside an Effect
   const pages = await Promise.all(
     linted.map(async ({ page, findings, candidates, guarded, exempt }): Promise<PageResult> => {
       const deep = isDeep(page.path);

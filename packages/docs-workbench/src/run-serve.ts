@@ -52,6 +52,7 @@ export interface RunServeOptions {
   log?: (message: string) => void;
 }
 
+// TODO(port:A-FN): runServe: convertible: no await or throw in try, no runner in reach, no returned Promise
 export async function runServe(options: RunServeOptions): Promise<void> {
   const log = options.log ?? ((message: string) => console.error(message));
   const { docsRoot, port } = options;

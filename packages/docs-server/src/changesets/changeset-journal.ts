@@ -17,6 +17,7 @@ import {
   type DocChangeSet,
   type DocChangeSetResolvedBy,
 } from "./changesets-sidecar";
+import { Schema } from "effect"
 
 /**
  * The apply journal of one change-set accept: `.changesets/<id>.journal.json`.
@@ -57,18 +58,20 @@ import {
  *   until a person resolves it (a reject drops the journal).
  */
 
-export type ChangeSetJournalEntry = {
-  docPath: string;
-  proposalId: string;
+export const ChangeSetJournalEntry = Schema.Struct({
+  docPath: Schema.mutableKey(Schema.String),
+  proposalId: Schema.mutableKey(Schema.String),
   /** The page hash the proposal was staged on (docs_read form). */
-  baseHash: string | null;
+  baseHash: Schema.mutableKey(Schema.NullOr(Schema.String)),
   /** SHA-256 of the raw doc.json bytes before the apply; null for a page that did not exist. */
-  beforeHash: string | null;
-  done: boolean;
+  beforeHash: Schema.mutableKey(Schema.NullOr(Schema.String)),
+  done: Schema.mutableKey(Schema.Boolean),
   /** Accepted before this apply began: recovery leaves its page and proposal alone. */
-  preAccepted?: boolean;
-};
+  preAccepted: Schema.mutableKey(Schema.optionalKey(Schema.Boolean))
+})
+export type ChangeSetJournalEntry = typeof ChangeSetJournalEntry.Type
 
+// TODO(port:S-STRUCT) ChangeSetJournal stays a TypeScript type: it uses the imported type DocChangeSetResolvedBy.
 export type ChangeSetJournal = {
   id: string;
   startedAt: string;
@@ -108,12 +111,14 @@ export function isChangeSetJournalFileName(name: string): boolean {
   return name.endsWith(".journal.json");
 }
 
+// TODO(port:A-FN): writeChangeSetJournal: convertible: no await or throw in try, no runner in reach, no returned Promise
 export async function writeChangeSetJournal(docsRoot: string, journal: ChangeSetJournal): Promise<void> {
   const abs = changeSetJournalAbs(docsRoot, journal.id);
   if (!abs) throw new Error(`Invalid change-set id: ${journal.id}`);
   await docsFs(docsRoot).atomicWrite(abs, `${JSON.stringify(journal, null, 2)}\n`);
 }
 
+// TODO(port:A-FN): deleteChangeSetJournal: convertible: no await or throw in try, no runner in reach, no returned Promise
 export async function deleteChangeSetJournal(docsRoot: string, id: string): Promise<void> {
   const abs = changeSetJournalAbs(docsRoot, id);
   if (!abs) return;
@@ -130,12 +135,14 @@ function isJournal(value: unknown): value is ChangeSetJournal {
     Array.isArray(journal.treeOpsDone);
 }
 
-export type ChangeSetRecovery = {
-  id: string;
-  outcome: "applied" | "restored" | "conflict" | "skipped";
-  detail?: string;
-};
+export const ChangeSetRecovery = Schema.Struct({
+  id: Schema.mutableKey(Schema.String),
+  outcome: Schema.mutableKey(Schema.Literals(["applied", "restored", "conflict", "skipped"])),
+  detail: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+export type ChangeSetRecovery = typeof ChangeSetRecovery.Type
 
+// TODO(port:A-FN): restorePage: it returns `withPathLock(jsonAbs, async () => { const fs ...`, which may be a Promise
 /**
  * Puts one page back to its exact bytes before the apply (the history blob of `beforeHash`), when its live bytes are
  * this change-set's. A page already at those bytes is left alone, so a rerun is a no-op. Undefined on success, else
@@ -144,6 +151,7 @@ export type ChangeSetRecovery = {
 export async function restorePage(docsRoot: string, id: string, entry: ChangeSetJournalEntry): Promise<string | undefined> {
   const jsonAbs = resolveDocBundleJsonPath(docsRoot, entry.docPath);
   if (!jsonAbs) return `Invalid docs path: ${entry.docPath}`;
+  // TODO(port:A-CALLBACK): withPathLock callback: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   return withPathLock(jsonAbs, async () => {
     const fs = docsFs(docsRoot);
     let live: Buffer | null;
@@ -182,6 +190,7 @@ export async function restorePage(docsRoot: string, id: string, entry: ChangeSet
   });
 }
 
+// TODO(port:A-FN): moveBack: convertible: no await or throw in try, no runner in reach, no returned Promise
 /** Moves a page an interrupted apply moved back to where it was. Undefined when it is back (or never moved). */
 async function moveBack(
   docsRoot: string,
@@ -243,6 +252,7 @@ function ownerAlive(owner: { pid: number; processStart?: string }): boolean {
   return processStartStamp(owner.pid) === owner.processStart;
 }
 
+// TODO(port:A-FN): appliedProven: convertible: no await or throw in try, no runner in reach, no returned Promise
 /**
  * Before recovery calls a journal applied: every entry this apply wrote holds bytes this change-set wrote with its
  * proposal accepted, and every page move is at its destination only. A failed final write followed by a rollback
@@ -263,6 +273,7 @@ async function appliedProven(docsRoot: string, id: string, journal: ChangeSetJou
   }
   for (const op of record.treeOps) {
     if (op.kind !== "move-doc") continue;
+    // TODO(port:A-CALLBACK): there: it returns `abs ? docsFs(docsRoot).readFile(abs).then(() ...`, which may be a Promise
     const there = async (path: string) => {
       const abs = resolveDocBundleJsonPath(docsRoot, path);
       return abs ? docsFs(docsRoot).readFile(abs).then(() => true, () => false) : false;
@@ -272,6 +283,7 @@ async function appliedProven(docsRoot: string, id: string, journal: ChangeSetJou
   return true;
 }
 
+// TODO(port:A-FN): getProposalStatus: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 async function getProposalStatus(docsRoot: string, docPath: string, proposalId: string): Promise<string | null> {
   const jsonAbs = resolveDocBundleJsonPath(docsRoot, docPath);
   if (!jsonAbs) return null;
@@ -283,11 +295,13 @@ async function getProposalStatus(docsRoot: string, docPath: string, proposalId: 
   }
 }
 
+// TODO(port:A-FN): reopenProposalFile: it returns `withPathLock(sidecarAbs, async () => { const ...`, which may be a Promise
 /** Sets one accepted proposal back to staged, so the next accept applies it again. */
 async function reopenProposalFile(docsRoot: string, docPath: string, proposalId: string): Promise<string | undefined> {
   const jsonAbs = resolveDocBundleJsonPath(docsRoot, docPath);
   if (!jsonAbs) return `Invalid docs path: ${docPath}`;
   const sidecarAbs = join(jsonAbs, "..", "proposals.json");
+  // TODO(port:A-CALLBACK): withPathLock callback: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   return withPathLock(sidecarAbs, async () => {
     const fs = docsFs(docsRoot);
     try {
@@ -309,6 +323,7 @@ async function reopenProposalFile(docsRoot: string, docPath: string, proposalId:
   });
 }
 
+// TODO(port:A-FN): recoverChangeSetJournal: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** Recovers one journal (see the module comment). */
 export async function recoverChangeSetJournal(docsRoot: string, id: string): Promise<ChangeSetRecovery> {
   const abs = changeSetJournalAbs(docsRoot, id);
@@ -364,6 +379,7 @@ export async function recoverChangeSetJournal(docsRoot: string, id: string): Pro
       // A rollback that began may have stopped inside its own move back (after the rename, before the link
       // rewrites): a page only at its source then proves nothing, as after a recovery's own move back.
       const begunBefore = (journal.moveBackStarted ?? []).includes(index) || journal.rollingBack === true;
+      // TODO(port:A-CALLBACK): markStarted: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
       const markStarted = async (): Promise<string | undefined> => {
         if (begunBefore) return undefined;
         journal.moveBackStarted = [...(journal.moveBackStarted ?? []), index];
@@ -418,6 +434,7 @@ export async function recoverChangeSetJournal(docsRoot: string, id: string): Pro
   return problems.length > 0 ? { id, outcome: "conflict", detail: problems.join(" ") } : { id, outcome: "restored" };
 }
 
+// TODO(port:A-FN): recoverChangeSetJournals: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** Recovers every journal under `.changesets/`. Logs one line per journal. */
 export async function recoverChangeSetJournals(docsRoot: string): Promise<ChangeSetRecovery[]> {
   let names: string[];

@@ -7,6 +7,7 @@ export function mountSearch(host: HTMLElement) {
   const status = host.querySelector<HTMLElement>('[role=status]')!;
   let entries: Promise<SearchEntry[]> | undefined;
   let request = 0;
+  // TODO(port:A-CALLBACK): update: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   const update = async () => {
     const current = ++request;
     try {

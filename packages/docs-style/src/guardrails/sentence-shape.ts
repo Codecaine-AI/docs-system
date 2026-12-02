@@ -80,6 +80,7 @@ function pointsBackAcrossBlocks(sentence: string, place: SentencePlace): string 
   return pointer;
 }
 
+// TODO(port:S-STRUCT) SentencePlace stays a TypeScript type: it uses the generic type `ReadonlySet<string>`.
 /** Where a sentence sits in the rewrite, and whether the author already wrote its words. */
 interface SentencePlace {
   /** True for the first sentence of a bullet: its pronouns point into another block. */

@@ -14,6 +14,7 @@ import { lintStyle } from "./tier1";
 /** StyleRule.autofix only ever sees the text of these blocks. */
 const AUTOFIX_TYPES: ReadonlySet<string> = new Set(["paragraph", "list-item", "callout", "heading"]);
 
+// TODO(port:S-STRUCT) AutofixCandidate stays a TypeScript type: it uses the imported type DocBlock.
 /** The fixed text of one block, before any check decides whether it lands. */
 export interface AutofixCandidate {
   block: DocBlock;

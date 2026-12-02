@@ -15,6 +15,7 @@ import { normalizeDocRefPath, rewriteDocRefPath, sameDocRef } from "./ref-match"
 import { isSafeRelativePath, resolveDocBundleJsonPath } from "./paths";
 import { checkDocsPath, docsFs, isDocsPathRefusal } from "./safe-path";
 import { guardWholeFolderOperation } from "./subtree-guard";
+import { Schema } from "effect"
 
 /**
  * Move-doc (D27, CP7 TG7.2): moves a doc bundle folder and rewrites every
@@ -32,16 +33,14 @@ import { guardWholeFolderOperation } from "./subtree-guard";
  * documented here per the checkpoint brief.
  */
 
-export type MoveDocFailure = { sourcePath: string; reason: string };
+export const MoveDocFailure = Schema.Struct({
+  sourcePath: Schema.mutableKey(Schema.String),
+  reason: Schema.mutableKey(Schema.String)
+})
+export type MoveDocFailure = typeof MoveDocFailure.Type
 
-export type MoveDocResult =
-  | {
-      ok: true;
-      moved: { fromPath: string; toPath: string };
-      rewrittenSources: string[];
-      failures: MoveDocFailure[];
-    }
-  | { ok: false; status: number; detail: string };
+export const MoveDocResult = Schema.Union([Schema.Struct({ ok: Schema.mutableKey(Schema.Literal(true)), moved: Schema.mutableKey(Schema.Struct({ fromPath: Schema.mutableKey(Schema.String), toPath: Schema.mutableKey(Schema.String) })), rewrittenSources: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String))), failures: Schema.mutableKey(Schema.mutable(Schema.Array(MoveDocFailure))) }), Schema.Struct({ ok: Schema.mutableKey(Schema.Literal(false)), status: Schema.mutableKey(Schema.Number), detail: Schema.mutableKey(Schema.String) })])
+export type MoveDocResult = typeof MoveDocResult.Type
 
 /** Injected (rather than imported) so tests can wrap/instrument the doc-ops
  * save boundary without touching index.ts's real implementation. */
@@ -83,6 +82,7 @@ function bundlePathFromDocSource(sourcePath: string): string {
   return sourcePath.replace(/\/doc\.json$/i, "");
 }
 
+// TODO(port:S-STRUCT) MoveDocDeps stays a TypeScript type: it uses ApplyDocOpsFn, which stays a TypeScript type.
 export type MoveDocDeps = {
   applyDocOps: ApplyDocOpsFn;
   loadDoc: LoadDocFn;
@@ -146,6 +146,7 @@ function buildCanvasRewrite(
   return { changed, canvas: changed ? { ...canvas, links } : canvas };
 }
 
+// TODO(port:A-FN): moveDocBundle: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Moves a doc bundle folder from `fromPath` to `toPath` (both docs-root
  * relative bundle paths) and rewrites every inbound reference discovered via

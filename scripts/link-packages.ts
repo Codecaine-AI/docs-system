@@ -50,12 +50,18 @@ import {
   symlinkSync,
 } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
+import { Schema } from "effect"
 
 const root = resolve(import.meta.dir, "..");
 const here = realpathSync(root);
 const SCOPE = "@codecaine-ai/";
 
-type DocsPackage = { name: string; dir: string; bins: { bin: string; file: string }[] };
+const DocsPackage = Schema.Struct({
+  name: Schema.mutableKey(Schema.String),
+  dir: Schema.mutableKey(Schema.String),
+  bins: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.Struct({ bin: Schema.mutableKey(Schema.String), file: Schema.mutableKey(Schema.String) }))))
+})
+type DocsPackage = typeof DocsPackage.Type
 
 function docsPackages(): DocsPackage[] {
   return packageNames(root).flatMap((folder) => {

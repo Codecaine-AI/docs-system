@@ -41,6 +41,7 @@ import {
 // Re-exported for existing consumers/tests of the serve app's surface.
 export { validateCanvasPayload };
 
+// TODO(port:S-STRUCT) DocsServeAppOptions stays a TypeScript type: it uses the imported type SharedDocsApiOptions.
 export interface DocsServeAppOptions {
   /** Route document API traffic through the shared authority; credentials stay server-side. */
   sharedApi?: SharedDocsApiOptions;
@@ -85,6 +86,7 @@ export interface DocsServeAppOptions {
   pdfOrigins?: string[];
 }
 
+// TODO(port:A-FN): initBacklinksDb: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Opens (and populates) the backlinks index for `docsRoot`. Prefers the
  * on-tree `<root>/.index/backlinks.db`; when the tree is not writable the
@@ -153,6 +155,7 @@ export function createDocsServeApp(options: DocsServeAppOptions) {
     // Without explicit cache headers browsers cache heuristically, so a tab
     // can keep loading a pre-rebuild bundle entirely from cache. The shell
     // must always revalidate; hashed /assets/ files are immutable by name.
+    // TODO(port:A-CALLBACK): serveIndex: convertible: no await or throw in try, no runner in reach, no returned Promise
     const serveIndex = async () =>
       new Response(await readFile(indexAbs), {
         headers: {
@@ -160,6 +163,7 @@ export function createDocsServeApp(options: DocsServeAppOptions) {
           "Cache-Control": "no-cache",
         },
       });
+    // TODO(port:A-CALLBACK): get callback: it returns `serveIndex()`, which may be a Promise
     app.get("/*", async ({ path }) => {
       if (path === "/" || path === "/index.html") return serveIndex();
       const abs = resolveStaticFilePath(staticDir, path);
@@ -185,6 +189,7 @@ export function createDocsServeApp(options: DocsServeAppOptions) {
   return app;
 }
 
+// TODO(port:S-STRUCT) StartDocsServeOptions stays a TypeScript type: it uses DocsServeAppOptions, which stays a TypeScript type.
 export interface StartDocsServeOptions extends DocsServeAppOptions {
   port: number;
   /** Bind address. Defaults to loopback — the served docs tree may be private. */

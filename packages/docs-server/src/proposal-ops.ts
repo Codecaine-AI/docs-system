@@ -18,9 +18,11 @@ import { draftLockStore, type DraftLockInfo } from "./draft-locks";
 import { withPathLock } from "./path-mutex";
 import { withPatchBatch } from "./patch-ledger";
 import { restoreFileWrite, rollbackSidecarWrite, type SidecarWrite } from "./sidecar-rollback";
+import { Schema } from "effect"
 
 export const PROPOSALS_SIDECAR_FILENAME = "proposals.json";
 
+// TODO(port:S-STRUCT) DocProposal stays a TypeScript type: it uses the imported type DocOp.
 export type DocProposal = {
   id: string;
   ops: DocOp[];
@@ -36,9 +38,12 @@ export type DocProposal = {
   lint?: LintReport;
 };
 
+// TODO(port:S-STRUCT) ProposalsDocument stays a TypeScript type: it uses DocProposal, which stays a TypeScript type.
 export type ProposalsDocument = { schemaVersion: 1; proposals: DocProposal[] };
+// TODO(port:S-STRUCT) ListedDocProposal stays a TypeScript type: it intersects `DocProposal`, which is not a struct of this file.
 export type ListedDocProposal = DocProposal & { stale: boolean };
 
+// TODO(port:S-STRUCT) ProposalFailure stays a TypeScript type: it uses the imported type LintReport.
 type ProposalFailure = {
   ok: false;
   status: number;
@@ -50,6 +55,7 @@ type ProposalFailure = {
   held_by?: DraftLockInfo;
 };
 
+// TODO(port:S-ALIAS) SidecarRead stays a TypeScript type: it uses ProposalsDocument, which stays a TypeScript type.
 type SidecarRead =
   | { ok: true; proposals: ProposalsDocument; hash: string; raw: Buffer }
   | { ok: true; proposals: ProposalsDocument; hash: null; raw: null }
@@ -99,6 +105,7 @@ function validateProposal(value: unknown): value is DocProposal {
   return true;
 }
 
+// TODO(port:A-FN): readProposalsSidecar: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 async function readProposalsSidecar(
   docsRoot: string,
   abs: string,
@@ -129,6 +136,7 @@ async function readProposalsSidecar(
   return { ok: true, proposals: parsed as ProposalsDocument, hash: createContentHash(content), raw };
 }
 
+// TODO(port:A-FN): writeProposalsSidecar: convertible: no await or throw in try, no runner in reach, no returned Promise
 async function writeProposalsSidecar(docsRoot: string, abs: string, document: ProposalsDocument) {
   const content = `${JSON.stringify(document, null, 2)}\n`;
   await docsFs(docsRoot).atomicWrite(abs, content);
@@ -155,10 +163,12 @@ function changedBlockIds(ops: DocOp[]): string[] {
   return [...ids];
 }
 
+// TODO(port:S-ALIAS) GetBundleProposalsResult stays a TypeScript type: it uses ListedDocProposal, which stays a TypeScript type.
 export type GetBundleProposalsResult =
   | { ok: true; proposals: ListedDocProposal[]; hash: string | null; docHash: string }
   | ProposalFailure;
 
+// TODO(port:A-FN): getBundleProposals: convertible: no await or throw in try, no runner in reach, no returned Promise
 export async function getBundleProposals(
   docsRoot: string,
   path: string,
@@ -180,6 +190,7 @@ export async function getBundleProposals(
   };
 }
 
+// TODO(port:S-STRUCT) StageBundleProposalInput stays a TypeScript type: it uses the imported type DocOp.
 export type StageBundleProposalInput = {
   ops: DocOp[];
   summary: string;
@@ -189,12 +200,14 @@ export type StageBundleProposalInput = {
   sessionId?: string;
 };
 
+// TODO(port:S-ALIAS) StageBundleProposalResult stays a TypeScript type: it uses DocProposal, which stays a TypeScript type.
 export type StageBundleProposalResult =
   | { ok: true; proposal: DocProposal; proposals: ProposalsDocument; hash: string; lint: LintReport }
   | ProposalFailure;
 
 type TrackStagedProposal = (rollback: () => Promise<void>) => void;
 
+// TODO(port:A-FN): appendStagedProposal: it uses `writeProposalsSidecar` where the rule cannot yield an Effect, and a runner must not run inside an Effect
 async function appendStagedProposal(
   docsRoot: string,
   path: string,
@@ -205,6 +218,7 @@ async function appendStagedProposal(
 ): Promise<StageBundleProposalResult> {
   const proposals = { schemaVersion: 1 as const, proposals: [...existing.proposals.proposals, proposal] };
   const written = await writeProposalsSidecar(docsRoot, path, proposals);
+  // TODO(port:A-CALLBACK): withPathLock callback: convertible: no await or throw in try, no runner in reach, no returned Promise
   trackRollback?.(() => withPathLock(path, async () => {
     const current = await readProposalsSidecar(docsRoot, path, true);
     if (!current.ok) throw new Error(current.detail);
@@ -227,6 +241,7 @@ async function appendStagedProposal(
   return { ok: true, proposal, proposals, hash: written.hash, lint };
 }
 
+// TODO(port:A-FN): stageBundleProposal: it returns `withPathLock(sidecarAbs, async () => { const ...`, which may be a Promise
 export async function stageBundleProposal(
   docsRoot: string,
   path: string,
@@ -243,6 +258,7 @@ export async function stageBundleProposal(
     return { ok: false, status: 400, detail: "Proposal summary is invalid" };
   }
   const sidecarAbs = proposalSidecarAbs(jsonAbs);
+  // TODO(port:A-CALLBACK): withPathLock callback: it returns `appendStagedProposal(docsRoot, sidecarAbs, ex...`, which may be a Promise
   return withPathLock(sidecarAbs, async () => {
     const loaded = await loadDocBundle(docsRoot, path);
     if ("error" in loaded) return { ok: false as const, ...loaded.error };
@@ -270,6 +286,7 @@ export async function stageBundleProposal(
   });
 }
 
+// TODO(port:A-FN): stageBundleProposalAgainstDocument: it returns `withPathLock(sidecarAbs, async () => { const ...`, which may be a Promise
 /**
  * Stages against a supplied virtual base document. Split-doc uses this for
  * the destination proposal before its create-doc tree op materializes the
@@ -299,6 +316,7 @@ export async function stageBundleProposalAgainstDocument(
   await textMeasureReady();
   const lint = lintDocument(dryRun.doc, { phase: "draft", baseline: baseDocument });
   const sidecarAbs = proposalSidecarAbs(jsonAbs);
+  // TODO(port:A-CALLBACK): withPathLock callback: it returns `appendStagedProposal(docsRoot, sidecarAbs, ex...`, which may be a Promise
   return withPathLock(sidecarAbs, async () => {
     const lock = draftLockStore.forRoot(docsRoot).checkForMutation(
       { kind: "doc", path: normalizeBundlePath(path) },
@@ -324,11 +342,17 @@ export async function stageBundleProposalAgainstDocument(
   });
 }
 
-export type AcceptBundleProposalInput = { expectedHash?: string; sessionId?: string };
+export const AcceptBundleProposalInput = Schema.Struct({
+  expectedHash: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  sessionId: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+export type AcceptBundleProposalInput = typeof AcceptBundleProposalInput.Type
+// TODO(port:S-ALIAS) AcceptBundleProposalResult stays a TypeScript type: it uses DocProposal, which stays a TypeScript type.
 export type AcceptBundleProposalResult =
   | { ok: true; proposal: DocProposal; proposals: ProposalsDocument; proposalsHash: string; doc: DocDocument; hash: string; patchId: string; lint: LintReport; normalization?: { ops: DocOp[]; message: string } }
   | ProposalFailure;
 
+// TODO(port:A-FN): acceptBundleProposal: it returns `accept()`, which may be a Promise
 export async function acceptBundleProposal(
   docsRoot: string,
   path: string,
@@ -345,6 +369,7 @@ export async function acceptBundleProposal(
   const sidecarAbs = proposalSidecarAbs(jsonAbs);
   // The change-set coordinator supplies both hooks and rolls back the whole batch.
   const rollbackHere = !options?.onApplied || !options.onSidecarWritten;
+  // TODO(port:A-CALLBACK): withPathLock callback: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   const accept = () => withPathLock(sidecarAbs, async (): Promise<AcceptBundleProposalResult> => {
     const existing = await readProposalsSidecar(docsRoot, sidecarAbs);
     if (!existing.ok) return existing;
@@ -369,6 +394,7 @@ export async function acceptBundleProposal(
     const proposals: ProposalsDocument = { schemaVersion: 1, proposals: existing.proposals.proposals.map((item, itemIndex) => itemIndex === index ? accepted : item) };
     let proposalWrite: SidecarWrite | undefined;
     let annotationWrite: SidecarWrite | undefined;
+    // TODO(port:A-CALLBACK): rollback: convertible: no await or throw in try, no runner in reach, no returned Promise
     const rollback = async (detail: string) => {
       const annotationError = annotationWrite && await rollbackSidecarWrite(docsRoot, annotationWrite);
       const proposalError = proposalWrite && await restoreFileWrite(docsRoot, proposalWrite, "Sidecar");
@@ -423,7 +449,12 @@ export async function acceptBundleProposal(
   return withPatchBatch(docsRoot, accept);
 }
 
-export type RejectBundleProposalInput = { expectedHash?: string; sessionId?: string };
+export const RejectBundleProposalInput = Schema.Struct({
+  expectedHash: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  sessionId: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+export type RejectBundleProposalInput = typeof RejectBundleProposalInput.Type
+// TODO(port:S-ALIAS) RejectBundleProposalResult stays a TypeScript type: it uses DocProposal, which stays a TypeScript type.
 export type RejectBundleProposalResult =
   | { ok: true; proposal: DocProposal; proposals: ProposalsDocument; hash: string }
   | ProposalFailure;
@@ -438,6 +469,7 @@ export function hasActiveSiblingProposal(proposals: ProposalsDocument, proposal:
   );
 }
 
+// TODO(port:A-FN): rejectBundleProposal: it returns `withPathLock(sidecarAbs, async () => { const ...`, which may be a Promise
 export async function rejectBundleProposal(
   docsRoot: string,
   path: string,
@@ -447,6 +479,7 @@ export async function rejectBundleProposal(
   const jsonAbs = resolveDocBundleJsonPath(docsRoot, path);
   if (!jsonAbs) return { ok: false, status: 400, detail: `Invalid docs path: ${path}` };
   const sidecarAbs = proposalSidecarAbs(jsonAbs);
+  // TODO(port:A-CALLBACK): withPathLock callback: convertible: no await or throw in try, no runner in reach, no returned Promise
   return withPathLock(sidecarAbs, async () => {
     const existing = await readProposalsSidecar(docsRoot, sidecarAbs);
     if (!existing.ok) return existing;

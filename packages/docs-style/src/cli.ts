@@ -79,6 +79,7 @@ const TOUCHED = path.join(".tmp", "ste-rollout", "touched.txt");
 /** Where apply backs up each page before it writes, in a new folder per run. */
 const BACKUPS = path.join(".tmp", "ste-rollout", "backups");
 
+// TODO(port:A-FN): styleCommand: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** Runs `docs style <command>` and returns the exit code. */
 export async function styleCommand(argv: string[]): Promise<number> {
   const [command, ...args] = argv;
@@ -108,6 +109,7 @@ export async function styleCommand(argv: string[]): Promise<number> {
 // lint
 // ---------------------------------------------------------------------------------------------
 
+// TODO(port:S-STRUCT) RuleRow stays a TypeScript type: it uses `StyleFinding["source"]`, which has no exact Schema.
 interface RuleRow {
   ruleId: string;
   source: StyleFinding["source"];
@@ -117,6 +119,7 @@ interface RuleRow {
   autofixable: number;
 }
 
+// TODO(port:S-STRUCT) LintSummary stays a TypeScript type: it uses RuleRow, which stays a TypeScript type.
 interface LintSummary {
   corpus?: string;
   totals: { pages: number; sentences: number; words: number; findings: number; structure: number; vocabulary: number; autofixable: number };
@@ -124,6 +127,7 @@ interface LintSummary {
   worstPages: { path: string; structure: number; sentences: number; per100: number }[];
 }
 
+// TODO(port:A-FN): lintCommand: convertible: no await or throw in try, no runner in reach, no returned Promise
 async function lintCommand(args: string[]): Promise<number> {
   const pages = await loadCorpus(rootOf(args));
   const scope = scopeFor(corpusOf(args));
@@ -204,6 +208,7 @@ function formatSummary(summary: LintSummary): string {
 // sweep
 // ---------------------------------------------------------------------------------------------
 
+// TODO(port:A-FN): sweepCommand: convertible: no await or throw in try, no runner in reach, no returned Promise
 async function sweepCommand(args: string[]): Promise<number> {
   const corpus = corpusOf(args);
   const loaded = await loadCorpus(rootOf(args));
@@ -224,8 +229,11 @@ async function sweepCommand(args: string[]): Promise<number> {
   log(`corpus: ${corpus}`);
   log(`deep pages (${deepCount}, ${selection.label}): ${selection.deepPages ? [...selection.deepPages].join(", ") : "all"}`);
 
+  // TODO(port:A-CALLBACK): adapter callback: it returns `(await import("./judge")).createJevJudge()`, which may be a Promise
   const judge = args.includes("--no-judge") ? undefined : await adapter("judge", async () => (await import("./judge")).createJevJudge());
+  // TODO(port:A-CALLBACK): adapter callback: it returns `(await import("./rewrite")).createBamlRewriter()`, which may be a Promise
   const rewriter = args.includes("--no-rewrite") ? undefined : await adapter("rewriter", async () => (await import("./rewrite")).createBamlRewriter());
+  // TODO(port:A-CALLBACK): adapter callback: it returns `(await import("./verify")).createBamlVerifier...`, which may be a Promise
   const verifier = args.includes("--no-verify") ? undefined : await adapter("verifier", async () => (await import("./verify")).createBamlVerifier({ samples: VERIFIER_SAMPLES }));
   // Claim the output folder before the run, so two sweeps never write into one folder.
   const out = await outputFolder(flagValue(args, "--out"));
@@ -247,6 +255,7 @@ async function sweepCommand(args: string[]): Promise<number> {
   return 0;
 }
 
+// TODO(port:A-FN): onlyPages: convertible: no await or throw in try, no runner in reach, no returned Promise
 /** The pages --only-pages lists, or every page without it. */
 async function onlyPages(args: string[], pages: SweepPage[]): Promise<{ pages: SweepPage[] } | { error: string }> {
   if (!args.includes("--only-pages")) return { pages };
@@ -296,6 +305,7 @@ function normalizePagePath(input: string): string {
   return input.trim().replace(/(^|\/)doc\.json$/, "").replace(/\/+$/, "").replace(/^\.\//, "").replace(/^docs\//, "");
 }
 
+// TODO(port:A-FN): adapter: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** Builds a service adapter, or reports why it cannot and lets the sweep run without that tier. */
 async function adapter<T extends Judge | Rewriter | Verifier>(name: string, create: () => Promise<T>): Promise<T | undefined> {
   try {
@@ -351,6 +361,7 @@ function formatSweep(result: SweepResult, ms: number, file: string): string {
 // report
 // ---------------------------------------------------------------------------------------------
 
+// TODO(port:A-FN): reportCommand: convertible: no await or throw in try, no runner in reach, no returned Promise
 async function reportCommand(args: string[]): Promise<number> {
   const [input] = positionals(args);
   if (!input) {
@@ -367,11 +378,13 @@ async function reportCommand(args: string[]): Promise<number> {
   return 0;
 }
 
+// TODO(port:A-FN): readReviews: convertible: no await or throw in try, no runner in reach, no returned Promise
 /**
  * Merges independent review files into one overlay. Each file holds { reviewer, summary, labels },
  * as the content reviewers write them. Later files win on a duplicate key.
  */
 async function readReviews(files: readonly string[]): Promise<ReviewOverlay> {
+  // TODO(port:A-CALLBACK): map callback: it sits inside a ported function, and a runner must not run inside an Effect
   const parts = await Promise.all(
     files.map(async (file) => JSON.parse(await readFile(file, "utf8")) as Partial<ReviewOverlay>),
   );
@@ -386,6 +399,7 @@ async function readReviews(files: readonly string[]): Promise<ReviewOverlay> {
 // batches, decide, apply, restore
 // ---------------------------------------------------------------------------------------------
 
+// TODO(port:A-FN): batchesCommand: convertible: no await or throw in try, no runner in reach, no returned Promise
 async function batchesCommand(args: string[]): Promise<number> {
   const [input] = positionals(args);
   if (!input) return usageError("batches needs a sweep.json path.");
@@ -400,6 +414,7 @@ async function batchesCommand(args: string[]): Promise<number> {
   return 0;
 }
 
+// TODO(port:A-FN): decideCommand: convertible: no await or throw in try, no runner in reach, no returned Promise
 async function decideCommand(args: string[]): Promise<number> {
   const r1 = flagValues(args, "--r1");
   const r2 = flagValues(args, "--r2");
@@ -414,6 +429,7 @@ async function decideCommand(args: string[]): Promise<number> {
   return 0;
 }
 
+// TODO(port:A-FN): applyCommand: convertible: no await or throw in try, no runner in reach, no returned Promise
 async function applyCommand(args: string[]): Promise<number> {
   const [input] = positionals(args);
   const decisionsFile = flagValue(args, "--decisions");
@@ -458,6 +474,7 @@ async function applyCommand(args: string[]): Promise<number> {
   return 0;
 }
 
+// TODO(port:A-FN): restoreCommand: convertible: no await or throw in try, no runner in reach, no returned Promise
 async function restoreCommand(args: string[]): Promise<number> {
   const backupDir = flagValue(args, "--backup-dir");
   if (!backupDir) return usageError("restore needs --backup-dir.");
@@ -472,6 +489,7 @@ async function restoreCommand(args: string[]): Promise<number> {
 // export-jobs, import-answers
 // ---------------------------------------------------------------------------------------------
 
+// TODO(port:A-FN): exportJobsCommand: convertible: no await or throw in try, no runner in reach, no returned Promise
 async function exportJobsCommand(args: string[]): Promise<number> {
   const out = flagValue(args, "--out");
   if (!out) return usageError("export-jobs needs --out, a jobs.jsonl file or a folder.");
@@ -486,6 +504,7 @@ async function exportJobsCommand(args: string[]): Promise<number> {
   const unknown = (listed ?? []).filter((id) => !known.has(id));
   if (unknown.length) return usageError(`Unknown rules: ${unknown.join(", ")}`);
   const rules = listed ? new Set(listed) : defaultJobRules(scope.rules);
+  // TODO(port:A-CALLBACK): adapter callback: it returns `(await import("./judge")).createJevJudge()`, which may be a Promise
   const judge = args.includes("--no-judge") ? undefined : await adapter("judge", async () => (await import("./judge")).createJevJudge());
   const { jobs, held, exempt } = await exportJobs({ pages: only.pages, corpus, rules, judge });
 
@@ -518,6 +537,7 @@ async function exportJobsCommand(args: string[]): Promise<number> {
   return 0;
 }
 
+// TODO(port:A-FN): importAnswersCommand: convertible: no await or throw in try, no runner in reach, no returned Promise
 async function importAnswersCommand(args: string[]): Promise<number> {
   const jobsFile = flagValue(args, "--jobs");
   const answersFile = flagValue(args, "--answers");
@@ -531,8 +551,10 @@ async function importAnswersCommand(args: string[]): Promise<number> {
   const answers = await readJsonl<EditorAnswer>(answersFile);
   const corpus = flagValue(args, "--corpus") ?? jobs[0]?.corpus ?? corpusOf(args);
   const pages = await loadCorpus(rootOf(args));
+  // TODO(port:A-CALLBACK): adapter callback: it returns `(await import("./judge")).createJevJudge()`, which may be a Promise
   const judge = args.includes("--no-judge") ? undefined : await adapter("judge", async () => (await import("./judge")).createJevJudge());
   // Two independent answers per comparison: the change is "same" only when both find no difference.
+  // TODO(port:A-CALLBACK): adapter callback: it returns `(await import("./verify")).createBamlVerifier...`, which may be a Promise
   const verifier = args.includes("--no-verify") ? undefined : await adapter("verifier", async () => (await import("./verify")).createBamlVerifier({ samples: 2 }));
   const { importAnswers } = await import("./sweep/editor");
   const { result, problems } = await importAnswers({
@@ -561,6 +583,7 @@ async function importAnswersCommand(args: string[]): Promise<number> {
   return 0;
 }
 
+// TODO(port:A-FN): readJsonl: convertible: no await or throw in try, no runner in reach, no returned Promise
 /** One JSON value per line. A blank line is skipped, and a bad line names its number. */
 async function readJsonl<T>(file: string): Promise<T[]> {
   const lines = (await readFile(file, "utf8")).split("\n");
@@ -574,10 +597,12 @@ async function readJsonl<T>(file: string): Promise<T[]> {
   });
 }
 
+// TODO(port:A-FN): readSweep: it returns `readJson<SweepResult>(file)`, which may be a Promise
 async function readSweep(file: string): Promise<SweepResult> {
   return readJson<SweepResult>(file);
 }
 
+// TODO(port:A-FN): readJson: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 async function readJson<T>(file: string): Promise<T> {
   try {
     return JSON.parse(await readFile(file, "utf8")) as T;
@@ -619,6 +644,7 @@ function positionals(args: readonly string[]): string[] {
   return args.filter((arg, i) => !arg.startsWith("--") && !(i > 0 && VALUE_FLAGS.has(args[i - 1]!)));
 }
 
+// TODO(port:A-FN): outputFolder: it returns `newRunFolder(path.resolve(".tmp", "style-swee...`, which may be a Promise
 /**
  * The folder a sweep writes to. --out is used as given. The default is a new folder per run under
  * .tmp/style-sweep/, named by the time to the second plus a random suffix. The final mkdir is not
@@ -633,6 +659,7 @@ async function outputFolder(explicit: string | undefined): Promise<string> {
   return newRunFolder(path.resolve(".tmp", "style-sweep"));
 }
 
+// TODO(port:A-FN): newRunFolder: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** A new folder under `parent`, named by the time to the second plus a random suffix. */
 async function newRunFolder(parent: string): Promise<string> {
   await mkdir(parent, { recursive: true });

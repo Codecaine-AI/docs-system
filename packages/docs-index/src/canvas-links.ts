@@ -1,5 +1,6 @@
 import type { InteractiveCanvasDocument } from "@codecaine-ai/canvas/schema";
 import type { SpectreRef } from "@codecaine-ai/docs-model/spectre-ref";
+import { Schema } from "effect"
 
 /**
  * Docs-domain canvas sidecar links.
@@ -15,8 +16,10 @@ import type { SpectreRef } from "@codecaine-ai/docs-model/spectre-ref";
  * `validateInteractiveCanvasDocument` (e.g. docs-server's canvas_apply_patch)
  * will strip `links` from the persisted file.
  */
-export type CanvasDocLinkStatus = "resolved" | "stale" | "missing" | "unresolved";
+export const CanvasDocLinkStatus = Schema.Literals(["resolved", "stale", "missing", "unresolved"])
+export type CanvasDocLinkStatus = typeof CanvasDocLinkStatus.Type
 
+// TODO(port:S-STRUCT) CanvasDocLink stays a TypeScript type: it uses the imported type SpectreRef.
 export type CanvasDocLink = {
   id: string;
   objectId: string;
@@ -26,6 +29,7 @@ export type CanvasDocLink = {
   checkedAt?: string;
 };
 
+// TODO(port:S-STRUCT) CanvasDocumentWithLinks stays a TypeScript type: it intersects `InteractiveCanvasDocument`, which is not a struct of this file.
 /** A canvas sidecar document as docs-index reads it: live schema + docs-domain links. */
 export type CanvasDocumentWithLinks = InteractiveCanvasDocument & {
   links?: CanvasDocLink[];

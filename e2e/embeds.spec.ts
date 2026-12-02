@@ -31,6 +31,7 @@ const VIEWERS: Array<{ embed: string; open: string; dialog: string; zoom: (dialo
 ];
 
 for (const viewer of VIEWERS) {
+  // TODO(port:A-CALLBACK): test callback: convertible: no await or throw in try, no runner in reach, no returned Promise
   test(`opens the ${viewer.embed} embed full screen, zooms, fits, and closes with Escape`, async ({ page }) => {
     await page.goto("/#/40-embeds");
     await page.getByRole("main").getByRole("button", { name: viewer.open }).first().click();

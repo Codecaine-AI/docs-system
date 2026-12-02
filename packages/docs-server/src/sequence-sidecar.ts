@@ -13,6 +13,7 @@ import { hashRequiredRefusal, loadDocsSourceFile } from "./canvas-sidecar";
 import { withPathLock } from "./path-mutex";
 import { createContentHash } from "./content-hash";
 import { draftLockStore, type DraftLockInfo } from "./draft-locks";
+import { Schema } from "effect"
 
 /**
  * Doc-relative sequence sidecar mutation core (save / create / delete) —
@@ -45,24 +46,27 @@ export function validateSequencePayload(
 // Doc-relative sidecar loading
 // ---------------------------------------------------------------------------
 
-export type SequenceSidecarByDocPathLoadResult = {
-  docsRoot: string;
-  docsRootResolved: string;
-  docPath: string;
-  docAbs: string;
-  docContent: string;
-  docContentHash: string;
-  sequenceRelPath: string;
-  sequenceAbs: string;
-  sequenceContent: string;
-  sequenceContentHash: string;
-  sequence: unknown;
-};
+export const SequenceSidecarByDocPathLoadResult = Schema.Struct({
+  docsRoot: Schema.mutableKey(Schema.String),
+  docsRootResolved: Schema.mutableKey(Schema.String),
+  docPath: Schema.mutableKey(Schema.String),
+  docAbs: Schema.mutableKey(Schema.String),
+  docContent: Schema.mutableKey(Schema.String),
+  docContentHash: Schema.mutableKey(Schema.String),
+  sequenceRelPath: Schema.mutableKey(Schema.String),
+  sequenceAbs: Schema.mutableKey(Schema.String),
+  sequenceContent: Schema.mutableKey(Schema.String),
+  sequenceContentHash: Schema.mutableKey(Schema.String),
+  sequence: Schema.mutableKey(Schema.Unknown)
+})
+export type SequenceSidecarByDocPathLoadResult = typeof SequenceSidecarByDocPathLoadResult.Type
 
-export type SequenceSidecarByDocPathError = {
-  error: { status: number; detail: string };
-};
+export const SequenceSidecarByDocPathError = Schema.Struct({
+  error: Schema.mutableKey(Schema.Struct({ status: Schema.mutableKey(Schema.Number), detail: Schema.mutableKey(Schema.String) }))
+})
+export type SequenceSidecarByDocPathError = typeof SequenceSidecarByDocPathError.Type
 
+// TODO(port:A-FN): loadSequenceSidecarByDocPath: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Loads a sequence sidecar resolved RELATIVE TO a referencing doc's own
  * directory, together with the referencing doc's content — mirrors
@@ -144,6 +148,7 @@ export function sequenceSidecarResponse(loaded: SequenceSidecarByDocPathLoadResu
   };
 }
 
+// TODO(port:A-FN): writeSequenceSidecarFile: convertible: no await or throw in try, no runner in reach, no returned Promise
 async function writeSequenceSidecarFile(
   docsRoot: string,
   sequenceRelPath: string,
@@ -165,23 +170,26 @@ async function writeSequenceSidecarFile(
 // Save / create / delete
 // ---------------------------------------------------------------------------
 
-export type SequenceSidecarWireResponse = {
-  path: string;
-  document_path: string;
-  sequence_path: string;
-  sequence_document_path: string;
-  content_hash: string;
-  sequence: unknown;
-};
+export const SequenceSidecarWireResponse = Schema.Struct({
+  path: Schema.mutableKey(Schema.String),
+  document_path: Schema.mutableKey(Schema.String),
+  sequence_path: Schema.mutableKey(Schema.String),
+  sequence_document_path: Schema.mutableKey(Schema.String),
+  content_hash: Schema.mutableKey(Schema.String),
+  sequence: Schema.mutableKey(Schema.Unknown)
+})
+export type SequenceSidecarWireResponse = typeof SequenceSidecarWireResponse.Type
 
-export type SaveSequenceSidecarInput = {
-  docPath: string;
-  src: string;
-  sequence: unknown;
-  originalHash?: string;
-  sessionId?: string;
-};
+export const SaveSequenceSidecarInput = Schema.Struct({
+  docPath: Schema.mutableKey(Schema.String),
+  src: Schema.mutableKey(Schema.String),
+  sequence: Schema.mutableKey(Schema.Unknown),
+  originalHash: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  sessionId: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+export type SaveSequenceSidecarInput = typeof SaveSequenceSidecarInput.Type
 
+// TODO(port:S-ALIAS) SaveSequenceSidecarResult stays a TypeScript type: it uses the imported type DraftLockInfo.
 export type SaveSequenceSidecarResult =
   | { ok: true; response: SequenceSidecarWireResponse }
   | {
@@ -193,6 +201,7 @@ export type SaveSequenceSidecarResult =
       held_by?: DraftLockInfo;
     };
 
+// TODO(port:A-FN): saveSequenceSidecar: it returns `withPathLock(keyLookup.sequenceAbs, async ():...`, which may be a Promise
 /**
  * Whole-document save of an EXISTING doc-relative sequence sidecar with the
  * full mutation contract: hash precondition (409) -> draft-lock precondition
@@ -211,6 +220,7 @@ export async function saveSequenceSidecar(
     return { ok: false, status: keyLookup.error.status, detail: keyLookup.error.detail };
   }
 
+  // TODO(port:A-CALLBACK): withPathLock callback: convertible: no await or throw in try, no runner in reach, no returned Promise
   return withPathLock(keyLookup.sequenceAbs, async (): Promise<SaveSequenceSidecarResult> => {
     const loaded = await loadSequenceSidecarByDocPath(docsRoot, input.docPath, input.src);
     if ("error" in loaded) {
@@ -257,14 +267,16 @@ export async function saveSequenceSidecar(
   });
 }
 
-export type CreateSequenceSidecarInput = {
-  docPath: string;
-  src: string;
-  sequence: unknown;
-  originalHash?: string;
-  sessionId?: string;
-};
+export const CreateSequenceSidecarInput = Schema.Struct({
+  docPath: Schema.mutableKey(Schema.String),
+  src: Schema.mutableKey(Schema.String),
+  sequence: Schema.mutableKey(Schema.Unknown),
+  originalHash: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  sessionId: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+export type CreateSequenceSidecarInput = typeof CreateSequenceSidecarInput.Type
 
+// TODO(port:S-ALIAS) CreateSequenceSidecarResult stays a TypeScript type: it uses the imported type DraftLockInfo.
 export type CreateSequenceSidecarResult =
   | { ok: true; response: SequenceSidecarWireResponse }
   | {
@@ -276,6 +288,7 @@ export type CreateSequenceSidecarResult =
       held_by?: DraftLockInfo;
     };
 
+// TODO(port:A-FN): createSequenceSidecar: it returns `withPathLock(sequenceAbs, async (): Promise<C...`, which may be a Promise
 /**
  * Creates a NEW doc-relative sequence sidecar (409 when it already exists).
  * The exists-check + write runs inside the path lock so two concurrent
@@ -319,6 +332,7 @@ export async function createSequenceSidecar(
     };
   }
 
+  // TODO(port:A-CALLBACK): withPathLock callback: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   return withPathLock(sequenceAbs, async (): Promise<CreateSequenceSidecarResult> => {
     const fs = docsFs(docsRoot);
     // The target, inside the lock and before the first write.
@@ -367,22 +381,16 @@ export async function createSequenceSidecar(
   });
 }
 
-export type DeleteSequenceSidecarInput = {
-  docPath: string;
-  src: string;
-};
+export const DeleteSequenceSidecarInput = Schema.Struct({
+  docPath: Schema.mutableKey(Schema.String),
+  src: Schema.mutableKey(Schema.String)
+})
+export type DeleteSequenceSidecarInput = typeof DeleteSequenceSidecarInput.Type
 
-export type DeleteSequenceSidecarResult =
-  | {
-      ok: true;
-      response: {
-        path: string;
-        sequence_path: string;
-        deleted: true;
-      };
-    }
-  | { ok: false; status: number; detail: string };
+export const DeleteSequenceSidecarResult = Schema.Union([Schema.Struct({ ok: Schema.mutableKey(Schema.Literal(true)), response: Schema.mutableKey(Schema.Struct({ path: Schema.mutableKey(Schema.String), sequence_path: Schema.mutableKey(Schema.String), deleted: Schema.mutableKey(Schema.Literal(true)) })) }), Schema.Struct({ ok: Schema.mutableKey(Schema.Literal(false)), status: Schema.mutableKey(Schema.Number), detail: Schema.mutableKey(Schema.String) })])
+export type DeleteSequenceSidecarResult = typeof DeleteSequenceSidecarResult.Type
 
+// TODO(port:A-FN): deleteSequenceSidecar: convertible: no await or throw in try, no runner in reach, no returned Promise
 /** Deletes a doc-relative sequence sidecar. */
 export async function deleteSequenceSidecar(
   docsRoot: string,

@@ -17,6 +17,7 @@ import {
   sansFont,
 } from "./metrics";
 import { liftBacktickCode, tableCellKinds, tableColumnFits, type TableCellKind, type TableColumnFit } from "./table-columns";
+import { Schema } from "effect"
 
 /**
  * Structured table width: the narrowest each column can get, against the
@@ -37,8 +38,10 @@ import { liftBacktickCode, tableCellKinds, tableColumnFits, type TableCellKind, 
  */
 
 /** Which cell of the table: the header row or a body row. */
-export type TableCellRow = number | "header";
+export const TableCellRow = Schema.Union([Schema.Number, Schema.Literal("header")])
+export type TableCellRow = typeof TableCellRow.Type
 
+// TODO(port:S-STRUCT) TableCellWidth stays a TypeScript type: it uses the imported type MeasuredText.
 export interface TableCellWidth {
   row: TableCellRow;
   column: number;
@@ -49,6 +52,7 @@ export interface TableCellWidth {
   identifier: boolean;
 }
 
+// TODO(port:S-STRUCT) TableColumnWidth stays a TypeScript type: it uses the imported type TableColumnFit.
 export interface TableColumnWidth {
   /** The header text, plain. */
   name: string;
@@ -65,6 +69,7 @@ export interface TableColumnWidth {
   widest: TableCellWidth;
 }
 
+// TODO(port:S-STRUCT) TableWidths stays a TypeScript type: it uses TableColumnWidth, which stays a TypeScript type.
 export interface TableWidths {
   columns: TableColumnWidth[];
   /** The narrowest the table frame gets on screen. */

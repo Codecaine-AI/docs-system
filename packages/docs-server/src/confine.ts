@@ -2,6 +2,7 @@ import { extname, join, normalize, resolve, sep, dirname } from "node:path";
 
 import { isExcludedOnDiskUnderDocsRoot, isSafeRelativePath } from "@codecaine-ai/docs-index/paths";
 import { checkDocsPath } from "@codecaine-ai/docs-index/safe-path";
+import { Schema } from "effect"
 
 /**
  * Path-confinement helpers for the docs server. Path-shape predicates are
@@ -37,7 +38,8 @@ export const ALLOWED_VIDEO_ASSET_EXT = new Set(Object.keys(VIDEO_CONTENT_TYPE_BY
 
 export const ALLOWED_DOC_EXT = new Set([".md", ".markdown", ".mdx"]);
 
-export type DocsFormat = "md" | "mdx" | "json";
+export const DocsFormat = Schema.Literals(["md", "mdx", "json"])
+export type DocsFormat = typeof DocsFormat.Type
 
 /** True when `path` names a markdown/MDX source or normalized doc.json bundle file. */
 export function isAllowedDocsFilePath(path: string): boolean {
@@ -105,6 +107,7 @@ export function resolveCanvasSidecarRootRelativePath(
   return canvasRelPath;
 }
 
+// TODO(port:A-FN): isCanonicalTargetExcluded: convertible: no await or throw in try, no runner in reach, no returned Promise
 /**
  * True when the docs-root chokepoint refuses to write the docs-root-relative
  * target: excluded lexically or at its canonical location, a canonical escape
@@ -114,6 +117,7 @@ export async function isCanonicalTargetExcluded(docsRoot: string, relPath: strin
   return !checkDocsPath(docsRoot, relPath, "write").ok;
 }
 
+// TODO(port:A-FN): resolveCanvasSidecarRootRelativeWritePath: convertible: no await or throw in try, no runner in reach, no returned Promise
 /**
  * Write-safe canvas resolver: the lexical checks, then the chokepoint's write
  * check (canonical target inside the served root, outside every governing
@@ -185,6 +189,7 @@ export function resolveSequenceSidecarRootRelativePath(
   return sequenceRelPath;
 }
 
+// TODO(port:A-FN): resolveSequenceSidecarRootRelativeWritePath: convertible: no await or throw in try, no runner in reach, no returned Promise
 /**
  * Write-safe sequence resolver — the sequence counterpart of
  * `resolveCanvasSidecarRootRelativeWritePath`: canonicalizes the target's

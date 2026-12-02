@@ -63,6 +63,7 @@ const formsIn = (texts: readonly string[]) => new Set(texts.flatMap((text) => ta
 // Swaps the profile asks for. A rewrite that makes one loses the old word on purpose.
 // ---------------------------------------------------------------------------------------------
 
+// TODO(port:S-STRUCT) Swap stays a TypeScript type: it uses the type RegExp, which has no Schema here.
 interface Swap {
   pattern: RegExp;
   find: string;

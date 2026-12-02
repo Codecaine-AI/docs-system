@@ -14,6 +14,7 @@ import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { EditorView } from "@tiptap/pm/view";
 import { topLevelBlockPos } from "./drag-handle";
 import { dragSelectPluginKey, type DragSelectRange } from "./drag-select-state";
+import { Schema } from "effect"
 
 /**
  * Notion-style drag select (Ford, dogfood round 2): hold the mouse down
@@ -42,7 +43,13 @@ import { dragSelectPluginKey, type DragSelectRange } from "./drag-select-state";
 /** Drag distance (px) below which a background press stays a plain click. */
 const DRAG_THRESHOLD_PX = 4;
 
-type ViewportRect = { left: number; top: number; right: number; bottom: number };
+const ViewportRect = Schema.Struct({
+  left: Schema.mutableKey(Schema.Number),
+  top: Schema.mutableKey(Schema.Number),
+  right: Schema.mutableKey(Schema.Number),
+  bottom: Schema.mutableKey(Schema.Number)
+})
+type ViewportRect = typeof ViewportRect.Type
 
 /** Normalized viewport rect spanning two pointer positions. */
 export function normalizedRect(

@@ -10,9 +10,11 @@ export const INTERACTION_SURFACE_KINDS = ["action", "query", "event"] as const;
 
 export type InteractionSurfaceKind = (typeof INTERACTION_SURFACE_KINDS)[number];
 
+// TODO(port:S-ALIAS) InteractionSurfaceParam stays a TypeScript type: it uses the imported type Field.
 /** Operation params are shared recursive Field nodes (see ../shared/field). */
 export type InteractionSurfaceParam = Field;
 
+// TODO(port:S-STRUCT) InteractionSurfaceOperation stays a TypeScript type: it uses InteractionSurfaceParam, which stays a TypeScript type.
 export type InteractionSurfaceOperation = {
   /** Operation signature name, e.g. "file-tree.addEntry". */
   name: string;

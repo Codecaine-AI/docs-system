@@ -14,6 +14,7 @@ interface Waiting {
 export function queueJudge(judge: Judge): Judge {
   let waiting: Waiting[] = [];
   let running = false;
+  // TODO(port:A-CALLBACK): drain: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   async function drain(): Promise<void> {
     running = true;
     while (waiting.length) {

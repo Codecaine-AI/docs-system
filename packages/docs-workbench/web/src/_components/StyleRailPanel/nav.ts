@@ -103,6 +103,7 @@ function componentItem(file: ComponentPickerFile): StyleRailNavItem {
   };
 }
 
+// TODO(port:S-ALIAS) StyleRailPaneId stays a TypeScript type: it uses BlockPaneId, which stays a TypeScript type.
 export type StyleRailPaneId =
   | "theme.presets"
   | "theme.colors"
@@ -118,12 +119,14 @@ export type StyleRailPaneId =
   | "layout.side-peek"
   | "layout.editor";
 
+// TODO(port:S-STRUCT) StyleRailNavItem stays a TypeScript type: it uses StyleRailPaneId, which stays a TypeScript type.
 export type StyleRailNavItem = {
   id: StyleRailPaneId;
   label: string;
   icon: LucideIcon;
 };
 
+// TODO(port:S-STRUCT) StyleRailNavGroup stays a TypeScript type: it uses StyleRailNavItem, which stays a TypeScript type.
 export type StyleRailNavGroup = {
   id: "theme" | "layout" | "rich-text" | "code" | "structure" | "diagrams";
   label: string;

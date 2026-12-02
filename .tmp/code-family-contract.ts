@@ -19,6 +19,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { serializeDocDocument, validateDocDocument } from "../packages/docs-model/src/index.ts";
+import { Schema } from "effect"
 
 const PATH = "docs/10-system-design/40-block-vocabulary/20-code-block/doc.json";
 
@@ -27,7 +28,11 @@ const blocks = doc.blocks as Record<string, any>;
 const root = blocks[doc.root];
 
 // ---------------------------------------------------------------- helpers
-type Span = { insert: string; attributes?: Record<string, unknown> };
+const Span = Schema.Struct({
+  insert: Schema.mutableKey(Schema.String),
+  attributes: Schema.mutableKey(Schema.optionalKey(Schema.Record(Schema.String, Schema.mutableKey(Schema.Unknown))))
+})
+type Span = typeof Span.Type
 
 const t = (insert: string): Span => ({ insert });
 const c = (insert: string): Span => ({ insert, attributes: { code: true } });

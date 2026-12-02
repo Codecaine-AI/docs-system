@@ -11,16 +11,18 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, basename } from "node:path";
 import { serializeDocDocument, validateDocDocument } from "../packages/docs-model/src/index.ts";
 import { docTitleFromPath } from "../packages/docs-workbench/web/src/lib/doc-title.ts";
+import { Schema } from "effect"
 
 const normalize = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "");
 
-type RawBlock = {
-  id: string;
-  type: string;
-  props?: Record<string, unknown>;
-  children?: string[];
-  text?: Array<{ insert?: string }>;
-};
+const RawBlock = Schema.Struct({
+  id: Schema.mutableKey(Schema.String),
+  type: Schema.mutableKey(Schema.String),
+  props: Schema.mutableKey(Schema.optionalKey(Schema.Record(Schema.String, Schema.mutableKey(Schema.Unknown)))),
+  children: Schema.mutableKey(Schema.optionalKey(Schema.mutable(Schema.Array(Schema.String)))),
+  text: Schema.mutableKey(Schema.optionalKey(Schema.mutable(Schema.Array(Schema.Struct({ insert: Schema.mutableKey(Schema.optionalKey(Schema.String)) })))))
+})
+type RawBlock = typeof RawBlock.Type
 
 const docPaths = Array.from(new Bun.Glob("docs/**/doc.json").scanSync({ cwd: "." })).sort();
 let stripped = 0;

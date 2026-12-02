@@ -5,6 +5,7 @@ import { isExcludedUnderDocsRoot } from "@codecaine-ai/docs-index/paths";
 import { docsFs } from "@codecaine-ai/docs-index/safe-path";
 
 import type { DocsChangeEvent } from "./docs-events";
+import { Schema } from "effect"
 
 /**
  * Filesystem watcher for a docs root: turns on-disk edits made OUTSIDE the
@@ -37,12 +38,13 @@ export const FS_WATCH_ACTOR = "fs";
 /** Matches atomic-write.ts temp names: `<name>.tmp-<uuid>`. */
 const ATOMIC_TEMP_RE = /\.tmp-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export interface WatchDocsRootOptions {
+export const WatchDocsRootOptions = Schema.Struct({
   /** Trailing per-path debounce so editor saves / multi-file writes coalesce. */
-  debounceMs?: number;
+  debounceMs: Schema.mutableKey(Schema.optionalKey(Schema.Number)),
   /** Poll interval for the fallback scanner (only when fs.watch is unavailable). */
-  pollIntervalMs?: number;
-}
+  pollIntervalMs: Schema.mutableKey(Schema.optionalKey(Schema.Number))
+})
+export type WatchDocsRootOptions = typeof WatchDocsRootOptions.Type
 
 export interface DocsFsWatchHandle {
   close(): void;
@@ -183,9 +185,11 @@ export function watchDocsRoot(
 
 // -- polling fallback ---------------------------------------------------------
 
+// TODO(port:S-ALIAS) Snapshot stays a TypeScript type: it uses the generic type `Map<string, string>`.
 /** Each file as `mtime:size`, and each folder as `dir`: an empty folder that appears or goes changes the snapshot too. */
 type Snapshot = Map<string, string>;
 
+// TODO(port:A-FN): scanTree: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** Recursive mtime+size scan, skipping dot/node_modules dirs (same ignore set
  * as the mapping — the mapping still runs on every reported path). */
 async function scanTree(docsRoot: string, relDir = "", into: Snapshot = new Map()): Promise<Snapshot> {
@@ -231,6 +235,7 @@ export function startPollingScan(
   let timer: ReturnType<typeof setTimeout> | undefined;
   let previous: Snapshot | null = null;
 
+  // TODO(port:A-CALLBACK): tick: it uses `tick` where the rule cannot yield an Effect, and a runner must not run inside an Effect
   const tick = async () => {
     const current = await scanTree(docsRoot);
     if (stopped) return;

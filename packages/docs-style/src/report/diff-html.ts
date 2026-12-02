@@ -6,6 +6,7 @@
 import { diffWords, type DiffSegment } from "./diff";
 import { prose } from "./html";
 
+// TODO(port:S-STRUCT) Line stays a TypeScript type: it uses the imported type DiffSegment.
 interface Line {
   segments: DiffSegment[];
   /** 0 for a plain line, 1 for a bullet, 2 for a sub-bullet, and so on. */

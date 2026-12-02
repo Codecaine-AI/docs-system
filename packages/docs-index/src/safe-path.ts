@@ -23,6 +23,7 @@ import {
   snapshotDocsRootExclude,
   type DocsExcludeSnapshot,
 } from "./paths";
+import { Schema } from "effect"
 
 /**
  * The docs-root filesystem chokepoint. Every read, write, rename, unlink,
@@ -73,53 +74,34 @@ import {
  * every file and folder.
  */
 
-export type DocsPathIntent =
-  /** Read a file or list a folder; symbolic links are followed. */
-  | "read"
-  /** Inspect the entry itself (lstat); a final symbolic link is not followed. */
-  | "inspect"
-  /** Create or replace a file. */
-  | "write"
-  /** Create a folder (and missing ancestors). */
-  | "mkdir"
-  /** Unlink a file, remove a folder (recursively or empty). */
-  | "remove"
-  /** The source of a rename. */
-  | "rename-from"
-  /** The destination of a rename. */
-  | "rename-to";
+export const DocsPathIntent = Schema.Literals(["read", "inspect", "write", "mkdir", "remove", "rename-from", "rename-to"])
+export type DocsPathIntent = typeof DocsPathIntent.Type
 
-export type DocsPathRefusalReason =
-  | "unsafe"
-  | "outside-root"
-  | "excluded"
-  | "symlink"
-  | "unresolvable"
-  | "policy-invalid"
-  /** The served root lost its root marker, or the marker changed (503). */
-  | "root-lost"
-  /** The served root holds a write fence: every write is refused for now (403). */
-  | "fenced";
+export const DocsPathRefusalReason = Schema.Literals(["unsafe", "outside-root", "excluded", "symlink", "unresolvable", "policy-invalid", "root-lost", "fenced"])
+export type DocsPathRefusalReason = typeof DocsPathRefusalReason.Type
 
-export type DocsPathTarget = {
+export const DocsPathTarget = Schema.Struct({
   /** Lexical absolute path under the served root. */
-  abs: string;
+  abs: Schema.mutableKey(Schema.String),
   /** Lexical root-relative path (`a/b`, "" for the root itself). */
-  rel: string;
+  rel: Schema.mutableKey(Schema.String),
   /** Canonical absolute path the system call uses. */
-  canonical: string;
+  canonical: Schema.mutableKey(Schema.String),
   /** Canonical root-relative path. */
-  canonicalRel: string;
-};
+  canonicalRel: Schema.mutableKey(Schema.String)
+})
+export type DocsPathTarget = typeof DocsPathTarget.Type
 
-export type DocsPathRefusal = {
-  ok: false;
-  status: number;
-  reason: DocsPathRefusalReason;
-  path: string;
-  detail: string;
-};
+export const DocsPathRefusal = Schema.Struct({
+  ok: Schema.mutableKey(Schema.Literal(false)),
+  status: Schema.mutableKey(Schema.Number),
+  reason: Schema.mutableKey(DocsPathRefusalReason),
+  path: Schema.mutableKey(Schema.String),
+  detail: Schema.mutableKey(Schema.String)
+})
+export type DocsPathRefusal = typeof DocsPathRefusal.Type
 
+// TODO(port:S-ALIAS) DocsPathCheck stays a TypeScript type: it uses `{ ok: true } & DocsPathTarget`, which has no exact Schema.
 export type DocsPathCheck = ({ ok: true } & DocsPathTarget) | DocsPathRefusal;
 
 /** Thrown by the guarded operations; `status` is the HTTP status a caller should answer with. */
@@ -380,10 +362,13 @@ export function isDocsPathAllowed(docsRoot: string, target: string, intent: Docs
   return checkDocsPath(docsRoot, target, intent).ok;
 }
 
-export type DocsPreflightTarget = { path: string; intent: DocsPathIntent };
-export type DocsPreflightResult =
-  | { ok: true }
-  | { ok: false; status: number; detail: string; refused: DocsPathRefusal[] };
+export const DocsPreflightTarget = Schema.Struct({
+  path: Schema.mutableKey(Schema.String),
+  intent: Schema.mutableKey(DocsPathIntent)
+})
+export type DocsPreflightTarget = typeof DocsPreflightTarget.Type
+export const DocsPreflightResult = Schema.Union([Schema.Struct({ ok: Schema.mutableKey(Schema.Literal(true)) }), Schema.Struct({ ok: Schema.mutableKey(Schema.Literal(false)), status: Schema.mutableKey(Schema.Number), detail: Schema.mutableKey(Schema.String), refused: Schema.mutableKey(Schema.mutable(Schema.Array(DocsPathRefusal))) })])
+export type DocsPreflightResult = typeof DocsPreflightResult.Type
 
 /**
  * Checks every target of a mutation before its first write. The highest
@@ -407,6 +392,7 @@ export function preflightDocsPaths(docsRoot: string, targets: readonly DocsPrefl
   };
 }
 
+// TODO(port:S-STRUCT) DocsDirEntry stays a TypeScript type: it uses the imported type Dirent.
 /** A child entry of a guarded listing, with its exclusion verdict. */
 export type DocsDirEntry = {
   name: string;
@@ -420,6 +406,7 @@ export type DocsDirEntry = {
   excluded: boolean;
 };
 
+// TODO(port:S-STRUCT) DocsListedDir stays a TypeScript type: it uses the imported type Dirent.
 /** A folder a listing walk listed: where it is, and its lstat-typed entries with excluded entries omitted. */
 export type DocsListedDir = {
   /** Lexical root-relative path ("" for the root). */
@@ -577,7 +564,8 @@ export type DocsFs = {
  * with 503, and `{ status, detail }` refuses it with that status (403 under a write fence). A server that knows its root markers sets it, so a write never reaches a lost or changed root, such
  * as an empty mount point. Unset by default: every write goes on as before.
  */
-export type DocsRootWriteRefusal = string | { status: 403 | 503; detail: string };
+export const DocsRootWriteRefusal = Schema.Union([Schema.String, Schema.Struct({ status: Schema.mutableKey(Schema.Literals([403, 503])), detail: Schema.mutableKey(Schema.String) })])
+export type DocsRootWriteRefusal = typeof DocsRootWriteRefusal.Type
 let rootWriteCheck: ((docsRoot: string) => DocsRootWriteRefusal | null) | null = null;
 export function setDocsRootWriteCheck(check: ((docsRoot: string) => DocsRootWriteRefusal | null) | null): void {
   rootWriteCheck = check;
@@ -586,10 +574,26 @@ export function setDocsRootWriteCheck(check: ((docsRoot: string) => DocsRootWrit
 /** The guarded filesystem for `docsRoot`. */
 export function docsFs(docsRoot: string): DocsFs {
   const guard = (path: string, intent: DocsPathIntent = "read") => guardDocsPath(docsRoot, path, intent);
+  // TODO(port:A-CALLBACK): listing: it uses `readdir` where the rule cannot yield an Effect, and a runner must not run inside an Effect
   const listing = async (path: string) => {
     const dir = guard(path, "read");
     return classifyEntries(docsRoot, dir, await fsp.readdir(dir.canonical, { withFileTypes: true }));
   };
+  // TODO(port:A-CALLBACK): callback: it returns `encoding ? fsp.readFile(target.canonical, enc...`, which may be a Promise
+  // TODO(port:A-CALLBACK): readRange: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+  // TODO(port:A-CALLBACK): stat: it returns `fsp.stat(guard(path, "read").canonical)`, which may be a Promise
+  // TODO(port:A-CALLBACK): lstat: it returns `fsp.lstat(guard(path, "inspect").canonical)`, which may be a Promise
+  // TODO(port:A-CALLBACK): exists: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+  // TODO(port:A-CALLBACK): lexists: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+  // TODO(port:A-CALLBACK): readdir: it uses `listing` where the rule cannot yield an Effect, and a runner must not run inside an Effect
+  // TODO(port:A-CALLBACK): readdirEntries: it uses `listing` where the rule cannot yield an Effect, and a runner must not run inside an Effect
+  // TODO(port:A-CALLBACK): writeFile: it uses `writeFile` where the rule cannot yield an Effect, and a runner must not run inside an Effect
+  // TODO(port:A-CALLBACK): atomicWrite: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+  // TODO(port:A-CALLBACK): mkdir: it uses `mkdir` where the rule cannot yield an Effect, and a runner must not run inside an Effect
+  // TODO(port:A-CALLBACK): unlink: it uses `unlink` where the rule cannot yield an Effect, and a runner must not run inside an Effect
+  // TODO(port:A-CALLBACK): rmdir: it uses `rmdir` where the rule cannot yield an Effect, and a runner must not run inside an Effect
+  // TODO(port:A-CALLBACK): rm: it uses `rm` where the rule cannot yield an Effect, and a runner must not run inside an Effect
+  // TODO(port:A-CALLBACK): rename: it uses `rename` where the rule cannot yield an Effect, and a runner must not run inside an Effect
   const self: DocsFs = {
     docsRoot,
     check: (path, intent = "read") => checkDocsPath(docsRoot, path, intent),
@@ -664,6 +668,7 @@ export function docsFs(docsRoot: string): DocsFs {
         }
         return snapshot;
       };
+      // TODO(port:A-CALLBACK): listed: convertible: no await or throw in try, no runner in reach, no returned Promise
       const listed = async (dir: Omit<DocsListedDir, "entries">): Promise<DocsListedDir> => {
         // A synchronous listing: the walk yields to the event loop on its own clock, and the
         // thread-pool round trip of an asynchronous readdir costs more than reading the folder.
@@ -678,6 +683,8 @@ export function docsFs(docsRoot: string): DocsFs {
         );
         return { rel: dir.rel, canonical: dir.canonical, canonicalRel: dir.canonicalRel, entries };
       };
+      // TODO(port:A-CALLBACK): list: it returns `listed(guard(path, "read"))`, which may be a Promise
+      // TODO(port:A-CALLBACK): listChild: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
       return {
         async list(path) {
           return listed(guard(path, "read"));
@@ -793,7 +800,8 @@ export function docsFs(docsRoot: string): DocsFs {
 }
 
 /** What an export writes in its output folder. */
-export type DocsOutputIntent = "read" | "write" | "mkdir";
+export const DocsOutputIntent = Schema.Literals(["read", "write", "mkdir"])
+export type DocsOutputIntent = typeof DocsOutputIntent.Type
 
 /**
  * Checks one destination of `docs-cli export` (B7-3-02). The output folder
@@ -974,6 +982,9 @@ export function docsOutputFs(docsRoot: string, outDir: string): DocsOutputFs {
     if (!checked.ok) throw new DocsPathRefusedError(checked);
     return checked;
   };
+  // TODO(port:A-CALLBACK): readFile: it returns `fsp.readFile(guard(path, "read").canonical, e...`, which may be a Promise
+  // TODO(port:A-CALLBACK): writeFile: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+  // TODO(port:A-CALLBACK): mkdir: it uses `mkdir` where the rule cannot yield an Effect, and a runner must not run inside an Effect
   return {
     outDir,
     check,

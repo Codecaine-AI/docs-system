@@ -5,6 +5,7 @@ import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
 import type { TextMateRule, VscodeThemeData } from "@codecaine-ai/docs-model/code-theme";
+import { Schema } from "effect"
 
 /**
  * Editor theme discovery for code-theme imports (code-themes.ts).
@@ -21,12 +22,14 @@ import type { TextMateRule, VscodeThemeData } from "@codecaine-ai/docs-model/cod
  * `include` chains, `tokenColors` inline or as a path to another JSON file).
  */
 
-export type EditorId = "cursor" | "vscode";
+export const EditorId = Schema.Literals(["cursor", "vscode"])
+export type EditorId = typeof EditorId.Type
 
 export const EDITOR_LABELS: Record<EditorId, string> = { cursor: "Cursor", vscode: "VS Code" };
 
 const EDITOR_APP_DIRS: Record<EditorId, string> = { cursor: "Cursor", vscode: "Code" };
 
+// TODO(port:S-STRUCT) EditorEnvironment stays a TypeScript type: it uses the type NodeJS.Platform, which has no Schema here.
 export type EditorEnvironment = {
   platform?: NodeJS.Platform;
   home?: string;
@@ -115,6 +118,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
+// TODO(port:A-FN): readEditorColorThemeSetting: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** Reads `workbench.colorTheme` from the editor's settings.json (undefined when absent/unreadable). */
 export async function readEditorColorThemeSetting(
   editor: EditorId,
@@ -144,6 +148,7 @@ function queryColorThemeData(dbPath: string): VscodeThemeData | null {
   }
 }
 
+// TODO(port:A-FN): readStateDbColorTheme: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Reads `colorThemeData` from a state DB, read-only. A running editor may
  * hold the DB locked; on any open/query failure the DB (plus its WAL) is
@@ -167,6 +172,7 @@ export async function readStateDbColorTheme(dbPath: string): Promise<VscodeTheme
   }
 }
 
+// TODO(port:S-STRUCT) EditorThemeSnapshot stays a TypeScript type: it uses the imported type VscodeThemeData.
 export type EditorThemeSnapshot = {
   editor: EditorId;
   dbPath: string;
@@ -176,6 +182,7 @@ export type EditorThemeSnapshot = {
   warnings: string[];
 };
 
+// TODO(port:A-FN): readActiveEditorTheme: convertible: no await or throw in try, no runner in reach, no returned Promise
 /**
  * The active theme of `editor` (or, for `auto`, Cursor when installed,
  * else VS Code). Throws a user-facing error when nothing is found.
@@ -213,6 +220,7 @@ export async function readActiveEditorTheme(
 
 const MAX_INCLUDE_DEPTH = 16;
 
+// TODO(port:A-FN): loadThemeFile: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Loads a theme file, resolving `include` chains (included rules first,
  * the including file's colors override) and `tokenColors` given as a path

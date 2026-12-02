@@ -15,11 +15,13 @@ const CONCURRENCY = 16;
 // 1. Route selection. BAML resolves env for every client in a chain up front, so build the chain
 //    only from routes that are actually available.
 // ---------------------------------------------------------------------------
+// TODO(port:A-FN): codexLbUp: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 async function codexLbUp(): Promise<boolean> {
   try { return (await fetch("http://127.0.0.1:2455/v1/models", { signal: AbortSignal.timeout(1500) })).ok; }
   catch { return false; }
 }
 
+// TODO(port:A-FN): buildRoutes: convertible: no await or throw in try, no runner in reach, no returned Promise
 export async function buildRoutes() {
   const lb = await codexLbUp();
   const or = Boolean(codecaineEnv("OPENROUTER_API_KEY"));
@@ -43,6 +45,7 @@ export async function buildRoutes() {
 // 2. Protect: replace inline code + links with ⟦n⟧ tokens so the model cannot edit them.
 //    Read spans from the delta (runs with `code` / `link` attributes), not from regexes.
 // ---------------------------------------------------------------------------
+// TODO(port:S-STRUCT) Protected stays a TypeScript type: it uses the imported type ProtectedSpan.
 type Protected = { masked: string; spans: ProtectedSpan[] };
 
 export function protect(markdown: string): Protected {
@@ -79,6 +82,7 @@ function invariantRuns(markdown: string): string[] {
     .map((o) => JSON.stringify([o.insert, o.attributes?.code ?? null, o.attributes?.link ?? null]));
 }
 
+// TODO(port:S-ALIAS) Verdict stays a TypeScript type: it uses the imported type LintFinding.
 type Verdict = { ok: true; markdown: string; remaining: LintFinding[] } | { ok: false; reason: string };
 
 function verify(doc: DocDocument, blockId: string, before: string, after: string, targeted: LintFinding[]): Verdict {
@@ -100,11 +104,14 @@ function verify(doc: DocDocument, blockId: string, before: string, after: string
 // ---------------------------------------------------------------------------
 // 4. One block: fast model, then the strong model once on failure, then give up (leave for a human).
 // ---------------------------------------------------------------------------
+// TODO(port:S-STRUCT) BlockJob stays a TypeScript type: it uses the imported type DocDocument.
 export type BlockJob = { path: string; doc: DocDocument; blockId: string; kind: string; markdown: string; findings: LintFinding[] };
+// TODO(port:S-ALIAS) BlockOutcome stays a TypeScript type: it uses BlockJob, which stays a TypeScript type.
 export type BlockOutcome =
   | { status: "staged"; job: BlockJob; markdown: string; model: string; remaining: LintFinding[]; unsure: boolean; tokens: [number, number] }
   | { status: "skipped"; job: BlockJob; reason: string; tokens: [number, number] };
 
+// TODO(port:A-FN): rewriteOne: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 export async function rewriteOne(job: BlockJob, routes: Awaited<ReturnType<typeof buildRoutes>>, profile: string, glossary: string): Promise<BlockOutcome> {
   const { masked, spans } = protect(job.markdown);
   const findings: Finding[] = job.findings.map((f) => ({ rule_id: f.ruleId, message: f.message, evidence: f.evidence || null, fix: f.suggestion || null }));
@@ -136,6 +143,7 @@ export async function rewriteOne(job: BlockJob, routes: Awaited<ReturnType<typeo
 // ---------------------------------------------------------------------------
 // 5. Whole pass: bounded pool, then one proposal per page (or a changeset across pages).
 // ---------------------------------------------------------------------------
+// TODO(port:A-FN): rewritePass: convertible: no await or throw in try, no runner in reach, no returned Promise
 export async function rewritePass(jobs: BlockJob[], store: DocsStore, profile: string, glossary: string) {
   const routes = await buildRoutes();
   const outcomes = await pool(jobs, CONCURRENCY, (job) => rewriteOne(job, routes, profile, glossary));
@@ -151,9 +159,11 @@ export async function rewritePass(jobs: BlockJob[], store: DocsStore, profile: s
   return outcomes; // report: staged / skipped(reason) / unsure, plus summed tokens for cost tracking
 }
 
+// TODO(port:A-FN): pool: convertible: no await or throw in try, no runner in reach, no returned Promise
 async function pool<T, R>(items: T[], n: number, fn: (t: T) => Promise<R>): Promise<R[]> {
   const out: R[] = new Array(items.length);
   let next = 0;
+  // TODO(port:A-CALLBACK): from callback: it sits inside a ported function, and a runner must not run inside an Effect
   await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => {
     while (next < items.length) { const i = next++; out[i] = await fn(items[i]); }
   }));

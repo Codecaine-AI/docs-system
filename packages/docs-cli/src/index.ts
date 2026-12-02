@@ -7,9 +7,16 @@ import { projectToMarkdown } from "@codecaine-ai/docs-model/project-markdown";
 import { openBacklinksDb, rescanAll } from "@codecaine-ai/docs-index/backlinks";
 import { normalizeDocRefPath } from "@codecaine-ai/docs-index/ref-match";
 import { checkCodeLinks, createCodebaseIndex, createReplicaTrees } from "@codecaine-ai/docs-index/codebase-docs";
+import { Schema } from "effect"
 
-export type GrepMatch = { path: string; line: number; text: string };
+export const GrepMatch = Schema.Struct({
+  path: Schema.mutableKey(Schema.String),
+  line: Schema.mutableKey(Schema.Number),
+  text: Schema.mutableKey(Schema.String)
+})
+export type GrepMatch = typeof GrepMatch.Type
 
+// TODO(port:A-FN): fileExists: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 async function fileExists(filePath: string): Promise<boolean> {
   try {
     const stats = await stat(filePath);
@@ -19,6 +26,7 @@ async function fileExists(filePath: string): Promise<boolean> {
   }
 }
 
+// TODO(port:A-FN): pathExists: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** Like fileExists but also accepts directories — source refs may target a package root. */
 async function pathExists(target: string): Promise<boolean> {
   try {
@@ -29,6 +37,7 @@ async function pathExists(target: string): Promise<boolean> {
   }
 }
 
+// TODO(port:A-FN): directoryExists: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 async function directoryExists(dirPath: string): Promise<boolean> {
   try {
     const stats = await stat(dirPath);
@@ -38,6 +47,7 @@ async function directoryExists(dirPath: string): Promise<boolean> {
   }
 }
 
+// TODO(port:A-FN): resolveCandidate: convertible: no await or throw in try, no runner in reach, no returned Promise
 async function resolveCandidate(inputPath: string): Promise<string | null> {
   const resolved = path.resolve(inputPath);
   if (/\.json$/i.test(inputPath) && (await fileExists(resolved))) return resolved;
@@ -52,6 +62,7 @@ async function resolveCandidate(inputPath: string): Promise<string | null> {
   return null;
 }
 
+// TODO(port:A-FN): resolveDocJsonPath: convertible: no await or throw in try, no runner in reach, no returned Promise
 export async function resolveDocJsonPath(inputPath: string): Promise<string> {
   const direct = await resolveCandidate(inputPath);
   if (direct) return direct;
@@ -62,6 +73,7 @@ export async function resolveDocJsonPath(inputPath: string): Promise<string> {
   throw new Error(`Could not resolve a doc.json bundle for: ${inputPath}`);
 }
 
+// TODO(port:A-FN): loadAndProjectDoc: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 export async function loadAndProjectDoc(jsonPath: string): Promise<string> {
   let parsed: unknown;
   try {
@@ -84,11 +96,13 @@ function shouldSkipDir(name: string): boolean {
   return name === "node_modules" || name === ".git" || name.startsWith(".");
 }
 
+// TODO(port:A-FN): findDocJsonBundles: convertible: no await or throw in try, no runner in reach, no returned Promise
 export async function findDocJsonBundles(root: string): Promise<string[]> {
   const rootPath = path.resolve(root);
   await access(rootPath);
 
   const found: string[] = [];
+  // TODO(port:A-CALLBACK): walk: it sits inside a ported function, and a runner must not run inside an Effect
   async function walk(dir: string): Promise<void> {
     const entries = await readdir(dir, { withFileTypes: true });
     for (const entry of entries) {
@@ -118,6 +132,7 @@ function relativePosixPath(from: string, to: string): string {
   return path.relative(path.resolve(from), to).split(path.sep).join(path.posix.sep);
 }
 
+// TODO(port:A-FN): grepCommand: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 export async function grepCommand(
   term: string,
   rootDir: string,
@@ -159,25 +174,29 @@ function resolveDocsRoot(explicit?: string): string {
   return path.resolve(explicit ?? "docs");
 }
 
-export type BacklinksRescanResult = {
-  dbPath: string;
-  sourcesScanned: number;
-  refsIndexed: number;
-};
+export const BacklinksRescanResult = Schema.Struct({
+  dbPath: Schema.mutableKey(Schema.String),
+  sourcesScanned: Schema.mutableKey(Schema.Number),
+  refsIndexed: Schema.mutableKey(Schema.Number)
+})
+export type BacklinksRescanResult = typeof BacklinksRescanResult.Type
 
+// TODO(port:A-FN): backlinksRescanCommand: it returns `rescanAll(docsRoot)`, which may be a Promise
 /** `docs backlinks rescan [docsRoot]` (TG7.1): rebuilds the index from scratch. */
 export async function backlinksRescanCommand(docsRootArg?: string): Promise<BacklinksRescanResult> {
   const docsRoot = resolveDocsRoot(docsRootArg);
   return rescanAll(docsRoot);
 }
 
-export type StaleLink = {
-  sourcePath: string;
-  sourceBlockId: string;
-  targetPath: string;
-  reason: string;
-};
+export const StaleLink = Schema.Struct({
+  sourcePath: Schema.mutableKey(Schema.String),
+  sourceBlockId: Schema.mutableKey(Schema.String),
+  targetPath: Schema.mutableKey(Schema.String),
+  reason: Schema.mutableKey(Schema.String)
+})
+export type StaleLink = typeof StaleLink.Type
 
+// TODO(port:A-FN): linksCheckCommand: convertible: no await or throw in try, no runner in reach, no returned Promise
 /**
  * `docs links check [docsRoot]` (TG7.2): rescans the index, then for every
  * indexed `kind: "doc"` backlink target, checks whether a bundle actually
@@ -321,6 +340,7 @@ function flagValue(args: string[], flag: string): string | undefined {
   return args[index + 1];
 }
 
+// TODO(port:A-FN): codeThemeCommand: convertible: no await or throw in try, no runner in reach, no returned Promise
 /**
  * `docs-cli code-theme` — the central code style (docs-model code-theme,
  * docs-server code-themes.ts): import the active editor theme or a theme
@@ -404,6 +424,7 @@ async function codeThemeCommand(args: string[]): Promise<void> {
   process.exitCode = 1;
 }
 
+// TODO(port:A-FN): migrateCommand: convertible: no await or throw in try, no runner in reach, no returned Promise
 /**
  * `docs-cli migrate` — whole-tree .mdx -> doc.json bundle migration
  * (see ./migrate/run.ts). Non-destructive by default: bundles are written
@@ -474,6 +495,7 @@ async function migrateCommand(args: string[]): Promise<void> {
 /** Commands that lint documents: directly (audit, the style sweep) or through docs-server's save-time lint (serve, export, migrate). */
 const LINTING_COMMANDS = new Set(["audit", "style", "serve", "export", "migrate"]);
 
+// TODO(port:A-FN): main: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 async function main() {
   const [command, ...args] = process.argv.slice(2);
 
@@ -653,6 +675,7 @@ async function main() {
   }
 }
 
+// TODO(port:A-FN): renderCommand: it returns `loadAndProjectDoc(jsonPath)`, which may be a Promise
 export async function renderCommand(inputPath: string): Promise<string> {
   const jsonPath = await resolveDocJsonPath(inputPath);
   return loadAndProjectDoc(jsonPath);

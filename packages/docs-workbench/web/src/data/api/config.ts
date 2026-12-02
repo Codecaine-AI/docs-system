@@ -1,4 +1,5 @@
 import { IS_STATIC, fetchJson } from "./http";
+import { Schema } from "effect"
 
 // ---------------------------------------------------------------------------
 // Reads (serve + static)
@@ -12,8 +13,13 @@ import { IS_STATIC, fetchJson } from "./http";
  * missing or malformed file degrades to `{}` as well, and a non-http(s)
  * `repoUrl` is dropped rather than rendered as a link.
  */
-export type SiteConfig = { repoUrl?: string; title?: string };
+export const SiteConfig = Schema.Struct({
+  repoUrl: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  title: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+export type SiteConfig = typeof SiteConfig.Type
 
+// TODO(port:A-FN): getSiteConfig: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 export async function getSiteConfig(isStatic: boolean = IS_STATIC): Promise<SiteConfig> {
   if (!isStatic) return {};
   let raw: unknown;
@@ -44,8 +50,13 @@ export async function getSiteConfig(isStatic: boolean = IS_STATIC): Promise<Site
  * `globalTheme`: the host serves the reserved `global` theme (stored by the
  * central service outside any repo) and every project should render it.
  */
-export type ServeConfig = { themeLocked: boolean; globalTheme: boolean };
+export const ServeConfig = Schema.Struct({
+  themeLocked: Schema.mutableKey(Schema.Boolean),
+  globalTheme: Schema.mutableKey(Schema.Boolean)
+})
+export type ServeConfig = typeof ServeConfig.Type
 
+// TODO(port:A-FN): getServeConfig: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 export async function getServeConfig(): Promise<ServeConfig> {
   if (IS_STATIC) return { themeLocked: false, globalTheme: false };
   try {

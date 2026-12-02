@@ -5,40 +5,49 @@ import { isSafeRelativePath } from "@codecaine-ai/docs-index/paths";
 import { docsFs } from "@codecaine-ai/docs-index/safe-path";
 
 import { withPathLock } from "../path-mutex";
+import { Schema } from "effect"
 
 /** Corpus-level directory containing one JSON file per change-set. */
 export const CHANGESETS_DIRECTORY = ".changesets";
 
-export type DocChangeSetStatus = "open" | "applied" | "declined";
+export const DocChangeSetStatus = Schema.Literals(["open", "applied", "declined"])
+export type DocChangeSetStatus = typeof DocChangeSetStatus.Type
 
-export type DocChangeSetTreeOp =
-  | { kind: "create-doc"; docPath: string; title: string }
-  | { kind: "delete-doc"; docPath: string }
-  | { kind: "move-doc"; from: string; to: string };
+export const DocChangeSetTreeOp = Schema.Union([Schema.Struct({ kind: Schema.mutableKey(Schema.Literal("create-doc")), docPath: Schema.mutableKey(Schema.String), title: Schema.mutableKey(Schema.String) }), Schema.Struct({ kind: Schema.mutableKey(Schema.Literal("delete-doc")), docPath: Schema.mutableKey(Schema.String) }), Schema.Struct({ kind: Schema.mutableKey(Schema.Literal("move-doc")), from: Schema.mutableKey(Schema.String), to: Schema.mutableKey(Schema.String) })])
+export type DocChangeSetTreeOp = typeof DocChangeSetTreeOp.Type
 
+// TODO(port:S-STRUCT) PositionedDocChangeSetTreeOp stays a TypeScript type: it intersects `DocChangeSetTreeOp`, which is not a struct of this file.
 export type PositionedDocChangeSetTreeOp = DocChangeSetTreeOp & { position: number };
 
-export type DocChangeSetEntry = { docPath: string; proposalId: string };
+export const DocChangeSetEntry = Schema.Struct({
+  docPath: Schema.mutableKey(Schema.String),
+  proposalId: Schema.mutableKey(Schema.String)
+})
+export type DocChangeSetEntry = typeof DocChangeSetEntry.Type
 
-export type DocChangeSetAnnotationMigration = {
-  fromDocPath: string;
-  toDocPath: string;
-  blockIds: string[];
-  remap?: Record<string, string>;
-};
+export const DocChangeSetAnnotationMigration = Schema.Struct({
+  fromDocPath: Schema.mutableKey(Schema.String),
+  toDocPath: Schema.mutableKey(Schema.String),
+  blockIds: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String))),
+  remap: Schema.mutableKey(Schema.optionalKey(Schema.Record(Schema.String, Schema.mutableKey(Schema.String))))
+})
+export type DocChangeSetAnnotationMigration = typeof DocChangeSetAnnotationMigration.Type
 
 /** Who closed a change-set: a person, its pull request (merged or closed), or its Session reaching done with no PR. */
-export type DocChangeSetResolvedBy = "person" | "pr-merged" | "pr-closed" | "session-done";
+export const DocChangeSetResolvedBy = Schema.Literals(["person", "pr-merged", "pr-closed", "session-done"])
+export type DocChangeSetResolvedBy = typeof DocChangeSetResolvedBy.Type
 
 export const DOC_CHANGESET_RESOLVED_BY: readonly DocChangeSetResolvedBy[] = ["person", "pr-merged", "pr-closed", "session-done"];
 
 /** Why the last accept refused: each page whose live hash is not the base its proposal was staged on. */
-export type DocChangeSetConflict = {
-  at: string;
-  detail: string;
-  pages: Array<{ docPath: string; baseHash: string; liveHash: string | null }>;
-};
+export const DocChangeSetConflict = Schema.Struct({
+  at: Schema.mutableKey(Schema.String),
+  detail: Schema.mutableKey(Schema.String),
+  pages: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.Struct({ docPath: Schema.mutableKey(Schema.String), baseHash: Schema.mutableKey(Schema.String), liveHash: Schema.mutableKey(Schema.NullOr(Schema.String)) }))))
+})
+export type DocChangeSetConflict = typeof DocChangeSetConflict.Type
 
+// TODO(port:S-STRUCT) DocChangeSet stays a TypeScript type: it uses PositionedDocChangeSetTreeOp, which stays a TypeScript type.
 export type DocChangeSet = {
   id: string;
   summary: string;
@@ -62,6 +71,7 @@ export type DocChangeSet = {
   compoundPatchId?: string;
 };
 
+// TODO(port:S-STRUCT) CreateDocChangeSetInput stays a TypeScript type: it uses PositionedDocChangeSetTreeOp, which stays a TypeScript type.
 export type CreateDocChangeSetInput = {
   summary: string;
   sessionId?: string;
@@ -74,21 +84,26 @@ export type CreateDocChangeSetInput = {
   annotationMigrations?: DocChangeSetAnnotationMigration[];
 };
 
-export type ChangeSetSidecarFailure = {
-  ok: false;
-  status: 400 | 404 | 422 | 500;
-  detail: string;
-};
+export const ChangeSetSidecarFailure = Schema.Struct({
+  ok: Schema.mutableKey(Schema.Literal(false)),
+  status: Schema.mutableKey(Schema.Literals([400, 404, 422, 500])),
+  detail: Schema.mutableKey(Schema.String)
+})
+export type ChangeSetSidecarFailure = typeof ChangeSetSidecarFailure.Type
 
+// TODO(port:S-ALIAS) ReadChangeSetRecordResult stays a TypeScript type: it uses DocChangeSet, which stays a TypeScript type.
 export type ReadChangeSetRecordResult =
   | { ok: true; changeset: DocChangeSet }
   | ChangeSetSidecarFailure;
 
+// TODO(port:S-ALIAS) ListChangeSetRecordsResult stays a TypeScript type: it uses DocChangeSet, which stays a TypeScript type.
 export type ListChangeSetRecordsResult =
   | { ok: true; changesets: DocChangeSet[] }
   | ChangeSetSidecarFailure;
 
+// TODO(port:S-ALIAS) WriteChangeSetRecordResult stays a TypeScript type: it uses ReadChangeSetRecordResult, which stays a TypeScript type.
 export type WriteChangeSetRecordResult = ReadChangeSetRecordResult;
+// TODO(port:S-ALIAS) CreateChangeSetRecordResult stays a TypeScript type: it uses ReadChangeSetRecordResult, which stays a TypeScript type.
 export type CreateChangeSetRecordResult = ReadChangeSetRecordResult;
 
 const CHANGESET_ID_PATTERN = /^[A-Za-z0-9-]+$/;
@@ -234,6 +249,7 @@ function schemaFailure(id: string): ChangeSetSidecarFailure {
   };
 }
 
+// TODO(port:A-FN): readChangeSetRecord: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 export async function readChangeSetRecord(
   docsRoot: string,
   id: string,
@@ -263,6 +279,7 @@ export async function readChangeSetRecord(
   return { ok: true, changeset: parsed };
 }
 
+// TODO(port:A-FN): listChangeSetRecords: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 export async function listChangeSetRecords(
   docsRoot: string,
 ): Promise<ListChangeSetRecordsResult> {
@@ -295,6 +312,7 @@ export async function listChangeSetRecords(
   return { ok: true, changesets };
 }
 
+// TODO(port:A-FN): writeChangeSetRecord: it returns `withPathLock(abs, async (): Promise<WriteChan...`, which may be a Promise
 export async function writeChangeSetRecord(
   docsRoot: string,
   changeset: DocChangeSet,
@@ -308,6 +326,7 @@ export async function writeChangeSetRecord(
   }
   const content = `${JSON.stringify(changeset, null, 2)}\n`;
 
+  // TODO(port:A-CALLBACK): withPathLock callback: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   return withPathLock(abs, async (): Promise<WriteChangeSetRecordResult> => {
     try {
       await docsFs(docsRoot).atomicWrite(abs, content);
@@ -322,6 +341,7 @@ export async function writeChangeSetRecord(
   });
 }
 
+// TODO(port:A-FN): createChangeSetRecord: it returns `writeChangeSetRecord(docsRoot, changeset)`, which may be a Promise
 export async function createChangeSetRecord(
   docsRoot: string,
   input: CreateDocChangeSetInput,

@@ -13,8 +13,10 @@
  * that breaks blank-insertability fails at import time, not in a session.
  */
 import type { TObject } from "@sinclair/typebox";
+import { Schema } from "effect"
 
-type SchemaNode = Record<string, unknown>;
+const SchemaNode = Schema.Record(Schema.String, Schema.mutableKey(Schema.Unknown))
+type SchemaNode = typeof SchemaNode.Type
 
 function emptyValueFor(node: unknown): unknown {
 	if (node === null || typeof node !== "object") return null;

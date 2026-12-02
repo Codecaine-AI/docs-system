@@ -1,4 +1,5 @@
 import type { DocsAnchor, DocsSourceRange, DocsTarget } from "./annotations";
+import { Schema } from "effect"
 
 /**
  * The canonical "what counts as a targetable rendered block" selector —
@@ -30,19 +31,22 @@ const SKIP_SELECTOR = [
   "[data-docs-target-ui]",
 ].join(",");
 
+// TODO(port:S-STRUCT) ResolvedDocsTarget stays a TypeScript type: it uses the type HTMLElement, which has no Schema here.
 export type ResolvedDocsTarget = {
   element: HTMLElement;
   anchor: DocsAnchor;
   label: string;
 };
 
-type BuildAnchorInput = {
-  content: string;
-  documentPath: string;
-  contentHash: string;
-};
+const BuildAnchorInput = Schema.Struct({
+  content: Schema.mutableKey(Schema.String),
+  documentPath: Schema.mutableKey(Schema.String),
+  contentHash: Schema.mutableKey(Schema.String)
+})
+type BuildAnchorInput = typeof BuildAnchorInput.Type
 
-export type DocsInteractionMode = "select" | "pinpoint" | "add";
+export const DocsInteractionMode = Schema.Literals(["select", "pinpoint", "add"])
+export type DocsInteractionMode = typeof DocsInteractionMode.Type
 
 function truncate(text: string, max = 64): string {
   const normalized = text.replace(/\s+/g, " ").trim();

@@ -85,6 +85,7 @@ import {
   restoreStoredPatch,
   type StoredPatch,
 } from "./patch-ledger";
+import { Schema } from "effect"
 
 // Re-export the ledger surface so tool consumers only need this module.
 export {
@@ -112,10 +113,12 @@ function clearsAsUndefined<Patch extends object>(patch: Patch): { [K in keyof Pa
 // doc_get
 // ---------------------------------------------------------------------------
 
+// TODO(port:S-ALIAS) DocGetResult stays a TypeScript type: it uses the imported type DocDocument.
 export type DocGetResult =
   | { ok: true; doc: DocDocument; hash: string; markdown: string; bundlePath: string }
   | { ok: false; status: number; detail: string };
 
+// TODO(port:A-FN): doc_get: convertible: no await or throw in try, no runner in reach, no returned Promise
 /**
  * `doc_get(docPath)` — loads a doc bundle and its markdown projection. Pure
  * read, no lock needed.
@@ -138,8 +141,10 @@ export async function doc_get(docsRoot: string, docPath: string): Promise<DocGet
 // doc_update_blocks
 // ---------------------------------------------------------------------------
 
+// TODO(port:S-ALIAS) DocUpdateBlocksResult stays a TypeScript type: it uses the imported type ApplyDocOpsResult.
 export type DocUpdateBlocksResult = ApplyDocOpsResult;
 
+// TODO(port:A-FN): doc_update_blocks: it returns `applyDocOpsToBundle(docsRoot, docPath, ops, e...`, which may be a Promise
 /**
  * `doc_update_blocks(docPath, ops[], expectedHash, actor)` — the ONLY way
  * any caller (UI editor save OR agent tool call) mutates a doc bundle. A
@@ -165,14 +170,17 @@ export async function doc_update_blocks(
 // canvas_get
 // ---------------------------------------------------------------------------
 
+// TODO(port:S-ALIAS) CanvasGetResult stays a TypeScript type: it uses the imported type InteractiveCanvasDocument.
 export type CanvasGetResult =
   | { ok: true; canvas: InteractiveCanvasDocument; hash: string; canvasRelPath: string }
   | { ok: false; status: number; detail: string };
 
+// TODO(port:S-ALIAS) CanvasSidecarLoad stays a TypeScript type: it uses the imported type InteractiveCanvasDocument.
 type CanvasSidecarLoad =
   | { ok: true; canvas: InteractiveCanvasDocument; raw: string; hash: string }
   | { ok: false; status: number; detail: string };
 
+// TODO(port:A-FN): loadCanvasSidecar: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Shared stat -> read -> parse -> validate loader for a canvas sidecar's
  * ALREADY-RESOLVED absolute path. Both `canvas_get` and `canvas_apply_patch`
@@ -213,6 +221,7 @@ async function loadCanvasSidecar(docsRoot: string, canvasAbs: string, canvasPath
   return { ok: true, canvas: validated.document, raw, hash: createContentHash(raw) };
 }
 
+// TODO(port:A-FN): canvas_get: convertible: no await or throw in try, no runner in reach, no returned Promise
 /**
  * `canvas_get(canvasPath, view?)`. `canvasPath` is resolved root-relative
  * (via `resolveCanvasSidecarRootRelativePath`) rather than relative to a
@@ -422,6 +431,7 @@ function applyCanvasPatchOperation(
   }
 }
 
+// TODO(port:S-ALIAS) CanvasApplyPatchResult stays a TypeScript type: it uses the imported type InteractiveCanvasDocument.
 export type CanvasApplyPatchResult =
   | { ok: true; canvas: InteractiveCanvasDocument; hash: string; patchId: string; changedIds: string[] }
   | {
@@ -434,6 +444,7 @@ export type CanvasApplyPatchResult =
       issues?: unknown;
     };
 
+// TODO(port:A-FN): canvas_apply_patch: it returns `withPathLock(canvasAbs, async (): Promise<Can...`, which may be a Promise
 /**
  * `canvas_apply_patch(canvasPath, actions[], expectedHash, actor)` — the
  * canvas-side counterpart to `doc_update_blocks`, carrying the SAME mutation
@@ -456,6 +467,7 @@ export async function canvas_apply_patch(
   }
   const canvasAbs = join(docsRoot, canvasRelPath);
 
+  // TODO(port:A-CALLBACK): withPathLock callback: convertible: no await or throw in try, no runner in reach, no returned Promise
   return withPathLock(canvasAbs, async (): Promise<CanvasApplyPatchResult> => {
     const loaded = await loadCanvasSidecar(docsRoot, canvasAbs, canvasPath);
     if (!loaded.ok) {
@@ -521,15 +533,18 @@ export async function canvas_apply_patch(
 // sequence_get
 // ---------------------------------------------------------------------------
 
+// TODO(port:S-ALIAS) SequenceGetResult stays a TypeScript type: it uses the imported type SequenceDocument.
 /** issues: the schema diagnostics when the sidecar failed validation. */
 export type SequenceGetResult =
   | { ok: true; sequence: SequenceDocument; hash: string; sequenceRelPath: string }
   | { ok: false; status: number; detail: string; issues?: Array<{ path: string; message: string }> };
 
+// TODO(port:S-ALIAS) SequenceSidecarLoad stays a TypeScript type: it uses the imported type SequenceDocument.
 type SequenceSidecarLoad =
   | { ok: true; sequence: SequenceDocument; raw: string; hash: string }
   | { ok: false; status: number; detail: string; issues?: Array<{ path: string; message: string }> };
 
+// TODO(port:A-FN): loadSequenceSidecar: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Shared stat -> read -> parse -> validate loader for a sequence sidecar's
  * ALREADY-RESOLVED absolute path — the sequence counterpart of
@@ -571,6 +586,7 @@ async function loadSequenceSidecar(
   return { ok: true, sequence: parsed as SequenceDocument, raw, hash: createContentHash(raw) };
 }
 
+// TODO(port:A-FN): sequence_get: convertible: no await or throw in try, no runner in reach, no returned Promise
 /** `sequence_get(sequencePath)` — root-relative sequence sidecar read, mirrors `canvas_get`. */
 export async function sequence_get(
   docsRoot: string,
@@ -602,6 +618,7 @@ export async function sequence_get(
 // only need to import from `agent-tools.ts`.
 export type { SequenceAgentPatchOperation };
 
+// TODO(port:S-ALIAS) SequenceApplyPatchResult stays a TypeScript type: it uses the imported type SequenceDocument.
 export type SequenceApplyPatchResult =
   | {
       ok: true;
@@ -620,6 +637,7 @@ export type SequenceApplyPatchResult =
       issues?: unknown;
     };
 
+// TODO(port:A-FN): sequence_apply_patch: it returns `withPathLock(sequenceAbs, async (): Promise<S...`, which may be a Promise
 /**
  * `sequence_apply_patch(sequencePath, operations[], expectedHash, actor)` —
  * the sequence-side counterpart to `canvas_apply_patch`, carrying the SAME
@@ -646,6 +664,7 @@ export async function sequence_apply_patch(
   }
   const sequenceAbs = join(docsRoot, sequenceRelPath);
 
+  // TODO(port:A-CALLBACK): withPathLock callback: convertible: no await or throw in try, no runner in reach, no returned Promise
   return withPathLock(sequenceAbs, async (): Promise<SequenceApplyPatchResult> => {
     const loaded = await loadSequenceSidecar(docsRoot, sequenceAbs, sequencePath);
     if (!loaded.ok) {
@@ -716,6 +735,7 @@ export async function sequence_apply_patch(
 // undo_patch
 // ---------------------------------------------------------------------------
 
+// TODO(port:S-ALIAS) UndoPatchResult stays a TypeScript type: it uses the imported type DocDocument.
 export type UndoPatchResult =
   | { ok: true; kind: "doc"; doc: DocDocument; hash: string }
   | { ok: true; kind: "canvas"; canvas: InteractiveCanvasDocument; hash: string }
@@ -809,12 +829,14 @@ function missingPatchDetail(patchId: string): string {
     : `No undoable patch found for id: ${patchId}`;
 }
 
+// TODO(port:A-FN): undo_patch: it returns `undoStoredPatch(docsRoot, patchId, stored)`, which may be a Promise
 export async function undo_patch(docsRoot: string, patchId: string): Promise<UndoPatchResult> {
   const stored = getStoredPatch(patchId, docsRoot);
   if (!stored) return { ok: false, status: 404, detail: missingPatchDetail(patchId) };
   return undoStoredPatch(docsRoot, patchId, stored);
 }
 
+// TODO(port:A-FN): undoStoredPatch: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 async function undoStoredPatch(docsRoot: string, patchId: string, stored: StoredPatch): Promise<UndoPatchResult> {
 
   // Every target the undo would write, unlink or rename (compound members
@@ -925,6 +947,7 @@ async function undoStoredPatch(docsRoot: string, patchId: string, stored: Stored
       return { ok: false, status: 400, detail: "Cannot undo: invalid sidecar snapshot path." };
     }
     const locked = resolvedFiles as Array<(typeof files)[number] & { abs: string }>;
+    // TODO(port:A-CALLBACK): acquire: it returns `withPathLock(locked[index].abs, () => acquire...`, which may be a Promise
     const acquire = async (index: number): Promise<UndoPatchResult> => {
       if (index < locked.length) {
         return withPathLock(locked[index].abs, () => acquire(index + 1));
@@ -979,6 +1002,7 @@ async function undoStoredPatch(docsRoot: string, patchId: string, stored: Stored
 
   if (stored.kind === "sequence") {
     const sequenceAbs = join(docsRoot, stored.path);
+    // TODO(port:A-CALLBACK): withPathLock callback: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
     return withPathLock(sequenceAbs, async (): Promise<UndoPatchResult> => {
       const fs = docsFs(docsRoot);
       // Re-checked inside the lock, before the read and the write.
@@ -1009,6 +1033,7 @@ async function undoStoredPatch(docsRoot: string, patchId: string, stored: Stored
   }
 
   const canvasAbs = join(docsRoot, stored.path);
+  // TODO(port:A-CALLBACK): withPathLock callback: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   return withPathLock(canvasAbs, async (): Promise<UndoPatchResult> => {
     const fs = docsFs(docsRoot);
     // Re-checked inside the lock, before the read and the write.
@@ -1042,10 +1067,12 @@ async function undoStoredPatch(docsRoot: string, patchId: string, stored: Stored
 // annotation_list / annotation_resolve
 // ---------------------------------------------------------------------------
 
+// TODO(port:S-ALIAS) AnnotationListResult stays a TypeScript type: it uses the imported type DocAnnotation.
 export type AnnotationListResult =
   | { ok: true; annotations: DocAnnotation[]; hash: string | null }
   | { ok: false; status: number; detail: string };
 
+// TODO(port:A-FN): annotation_list: convertible: no await or throw in try, no runner in reach, no returned Promise
 /** `annotation_list(docPath)` — pass-through to `getBundleAnnotations`. */
 export async function annotation_list(
   docsRoot: string,
@@ -1056,10 +1083,12 @@ export async function annotation_list(
   return { ok: true, annotations: result.annotations.annotations, hash: result.hash };
 }
 
+// TODO(port:S-ALIAS) AnnotationResolveResult stays a TypeScript type: it uses the imported type AnnotationsDocument.
 export type AnnotationResolveResult =
   | { ok: true; annotations: AnnotationsDocument; hash: string }
   | { ok: false; status: number; detail: string; current_hash?: string; held_by?: DraftLockInfo };
 
+// TODO(port:A-FN): annotation_resolve: it returns `resolveBundleAnnotation(docsRoot, docPath, an...`, which may be a Promise
 /**
  * `annotation_resolve(annotationId, response?)` — pass-through to
  * `resolveBundleAnnotation`. `response` (an optional agent/human note on why
@@ -1081,13 +1110,16 @@ export async function annotation_resolve(
 // proposal_stage / proposal_list
 // ---------------------------------------------------------------------------
 
-export interface ProposalStageMetadata {
-  annotationId?: string;
-  alias?: string;
-}
+export const ProposalStageMetadata = Schema.Struct({
+  annotationId: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  alias: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+export type ProposalStageMetadata = typeof ProposalStageMetadata.Type
 
+// TODO(port:S-ALIAS) ProposalStageResult stays a TypeScript type: it uses the imported type StageBundleProposalResult.
 export type ProposalStageResult = StageBundleProposalResult;
 
+// TODO(port:A-FN): proposal_stage: it returns `stageBundleProposal( docsRoot, docPath, { ops...`, which may be a Promise
 /**
  * `proposal_stage(docPath, ops, summary, expectedHash?, actor?, metadata?)` —
  * validates a doc patch without applying it, then persists it for review.
@@ -1118,8 +1150,10 @@ export async function proposal_stage(
   );
 }
 
+// TODO(port:S-ALIAS) ProposalListResult stays a TypeScript type: it uses the imported type GetBundleProposalsResult.
 export type ProposalListResult = GetBundleProposalsResult;
 
+// TODO(port:A-FN): proposal_list: it returns `getBundleProposals(docsRoot, docPath)`, which may be a Promise
 /** `proposal_list(docPath)` — lists proposals with computed staleness. */
 export async function proposal_list(
   docsRoot: string,
@@ -1132,10 +1166,12 @@ export async function proposal_list(
 // changeset_list / changeset_stage
 // ---------------------------------------------------------------------------
 
+// TODO(port:S-ALIAS) ChangeSetListResult stays a TypeScript type: it uses the imported type DocChangeSetView.
 export type ChangeSetListResult =
   | { ok: true; changesets: DocChangeSetView[] }
   | ChangeSetFailure;
 
+// TODO(port:A-FN): changeset_list: it returns `listChangeSets(docsRoot)`, which may be a Promise
 /** Lists every corpus-level multi-document change-set with live enrichment. */
 export async function changeset_list(docsRoot: string): Promise<ChangeSetListResult> {
   // Dynamic imports avoid a runtime cycle: the change-set accept protocol
@@ -1144,10 +1180,12 @@ export async function changeset_list(docsRoot: string): Promise<ChangeSetListRes
   return listChangeSets(docsRoot);
 }
 
+// TODO(port:S-ALIAS) ChangeSetStageResult stays a TypeScript type: it uses the imported type DocChangeSetView.
 export type ChangeSetStageResult =
   | { ok: true; changeset: DocChangeSetView }
   | ChangeSetFailure;
 
+// TODO(port:A-FN): changeset_stage: it returns `createChangeSet(docsRoot, input)`, which may be a Promise
 /** Creates one open multi-document change-set record. */
 export async function changeset_stage(
   docsRoot: string,
@@ -1157,6 +1195,7 @@ export async function changeset_stage(
   return createChangeSet(docsRoot, input);
 }
 
+// TODO(port:A-FN): changeset_bind: it returns `bindChangeSetPullRequest(docsRoot, id, prUrl)`, which may be a Promise
 /** Binds an open change-set staged on a branch to that branch's pull request. */
 export async function changeset_bind(docsRoot: string, id: string, prUrl: string) {
   const { bindChangeSetPullRequest } = await import("./changesets/changeset-ops");
@@ -1167,18 +1206,21 @@ export async function changeset_bind(docsRoot: string, id: string, prUrl: string
 // doc_history / doc_history_restore
 // ---------------------------------------------------------------------------
 
+// TODO(port:A-FN): doc_history: it returns `listDocHistory(docsRoot, docPath)`, which may be a Promise
 /** The saved versions of one page, newest first. */
 export async function doc_history(docsRoot: string, docPath: string) {
   const { listDocHistory } = await import("./doc-history-ops");
   return listDocHistory(docsRoot, docPath);
 }
 
+// TODO(port:A-FN): doc_history_restore: it returns `restoreDocVersion(docsRoot, docPath, hash, ex...`, which may be a Promise
 /** Restores a page to one version's bytes as a new version (writer `restore`). */
 export async function doc_history_restore(docsRoot: string, docPath: string, hash: string, expectedHash?: string, actor?: string) {
   const { restoreDocVersion } = await import("./doc-history-ops");
   return restoreDocVersion(docsRoot, docPath, hash, expectedHash, actor);
 }
 
+// TODO(port:A-FN): move_blocks: it returns `moveBlocksChangeSet(docsRoot, input)`, which may be a Promise
 /** Stages one identity-preserving cross-document block move. */
 export async function move_blocks(
   docsRoot: string,
@@ -1188,6 +1230,7 @@ export async function move_blocks(
   return moveBlocksChangeSet(docsRoot, input);
 }
 
+// TODO(port:A-FN): merge_docs: it returns `mergeDocsChangeSet(docsRoot, input)`, which may be a Promise
 /** Stages a document merge as move-all plus a final delete-doc tree op. */
 export async function merge_docs(
   docsRoot: string,
@@ -1197,6 +1240,7 @@ export async function merge_docs(
   return mergeDocsChangeSet(docsRoot, input);
 }
 
+// TODO(port:A-FN): split_doc: it returns `splitDocChangeSet(docsRoot, input)`, which may be a Promise
 /** Stages a split as create-doc plus the shared move primitive. */
 export async function split_doc(
   docsRoot: string,

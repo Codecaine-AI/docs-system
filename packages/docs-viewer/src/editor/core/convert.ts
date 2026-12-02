@@ -11,6 +11,7 @@ import type { DocOp, DocIdFactory } from "@codecaine-ai/docs-model/doc-ops";
 import { validateSpectreRef, type SpectreRef } from "@codecaine-ai/docs-model/spectre-ref";
 import { isDeltaSpanArray, isRecord } from "./node-helpers";
 import { BLOCK_TYPE_TO_NODE_TYPE, NODE_TYPE_TO_BLOCK_TYPE, TEXT_BLOCK_TYPES } from "./schema";
+import { Schema } from "effect"
 
 /**
  * doc.json <-> ProseMirror JSON bridge (Checkpoint 8, TG8.1.2).
@@ -56,8 +57,13 @@ import { BLOCK_TYPE_TO_NODE_TYPE, NODE_TYPE_TO_BLOCK_TYPE, TEXT_BLOCK_TYPES } fr
 // exact Node type so this module stays easy to unit test with plain objects).
 // ---------------------------------------------------------------------------
 
-export type PMMark = { type: string; attrs?: Record<string, unknown> };
+export const PMMark = Schema.Struct({
+  type: Schema.mutableKey(Schema.String),
+  attrs: Schema.mutableKey(Schema.optionalKey(Schema.Record(Schema.String, Schema.mutableKey(Schema.Unknown))))
+})
+export type PMMark = typeof PMMark.Type
 
+// TODO(port:S-STRUCT) PMNode stays a TypeScript type: it refers to itself, and a recursive Schema needs Schema.suspend.
 export type PMNode = {
   type: string;
   attrs?: Record<string, unknown>;
@@ -84,6 +90,7 @@ function marksForSpan(attrs: DeltaSpanAttributes | undefined): PMMark[] {
   return marks;
 }
 
+// TODO(port:S-ALIAS) ReferenceSpanMarks stays a TypeScript type: it uses the generic type `Omit<DeltaSpanAttributes, "reference">`.
 /** The non-reference span attributes a `docReference` node carries (bold/italic/strike/code/link). */
 export type ReferenceSpanMarks = Omit<DeltaSpanAttributes, "reference">;
 
@@ -605,6 +612,7 @@ function withoutLegacyLabel(ref: SpectreRef | undefined): Omit<SpectreRef, "labe
   return rest;
 }
 
+// TODO(port:S-STRUCT) ParentedBlock stays a TypeScript type: it uses the imported type DocBlock.
 type ParentedBlock = { block: DocBlock; parentId: string; index: number };
 
 function indexByParent(doc: DocDocument): Map<string, ParentedBlock> {

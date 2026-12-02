@@ -28,6 +28,7 @@ import { hasFiniteVerb, isFinite, termsOf } from "../../text/clause";
 import { editPlainSpans, isPlainSpan, spanProse } from "../../text/span-edit";
 import type { StyleMatch, StyleRule } from "../../types";
 import { sentenceAt, sentenceSpans } from "../replacement/match";
+import { Schema } from "effect"
 
 /** Block types whose `text` StyleRule.autofix receives. */
 const FIXABLE = new Set(["paragraph", "list-item", "callout", "heading"]);
@@ -51,20 +52,22 @@ const COMPLEMENTS = new Set(["how", "what", "where", "when", "whether", "which",
 /** wink tags that start an object noun phrase. */
 const OBJECT_TAGS = new Set(["DET", "ADJ", "NOUN", "PROPN", "NUM", "PRON", "ADV"]);
 
-type Outcome = "colon" | "join" | "period" | "comma" | "verbless" | "clause" | "nested";
+const Outcome = Schema.Literals(["colon", "join", "period", "comma", "verbless", "clause", "nested"])
+type Outcome = typeof Outcome.Type
 
-interface Plan {
-  shape: "gloss" | "applies";
-  outcome: Outcome;
+const Plan = Schema.Struct({
+  shape: Schema.mutableKey(Schema.Literals(["gloss", "applies"])),
+  outcome: Schema.mutableKey(Outcome),
   /** The index of the plain span that holds the dash. */
-  span: number;
+  span: Schema.mutableKey(Schema.Number),
   /** The offset of the dash in spanProse(spans). */
-  at: number;
+  at: Schema.mutableKey(Schema.Number),
   /** That span's text after the fix. Undefined when no fix is safe. */
-  text?: string;
+  text: Schema.mutableKey(Schema.optionalKey(Schema.String)),
   /** The attaching word, for a comma. */
-  word?: string;
-}
+  word: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+type Plan = typeof Plan.Type
 
 function isLiteral(span: DeltaSpan | undefined): boolean {
   return Boolean(span?.attributes?.code || span?.attributes?.reference);

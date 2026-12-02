@@ -5,6 +5,7 @@ import {readFile,writeFile,access} from 'node:fs/promises';
 const repo=resolve(import.meta.dir,'../../..'), core=resolve(repo,'..');
 const client=new Client({name:'docs-maintenance-author',version:'1.0'});
 const evidence:any[]=[];
+// TODO(port:A-FN): call: it reads `arguments`
 async function call(name:string,args:any={}){const r=await client.callTool({name,arguments:args});const d:any=r.structuredContent;evidence.push({name,path:args.path,ok:!r.isError,...(name==='docs_check'?{result:d}:{})});if(r.isError)throw Error(JSON.stringify(d));return d;}
 const p=(s:string)=>({type:'paragraph',text:[{insert:s}],props:{}});
 const h=(s:string)=>({type:'heading',text:[{insert:s}],props:{level:2}});
@@ -115,6 +116,7 @@ try{
  const found=await call('docs_discover');const project=found.projects.find((p:any)=>p.name==='docs-system').id;
  const existing=JSON.parse(await readFile('/tmp/docs-maint-begin.json','utf8')).structuredContent;task=existing.task_id;
  await call('docs_guidance',{task_id:task});
+ // TODO(port:A-CALLBACK): append: convertible: no await or throw in try, no runner in reach, no returned Promise
  async function append(path:string,blocks:any[],prefix:string){const r=await call('docs_read',{project,path});const root=r.doc.root;const start=r.doc.blocks[root].children.length;
  if(Object.keys(r.doc.blocks).some(x=>x.startsWith(prefix)))throw Error('Already authored: '+path);
  await call('docs_apply_ops',{project,path,task_id:task,expected_hash:r.hash,ops:blocks.map((b,i)=>({type:'insertBlock',blockId:prefix+i,parentId:root,index:start+i,blockType:b.type,props:b.props,...(b.text?{text:b.text}:{})}))});}

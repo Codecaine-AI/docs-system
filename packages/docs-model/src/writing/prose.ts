@@ -1,15 +1,18 @@
 import type { DeltaSpan, DocBlock } from "../doc-schema";
 import type { LintContext } from "../lint/types";
-export interface ProseField {
-  blockId?: string;
-  field: string;
-  text: string;
-  paragraph: boolean;
-}
+import { Schema } from "effect"
+export const ProseField = Schema.Struct({
+  blockId: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  field: Schema.mutableKey(Schema.String),
+  text: Schema.mutableKey(Schema.String),
+  paragraph: Schema.mutableKey(Schema.Boolean)
+})
+export type ProseField = typeof ProseField.Type
 /** How proseText reads literal spans. With referencesAsText, a reference span keeps its text and only code is a literal. */
-export interface ProseOptions {
-  referencesAsText?: boolean;
-}
+export const ProseOptions = Schema.Struct({
+  referencesAsText: Schema.mutableKey(Schema.optionalKey(Schema.Boolean))
+})
+export type ProseOptions = typeof ProseOptions.Type
 /** Keep a separator for literal spans so adjoining prose cannot form a false phrase. */
 export function proseText(value: unknown, options: ProseOptions = {}): string {
   if (typeof value === "string")

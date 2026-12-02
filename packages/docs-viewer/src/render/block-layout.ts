@@ -1,3 +1,5 @@
+import { Schema } from "effect"
+
 /**
  * Per-block-type PAGE LAYOUT — the single source of truth for how wide a
  * block type is and where it sits horizontally on the page.
@@ -54,7 +56,8 @@
  * room (state shape, interaction surface, canvas, sequence, tables, code
  * panels) and path trees (file tree, file explorer) fill their lane.
  */
-export type DocBlockLaneWidth = "text" | "code" | "wide" | "full";
+export const DocBlockLaneWidth = Schema.Literals(["text", "code", "wide", "full"])
+export type DocBlockLaneWidth = typeof DocBlockLaneWidth.Type
 
 /**
  * Horizontal placement of the lane within the full page width.
@@ -65,15 +68,16 @@ export type DocBlockLaneWidth = "text" | "code" | "wide" | "full";
  *   on the page. No shipped block type uses it by default; themes opt in via
  *   `railDefaults.blockLayout.<type>.justify`.
  */
-export type DocBlockLaneJustify = "left" | "center";
+export const DocBlockLaneJustify = Schema.Literals(["left", "center"])
+export type DocBlockLaneJustify = typeof DocBlockLaneJustify.Type
 
 /**
  * A block type's layout declaration. Both fields are optional — a descriptor
  * that omits `layout` entirely, or omits a field, falls back to
  * DEFAULT_DOC_BLOCK_LAYOUT (text measure, left).
  */
-export type DocBlockLayout = {
-  width?: DocBlockLaneWidth;
+export const DocBlockLayout = Schema.Struct({
+  width: Schema.mutableKey(Schema.optionalKey(DocBlockLaneWidth)),
   /**
    * Custom-width escape hatch for a block type that fits neither named lane.
    * Takes precedence over `width`. Must be a plain literal Tailwind token
@@ -81,9 +85,10 @@ export type DocBlockLayout = {
    * or `"max-w-[var(--docs-my-block-width,72ch)]"`) so the Tailwind scanner
    * can see it — see the module note above.
    */
-  customWidthClass?: string;
-  justify?: DocBlockLaneJustify;
-};
+  customWidthClass: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  justify: Schema.mutableKey(Schema.optionalKey(DocBlockLaneJustify))
+})
+export type DocBlockLayout = typeof DocBlockLayout.Type
 
 /** Text measure, left-justified — what a block type gets when it declares nothing. */
 export const DEFAULT_DOC_BLOCK_LAYOUT: Required<Pick<DocBlockLayout, "width" | "justify">> = {

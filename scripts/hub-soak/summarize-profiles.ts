@@ -94,6 +94,7 @@ if (dir && existsSync(join(dir, 'heap-stats.json'))) {
 }
 
 // -- Heap snapshot: dominators and retained sizes ------------------------------------------
+// TODO(port:A-FN): heapSnapshot: convertible: no await or throw in try, no runner in reach, no returned Promise
 async function heapSnapshot(file: string) {
   const size = statSync(file).size;
   console.log(`# ${basename(file)} (${mb(size)})`);

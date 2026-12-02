@@ -7,6 +7,7 @@ import { subscribeToDocsChangeEvents } from "./docs-events";
 import { walkDocsDir, type DocsTreeNode } from "./docs-tree";
 import { treeEtag } from "./tree-etag";
 
+// TODO(port:S-ALIAS) TreeSnapshot stays a TypeScript type: it uses the generic type `Readonly<{ /** The whole tree, deep-frozen. A rebuild publishes a new snapshot; this one never changes. */ tree: DocsTreeNode[]; /** sha256 hex of the serialized tree. `GET /api/tree` answers with the ETag `"<revision>"`. */ revision: string; /** When the build finished (`Date.now()`). */ builtAt: number; }>`.
 /**
  * The in-memory docs tree index: one immutable snapshot per registered docs
  * root, so `store.tree()` answers without a walk inside the request.
@@ -62,6 +63,7 @@ export type TreeIndexOptions = {
   retryMaxMs?: number;
 };
 
+// TODO(port:S-ALIAS) TreeIndexState stays a TypeScript type: it uses the generic type `Readonly<{ dirty: boolean; building: boolean; /** A read waits for the build an `invalidate` started. */ waiting: boolean; builds: number; failures: number; snapshot: TreeSnapshot | undefined; }>`.
 /** What the index knows about one registered root (for tests and diagnostics). */
 export type TreeIndexState = Readonly<{
   dirty: boolean;
@@ -174,6 +176,7 @@ export function createTreeIndex(options: TreeIndexOptions = {}): TreeIndex {
     if (entry.inflight) return entry.inflight;
     clearTimers(entry);
     entry.dirty = false;
+    // TODO(port:A-CALLBACK): callback: it returns `Object.freeze({ tree, revision: treeRevision(...`, which may be a Promise
     const run = (async (): Promise<TreeSnapshot> => {
       const current = fingerprint(entry.key);
       entry.lastFingerprint = current;
@@ -261,6 +264,7 @@ export function createTreeIndex(options: TreeIndexOptions = {}): TreeIndex {
     });
   };
 
+  // TODO(port:A-CALLBACK): snapshot: it returns `Object.freeze({ tree, revision: treeRevision(...`, which may be a Promise
   const snapshot = async (root: string): Promise<TreeSnapshot> => {
     const key = canonicalPathKey(root);
     const entry = entries.get(key);
@@ -275,6 +279,7 @@ export function createTreeIndex(options: TreeIndexOptions = {}): TreeIndex {
     return build(entry);
   };
 
+  // TODO(port:A-CALLBACK): tree: it uses `tree` where the rule cannot yield an Effect, and a runner must not run inside an Effect
   return {
     watch(root) {
       const key = canonicalPathKey(root);

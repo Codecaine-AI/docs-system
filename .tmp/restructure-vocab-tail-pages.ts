@@ -49,6 +49,7 @@ function land(path: string, doc: unknown) {
   console.log(`landed ${path}`);
 }
 
+// TODO(port:S-STRUCT) MutableBlock stays a TypeScript type: it uses the imported type DeltaSpan.
 type MutableBlock = {
   id: string;
   type: string;

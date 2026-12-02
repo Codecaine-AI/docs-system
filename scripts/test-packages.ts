@@ -22,13 +22,15 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 
 import { linkPackages } from "./link-packages";
+import { Schema } from "effect"
 
-type Area = {
+const Area = Schema.Struct({
   /** Folder the run starts in, relative to docs-system. */
-  cwd: string;
+  cwd: Schema.mutableKey(Schema.String),
   /** Paths handed to `bun test`, relative to `cwd`. */
-  paths: string[];
-};
+  paths: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String)))
+})
+type Area = typeof Area.Type
 
 export const AREAS: Record<string, Area> = {
   "docs-model": { cwd: ".", paths: ["./packages/docs-model"] },

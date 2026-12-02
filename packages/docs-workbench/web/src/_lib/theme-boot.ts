@@ -2,6 +2,7 @@ import { ApiError, GLOBAL_THEME_ID, getTheme } from "../data/api";
 import { BUILTIN_THEMES, readThemeDefinition, resolveThemeChain, type ThemeDefinition, type ThemeManifest } from "../theme/theme-folders";
 import type { StyleRailSettings } from "../shared/style-rail-settings";
 
+// TODO(port:A-FN): resolveThemeById: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Resolve a theme id to its flattened definition: built-ins from the
  * compiled-in catalogue, anything else fetched from the repo's themes/
@@ -39,6 +40,7 @@ export function stockGlobalTheme(): ThemeDefinition {
   };
 }
 
+// TODO(port:A-FN): resolveGlobalTheme: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Reads the shared global theme. A 404 means "not created yet": render stock
  * and let the first change create it (`writable`). Any OTHER failure also

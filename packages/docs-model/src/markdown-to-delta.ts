@@ -2,6 +2,7 @@
 
 import type { DeltaSpan, DeltaSpanAttributes } from "./doc-schema";
 import type { SpectreRef } from "./spectre-ref";
+import { Schema } from "effect"
 
 /**
  * Inline markdown -> delta span tokenizer (M2, TG4.1 / TG5.2).
@@ -39,22 +40,24 @@ import type { SpectreRef } from "./spectre-ref";
  * surface them for review.
  */
 
-export type InlineToDeltaOptions = {
+export const InlineToDeltaOptions = Schema.Struct({
   /**
    * Repo-relative path of the document currently being parsed (e.g.
    * "docs/00-foundation/00-overview.mdx" or its bundle folder). Used to
    * resolve relative link targets against the repo root and to classify
    * them as doc/source/plain.
    */
-  docPath?: string;
+  docPath: Schema.mutableKey(Schema.optionalKey(Schema.String)),
   /**
    * Repo root, as a POSIX-style path prefix used only for display/relative
    * math in `classifyLink` — no filesystem access happens here. Defaults to
    * "" (i.e. `docPath` is already treated as repo-relative).
    */
-  repoRoot?: string;
-};
+  repoRoot: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+export type InlineToDeltaOptions = typeof InlineToDeltaOptions.Type
 
+// TODO(port:S-STRUCT) InlineToDeltaResult stays a TypeScript type: it uses the imported type DeltaSpan.
 export type InlineToDeltaResult = {
   spans: DeltaSpan[];
   warnings: string[];
@@ -263,12 +266,8 @@ function classifyLink(
   return { ref: null, ambiguous: false };
 }
 
-type Token =
-  | { kind: "text"; value: string }
-  | { kind: "open"; mark: "bold" | "italic" | "strike"; raw: string }
-  | { kind: "close"; mark: "bold" | "italic" | "strike"; raw: string }
-  | { kind: "code"; value: string }
-  | { kind: "link"; text: string; href: string };
+const Token = Schema.Union([Schema.Struct({ kind: Schema.mutableKey(Schema.Literal("text")), value: Schema.mutableKey(Schema.String) }), Schema.Struct({ kind: Schema.mutableKey(Schema.Literal("open")), mark: Schema.mutableKey(Schema.Literals(["bold", "italic", "strike"])), raw: Schema.mutableKey(Schema.String) }), Schema.Struct({ kind: Schema.mutableKey(Schema.Literal("close")), mark: Schema.mutableKey(Schema.Literals(["bold", "italic", "strike"])), raw: Schema.mutableKey(Schema.String) }), Schema.Struct({ kind: Schema.mutableKey(Schema.Literal("code")), value: Schema.mutableKey(Schema.String) }), Schema.Struct({ kind: Schema.mutableKey(Schema.Literal("link")), text: Schema.mutableKey(Schema.String), href: Schema.mutableKey(Schema.String) })])
+type Token = typeof Token.Type
 
 /**
  * Tokenizes inline markdown into a flat token stream. Uses a scanning

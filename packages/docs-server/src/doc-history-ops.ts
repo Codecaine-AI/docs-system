@@ -17,13 +17,16 @@ import { PAGE_HASH_REQUIRED, pageHashRequired } from "./doc-ops";
 import { draftLockStore } from "./draft-locks";
 import { withPathLock } from "./path-mutex";
 
+// TODO(port:S-STRUCT) DocVersionView stays a TypeScript type: it intersects `Omit<DocVersion, "ops">`, which is not a struct of this file.
 /** One version as the history tools list it: its number (1 is the oldest), and whether the live page has its bytes. */
 export type DocVersionView = Omit<DocVersion, "ops"> & { version: number; opCount: number | null; live: boolean };
 
+// TODO(port:S-ALIAS) ListDocHistoryResult stays a TypeScript type: it uses DocVersionView, which stays a TypeScript type.
 export type ListDocHistoryResult =
   | { ok: true; path: string; liveHash: string | null; versions: DocVersionView[] }
   | { ok: false; status: number; detail: string };
 
+// TODO(port:A-FN): listDocHistory: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** The versions of one page, newest first. A page with no history yet answers an empty list. */
 export async function listDocHistory(docsRoot: string, path: string): Promise<ListDocHistoryResult> {
   const loaded = await loadDocBundle(docsRoot, path);
@@ -50,10 +53,12 @@ export async function listDocHistory(docsRoot: string, path: string): Promise<Li
   return { ok: true, path: loaded.bundlePath, liveHash, versions: views.reverse() };
 }
 
+// TODO(port:S-ALIAS) RestoreDocVersionResult stays a TypeScript type: it uses the imported type DocVersion.
 export type RestoreDocVersionResult =
   | { ok: true; path: string; hash: string; version: DocVersion; restoredFrom: string }
   | { ok: false; status: number; detail: string; current_hash?: string; expected_hash?: string };
 
+// TODO(port:A-FN): restoreDocVersion: it returns `withPathLock(jsonAbs, async (): Promise<Resto...`, which may be a Promise
 /**
  * Restores a page to the bytes of one of its versions, as a NEW version with
  * writer `restore`. Every older version stays. `expectedHash` is the page hash
@@ -68,6 +73,7 @@ export async function restoreDocVersion(
 ): Promise<RestoreDocVersionResult> {
   const jsonAbs = resolveDocBundleJsonPath(docsRoot, path);
   if (!jsonAbs) return { ok: false, status: 400, detail: `Invalid docs path: ${path}` };
+  // TODO(port:A-CALLBACK): withPathLock callback: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   return withPathLock(jsonAbs, async (): Promise<RestoreDocVersionResult> => {
     const loaded = await loadDocBundle(docsRoot, path);
     if ("error" in loaded) return { ok: false, status: loaded.error.status, detail: loaded.error.detail };

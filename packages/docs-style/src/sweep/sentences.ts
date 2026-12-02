@@ -6,16 +6,18 @@
 import type { DeltaSpan } from "@codecaine-ai/docs-model";
 import { proseText, sentences } from "../text";
 import type { ProtectedToken } from "../types";
+import { Schema } from "effect"
 
 /** Characters a key ignores: markdown marks and escapes, so bold and plain text compare equal. */
 const KEY_IGNORES = /[*~_\\]/g;
 
-export interface MaskedSentence {
+export const MaskedSentence = Schema.Struct({
   /** The sentence as it appears in the masked markdown, with the marks that wrap it. */
-  masked: string;
+  masked: Schema.mutableKey(Schema.String),
   /** The comparison key. See sentenceKey. */
-  key: string;
-}
+  key: Schema.mutableKey(Schema.String)
+})
+export type MaskedSentence = typeof MaskedSentence.Type
 
 /** Drops marks and collapses whitespace. Apply it to proseText and to masked sentences alike. */
 export function sentenceKey(text: string): string {

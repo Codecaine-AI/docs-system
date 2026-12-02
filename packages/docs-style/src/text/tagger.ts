@@ -9,6 +9,7 @@
  */
 import winkNLP from "wink-nlp";
 import model from "wink-eng-lite-web-model";
+import { Schema } from "effect"
 
 const nlp = winkNLP(model);
 const its = nlp.its;
@@ -16,18 +17,19 @@ const CODE = "CODESPAN";
 const MASKED_CODE = ` ${CODE} `;
 const CODE_EXPANSION = MASKED_CODE.length - 1;
 
-export interface Token {
-  text: string;
+export const Token = Schema.Struct({
+  text: Schema.mutableKey(Schema.String),
   /** Universal POS tag. */
-  pos: string;
+  pos: Schema.mutableKey(Schema.String),
   /** Lowercase base form, such as "be" for "is". */
-  lemma: string;
+  lemma: Schema.mutableKey(Schema.String),
   /** Character offsets into the input text. */
-  start: number;
-  end: number;
+  start: Schema.mutableKey(Schema.Number),
+  end: Schema.mutableKey(Schema.Number),
   /** True for a token that stands for a code or reference span. */
-  code?: boolean;
-}
+  code: Schema.mutableKey(Schema.optionalKey(Schema.Boolean))
+})
+export type Token = typeof Token.Type
 
 export function tag(text: string): Token[] {
   const codeOffsets = new Map<number, number>();

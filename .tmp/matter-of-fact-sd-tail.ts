@@ -19,6 +19,7 @@ const r = (label: string, path: string): DeltaSpan => ({
   attributes: { reference: { kind: "doc", path, label } },
 });
 
+// TODO(port:S-ALIAS) BlockInput stays a TypeScript type: it uses the generic type `Omit<DocBlock, "id" | "children">`.
 type BlockInput = Omit<DocBlock, "id" | "children">;
 const h2 = (text: string): BlockInput => ({ type: "heading", props: { level: 2 }, text: [t(text)] } as any);
 const p = (...spans: DeltaSpan[]): BlockInput => ({ type: "paragraph", props: {}, text: spans } as any);

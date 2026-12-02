@@ -1,10 +1,7 @@
-export type BlockSrcKind =
-  | "url"
-  | "root-absolute"
-  | "parent-escape"
-  | "bundle-relative"
-  | "bare-bundle-relative"
-  | "root-relative";
+import { Schema } from "effect"
+
+export const BlockSrcKind = Schema.Literals(["url", "root-absolute", "parent-escape", "bundle-relative", "bare-bundle-relative", "root-relative"])
+export type BlockSrcKind = typeof BlockSrcKind.Type
 
 const URL_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 

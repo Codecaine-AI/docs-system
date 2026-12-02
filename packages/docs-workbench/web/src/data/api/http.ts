@@ -36,6 +36,7 @@ export class ApiError extends Error {
   }
 }
 
+// TODO(port:A-FN): parseErrorPayload: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 async function parseErrorPayload(response: Response): Promise<Record<string, unknown> | null> {
   try {
     const body = (await response.json()) as Record<string, unknown>;
@@ -45,6 +46,7 @@ async function parseErrorPayload(response: Response): Promise<Record<string, unk
   }
 }
 
+// TODO(port:A-FN): fetchJson: convertible: no await or throw in try, no runner in reach, no returned Promise
 export async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, init);
   if (!response.ok) {

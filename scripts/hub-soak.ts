@@ -46,6 +46,7 @@ import { cp, copyFile, mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFil
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { Schema } from "effect"
 
 const { values: args } = parseArgs({
   options: {
@@ -85,7 +86,13 @@ const IDLE_MS = 60_000;
 const CLIENT_INTERVAL_MS = 3_000;
 const SSE_RECONNECT_MS = 30_000;
 
-type Sample = { t: number; rssKb: number; cpu: number; phase: 'load' | 'idle' };
+const Sample = Schema.Struct({
+  t: Schema.mutableKey(Schema.Number),
+  rssKb: Schema.mutableKey(Schema.Number),
+  cpu: Schema.mutableKey(Schema.Number),
+  phase: Schema.mutableKey(Schema.Literals(["load", "idle"]))
+})
+type Sample = typeof Sample.Type
 const log = (message: string) => console.error(`[soak] ${message}`);
 
 // -- 1. Copy the docs root -----------------------------------------------------
@@ -96,6 +103,7 @@ const excludes = (config.exclude ?? []).map(pattern => new Bun.Glob(pattern));
 const excluded = (rel: string) => excludes.some(g => g.match(rel) || g.match(`${rel}/_`));
 const skipName = (name: string) => name.startsWith('.') || name === 'node_modules';
 
+// TODO(port:A-FN): bundleFolders: convertible: no await or throw in try, no runner in reach, no returned Promise
 /** Folders under root that hold doc.json, relative to root, honoring the exclude globs. */
 async function bundleFolders(root: string, rel = ''): Promise<string[]> {
   const entries = await readdir(join(root, rel), { withFileTypes: true }).catch(() => []);
@@ -107,6 +115,7 @@ async function bundleFolders(root: string, rel = ''): Promise<string[]> {
   }
   return found;
 }
+// TODO(port:A-FN): copyTree: convertible: no await or throw in try, no runner in reach, no returned Promise
 /** Full mode: every file except dot folders, node_modules and excluded subtrees. */
 async function copyTree(from: string, to: string, rel = ''): Promise<void> {
   await mkdir(join(to, rel), { recursive: true });
@@ -117,11 +126,13 @@ async function copyTree(from: string, to: string, rel = ''): Promise<void> {
     else if (e.isFile()) await copyFile(join(from, child), join(to, child));
   }
 }
+// TODO(port:A-FN): copyDocs: convertible: no await or throw in try, no runner in reach, no returned Promise
 /** Docs mode: each bundle folder's own files and its assets/ folder, plus the .json record files of its ancestors. */
 async function copyDocs(from: string, to: string, bundles: string[]): Promise<void> {
   const ancestors = new Set<string>();
   for (const b of bundles) for (let d = dirname(b); d !== '.' && d !== ''; d = dirname(d)) ancestors.add(d);
   ancestors.add('');
+  // TODO(port:A-CALLBACK): copyFiles: it sits inside a ported function, and a runner must not run inside an Effect
   const copyFiles = async (rel: string, only?: (name: string) => boolean) => {
     await mkdir(join(to, rel), { recursive: true });
     for (const e of await readdir(join(from, rel), { withFileTypes: true }))
@@ -141,6 +152,7 @@ const docsCopy = join(tempRoot, 'docs');
 const stateDir = join(tempRoot, 'state');
 let child: ReturnType<typeof Bun.spawn> | undefined;
 let stopping = false;
+// TODO(port:A-FN): stopRuntime: convertible: no await or throw in try, no runner in reach, no returned Promise
 /** SIGTERM the runtime and wait for it: with --profile, Bun writes the CPU and allocation profiles on this exit. */
 async function stopRuntime() {
   stopping = true;
@@ -148,6 +160,7 @@ async function stopRuntime() {
   child.kill();
   await Promise.race([child.exited, Bun.sleep(profileDir ? 60_000 : 5000)]);
 }
+// TODO(port:A-FN): cleanup: convertible: no await or throw in try, no runner in reach, no returned Promise
 async function cleanup() {
   await stopRuntime();
   await rm(tempRoot, { recursive: true, force: true });
@@ -181,6 +194,7 @@ try {
   const assetFiles: { path: string; size: number }[] = [];
   if (shape.assetReads) for await (const path of new Bun.Glob('**/assets/**').scan({ cwd: docsCopy, onlyFiles: true, followSymlinks: false })) assetFiles.push({ path, size: Bun.file(join(docsCopy, path)).size });
   assetFiles.sort((a, b) => b.size - a.size);
+  // TODO(port:A-CALLBACK): countFolders: it uses `countFolders` where the rule cannot yield an Effect, and a runner must not run inside an Effect
   const countFolders = async (dir: string): Promise<number> => {
     let n = 1;
     for (const e of await readdir(dir, { withFileTypes: true })) if (e.isDirectory()) n += await countFolders(join(dir, e.name));
@@ -209,6 +223,7 @@ try {
   } else {
     const sourcePaths = ['authoring-guidance.ts', 'visual-component-guidance.ts', 'project-markdown.ts'].map(p => `packages/docs-model/src/${p}`);
     for await (const path of new Bun.Glob('packages/docs-model/src/components/*/manifest.ts').scan(sourceRoot)) sourcePaths.push(path);
+    // TODO(port:A-CALLBACK): map callback: convertible: no await or throw in try, no runner in reach, no returned Promise
     const sourceHashes = Object.fromEntries(await Promise.all(sourcePaths.map(async path => [path, createHash('sha256').update(await readFile(join(sourceRoot, path))).digest('hex')])));
     const built = await Bun.build({ entrypoints: [join(packageRoot, 'src/managed-runtime.ts')], target: 'bun', format: 'esm', packages: 'bundle', define: { __DOCS_RUNTIME_SOURCES__: JSON.stringify(sourceHashes) } });
     if (!built.success) throw new Error(built.logs.map(String).join('\n'));
@@ -235,6 +250,7 @@ try {
   const pid = child.pid;
   const reader = (child.stdout as ReadableStream<Uint8Array>).getReader();
   let buffer = '';
+  // TODO(port:A-CALLBACK): callback: convertible: no await or throw in try, no runner in reach, no returned Promise
   const port = await Promise.race([
     (async () => {
       for (;;) {
@@ -247,6 +263,7 @@ try {
     })(),
     Bun.sleep(120_000).then(() => { throw new Error('Runtime startup timed out after 120 s'); }),
   ]);
+  // TODO(port:A-CALLBACK): callback: convertible: no await or throw in try, no runner in reach, no returned Promise
   void (async () => { while (!(await reader.read()).done) {} })().catch(() => {});
   const base = `http://127.0.0.1:${port}`;
   const api = `${base}/projects/${projectId}/api`;
@@ -259,6 +276,7 @@ try {
   const requests = { writes: 0, trees: 0, bundles: 0, assets: 0, assetBytes: 0, rpc: 0, sseReconnects: 0, errors: 0 };
   const errorSamples: string[] = [];
   const fail = (what: string, detail: string) => { requests.errors++; if (errorSamples.length < 10) errorSamples.push(`${what}: ${detail.slice(0, 300)}`); };
+  // TODO(port:A-CALLBACK): call: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   async function call(what: string, path: string, init?: RequestInit): Promise<any> {
     try {
       const response = await fetch(`${api}${path}`, { headers, signal: AbortSignal.timeout(30_000), ...init });
@@ -271,6 +289,7 @@ try {
   // Writes rotate over a fixed spread of docs. Reads rotate over all of them.
   const writeTargets = Array.from({ length: Math.min(12, bundles.length) }, (_, i) => bundles[Math.floor(i * bundles.length / Math.min(12, bundles.length))]!);
   let writeIndex = 0, readIndex = 0;
+  // TODO(port:A-CALLBACK): write: convertible: no await or throw in try, no runner in reach, no returned Promise
   async function write(tick: number) {
     const path = writeTargets[writeIndex++ % writeTargets.length]!;
     const loaded = await bundleRead(path);
@@ -281,13 +300,16 @@ try {
     const result = await call('write', '/ops', { method: 'POST', body: JSON.stringify({ path, ops: [op], expected_hash: loaded.doc_hash, session_id: 'hub-soak' }) });
     if (result) requests.writes++;
   }
+  // TODO(port:A-CALLBACK): reads: convertible: no await or throw in try, no runner in reach, no returned Promise
   async function reads() {
     if (await call('tree', '/tree')) requests.trees++;
     for (let i = 0; i < 3; i++) if (await bundleRead(bundles[readIndex++ % bundles.length]!)) requests.bundles++;
   }
   let assetIndex = 0;
+  // TODO(port:A-CALLBACK): assetReads: convertible: no await or throw in try, no runner in reach, no returned Promise
   async function assetReads() {
     if (!assetFiles.length) return;
+    // TODO(port:A-CALLBACK): from callback: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
     await Promise.all(Array.from({ length: shape.assetReads }, async () => {
       const asset = assetFiles[assetIndex++ % assetFiles.length]!;
       try {
@@ -301,6 +323,7 @@ try {
 
   // -- 3a. The live hub's clients: agent loops over /rpc and SSE subscribers that reconnect -------------
   let done = false;
+  // TODO(port:A-CALLBACK): rpc: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   /** One MCP tool call the way mcp.ts makes it, without identity (nothing reaches the action log). */
   async function rpc(workspace: string, name: string, toolArgs: Record<string, unknown>): Promise<any> {
     try {
@@ -313,6 +336,7 @@ try {
       return result.structuredContent;
     } catch (e) { fail(`rpc ${name}`, String(e)); return undefined; }
   }
+  // TODO(port:A-CALLBACK): agentLoop: convertible: no await or throw in try, no runner in reach, no returned Promise
   async function agentLoop(i: number) {
     await Bun.sleep(i * 250);
     const project = allProjects[i % allProjects.length]!;
@@ -331,6 +355,7 @@ try {
       await Bun.sleep(CLIENT_INTERVAL_MS);
     }
   }
+  // TODO(port:A-CALLBACK): sseLoop: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   async function sseLoop(i: number) {
     await Bun.sleep(i * 100);
     while (!done && !pidChanged) {
@@ -350,6 +375,7 @@ try {
   void child.exited.then(code => { if (stopping) return; pidChanged = true; log(`Runtime pid ${pid} exited (${code}). The run is void.`); });
   const startedAt = new Date().toISOString();
   const t0 = Date.now();
+  // TODO(port:A-CALLBACK): sample: convertible: no await or throw in try, no runner in reach, no returned Promise
   async function sample(phase: Sample['phase']) {
     const ps = Bun.spawnSync(['ps', '-o', 'rss=,%cpu=', '-p', String(pid)]);
     const [rss, cpu] = ps.stdout.toString().trim().split(/\s+/).map(Number);

@@ -11,6 +11,7 @@ import { lstat } from "node:fs/promises";
 import { dirname, relative, resolve, sep } from "node:path";
 import { guardWholeFolderOperation } from "@codecaine-ai/docs-index/subtree-guard";
 
+// TODO(port:A-FN): moveDocWithRewrites: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** Binds the docs-index move to the server's rewrite and backlink operations. */
 export async function moveDocWithRewrites(
   docsRoot: string,
@@ -39,6 +40,8 @@ export async function moveDocWithRewrites(
       }
     }
   }
+  // TODO(port:A-CALLBACK): loadCanvas: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+  // TODO(port:A-CALLBACK): saveCanvas: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   return moveDocBundle(docsRoot, from, to, {
     applyDocOps: (docsRootArg, path, ops, expectedHash) =>
       applyDocOpsToBundle(docsRootArg, path, ops, expectedHash, undefined),

@@ -32,6 +32,7 @@ const countFolders = (nodes: DocsTreeNode[]): number =>
 
 const PROBE_MS = 5;
 
+// TODO(port:A-FN): timedWalk: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 async function timedWalk(): Promise<{ ms: number; folders: number; bundles: number; bytes: number; maxStallMs: number }> {
   let maxStall = 0;
   let last = performance.now();

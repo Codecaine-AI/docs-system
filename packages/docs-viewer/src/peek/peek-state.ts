@@ -7,6 +7,7 @@
 
 import type { SpectreRef } from "@codecaine-ai/docs-model/spectre-ref";
 import type { DocDocument } from "@codecaine-ai/docs-model/doc-schema";
+import { Schema } from "effect"
 
 /**
  * The reference-chip navigation event. Dispatched on `document` by
@@ -27,27 +28,35 @@ export const DOC_PEEK_CLOSE_EVENT = "spectre:doc-peek-close";
  * knows it, the document path for canvas-embed wiring. Same shape as
  * `DocsClient.getDocBundle`.
  */
-export type DocBundle = { doc: unknown; documentPath?: string };
+export const DocBundle = Schema.Struct({
+  doc: Schema.mutableKey(Schema.Unknown),
+  documentPath: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+export type DocBundle = typeof DocBundle.Type
 
 /**
  * "peek": open the target read-only in the side panel (plain click on a doc
  * ref). "navigate": the host should perform full navigation (Cmd/Ctrl-click
  * or source refs).
  */
-export type DocReferenceNavigateIntent = "peek" | "navigate";
+export const DocReferenceNavigateIntent = Schema.Literals(["peek", "navigate"])
+export type DocReferenceNavigateIntent = typeof DocReferenceNavigateIntent.Type
 
+// TODO(port:S-STRUCT) DocReferenceNavigateDetail stays a TypeScript type: it uses the imported type SpectreRef.
 /** `CustomEvent.detail` shape for `DOC_REFERENCE_NAVIGATE_EVENT`. */
 export type DocReferenceNavigateDetail = {
   ref: SpectreRef;
   intent: DocReferenceNavigateIntent;
 };
 
+// TODO(port:S-ALIAS) DocPeekLoadState stays a TypeScript type: it uses the imported type DocDocument.
 /** Loading progression for the peeked doc's content. */
 export type DocPeekLoadState =
   | { status: "loading" }
   | { status: "loaded"; document: DocDocument; documentPath?: string }
   | { status: "error"; message: string };
 
+// TODO(port:S-ALIAS) DocPeekState stays a TypeScript type: it uses the imported type SpectreRef.
 /**
  * Panel state: closed, or open on a ref with its load progression. Opening
  * while already open REPLACES the peeked ref (Notion behavior — one panel,
@@ -57,6 +66,7 @@ export type DocPeekState =
   | { open: false }
   | { open: true; ref: SpectreRef; requestId: symbol; load: DocPeekLoadState };
 
+// TODO(port:S-ALIAS) DocPeekAction stays a TypeScript type: it uses the imported type SpectreRef.
 export type DocPeekAction =
   | { type: "open"; ref: SpectreRef; requestId: symbol }
   | { type: "close" }

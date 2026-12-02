@@ -7,6 +7,7 @@ import { getSessionId } from "../session";
 // Multi-document change-sets (serve only)
 // ---------------------------------------------------------------------------
 
+// TODO(port:S-STRUCT) DocChangeSetWire stays a TypeScript type: it uses `DocChangeSetView["status"]`, which has no exact Schema.
 type DocChangeSetWire = {
   id: string;
   summary: string;
@@ -78,12 +79,14 @@ function changeSetFromWire(wire: DocChangeSetWire): DocChangeSetView {
   };
 }
 
+// TODO(port:A-FN): listChangesets: convertible: no await or throw in try, no runner in reach, no returned Promise
 export async function listChangesets(path?: string): Promise<DocChangeSetView[]> {
   const query = path === undefined ? "" : `?path=${encodeURIComponent(bundlePathOf(path))}`;
   const payload = await fetchJson<{ changesets: DocChangeSetWire[] }>(`api/changesets${query}`);
   return payload.changesets.map(changeSetFromWire);
 }
 
+// TODO(port:A-FN): mutateChangeset: convertible: no await or throw in try, no runner in reach, no returned Promise
 async function mutateChangeset(
   id: string,
   action: "accept" | "reject" | "undo",

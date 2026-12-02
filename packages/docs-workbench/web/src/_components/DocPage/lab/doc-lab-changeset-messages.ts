@@ -1,6 +1,8 @@
 import { ApiError } from "../../../data/api";
+import { Schema } from "effect"
 
-export type ChangesetAction = "accept" | "reject" | "undo";
+export const ChangesetAction = Schema.Literals(["accept", "reject", "undo"])
+export type ChangesetAction = typeof ChangesetAction.Type
 
 const FALLBACK_MESSAGES: Record<ChangesetAction, string> = {
 	accept: "The change-set could not be accepted — try again.",

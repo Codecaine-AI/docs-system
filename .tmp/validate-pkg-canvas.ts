@@ -13,6 +13,7 @@ GlobalRegistrator.register();
 const CANVAS_PATH =
   "/Users/Ford/Github Repos/Codecaine/docs-system/docs/20-implementation/10-packages/assets/canvases/package-dependency-chain.canvas.json";
 
+// TODO(port:A-FN): main: convertible: no await or throw in try, no runner in reach, no returned Promise
 async function main() {
   const raw = await Bun.file(CANVAS_PATH).json();
 

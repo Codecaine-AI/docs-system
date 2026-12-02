@@ -50,8 +50,10 @@ import {
   type DocDocument,
 } from "@codecaine-ai/docs-model";
 
+// TODO(port:S-ALIAS) AuditCheckId stays a TypeScript type: it uses `LintFinding["ruleId"]`, which has no exact Schema.
 export type AuditCheckId = "E1" | "E2" | "E3" | "E4" | "E5" | "E6" | "W1" | "W2" | "W4" | LintFinding["ruleId"];
 
+// TODO(port:S-STRUCT) AuditFinding stays a TypeScript type: it uses AuditCheckId, which stays a TypeScript type.
 export type AuditFinding = {
   severity: "error" | "warn";
   checkId: AuditCheckId;
@@ -64,6 +66,7 @@ export type AuditFinding = {
   suggestion?: string;
 };
 
+// TODO(port:S-STRUCT) AuditReport stays a TypeScript type: it uses AuditFinding, which stays a TypeScript type.
 export type AuditReport = {
   findings: AuditFinding[];
   errorCount: number;
@@ -116,6 +119,7 @@ function auditDocContent(doc: DocDocument, relPath: string, findings: AuditFindi
   }
 }
 
+// TODO(port:A-FN): auditBundle: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** E4 (parse/validation) + W1/W2/W4 for one bundle's doc.json. */
 async function auditBundle(
   absPath: string,
@@ -152,6 +156,7 @@ async function auditBundle(
   auditDocContent(result.document as DocDocument, relPath, findings);
 }
 
+// TODO(port:A-FN): auditDirectory: convertible: no await or throw in try, no runner in reach, no returned Promise
 async function auditDirectory(
   absPath: string,
   relPath: string,
@@ -248,6 +253,7 @@ async function auditDirectory(
   }
 }
 
+// TODO(port:A-FN): auditCommand: convertible: no await or throw in try, no runner in reach, no returned Promise
 /**
  * `docs audit [docsRoot]`: walks the parent-doc bundle tree. A section's
  * introduction is its folder's own doc.json; bundles are not leaves, so their

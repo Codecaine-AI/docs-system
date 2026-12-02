@@ -15,6 +15,7 @@
  */
 import { lstatSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { dirname, isAbsolute, join, posix, resolve, sep } from "node:path";
+import { Schema } from "effect"
 
 /** The knowledge root marker: a folder that holds it is a knowledge base. */
 export const KNOWLEDGE_ROOT_MARKER = ".knowledge-root.json";
@@ -27,20 +28,21 @@ const ENTITY_FILE = "entity.json";
 /** An `ent_` id: the shape of every knowledge-base entity id. */
 export const isEntityId = (value: unknown): value is string => typeof value === "string" && /^ent_[A-Za-z0-9]{6,64}$/.test(value);
 
-export type CodebaseDocs = {
-  id: string;
-  title: string | null;
+export const CodebaseDocs = Schema.Struct({
+  id: Schema.mutableKey(Schema.String),
+  title: Schema.mutableKey(Schema.NullOr(Schema.String)),
   /** The entity folder, relative to the knowledge root: `<place>/codebases/<slug>`. */
-  entityFolder: string;
+  entityFolder: Schema.mutableKey(Schema.String),
   /** The docs folder, relative to the knowledge root: `<entityFolder>/docs`. */
-  docsFolder: string;
+  docsFolder: Schema.mutableKey(Schema.String),
   /** The repo path relative to the codebase workspace, or null when the Codebase names none. */
-  repoPath: string | null;
-  defaultBranch: string | null;
-  repoUrl: string | null;
+  repoPath: Schema.mutableKey(Schema.NullOr(Schema.String)),
+  defaultBranch: Schema.mutableKey(Schema.NullOr(Schema.String)),
+  repoUrl: Schema.mutableKey(Schema.NullOr(Schema.String)),
   /** Set while the docs still live in the repo (`<repoPath>/<docsRoot>`): a git-owned Codebase. */
-  docsRoot: string | null;
-};
+  docsRoot: Schema.mutableKey(Schema.NullOr(Schema.String))
+})
+export type CodebaseDocs = typeof CodebaseDocs.Type
 
 const text = (value: unknown): string | null => (typeof value === "string" && value !== "" ? value : null);
 const signature = (path: string) => {
@@ -87,6 +89,7 @@ function placeFolders(root: string, read: string[]): string[] {
   return out;
 }
 
+// TODO(port:S-STRUCT) CodebaseScan stays a TypeScript type: it uses the generic type `Map<string, CodebaseDocs>`.
 export type CodebaseScan = {
   root: string;
   byId: Map<string, CodebaseDocs>;
@@ -176,6 +179,7 @@ export function createCodebaseIndex() {
     },
   };
 }
+// TODO(port:S-ALIAS) CodebaseIndex stays a TypeScript type: it uses the generic type `ReturnType<typeof createCodebaseIndex>`.
 export type CodebaseIndex = ReturnType<typeof createCodebaseIndex>;
 
 /** The folder that Codebase `path` values are relative to: CODECAINE_DOCS_CODEBASE_WORKSPACE, else the knowledge root's parent. */
@@ -219,9 +223,11 @@ export function replicaCheckout(knowledgeRoot: string, codebase: CodebaseDocs, e
   return at === real || at.startsWith(real + sep) ? { checkout: at } : { problem: `The replica ${repoPath} is outside the codebase workspace` };
 }
 
+// TODO(port:S-STRUCT) ReplicaTree stays a TypeScript type: it uses the generic type `Set<string>`.
 /** One branch tree of a replica: every file and folder path at that commit. */
 export type ReplicaTree = { checkout: string; branch: string; commit: string; paths: Set<string> };
 
+// TODO(port:A-FN): git: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 async function git(checkout: string, args: string[]): Promise<{ ok: boolean; out: string }> {
   try {
     const proc = Bun.spawn(["git", "-C", checkout, ...args], { stdout: "pipe", stderr: "ignore", env: { ...process.env, GIT_OPTIONAL_LOCKS: "0" } });
@@ -238,6 +244,7 @@ async function git(checkout: string, args: string[]): Promise<{ ok: boolean; out
  */
 export function createReplicaTrees() {
   const trees = new Map<string, ReplicaTree>();
+  // TODO(port:A-CALLBACK): tree: convertible: no await or throw in try, no runner in reach, no returned Promise
   return {
     /** The tree of `branch` in `checkout`, or the reason it cannot be read. The local branch first, then origin's. */
     async tree(checkout: string, branch: string): Promise<{ tree: ReplicaTree } | { problem: string }> {
@@ -263,6 +270,7 @@ export function createReplicaTrees() {
     },
   };
 }
+// TODO(port:S-ALIAS) ReplicaTrees stays a TypeScript type: it uses the generic type `ReturnType<typeof createReplicaTrees>`.
 export type ReplicaTrees = ReturnType<typeof createReplicaTrees>;
 
 /** A code link target as a tree path: no leading ./ or /, no trailing /, and a #L12 anchor dropped. */
@@ -277,9 +285,17 @@ export const treeHas = (tree: ReplicaTree, target: string) => {
 };
 
 /** One code link of a page. */
-export type CodeLink = { blockId: string; path: string };
+export const CodeLink = Schema.Struct({
+  blockId: Schema.mutableKey(Schema.String),
+  path: Schema.mutableKey(Schema.String)
+})
+export type CodeLink = typeof CodeLink.Type
 /** A code link that the replica default branch does not have. */
-export type MissingCodeLink = CodeLink & { reason: string };
+export const MissingCodeLink = Schema.Struct({
+  ...CodeLink.fields,
+  reason: Schema.mutableKey(Schema.String)
+})
+export type MissingCodeLink = typeof MissingCodeLink.Type
 
 /**
  * True for a code link that names no path inside the repo: an absolute path (into the knowledge base or another
@@ -297,10 +313,10 @@ export function leavesRepo(target: string): boolean {
  * docs folder (undefined is returned instead), or its replica cannot be read: then `reason` says why, and no link
  * is reported missing.
  */
-export type CodeLinkReport =
-  | { codebase: string; checked: true; replica: string; branch: string; commit: string; links: number; missing: MissingCodeLink[]; outside: CodeLink[] }
-  | { codebase: string; checked: false; reason: string; links: number; missing: []; outside: CodeLink[] };
+export const CodeLinkReport = Schema.Union([Schema.Struct({ codebase: Schema.mutableKey(Schema.String), checked: Schema.mutableKey(Schema.Literal(true)), replica: Schema.mutableKey(Schema.String), branch: Schema.mutableKey(Schema.String), commit: Schema.mutableKey(Schema.String), links: Schema.mutableKey(Schema.Number), missing: Schema.mutableKey(Schema.mutable(Schema.Array(MissingCodeLink))), outside: Schema.mutableKey(Schema.mutable(Schema.Array(CodeLink))) }), Schema.Struct({ codebase: Schema.mutableKey(Schema.String), checked: Schema.mutableKey(Schema.Literal(false)), reason: Schema.mutableKey(Schema.String), links: Schema.mutableKey(Schema.Number), missing: Schema.mutableKey(Schema.mutable(Schema.Tuple([]))), outside: Schema.mutableKey(Schema.mutable(Schema.Array(CodeLink))) })])
+export type CodeLinkReport = typeof CodeLinkReport.Type
 
+// TODO(port:A-FN): checkCodeLinks: it uses `tree` where the rule cannot yield an Effect, and a runner must not run inside an Effect
 /**
  * Checks the code links of the page at `pagePath` (knowledge-root-relative) against the replica of its Codebase's
  * repo on the default branch. undefined when `knowledgeRoot` is no knowledge root or the page is in no Codebase's

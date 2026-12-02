@@ -1,6 +1,7 @@
 import { readFileSync, realpathSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { Schema } from "effect"
 
 /**
  * Project policy shared by every host (MCP service, standalone serve, kernel
@@ -39,20 +40,21 @@ function isAtOrBelow(ancestor: string, path: string): boolean {
 }
 
 /** A structurally valid codecaine.docs.json. */
-export type DocsProjectConfig = {
+export const DocsProjectConfig = Schema.Struct({
   /** The config's own folder. */
-  folder: string;
+  folder: Schema.mutableKey(Schema.String),
   /** `docsRoot` as declared (relative to `folder`); undefined when absent. */
-  docsRoot?: string;
+  docsRoot: Schema.mutableKey(Schema.optionalKey(Schema.String)),
   /** The declared docs root resolved against `folder` (default `docs`); lexical. */
-  docsRootPath: string;
+  docsRootPath: Schema.mutableKey(Schema.String),
   /** Validated `exclude` globs (empty when absent). */
-  exclude: string[];
+  exclude: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String))),
   /** Validated `products` (undefined when absent). */
-  products?: string[];
+  products: Schema.mutableKey(Schema.optionalKey(Schema.mutable(Schema.Array(Schema.String)))),
   /** The parsed object, for fields this validator does not own (name, repository, ...). */
-  record: Record<string, unknown>;
-};
+  record: Schema.mutableKey(Schema.Record(Schema.String, Schema.mutableKey(Schema.Unknown)))
+})
+export type DocsProjectConfig = typeof DocsProjectConfig.Type
 
 /**
  * Structural validation of a codecaine.docs.json, shared by central discovery
@@ -119,6 +121,7 @@ export function readDocsProjectConfigSync(configPath: string): DocsProjectConfig
   return parseDocsProjectConfig(raw, configPath);
 }
 
+// TODO(port:A-FN): readDocsProjectConfig: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** Async form of `readDocsProjectConfigSync` (central discovery). */
 export async function readDocsProjectConfig(configPath: string): Promise<DocsProjectConfig | undefined> {
   let raw: string;
@@ -133,25 +136,27 @@ export async function readDocsProjectConfig(configPath: string): Promise<DocsPro
 }
 
 /** One project's exclude globs, as they apply under a given docs root. */
-export type DocsProjectExcludeScope = {
+export const DocsProjectExcludeScope = Schema.Struct({
   /** The codecaine.docs.json that declares the globs. */
-  configPath: string;
+  configPath: Schema.mutableKey(Schema.String),
   /** The project's canonical docs root (the globs are relative to it). */
-  projectDocsRoot: string;
+  projectDocsRoot: Schema.mutableKey(Schema.String),
   /**
    * The served docs root relative to `projectDocsRoot` ("" when they are the
    * same). A path relative to the served root is matched as `prefix/path`.
    */
-  prefix: string;
-  exclude: readonly string[];
-};
+  prefix: Schema.mutableKey(Schema.String),
+  exclude: Schema.mutableKey(Schema.Array(Schema.String))
+})
+export type DocsProjectExcludeScope = typeof DocsProjectExcludeScope.Type
 
-export type DocsProjectPolicy = {
+export const DocsProjectPolicy = Schema.Struct({
   /** The canonical docs root the policy was loaded for. */
-  docsRoot: string;
+  docsRoot: Schema.mutableKey(Schema.String),
   /** Scopes whose project docs root is `docsRoot` itself or one of its ancestors, nearest first. */
-  scopes: DocsProjectExcludeScope[];
-};
+  scopes: Schema.mutableKey(Schema.mutable(Schema.Array(DocsProjectExcludeScope)))
+})
+export type DocsProjectPolicy = typeof DocsProjectPolicy.Type
 
 function canonical(path: string): string {
   try {

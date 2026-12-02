@@ -14,11 +14,19 @@ import { draftLockStore } from './draft-locks';
 import { extractManagedRefs, holdsManagedRefs, isDoc, resolveAssetTarget } from './managed-refs';
 import { referenceCache } from './reference-cache';
 import { docPagePathOfFile, recordDocFileVersion, recordMovedPages } from './doc-history';
+import { Schema } from "effect"
 
-export type ManageFilesInput = {
-  kind: 'page' | 'asset' | 'title'; path: string; to?: string; title?: string;
-  expected_hash: string; preview?: boolean; expected_tree_hash?: string; recursive?: boolean;
-};
+export const ManageFilesInput = Schema.Struct({
+  kind: Schema.mutableKey(Schema.Literals(["page", "asset", "title"])),
+  path: Schema.mutableKey(Schema.String),
+  to: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  title: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  expected_hash: Schema.mutableKey(Schema.String),
+  preview: Schema.mutableKey(Schema.optionalKey(Schema.Boolean)),
+  expected_tree_hash: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  recursive: Schema.mutableKey(Schema.optionalKey(Schema.Boolean))
+})
+export type ManageFilesInput = typeof ManageFilesInput.Type
 const hash = (b: Uint8Array|string) => createHash('sha256').update(b).digest('hex');
 /** A page's hash as docs_read and GET /api/bundle report it: the canonical serialization. Null when the bytes are not a valid doc. */
 const canonicalDocHash = (bytes:Buffer) => {
@@ -43,9 +51,16 @@ const preflight = (root:string,targets:DocsPreflightTarget[]) => {const r=docsFs
 
 /** The corpus walk and refusals of tree operations (see reference-cache.ts), recording identity and size and reading no file bytes.
  * A symbolic link is recorded in `links` and never followed: a link folder is not entered, a link file not inventoried. */
-type InventoryEntry = { size:bigint; dev:bigint; ino:bigint };
+const InventoryEntry = Schema.Struct({
+  size: Schema.mutableKey(Schema.BigInt),
+  dev: Schema.mutableKey(Schema.BigInt),
+  ino: Schema.mutableKey(Schema.BigInt)
+})
+type InventoryEntry = typeof InventoryEntry.Type
+// TODO(port:A-FN): inventoryAssets: convertible: no await or throw in try, no runner in reach, no returned Promise
 async function inventoryAssets(root:string) {
   const entries=new Map<string,InventoryEntry>(), links=new Set<string>(), fs=docsFs(root);
+  // TODO(port:A-CALLBACK): walk: it sits inside a ported function, and a runner must not run inside an Effect
   async function walk(dir:string) {
     for(const entry of await fs.readdirEntries(dir)) {
       if(!dir && ['.index','.changesets','.git'].includes(entry.name))continue;
@@ -59,6 +74,7 @@ async function inventoryAssets(root:string) {
   await walk('');
   return {entries,links};
 }
+// TODO(port:A-FN): hashInventoried: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** Stream one inventoried file through sha256 without following anything swapped in since the walk.
  * The docs-root chokepoint resolves and confines the path; the open refuses a final symlink and never blocks on a FIFO,
  * and the opened file must be the same regular file the walk saw. One 1 MB buffer at a time.
@@ -77,6 +93,7 @@ async function hashInventoried(fs:ReturnType<typeof docsFs>,p:string,seen:Invent
     return h.digest('hex');
   }finally{await handle.close();}
 }
+// TODO(port:A-FN): streamHash: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** The streamed sha256 of one corpus file, null when nothing is there; refusals as hashInventoried. */
 async function streamHash(fs:ReturnType<typeof docsFs>,p:string):Promise<string|null> {
   let s;
@@ -84,8 +101,10 @@ async function streamHash(fs:ReturnType<typeof docsFs>,p:string):Promise<string|
   catch(e:any){if(e.code==='ENOENT'||e.code==='ENOTDIR')return null;throw e;}
   return hashInventoried(fs,p,{size:s.size,dev:s.dev,ino:s.ino});
 }
+// TODO(port:A-FN): copy: it returns `copyFile(fs.guard(from,'read').canonical,fs.g...`, which may be a Promise
 /** A kernel copy between two guarded paths; neither file passes through memory. */
 const copy=async(fs:ReturnType<typeof docsFs>,from:string,to:string)=>copyFile(fs.guard(from,'read').canonical,fs.guard(to,'write').canonical);
+// TODO(port:A-FN): copyBack: it awaits inside the operand of another await
 /** A rollback copy back into the corpus: a doc.json page put back records its version first. Best effort: the bytes going back matter more, and the next save records them as recovered. */
 const copyBack=async(root:string,fs:ReturnType<typeof docsFs>,from:string,to:string)=>{
   // `to` is root-relative or absolute (a rollback passes join(root, file)): join would double an absolute path.
@@ -94,7 +113,13 @@ const copyBack=async(root:string,fs:ReturnType<typeof docsFs>,from:string,to:str
   await copy(fs,from,to);
 };
 /** One read-set file of a plan: its content hash and the hash of what the plan writes there. */
-type PlanEntry = { path:string; content:string|null; output:string|null };
+const PlanEntry = Schema.Struct({
+  path: Schema.mutableKey(Schema.String),
+  content: Schema.mutableKey(Schema.NullOr(Schema.String)),
+  output: Schema.mutableKey(Schema.NullOr(Schema.String))
+})
+type PlanEntry = typeof PlanEntry.Type
+// TODO(port:S-STRUCT) Plan stays a TypeScript type: it uses the generic type `Map<string,Buffer>`.
 type Plan = { ok:true; hash:string; entries:PlanEntry[]; moving:string[]; children:string[]; outputs:Map<string,Buffer>; affected:Set<string> };
 /** The newest previews' read sets by root and tree_hash, so an apply whose plan differs can name each path that changed. */
 const previews=new Map<string,PlanEntry[]>();
@@ -113,6 +138,7 @@ function planChanged(reviewed:PlanEntry[]|undefined,current:PlanEntry[]){
 const REFERENCE_APPEARED='A reference to the moved pages appeared during the apply. Preview this operation again.';
 /** Thrown inside an apply's change window so the apply rolls back like any other failure, then refuses by name. */
 class ReferenceAppeared extends Error { constructor(readonly paths:string[]){super(REFERENCE_APPEARED);} }
+// TODO(port:A-FN): staleReferrers: convertible: no await or throw in try, no runner in reach, no returned Promise
 /** Files outside `written` that still reference a location the apply just emptied: a doc ref under `pages`, or an
  * asset ref with a candidate in `files`. An edit that takes only its own page's lock can add one during the apply. */
 async function staleReferrers(root:string,files:Set<string>,pages:string|undefined,written:Set<string>){
@@ -125,12 +151,14 @@ async function staleReferrers(root:string,files:Set<string>,pages:string|undefin
   }
   return found;
 }
+// TODO(port:A-FN): reindex: it awaits inside the operand of another await
 /** The backlinks rows of every path an outcome touched: rescanned where a file now is, dropped where none is. */
 async function reindex(root:string,paths:Iterable<string>){
   const fs=docsFs(root),changed:string[]=[],removed:string[]=[];
   for(const p of new Set(paths))(await fs.lexists(p)?changed:removed).push(p);
   await rescanSources(root,await getBacklinksDb(root),changed,removed);
 }
+// TODO(port:A-FN): linkOnPaths: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** The first symbolic link at or above any of `paths`, up to the docs root, or null. Each path is checked one segment at
  * a time from the root with lstat, so a link is found at its own place and never followed; a missing segment ends a path. */
 async function linkOnPaths(root:string,paths:Iterable<string|undefined>):Promise<string|null> {
@@ -148,23 +176,27 @@ async function linkOnPaths(root:string,paths:Iterable<string|undefined>):Promise
   }
   return null;
 }
+// TODO(port:A-FN): linkOnPathsRefusal: convertible: no await or throw in try, no runner in reach, no returned Promise
 /** The refusal for a symbolic link at or above a path an operation reads or writes, before it reads or writes there. */
 async function linkOnPathsRefusal(root:string,paths:Iterable<string|undefined>){
   const link=await linkOnPaths(root,paths);
   return link?{...failure(LINK_REFUSED(link),400),links:[link]}:null;
 }
+// TODO(port:A-FN): confined: convertible: no await or throw in try, no runner in reach, no returned Promise
 /** Throws when a symbolic link is at or above one of `paths`: for a rollback, which must never write through a link. */
 async function confined(root:string,...paths:Array<string|undefined>) {
   const link=await linkOnPaths(root,paths);
   if(link)throw Error(LINK_REFUSED(link));
 }
 
+// TODO(port:A-FN): manageFiles: it returns `withPathLock(join(root,'.changesets','.manage...`, which may be a Promise
 /** Plan and apply typed page/asset relocations. This is a store operation, not raw MCP filesystem access.
  * The reviewed tree_hash guards the read set: every moving file and every reference source that reaches one.
  * The apply locks that set and the destinations (locks shared with normal edits) and plans again inside them.
  * Rollback copies the journal's backups back; the journal remains for crash/manual recovery.
  */
 export async function manageFiles(root:string,input:ManageFilesInput):Promise<Record<string,any>> {
+ // TODO(port:A-CALLBACK): withPathLock callback: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
  return withPathLock(join(root,'.changesets','.management-lock'),async()=>{
   try {
     if(!safe(input.path) || (input.to!==undefined&&!safe(input.to)))return failure('Use canonical docs-root-relative paths.',400);
@@ -184,6 +216,7 @@ export async function manageFiles(root:string,input:ManageFilesInput):Promise<Re
       if(!guard.ok)return {...failure(guard.detail,guard.status),records:guard.findings.records,excluded:guard.findings.excluded,excluded_at_destination:guard.findings.excludedAtDestination};
     }
     const map=(p:string)=>input.to&&(isPage?under(p,input.path):p===input.path)?input.to+p.slice(input.path.length):p;
+    // TODO(port:A-CALLBACK): plan: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
     /** The operation planned from its read set: the files it moves plus every file whose references reach one of them.
      * tree_hash covers each read-set path with its content hash and planned output, so a write elsewhere never changes it. */
     async function plan():Promise<Plan|(Record<string,any>&{ok:false})>{
@@ -258,6 +291,7 @@ export async function manageFiles(root:string,input:ManageFilesInput):Promise<Re
     const lockOrder=(p:string)=>p.endsWith('/proposals.json')?0:p.endsWith('/doc.json')?1:p.endsWith('/annotations.json')?3:2;
     const locks=[...new Set([...planned.entries.map(e=>e.path),...moving.map(map)].map(p=>join(root,p)))].sort((a,b)=>lockOrder(a)-lockOrder(b)||a.localeCompare(b));
     const acquire=(n:number):Promise<Record<string,any>>=>n===locks.length?commit():withPathLock(locks[n],()=>acquire(n+1));
+    // TODO(port:A-CALLBACK): commit: it returns `planChanged(planned.entries,again.entries)`, which may be a Promise
     async function commit():Promise<Record<string,any>>{
       const again=await plan();
       if(!again.ok)return again;
@@ -323,8 +357,10 @@ export async function manageFiles(root:string,input:ManageFilesInput):Promise<Re
  });
 }
 
+// TODO(port:A-FN): restoreManagedFiles: it returns `withPathLock(join(root,'.changesets','.manage...`, which may be a Promise
 /** Restore one management journal only while every affected path still matches its applied state. */
 export async function restoreManagedFiles(root:string,id:string,preview=true,expectedTreeHash?:string):Promise<Record<string,any>>{
+ // TODO(port:A-CALLBACK): withPathLock callback: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
  return withPathLock(join(root,'.changesets','.management-lock'),async()=>{
   try{
    if(!/^[0-9a-f-]{36}$/.test(id))return failure('Invalid management ID.',400);
@@ -359,6 +395,7 @@ export async function restoreManagedFiles(root:string,id:string,preview=true,exp
    // The restore's links rule is the apply's: a link under either path, at or above a path it restores, or at a
    // reference-file path refuses.
    const linkTouched=(p:string)=>inScope(p)||restorePaths.some(path=>path!==undefined&&under(path,p));
+   // TODO(port:A-CALLBACK): restoreState: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
    /** The three restore checks: every affected file still holds its applied bytes, nothing was added under the original
     * or moved path, and no file outside the journal now references either path. tree_hash covers what they read. */
    async function restoreState():Promise<{ok:true;hash:string;referrers:string[]}|(Record<string,any>&{ok:false})>{
@@ -393,6 +430,7 @@ export async function restoreManagedFiles(root:string,id:string,preview=true,exp
    const lockOrder=(p:string)=>p.endsWith('/proposals.json')?0:p.endsWith('/doc.json')?1:p.endsWith('/annotations.json')?3:2;
    const ordered=[...new Set([...Object.keys(afterHashes),input.path,...state.referrers])].sort((a,b)=>lockOrder(a)-lockOrder(b)||a.localeCompare(b));
    const acquire=(n:number):Promise<Record<string,any>>=>n===ordered.length?commit():withPathLock(join(root,ordered[n]),()=>acquire(n+1));
+   // TODO(port:A-CALLBACK): commit: it returns `failure('Corpus changed while waiting. Previe...`, which may be a Promise
    async function commit(){
     const again=await restoreState();
     if(!again.ok)return again;
@@ -422,6 +460,7 @@ export async function restoreManagedFiles(root:string,id:string,preview=true,exp
     // Undo a restored move: the applied bytes back, then the folder back to where the change put it.
     // The journal keeps its applied state, so the same restore can run again.
     let renamed=false;const written:string[]=[];
+    // TODO(port:A-CALLBACK): undoRestore: convertible: no await or throw in try, no runner in reach, no returned Promise
     const undoRestore=async()=>{
      await confined(root,...restorePaths,...written);
      for(const file of written){if(await fs.lexists(join(undo,file)))await copyBack(root,fs,join(undo,file),file);else await fs.rm(file,{force:true});}
@@ -454,6 +493,7 @@ export async function restoreManagedFiles(root:string,id:string,preview=true,exp
  });
 }
 
+// TODO(port:A-FN): listManagedAssets: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** Asset inventory for agents, including orphaned files that no document currently embeds. */
 export async function listManagedAssets(root:string,path?:string):Promise<Record<string,any>>{
  try{if(path!==undefined&&!safe(path))return failure('Invalid page path.',400);const fs=docsFs(root),snapshot=await inventoryAssets(root);

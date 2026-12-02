@@ -57,28 +57,33 @@ import {
   type ChangeSetJournal,
 } from "./changeset-journal";
 import { executeTreeOp, type TreeOpInverse } from "./tree-ops";
+import { Schema } from "effect"
 
-export type DocChangeSetEntryView = {
-  docPath: string;
-  proposalId: string;
-  status: "staged" | "accepted" | "rejected" | "missing";
-  stale: boolean;
-  summary: string;
-  addCount: number;
-  delCount: number;
-};
+export const DocChangeSetEntryView = Schema.Struct({
+  docPath: Schema.mutableKey(Schema.String),
+  proposalId: Schema.mutableKey(Schema.String),
+  status: Schema.mutableKey(Schema.Literals(["staged", "accepted", "rejected", "missing"])),
+  stale: Schema.mutableKey(Schema.Boolean),
+  summary: Schema.mutableKey(Schema.String),
+  addCount: Schema.mutableKey(Schema.Number),
+  delCount: Schema.mutableKey(Schema.Number)
+})
+export type DocChangeSetEntryView = typeof DocChangeSetEntryView.Type
 
+// TODO(port:S-STRUCT) DocChangeSetView stays a TypeScript type: it intersects `Omit<DocChangeSet, "entries">`, which is not a struct of this file.
 export type DocChangeSetView = Omit<DocChangeSet, "entries"> & {
   entries: DocChangeSetEntryView[];
   progress: { accepted: number; total: number };
 };
 
-export type ChangeSetFailure = {
-  ok: false;
-  status: number;
-  detail: string;
-};
+export const ChangeSetFailure = Schema.Struct({
+  ok: Schema.mutableKey(Schema.Literal(false)),
+  status: Schema.mutableKey(Schema.Number),
+  detail: Schema.mutableKey(Schema.String)
+})
+export type ChangeSetFailure = typeof ChangeSetFailure.Type
 
+// TODO(port:S-STRUCT) ChangeSetAcceptEntryResult stays a TypeScript type: it uses the imported type LintReport.
 export type ChangeSetAcceptEntryResult = {
   lint?: LintReport;
   kind: "entry";
@@ -93,6 +98,7 @@ export type ChangeSetAcceptEntryResult = {
   rolledBack?: boolean;
 };
 
+// TODO(port:S-STRUCT) ChangeSetAcceptTreeOpResult stays a TypeScript type: it uses the imported type PositionedDocChangeSetTreeOp.
 export type ChangeSetAcceptTreeOpResult = {
   kind: "tree-op";
   index: number;
@@ -105,18 +111,20 @@ export type ChangeSetAcceptTreeOpResult = {
   rolledBack?: boolean;
 };
 
+// TODO(port:S-ALIAS) ChangeSetAcceptStepResult stays a TypeScript type: it uses ChangeSetAcceptEntryResult, which stays a TypeScript type.
 export type ChangeSetAcceptStepResult =
   | ChangeSetAcceptEntryResult
   | ChangeSetAcceptTreeOpResult;
 
-export type ChangeSetRollbackFailure = {
-  kind: "entry" | "tree-op" | "proposal" | "annotation";
-  detail: string;
-  patchId?: string;
-  docPath?: string;
-  proposalId?: string;
-  failures?: Array<{ sourcePath: string; reason: string }>;
-};
+export const ChangeSetRollbackFailure = Schema.Struct({
+  kind: Schema.mutableKey(Schema.Literals(["entry", "tree-op", "proposal", "annotation"])),
+  detail: Schema.mutableKey(Schema.String),
+  patchId: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  docPath: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  proposalId: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  failures: Schema.mutableKey(Schema.optionalKey(Schema.mutable(Schema.Array(Schema.Struct({ sourcePath: Schema.mutableKey(Schema.String), reason: Schema.mutableKey(Schema.String) })))))
+})
+export type ChangeSetRollbackFailure = typeof ChangeSetRollbackFailure.Type
 
 export type AcceptChangeSetOptions = {
   sessionId?: string;
@@ -125,6 +133,7 @@ export type AcceptChangeSetOptions = {
   resolvedBy?: DocChangeSetResolvedBy;
 };
 
+// TODO(port:S-ALIAS) AcceptChangeSetResult stays a TypeScript type: it uses DocChangeSetView, which stays a TypeScript type.
 export type AcceptChangeSetResult =
   | {
       ok: true;
@@ -142,19 +151,22 @@ export type AcceptChangeSetResult =
       conflict?: DocChangeSetConflict;
     });
 
-export type RejectChangeSetEntryResult = {
-  docPath: string;
-  proposalId: string;
-  ok: boolean;
-  status?: number;
-  detail?: string;
-  tolerated?: boolean;
-};
+export const RejectChangeSetEntryResult = Schema.Struct({
+  docPath: Schema.mutableKey(Schema.String),
+  proposalId: Schema.mutableKey(Schema.String),
+  ok: Schema.mutableKey(Schema.Boolean),
+  status: Schema.mutableKey(Schema.optionalKey(Schema.Number)),
+  detail: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  tolerated: Schema.mutableKey(Schema.optionalKey(Schema.Boolean))
+})
+export type RejectChangeSetEntryResult = typeof RejectChangeSetEntryResult.Type
 
+// TODO(port:S-ALIAS) RejectChangeSetResult stays a TypeScript type: it uses DocChangeSetView, which stays a TypeScript type.
 export type RejectChangeSetResult =
   | { ok: true; changeset: DocChangeSetView; results: RejectChangeSetEntryResult[] }
   | (ChangeSetFailure & { results?: RejectChangeSetEntryResult[] });
 
+// TODO(port:S-ALIAS) UndoChangeSetResult stays a TypeScript type: it uses DocChangeSetView, which stays a TypeScript type.
 export type UndoChangeSetResult =
   | { ok: true; changeset: DocChangeSetView; undonePatchIds: string[] }
   | (ChangeSetFailure & {
@@ -163,12 +175,15 @@ export type UndoChangeSetResult =
       proposalFailures?: ChangeSetRollbackFailure[];
     });
 
+// TODO(port:S-ALIAS) EnrichResult stays a TypeScript type: it uses DocChangeSetView, which stays a TypeScript type.
 type EnrichResult =
   | { ok: true; changeset: DocChangeSetView }
   | ChangeSetFailure;
 
+// TODO(port:S-STRUCT) ProposalSidecarWrite stays a TypeScript type: it uses the imported type SidecarWrite.
 type ProposalSidecarWrite = { kind: "proposal" | "annotation"; write: SidecarWrite };
 
+// TODO(port:S-STRUCT) AppliedEntry stays a TypeScript type: it uses the imported type DocProposal.
 type AppliedEntry = {
   kind: "entry";
   resultIndex: number;
@@ -179,6 +194,7 @@ type AppliedEntry = {
   sidecarWrites: ProposalSidecarWrite[];
 };
 
+// TODO(port:S-STRUCT) AppliedTreeOp stays a TypeScript type: it uses the imported type TreeOpInverse.
 type AppliedTreeOp = {
   kind: "tree-op";
   resultIndex: number;
@@ -186,17 +202,25 @@ type AppliedTreeOp = {
   inverse: TreeOpInverse;
 };
 
-type AppliedSidecars = { kind: "sidecars"; patchId: string; paths: string[] };
+const AppliedSidecars = Schema.Struct({
+  kind: Schema.mutableKey(Schema.Literal("sidecars")),
+  patchId: Schema.mutableKey(Schema.String),
+  paths: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String)))
+})
+type AppliedSidecars = typeof AppliedSidecars.Type
 
+// TODO(port:S-STRUCT) AppliedAnnotation stays a TypeScript type: it uses the imported type SidecarWrite.
 type AppliedAnnotation = { kind: "annotation"; docPath: string; write: SidecarWrite };
 
+// TODO(port:S-ALIAS) AppliedStep stays a TypeScript type: it uses AppliedEntry, which stays a TypeScript type.
 type AppliedStep = AppliedEntry | AppliedTreeOp | AppliedSidecars | AppliedAnnotation;
 
-type AppliedProposalRef = {
-  patchId: string;
-  docPath: string;
-  proposalId: string;
-};
+const AppliedProposalRef = Schema.Struct({
+  patchId: Schema.mutableKey(Schema.String),
+  docPath: Schema.mutableKey(Schema.String),
+  proposalId: Schema.mutableKey(Schema.String)
+})
+type AppliedProposalRef = typeof AppliedProposalRef.Type
 
 /**
  * The ledger is intentionally process-local, so this companion map may be
@@ -227,6 +251,7 @@ function proposalCounts(ops: DocOp[]): { addCount: number; delCount: number } {
   return { addCount, delCount };
 }
 
+// TODO(port:A-FN): enrichChangeSet: convertible: no await or throw in try, no runner in reach, no returned Promise
 async function enrichChangeSet(
   docsRoot: string,
   changeset: DocChangeSet,
@@ -320,6 +345,7 @@ function excludedChangeSetPath(docsRoot: string, input: CreateDocChangeSetInput)
     | undefined;
 }
 
+// TODO(port:A-FN): createChangeSet: it returns `enrichChangeSet(docsRoot, created.changeset)`, which may be a Promise
 export async function createChangeSet(
   docsRoot: string,
   input: CreateDocChangeSetInput,
@@ -335,6 +361,7 @@ export async function createChangeSet(
   return enrichChangeSet(docsRoot, created.changeset);
 }
 
+// TODO(port:A-FN): listChangeSets: convertible: no await or throw in try, no runner in reach, no returned Promise
 export async function listChangeSets(
   docsRoot: string,
   path?: string,
@@ -351,6 +378,7 @@ export async function listChangeSets(
   return { ok: true, changesets };
 }
 
+// TODO(port:A-FN): getChangeSet: it returns `enrichChangeSet(docsRoot, loaded.changeset)`, which may be a Promise
 export async function getChangeSet(
   docsRoot: string,
   id: string,
@@ -378,6 +406,7 @@ function lockPaths(changeset: DocChangeSet): string[] {
   return [...paths].sort((left, right) => left.localeCompare(right));
 }
 
+// TODO(port:A-FN): withOrderedSentinelLocks: it returns `acquire(0)`, which may be a Promise
 async function withOrderedSentinelLocks<T>(
   docsRoot: string,
   paths: string[],
@@ -396,10 +425,10 @@ async function withOrderedSentinelLocks<T>(
   return acquire(0);
 }
 
-type ProposalStatusMutationResult =
-  | { ok: true }
-  | { ok: false; status: number; detail: string };
+const ProposalStatusMutationResult = Schema.Union([Schema.Struct({ ok: Schema.mutableKey(Schema.Literal(true)) }), Schema.Struct({ ok: Schema.mutableKey(Schema.Literal(false)), status: Schema.mutableKey(Schema.Number), detail: Schema.mutableKey(Schema.String) })])
+type ProposalStatusMutationResult = typeof ProposalStatusMutationResult.Type
 
+// TODO(port:A-FN): reopenProposal: it returns `withPathLock(sidecarAbs, async (): Promise<Pr...`, which may be a Promise
 /** Reopens an accepted proposal after its doc inverse has been replayed. */
 async function reopenProposal(
   docsRoot: string,
@@ -409,6 +438,7 @@ async function reopenProposal(
   const jsonAbs = resolveDocBundleJsonPath(docsRoot, docPath);
   if (!jsonAbs) return { ok: false, status: 400, detail: `Invalid docs path: ${docPath}` };
   const sidecarAbs = join(dirname(jsonAbs), PROPOSALS_SIDECAR_FILENAME);
+  // TODO(port:A-CALLBACK): withPathLock callback: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   return withPathLock(sidecarAbs, async (): Promise<ProposalStatusMutationResult> => {
     let raw: string;
     try {
@@ -480,6 +510,7 @@ function withChangeSetLock<T>(docsRoot: string, id: string, fn: () => Promise<T>
   return withPathLock(join(resolve(docsRoot), CHANGESETS_DIRECTORY, `.record-lock--${id}`), fn);
 }
 
+// TODO(port:A-FN): preflightEntries: convertible: no await or throw in try, no runner in reach, no returned Promise
 /**
  * Every check an entry's accept would make, before the first write: the page and its proposals sidecar read, the
  * proposal exists, it is staged (or accepted earlier), and its base is the live page. A page a tree op of the
@@ -517,6 +548,7 @@ async function preflightEntries(
   return { stale, ...(refusal ? { refusal } : {}) };
 }
 
+// TODO(port:A-FN): journalEntries: convertible: no await or throw in try, no runner in reach, no returned Promise
 /** The journal entries of an apply: each entry's base and the raw hash of its page before any write. */
 async function journalEntries(docsRoot: string, record: DocChangeSet): Promise<ChangeSetJournal["entries"]> {
   const entries: ChangeSetJournal["entries"] = [];
@@ -537,6 +569,7 @@ async function journalEntries(docsRoot: string, record: DocChangeSet): Promise<C
   return entries;
 }
 
+// TODO(port:A-FN): acceptChangeSet: it returns `withChangeSetLock(docsRoot, id, () => withDoc...`, which may be a Promise
 export async function acceptChangeSet(
   docsRoot: string,
   id: string,
@@ -552,6 +585,7 @@ export async function acceptChangeSet(
     withDocWriter(changeSetWriterName(id), () => acceptChangeSetLocked(docsRoot, id, initial.changeset, options)));
 }
 
+// TODO(port:A-FN): acceptChangeSetLocked: it returns `withOrderedSentinelLocks(docsRoot, lockPaths(...`, which may be a Promise
 async function acceptChangeSetLocked(
   docsRoot: string,
   id: string,
@@ -559,6 +593,7 @@ async function acceptChangeSetLocked(
   options: AcceptChangeSetOptions,
 ): Promise<AcceptChangeSetResult> {
   // One patch batch: the ledger drops none of this accept's inverses while it runs, so rollback can undo every step.
+  // TODO(port:A-CALLBACK): withPatchBatch callback: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   return withOrderedSentinelLocks(docsRoot, lockPaths(initial), () => withPatchBatch(docsRoot, async (keepPatch) => {
     const loaded = await readChangeSetRecord(docsRoot, id);
     if (!loaded.ok) return { ...loaded, results: [], rolledBack: true };
@@ -640,6 +675,7 @@ async function acceptChangeSetLocked(
       return { ok: false, status: isDocsPathRefusal(error) ? error.status : 500, detail: `Could not write the apply journal: ${error instanceof Error ? error.message : String(error)}`, results: [], rolledBack: true };
     }
 
+    // TODO(port:A-CALLBACK): journalProgress: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
     /** Writes the journal's progress; the failure's detail, or undefined. */
     const journalProgress = async (): Promise<string | undefined> => {
       try {
@@ -658,6 +694,7 @@ async function acceptChangeSetLocked(
       changedIdsByPath.set(path, existing);
     };
 
+    // TODO(port:A-CALLBACK): rollback: convertible: no await or throw in try, no runner in reach, no returned Promise
     const rollback = async (
       failure: AcceptChangeSetResult,
     ): Promise<AcceptChangeSetResult> => {
@@ -668,6 +705,7 @@ async function acceptChangeSetLocked(
       const rollbackFailures: ChangeSetRollbackFailure[] = [];
       // Once a later write conflicts, matching an older snapshot cannot prove ownership.
       const blockedSidecars = new Set<string>();
+      // TODO(port:A-CALLBACK): restoreSidecar: it sits inside a ported function, and a runner must not run inside an Effect
       const restoreSidecar = async (write: SidecarWrite) => {
         const key = canonicalPathKey(write.path);
         if (blockedSidecars.has(key)) return `A later rollback could not restore ${relative(docsRoot, write.path)}`;
@@ -1055,6 +1093,7 @@ async function acceptChangeSetLocked(
   }));
 }
 
+// TODO(port:A-FN): rejectChangeSet: it returns `withChangeSetLock(docsRoot, id, () => rejectC...`, which may be a Promise
 export async function rejectChangeSet(
   docsRoot: string,
   id: string,
@@ -1064,6 +1103,7 @@ export async function rejectChangeSet(
   return withChangeSetLock(docsRoot, id, () => rejectChangeSetLocked(docsRoot, id, options));
 }
 
+// TODO(port:A-FN): rejectChangeSetLocked: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 async function rejectChangeSetLocked(
   docsRoot: string,
   id: string,
@@ -1121,10 +1161,12 @@ async function rejectChangeSetLocked(
   return { ok: true, changeset: enriched.changeset, results };
 }
 
+// TODO(port:S-ALIAS) BindChangeSetResult stays a TypeScript type: it uses DocChangeSetView, which stays a TypeScript type.
 export type BindChangeSetResult =
   | { ok: true; changeset: DocChangeSetView }
   | ChangeSetFailure;
 
+// TODO(port:A-FN): bindChangeSetPullRequest: it returns `withChangeSetLock(docsRoot, id, async (): Pro...`, which may be a Promise
 /** Binds an open change-set to the pull request of its branch. */
 export async function bindChangeSetPullRequest(
   docsRoot: string,
@@ -1137,6 +1179,7 @@ export async function bindChangeSetPullRequest(
     return { ok: false, status: 400, detail: "pr_url must be a GitHub pull request URL, https://github.com/<owner>/<repo>/pull/<number>." };
   }
   await ensureChangeSetRecovery(docsRoot);
+  // TODO(port:A-CALLBACK): withChangeSetLock callback: it returns `enrichChangeSet(docsRoot, written.changeset)`, which may be a Promise
   return withChangeSetLock(docsRoot, id, async (): Promise<BindChangeSetResult> => {
     const loaded = await readChangeSetRecord(docsRoot, id);
     if (!loaded.ok) return loaded;
@@ -1165,6 +1208,7 @@ function deriveAppliedProposalRefs(record: DocChangeSet, patchIds: string[]): Ap
   return refs;
 }
 
+// TODO(port:A-FN): undoChangeSet: convertible: no await or throw in try, no runner in reach, no returned Promise
 export async function undoChangeSet(
   docsRoot: string,
   id: string,

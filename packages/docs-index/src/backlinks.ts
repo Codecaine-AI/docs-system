@@ -4,6 +4,7 @@ import type { DeltaSpan, DocDocument } from "@codecaine-ai/docs-model/doc-schema
 import type { CanvasDocumentWithLinks } from "./canvas-links";
 import { candidateStoredForms, normalizeDocRefPath } from "./ref-match";
 import { docsFs } from "./safe-path";
+import { Schema } from "effect"
 
 /**
  * Backlinks index (TG7.1): a standalone `bun:sqlite` module that tracks,
@@ -33,25 +34,27 @@ CREATE INDEX IF NOT EXISTS idx_backlinks_target_path ON backlinks(target_path);
 CREATE INDEX IF NOT EXISTS idx_backlinks_source_path ON backlinks(source_path);
 `;
 
-export type BacklinkRef = {
-  sourceBlockId: string;
-  targetKind: "doc" | "source";
-  targetPath: string;
-  targetSymbol?: string;
-  targetLine?: number;
-  targetSection?: string;
-};
+export const BacklinkRef = Schema.Struct({
+  sourceBlockId: Schema.mutableKey(Schema.String),
+  targetKind: Schema.mutableKey(Schema.Literals(["doc", "source"])),
+  targetPath: Schema.mutableKey(Schema.String),
+  targetSymbol: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  targetLine: Schema.mutableKey(Schema.optionalKey(Schema.Number)),
+  targetSection: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+export type BacklinkRef = typeof BacklinkRef.Type
 
-export type BacklinkRow = {
-  sourcePath: string;
-  sourceBlockId: string;
-  targetKind: "doc" | "source";
-  targetPath: string;
-  targetSymbol: string | null;
-  targetLine: number | null;
-  targetSection: string | null;
-  updatedAt: string;
-};
+export const BacklinkRow = Schema.Struct({
+  sourcePath: Schema.mutableKey(Schema.String),
+  sourceBlockId: Schema.mutableKey(Schema.String),
+  targetKind: Schema.mutableKey(Schema.Literals(["doc", "source"])),
+  targetPath: Schema.mutableKey(Schema.String),
+  targetSymbol: Schema.mutableKey(Schema.NullOr(Schema.String)),
+  targetLine: Schema.mutableKey(Schema.NullOr(Schema.Number)),
+  targetSection: Schema.mutableKey(Schema.NullOr(Schema.String)),
+  updatedAt: Schema.mutableKey(Schema.String)
+})
+export type BacklinkRow = typeof BacklinkRow.Type
 
 function initializeBacklinksDb(db: Database): Database {
   try {
@@ -83,6 +86,7 @@ function initializeBacklinksDb(db: Database): Database {
   }
 }
 
+// TODO(port:A-FN): openBacklinksDb: convertible: no await or throw in try, no runner in reach, no returned Promise
 /**
  * Opens the backlinks sqlite database.
  *
@@ -163,16 +167,17 @@ export function queryInbound(db: Database, targetPath: string): BacklinkRow[] {
 const BACKLINK_COLUMNS = `source_path, source_block_id, target_kind, target_path,
                           target_symbol, target_line, target_section, updated_at`;
 
-type StoredBacklinkRow = {
-  source_path: string;
-  source_block_id: string;
-  target_kind: string;
-  target_path: string;
-  target_symbol: string | null;
-  target_line: number | null;
-  target_section: string | null;
-  updated_at: string;
-};
+const StoredBacklinkRow = Schema.Struct({
+  source_path: Schema.mutableKey(Schema.String),
+  source_block_id: Schema.mutableKey(Schema.String),
+  target_kind: Schema.mutableKey(Schema.String),
+  target_path: Schema.mutableKey(Schema.String),
+  target_symbol: Schema.mutableKey(Schema.NullOr(Schema.String)),
+  target_line: Schema.mutableKey(Schema.NullOr(Schema.Number)),
+  target_section: Schema.mutableKey(Schema.NullOr(Schema.String)),
+  updated_at: Schema.mutableKey(Schema.String)
+})
+type StoredBacklinkRow = typeof StoredBacklinkRow.Type
 
 function toBacklinkRow(row: StoredBacklinkRow): BacklinkRow {
   return {
@@ -310,14 +315,19 @@ export function extractCanvasRefs(canvas: CanvasDocumentWithLinks): BacklinkRef[
   return refs;
 }
 
-type WalkFile = { relPath: string };
+const WalkFile = Schema.Struct({
+  relPath: Schema.mutableKey(Schema.String)
+})
+type WalkFile = typeof WalkFile.Type
 
+// TODO(port:A-FN): walkDocsRoot: convertible: no await or throw in try, no runner in reach, no returned Promise
 async function walkDocsRoot(docsRoot: string): Promise<WalkFile[]> {
   const results: WalkFile[] = [];
   // Listings go through the docs-root chokepoint: excluded entries (lexically or
   // at their canonical location) are never listed, links are entries, never folders.
   const fs = docsFs(docsRoot);
 
+  // TODO(port:A-CALLBACK): walk: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   async function walk(dirRel: string): Promise<void> {
     let entries;
     try {
@@ -344,6 +354,7 @@ async function walkDocsRoot(docsRoot: string): Promise<WalkFile[]> {
   return results;
 }
 
+// TODO(port:A-FN): rescanAll: convertible: no await or throw in try, no runner in reach, no returned Promise
 /**
  * Rebuilds the ENTIRE backlinks table from scratch by walking `docsRoot` for
  * every `doc.json` and `*.canvas.json` file (skipping dot-directories such
@@ -382,6 +393,7 @@ export async function rescanAll(
   return { dbPath, sourcesScanned, refsIndexed };
 }
 
+// TODO(port:A-FN): readSourceRefs: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** One source's refs as rescanAll indexes them; null when it cannot be read or parsed (rescanAll skips it). */
 async function readSourceRefs(fs: ReturnType<typeof docsFs>, relPath: string): Promise<BacklinkRef[] | null> {
   let raw: string;
@@ -409,6 +421,7 @@ function walkIndexes(relPath: string): boolean {
   return parts.every((part, i) => part !== "node_modules" && (i === parts.length - 1 || !part.startsWith(".")));
 }
 
+// TODO(port:A-FN): rescanSources: convertible: no await or throw in try, no runner in reach, no returned Promise
 /**
  * Brings the rows of the named sources to what rescanAll would give them and leaves every other source's rows alone.
  * Each `changed` path is parsed again with rescanAll's own per-source code and its rows replaced (none when rescanAll

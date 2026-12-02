@@ -1,18 +1,20 @@
 import { IS_STATIC } from "./http";
 import { getSessionId } from "../session";
 import { createSharedEvents } from "../shared-events";
+import { Schema } from "effect"
 
 // ---------------------------------------------------------------------------
 // SSE change events (serve only)
 // ---------------------------------------------------------------------------
 
 /** One `/api/events` frame — mirrors docs-server's DocsChangeEvent. */
-export type DocsChangeEventFrame = {
-  path: string;
-  changedIds: string[];
-  patchId: string;
-  actor: string;
-};
+export const DocsChangeEventFrame = Schema.Struct({
+  path: Schema.mutableKey(Schema.String),
+  changedIds: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String))),
+  patchId: Schema.mutableKey(Schema.String),
+  actor: Schema.mutableKey(Schema.String)
+})
+export type DocsChangeEventFrame = typeof DocsChangeEventFrame.Type
 
 function parseEventFrame(data: string): DocsChangeEventFrame | null {
   try {
@@ -45,6 +47,7 @@ function subscribeViaFetchStream(
   let stopped = false;
   let activeReader: ReadableStreamDefaultReader<Uint8Array> | null = null;
 
+  // TODO(port:A-CALLBACK): consume: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   const consume = async () => {
     while (!stopped) {
       try {

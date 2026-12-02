@@ -4,6 +4,7 @@ import type { Browser, BrowserType } from "playwright";
 
 let busy = false;
 
+// TODO(port:A-FN): handlePdfExport: it returns `Response.json({ detail: "PDF export requires ...`, which may be a Promise
 /** Offline printing only: no author scripts, network, cookies, or local files. */
 export async function handlePdfExport(request: Request, allowedOrigins: string[] = []): Promise<Response> {
   if (request.method !== "POST") return new Response("Method not allowed", { status: 405 });
@@ -58,6 +59,7 @@ export async function handlePdfExport(request: Request, allowedOrigins: string[]
     await page.setContent(html, { waitUntil: "load", timeout: 30000 });
     // Expand native disclosures and ensure embedded static HTML is not cropped.
     for (const frame of page.frames()) {
+      // TODO(port:A-CALLBACK): evaluate callback: convertible: no await or throw in try, no runner in reach, no returned Promise
       await frame.evaluate(async () => {
         document.querySelectorAll("details").forEach(el => { el.open = true; });
         await document.fonts.ready;

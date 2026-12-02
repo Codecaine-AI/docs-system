@@ -1,5 +1,6 @@
 import { isExcludedUnderDocsRoot } from "./paths";
 import { checkDocsPath, docsFs, isDocsPathRefusal } from "./safe-path";
+import { Schema } from "effect"
 
 /**
  * Whole-folder guard for operations that delete, move, rename or merge a doc
@@ -68,18 +69,18 @@ export function isRecordFilePath(relPath: string): boolean {
   return true;
 }
 
-export type WholeFolderGuardFindings = {
+export const WholeFolderGuardFindings = Schema.Struct({
   /** Record files in the subtree (docs-root-relative). */
-  records: string[];
+  records: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String))),
   /** Excluded paths in the subtree (docs-root-relative; the walk stops at each). */
-  excluded: string[];
+  excluded: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String))),
   /** Topmost subtree paths that would become excluded at the destination (destination paths). */
-  excludedAtDestination: string[];
-};
+  excludedAtDestination: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String)))
+})
+export type WholeFolderGuardFindings = typeof WholeFolderGuardFindings.Type
 
-export type WholeFolderGuardResult =
-  | { ok: true; findings: WholeFolderGuardFindings }
-  | { ok: false; status: number; detail: string; findings: WholeFolderGuardFindings };
+export const WholeFolderGuardResult = Schema.Union([Schema.Struct({ ok: Schema.mutableKey(Schema.Literal(true)), findings: Schema.mutableKey(WholeFolderGuardFindings) }), Schema.Struct({ ok: Schema.mutableKey(Schema.Literal(false)), status: Schema.mutableKey(Schema.Number), detail: Schema.mutableKey(Schema.String), findings: Schema.mutableKey(WholeFolderGuardFindings) })])
+export type WholeFolderGuardResult = typeof WholeFolderGuardResult.Type
 
 const MAX_LISTED = 20;
 
@@ -88,6 +89,7 @@ function listed(paths: string[]): string {
   return paths.length > MAX_LISTED ? `${shown}, and ${paths.length - MAX_LISTED} more` : shown;
 }
 
+// TODO(port:A-FN): guardWholeFolderOperation: convertible: no await or throw in try, no runner in reach, no returned Promise
 /**
  * Inspects the folder `folderRel` (docs-root-relative) before a whole-folder
  * operation. `destination` is the folder's docs-root-relative destination for
@@ -131,6 +133,7 @@ export async function guardWholeFolderOperation(
     base !== undefined && isExcludedUnderDocsRoot(docsRoot, `${base}${suffix}`);
 
   const fs = docsFs(docsRoot);
+  // TODO(port:A-CALLBACK): walk: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   const walk = async (dirRel: string): Promise<void> => {
     let entries;
     try {

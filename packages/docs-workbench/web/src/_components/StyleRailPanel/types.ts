@@ -1,8 +1,14 @@
 import type { StyleRailSettings } from "../../shared/style-rail-settings";
 import type { CodeThemeControls } from "../../shared/useCodeTheme";
+import { Schema } from "effect"
 
 /** `global` = the host's shared theme, stored outside every repo. */
-export type ThemePickerEntry = { id: string; name: string; source: "builtin" | "repo" | "global" };
+export const ThemePickerEntry = Schema.Struct({
+  id: Schema.mutableKey(Schema.String),
+  name: Schema.mutableKey(Schema.String),
+  source: Schema.mutableKey(Schema.Literals(["builtin", "repo", "global"]))
+})
+export type ThemePickerEntry = typeof ThemePickerEntry.Type
 
 export type StyleRailPanelProps = {
   settings: StyleRailSettings;

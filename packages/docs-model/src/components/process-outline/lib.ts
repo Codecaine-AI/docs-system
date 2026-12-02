@@ -1,5 +1,6 @@
 "use client";
 
+// TODO(port:S-STRUCT) ProcessOutlineStep stays a TypeScript type: it refers to itself, and a recursive Schema needs Schema.suspend.
 /**
  * Stored process-outline step: `kind: "note"` marks a clarification leaf,
  * `trace` marks a step that a REAL TRACE EVENT corresponds to. Trace is the
@@ -14,6 +15,7 @@ export type ProcessOutlineStep = {
   steps?: ProcessOutlineStep[];
 };
 
+// TODO(port:S-STRUCT) ProcessOutlineNode stays a TypeScript type: it refers to itself, and a recursive Schema needs Schema.suspend.
 /** Parsed/derived view of a step: `depth` computed from nesting, `note` from kind. */
 export type ProcessOutlineNode = {
   text: string;

@@ -8,6 +8,7 @@ import { DOC_HISTORY_DIRECTORY } from "@codecaine-ai/docs-index/paths";
 import { checkDocsPath } from "@codecaine-ai/docs-index/safe-path";
 
 import { withPathLock } from "./path-mutex";
+import { Schema } from "effect"
 
 /**
  * Page history: a durable version of each doc.json save, kept at the docs
@@ -39,20 +40,21 @@ import { withPathLock } from "./path-mutex";
 
 export { DOC_HISTORY_DIRECTORY };
 
-export type DocVersion = {
+export const DocVersion = Schema.Struct({
   /** Page bundle path, relative to the docs project root. */
-  path: string;
+  path: Schema.mutableKey(Schema.String),
   /** SHA-256 (hex) of the saved doc.json bytes; names the stored copy. */
-  hash: string;
+  hash: Schema.mutableKey(Schema.String),
   /** Save time, ISO 8601 UTC. */
-  at: string;
+  at: Schema.mutableKey(Schema.String),
   /** Who saved: `task <id>`, a route, `seed`, `recovered`, `restore`, `changeset <id>`. */
-  writer: string;
+  writer: Schema.mutableKey(Schema.String),
   /** The block ops of the save; null for a whole-file write. */
-  ops: unknown[] | null;
+  ops: Schema.mutableKey(Schema.NullOr(Schema.mutable(Schema.Array(Schema.Unknown)))),
   /** Hash of the version before this save; null for the first version. */
-  prevHash: string | null;
-};
+  prevHash: Schema.mutableKey(Schema.NullOr(Schema.String))
+})
+export type DocVersion = typeof DocVersion.Type
 
 /** Thrown when the history cannot be written. The save it guards must fail. */
 export class DocHistoryWriteError extends Error {
@@ -127,6 +129,7 @@ export function docPagePathOfFile(docsRoot: string, file: string): string | null
   return normalizeHistoryPagePath(page);
 }
 
+// TODO(port:A-FN): confineHistoryPath: convertible: no await or throw in try, no runner in reach, no returned Promise
 /**
  * The history is written with plain fs calls, not through the docs-root chokepoint (which refuses .doc-history as
  * excluded). So every history path is confined here: no component from `<root>/.doc-history` down to the target may
@@ -162,6 +165,7 @@ const WRITE_FLAGS = {
   a: constants.O_WRONLY | constants.O_CREAT | constants.O_APPEND | constants.O_NOFOLLOW,
 } as const;
 
+// TODO(port:A-FN): readNoFollow: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 async function readNoFollow(abs: string): Promise<Buffer> {
   const handle = await open(abs, constants.O_RDONLY | constants.O_NOFOLLOW);
   try {
@@ -171,6 +175,7 @@ async function readNoFollow(abs: string): Promise<Buffer> {
   }
 }
 
+// TODO(port:A-FN): syncedWrite: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 async function syncedWrite(abs: string, bytes: string | Uint8Array, flag: "wx" | "a"): Promise<void> {
   const handle = await open(abs, WRITE_FLAGS[flag], 0o644);
   try {
@@ -181,6 +186,7 @@ async function syncedWrite(abs: string, bytes: string | Uint8Array, flag: "wx" |
   }
 }
 
+// TODO(port:A-FN): writeBlob: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** Writes the blob for `bytes` once. A blob already there (same hash, same bytes) is kept. */
 async function writeBlob(docsRoot: string, hash: string, bytes: string | Uint8Array): Promise<void> {
   const abs = docVersionBlobAbs(docsRoot, hash)!;
@@ -222,6 +228,7 @@ function parseVersions(text: string): DocVersion[] {
   return versions;
 }
 
+// TODO(port:A-FN): readVersionsText: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 async function readVersionsText(docsRoot: string, abs: string): Promise<string> {
   await confineHistoryPath(docsRoot, abs);
   try {
@@ -232,6 +239,7 @@ async function readVersionsText(docsRoot: string, abs: string): Promise<string> 
   }
 }
 
+// TODO(port:A-FN): listDocVersions: it uses `readVersionsText` where the rule cannot yield an Effect, and a runner must not run inside an Effect
 /** The versions of one page, oldest first. [] when it has none. */
 export async function listDocVersions(docsRoot: string, pagePath: string): Promise<DocVersion[]> {
   const page = normalizeHistoryPagePath(pagePath);
@@ -239,6 +247,7 @@ export async function listDocVersions(docsRoot: string, pagePath: string): Promi
   return parseVersions(await readVersionsText(docsRoot, versionsFileAbs(docsRoot, page)));
 }
 
+// TODO(port:A-FN): readDocVersionBytes: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** The stored bytes of a version, or null when the history has no blob for `hash`. */
 export async function readDocVersionBytes(docsRoot: string, hash: string): Promise<Buffer | null> {
   const abs = docVersionBlobAbs(docsRoot, hash);
@@ -254,6 +263,7 @@ export async function readDocVersionBytes(docsRoot: string, hash: string): Promi
   }
 }
 
+// TODO(port:S-STRUCT) RecordDocVersionMeta stays a TypeScript type: it uses the type Uint8Array, which has no Schema here.
 export type RecordDocVersionMeta = {
   /** Default: the current writer (withDocWriter), else "docs-server". */
   writer?: string;
@@ -269,6 +279,7 @@ export type RecordDocVersionMeta = {
   now?: Date;
 };
 
+// TODO(port:A-FN): recordDocVersion: it returns `withPathLock(file, async () => { try { const ...`, which may be a Promise
 /**
  * Records one version of `pagePath` with the bytes about to be saved, durably,
  * BEFORE the caller writes the page (see the order above). Throws
@@ -284,6 +295,7 @@ export async function recordDocVersion(
   const page = normalizeHistoryPagePath(pagePath);
   if (page === null) throw new DocHistoryWriteError(pagePath, new Error("unsafe page path"));
   const file = versionsFileAbs(docsRoot, page);
+  // TODO(port:A-CALLBACK): withPathLock callback: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   return withPathLock(file, async () => {
     try {
       const text = await readVersionsText(docsRoot, file);
@@ -325,6 +337,7 @@ export async function recordDocVersion(
   });
 }
 
+// TODO(port:A-FN): recordDocFileVersion: it returns `recordDocVersion(docsRoot, page, bytes, meta)`, which may be a Promise
 /**
  * Records a version when `file` is a doc.json page, before the caller writes
  * it. A no-op for any other file (sidecars, assets, journals).
@@ -340,6 +353,7 @@ export async function recordDocFileVersion(
   return recordDocVersion(docsRoot, page, bytes, meta);
 }
 
+// TODO(port:A-FN): recordMovedPages: it awaits inside the operand of another await
 /**
  * Before a move: records each doc.json page under `fromRel` (a bundle folder
  * or a flat `*.doc.json`) as a version at its destination under `toRel`, with
@@ -355,6 +369,7 @@ export async function recordMovedPages(
   const from = resolve(root, fromRel);
   const to = resolve(root, toRel);
   const files: string[] = [];
+  // TODO(port:A-CALLBACK): walk: it uses `walk` where the rule cannot yield an Effect, and a runner must not run inside an Effect
   const walk = async (abs: string): Promise<void> => {
     const info = await lstat(abs).catch(() => null);
     if (!info || info.isSymbolicLink()) return;

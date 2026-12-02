@@ -3,15 +3,17 @@ import { cp, mkdir } from "node:fs/promises";
 import path from "node:path";
 
 import { test as base } from "@playwright/test";
+import { Schema } from "effect"
 
 const repoRoot = path.resolve(import.meta.dirname, "..");
 const corpus = path.join(import.meta.dirname, "fixtures", "corpus");
 
-export type DocsServer = {
+export const DocsServer = Schema.Struct({
   /** This worker's private copy of the fixture corpus. */
-  docsRoot: string;
-  url: string;
-};
+  docsRoot: Schema.mutableKey(Schema.String),
+  url: Schema.mutableKey(Schema.String)
+})
+export type DocsServer = typeof DocsServer.Type
 
 /**
  * Resolves with the URL `docs serve` logs once it is listening; rejects if it
@@ -33,6 +35,8 @@ function serverUrl(child: ChildProcess): Promise<string> {
   });
 }
 
+// TODO(port:A-CALLBACK): callback: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+// TODO(port:A-CALLBACK): baseURL: convertible: no await or throw in try, no runner in reach, no returned Promise
 export const test = base.extend<{}, { docsServer: DocsServer }>({
   docsServer: [
     async ({}, use, workerInfo) => {

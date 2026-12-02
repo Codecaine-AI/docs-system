@@ -26,6 +26,7 @@ const RETRY_PAUSE_MAX_MS = 10_000;
 /** About the questions of two full corpus sweeps. Past this, the oldest answers go first. */
 const CACHE_LIMIT = 20_000;
 
+// TODO(port:S-STRUCT) JevJudgeOptions stays a TypeScript type: it uses `typeof fetch`, which has no exact Schema.
 export interface JevJudgeOptions {
   /** Defaults to TYPESAFE_API_KEY, read at ask time from the process, else ~/.config/codecaine/env. */
   apiKey?: string;
@@ -71,10 +72,12 @@ function codecaineEnv(name: string): string | undefined {
   }
 }
 
+// TODO(port:A-FN): pool: convertible: no await or throw in try, no runner in reach, no returned Promise
 /** Run tasks with at most `limit` in flight. */
 async function pool<T>(tasks: (() => Promise<T>)[], limit: number): Promise<PromiseSettledResult<T>[]> {
   const results: PromiseSettledResult<T>[] = new Array(tasks.length);
   let next = 0;
+  // TODO(port:A-CALLBACK): worker: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   const worker = async () => {
     while (next < tasks.length) {
       const i = next++;
@@ -130,6 +133,7 @@ export function createJevJudge(options: JevJudgeOptions = {}): Judge {
     if (cache.size > CACHE_LIMIT) cache.delete(cache.keys().next().value!);
   };
 
+  // TODO(port:A-CALLBACK): post: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   /** One POST. Resolves to P(true). Throws TransientFailure when another try could succeed. */
   async function post(key: string, question: JudgeQuestion): Promise<number> {
     const signal = AbortSignal.timeout(timeoutMs);
@@ -160,6 +164,7 @@ export function createJevJudge(options: JevJudgeOptions = {}): Judge {
     return clamp(answer.noul);
   }
 
+  // TODO(port:A-CALLBACK): askOne: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   /** post(), retried twice on a transient failure, after the server's retry-after or a backoff. */
   async function askOne(key: string, question: JudgeQuestion): Promise<number> {
     for (let attempt = 0; ; attempt++) {
@@ -172,6 +177,7 @@ export function createJevJudge(options: JevJudgeOptions = {}): Judge {
     }
   }
 
+  // TODO(port:A-CALLBACK): ask: convertible: no await or throw in try, no runner in reach, no returned Promise
   return {
     async ask(questions) {
       const answers = new Map<string, number>();
@@ -191,6 +197,7 @@ export function createJevJudge(options: JevJudgeOptions = {}): Judge {
       if (!key) throw new JudgeUnavailable("TYPESAFE_API_KEY is not set.");
 
       const groups = [...pending];
+      // TODO(port:A-CALLBACK): callback: it sits inside a ported function, and a runner must not run inside an Effect
       const settled = await pool(
         groups.map(([cacheKey, group]) => async () => {
           const p = await askOne(key, group[0]!);

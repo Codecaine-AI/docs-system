@@ -5,19 +5,22 @@
  */
 import type { BlockChange, SweepResult } from "../types";
 import { esc, pct, plural, prose } from "./html";
+import { Schema } from "effect"
 
-export type ReviewLabel = "improved" | "neutral" | "lost-context" | "meaning-changed" | "added-slop" | "worse-readability";
+export const ReviewLabel = Schema.Literals(["improved", "neutral", "lost-context", "meaning-changed", "added-slop", "worse-readability"])
+export type ReviewLabel = typeof ReviewLabel.Type
 
-export interface ReviewOverlay {
+export const ReviewOverlay = Schema.Struct({
   /** Short markdown-ish text: paragraphs and "- " bullets. */
-  summary: string;
-  reviewer: string;
+  summary: Schema.mutableKey(Schema.String),
+  reviewer: Schema.mutableKey(Schema.String),
   /**
    * Keyed by `${pagePath}#${blockId}`. A label for an autofix carries kind "autofix", or uses the
    * key `${pagePath}#${blockId}@autofix` when the same block also has a rewrite.
    */
-  labels: Record<string, { label: ReviewLabel; note: string; kind?: "rewrite" | "autofix" }>;
-}
+  labels: Schema.mutableKey(Schema.Record(Schema.String, Schema.mutableKey(Schema.Struct({ label: Schema.mutableKey(ReviewLabel), note: Schema.mutableKey(Schema.String), kind: Schema.mutableKey(Schema.optionalKey(Schema.Literals(["rewrite", "autofix"]))) }))))
+})
+export type ReviewOverlay = typeof ReviewOverlay.Type
 
 /** Every label, in the order the tally lists them. */
 export const REVIEW_LABELS: readonly ReviewLabel[] = [
@@ -33,7 +36,8 @@ export const REVIEW_LABELS: readonly ReviewLabel[] = [
 const REJECTS: ReadonlySet<string> = new Set(["lost-context", "meaning-changed", "added-slop", "worse-readability"]);
 
 /** good = green, flagged = red, neutral = gray. An unknown label reads as neutral. */
-export type ReviewTone = "good" | "neutral" | "flagged";
+export const ReviewTone = Schema.Literals(["good", "neutral", "flagged"])
+export type ReviewTone = typeof ReviewTone.Type
 
 export function labelTone(label: string): ReviewTone {
   if (label === "improved") return "good";
@@ -41,12 +45,13 @@ export function labelTone(label: string): ReviewTone {
 }
 
 /** One rewrite's label, ready for its card. */
-export interface CardReview {
-  label: string;
-  note: string;
-  reviewer: string;
-  tone: ReviewTone;
-}
+export const CardReview = Schema.Struct({
+  label: Schema.mutableKey(Schema.String),
+  note: Schema.mutableKey(Schema.String),
+  reviewer: Schema.mutableKey(Schema.String),
+  tone: Schema.mutableKey(ReviewTone)
+})
+export type CardReview = typeof CardReview.Type
 
 /** The label entry for one change, matched by key and kind. */
 function labelEntry(overlay: ReviewOverlay, path: string, change: BlockChange) {
@@ -65,15 +70,16 @@ export function reviewFor(overlay: ReviewOverlay | undefined, path: string, chan
   return { label, note: String(entry.note ?? ""), reviewer: String(overlay.reviewer ?? ""), tone: labelTone(label) };
 }
 
-export interface ReviewerTally {
-  reviewer: string;
+export const ReviewerTally = Schema.Struct({
+  reviewer: Schema.mutableKey(Schema.String),
   /** Labels per kind, for the labels that match a rewrite in this sweep. */
-  counts: Record<string, number>;
-  reviewed: number;
-  wouldReject: number;
+  counts: Schema.mutableKey(Schema.Record(Schema.String, Schema.mutableKey(Schema.Number))),
+  reviewed: Schema.mutableKey(Schema.Number),
+  wouldReject: Schema.mutableKey(Schema.Number),
   /** Labels whose key matches no rewrite in this sweep. */
-  unmatched: number;
-}
+  unmatched: Schema.mutableKey(Schema.Number)
+})
+export type ReviewerTally = typeof ReviewerTally.Type
 
 export function reviewerTally(overlay: ReviewOverlay, result: SweepResult): ReviewerTally {
   const rewrites = new Set(

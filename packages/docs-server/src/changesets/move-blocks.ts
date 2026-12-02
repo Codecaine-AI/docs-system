@@ -22,35 +22,44 @@ import type {
   PositionedDocChangeSetTreeOp,
 } from "./changesets-sidecar";
 import { createEmptyDocDocument } from "./tree-ops";
+import { Schema } from "effect"
 
-type GeneratorMetadata = {
-  summary?: string;
-  sessionId?: string;
-  annotationId?: string;
-  annotationDocPath?: string;
-  alias?: string;
-};
+const GeneratorMetadata = Schema.Struct({
+  summary: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  sessionId: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  annotationId: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  annotationDocPath: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  alias: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+type GeneratorMetadata = typeof GeneratorMetadata.Type
 
-export type MoveBlocksChangeSetInput = GeneratorMetadata & {
-  sourceDocPath: string;
-  blockIds: string[];
-  destDocPath: string;
-  destPosition: number;
-};
+export const MoveBlocksChangeSetInput = Schema.Struct({
+  ...GeneratorMetadata.fields,
+  sourceDocPath: Schema.mutableKey(Schema.String),
+  blockIds: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String))),
+  destDocPath: Schema.mutableKey(Schema.String),
+  destPosition: Schema.mutableKey(Schema.Number)
+})
+export type MoveBlocksChangeSetInput = typeof MoveBlocksChangeSetInput.Type
 
-export type MergeDocsChangeSetInput = GeneratorMetadata & {
-  sourceDocPath: string;
-  destDocPath: string;
-};
+export const MergeDocsChangeSetInput = Schema.Struct({
+  ...GeneratorMetadata.fields,
+  sourceDocPath: Schema.mutableKey(Schema.String),
+  destDocPath: Schema.mutableKey(Schema.String)
+})
+export type MergeDocsChangeSetInput = typeof MergeDocsChangeSetInput.Type
 
-export type SplitDocChangeSetInput = GeneratorMetadata & {
-  sourceDocPath: string;
-  blockIds: string[];
-  newDocPath: string;
-  title: string;
-  destPosition?: number;
-};
+export const SplitDocChangeSetInput = Schema.Struct({
+  ...GeneratorMetadata.fields,
+  sourceDocPath: Schema.mutableKey(Schema.String),
+  blockIds: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String))),
+  newDocPath: Schema.mutableKey(Schema.String),
+  title: Schema.mutableKey(Schema.String),
+  destPosition: Schema.mutableKey(Schema.optionalKey(Schema.Number))
+})
+export type SplitDocChangeSetInput = typeof SplitDocChangeSetInput.Type
 
+// TODO(port:S-ALIAS) MoveBlocksChangeSetResult stays a TypeScript type: it uses the imported type DocChangeSetView.
 export type MoveBlocksChangeSetResult =
   | { ok: true; changeset: DocChangeSetView }
   | ChangeSetFailure;
@@ -62,8 +71,10 @@ type BuildOptions = {
   treeOps?: (entryCount: number) => PositionedDocChangeSetTreeOp[];
 };
 
+// TODO(port:S-STRUCT) Loaded stays a TypeScript type: it uses the imported type DocDocument.
 type Loaded = { path: string; document: DocDocument };
 
+// TODO(port:A-FN): loadDocument: convertible: no await or throw in try, no runner in reach, no returned Promise
 async function loadDocument(docsRoot: string, path: string): Promise<Loaded | ChangeSetFailure> {
   const loaded = await loadDocBundle(docsRoot, path);
   if ("error" in loaded) return { ok: false, status: loaded.error.status, detail: loaded.error.detail };
@@ -254,6 +265,7 @@ function groupInbound(rows: BacklinkRow[]): Map<string, Set<string>> {
   return grouped;
 }
 
+// TODO(port:A-FN): buildMove: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 async function buildMove(
   docsRoot: string,
   input: MoveBlocksChangeSetInput,
@@ -328,6 +340,7 @@ async function buildMove(
     pendingRollbacks.push(rollback);
   };
 
+  // TODO(port:A-CALLBACK): publishMove: it returns `createChangeSet(docsRoot, { summary: input.su...`, which may be a Promise
   const publishMove = async (): Promise<MoveBlocksChangeSetResult> => {
     const destStaged = options.virtualDest
       ? await stageBundleProposalAgainstDocument(
@@ -407,6 +420,7 @@ async function buildMove(
     });
   };
 
+  // TODO(port:A-CALLBACK): rollbackProposals: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   async function rollbackProposals(): Promise<string[]> {
     const failures: string[] = [];
     for (const rollback of pendingRollbacks.reverse()) {
@@ -443,6 +457,7 @@ export function moveBlocksChangeSet(
   return buildMove(docsRoot, input);
 }
 
+// TODO(port:A-FN): mergeDocsChangeSet: it returns `buildMove(docsRoot, { ...input, blockIds: [.....`, which may be a Promise
 export async function mergeDocsChangeSet(
   docsRoot: string,
   input: MergeDocsChangeSetInput,

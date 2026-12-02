@@ -3,6 +3,7 @@ import {StdioClientTransport} from '@modelcontextprotocol/sdk/client/stdio.js';
 import {resolve,join} from 'node:path';
 import {writeFile} from 'node:fs/promises';
 const repo=resolve(import.meta.dir,'../../..');const client=new Client({name:'document-tree-tools',version:'1'});let task:string|undefined;const checks:any[]=[];
+// TODO(port:A-FN): call: it reads `arguments`
 async function call(name:string,args:any={}){const r=await client.callTool({name,arguments:args});if(r.isError)throw Error(JSON.stringify(r.structuredContent));return r.structuredContent as any;}
 try{await client.connect(new StdioClientTransport({command:process.execPath,args:[join(repo,'packages/docs-mcp/src/cli.ts'),'mcp','--workspace',resolve(repo,'..')]}));
 const found=await call('docs_discover');const project=found.projects.find((p:any)=>p.name==='docs-system').id;

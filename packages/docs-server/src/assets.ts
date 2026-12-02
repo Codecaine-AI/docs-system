@@ -14,7 +14,9 @@ import {
   resolveAssetRootRelativePath,
 } from "./confine";
 import { normalizeBundlePath } from "./bundle";
+import { Schema } from "effect"
 
+// TODO(port:S-ALIAS) UploadBytes stays a TypeScript type: it uses the type Uint8Array, which has no Schema here.
 /**
  * Doc-bundle asset upload/serve core. Uploads route by content-type —
  * image/* under `<bundle>/assets/images/`, everything else (including
@@ -30,11 +32,17 @@ import { normalizeBundlePath } from "./bundle";
 
 /** The bytes of one upload: a buffer already read, or a stream read to disk chunk by chunk. */
 type UploadBytes = Uint8Array | ReadableStream<Uint8Array>;
-type WriteFailure = { ok: false; status: number; detail: string };
+const WriteFailure = Schema.Struct({
+  ok: Schema.mutableKey(Schema.Literal(false)),
+  status: Schema.mutableKey(Schema.Number),
+  detail: Schema.mutableKey(Schema.String)
+})
+type WriteFailure = typeof WriteFailure.Type
 
 /** Thrown inside the stream copy when the bytes pass the cap. */
 class AssetTooLargeError extends Error {}
 
+// TODO(port:A-FN): writeTemp: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** Writes `bytes` to `tempCanonical`, refusing past `maxBytes`. Returns the byte count. */
 async function writeTemp(tempCanonical: string, bytes: UploadBytes, maxBytes: number): Promise<number> {
   if (bytes instanceof Uint8Array) {
@@ -71,6 +79,7 @@ async function writeTemp(tempCanonical: string, bytes: UploadBytes, maxBytes: nu
   return size;
 }
 
+// TODO(port:A-FN): writeUploadedAsset: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Creates `targetDirAbs`, picks a free name and writes the bytes, refusing
  * before any change when the chokepoint refuses the folder or the file.
@@ -117,6 +126,7 @@ async function writeUploadedAsset(
 /** A temp older than this belongs to no live upload: the longest upload streams 64 MiB. */
 export const STALE_UPLOAD_TEMP_MS = 15 * 60 * 1000;
 
+// TODO(port:A-FN): sweepStaleUploadTemps: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Removes upload temps older than STALE_UPLOAD_TEMP_MS from `dirAbs`. A failed upload removes its own temp, but when
  * the page moves while the bytes stream, the temp moves with the bundle and the upload can no longer find it. The
@@ -136,6 +146,7 @@ async function sweepStaleUploadTemps(fs: DocsFs, dirAbs: string, now = Date.now(
   }
 }
 
+// TODO(port:A-FN): uploadBytes: it returns `typeof file.stream === "function" ? file.stre...`, which may be a Promise
 /** The bytes of an upload input: its stream when it has one, else its buffer. */
 async function uploadBytes(file: UploadDocAssetInput["file"]): Promise<UploadBytes> {
   return typeof file.stream === "function" ? file.stream() : new Uint8Array(await file.arrayBuffer());
@@ -195,20 +206,10 @@ export type UploadDocAssetInput = {
   kind?: string;
 };
 
-export type UploadDocAssetResult =
-  | {
-      ok: true;
-      response: {
-        src: string;
-        path: string;
-        document_path: string;
-        content_type: string;
-        size: number;
-        filename: string;
-      };
-    }
-  | { ok: false; status: number; detail: string };
+export const UploadDocAssetResult = Schema.Union([Schema.Struct({ ok: Schema.mutableKey(Schema.Literal(true)), response: Schema.mutableKey(Schema.Struct({ src: Schema.mutableKey(Schema.String), path: Schema.mutableKey(Schema.String), document_path: Schema.mutableKey(Schema.String), content_type: Schema.mutableKey(Schema.String), size: Schema.mutableKey(Schema.Number), filename: Schema.mutableKey(Schema.String) })) }), Schema.Struct({ ok: Schema.mutableKey(Schema.Literal(false)), status: Schema.mutableKey(Schema.Number), detail: Schema.mutableKey(Schema.String) })])
+export type UploadDocAssetResult = typeof UploadDocAssetResult.Type
 
+// TODO(port:A-FN): uploadDocAsset: it awaits inside the operand of another await
 /** Uploads an asset into a doc bundle's assets folder (see module doc). */
 export async function uploadDocAsset(
   docsRoot: string,
@@ -261,8 +262,10 @@ export async function uploadDocAsset(
   };
 }
 
-export type UploadDocVideoAssetResult = UploadDocAssetResult;
+export const UploadDocVideoAssetResult = UploadDocAssetResult
+export type UploadDocVideoAssetResult = typeof UploadDocVideoAssetResult.Type
 
+// TODO(port:A-FN): uploadDocVideoAsset: it awaits inside the operand of another await
 /**
  * Uploads a VIDEO asset into a doc bundle's `assets/videos/` folder — the
  * strict sibling of `uploadDocAsset` backing the editor's drop-a-video-file
@@ -349,10 +352,10 @@ export async function uploadDocVideoAsset(
   };
 }
 
-export type ReadDocAssetResult =
-  | { ok: true; assetAbs: string; contentType: string }
-  | { ok: false; status: number; detail: string };
+export const ReadDocAssetResult = Schema.Union([Schema.Struct({ ok: Schema.mutableKey(Schema.Literal(true)), assetAbs: Schema.mutableKey(Schema.String), contentType: Schema.mutableKey(Schema.String) }), Schema.Struct({ ok: Schema.mutableKey(Schema.Literal(false)), status: Schema.mutableKey(Schema.Number), detail: Schema.mutableKey(Schema.String) })])
+export type ReadDocAssetResult = typeof ReadDocAssetResult.Type
 
+// TODO(port:A-FN): readDocAsset: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Resolves + validates a docs-ROOT-relative asset path for serving.
  * Rechecks the matching upload cap on read. Video uploads allow larger

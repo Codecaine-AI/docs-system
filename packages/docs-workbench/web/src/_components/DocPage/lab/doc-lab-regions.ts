@@ -2,6 +2,7 @@ import type { DocDocument } from "@codecaine-ai/docs-model/doc-schema";
 import { applyOps } from "@codecaine-ai/docs-model/doc-ops";
 import type { DocEditProposal } from "@codecaine-ai/docs-viewer/lab";
 
+// TODO(port:S-STRUCT) DocLabStagedRegion stays a TypeScript type: it uses the imported type DocEditProposal.
 export type DocLabStagedRegion = {
 	key: string;
 	proposal: DocEditProposal;

@@ -2,6 +2,7 @@
 
 import { Node, mergeAttributes } from "@tiptap/core";
 import type { DeltaSpan } from "@codecaine-ai/docs-model/doc-schema";
+import { Schema } from "effect"
 
 /** Plain-object check shared by the clipboard attr parsers and convert.ts's props guard. */
 export function isRecord(value: unknown): value is Record<string, unknown> {
@@ -59,9 +60,8 @@ export const blockAttrs = {
   },
 };
 
-export type DomOutputSpec =
-  | [string, Record<string, unknown>, number]
-  | [string, Record<string, unknown>];
+export const DomOutputSpec = Schema.Union([Schema.mutable(Schema.Tuple([Schema.String, Schema.Record(Schema.String, Schema.mutableKey(Schema.Unknown)), Schema.Number])), Schema.mutable(Schema.Tuple([Schema.String, Schema.Record(Schema.String, Schema.mutableKey(Schema.Unknown))]))])
+export type DomOutputSpec = typeof DomOutputSpec.Type
 
 /** Common factory for the "docBlockText block*" text block nodes — same shape, distinguished by node name/block type and (for heading) one extra attr. */
 export function textBlockNode(

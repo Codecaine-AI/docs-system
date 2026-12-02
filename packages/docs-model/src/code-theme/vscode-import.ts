@@ -32,20 +32,18 @@ import {
   type CodeThemeType,
 } from "./code-theme";
 import { resolveScopeStyle, ruleSelectors, type ScopeTarget, type TextMateRule } from "./textmate";
+import { Schema } from "effect"
 
-export type VscodeSemanticTokenRule = {
-  _selector?: unknown;
-  _style?: {
-    _foreground?: string | null;
-    _bold?: boolean | null;
-    _italic?: boolean | null;
-  };
-};
+export const VscodeSemanticTokenRule = Schema.Struct({
+  _selector: Schema.mutableKey(Schema.optionalKey(Schema.Unknown)),
+  _style: Schema.mutableKey(Schema.optionalKey(Schema.Struct({ _foreground: Schema.mutableKey(Schema.optionalKey(Schema.NullOr(Schema.String))), _bold: Schema.mutableKey(Schema.optionalKey(Schema.NullOr(Schema.Boolean))), _italic: Schema.mutableKey(Schema.optionalKey(Schema.NullOr(Schema.Boolean))) })))
+})
+export type VscodeSemanticTokenRule = typeof VscodeSemanticTokenRule.Type
 
-export type VscodeSemanticTokenColor =
-  | string
-  | { foreground?: string; fontStyle?: string; bold?: boolean; italic?: boolean };
+export const VscodeSemanticTokenColor = Schema.Union([Schema.String, Schema.Struct({ foreground: Schema.mutableKey(Schema.optionalKey(Schema.String)), fontStyle: Schema.mutableKey(Schema.optionalKey(Schema.String)), bold: Schema.mutableKey(Schema.optionalKey(Schema.Boolean)), italic: Schema.mutableKey(Schema.optionalKey(Schema.Boolean)) })])
+export type VscodeSemanticTokenColor = typeof VscodeSemanticTokenColor.Type
 
+// TODO(port:S-STRUCT) VscodeThemeData stays a TypeScript type: it uses the imported type TextMateRule.
 export type VscodeThemeData = {
   id?: string;
   label?: string;
@@ -119,6 +117,7 @@ const COLOR_SOURCES: Partial<Record<CodeThemeColorKey, readonly string[]>> = {
   rule: ["editorIndentGuide.background1", "editorIndentGuide.background"],
 };
 
+// TODO(port:S-STRUCT) CodeThemeImportOptions stays a TypeScript type: it uses the imported type CodeThemeSource.
 export type CodeThemeImportOptions = {
   id: string;
   source: CodeThemeSource;
@@ -128,6 +127,7 @@ export type CodeThemeImportOptions = {
   type?: CodeThemeType;
 };
 
+// TODO(port:S-STRUCT) CodeThemeImportResult stays a TypeScript type: it uses the imported type CodeTheme.
 export type CodeThemeImportResult = {
   theme: CodeTheme;
   /**
@@ -164,6 +164,7 @@ export function detectThemeType(data: VscodeThemeData, background: string | null
   return "dark";
 }
 
+// TODO(port:S-STRUCT) SemanticStyle stays a TypeScript type: it uses the imported type CodeThemeFontStyle.
 type SemanticStyle = { foreground?: string; fontStyle?: CodeThemeFontStyle };
 
 /** Collects semantic styles by selector; later entries override earlier ones. */

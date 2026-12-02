@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { docsFs, type DocsListedDir } from "@codecaine-ai/docs-index/safe-path";
 import { extractManagedRefs, holdsManagedRefs, type ManagedRef } from "./managed-refs";
 
+// TODO(port:S-STRUCT) ReferenceLookup stays a TypeScript type: it uses the generic type `Set<string>`.
 /**
  * One walk of the corpus: every corpus file, the unresolved references of each reference file, and every
  * symbolic link the walk met. A link is never followed, so it is in neither `files` nor `refs`: each
@@ -15,6 +16,7 @@ export type ReferenceCache = { lookup(): Promise<ReferenceLookup> };
 
 /** Service-owned metadata at the docs root, never corpus (the same names the asset inventory skips). */
 const ROOT_SKIPPED = new Set([".index", ".changesets", ".git"]);
+// TODO(port:S-STRUCT) Parsed stays a TypeScript type: it uses the imported type ManagedRef.
 type Parsed = { size: bigint; mtimeNs: bigint; ino: bigint; refs: ManagedRef[] };
 
 const caches = new Map<string, ReferenceCache>();
@@ -33,6 +35,7 @@ export function referenceCache(root: string): ReferenceCache {
  */
 function createReferenceCache(root: string): ReferenceCache {
   const fs = docsFs(root), parsed = new Map<string, Parsed>();
+  // TODO(port:A-CALLBACK): refsOf: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
   async function refsOf(path: string, abs: string): Promise<ManagedRef[]> {
     // Stat before the read: a write between the two leaves an older key, so the next lookup parses again.
     // A link here took a listed file's place since the listing: refuse it, never follow it.
@@ -48,9 +51,11 @@ function createReferenceCache(root: string): ReferenceCache {
     parsed.set(path, { size: stat.size, mtimeNs: stat.mtimeNs, ino: stat.ino, refs });
     return refs;
   }
+  // TODO(port:A-CALLBACK): lookup: it awaits inside the operand of another await
   return {
     async lookup() {
       const files = new Set<string>(), refs = new Map<string, ManagedRef[]>(), links = new Set<string>(), walk = fs.listingWalk();
+      // TODO(port:A-CALLBACK): visit: it uses `visit` where the rule cannot yield an Effect, and a runner must not run inside an Effect
       async function visit(dir: DocsListedDir) {
         for (const entry of dir.entries) {
           if (!dir.rel && ROOT_SKIPPED.has(entry.name)) continue;

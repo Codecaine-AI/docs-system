@@ -6,6 +6,7 @@ import { schemaIssues } from "../define";
 import type { ComponentActionResult } from "../types";
 import { stackState, type StackBoundary, type StackNode } from "./state";
 
+// TODO(port:S-STRUCT) StackNodeLocation stays a TypeScript type: it uses the imported type StackNode.
 /** Where a named node sits: its sibling list, its index there, and its parent (undefined at top level). */
 export type StackNodeLocation = {
   siblings: StackNode[];

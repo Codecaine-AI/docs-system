@@ -1,3 +1,5 @@
+import { Schema } from "effect"
+
 "use client";
 
 /**
@@ -7,19 +9,21 @@
  * and hover extents for the example pane.
  */
 
-export type JsonLineRange = {
+export const JsonLineRange = Schema.Struct({
   /** Dot-path for object keys, [i] for array indices, e.g. "fields[0].name". */
-  path: string;
+  path: Schema.mutableKey(Schema.String),
   /** 1-based line the entry's key/opening token appears on. */
-  start: number;
+  start: Schema.mutableKey(Schema.Number),
   /** 1-based line of the entry's closing token (start for single-line values). */
-  end: number;
-};
+  end: Schema.mutableKey(Schema.Number)
+})
+export type JsonLineRange = typeof JsonLineRange.Type
 
-export type JsonLinesResult = {
-  lines: string[];
-  ranges: JsonLineRange[];
-};
+export const JsonLinesResult = Schema.Struct({
+  lines: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String))),
+  ranges: Schema.mutableKey(Schema.mutable(Schema.Array(JsonLineRange)))
+})
+export type JsonLinesResult = typeof JsonLinesResult.Type
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
@@ -34,15 +38,16 @@ function joinKey(path: string, key: string): string {
   return path === "" ? key : `${path}.${key}`;
 }
 
-export type JsonLinesOptions = {
+export const JsonLinesOptions = Schema.Struct({
   /**
    * Print a non-empty array or object on one line when that line fits in this
    * many columns, indent included. Nested arrays and objects fold the same
    * way, so a short record of records stays one line. Omit it for the
    * canonical form.
    */
-  inlineWidth?: number;
-};
+  inlineWidth: Schema.mutableKey(Schema.optionalKey(Schema.Number))
+})
+export type JsonLinesOptions = typeof JsonLinesOptions.Type
 
 /** The one-line form of any JSON value, with every descendant path in pre-order. */
 function oneLine(value: unknown, path: string): { text: string; children: string[] } {

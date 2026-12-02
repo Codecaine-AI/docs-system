@@ -28,6 +28,7 @@ const r = (label: string, path: string): DeltaSpan => ({
   attributes: { reference: { kind: "doc", path, label } },
 });
 
+// TODO(port:S-STRUCT) NodeInput stays a TypeScript type: it uses `DocBlock["type"]`, which has no exact Schema.
 type NodeInput = {
   slug: string;
   type: DocBlock["type"];

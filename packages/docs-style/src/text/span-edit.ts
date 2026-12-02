@@ -4,14 +4,16 @@
  * or a link.
  */
 import type { DeltaSpan } from "@codecaine-ai/docs-model";
+import { Schema } from "effect"
 
 /** Where a span sits in its block's text. */
-export interface SpanAt {
+export const SpanAt = Schema.Struct({
   /** True when no text comes before the span, so offset 0 starts the block. */
-  first: boolean;
+  first: Schema.mutableKey(Schema.Boolean),
   /** The offset of the span in spanProse(spans). */
-  start: number;
-}
+  start: Schema.mutableKey(Schema.Number)
+})
+export type SpanAt = typeof SpanAt.Type
 
 /** True for a span with no code, reference, or link attribute: the only spans a fix may edit. */
 export function isPlainSpan(span: DeltaSpan): boolean {
