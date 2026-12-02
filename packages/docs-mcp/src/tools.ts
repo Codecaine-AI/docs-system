@@ -7,13 +7,17 @@ import { dirname, relative, resolve, sep } from "node:path";
 import { Type, type TObject, type TSchema } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
 import {
-  ACTION_REGISTRY, ALL_COMPONENTS, DOC_BLOCK_TYPES, emptyStateFor, stateFor, valueErrorMessage,
-  type DocDocument, type DocOp, type ComponentAction,
+  ACTION_REGISTRY, ALL_COMPONENTS, DOC_BLOCK_TYPES, DocsCheckEnvelopeSchema, emptyStateFor, mutationEnvelopeSchema, stateFor, valueErrorMessage,
+  type DocDocument, type DocOp, type ComponentAction, type Issue,
 } from "@codecaine-ai/docs-model";
 import { inlineToDelta } from "@codecaine-ai/docs-model/markdown-to-delta";
 import { lintDocument } from "@codecaine-ai/docs-model/lint";
-import { checkBlocksFor, judgedStyleGate, styleGate, touchedBlockIds, writeStyleFeedback, type JudgmentEngine, type StyleFinding } from "./lint-feedback";
-import { CLAIMS_LIMIT, CLAIMS_NEXT, claimsToCheck } from "./claims";
+import { judgedStyleGate, styleGate, touchedBlockIds, type JudgmentEngine } from "./lint-feedback";
+import { buildCheckEnvelope, buildMutationEnvelope, formatToolResponse, type ContinuationTokens } from "./envelope";
+import {
+  GATED_TREE_RULES, TryTracker, codeLinkReportToIssues, componentFindingToIssue, dedupeIssues,
+  ruleMatchToIssue, runWriteGate, styleFindingToIssue, treeHealthFindingToIssue,
+} from "./gate";
 import {
   canonicalBundleSrc, classifyBlockSrc, resolveBundleRelativeSrc,
 } from "@codecaine-ai/docs-model/bundle-src";
@@ -46,6 +50,8 @@ export interface DocsTool {
   name: string;
   description: string;
   inputSchema: Record<string, unknown>;
+  outputSchema?: Record<string, unknown>;
+  mutating?: boolean;
   execute(args: unknown, ctx?: DocsToolCallContext): Promise<DocsToolResult>;
 }
 /** Each task's first-touch documents, keyed `${project}:${bundle path}`. */
@@ -88,57 +94,15 @@ const opSchema = Type.Union([
 ]);
 const target = { project: str, path: Type.String({ description: "Bundle path relative to this project's docs root; use docs_tree to discover it. Empty string selects a root bundle." }) };
 const writeTarget = { ...target, expected_hash: str };
-const SAVED_NEXT = "Changes are saved. Run docs_check with task_id before reporting completion.";
-const FIX_STYLE_NEXT = "Changes are saved. Fix style_findings, then run docs_check with task_id.";
-const FIX_BLOCKING_NEXT = "Changes are saved. Fix the style_findings marked blocks_check first: docs_check fails on them. Fix the rest as you go, then run docs_check with task_id.";
-const FIX_COMPONENT_NEXT = "Changes are saved. Fix component_findings, then run docs_check with task_id.";
-const SEQUENCE_WARNINGS_NEXT = "Changes are saved. component_findings holds sequence lint warnings. They never block, but fix each one that applies, then run docs_check with task_id.";
-/** A clean write still reports violations an earlier write in the task left open on the page. */
-const nextHint = (findings: boolean, open: number, blocking = false) => blocking ? FIX_BLOCKING_NEXT : findings ? FIX_STYLE_NEXT
-  : open === 1 ? "Changes are saved. 1 style violation this task introduced on this page is still open. Run docs_check with task_id to list it."
-  : open ? `Changes are saved. ${open} style violations this task introduced on this page are still open. Run docs_check with task_id to list them.`
-  : SAVED_NEXT;
 
 /** A doc.json write: who made it, where, the document it replaced, and the ops it applied. */
 interface DocWrite { ctx: DocsToolCallContext; project: string; before: DocDocument | null | undefined; ops?: readonly DocOp[] | undefined }
-const TREE_HEALTH_NEXT = "Resolve tree_health findings on this folder (group or split siblings) before finishing the session.";
-/** Tree rules a task that created a page answers for on its folder. A lone first child stays advisory: its siblings may follow. */
-const GATED_TREE_RULES = new Set<TreeHealthFinding["ruleId"]>(["tree.sibling-cap", "tree.dense-numbering", "tree.max-depth"]);
 const baselineKey = (project: string, path: string) => `${project}:${normalizeBundlePath(path)}`;
 const opBlockIds = (ops: readonly DocOp[] = []): string[] =>
   ops.flatMap((op) => "blockIds" in op ? op.blockIds : "blockId" in op ? [op.blockId] : []);
 
-/**
- * The saved page as a write result carries it: the root, each block the write changed, and the parent
- * of each, so the writer sees the root id and where its blocks sit. Echoing the whole page grew every
- * later turn of a writer that builds a page in many writes (round 6 brief 1: 7 writes, 27 KB each by
- * the end). A page the write made comes back whole. docs_read returns the whole page.
- */
-function writtenView(before: DocDocument | null, after: DocDocument, named: Iterable<string>): { doc: DocDocument; doc_omitted_blocks?: number } {
-  if (!before) return { doc: after };
-  const keep = new Set([after.root, ...touchedBlockIds(before, after, named)]);
-  // A parent stays when it holds a kept block, or when its children changed: a delete or move leaves the old parent changed.
-  const sameChildren = (a: readonly string[] = [], b: readonly string[] = []) => a.length === b.length && a.every((id, i) => id === b[i]);
-  // Repeat until no block joins: a parent can come before its kept child in block order.
-  for (let grew = true; grew;) {
-    grew = false;
-    for (const block of Object.values(after.blocks)) {
-      if (keep.has(block.id)) continue;
-      if (block.children?.some((child) => keep.has(child)) || !sameChildren(before.blocks[block.id]?.children, block.children)) { keep.add(block.id); grew = true; }
-    }
-  }
-  const omitted = Object.keys(after.blocks).length - keep.size;
-  if (omitted === 0) return { doc: after };
-  const blocks = Object.fromEntries(Object.entries(after.blocks).filter(([id]) => keep.has(id)));
-  return { doc: { ...after, blocks }, doc_omitted_blocks: omitted };
-}
-
-/** Image content a result carries after its JSON text. A symbol key, so the bytes never enter the text or structuredContent. */
-const RESULT_IMAGES = Symbol("result images");
-function response(result: Record<string, unknown>): DocsToolResult {
-  const { [RESULT_IMAGES]: images, ...data } = result as Record<string | symbol, unknown>;
-  const content: DocsToolContent[] = [{ type: "text", text: JSON.stringify(data) }, ...((images as DocsToolContent[] | undefined) ?? [])];
-  return { content, structuredContent: data, ...(data.ok === false ? { isError: true } : {}) };
+function response(result: Record<string | symbol, unknown>): DocsToolResult {
+  return formatToolResponse(result);
 }
 function failure(detail: string, status = 400): Record<string, unknown> { return { ok: false, status, detail }; }
 /** A refusal in the shape of a schema validation failure, for a rule the schema cannot state. */
@@ -214,6 +178,7 @@ const confined = (root: string, absolutePath: string): Promise<void> => Effect.r
 /** Direct adapter over the same store used by the UI. No kernel, model, or staged agent session. */
 export function createDocsTools(context: DocsToolContext): DocsTool[] {
   const stores = new Map<string, DocsStore>();
+  const tryTracker = new TryTracker();
   // Only patches emitted through this adapter can be undone here. In particular,
   // another project's opaque patch ID cannot select a root-relative ledger entry.
   const patches = new Map<string, { root: string; path: string; files: string[] }>();
@@ -241,11 +206,11 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
     return store;
   });
   function tool(name: string, description: string, schema: TObject,
-    run: (args: Record<string, any>, store: DocsStore, ctx: DocsToolCallContext) => Promise<Record<string, unknown>>,
-    options: { rootBundleSelector?: boolean } = {}): DocsTool {
+    run: (args: Record<string, any>, store: DocsStore, ctx: DocsToolCallContext) => Promise<Record<string | symbol, unknown>>,
+    options: { rootBundleSelector?: boolean; outputSchema?: Record<string, unknown>; mutating?: boolean } = {}): DocsTool {
     const execute = Effect.fn(`docs.tools.${name}`)(function* (args: unknown, ctx: DocsToolCallContext) {
       if (!Value.Check(schema, args)) {
-        return response({ ...failure("Tool arguments failed validation."), issues: [...Value.Errors(schema, args)].map((error) => ({ path: error.path, message: valueErrorMessage(error) })) });
+        return response({ ...failure("Tool arguments failed validation."), issues: [...Value.Errors(schema, args)].map((error) => ({ path: error.path, message: valueErrorMessage(error as Parameters<typeof valueErrorMessage>[0]) })) });
       }
       const validated = args as Record<string, any>;
       const input = options.rootBundleSelector && validated.path === "" ? { ...validated, path: "doc.json" } : validated;
@@ -258,7 +223,14 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
       return response(yield* Effect.tryPromise({ try: () => withDocWriter(ctx.taskId ? `task ${ctx.taskId}` : "docs-mcp", () => run(input, store, ctx)), catch: refusal }));
     }, Effect.catchTag("ToolRefused", (error) => Effect.succeed(response(failure(error.message, error.status)))));
     // The one runner of a tool call. It never rejects: a failure is the tool's refusal.
-    return { name, description, inputSchema: jsonSchema(schema), execute: (args, ctx = {}) => Effect.runPromise(execute(args, ctx)) };
+    return {
+      name,
+      description,
+      inputSchema: jsonSchema(schema),
+      ...(options.outputSchema ? { outputSchema: jsonSchema(options.outputSchema as TObject) } : {}),
+      ...(options.mutating ? { mutating: true } : {}),
+      execute: (args, ctx = {}) => Effect.runPromise(execute(args, ctx)),
+    };
   }
   /** The document a write replaces: null when the bundle does not exist yet, undefined when unreadable. */
   async function priorDoc(store: DocsStore, path: string): Promise<DocDocument | null | undefined> {
@@ -272,7 +244,13 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
     const key = baselineKey(write.project, path);
     if (baselines.get(write.ctx.taskId, key) === undefined) baselines.set(write.ctx.taskId, key, write.before);
   }
-  async function applied(store: DocsStore, path: string, result: Record<string, any>, write?: DocWrite): Promise<Record<string, unknown>> {
+  async function applied(
+    store: DocsStore,
+    path: string,
+    result: Record<string, any>,
+    write?: DocWrite,
+    extra: { tokens?: ContinuationTokens; treeFindings?: readonly TreeHealthFinding[]; issues?: readonly Issue[]; images?: DocsToolContent[] } = {},
+  ): Promise<Record<string | symbol, unknown>> {
     if (!result.ok) return result;
     // Canvas and Sequence actions save only their sidecar and return no doc.
     const docWrite = write && result.doc ? write : undefined;
@@ -285,35 +263,57 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
       patches.set(patchId, { root: store.docsRoot, path, files: [docFile, ...(sidecar ? [resolve(store.docsRoot, sidecar)] : [])] });
     }
     if (patchId) store.publishChange({ path, changedIds, patchId, actor: "external-agent" });
-    const taskBaseline = docWrite ? taskBaselineOf(docWrite, path) : undefined;
-    const gate = taskBaseline === undefined ? [] : openStyleGate(result.doc, taskBaseline);
-    const style = docWrite && docWrite.before !== undefined
-      ? await writeStyleFeedback({ before: docWrite.before, after: result.doc, named: [...changedIds, ...opBlockIds(docWrite.ops)], engine: context.judgmentEngine,
-        checkBlocks: checkBlocksFor(result.doc, taskBaseline, gate) })
-      : undefined;
-    const open = gate.length;
-    const claims = docWrite && docWrite.before !== undefined ? claimsToCheck(result.doc, docWrite.before) : [];
-    const next = nextHint(style !== undefined, open, style?.shown.some((finding) => finding.blocks_check) ?? false);
-    const view = docWrite && docWrite.before !== undefined ? writtenView(docWrite.before, result.doc, [...changedIds, ...opBlockIds(docWrite.ops)]) : {};
-    // Clients may show only the start of a large result, so feedback and the new hash lead and the document follows.
-    return { ok: true, ...(style ? { style_findings: style } : {}), ...(open ? { style_gate_open: open } : {}),
-      ...(claims.length ? { claims_to_check: claims.slice(0, CLAIMS_LIMIT) } : {}), ...(claims.length > CLAIMS_LIMIT ? { claims_omitted: claims.length - CLAIMS_LIMIT } : {}), next: claims.length ? `${next} ${CLAIMS_NEXT}` : next,
-      path, ...(result.hash ? { expected_hash: result.hash } : {}), ...result, ...view };
+
+    let blocking: Issue[] = [...(extra.issues ?? [])];
+    if (docWrite && docWrite.before !== undefined) {
+      const taskBaseline = taskBaselineOf(docWrite, path);
+      const touched = new Set(touchedBlockIds(docWrite.before, result.doc, [...changedIds, ...opBlockIds(docWrite.ops)]));
+      const pageKey = baselineKey(docWrite.project, path);
+      const links = extractDocRefs(result.doc)
+        .filter((ref) => ref.targetKind === "source")
+        .map((ref) => ({ blockId: ref.sourceBlockId, path: ref.targetPath }));
+      const codeLinks = context.codeLinks
+        ? await context.codeLinks(store.docsRoot, String(path).replace(/\/doc\.json$/, "").replace(/\/+$/, ""), links)
+        : undefined;
+      const gated = await runWriteGate({
+        doc: result.doc,
+        pageKey,
+        taskId: docWrite.ctx.taskId,
+        taskBaseline,
+        touchedBlocks: touched,
+        codeLinks,
+        treeFindings: extra.treeFindings,
+        judgmentEngine: context.judgmentEngine,
+        tryTracker,
+      });
+      blocking = dedupeIssues([...blocking, ...gated.blocking]);
+    }
+
+    const hash = String(result.hash ?? result.docHash ?? result.componentHash ?? "saved");
+    const tokens: ContinuationTokens = {
+      ...(patchId ? { patch_id: patchId } : {}),
+      ...(result.componentHash ? { component_hash: String(result.componentHash) } : {}),
+      ...extra.tokens,
+    };
+    return buildMutationEnvelope({ hash, issues: blocking, tokens, images: extra.images });
   }
   /** The document the task's first write to this page replaced: null for a page the task made, undefined with no task. */
   function taskBaselineOf(write: DocWrite, path: string): DocDocument | null | undefined {
     return write.ctx.taskId ? context.taskBaselines?.get(write.ctx.taskId, baselineKey(write.project, path)) : undefined;
   }
-  /** Gated violations the task has introduced on this page so far, against its pinned baseline: docs_check's style_gate. */
-  function openStyleGate(doc: DocDocument, baseline: DocDocument | null): StyleFinding[] {
-    return styleGate(lintDocument(doc, { phase: "complete", ...(baseline ? { baseline } : {}) }));
-  }
-  async function apply(store: DocsStore, args: Record<string, any>, ops: DocOp[], ctx: DocsToolCallContext, before?: DocDocument): Promise<Record<string, unknown>> {
+  async function apply(
+    store: DocsStore,
+    args: Record<string, any>,
+    ops: DocOp[],
+    ctx: DocsToolCallContext,
+    before?: DocDocument,
+    tokens?: ContinuationTokens,
+  ): Promise<Record<string | symbol, unknown>> {
     if (ops.some((op) => op.type === "componentAction" && ACTION_REGISTRY.get(op.action) && "forward" in ACTION_REGISTRY.get(op.action)!)) {
       return failure("Sidecar actions require their typed component tool and expected_component_hash; they cannot be mixed into a document batch.");
     }
     const prior = before ?? await priorDoc(store, args.path);
-    return applied(store, args.path, await store.applyDocOps(args.path, ops, args.expected_hash), { ctx, project: args.project, before: prior, ops });
+    return applied(store, args.path, await store.applyDocOps(args.path, ops, args.expected_hash), { ctx, project: args.project, before: prior, ops }, { tokens });
   }
   async function component(store: DocsStore, args: Record<string, any>) {
     const doc = await store.docGet(args.path);
@@ -334,11 +334,23 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
   function canvasBaseline(ctx: DocsToolCallContext, project: string, src: string): CanvasDocument | undefined {
     return ctx.taskId ? context.taskCanvasBaselines?.get(ctx.taskId, `${project}:${src}`) : undefined;
   }
-  /** A saved sidecar edit: its findings and render lead, then the usual applied result. */
-  async function componentApplied(store: DocsStore, path: string, result: Record<string, any>, findings: ComponentFinding[], render: Record<string, unknown>, fixNext = FIX_COMPONENT_NEXT) {
-    const { next, ...saved } = await applied(store, path, result);
-    return { ok: true, component_findings: findingList(findings), ...render,
-      next: findings.length ? fixNext : next, ...saved };
+  /** A saved sidecar edit: returns AgentMutationEnvelope with component_hash, patch_id, blocking issues and any render images. */
+  async function componentApplied(
+    store: DocsStore,
+    path: string,
+    blockId: string,
+    docHash: string,
+    result: Record<string, any>,
+    findings: ComponentFinding[],
+    options: { blocking?: boolean; images?: DocsToolContent[]; taskId?: string; project?: string } = {},
+  ) {
+    const rawIssues = options.blocking === false ? [] : blockingFindings(findings).map((f) => componentFindingToIssue(f, blockId));
+    const pageKey = options.project ? baselineKey(options.project, path) : normalizeBundlePath(path);
+    const issues = options.taskId ? tryTracker.filterForWrite(options.taskId, pageKey, new Set([blockId]), dedupeIssues(rawIssues)) : dedupeIssues(rawIssues);
+    return applied(store, path, { ...result, hash: docHash, componentHash: result.componentHash ?? result.hash }, undefined, {
+      issues,
+      images: options.images,
+    });
   }
   const lintSequence = context.sequenceLinter === undefined ? installedSequenceLinter : context.sequenceLinter;
 
@@ -351,68 +363,128 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
       const result = await store.docGet(args.path);
       return result.ok ? { ...result, expected_hash: result.hash, lint: lintDocument(result.doc, { phase: "complete" }) } : result;
     }, { rootBundleSelector: true }),
-    tool("docs_check", "Run final document validation and writing checks. Inspect blocking findings and resolve them before claiming the task is complete. With task_id, style violations the task introduced fail the check and appear in style_gate. Each Canvas and Sequence block reports its lint findings in components. With task_id, findings fail the check only on blocks the task touched, marked touched_by_task. Sequence lint warnings never fail it. An unreadable block always fails. On a page in a Codebase's docs folder, code_links lists each code link whose file the replica's default branch does not have, and each one fails the check. tree_health reports the page's folder and its own children. With task_id on a page the task created, sibling-cap, dense-numbering and max-depth findings on its folder fail the check and appear in tree_gate.", obj(target), async (args, store, ctx) => {
+    tool("docs_check", "Run final document validation and writing checks. Returns the same base envelope (ok, hash, issues) plus advisory for non-blocking issues. Include task_id to gate on issues this task introduced.", obj(target), async (args, store, ctx) => {
       const result = await store.docGet(args.path);
       if (!result.ok) return result;
+      const pageKey = baselineKey(args.project, args.path);
       const lint = lintDocument(result.doc, { phase: "complete" });
-      const components = [];
+      const blocking: Issue[] = [];
+      const advisory: Issue[] = [];
+
+      // Hard lint errors always block.
+      for (const match of lint.blocking) {
+        blocking.push(ruleMatchToIssue(match, pageKey));
+      }
+
+      // Task baseline style gate (fail-open when no baseline / expired task).
+      const baseline = ctx.taskId ? context.taskBaselines?.get(ctx.taskId, pageKey) : undefined;
+      const taskLint = baseline !== undefined ? lintDocument(result.doc, { phase: "complete", ...(baseline ? { baseline } : {}) }) : undefined;
+      const gatedStyle = taskLint ? styleGate(taskLint) : [];
+      const gatedKeys = new Set<string>();
+      for (const finding of gatedStyle) {
+        const issue = styleFindingToIssue(finding, pageKey);
+        gatedKeys.add(`${issue.check}\0${issue.block}`);
+        if (tryTracker.isSuppressed(ctx.taskId, pageKey, issue.block, issue.check)) {
+          advisory.push(issue);
+        } else {
+          blocking.push(issue);
+        }
+      }
+      // All other lint findings (pre-existing debt, ungated rules) go to advisory.
+      for (const match of lint.findings) {
+        const issue = ruleMatchToIssue(match, pageKey);
+        if (!gatedKeys.has(`${issue.check}\0${issue.block}`)) {
+          advisory.push(issue);
+        }
+      }
+
+      // Judged findings on blocks the task changed join the gate. Fails open when unavailable.
+      if (baseline !== undefined && context.judgmentEngine) {
+        const judged = await judgedStyleGate({ engine: context.judgmentEngine, baseline: baseline ?? null, doc: result.doc });
+        if (judged.available) {
+          for (const finding of judged.gate) {
+            const issue = styleFindingToIssue(finding, pageKey);
+            if (tryTracker.isSuppressed(ctx.taskId, pageKey, issue.block, issue.check)) {
+              advisory.push(issue);
+            } else {
+              blocking.push(issue);
+            }
+          }
+        }
+      }
+
+      // Component lints (Canvas and Sequence sidecars).
       for (const block of Object.values(result.doc.blocks)) {
         if (block.type === "canvas" || block.type === "sequence") {
           const checked = await component(store, { ...args, blockId: block.id });
-          const findings = !checked.ok ? sequenceFindings("issues" in checked ? checked.issues ?? [] : [])
-            : checked.type === "canvas" ? canvasFindings(checked.canvas, { finishing: true })
+          if (!checked.ok) {
+            blocking.push({ check: `${block.type}.unreadable`, block: block.id, problem: checked.detail ?? "Unreadable component sidecar." });
+            continue;
+          }
+          const findings = checked.type === "canvas"
+            ? canvasFindings(checked.canvas, { finishing: true })
             : sequenceLintFindings(checked.sequence, lintSequence);
-          // A task answers only for the boards it touched, as it answers only for the style violations it introduced.
-          // Sequence edits that the diagnostics flag are refused, so a task never leaves a flagged sequence.
-          // A readable sequence's lint warnings advise and never block.
-          const blocking = checked.ok && checked.type === "sequence" ? [] : blockingFindings(findings);
-          const src = checked.ok ? checked.src : undefined;
-          const touched = ctx.taskId ? (src !== undefined && canvasBaseline(ctx, args.project, src) !== undefined) : undefined;
-          components.push({ blockId: block.id, type: block.type, ok: checked.ok && blocking.length === 0,
-            ...(touched !== undefined ? { touched_by_task: touched } : {}),
-            ...(!checked.ok ? { detail: checked.detail } : {}), ...(findings.length ? { findings: findingList(findings) } : {}) });
+          const blockingComp = checked.type === "sequence" ? [] : blockingFindings(findings);
+          const touched = ctx.taskId ? canvasBaseline(ctx, args.project, checked.src) !== undefined : true;
+          const blockingSet = new Set(blockingComp);
+          for (const finding of findings) {
+            const issue = componentFindingToIssue(finding, block.id);
+            if (blockingSet.has(finding) && touched) {
+              if (tryTracker.isSuppressed(ctx.taskId, pageKey, issue.block, issue.check)) {
+                advisory.push(issue);
+              } else {
+                blocking.push(issue);
+              }
+            } else {
+              advisory.push(issue);
+            }
+          }
         }
       }
-      // Without a task baseline for this page, the style check is exactly the untasked one.
-      const baseline = ctx.taskId ? context.taskBaselines?.get(ctx.taskId, baselineKey(args.project, args.path)) : undefined;
-      const style_gate = baseline === undefined ? undefined : styleGate(lintDocument(result.doc, { phase: "complete", ...(baseline ? { baseline } : {}) }));
-      // Judged findings on blocks the task changed join the gate. Unavailable judgment is reported and never blocks.
-      const judged = style_gate && context.judgmentEngine ? await judgedStyleGate({ engine: context.judgmentEngine, baseline: baseline ?? null, doc: result.doc }) : undefined;
-      if (judged?.available) style_gate!.push(...judged.gate);
-      // A page in a Codebase's docs folder: each code link must name a file or folder on the replica's default branch.
+
+      // Code links on a Codebase's docs folder.
       const links = extractDocRefs(result.doc).filter((ref) => ref.targetKind === "source").map((ref) => ({ blockId: ref.sourceBlockId, path: ref.targetPath }));
-      const code_links = context.codeLinks ? await context.codeLinks(store.docsRoot, String(args.path).replace(/\/doc\.json$/, "").replace(/\/+$/, ""), links) : undefined;
-      // A task answers for the folder debt its new page made, as it answers for the style violations it introduced.
-      // Pre-existing debt, or debt on a page the task only edited, stays advisory.
+      const codeLinks = context.codeLinks ? await context.codeLinks(store.docsRoot, String(args.path).replace(/\/doc\.json$/, "").replace(/\/+$/, ""), links) : undefined;
+      for (const issue of codeLinkReportToIssues(codeLinks)) {
+        blocking.push(issue);
+      }
+
+      // Tree health on the page's folder and its children.
       const folder = parentBundlePath(args.path);
-      const tree_health = treeHealthForPaths(await store.tree(), [folder, normalizeBundlePath(args.path)]);
-      const tree_gate = ctx.taskId && baseline === null ? tree_health.findings.filter((finding) => finding.path === folder && GATED_TREE_RULES.has(finding.ruleId)) : undefined;
-      for (const finding of tree_gate ?? []) finding.introduced = true;
-      // An unreadable block always fails: the page cannot load it, whoever broke it.
-      const ok = lint.blocking.length === 0 && components.every((entry) => entry.ok || (entry.touched_by_task === false && !("detail" in entry))) && !style_gate?.length && !code_links?.missing.length && !tree_gate?.length;
-      return { ok, structurally_valid: true, hash: result.hash, lint, components, ...(code_links ? { code_links } : {}), tree_health,
-        ...(tree_gate?.length ? { tree_gate } : {}),
-        ...(style_gate ? { style_gate } : {}), ...(judged && !judged.available ? { judgment: { available: false, reason: judged.reason } } : {}) };
-    }),
-    tool("docs_create", "Create a new blank documentation bundle through the existing tree service. Refuses an existing destination. Write the whole page in one docs_apply_ops batch, since each extra write rereads the whole task. Then run docs_check. tree_health reports the new page's folder.", obj({ ...target, title: str, expected_absent: Type.Literal(true) }), async (args, store, ctx) => {
+      const treeHealth = treeHealthForPaths(await store.tree(), [folder, normalizeBundlePath(args.path)]);
+      for (const finding of treeHealth.findings) {
+        const issue = treeHealthFindingToIssue(finding);
+        if (ctx.taskId && baseline === null && finding.path === folder && GATED_TREE_RULES.has(finding.ruleId)) {
+          blocking.push(issue);
+        } else {
+          advisory.push(issue);
+        }
+      }
+
+      return buildCheckEnvelope({
+        hash: result.hash,
+        issues: dedupeIssues(blocking),
+        advisory: dedupeIssues(advisory),
+      });
+    }, { outputSchema: DocsCheckEnvelopeSchema }),
+    tool("docs_create", "Create a new blank documentation bundle through the existing tree service. Refuses an existing destination. Write the whole page in one docs_apply_ops batch, then run docs_check.", obj({ ...target, title: str, expected_absent: Type.Literal(true) }), async (args, store, ctx) => {
       await confined(store.docsRoot, resolve(store.docsRoot, ".changesets"));
       const staged = await store.changesetStage({ summary: `Create ${args.title}`, entries: [], treeOps: [{ kind: "create-doc", docPath: args.path, title: args.title, position: 0 }] });
       if (!staged.ok) return staged;
       const accepted = await store.changesetAccept(staged.changeset.id);
       if (!accepted.ok) return accepted;
       const doc = await store.docGet(args.path);
-      // docs_undo undoes this connection's content patches only. A creation is
-      // undone with the change-set undo endpoint (POST api/changesets/<creation_id>/undo),
-      // which refuses before any change once the folder holds anything the create
-      // did not make; its inverse lives in the service process only.
-      // A successful create proves the page was absent, so its baseline is null.
-      const created = await applied(store, args.path, { ...doc, creation_id: staged.changeset.id, undo_available: false }, { ctx, project: args.project, before: null });
-      if (!created.ok) return created;
-      const tree_health = treeHealthForPaths(await store.tree(), [parentBundlePath(args.path)]);
-      const { ok, ...rest } = created;
-      return { ok, tree_health, ...rest, ...(tree_health.ok ? {} : { next: `${created.next} ${TREE_HEALTH_NEXT}` }) };
-    }),
-    tool("docs_move", "Preview moving or renaming a page or entire section with descendants, or moving an asset. Send exactly one of to (the destination path) or name (a new folder name inside the same parent). Rewrites descendant doc links and asset references, including shared Canvas/Sequence assets. An asset path (one that holds /assets/) moves the asset to another page assets directory, takes its hash from docs_assets as expected_hash, and rewrites every src and poster that names it. Apply with preview:false and expected_tree_hash. Does not change the title: use docs_set_title. An applied page move reports tree_health on the source and destination folders.",
+      if (!doc.ok) return doc;
+      pinBaseline({ ctx, project: args.project, before: null }, args.path);
+      const treeHealth = treeHealthForPaths(await store.tree(), [parentBundlePath(args.path)]);
+      const treeIssues = dedupeIssues(treeHealth.findings.filter((f) => GATED_TREE_RULES.has(f.ruleId)).map(treeHealthFindingToIssue));
+      return buildMutationEnvelope({
+        hash: doc.hash,
+        issues: treeIssues,
+        tokens: { creation_id: staged.changeset.id },
+      });
+    }, { mutating: true, outputSchema: mutationEnvelopeSchema(["creation_id"]) }),
+    tool("docs_move", "Preview moving or renaming a page or entire section with descendants, or moving an asset. Send exactly one of to (the destination path) or name (a new folder name inside the same parent). Apply with preview:false and expected_tree_hash.",
       obj({ ...writeTarget, preview: Type.Optional(Type.Boolean()), expected_tree_hash: Type.Optional(str), to: nullable(str), name: nullable(Type.String({ pattern: "^[A-Za-z0-9][A-Za-z0-9_-]*$" })) }),
       async (args, store) => {
         const mode = oneMode(args, ["to", "name"] as const);
@@ -430,10 +502,22 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
         await confined(store.docsRoot,resolve(store.docsRoot,".index"));
         const moved: Record<string, any> = await mutateTree(store,args,destination);
         if (args.preview !== false || !moved.ok) return moved;
-        const tree_health = treeHealthForPaths(await store.tree(), [parentBundlePath(args.path), parentBundlePath(destination)]);
-        return { ...moved, tree_health, ...(tree_health.ok ? {} : { next: TREE_HEALTH_NEXT }) };
-      }),
-    tool("docs_delete", "Preview deleting a page or subtree and bundled assets. Set recursive:true for descendants. Refuses remaining external references. Relocate shared assets first with docs_move. An asset path (one that holds /assets/) deletes that unused asset, takes its hash from docs_assets as expected_hash, refuses while a page names it, and refuses recursive. Apply reviewed deletion with preview:false and expected_tree_hash. Recovery journal retained; no guarded undo.",
+        const treeHealth = treeHealthForPaths(await store.tree(), [parentBundlePath(args.path), parentBundlePath(destination)]);
+        const issues = dedupeIssues(treeHealth.findings.filter((f) => GATED_TREE_RULES.has(f.ruleId)).map(treeHealthFindingToIssue));
+        const treeHash = moved.tree_hash ?? moved.treeHash;
+        const treeChangeId = moved.tree_change_id ?? moved.treeChangeId;
+        const movedDoc = await store.docGet(destination);
+        const hash = movedDoc.ok ? movedDoc.hash : String(treeHash ?? treeChangeId ?? "moved");
+        return buildMutationEnvelope({
+          hash,
+          issues,
+          tokens: {
+            ...(treeHash ? { tree_hash: String(treeHash) } : {}),
+            ...(treeChangeId ? { tree_change_id: String(treeChangeId) } : {}),
+          },
+        });
+      }, { mutating: true, outputSchema: mutationEnvelopeSchema(["tree_hash", "tree_change_id"]) }),
+    tool("docs_delete", "Preview deleting a page or subtree and bundled assets. Set recursive:true for descendants. Apply reviewed deletion with preview:false and expected_tree_hash.",
       obj({ ...writeTarget, preview: Type.Optional(Type.Boolean()), expected_tree_hash: Type.Optional(str), recursive: Type.Optional(Type.Boolean()) }),
       async (args,store) => {
         if (isAssetPath(args.path)) {
@@ -441,8 +525,18 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
           return store.manageFiles({kind:"asset",path:args.path,expected_hash:args.expected_hash,preview:args.preview,expected_tree_hash:args.expected_tree_hash});
         }
         await confined(store.docsRoot,resolve(store.docsRoot,".changesets"));
-        return mutateTree(store,args);
-      }),
+        const deleted: Record<string, any> = await mutateTree(store,args);
+        if (args.preview !== false || !deleted.ok) return deleted;
+        const treeHash = deleted.tree_hash ?? deleted.treeHash;
+        const treeChangeId = deleted.tree_change_id ?? deleted.treeChangeId;
+        return buildMutationEnvelope({
+          hash: String(treeHash ?? treeChangeId ?? "deleted"),
+          tokens: {
+            ...(treeHash ? { tree_hash: String(treeHash) } : {}),
+            ...(treeChangeId ? { tree_change_id: String(treeChangeId) } : {}),
+          },
+        });
+      }, { mutating: true, outputSchema: mutationEnvelopeSchema(["tree_hash", "tree_change_id"]) }),
     tool("docs_assets", "List asset paths, byte sizes and hashes, including unused files. Optionally restrict to a page or section. An asset path (one that holds /assets/) returns that one asset's hash and size. Use this hash before moving or deleting an asset. With an asset path, include_content:true adds its base64 bytes, up to 1 MiB.",
       obj({project:str,path:Type.Optional(str),include_content:Type.Optional(Type.Boolean())}),async(args,store)=>{
         if(!isAssetPath(args.path))return args.include_content?invalid("/include_content","include_content reads one asset. Pass an asset path."):store.assets(args.path);
@@ -459,7 +553,19 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
     }),
     tool("docs_management_restore", "Preview restoring a completed page/asset management change by tree_change_id. Refuses subsequent edits to any affected file. Apply with preview:false and expected_tree_hash. Uses the retained recovery journal.",
       obj({project:str,tree_change_id:str,preview:Type.Optional(Type.Boolean()),expected_tree_hash:Type.Optional(str)}),
-      (args,store)=>store.restoreManagedFiles(args.tree_change_id,args.preview,args.expected_tree_hash)),
+      async (args,store) => {
+        const restored: Record<string, any> = await store.restoreManagedFiles(args.tree_change_id,args.preview,args.expected_tree_hash);
+        if (args.preview !== false || !restored.ok) return restored;
+        const treeHash = restored.tree_hash ?? restored.treeHash;
+        const treeChangeId = restored.tree_change_id ?? restored.treeChangeId;
+        return buildMutationEnvelope({
+          hash: String(treeHash ?? treeChangeId ?? "restored"),
+          tokens: {
+            ...(treeHash ? { tree_hash: String(treeHash) } : {}),
+            ...(treeChangeId ? { tree_change_id: String(treeChangeId) } : {}),
+          },
+        });
+      }, { mutating: true, outputSchema: mutationEnvelopeSchema(["tree_hash", "tree_change_id"]) }),
     tool("docs_asset_upload", "Upload an image, video or attachment to an existing page. Send exactly one of file_path or base64. file_path names a file on your machine: the docs MCP bridge or docs CLI reads it there and streams it to the docs server, so it works when the server runs on another machine. filename defaults to the file's name and content_type to its extension's type. base64 sends the bytes inline and needs filename and content_type. Limits: 20 MiB for an image or attachment, 64 MiB for an mp4, webm, mov or m4v video. The store enforces file types, sizes and collision-safe naming. Returns src to use in a typed block.",
       obj({ ...target, filename:Type.Optional(str), content_type:Type.Optional(str), file_path:nullable(Type.String({minLength:1,description:"A file on the client machine. Relative paths resolve against the client workspace."})), base64:nullable(Type.String({maxLength:140000000})) }), async(args,store)=>{
         const mode=oneMode(args,["file_path","base64"] as const);if(typeof mode!=="string")return mode;
@@ -480,19 +586,19 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
         const docPath=bundlePath ? `${bundlePath}/doc.json` : "doc.json";
         const rel=args.component==="canvas"?resolveCanvasSidecarRelativePath(docPath,src,store.docsRoot):resolveSequenceSidecarRelativePath(docPath,src,store.docsRoot);
         if(!rel)return failure("Invalid sidecar path.");await confined(store.docsRoot,resolve(store.docsRoot,rel));
-        const result=args.component==="canvas"?await store.createCanvasSidecar({docPath,src,canvas:args.document,originalHash:args.expected_hash,insertMdx:false}):await store.createSequenceSidecar({docPath,src,sequence:args.document,originalHash:args.expected_hash});
+        const result: Record<string, any>=args.component==="canvas"?await store.createCanvasSidecar({docPath,src,canvas:args.document,originalHash:args.expected_hash,insertMdx:false}):await store.createSequenceSidecar({docPath,src,sequence:args.document,originalHash:args.expected_hash});
         if(!result.ok)return {...result,src};
+        const componentHash = String(result.componentHash ?? result.hash ?? "created");
         if(args.component==="sequence"){
-          const findings=sequenceLintFindings(args.document as Parameters<typeof sequenceLintFindings>[0],lintSequence);
-          return {component_findings:findingList(findings),...(findings.length?{next:SEQUENCE_WARNINGS_NEXT}:{}),...result,src};
+          return buildMutationEnvelope({ hash: args.expected_hash, tokens: { component_hash: componentHash, src } });
         }
         // A board this task created counts as touched by the task in docs_check.
         const board=args.document as CanvasDocument;const empty={...board,objects:[]};
         const key=componentSidecarPath(args.path,"canvas",src);
         if(ctx.taskId&&key&&canvasBaseline(ctx,args.project,key)===undefined)context.taskCanvasBaselines?.set(ctx.taskId,`${args.project}:${key}`,empty);
-        const findings=canvasFindings(board);
-        return {component_findings:findingList(findings),...(findings.length?{next:FIX_COMPONENT_NEXT}:{}),...result,src};
-      }, { rootBundleSelector: true }),
+        const issues = dedupeIssues(blockingFindings(canvasFindings(board)).map((f) => componentFindingToIssue(f, src)));
+        return buildMutationEnvelope({ hash: args.expected_hash, issues, tokens: { component_hash: componentHash, src } });
+      }, { rootBundleSelector: true, mutating: true, outputSchema: mutationEnvelopeSchema(["component_hash", "src"]) }),
     tool("docs_proposals", "List staged proposals and stale status for a page.",obj(target),(args,store)=>store.proposals(args.path)),
     tool("docs_proposal_stage", "Stage typed document operations for review instead of applying them. Uses the current page hash. Sidecar edits use component tools.",
       obj({...writeTarget,summary:str,ops:Type.Array(opSchema,{minItems:1,maxItems:1000})}),
@@ -515,11 +621,20 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
     tool("docs_changeset_bind","Bind an open changeset staged on a branch to that branch's pull request URL. Call it when the PR opens.",
       obj({project:str,changeset_id:str,pr_url:Type.String({minLength:1})}),(args,store)=>store.changesetBind(args.changeset_id,args.pr_url)),
     tool("docs_changeset_decide","Accept or reject a changeset after reading and reviewing its entries. The service retains its validation and rollback rules. A stale page base refuses the accept with 409 and records a conflict; the changeset stays open.",
-      obj({project:str,changeset_id:str,decision:Type.Union([Type.Literal("accept"),Type.Literal("reject")])}),(args,store)=>args.decision==="accept"?store.changesetAccept(args.changeset_id,undefined,"person"):store.changesetReject(args.changeset_id,undefined,"person")),
+      obj({project:str,changeset_id:str,decision:Type.Union([Type.Literal("accept"),Type.Literal("reject")])}),async(args,store)=>{
+        if(args.decision!=="accept")return store.changesetReject(args.changeset_id,undefined,"person");
+        const accepted: Record<string, any>=await store.changesetAccept(args.changeset_id,undefined,"person");
+        if(!accepted.ok)return accepted;
+        return buildMutationEnvelope({ hash: String(accepted.changeset?.id ?? args.changeset_id) });
+      }),
     tool("docs_history", "List the saved versions of a page, newest first: hash, time, writer and whether it is the live version. Every save records one.",
       obj({project:str,path:str}),(args,store)=>store.history(args.path)),
     tool("docs_history_restore", "Restore a page to one version from docs_history. The restore is a new version (writer restore); every older version stays. Pass the docs_read hash as expected_hash.",
-      obj({project:str,path:str,hash:Type.String({minLength:64,maxLength:64}),expected_hash:Type.Optional(Type.String({minLength:1}))}),(args,store)=>store.historyRestore(args.path,args.hash,args.expected_hash)),
+      obj({project:str,path:str,hash:Type.String({minLength:64,maxLength:64}),expected_hash:Type.Optional(Type.String({minLength:1}))}),async(args,store)=>{
+        const restored: Record<string, any>=await store.historyRestore(args.path,args.hash,args.expected_hash);
+        if(!restored.ok)return restored;
+        return buildMutationEnvelope({ hash: String(restored.hash ?? args.hash) });
+      }, { mutating: true, outputSchema: mutationEnvelopeSchema([]) }),
     tool("docs_backlinks", "Read typed inbound links to a page.",obj(target),(args,store)=>store.backlinks(args.path).then(backlinks=>({ok:true,backlinks}))),
     tool("docs_annotation_write", "Write to a page annotation. Send exactly one of add, reply, resolve or thread. add adds a validated note or agent request. reply replies to an annotation. resolve resolves it. thread binds it to a T3 Code thread, or clears the binding with thread:null, and the annotation stays open. Read docs_annotations for expected_annotations_hash. reply and resolve need it. add and thread omit it only when no annotation file exists.",
       obj({...target,expected_annotations_hash:Type.Optional(str),
@@ -541,14 +656,36 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
       obj({ ...writeTarget, title: str, preview: Type.Optional(Type.Boolean()), expected_tree_hash: Type.Optional(str) }),
       async (args, store, ctx) => {
         const before = args.preview === false ? await priorDoc(store, args.path) : undefined;
-        const result = await store.manageFiles({kind:"title",path:args.path,title:args.title,expected_hash:args.expected_hash,preview:args.preview,expected_tree_hash:args.expected_tree_hash});
+        const result: Record<string, any> = await store.manageFiles({kind:"title",path:args.path,title:args.title,expected_hash:args.expected_hash,preview:args.preview,expected_tree_hash:args.expected_tree_hash});
         if (!result.ok || !result.applied || before === undefined) return result;
         pinBaseline({ ctx, project: args.project, before }, args.path);
         const after = await store.docGet(args.path);
-        const style = after.ok ? await writeStyleFeedback({ before, after: after.doc, engine: context.judgmentEngine }) : undefined;
-        return style ? { ok: true, style_findings: style, next: FIX_STYLE_NEXT, ...result } : result;
-      }),
-    tool("docs_apply_ops", "Apply a batch of typed document operations atomically and immediately. Keeps block IDs stable. Invalid structure or a stale hash leaves the document unchanged. The result's doc holds the root, the changed blocks and their parents. docs_read returns the whole page. Use component tools for sidecars.", obj({ ...writeTarget, ops: Type.Array(opSchema, { minItems: 1, maxItems: 1000 }) }), (args, store, ctx) => apply(store, args, args.ops, ctx)),
+        const hash = after.ok ? after.hash : String(result.treeHash ?? "saved");
+        const pageKey = baselineKey(args.project, args.path);
+        const taskBaseline = taskBaselineOf({ ctx, project: args.project, before }, args.path);
+        const gated = after.ok
+          ? await runWriteGate({
+              doc: after.doc,
+              pageKey,
+              taskId: ctx.taskId,
+              taskBaseline,
+              touchedBlocks: new Set<string>(),
+              judgmentEngine: context.judgmentEngine,
+              tryTracker,
+            })
+          : { blocking: [] };
+        const treeHash = result.tree_hash ?? result.treeHash;
+        const treeChangeId = result.tree_change_id ?? result.treeChangeId;
+        return buildMutationEnvelope({
+          hash,
+          issues: gated.blocking,
+          tokens: {
+            ...(treeHash ? { tree_hash: String(treeHash) } : {}),
+            ...(treeChangeId ? { tree_change_id: String(treeChangeId) } : {}),
+          },
+        });
+      }, { mutating: true, outputSchema: mutationEnvelopeSchema(["tree_hash", "tree_change_id"]) }),
+    tool("docs_apply_ops", "Apply a batch of typed document operations atomically and immediately. Keeps block IDs stable. Invalid structure or a stale hash leaves the document unchanged. Use component tools for sidecars.", obj({ ...writeTarget, ops: Type.Array(opSchema, { minItems: 1, maxItems: 1000 }) }), (args, store, ctx) => apply(store, args, args.ops, ctx), { mutating: true, outputSchema: mutationEnvelopeSchema(["patch_id"]) }),
     tool("docs_insert", "Insert a component block using registry defaults, returning its generated blockId. Supply initial props or markdown when useful, then edit using its component tools.", obj({ ...writeTarget, parentId: id, index: Type.Integer({ minimum: 0 }), type: blockType, props: Type.Optional(record), markdown: Type.Optional(Type.String()) }), async (args, store, ctx) => {
       if (args.markdown !== undefined && !stateFor(args.type).carriesText) return failure("This component carries structured props, not markdown text.");
       const blockId = randomUUID();
@@ -556,27 +693,29 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
       const props = { ...emptyStateFor(args.type), ...args.props };
       if (["canvas", "sequence", "image", "video"].includes(args.type) && typeof props.src === "string") props.src = canonicalBundleSrc(props.src);
       if (args.type === "app-embed" && typeof props.poster === "string") props.poster = canonicalBundleSrc(props.poster);
-      const result = await apply(store, args, [{ type: "insertBlock", blockId, parentId: args.parentId, index: args.index, blockType: args.type, props, ...(converted ? { text: converted.spans } : {}) }], ctx);
-      return result.ok ? { ok: true, blockId, ...result, warnings: converted?.warnings ?? [] } : result;
-    }),
+      return apply(store, args, [{ type: "insertBlock", blockId, parentId: args.parentId, index: args.index, blockType: args.type, props, ...(converted ? { text: converted.spans } : {}) }], ctx, undefined, { blockId });
+    }, { mutating: true, outputSchema: mutationEnvelopeSchema(["patch_id", "blockId"]) }),
     tool("docs_write_text", "Replace one text block with inline markdown, preserving its ID and props. Use docs_apply_ops for structural changes and component tools for structured content.", obj({ ...writeTarget, blockId: id, markdown: Type.String() }), async (args, store, ctx) => {
       const loaded = await store.docGet(args.path);
       if (!loaded.ok) return loaded;
       const block = loaded.doc.blocks[args.blockId];
       if (!block || !stateFor(block.type).carriesText) return failure("blockId must name a text-bearing block.");
       const converted = inlineToDelta(args.markdown);
-      return { ...await apply(store, args, [{ type: "updateBlock", blockId: args.blockId, text: converted.spans }], ctx, loaded.doc), warnings: converted.warnings };
-    }),
+      return apply(store, args, [{ type: "updateBlock", blockId: args.blockId, text: converted.spans }], ctx, loaded.doc);
+    }, { mutating: true, outputSchema: mutationEnvelopeSchema(["patch_id"]) }),
     tool("docs_component_read", "Read the Canvas or Sequence sidecar referenced by a document block, including its hash. Use that hash as expected_component_hash and doc_hash as expected_hash in component action tools.", obj({ ...target, blockId: id }), (args, store) => component(store, args)),
     tool("docs_annotations", "Read annotation requests and discussion attached to a documentation page.", obj(target), (args, store) => store.annotations(args.path)),
     tool("docs_undo", "Undo a patch returned by this connection for this project. Undo refuses when subsequent edits changed the target. Patch history lasts for the local service process lifetime.", obj({ project: str, patch_id: str }), async (args, store) => {
       const patch = patches.get(args.patch_id);
       if (!patch || patch.root !== store.docsRoot) return failure("Patch not found for this project in the current service.", 404);
       for (const file of patch.files) await confined(store.docsRoot, file);
-      const result = await store.undoPatch(args.patch_id);
-      if (result.ok) { patches.delete(args.patch_id); store.publishChange({ path: patch.path, changedIds: [], patchId: args.patch_id, actor: "undo" }); }
-      return result;
-    }),
+      const result: Record<string, any> = await store.undoPatch(args.patch_id);
+      if (!result.ok) return result;
+      patches.delete(args.patch_id);
+      store.publishChange({ path: patch.path, changedIds: [], patchId: args.patch_id, actor: "undo" });
+      const after = await store.docGet(patch.path);
+      return buildMutationEnvelope({ hash: after.ok ? after.hash : String(result.hash ?? "undone") });
+    }, { mutating: true, outputSchema: mutationEnvelopeSchema([]) }),
   ];
   for (const bundle of ALL_COMPONENTS) for (const action of bundle.actions as readonly ComponentAction[]) {
     const forwarded = "forward" in action;
@@ -591,26 +730,33 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
         const read = await component(store, args);
         if (!read.ok) return read;
         if (action.forward.authority === "sequence") {
-          const result = await store.forwardSequenceAction(args.path, op, args.expected_hash, args.expected_component_hash);
-          // A program or document the sequence diagnostics flag is refused; its findings say why.
-          if (!result.ok) return { ...result, ...(Array.isArray(result.issues) ? { component_findings: findingList(sequenceFindings(result.issues)) } : {}) };
-          const { program, svg, ...rest } = result;
-          // The diagram travels as image content, so a client on another machine sees it. svg_path names a file on the server.
+          const result: Record<string, any> = await store.forwardSequenceAction(args.path, op, args.expected_hash, args.expected_component_hash);
+          // A program or document the sequence diagnostics flag is refused.
+          if (!result.ok) return result;
+          const { program: _program, svg: _svg, ...rest } = result;
           let image: Awaited<ReturnType<typeof renderSequencePng>> | undefined;
-          let imageError: string | undefined;
-          try { image = await renderSequencePng(result.sequence); } catch (error) { imageError = error instanceof Error ? error.message : String(error); }
-          const saved = await componentApplied(store, args.path, rest, sequenceLintFindings(result.sequence, lintSequence),
-            { ...("path" in svg ? { svg_path: svg.path } : { svg_error: svg.error }), program,
-              ...(image ? { image: { mimeType: image.mimeType, width: image.width, height: image.height } } : { image_error: imageError }) }, SEQUENCE_WARNINGS_NEXT);
-          return image ? { ...saved, [RESULT_IMAGES]: [{ type: "image", data: image.data, mimeType: image.mimeType }] } : saved;
+          try { image = await renderSequencePng(result.sequence); } catch { /* fail open */ }
+          const images: DocsToolContent[] | undefined = image
+            ? [{ type: "text", text: `block: ${args.blockId}` }, { type: "image", data: image.data, mimeType: image.mimeType }]
+            : undefined;
+          return componentApplied(store, args.path, args.blockId, read.doc_hash, rest, sequenceLintFindings(result.sequence, lintSequence), {
+            blocking: false,
+            images,
+            taskId: ctx.taskId,
+            project: args.project,
+          });
         }
-        const result = await store.forwardCanvasAction(args.path, op, args.expected_hash, args.expected_component_hash);
-        if (!result.ok || read.type !== "canvas") return applied(store, args.path, result);
+        const result: Record<string, any> = await store.forwardCanvasAction(args.path, op, args.expected_hash, args.expected_component_hash);
+        if (!result.ok || read.type !== "canvas") return result;
         // Only a saved edit touches the board. docs_check then marks the board touched_by_task.
         if (ctx.taskId && canvasBaseline(ctx, args.project, read.src) === undefined) context.taskCanvasBaselines?.set(ctx.taskId, `${args.project}:${read.src}`, read.canvas);
         const findings = canvasFindings(result.canvas);
-        return componentApplied(store, args.path, result, findings, {});
-      }));
+        return componentApplied(store, args.path, args.blockId, read.doc_hash, result, findings, {
+          blocking: true,
+          taskId: ctx.taskId,
+          project: args.project,
+        });
+      }, { mutating: true, outputSchema: mutationEnvelopeSchema(forwarded ? ["component_hash", "patch_id"] : ["patch_id"]) }));
   }
   return tools;
 }

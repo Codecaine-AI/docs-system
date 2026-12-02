@@ -49,27 +49,27 @@ describe("tree_health on Docs tools", () => {
     expect(rulesOf((await call("docs_tree", {})).tree_health)).toEqual(["tree.sibling-cap"]);
   });
 
-  test("a task that creates a tenth sibling is told on create and fails docs_check on tree_gate", async () => {
-    const created = await call("docs_create", { path: "10-guide/95-extra", title: "Extra", expected_absent: true }, task);
-    expect(created.ok).toBe(true);
-    expect(created.tree_health.ok).toBe(false);
-    expect(created.tree_health.findings[0]).toMatchObject({ ruleId: "tree.sibling-cap", path: "10-guide", count: 10, cap: 9 });
-    expect(created.next).toContain("Resolve tree_health findings");
+  test("a task that creates a tenth sibling is told on create and fails docs_check with issues", async () => {
+    const createdResult = await tools.find((entry) => entry.name === "docs_create")!.execute({ project: "a", path: "10-guide/95-extra", title: "Extra", expected_absent: true }, task);
+    const created = createdResult.structuredContent as Record<string, any>;
+    expect(createdResult.isError).toBeUndefined();
+    expect(created.ok).toBe(false);
+    expect(created.issues).toContainEqual({ check: "tree.sibling-cap", block: "10-guide", problem: expect.any(String) });
 
     const checked = await call("docs_check", { path: "10-guide/95-extra" }, task);
     expect(checked.ok).toBe(false);
-    expect(checked.tree_gate).toEqual([expect.objectContaining({ ruleId: "tree.sibling-cap", path: "10-guide", introduced: true })]);
+    expect(checked.issues).toContainEqual({ check: "tree.sibling-cap", block: "10-guide", problem: expect.any(String) });
   });
 
-  test("editing a page in an already crowded folder keeps docs_check ok with advisory tree_health", async () => {
+  test("editing a page in an already crowded folder keeps docs_check ok with advisory issues", async () => {
     await putDoc("10-guide/95-extra");
     const read = await call("docs_read", { path: "10-guide/10-part" });
     const saved = await call("docs_write_text", { path: "10-guide/10-part", blockId: "p", expected_hash: read.hash, markdown: "This page describes the first part of the guide." }, task);
     expect(saved.ok).toBe(true);
     const checked = await call("docs_check", { path: "10-guide/10-part" }, task);
     expect(checked.ok).toBe(true);
-    expect(rulesOf(checked.tree_health)).toEqual(["tree.sibling-cap"]);
-    expect("tree_gate" in checked).toBe(false);
+    expect(checked.issues).toBeUndefined();
+    expect(checked.advisory).toContainEqual({ check: "tree.sibling-cap", block: "10-guide", problem: expect.any(String) });
   });
 
   test("an applied docs_move that groups siblings clears tree_health", async () => {
@@ -81,6 +81,7 @@ describe("tree_health on Docs tools", () => {
     expect("tree_health" in preview).toBe(false);
     const moved = await call("docs_move", { ...args, preview: false, expected_tree_hash: preview.tree_hash });
     expect(moved.ok).toBe(true);
-    expect(moved.tree_health).toEqual({ ok: true, findings: [] });
+    expect(moved.issues).toBeUndefined();
+    expect((await call("docs_tree", {})).tree_health).toEqual({ ok: true, findings: [] });
   });
 });

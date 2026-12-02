@@ -113,8 +113,8 @@ const DOCS_UNITS: readonly UnitSpec[] = [
   },
   {
     id: "skill.style.findings", kind: "rule", file: "SKILL.md", lines: [26, 26], scenario: "edit-page", destination: workflow,
-    text: "- Write results include `style_findings` for the blocks you changed. Fix them before moving on.",
-    anchors: ["Write results carry `style_findings` for the blocks you changed", "Fix them before you move on"],
+    text: "- Write results include `issues` (with `ok: false` and the new `hash`) for the blocks you changed. Fix them before moving on.",
+    anchors: ["Write results carry `issues` for the blocks you changed, with `ok: false` and the new `hash`", "Fix them before you move on"],
   },
   {
     id: "skill.style.check", kind: "rule", file: "SKILL.md", lines: [27, 27], scenario: "edit-page", destination: workflow,
@@ -152,8 +152,8 @@ const DOCS_UNITS: readonly UnitSpec[] = [
   },
   {
     id: "skill.workflow.findings", kind: "step", file: "SKILL.md", lines: [38, 38], scenario: "choose-block", destination: workflow,
-    text: "   - Fix the `style_findings` and `component_findings` in each result before the next edit. A Sequence edit also returns the saved `program` and an `svg_path` to open as an image.",
-    anchors: ["`component_findings` in each result before the next edit", "A Sequence edit also returns the saved `program` and an `svg_path` to open as an image"],
+    text: "   - Fix the `issues` in each result before the next edit. A Sequence edit also returns the saved `program` and an `svg_path` to open as an image.",
+    anchors: ["Fix the `issues` in each result before the next edit", "A Sequence edit also returns the saved `program` and an `svg_path` to open as an image"],
   },
   {
     id: "skill.workflow.refused", kind: "step", file: "SKILL.md", lines: [39, 39], scenario: "edit-page", destination: workflow,
@@ -162,8 +162,8 @@ const DOCS_UNITS: readonly UnitSpec[] = [
   },
   {
     id: "skill.workflow.check", kind: "step", file: "SKILL.md", lines: [40, 41], scenario: "edit-page", destination: workflow,
-    text: "4. Run `docs_check` with `task_id` on each changed page. Fix its `lint` and `style_gate` findings and each failing component.\n   - Leave a block alone when its entry has `touched_by_task: false`. Report its findings instead.",
-    anchors: ["Fix its `lint` and `style_gate` findings and each failing component", "Leave a block alone when its entry has `touched_by_task: false`", "Report its findings instead"],
+    text: "4. Run `docs_check` with `task_id` on each changed page. Fix its blocking `issues`.\n   - Leave a block alone when its finding is in `advisory`. Report its findings instead.",
+    anchors: ["Fix its blocking `issues`", "Leave a block alone when its finding is in `advisory`", "Report its findings instead"],
     behavior: { tools: ["docs_check"] },
   },
   {

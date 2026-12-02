@@ -59,7 +59,7 @@ async function workspace() {
 describe("Codebase docs by id", () => {
   let service: ReturnType<typeof createInteractionService>;
   let fixture: Awaited<ReturnType<typeof workspace>>;
-  beforeAll(async () => { service = createInteractionService({ judgmentEngine: null }); fixture = await workspace(); });
+  beforeAll(async () => { service = createInteractionService({ judgmentEngine: null, managed: true, env: { CODECAINE_DOCS_BUILD: "test" } }); fixture = await workspace(); });
   afterAll(async () => { await Bun.sleep(30); service.close(); await rm(fixture.ws, { recursive: true, force: true }); });
   const call = async (name: string, args: Record<string, unknown> = {}) => (await service.call(fixture.kb, name, args)).structuredContent as Record<string, any>;
 
@@ -85,21 +85,22 @@ describe("Codebase docs by id", () => {
     const { projects } = await service.discover(fixture.kb);
     const checked = await call("docs_check", { project: projects[0]!.id, path: "areas/apps/codebases/demo/docs/guide" });
     expect(checked.ok).toBe(false);
-    expect(checked.code_links).toMatchObject({ codebase: ID, checked: true, replica: "codebases/demo", branch: "main", links: 3 });
-    expect(checked.code_links.missing).toEqual([{ blockId: "body", path: "src/gone.ts", reason: expect.stringContaining("src/gone.ts is not on main") }]);
-    expect(checked.code_links.outside.map((link: any) => link.path)).toEqual(["/Users/someone/workspace/knowledge-base/areas/apps/docs"]);
+    expect(checked.issues).toContainEqual({
+      check: "code-links.missing",
+      block: "body",
+      problem: "Code link target not found on default branch: src/gone.ts",
+    });
     // The reply names no path of this machine.
-    expect(JSON.stringify(checked.code_links)).not.toContain(fixture.ws);
+    expect(JSON.stringify(checked)).not.toContain(fixture.ws);
     // An alternate spelling of the page path gets the same check.
     const alternate = await call("docs_check", { project: projects[0]!.id, path: "./areas/apps/codebases/demo/docs/guide" });
-    expect(alternate.code_links?.missing).toEqual(checked.code_links.missing);
+    expect(alternate.issues).toEqual(checked.issues);
   });
 
-  test("code links that leave the repo are listed apart and never fail docs_check", async () => {
+  test("code links that leave the repo never fail docs_check", async () => {
     const { projects } = await service.discover(fixture.kb);
     const checked = await call("docs_check", { project: projects[0]!.id, path: "areas/apps/codebases/demo/docs/outside" });
-    expect(checked.code_links).toMatchObject({ checked: true, links: 2, missing: [] });
-    expect(checked.code_links.outside).toHaveLength(2);
     expect(checked.ok).toBe(true);
+    expect(checked.issues).toBeUndefined();
   });
 });

@@ -1,0 +1,195 @@
+import type { DocDocument, Issue } from "@codecaine-ai/docs-model";
+import { lintDocument, type LintFinding } from "@codecaine-ai/docs-model/lint";
+import type { CodeLinkReport } from "@codecaine-ai/docs-index/codebase-docs";
+import type { ComponentFinding } from "@codecaine-ai/docs-server/component-lints";
+import type { TreeHealthFinding } from "@codecaine-ai/docs-server/tree-health";
+import {
+  judgedStyleGate,
+  styleGate,
+  type JudgmentEngine,
+  type StyleFinding,
+} from "./lint-feedback";
+
+/** Tree rules a task that created a page answers for on its folder. */
+export const GATED_TREE_RULES = new Set<TreeHealthFinding["ruleId"]>([
+  "tree.sibling-cap",
+  "tree.dense-numbering",
+  "tree.max-depth",
+]);
+
+/** Maximum writes to a block before a persistent issue leaves the write reply. */
+export const MAX_ISSUE_TRIES = 3;
+
+/**
+ * Tracks how many consecutive writes to a block left a specific `(block, check)` issue open.
+ * After `MAX_ISSUE_TRIES` writes, the issue leaves write replies and moves to `docs_check.advisory`.
+ */
+export class TryTracker {
+  private readonly counts = new Map<string, number>();
+
+  private key(taskId: string, pageKey: string, block: string, check: string): string {
+    return `${taskId}\0${pageKey}\0${block}\0${check}`;
+  }
+
+  /** Record a write and return only the blocking issues that have not exceeded the try limit. */
+  filterForWrite(
+    taskId: string | undefined,
+    pageKey: string,
+    touchedBlocks: ReadonlySet<string>,
+    issues: readonly Issue[],
+  ): Issue[] {
+    if (!taskId) return [...issues];
+    const activeKeys = new Set<string>();
+    const kept: Issue[] = [];
+    for (const issue of issues) {
+      const k = this.key(taskId, pageKey, issue.block, issue.check);
+      activeKeys.add(k);
+      const prev = this.counts.get(k) ?? 0;
+      const next = prev + 1;
+      this.counts.set(k, next);
+      if (next <= MAX_ISSUE_TRIES) {
+        kept.push(issue);
+      }
+    }
+    // Reset counters for issues on touched blocks that are now resolved.
+    const prefix = `${taskId}\0${pageKey}\0`;
+    for (const k of this.counts.keys()) {
+      if (!k.startsWith(prefix) || activeKeys.has(k)) continue;
+      const rest = k.slice(prefix.length);
+      const sepIdx = rest.indexOf("\0");
+      const block = sepIdx >= 0 ? rest.slice(0, sepIdx) : rest;
+      if (touchedBlocks.size === 0 || touchedBlocks.has(block)) {
+        this.counts.delete(k);
+      }
+    }
+    return kept;
+  }
+
+  /** True when `(block, check)` has exceeded `MAX_ISSUE_TRIES` for this task and page. */
+  isSuppressed(taskId: string | undefined, pageKey: string, block: string, check: string): boolean {
+    if (!taskId) return false;
+    return (this.counts.get(this.key(taskId, pageKey, block, check)) ?? 0) > MAX_ISSUE_TRIES;
+  }
+}
+
+export function ruleMatchToIssue(match: LintFinding, fallbackBlock: string): Issue {
+  return {
+    check: match.ruleId,
+    block: match.blockId ?? fallbackBlock,
+    problem: match.message,
+  };
+}
+
+export function styleFindingToIssue(finding: StyleFinding, fallbackBlock: string): Issue {
+  return {
+    check: finding.rule,
+    block: finding.block ?? fallbackBlock,
+    problem: finding.problem,
+  };
+}
+
+export function componentFindingToIssue(finding: ComponentFinding, blockId: string): Issue {
+  return {
+    check: finding.rule,
+    block: blockId,
+    problem: finding.problem,
+  };
+}
+
+export function treeHealthFindingToIssue(finding: TreeHealthFinding): Issue {
+  return {
+    check: finding.ruleId,
+    block: finding.path || "root",
+    problem: finding.message,
+  };
+}
+
+export function codeLinkReportToIssues(report: CodeLinkReport | undefined): Issue[] {
+  if (!report?.missing.length) return [];
+  return report.missing.map((link) => ({
+    check: "code-links.missing",
+    block: link.blockId,
+    problem: `Code link target not found on default branch: ${link.path}`,
+  }));
+}
+
+/** Deduplicate issues by (check, block) so each rule has one owner per block. */
+export function dedupeIssues(issues: readonly Issue[]): Issue[] {
+  const seen = new Set<string>();
+  const out: Issue[] = [];
+  for (const issue of issues) {
+    const key = `${issue.check}\0${issue.block}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(issue);
+  }
+  return out;
+}
+
+export interface WriteGateInput {
+  doc: DocDocument;
+  pageKey: string;
+  taskId?: string;
+  /** undefined when task expired or no taskId (fail-open: no gating). null when task created the page. */
+  taskBaseline: DocDocument | null | undefined;
+  touchedBlocks: ReadonlySet<string>;
+  codeLinks?: CodeLinkReport;
+  treeFindings?: readonly TreeHealthFinding[];
+  judgmentEngine?: JudgmentEngine;
+  tryTracker?: TryTracker;
+}
+
+/**
+ * Run the Rules routing table on a document write.
+ * Fail-open when taskBaseline is undefined (expired task or untasked call).
+ */
+export async function runWriteGate(input: WriteGateInput): Promise<{ blocking: Issue[] }> {
+  const { doc, pageKey, taskId, taskBaseline, touchedBlocks, codeLinks, treeFindings, judgmentEngine, tryTracker } = input;
+  const rawBlocking: Issue[] = [];
+
+  // Fail-open with no gating when a task expires (taskBaseline === undefined).
+  if (taskBaseline !== undefined) {
+    const lint = lintDocument(doc, { phase: "complete", ...(taskBaseline ? { baseline: taskBaseline } : {}) });
+    for (const match of lint.blocking) {
+      const issue = ruleMatchToIssue(match, pageKey);
+      if (touchedBlocks.size === 0 || !match.blockId || touchedBlocks.has(match.blockId)) {
+        rawBlocking.push(issue);
+      }
+    }
+    for (const finding of styleGate(lint)) {
+      const issue = styleFindingToIssue(finding, pageKey);
+      if (touchedBlocks.size === 0 || !finding.block || touchedBlocks.has(finding.block)) {
+        rawBlocking.push(issue);
+      }
+    }
+    if (judgmentEngine) {
+      const judged = await judgedStyleGate({ engine: judgmentEngine, baseline: taskBaseline, doc });
+      if (judged.available) {
+        for (const finding of judged.gate) {
+          const issue = styleFindingToIssue(finding, pageKey);
+          if (touchedBlocks.size === 0 || !finding.block || touchedBlocks.has(finding.block)) {
+            rawBlocking.push(issue);
+          }
+        }
+      }
+    }
+  }
+
+  for (const issue of codeLinkReportToIssues(codeLinks)) {
+    if (touchedBlocks.size === 0 || touchedBlocks.has(issue.block)) {
+      rawBlocking.push(issue);
+    }
+  }
+
+  for (const finding of treeFindings ?? []) {
+    if (GATED_TREE_RULES.has(finding.ruleId)) {
+      rawBlocking.push(treeHealthFindingToIssue(finding));
+    }
+  }
+
+  const deduped = dedupeIssues(rawBlocking);
+  const blocking = tryTracker
+    ? tryTracker.filterForWrite(taskId, pageKey, touchedBlocks, deduped)
+    : deduped;
+  return { blocking };
+}

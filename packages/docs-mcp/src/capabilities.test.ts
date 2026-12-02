@@ -33,7 +33,7 @@ describe("coverage", () => {
 
 // In process, never through the daemon: ensureDaemon reuses a running daemon without a code check.
 test("lists 88 tools, built from createDocsTools plus the metadata tools", () => {
-  const service = createInteractionService({ judgmentEngine: null });
+  const service = createInteractionService({ judgmentEngine: null, managed: true, env: { CODECAINE_DOCS_BUILD: "test" } });
   try {
     const tools = service.listTools();
     const names = tools.map(tool => tool.name);
@@ -69,7 +69,7 @@ const INDEX_FIELDS = ["ok", "protocol_version", "server_version", "tool_contract
 describe("docs_capabilities", () => {
   let service: ReturnType<typeof createInteractionService>;
   let workspace: string;
-  beforeAll(async () => { service = createInteractionService({ judgmentEngine: null }); workspace = await workspaceWith(["alpha", "beta"]); });
+  beforeAll(async () => { service = createInteractionService({ judgmentEngine: null, managed: true, env: { CODECAINE_DOCS_BUILD: "test" } }); workspace = await workspaceWith(["alpha", "beta"]); });
   afterAll(async () => { await Bun.sleep(30); service.close(); await rm(workspace, { recursive: true, force: true }); });
   const call = async (name: string, args: Record<string, unknown> = {}, cwd = workspace) => (await service.call(cwd, name, args)).structuredContent as Record<string, any>;
 
@@ -140,7 +140,8 @@ describe("docs_capabilities", () => {
       expect(await at("docs_sequence_set_program", write)).toMatchObject({ ok: false, detail: SEQUENCE_GATE });
       expect((await at("docs_component_read", { project, path: "page", blockId })).hash).toBe(read.hash);
       await at("docs_guidance", { task_id: second, topic: "sequence-writing" });
-      expect(await at("docs_sequence_set_program", write)).toMatchObject({ ok: true, program: expect.stringContaining("1 > 2 text=request") });
+      expect(await at("docs_sequence_set_program", write)).toMatchObject({ ok: true, hash: expect.any(String), patch_id: expect.any(String) });
+      expect((await at("docs_component_read", { project, path: "page", blockId })).hash).not.toBe(read.hash);
     } finally { await Bun.sleep(30); await rm(own, { recursive: true, force: true }); }
   });
 
@@ -211,7 +212,7 @@ describe("manifest contract", () => {
     return "topic" in destination ? (await call("docs_guidance", { task_id, topic: destination.topic })).guidance : undefined;
   }
   beforeAll(async () => {
-    service = createInteractionService({ judgmentEngine: null });
+    service = createInteractionService({ judgmentEngine: null, managed: true, env: { CODECAINE_DOCS_BUILD: "test" } });
     workspace = await workspaceWith(["alpha"]);
     const { projects } = await call("docs_capabilities");
     ({ task_id } = await call("docs_begin"));

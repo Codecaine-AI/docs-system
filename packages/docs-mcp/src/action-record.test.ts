@@ -59,10 +59,11 @@ test('the daemon\'s own probes, sent without an identity, write no record', asyn
  expect(log().query().length).toBe(before);
 });
 
-test('the result summary counts a write\'s style findings and a check\'s lint findings, and never carries error text', () => {
- expect(summarize({ structuredContent: { ok: true, style_findings: { shown: [{ rule: 'a' }], omitted: 2 } } })).toBe('3 findings');
+test('the result summary counts a write\'s issues and a check\'s lint findings, distinguishes refused from saved-with-issues, and never carries error text', () => {
+ expect(summarize({ structuredContent: { ok: false, hash: 'h', issues: [{ check: 'a', block: 'b', problem: 'p' }, { check: 'c', block: 'b', problem: 'q' }] } })).toBe('2 issues');
+ expect(summarize({ structuredContent: { ok: true, hash: 'h' } })).toBe('ok');
  expect(summarize({ structuredContent: { ok: true, lint: { findings: [{ rule: 'a' }] } } })).toBe('1 findings');
  expect(summarize({ structuredContent: { ok: true, lint: { findings: [] } } })).toBe('ok');
- expect(summarize({ isError: true, structuredContent: { ok: false, lint: { findings: [{ rule: 'a' }, { rule: 'b' }] } } })).toBe('2 findings');
+ expect(summarize({ isError: true, structuredContent: { ok: false, issues: [{ check: 'a', block: 'b', problem: 'p' }] } })).toBe('refused');
  expect(summarize({ isError: true, structuredContent: { detail: 'secret page text' } })).toBe('refused');
 });

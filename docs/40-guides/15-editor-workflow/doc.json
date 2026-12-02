@@ -693,16 +693,7 @@
           "insert": "Fix the "
         },
         {
-          "insert": "style_findings",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " and "
-        },
-        {
-          "insert": "component_findings",
+          "insert": "issues",
           "attributes": {
             "code": true
           }
@@ -779,25 +770,16 @@
           }
         },
         {
-          "insert": " on each changed page. Fix its "
+          "insert": " on each changed page. Fix its blocking "
         },
         {
-          "insert": "lint",
+          "insert": "issues",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " and "
-        },
-        {
-          "insert": "style_gate",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " findings and each failing component."
+          "insert": "."
         }
       ],
       "children": [
@@ -810,10 +792,10 @@
       "props": {},
       "text": [
         {
-          "insert": "Leave a block alone when its entry has "
+          "insert": "Leave a block alone when its finding is in "
         },
         {
-          "insert": "touched_by_task: false",
+          "insert": "advisory",
           "attributes": {
             "code": true
           }
@@ -924,13 +906,31 @@
           "insert": "Write results carry "
         },
         {
-          "insert": "style_findings",
+          "insert": "issues",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " for the blocks you changed. Fix them before you move on."
+          "insert": " for the blocks you changed, with "
+        },
+        {
+          "insert": "ok: false",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and the new "
+        },
+        {
+          "insert": "hash",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Fix them before you move on."
         }
       ],
       "children": []

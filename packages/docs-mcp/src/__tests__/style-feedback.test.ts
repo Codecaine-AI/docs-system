@@ -3,12 +3,10 @@ import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { serializeDocDocument, type DocDocument } from "@codecaine-ai/docs-model";
-import { lintRules } from "@codecaine-ai/docs-model/lint";
 import { createDocsTools, type DocsTool, type DocsToolCallContext } from "../tools";
 import { ruleApplies, type JudgedFinding, type JudgmentEngine } from "../lint-feedback";
 
 const dense = (word: string) => `${Array(121).fill(word).join(" ")}.`;
-const fix = (ruleId: string) => lintRules.find((rule) => rule.id === ruleId)!.suggestion;
 const fixture: DocDocument = {
   schemaVersion: 1, id: "style", title: "Release", root: "root",
   blocks: {
@@ -44,49 +42,52 @@ afterEach(async () => {
 });
 
 describe("style feedback on writes", () => {
-  test("a write reports findings on the edited block and a clean write adds no keys", async () => {
-    const flagged = await call("docs_write_text", { path: "page", blockId: "body", expected_hash: await hash(), markdown: "We ship on Tuesday — then we rest." });
-    expect(flagged.ok).toBe(true);
-    expect(flagged.style_findings).toEqual({ shown: [{
-      block: "body", rule: "writing.no-em-dash",
-      problem: 'Authored prose contains an em dash. Evidence: "We ship on Tuesday — then we rest."',
-      fix: fix("writing.no-em-dash"),
-      // An em dash is a lint error, so docs_check fails on it with or without a task.
-      blocks_check: true,
-    }], omitted: 0 });
-    expect(flagged.next).toBe("Changes are saved. Fix the style_findings marked blocks_check first: docs_check fails on them. Fix the rest as you go, then run docs_check with task_id.");
-    // Clients may show only the start of a large result, so the feedback precedes the document.
-    expect(Object.keys(flagged).slice(0, 3)).toEqual(["ok", "style_findings", "next"]);
+  test("a write reports blocking issues on the edited block and a clean write adds no issues", async () => {
+    const tool = tools.find((entry) => entry.name === "docs_write_text")!;
+    const rawFlagged = await tool.execute({ project: "a", path: "page", blockId: "body", expected_hash: await hash(), markdown: "We ship on Tuesday — then we rest." }, task);
+    expect(rawFlagged.isError).toBeUndefined();
+    const flagged = rawFlagged.structuredContent as Record<string, any>;
+    expect(flagged.ok).toBe(false);
+    expect(flagged.issues).toEqual([{
+      check: "writing.no-em-dash",
+      block: "body",
+      problem: expect.stringContaining("Authored prose contains an em dash."),
+    }]);
+    expect("style_findings" in flagged).toBe(false);
+    expect("next" in flagged).toBe(false);
+    expect("doc" in flagged).toBe(false);
     // The untouched legacy dense paragraph predates this write, so it is not reported.
     const clean = await call("docs_write_text", { path: "page", blockId: "body", expected_hash: flagged.hash, markdown: "We ship on Tuesday." });
     expect(clean.ok).toBe(true);
+    expect("issues" in clean).toBe(false);
     expect("style_findings" in clean).toBe(false);
-    expect(clean.next).toBe("Changes are saved. Run docs_check with task_id before reporting completion.");
+    expect("next" in clean).toBe(false);
   });
 });
 
 describe("layout findings", () => {
   test.each([
-    ["an over-wide code line is reported on write and read as a warning and never fails docs_check", async () => {
+    ["an over-wide code line is reported as advisory in docs_check and never blocks writes or docs_check", async () => {
       const line = "x".repeat(130);
       const written = await call("docs_apply_ops", { path: "page", expected_hash: await hash(), ops: [{
         type: "insertBlock", blockId: "wide-code", parentId: "root", index: 3, blockType: "code", props: { language: "text" }, text: [{ insert: line }],
       }] }, task);
       expect(written.ok).toBe(true);
-      expect(written.style_findings.shown).toContainEqual({
-        block: "wide-code", rule: "layout.code-line-width",
-        problem: expect.stringMatching(/^Line 1 is 130 columns wide, but at stock theme settings the code panel fits 118, so the line wraps on the page\./),
-        fix: expect.stringContaining("Never reflow or shorten a copied line to fit."),
-      });
+      expect("issues" in written).toBe(false);
       const read = await call("docs_read", { path: "page" });
       const finding = read.lint.findings.find((f: any) => f.ruleId === "layout.code-line-width");
       expect(finding).toMatchObject({ blockId: "wide-code", severity: "warning", evidence: line });
       expect(read.lint.blocking).toEqual([]);
       const checked = await call("docs_check", { path: "page" }, task);
       expect(checked.ok).toBe(true);
-      expect(checked.style_gate).toEqual([]);
+      expect("issues" in checked).toBe(false);
+      expect(checked.advisory).toContainEqual({
+        check: "layout.code-line-width",
+        block: "wide-code",
+        problem: expect.stringMatching(/^Line 1 is 130 columns wide, but at stock theme settings the code panel fits 118, so the line wraps on the page\./),
+      });
     }],
-    ["a table too wide for its lane and a stack detail that wraps are reported on write and read, and never fail docs_check", async () => {
+    ["a table too wide for its lane and a stack detail that wraps are reported as advisory in docs_check and never block", async () => {
       // Cells stay under the 24-character wrap threshold, so they never wrap and the table cannot shrink to fit.
       const sentence = "Short cell, never wraps";
       const detail = "parses every stored document on load · validates the schema of each block · projects Markdown for agents";
@@ -97,16 +98,7 @@ describe("layout findings", () => {
           props: { nodes: [{ name: "Model", detail }], boundaries: [] } },
       ] }, task);
       expect(written.ok).toBe(true);
-      expect(written.style_findings.shown).toContainEqual({
-        block: "wide-table", rule: "layout.table-fit",
-        problem: expect.stringMatching(/^The table needs at least [\d,]+px but has 1,100px at stock theme settings, so it scrolls sideways on screen\./),
-        fix: expect.stringContaining("split the table"),
-      });
-      expect(written.style_findings.shown).toContainEqual({
-        block: "layers", rule: "layout.stack-detail-fit",
-        problem: expect.stringMatching(/^The detail of "Model" needs [\d,]+px on one line, but at stock theme settings stack details wrap at 506px, so it wraps to 2 lines\./),
-        fix: expect.stringContaining("Shorten the detail to one line"),
-      });
+      expect("issues" in written).toBe(false);
       const read = await call("docs_read", { path: "page" });
       const layout = read.lint.findings.filter((f: any) => f.ruleId === "layout.table-fit" || f.ruleId === "layout.stack-detail-fit");
       expect(layout.map((f: any) => [f.ruleId, f.blockId, f.severity])).toEqual([
@@ -118,47 +110,54 @@ describe("layout findings", () => {
       expect(read.lint.blocking).toEqual([]);
       const checked = await call("docs_check", { path: "page" }, task);
       expect(checked.ok).toBe(true);
-      expect(checked.style_gate).toEqual([]);
+      expect("issues" in checked).toBe(false);
+      expect(checked.advisory).toContainEqual({
+        check: "layout.table-fit",
+        block: "wide-table",
+        problem: expect.stringMatching(/^The table needs at least [\d,]+px but has 1,100px at stock theme settings, so it scrolls sideways on screen\./),
+      });
+      expect(checked.advisory).toContainEqual({
+        check: "layout.stack-detail-fit",
+        block: "layers",
+        problem: expect.stringMatching(/^The detail of "Model" needs [\d,]+px on one line, but at stock theme settings stack details wrap at 506px, so it wraps to 2 lines\./),
+      });
     }],
   ])("%s", (_title: string, run: () => void | Promise<void>) => run());
 });
 
 describe("the page in write results", () => {
-  test("a write returns the root and the blocks it changed, counts the rest, and docs_read returns the whole page", async () => {
+  test("a write returns the compact envelope without echoing doc, and docs_read returns the whole page", async () => {
     const written = await call("docs_write_text", { path: "page", blockId: "body", expected_hash: await hash(), markdown: "We ship on Tuesday." }, task);
-    expect(Object.keys(written.doc.blocks).sort()).toEqual(["body", "root"]);
-    expect(written.doc.blocks.root.children).toEqual(["intro", "legacy", "body"]);
-    expect(written.doc_omitted_blocks).toBe(2);
+    expect(written.ok).toBe(true);
+    expect("doc" in written).toBe(false);
+    expect("doc_omitted_blocks" in written).toBe(false);
     expect(Object.keys((await call("docs_read", { path: "page" })).doc.blocks).sort()).toEqual(["body", "intro", "legacy", "root"]);
   });
 });
 describe("docs_check style gate", () => {
   test("blocks on gated findings the task introduced, not on findings that predate it", async () => {
-    expect("style_gate" in await call("docs_check", { path: "page" }, task)).toBe(false);
+    const initial = await call("docs_check", { path: "page" }, task);
+    expect(initial.ok).toBe(true);
+    expect("issues" in initial).toBe(false);
     const inserted = await call("docs_insert", { path: "page", expected_hash: await hash(), parentId: "root", index: 3, type: "paragraph", markdown: dense("words") }, task);
-    // The 80-character cap falls inside the 14th word, so the excerpt ends after the 13th.
     const gated = {
-      block: inserted.blockId, rule: "writing.dense-paragraph",
-      problem: `Paragraph exceeds 120 words. Evidence: "${Array(13).fill("words").join(" ")}…"`,
-      fix: fix("writing.dense-paragraph"),
+      check: "writing.dense-paragraph",
+      block: inserted.blockId,
+      problem: expect.stringContaining("Paragraph exceeds 120 words."),
     };
-    // The write marks the finding docs_check will fail on, lists it first, and leaves the advisory one unmarked.
-    expect(inserted.style_findings.shown.map((f: any) => [f.rule, f.blocks_check ?? false])).toEqual([["writing.dense-paragraph", true], ["writing.sentence-length", false]]);
-    expect(inserted.style_findings.shown[0]).toEqual({ ...gated, blocks_check: true });
-    expect(inserted.next).toContain("Fix the style_findings marked blocks_check first");
+    expect(inserted.ok).toBe(false);
+    expect(inserted.issues).toEqual([gated]);
     // A later write must not move the baseline past the dense paragraph inserted above.
     const later = await call("docs_write_text", { path: "page", blockId: "body", expected_hash: inserted.hash, markdown: "We ship on Tuesday." }, task);
     expect(later.ok).toBe(true);
-    // The clean write has no findings of its own but still reports the violation the task left open.
-    expect("style_findings" in later).toBe(false);
-    expect(later.style_gate_open).toBe(1);
-    expect(later.next).toBe("Changes are saved. 1 style violation this task introduced on this page is still open. Run docs_check with task_id to list it.");
+    expect("issues" in later).toBe(false);
+    expect("style_gate_open" in later).toBe(false);
     const checked = await call("docs_check", { path: "page" }, task);
     expect(checked.ok).toBe(false);
-    expect(checked.style_gate).toEqual([gated]);
+    expect(checked.issues).toEqual([gated]);
     const untasked = await call("docs_check", { path: "page" });
     expect(untasked.ok).toBe(true);
-    expect("style_gate" in untasked).toBe(false);
+    expect("issues" in untasked).toBe(false);
   });
 
   test("a code block between two numbered steps fails docs_check until it moves into the step above", async () => {
@@ -168,15 +167,17 @@ describe("docs_check style gate", () => {
       { type: "insertBlock", blockId: "run", parentId: "root", index: 4, blockType: "code", props: { language: "sh" }, text: [{ insert: "bun test" }] },
       step("s2", 5, "Fix each import the test lists."),
     ] }, task);
-    expect(written.style_findings.shown).toContainEqual({
-      block: "run", rule: "structure.split-ordered-list",
-      problem: 'The code block run sits between step 1 and the next numbered step, so that step renders as "1.". Move run into step 1\'s children.',
-      fix: fix("structure.split-ordered-list"), blocks_check: true,
+    expect(written.ok).toBe(false);
+    expect(written.issues).toContainEqual({
+      check: "structure.split-ordered-list",
+      block: "run",
+      problem: expect.stringContaining('The code block run sits between step 1 and the next numbered step'),
     });
     expect((await call("docs_check", { path: "page" }, task)).ok).toBe(false);
     await call("docs_apply_ops", { path: "page", expected_hash: written.hash, ops: [{ type: "moveBlock", blockId: "run", toParentId: "s1", toIndex: 0 }] }, task);
     const checked = await call("docs_check", { path: "page" }, task);
-    expect([checked.ok, checked.style_gate]).toEqual([true, []]);
+    expect(checked.ok).toBe(true);
+    expect("issues" in checked).toBe(false);
   });
 
   test("a condition written as an operation's returns fails docs_check until it moves into the description", async () => {
@@ -184,15 +185,18 @@ describe("docs_check style gate", () => {
     const written = await call("docs_apply_ops", { path: "page", expected_hash: await hash(), ops: [
       { type: "insertBlock", blockId: "surface", parentId: "root", index: 3, blockType: "interaction-surface", props: surface("{ ok: true, doc, hash } for a doc patch. A canvas patch returns its own fields.") },
     ] }, task);
-    expect(written.style_findings.shown).toContainEqual(expect.objectContaining({
-      block: "surface", rule: "interaction-surface.returns-prose", fix: fix("interaction-surface.returns-prose"), blocks_check: true,
+    expect(written.ok).toBe(false);
+    expect(written.issues).toContainEqual(expect.objectContaining({
+      check: "interaction-surface.returns-prose",
+      block: "surface",
     }));
     expect((await call("docs_check", { path: "page" }, task)).ok).toBe(false);
     await call("docs_apply_ops", { path: "page", expected_hash: written.hash, ops: [
       { type: "updateBlock", blockId: "surface", props: surface("{ ok: true, doc, hash }", "Undoes the last doc patch. A canvas patch returns its own fields.") },
     ] }, task);
     const checked = await call("docs_check", { path: "page" }, task);
-    expect([checked.ok, checked.style_gate]).toEqual([true, []]);
+    expect(checked.ok).toBe(true);
+    expect("issues" in checked).toBe(false);
   });
 
   test("a page created in the task is gated from its first revision", async () => {
@@ -200,16 +204,16 @@ describe("docs_check style gate", () => {
     expect(created.ok).toBe(true);
     const blank = await call("docs_check", { path: "new-page" }, task);
     expect(blank.ok).toBe(false);
-    expect(blank.style_gate).toEqual([{
-      rule: "structure.opening-paragraph",
-      problem: 'Document body needs an opening paragraph. Evidence: "missing-opening-paragraph"',
-      fix: fix("structure.opening-paragraph"),
+    expect(blank.issues).toEqual([{
+      check: "structure.opening-paragraph",
+      block: expect.any(String),
+      problem: expect.stringContaining("Document body needs an opening paragraph."),
     }]);
     const root = (await call("docs_read", { path: "new-page" })).doc.root;
     await call("docs_insert", { path: "new-page", expected_hash: created.hash, parentId: root, index: 0, type: "paragraph", markdown: "This page lists the steps for a release." }, task);
     const opened = await call("docs_check", { path: "new-page" }, task);
-    expect(opened.style_gate).toEqual([]);
     expect(opened.ok).toBe(true);
+    expect("issues" in opened).toBe(false);
   });
 });
 
@@ -264,47 +268,49 @@ describe("docs_check judged gate", () => {
     ];
     expect({
       saved: written.ok,
-      writes: written.style_findings.shown
-        .filter((finding: { rule: string }) => finding.rule.startsWith("judgment."))
-        .map((finding: { block: string; rule: string }) => `${finding.block}:${finding.rule}`).sort(),
+      writes: (written.issues ?? [])
+        .filter((finding: { check: string }) => finding.check.startsWith("judgment."))
+        .map((finding: { block: string; check: string }) => `${finding.block}:${finding.check}`).sort(),
       checked: checked.ok,
-      gate: checked.style_gate
-        .map((finding: { block: string; rule: string }) => `${finding.block}:${finding.rule}`).sort(),
-    }).toEqual({ saved: true, writes: expected, checked: false, gate: expected });
+      gate: (checked.issues ?? [])
+        .map((finding: { block: string; check: string }) => `${finding.block}:${finding.check}`).sort(),
+    }).toEqual({ saved: false, writes: ["b1:judgment.packed-bullet"], checked: false, gate: expected });
   });
 
-  test("a confident judged finding on a changed block fails docs_check, and a weaker one only reports", async () => {
+  test("a confident judged finding on a changed block fails docs_check, and a weaker one only reports as advisory", async () => {
     let p = 0.92;
     const { engine } = stubEngine(() => p);
     withEngine(engine);
     const written = await insertList();
-    expect(written.style_findings.shown).toContainEqual({ block: "b0", rule: "judgment.flat-hierarchy", problem: expect.stringContaining("Flat list should be grouped"), fix: expect.any(String), blocks_check: true });
+    expect(written.ok).toBe(false);
+    expect(written.issues).toContainEqual({
+      check: "judgment.flat-hierarchy",
+      block: "b0",
+      problem: expect.stringContaining("Flat list should be grouped"),
+    });
     const checked = await call("docs_check", { path: "page" }, task);
     expect(checked.ok).toBe(false);
-    expect(checked.style_gate.map((f: any) => [f.block, f.rule])).toEqual([["b0", "judgment.flat-hierarchy"]]);
+    expect(checked.issues.map((f: any) => [f.block, f.check])).toEqual([["b0", "judgment.flat-hierarchy"]]);
     p = 0.75;
     const softer = await call("docs_check", { path: "page" }, task);
     expect(softer.ok).toBe(true);
-    expect(softer.style_gate).toEqual([]);
+    expect("issues" in softer).toBe(false);
   });
 
-  test("a write lists a judged finding below the gate threshold without blocks_check, and docs_check passes it", async () => {
+  test("a write with a judged finding below the gate threshold succeeds and docs_check passes it", async () => {
     withEngine(stubEngine(() => 0.75).engine);
     const written = await insertList();
-    const finding = written.style_findings.shown.find((f: any) => f.rule === "judgment.flat-hierarchy");
-    expect(finding.block).toBe("b0");
-    expect("blocks_check" in finding).toBe(false);
-    expect(written.next).toMatch(/^Changes are saved\. Fix style_findings, then run docs_check with task_id\./);
-    expect(written.next).not.toContain("blocks_check");
+    expect(written.ok).toBe(true);
+    expect("issues" in written).toBe(false);
     expect((await call("docs_check", { path: "page" }, task)).ok).toBe(true);
   });
 
-  test("an unavailable engine is reported and does not block", async () => {
+  test("an unavailable engine does not block docs_check", async () => {
     withEngine({ judge: async () => { throw new Error("Jev returned HTTP 500."); } });
     await insertList();
     const checked = await call("docs_check", { path: "page" }, task);
     expect(checked.ok).toBe(true);
-    expect(checked.judgment).toEqual({ available: false, reason: "Jev returned HTTP 500." });
+    expect("issues" in checked).toBe(false);
   });
 
   test("a judged finding the baseline already had on the same block does not block", async () => {
@@ -314,16 +320,14 @@ describe("docs_check judged gate", () => {
     // A second task starts from a page that already has the flat run, then edits one bullet.
     const second: DocsToolCallContext = { taskId: "task-2" };
     const written = await call("docs_write_text", { path: "page", blockId: "b1", expected_hash: await hash(), markdown: "The router picks one node." }, second);
-    // The write still reports the finding, but does not say docs_check fails on it.
-    const judged = written.style_findings.shown.filter((f: any) => f.rule === "judgment.flat-hierarchy");
-    expect(judged.length).toBeGreaterThan(0);
-    expect(judged.some((f: any) => f.blocks_check)).toBe(false);
+    expect(written.ok).toBe(true);
+    expect("issues" in written).toBe(false);
     const checked = await call("docs_check", { path: "page" }, second);
-    expect(checked.style_gate).toEqual([]);
+    expect("issues" in checked).toBe(false);
     expect(checked.ok).toBe(true);
   });
 
-  test("a write marks no judged finding blocks_check when the baseline cannot be judged", async () => {
+  test("a write does not block on judged findings when the baseline cannot be judged", async () => {
     const { engine } = stubEngine(() => 0.95);
     withEngine(engine);
     await insertList();
@@ -334,137 +338,7 @@ describe("docs_check judged gate", () => {
     } });
     const second: DocsToolCallContext = { taskId: "task-3" };
     const written = await call("docs_write_text", { path: "page", blockId: "b1", expected_hash: await hash(), markdown: "The router picks one node." }, second);
-    const judged = written.style_findings.shown.filter((f: any) => f.rule === "judgment.flat-hierarchy");
-    expect(judged.length).toBeGreaterThan(0);
-    expect(judged.some((f: any) => f.blocks_check)).toBe(false);
-  });
-});
-
-describe("claims to check", () => {
-  test("a write lists the absolute sentences it wrote, and docs_check neither lists nor fails on them", async () => {
-    const written = await call("docs_write_text", { path: "page", blockId: "body", expected_hash: await hash(), markdown: "The table lists every status code. Saves take a lock." }, task);
     expect(written.ok).toBe(true);
-    // Only the sentence this write changed is listed: the untouched intro and legacy blocks are not.
-    expect(written.claims_to_check).toEqual(["The table lists every status code."]);
-    expect(written.next).toContain("Before docs_check, test each claim in claims_to_check against the source.");
-    expect(written.next).toContain("docs_check does not test these claims, so this is their last check.");
-    // A write that leaves the claim unchanged lists nothing.
-    const intro = await call("docs_write_text", { path: "page", blockId: "body", expected_hash: written.hash, markdown: "The table lists every status code. Saves take a lock." }, task);
-    expect("claims_to_check" in intro).toBe(false);
-    const checked = await call("docs_check", { path: "page" }, task);
-    expect(checked.ok).toBe(true);
-    expect("claims_to_check" in checked).toBe(false);
+    expect("issues" in written).toBe(false);
   });
-
-  test("a claim names the code-marked names to find in the source, without the code marks", async () => {
-    const ops = [{ type: "insertBlock", blockId: "svc", parentId: "root", index: 3, blockType: "list-item", props: {}, text: [
-      { insert: "If the service is not healthy after 10 seconds, " }, { insert: "start", attributes: { code: true } },
-      { insert: " fails and names " }, { insert: "service.log", attributes: { code: true } }, { insert: ". Saves take a lock." },
-    ] }];
-    const written = await call("docs_apply_ops", { path: "page", expected_hash: await hash(), ops }, task);
-    expect(written.claims_to_check).toEqual(["If the service is not healthy after 10 seconds, start fails and names service.log. [find: start, service.log]"]);
-    expect(written.next).toContain("For each name after find:, search the source for it");
-    expect(written.next).toContain("Make every claim and style fix in one docs_apply_ops batch");
-  });
-
-  test("a write lists a callout's title with its body claims, so a title its body narrows gets checked", async () => {
-    const ops = [{ type: "insertBlock", blockId: "warn", parentId: "root", index: 3, blockType: "callout", props: { tone: "warning", title: "Refusals stop the install before any write" }, text: [
-      { insert: "Each refusal below leaves all files unchanged. A file that changes after the plan stops the install, and files written before it stay written." },
-    ] }];
-    const written = await call("docs_apply_ops", { path: "page", expected_hash: await hash(), ops }, task);
-    expect(written.claims_to_check).toEqual([
-      'Callout title "Refusals stop the install before any write" holds for every case its body names.',
-      "Each refusal below leaves all files unchanged.",
-    ]);
-  });
-
-  test("a write lists the sentences that say what code returns, refuses, or skips, and counts the ones past the cap", async () => {
-    const sentences = Array.from({ length: 25 }, (_, i) => `Route ${i} returns 400 for a bad path.`);
-    const written = await call("docs_write_text", { path: "page", blockId: "body", expected_hash: await hash(), markdown: `Saves take a lock. ${sentences.join(" ")}` }, task);
-    expect(written.claims_to_check).toEqual(sentences.slice(0, 24));
-    expect(written.claims_omitted).toBe(1);
-    expect(written.next).toContain("read the whole function that holds it again");
-    expect(written.next).toContain("guard for a missing or repeated value");
-  });
-
-  test("a write lists the call-stack and pseudocode rows that hold a condition, under their block id", async () => {
-    const ops = [
-      { type: "insertBlock", blockId: "cs", parentId: "root", index: 3, blockType: "call-stack", props: { frames: [
-        { text: "POST /api/ops handler", frames: [
-          { text: "ops.filter((op) => ACTION_REGISTRY.get(op.action))", comment: "finds forwarded actions" },
-          { text: "store.applyDocOps(path, ops)" },
-          { text: "expectedHash !== loaded.docHash", kind: "branch" },
-        ] },
-      ] } },
-      { type: "insertBlock", blockId: "pc", parentId: "root", index: 4, blockType: "pseudocode", props: {},
-        text: [{ insert: "laneClass(layout)\n  width = layout.width ?? \"text\"\n  log(width)" }] },
-    ];
-    const written = await call("docs_apply_ops", { path: "page", expected_hash: await hash(), ops }, task);
-    expect(written.ok).toBe(true);
-    // A plain call row and a pseudocode line with no condition are not claims.
-    expect(written.claims_to_check).toEqual([
-      "cs: ops.filter((op) => ACTION_REGISTRY.get(op.action)) (finds forwarded actions)",
-      "cs: expectedHash !== loaded.docHash",
-      "pc: width = layout.width ?? \"text\"",
-    ]);
-  });
-
-  test("a write lists the table rows, tree nodes, file notes, and stack notes that state a set or a behavior", async () => {
-    const ops = [
-      { type: "insertBlock", blockId: "tbl", parentId: "root", index: 3, blockType: "structured-table", props: { columns: ["Case", "Fix"], rows: [
-        ["A symlink target", "Replace the link with a copy"],
-        [[{ insert: "List " }, { insert: "react", attributes: { code: true } }, { insert: " in peers" }], "never in dependencies"],
-        ["Each block has at most one parent", "Remove the second reference"],
-      ] } },
-      { type: "insertBlock", blockId: "ct", parentId: "root", index: 4, blockType: "component-tree", props: { nodes: [
-        { text: "<DocBlockRenderer />", nodes: [
-          { text: "root is missing", kind: "branch", comment: "renders null", source: "DocBlockRenderer.tsx:255" },
-          { text: "<Lane />", comment: "one lane per root child" },
-        ] },
-      ] } },
-      { type: "insertBlock", blockId: "ft", parentId: "root", index: 5, blockType: "file-tree", props: { entries: [
-        { path: "src/", note: "Sources" },
-        { path: "src/agent-schema", note: "The only path docs-model may import" },
-      ] } },
-      { type: "insertBlock", blockId: "st", parentId: "root", index: 6, blockType: "stack", props: {
-        nodes: [
-          { name: "Apps", detail: "Also import docs-server", children: [{ name: "docs-cli", detail: "CLI binary" }] },
-          { name: "Model", children: [{ name: "docs-model", detail: "Never imports React" }] },
-        ],
-        boundaries: [{ after: "Apps", rule: "Model code never imports app code" }],
-      } },
-    ];
-    const written = await call("docs_apply_ops", { path: "page", expected_hash: await hash(), ops }, task);
-    expect(written.ok).toBe(true);
-    // A row, node, or note with no set word, behavior word, or condition is not a claim. A layer's note always is.
-    expect(written.claims_to_check).toEqual([
-      "tbl: List react in peers | never in dependencies [find: react]",
-      "tbl: Each block has at most one parent | Remove the second reference",
-      "ct: root is missing (renders null) [find: DocBlockRenderer.tsx:255]",
-      "ft: src/agent-schema (The only path docs-model may import)",
-      "st: Apps: Also import docs-server",
-      "st: docs-model: Never imports React",
-      "st: rule after Apps: Model code never imports app code",
-    ]);
-  });
-});
-
-test("a behavior stated only in an outline comment reaches the write result", async () => {
-  const written = await call("docs_apply_ops", { path: "page", expected_hash: await hash(), ops: [
-    { type: "insertBlock", blockId: "calls", parentId: "root", index: 3, blockType: "call-stack", props: { frames: [
-      { text: "save()", frames: [
-        { text: "  persist()  ", comment: "  skips unchanged pages  ", source: "  store.ts:42  " },
-      ] },
-    ] } },
-    { type: "insertBlock", blockId: "components", parentId: "root", index: 4, blockType: "component-tree", props: { nodes: [
-      { text: "<Shell />", nodes: [
-        { text: "  <Fallback />  ", comment: "  answers with cached data  ", source: "  fallback.tsx:12  " },
-      ] },
-    ] } },
-  ] }, task);
-  expect(written.ok).toBe(true);
-  expect(written.claims_to_check).toEqual([
-    "calls: persist() (skips unchanged pages) [find: store.ts:42]",
-    "components: <Fallback /> (answers with cached data) [find: fallback.tsx:12]",
-  ]);
 });

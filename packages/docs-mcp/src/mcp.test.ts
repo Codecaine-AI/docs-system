@@ -38,7 +38,7 @@ test('two MCP clients share one authority; typed edits, UI visibility, stale rej
   const daemon=JSON.parse(await readFile(join(state,'daemon.json'),'utf8'));
   const ui=await Bun.fetch(`${daemon.url}/projects/${project}/api/bundle?path=page`,{headers:{Authorization:`Bearer ${daemon.token}`}});expect(ui.status).toBe(200);expect(JSON.stringify(await ui.json())).toContain('Updated through MCP.');
   const denied=await Bun.fetch(`${daemon.url}/tools`);expect(denied.status).toBe(401);
-  const undo=await invoke(b,'docs_undo',{task_id:begun.task_id,project,patch_id:saved.patchId});expect(undo.ok).toBe(true);
+  const undo=await invoke(b,'docs_undo',{task_id:begun.task_id,project,patch_id:saved.patch_id});expect(undo.ok).toBe(true);
   expect((await invoke(a,'docs_read',{project,path:'page'})).markdown).toContain('Original.');
   for (const name of ['docs_create','docs_move','docs_delete']) expect(tools.tools.some(t=>t.name===name)).toBe(true);
   const treeArgs={project,task_id:begun.task_id};

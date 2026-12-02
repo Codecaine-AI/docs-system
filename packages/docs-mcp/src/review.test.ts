@@ -35,7 +35,7 @@ beforeEach(async () => {
     await mkdir(join(workspace, name, "docs/page"), { recursive: true });
     await writeFile(join(workspace, name, "docs/page/doc.json"), serializeDocDocument(fixture));
   }
-  service = createInteractionService();
+  service = createInteractionService({ managed: true, env: { CODECAINE_DOCS_BUILD: "test" } });
   const found = await invoke("docs_capabilities");
   ids = Object.fromEntries(found.projects.map((project: any) => [project.name, project.id]));
 });
@@ -214,9 +214,9 @@ test("docs_check takes an optional task_id and rejects a task this workspace doe
   expect(listed.inputSchema.required).not.toContain("task_id");
   expect(listed.description).toContain("task_id");
   const target = { project: ids.alpha, path: "page" };
-  expect((await invoke("docs_check", target)).structurally_valid).toBe(true);
+  expect(await invoke("docs_check", target)).toMatchObject({ ok: true, hash: expect.any(String) });
   const task = await invoke("docs_begin");
-  expect((await invoke("docs_check", { ...target, task_id: task.task_id })).structurally_valid).toBe(true);
+  expect(await invoke("docs_check", { ...target, task_id: task.task_id })).toMatchObject({ ok: true, hash: expect.any(String) });
   const foreign = await invoke("docs_begin", {}, join(workspace, "beta"));
   for (const task_id of ["missing", foreign.task_id]) {
     expect(await invoke("docs_check", { ...target, task_id })).toEqual({ ok: false, detail: "Unknown task for this workspace." });
