@@ -1824,10 +1824,10 @@
       "props": {},
       "text": [
         {
-          "insert": "Place each contract, code map, and Decision / Why / Applies to entry once on the narrowest owning page on that axis, following "
+          "insert": "Place each contract once on the narrowest owning page on that axis, and link directly to live source paths with "
         },
         {
-          "insert": "Code Mapping and Decisions",
+          "insert": "Code Mapping",
           "attributes": {
             "reference": {
               "kind": "doc",

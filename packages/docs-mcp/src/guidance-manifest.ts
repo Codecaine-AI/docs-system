@@ -199,8 +199,12 @@ const DOCS_UNITS: readonly UnitSpec[] = [
   },
   {
     id: "skill.implementation.layers", kind: "rule", file: "SKILL.md", lines: [54, 54], scenario: "implementation-change", destination: workflow,
-    text: "The reading order is Foundation, System Design, Agents, then Implementation. Implementation briefly maps the design to the actual codebase and explains key implementation choices. Keep agent definitions in Agents. Preserve existing page structure, formatting guidance, examples, and detailed rationale when adjusting these layers.",
-    anchors: ["Foundation, System Design, Agents, then Implementation", "Implementation briefly maps the design to the code and explains the key choices", "Agent definitions belong in Agents", "Keep the page structure, formatting guidance, examples, and detailed rationale"],
+    text: "Read the corpus root tree and overview page to see its organizing axis, following Layout Patterns. Place each contract once on the narrowest owning page on that axis, and link directly to live source paths with Code Mapping. Keep the page structure, formatting guidance, examples, and detailed rationale when you change a page in these layers.",
+    correction: {
+      skillText: "The reading order is Foundation, System Design, Agents, then Implementation. Implementation briefly maps the design to the actual codebase and explains key implementation choices. Keep agent definitions in Agents. Preserve existing page structure, formatting guidance, examples, and detailed rationale when adjusting these layers.",
+      source: "docs/10-system-design/10-doc-standards/40-layout-patterns/doc.json",
+    },
+    anchors: ["Read the corpus root tree and overview page to see its organizing axis, following Layout Patterns", "Place each contract once on the narrowest owning page on that axis, and link directly to live source paths with Code Mapping", "Keep the page structure, formatting guidance, examples, and detailed rationale"],
   },
   {
     id: "skill.guidance.typed-blocks", kind: "rule", file: "SKILL.md", lines: [56, 58], scenario: "choose-block", destination: {topic: "style"},
