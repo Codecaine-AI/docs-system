@@ -9,6 +9,7 @@ export type BlockGroup = (typeof BLOCK_GROUPS)[number];
 export const SETS = ["climb", "held-out"] as const;
 export type BriefSet = (typeof SETS)[number];
 
+// Port note (S-STRUCT): Brief stays a TypeScript type: it uses BriefSet, which stays a TypeScript type.
 export interface Brief {
   id: number;
   set: BriefSet;

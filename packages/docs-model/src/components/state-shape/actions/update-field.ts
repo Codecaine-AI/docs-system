@@ -6,6 +6,7 @@ import { FieldSchema, cloneField } from "../../shared/field";
 import type { Field } from "../../shared/field";
 import { duplicateFieldName, fieldsPatch, resolveField } from "../lib";
 import { readStateShapeFields } from "../state";
+import { invariant } from "../../../lib/invariant";
 
 export const updateField = defineComponentAction({
   action: "state-shape.updateField",
@@ -80,7 +81,9 @@ export const updateField = defineComponentAction({
       }
     }
 
-    const updated: Field = { ...siblings[index] };
+    const current = siblings[index];
+    invariant(current, `Field index ${index} was checked to be in range.`);
+    const updated: Field = { ...current };
     if (newName !== undefined) updated.name = newName;
     if (patch.type !== undefined) {
       if (patch.type === null) delete updated.type;

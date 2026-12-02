@@ -1,3 +1,5 @@
+import { Schema } from "effect"
+
 /**
  * Style rail settings, pure half: the settings shape, stock defaults, the
  * repo baseline, normalization, and the settings -> CSS translation
@@ -7,40 +9,40 @@
  * everything here and owns the browser side (storage, applying to <html>).
  */
 
-export type AccentFamily =
-  | "blue"
-  | "purple"
-  | "pink"
-  | "red"
-  | "orange"
-  | "yellow"
-  | "green"
-  | "brown"
-  | "gray";
+export const AccentFamily = Schema.Literals(["blue", "purple", "pink", "red", "orange", "yellow", "green", "brown", "gray"])
+export type AccentFamily = typeof AccentFamily.Type
 
-export type FontChoice = "sans" | "serif" | "mono";
+export const FontChoice = Schema.Literals(["sans", "serif", "mono"])
+export type FontChoice = typeof FontChoice.Type
 /**
  * Code surfaces also offer IBM Plex Mono, the stock code face. A saved
  * "fira-code" (the old stock) is read as "plex-mono" (RETIRED_CODE_FONTS).
  */
-export type CodeFontChoice = FontChoice | "plex-mono";
+export const CodeFontChoice = Schema.Union([FontChoice, Schema.Literal("plex-mono")])
+export type CodeFontChoice = typeof CodeFontChoice.Type
 /**
  * How code panels (code blocks, and the code panes inside state shapes and
  * interaction surfaces) take the theme: "dark" renders them as dark panels
  * on every page, light included; "page" follows the page's light/dark mode.
  * The blocks around those panes always follow the page.
  */
-export type CodePanelMode = "dark" | "page";
+export const CodePanelMode = Schema.Literals(["dark", "page"])
+export type CodePanelMode = typeof CodePanelMode.Type
 /** Page alignment: left-anchored (stock) or one centered column. */
-export type PageAlignment = "left" | "centered";
+export const PageAlignment = Schema.Literals(["left", "centered"])
+export type PageAlignment = typeof PageAlignment.Type
 /** "body" = follow the body font (no independent override). */
-export type NumberFontChoice = FontChoice | "body";
+export const NumberFontChoice = Schema.Union([FontChoice, Schema.Literal("body")])
+export type NumberFontChoice = typeof NumberFontChoice.Type
 /** Border style for the side-peek divider — --docs-peek-divider-style. */
-export type PeekDividerStyle = "solid" | "dashed" | "dotted" | "double";
+export const PeekDividerStyle = Schema.Literals(["solid", "dashed", "dotted", "double"])
+export type PeekDividerStyle = typeof PeekDividerStyle.Type
 /** Placement of the file icon relative to a reference label. */
-export type ReferenceIconPosition = "before" | "after";
+export const ReferenceIconPosition = Schema.Literals(["before", "after"])
+export type ReferenceIconPosition = typeof ReferenceIconPosition.Type
 /** auto resolves to overlay in light mode and screen in dark mode. */
-export type GrainBlendMode = "auto" | "multiply" | "screen" | "overlay" | "normal";
+export const GrainBlendMode = Schema.Literals(["auto", "multiply", "screen", "overlay", "normal"])
+export type GrainBlendMode = typeof GrainBlendMode.Type
 
 /**
  * PER-BLOCK-TYPE LAYOUT OVERRIDES.
@@ -55,8 +57,11 @@ export type GrainBlendMode = "auto" | "multiply" | "screen" | "overlay" | "norma
  * The named widths mirror the lane vocabulary; the `<n>px` form is the
  * custom-width escape hatch for a block type that fits neither named lane.
  */
-export type BlockLayoutWidth = "text" | "code" | "wide" | "full";
-export type BlockLayoutJustify = "left" | "center";
+export const BlockLayoutWidth = Schema.Literals(["text", "code", "wide", "full"])
+export type BlockLayoutWidth = typeof BlockLayoutWidth.Type
+export const BlockLayoutJustify = Schema.Literals(["left", "center"])
+export type BlockLayoutJustify = typeof BlockLayoutJustify.Type
+// Port note (S-STRUCT): BlockLayoutOverride stays a TypeScript type: it uses ``${number}px``, which has no exact Schema.
 export type BlockLayoutOverride = {
   width?: BlockLayoutWidth | `${number}px`;
   justify?: BlockLayoutJustify;
@@ -70,6 +75,7 @@ export type BlockLayoutOverride = {
   columnSplit?: number;
 };
 
+// Port note (S-STRUCT): StyleRailSettings stays a TypeScript type: it uses BlockLayoutOverride, which stays a TypeScript type.
 export type StyleRailSettings = {
   accent: AccentFamily;
   /** Explicit color overrides; null = follow the theme tokens. */

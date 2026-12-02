@@ -1,5 +1,6 @@
 import { dirname, relative, resolve, sep } from "node:path";
 import { normalizeDocRefPath } from "@codecaine-ai/docs-index/ref-match";
+import { Data, Effect, Schema } from "effect"
 
 /** A page's typed document data; doc.json files under an assets folder are attachments, not pages. */
 export const isDoc = (p: string) => p.endsWith("/doc.json") && !p.includes("/assets/");
@@ -9,17 +10,34 @@ export const holdsManagedRefs = (p: string) =>
   isDoc(p) || p.endsWith("/annotations.json") || p.endsWith(".canvas.json") || p.endsWith(".sequence.json");
 
 /** A `{kind:'doc', path}` reference: `holder.path` is `raw`, `target` its normalized bundle path. */
-export type DocRef = { form: "doc"; file: string; holder: any; key: "path"; raw: string; target: string };
+export const DocRef = Schema.Struct({
+  form: Schema.mutableKey(Schema.Literal("doc")),
+  file: Schema.mutableKey(Schema.String),
+  holder: Schema.mutableKey(Schema.Any),
+  key: Schema.mutableKey(Schema.Literal("path")),
+  raw: Schema.mutableKey(Schema.String),
+  target: Schema.mutableKey(Schema.String)
+})
+export type DocRef = typeof DocRef.Type
 
 /**
  * An asset reference at `holder[key]`: `raw` is the stored value, `suffix` its `?`/`#` tail.
  * `rel` is the target read relative to the holding file, `rooted` the target read from the docs root.
  */
-export type AssetRef = {
-  form: "asset"; file: string; holder: any; key: string; raw: string; rel: string; rooted: string; suffix: string;
-};
+export const AssetRef = Schema.Struct({
+  form: Schema.mutableKey(Schema.Literal("asset")),
+  file: Schema.mutableKey(Schema.String),
+  holder: Schema.mutableKey(Schema.Any),
+  key: Schema.mutableKey(Schema.String),
+  raw: Schema.mutableKey(Schema.String),
+  rel: Schema.mutableKey(Schema.String),
+  rooted: Schema.mutableKey(Schema.String),
+  suffix: Schema.mutableKey(Schema.String)
+})
+export type AssetRef = typeof AssetRef.Type
 
-export type ManagedRef = DocRef | AssetRef;
+export const ManagedRef = Schema.Union([DocRef, AssetRef])
+export type ManagedRef = typeof ManagedRef.Type
 
 /**
  * Every maintained reference in one parsed reference file, unresolved, in visit order: doc refs anywhere in
@@ -64,22 +82,44 @@ export function extractManagedRefs(file: string, data: any, root: string): Manag
   return refs;
 }
 
+/** Both readings of an asset ref exist and differ while one of them, or the holding file, is moving. */
+export class AmbiguousAssetPath extends Data.TaggedError("AmbiguousAssetPath")<{
+  readonly file: string;
+  readonly raw: string;
+  readonly message: string;
+}> {}
+
 /**
  * The asset an asset ref points at in a file set: its relative reading when that file exists, else its rooted
  * reading; undefined when neither exists or the target is outside an assets folder. `relative` says which
- * reading won. Throws when both readings exist, differ, and either one or the holding file is moving.
+ * reading won. Fails with AmbiguousAssetPath when both readings exist, differ, and either one or the holding file
+ * is moving.
+ */
+export function resolveAssetTargetEffect(
+  ref: AssetRef,
+  hasFile: (path: string) => boolean,
+  isMoving: (path: string) => boolean,
+): Effect.Effect<{ target: string; relative: boolean } | undefined, AmbiguousAssetPath> {
+  const { rel, rooted, file } = ref;
+  const relativeExists = hasFile(rel), rootExists = hasFile(rooted);
+  if (relativeExists && rootExists && rel !== rooted && (isMoving(rel) || isMoving(rooted) || isMoving(file))) {
+    return Effect.fail(new AmbiguousAssetPath({ file, raw: ref.raw, message: `Ambiguous asset path in ${file}: ${ref.raw}` }));
+  }
+  const target = relativeExists ? rel : rootExists ? rooted : undefined;
+  if (!target || !target.includes("/assets/")) return Effect.succeed(undefined);
+  return Effect.succeed({ target, relative: relativeExists });
+}
+
+/**
+ * The asset an asset ref points at in a file set: its relative reading when that file exists, else its rooted
+ * reading; undefined when neither exists or the target is outside an assets folder. `relative` says which
+ * reading won. Throws AmbiguousAssetPath when both readings exist, differ, and either one or the holding file is
+ * moving.
  */
 export function resolveAssetTarget(
   ref: AssetRef,
   hasFile: (path: string) => boolean,
   isMoving: (path: string) => boolean,
 ): { target: string; relative: boolean } | undefined {
-  const { rel, rooted, file } = ref;
-  const relativeExists = hasFile(rel), rootExists = hasFile(rooted);
-  if (relativeExists && rootExists && rel !== rooted && (isMoving(rel) || isMoving(rooted) || isMoving(file))) {
-    throw Error(`Ambiguous asset path in ${file}: ${ref.raw}`);
-  }
-  const target = relativeExists ? rel : rootExists ? rooted : undefined;
-  if (!target || !target.includes("/assets/")) return undefined;
-  return { target, relative: relativeExists };
+  return Effect.runSync(resolveAssetTargetEffect(ref, hasFile, isMoving));
 }

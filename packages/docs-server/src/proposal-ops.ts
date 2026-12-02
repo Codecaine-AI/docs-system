@@ -18,9 +18,13 @@ import { draftLockStore, type DraftLockInfo } from "./draft-locks";
 import { withPathLock } from "./path-mutex";
 import { withPatchBatch } from "./patch-ledger";
 import { restoreFileWrite, rollbackSidecarWrite, type SidecarWrite } from "./sidecar-rollback";
+import { Data, Effect, Schema } from "effect"
+
+import { Unanswered, attempt, parseJson, runFacade } from "./changesets/promise-boundary";
 
 export const PROPOSALS_SIDECAR_FILENAME = "proposals.json";
 
+// Port note (S-STRUCT): DocProposal stays a TypeScript type: it uses the imported type DocOp.
 export type DocProposal = {
   id: string;
   ops: DocOp[];
@@ -36,26 +40,40 @@ export type DocProposal = {
   lint?: LintReport;
 };
 
+// Port note (S-STRUCT): ProposalsDocument stays a TypeScript type: it uses DocProposal, which stays a TypeScript type.
 export type ProposalsDocument = { schemaVersion: 1; proposals: DocProposal[] };
+// Port note (S-STRUCT): ListedDocProposal stays a TypeScript type: it intersects `DocProposal`, which is not a struct of this file.
 export type ListedDocProposal = DocProposal & { stale: boolean };
 
+// Port note (S-STRUCT): ProposalFailure stays a TypeScript type: it uses the imported type LintReport.
 type ProposalFailure = {
   ok: false;
   status: number;
   detail: string;
-  current_hash?: string;
-  expected_hash?: string;
+  current_hash?: string | undefined;
+  expected_hash?: string | undefined;
   issues?: unknown;
-  lint?: LintReport;
-  held_by?: DraftLockInfo;
+  lint?: LintReport | undefined;
+  held_by?: DraftLockInfo | undefined;
 };
 
+// Port note (S-ALIAS): SidecarRead stays a TypeScript type: it uses ProposalsDocument, which stays a TypeScript type.
 type SidecarRead =
   | { ok: true; proposals: ProposalsDocument; hash: string; raw: Buffer }
   | { ok: true; proposals: ProposalsDocument; hash: null; raw: null }
   | { ok: false; status: number; detail: string };
 
 const EMPTY_PROPOSALS: ProposalsDocument = { schemaVersion: 1, proposals: [] };
+
+/** The rollback of a staged proposal cannot run: the sidecar is unreadable, or the proposal was resolved since. */
+export class ProposalRollbackRefused extends Data.TaggedError("ProposalRollbackRefused")<{ readonly message: string }> {}
+
+/** An accept failed and its rollback did not restore every write. `message` names both; `cause` is the first failure. */
+export class ProposalRollbackIncomplete extends Data.TaggedError("ProposalRollbackIncomplete")<{
+  readonly message: string;
+  readonly cause: unknown;
+}> {}
+
 
 function proposalSidecarAbs(jsonAbs: string): string {
   return join(dirname(jsonAbs), PROPOSALS_SIDECAR_FILENAME);
@@ -99,41 +117,39 @@ function validateProposal(value: unknown): value is DocProposal {
   return true;
 }
 
-async function readProposalsSidecar(
+const readProposalsSidecar = Effect.fn("readProposalsSidecar")(function* (
   docsRoot: string,
   abs: string,
   requireReadable = false,
-): Promise<SidecarRead> {
-  let raw: Buffer;
-  try {
-    raw = await docsFs(docsRoot).readFile(abs);
-  } catch (error) {
-    // A refused path is never read; it is not an empty sidecar either.
-    if (isDocsPathRefusal(error)) return { ok: false, status: error.status, detail: error.message };
-    if (requireReadable && !(error instanceof Error && "code" in error && error.code === "ENOENT")) {
-      throw error;
-    }
-    return { ok: true, proposals: EMPTY_PROPOSALS, hash: null, raw: null };
-  }
+): Effect.fn.Return<SidecarRead, Unanswered> {
+  const read = yield* attempt(() => docsFs(docsRoot).readFile(abs)).pipe(
+    Effect.map((raw) => ({ raw })),
+    Effect.catchTag("Unanswered", (error): Effect.Effect<{ answer: SidecarRead }, Unanswered> => {
+      const cause = error.cause;
+      // A refused path is never read; it is not an empty sidecar either.
+      if (isDocsPathRefusal(cause)) return Effect.succeed({ answer: { ok: false, status: cause.status, detail: cause.message } });
+      if (requireReadable && !(cause instanceof Error && "code" in cause && cause.code === "ENOENT")) return Effect.fail(error);
+      return Effect.succeed({ answer: { ok: true, proposals: EMPTY_PROPOSALS, hash: null, raw: null } });
+    }),
+  );
+  if ("answer" in read) return read.answer;
+  const raw = read.raw;
   const content = raw.toString("utf8");
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(content);
-  } catch {
-    return { ok: false, status: 422, detail: "Proposals sidecar is not valid JSON" };
-  }
-  if (!isRecord(parsed) || parsed.schemaVersion !== 1 || !Array.isArray(parsed.proposals) ||
-      !parsed.proposals.every(validateProposal)) {
+  const parsed = parseJson(content);
+  if (!parsed) return { ok: false, status: 422, detail: "Proposals sidecar is not valid JSON" };
+  const value = parsed.value;
+  if (!isRecord(value) || value.schemaVersion !== 1 || !Array.isArray(value.proposals) ||
+      !value.proposals.every(validateProposal)) {
     return { ok: false, status: 422, detail: "Proposals sidecar failed schema validation" };
   }
-  return { ok: true, proposals: parsed as ProposalsDocument, hash: createContentHash(content), raw };
-}
+  return { ok: true, proposals: value as ProposalsDocument, hash: createContentHash(content), raw };
+});
 
-async function writeProposalsSidecar(docsRoot: string, abs: string, document: ProposalsDocument) {
+const writeProposalsSidecar = Effect.fn("writeProposalsSidecar")(function* (docsRoot: string, abs: string, document: ProposalsDocument) {
   const content = `${JSON.stringify(document, null, 2)}\n`;
-  await docsFs(docsRoot).atomicWrite(abs, content);
+  yield* attempt(() => docsFs(docsRoot).atomicWrite(abs, content));
   return { content, hash: createContentHash(content) };
-}
+});
 
 function changedBlockIds(ops: DocOp[]): string[] {
   const ids = new Set<string>();
@@ -155,19 +171,20 @@ function changedBlockIds(ops: DocOp[]): string[] {
   return [...ids];
 }
 
+// Port note (S-ALIAS): GetBundleProposalsResult stays a TypeScript type: it uses ListedDocProposal, which stays a TypeScript type.
 export type GetBundleProposalsResult =
   | { ok: true; proposals: ListedDocProposal[]; hash: string | null; docHash: string }
   | ProposalFailure;
 
-export async function getBundleProposals(
+const getBundleProposalsEffect = Effect.fn("getBundleProposals")(function* (
   docsRoot: string,
   path: string,
-): Promise<GetBundleProposalsResult> {
+): Effect.fn.Return<GetBundleProposalsResult, Unanswered> {
   const jsonAbs = resolveDocBundleJsonPath(docsRoot, path);
   if (!jsonAbs) return { ok: false, status: 400, detail: `Invalid docs path: ${path}` };
-  const loaded = await loadDocBundle(docsRoot, path);
+  const loaded = yield* attempt(() => loadDocBundle(docsRoot, path));
   if ("error" in loaded) return { ok: false, ...loaded.error };
-  const existing = await readProposalsSidecar(docsRoot, proposalSidecarAbs(jsonAbs));
+  const existing = yield* readProposalsSidecar(docsRoot, proposalSidecarAbs(jsonAbs));
   if (!existing.ok) return existing;
   return {
     ok: true,
@@ -178,54 +195,116 @@ export async function getBundleProposals(
     hash: existing.hash,
     docHash: loaded.docHash,
   };
+});
+
+export async function getBundleProposals(
+  docsRoot: string,
+  path: string,
+): Promise<GetBundleProposalsResult> {
+  return runFacade(getBundleProposalsEffect(docsRoot, path));
 }
 
+// Port note (S-STRUCT): StageBundleProposalInput stays a TypeScript type: it uses the imported type DocOp.
 export type StageBundleProposalInput = {
   ops: DocOp[];
   summary: string;
-  expectedHash?: string;
-  annotationId?: string;
-  alias?: string;
-  sessionId?: string;
+  expectedHash?: string | undefined;
+  annotationId?: string | undefined;
+  alias?: string | undefined;
+  sessionId?: string | undefined;
 };
 
+// Port note (S-ALIAS): StageBundleProposalResult stays a TypeScript type: it uses DocProposal, which stays a TypeScript type.
 export type StageBundleProposalResult =
   | { ok: true; proposal: DocProposal; proposals: ProposalsDocument; hash: string; lint: LintReport }
   | ProposalFailure;
 
 type TrackStagedProposal = (rollback: () => Promise<void>) => void;
 
-async function appendStagedProposal(
+/** The locked rollback of one staged proposal: put back the sidecar bytes, or drop only that proposal. */
+const rollbackStagedProposal = Effect.fn("rollbackStagedProposal")(function* (
+  docsRoot: string,
+  path: string,
+  before: Buffer | null,
+  writtenContent: string,
+  proposalId: string,
+) {
+  const current = yield* readProposalsSidecar(docsRoot, path, true);
+  if (!current.ok) return yield* new ProposalRollbackRefused({ message: current.detail });
+  if (current.raw?.equals(Buffer.from(writtenContent))) {
+    const fs = docsFs(docsRoot);
+    if (before === null) yield* attempt(() => fs.unlink(path));
+    else yield* attempt(() => fs.atomicWrite(path, before));
+    return;
+  }
+
+  // An unrelated proposal can be staged or resolved between this write and rollback.
+  const owned = current.proposals.proposals.find((item) => item.id === proposalId);
+  if (!owned) return;
+  if (owned.status !== "staged") return yield* new ProposalRollbackRefused({ message: `Proposal ${proposalId} was already ${owned.status}.` });
+  yield* writeProposalsSidecar(docsRoot, path, {
+    ...current.proposals,
+    proposals: current.proposals.proposals.filter((item) => item.id !== proposalId),
+  });
+});
+
+/** The rollback a staging hands to its caller: a Promise, run under the sidecar lock. */
+function stagedProposalRollback(
+  docsRoot: string,
+  path: string,
+  before: Buffer | null,
+  writtenContent: string,
+  proposalId: string,
+): () => Promise<void> {
+  return () => withPathLock(path, () => runFacade(rollbackStagedProposal(docsRoot, path, before, writtenContent, proposalId)));
+}
+
+const appendStagedProposal = Effect.fn("appendStagedProposal")(function* (
   docsRoot: string,
   path: string,
   existing: Extract<SidecarRead, { ok: true }>,
   proposal: DocProposal,
   lint: LintReport,
-  trackRollback?: TrackStagedProposal,
-): Promise<StageBundleProposalResult> {
+  trackRollback: TrackStagedProposal | undefined,
+): Effect.fn.Return<StageBundleProposalResult, Unanswered> {
   const proposals = { schemaVersion: 1 as const, proposals: [...existing.proposals.proposals, proposal] };
-  const written = await writeProposalsSidecar(docsRoot, path, proposals);
-  trackRollback?.(() => withPathLock(path, async () => {
-    const current = await readProposalsSidecar(docsRoot, path, true);
-    if (!current.ok) throw new Error(current.detail);
-    if (current.raw?.equals(Buffer.from(written.content))) {
-      const fs = docsFs(docsRoot);
-      if (existing.raw === null) await fs.unlink(path);
-      else await fs.atomicWrite(path, existing.raw);
-      return;
-    }
-
-    // An unrelated proposal can be staged or resolved between this write and rollback.
-    const owned = current.proposals.proposals.find((item) => item.id === proposal.id);
-    if (!owned) return;
-    if (owned.status !== "staged") throw new Error(`Proposal ${proposal.id} was already ${owned.status}.`);
-    await writeProposalsSidecar(docsRoot, path, {
-      ...current.proposals,
-      proposals: current.proposals.proposals.filter((item) => item.id !== proposal.id),
-    });
-  }));
+  const written = yield* writeProposalsSidecar(docsRoot, path, proposals);
+  trackRollback?.(stagedProposalRollback(docsRoot, path, existing.raw, written.content, proposal.id));
   return { ok: true, proposal, proposals, hash: written.hash, lint };
-}
+});
+
+const stageBundleProposalLocked = Effect.fn("stageBundleProposal")(function* (
+  docsRoot: string,
+  path: string,
+  sidecarAbs: string,
+  input: StageBundleProposalInput,
+  sessionId: string | undefined,
+  trackRollback: TrackStagedProposal | undefined,
+): Effect.fn.Return<StageBundleProposalResult, Unanswered> {
+  const loaded = yield* attempt(() => loadDocBundle(docsRoot, path));
+  if ("error" in loaded) return { ok: false, ...loaded.error };
+  if (input.expectedHash && input.expectedHash !== loaded.docHash) {
+    return { ok: false, status: 409, detail: "Doc bundle is stale; reload before staging proposal.", current_hash: loaded.docHash, expected_hash: input.expectedHash };
+  }
+  const lock = draftLockStore.forRoot(docsRoot).checkForMutation({ kind: "doc", path: loaded.bundlePath }, sessionId ?? input.sessionId);
+  if (lock.blocked) return { ok: false, status: 423, detail: "Draft in progress — another session is editing this file.", held_by: lock.heldBy };
+  const dryRun = applyOps(loaded.document, input.ops, () => randomUUID());
+  if (!dryRun.ok) return { ok: false, status: 400, detail: "Doc ops failed to apply", issues: dryRun.issues };
+  yield* attempt(() => textMeasureReady());
+  const lint = lintDocument(dryRun.doc, { phase: "draft", baseline: loaded.document });
+  const existing = yield* readProposalsSidecar(docsRoot, sidecarAbs);
+  if (!existing.ok) return existing;
+  const proposal: DocProposal = {
+    lint,
+    id: randomUUID(), ops: input.ops, changedBlockIds: changedBlockIds(input.ops),
+    summary: input.summary, baseHash: loaded.docHash,
+    ...(input.annotationId !== undefined ? { annotationId: input.annotationId } : {}),
+    ...(input.alias !== undefined ? { alias: input.alias } : {}),
+    ...(input.sessionId !== undefined ? { sessionId: input.sessionId } : {}),
+    status: "staged", createdAt: new Date().toISOString(),
+  };
+  return yield* appendStagedProposal(docsRoot, sidecarAbs, existing, proposal, lint, trackRollback);
+});
 
 export async function stageBundleProposal(
   docsRoot: string,
@@ -243,32 +322,43 @@ export async function stageBundleProposal(
     return { ok: false, status: 400, detail: "Proposal summary is invalid" };
   }
   const sidecarAbs = proposalSidecarAbs(jsonAbs);
-  return withPathLock(sidecarAbs, async () => {
-    const loaded = await loadDocBundle(docsRoot, path);
-    if ("error" in loaded) return { ok: false as const, ...loaded.error };
-    if (input.expectedHash && input.expectedHash !== loaded.docHash) {
-      return { ok: false as const, status: 409, detail: "Doc bundle is stale; reload before staging proposal.", current_hash: loaded.docHash, expected_hash: input.expectedHash };
-    }
-    const lock = draftLockStore.forRoot(docsRoot).checkForMutation({ kind: "doc", path: loaded.bundlePath }, sessionId ?? input.sessionId);
-    if (lock.blocked) return { ok: false as const, status: 423, detail: "Draft in progress — another session is editing this file.", held_by: lock.heldBy };
-    const dryRun = applyOps(loaded.document, input.ops, () => randomUUID());
-    if (!dryRun.ok) return { ok: false as const, status: 400, detail: "Doc ops failed to apply", issues: dryRun.issues };
-    await textMeasureReady();
-    const lint = lintDocument(dryRun.doc, { phase: "draft", baseline: loaded.document });
-    const existing = await readProposalsSidecar(docsRoot, sidecarAbs);
-    if (!existing.ok) return existing;
-    const proposal: DocProposal = {
-      lint,
-      id: randomUUID(), ops: input.ops, changedBlockIds: changedBlockIds(input.ops),
-      summary: input.summary, baseHash: loaded.docHash,
-      ...(input.annotationId !== undefined ? { annotationId: input.annotationId } : {}),
-      ...(input.alias !== undefined ? { alias: input.alias } : {}),
-      ...(input.sessionId !== undefined ? { sessionId: input.sessionId } : {}),
-      status: "staged", createdAt: new Date().toISOString(),
-    };
-    return appendStagedProposal(docsRoot, sidecarAbs, existing, proposal, lint, trackRollback);
-  });
+  // The lock is the Promise path mutex: the facade runs the locked Effect once inside it.
+  return withPathLock(sidecarAbs, () =>
+    runFacade(stageBundleProposalLocked(docsRoot, path, sidecarAbs, input, sessionId, trackRollback)));
 }
+
+const stageAgainstDocumentLocked = Effect.fn("stageBundleProposalAgainstDocument")(function* (
+  docsRoot: string,
+  path: string,
+  sidecarAbs: string,
+  input: StageBundleProposalInput,
+  baseHash: string,
+  lint: LintReport,
+  sessionId: string | undefined,
+  trackRollback: TrackStagedProposal | undefined,
+): Effect.fn.Return<StageBundleProposalResult, Unanswered> {
+  const lock = draftLockStore.forRoot(docsRoot).checkForMutation(
+    { kind: "doc", path: normalizeBundlePath(path) },
+    sessionId ?? input.sessionId,
+  );
+  if (lock.blocked) return { ok: false, status: 423, detail: "Draft in progress — another session is editing this file.", held_by: lock.heldBy };
+  const existing = yield* readProposalsSidecar(docsRoot, sidecarAbs);
+  if (!existing.ok) return existing;
+  const proposal: DocProposal = {
+    lint,
+    id: randomUUID(),
+    ops: input.ops,
+    changedBlockIds: changedBlockIds(input.ops),
+    summary: input.summary,
+    baseHash,
+    ...(input.annotationId !== undefined ? { annotationId: input.annotationId } : {}),
+    ...(input.alias !== undefined ? { alias: input.alias } : {}),
+    ...(input.sessionId !== undefined ? { sessionId: input.sessionId } : {}),
+    status: "staged",
+    createdAt: new Date().toISOString(),
+  };
+  return yield* appendStagedProposal(docsRoot, sidecarAbs, existing, proposal, lint, trackRollback);
+});
 
 /**
  * Stages against a supplied virtual base document. Split-doc uses this for
@@ -299,123 +389,135 @@ export async function stageBundleProposalAgainstDocument(
   await textMeasureReady();
   const lint = lintDocument(dryRun.doc, { phase: "draft", baseline: baseDocument });
   const sidecarAbs = proposalSidecarAbs(jsonAbs);
-  return withPathLock(sidecarAbs, async () => {
-    const lock = draftLockStore.forRoot(docsRoot).checkForMutation(
-      { kind: "doc", path: normalizeBundlePath(path) },
-      sessionId ?? input.sessionId,
-    );
-    if (lock.blocked) return { ok: false as const, status: 423, detail: "Draft in progress — another session is editing this file.", held_by: lock.heldBy };
-    const existing = await readProposalsSidecar(docsRoot, sidecarAbs);
-    if (!existing.ok) return existing;
-    const proposal: DocProposal = {
-      lint,
-      id: randomUUID(),
-      ops: input.ops,
-      changedBlockIds: changedBlockIds(input.ops),
-      summary: input.summary,
-      baseHash,
-      ...(input.annotationId !== undefined ? { annotationId: input.annotationId } : {}),
-      ...(input.alias !== undefined ? { alias: input.alias } : {}),
-      ...(input.sessionId !== undefined ? { sessionId: input.sessionId } : {}),
-      status: "staged",
-      createdAt: new Date().toISOString(),
-    };
-    return appendStagedProposal(docsRoot, sidecarAbs, existing, proposal, lint, trackRollback);
-  });
+  // The lock is the Promise path mutex: the facade runs the locked Effect once inside it.
+  return withPathLock(sidecarAbs, () =>
+    runFacade(stageAgainstDocumentLocked(docsRoot, path, sidecarAbs, input, baseHash, lint, sessionId, trackRollback)));
 }
 
-export type AcceptBundleProposalInput = { expectedHash?: string; sessionId?: string };
+export const AcceptBundleProposalInput = Schema.Struct({
+  expectedHash: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  sessionId: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+export type AcceptBundleProposalInput = typeof AcceptBundleProposalInput.Type
+// Port note (S-ALIAS): AcceptBundleProposalResult stays a TypeScript type: it uses DocProposal, which stays a TypeScript type.
 export type AcceptBundleProposalResult =
-  | { ok: true; proposal: DocProposal; proposals: ProposalsDocument; proposalsHash: string; doc: DocDocument; hash: string; patchId: string; lint: LintReport; normalization?: { ops: DocOp[]; message: string } }
+  | { ok: true; proposal: DocProposal; proposals: ProposalsDocument; proposalsHash: string; doc: DocDocument; hash: string; patchId: string; lint: LintReport; normalization?: { ops: DocOp[]; message: string } | undefined }
   | ProposalFailure;
+
+// Port note (S-STRUCT): AcceptBundleProposalOptions stays a TypeScript type: it holds callbacks.
+type AcceptBundleProposalOptions = {
+  lintPhase?: "draft" | "complete";
+  onApplied?: (entry: { patchId: string; proposal: DocProposal }) => void;
+  onSidecarWritten?: (kind: "proposal" | "annotation", write: SidecarWrite) => void;
+};
+
+/** The locked part of acceptBundleProposal: apply the ops, then write the sidecars, rolling back here when asked. */
+const acceptBundleProposalLocked = Effect.fn("acceptBundleProposal")(function* (
+  docsRoot: string,
+  path: string,
+  sidecarAbs: string,
+  proposalId: string,
+  input: AcceptBundleProposalInput,
+  options: AcceptBundleProposalOptions | undefined,
+  rollbackHere: boolean,
+): Effect.fn.Return<AcceptBundleProposalResult, Unanswered | ProposalRollbackIncomplete> {
+  const existing = yield* readProposalsSidecar(docsRoot, sidecarAbs);
+  if (!existing.ok) return existing;
+  if (input.expectedHash && input.expectedHash !== existing.hash) return { ok: false, status: 409, detail: "Proposals sidecar is stale; reload before accepting.", current_hash: existing.hash ?? undefined, expected_hash: input.expectedHash };
+  const index = existing.proposals.proposals.findIndex((item) => item.id === proposalId);
+  const proposal = existing.proposals.proposals[index];
+  const before = existing.raw;
+  if (index < 0 || proposal === undefined || before === null) return { ok: false, status: 404, detail: `Proposal not found: ${proposalId}` };
+  if (proposal.status !== "staged") return { ok: false, status: 409, detail: `Proposal is already ${proposal.status}.` };
+  const loaded = yield* attempt(() => loadDocBundle(docsRoot, path));
+  if ("error" in loaded) return { ok: false, ...loaded.error };
+  if (loaded.docHash !== proposal.baseHash) return { ok: false, status: 409, detail: "stale-proposal", current_hash: loaded.docHash, expected_hash: proposal.baseHash };
+  let rollbackDoc: (() => Promise<string | undefined>) | undefined;
+  const applied = yield* attempt(() => applyDocOpsToBundle(docsRoot, path, proposal.ops, proposal.baseHash, input.sessionId ?? proposal.sessionId, {
+    lintPhase: options?.lintPhase ?? "complete",
+    ...(rollbackHere ? { onWritten: (rollback: () => Promise<string | undefined>) => { rollbackDoc = rollback; } } : {}),
+  }));
+  if (!applied.ok) {
+    if (applied.status === 409) return { ...applied, detail: "stale-proposal" };
+    return applied;
+  }
+  const accepted: DocProposal = { ...proposal, status: "accepted", resolvedAt: new Date().toISOString() };
+  const proposals: ProposalsDocument = { schemaVersion: 1, proposals: existing.proposals.proposals.map((item, itemIndex) => itemIndex === index ? accepted : item) };
+  let proposalWrite: SidecarWrite | undefined;
+  let annotationWrite: SidecarWrite | undefined;
+  const rollback = (detail: string) => attempt(async () => {
+    const annotationError = annotationWrite && await rollbackSidecarWrite(docsRoot, annotationWrite);
+    const proposalError = proposalWrite && await restoreFileWrite(docsRoot, proposalWrite, "Sidecar");
+    const docError = await rollbackDoc?.();
+    const errors = [annotationError, proposalError, docError].filter(Boolean);
+    return errors.length ? `${detail} Rollback incomplete: ${errors.join("; ")}` : detail;
+  });
+  const result = yield* Effect.gen(function* (): Effect.fn.Return<AcceptBundleProposalResult, Unanswered> {
+    yield* Effect.try({
+      try: () => options?.onApplied?.({ patchId: applied.patchId, proposal: accepted }),
+      catch: (cause) => new Unanswered({ cause }),
+    });
+    const written = yield* writeProposalsSidecar(docsRoot, sidecarAbs, proposals);
+    const write = { path: sidecarAbs, before, after: written.content };
+    if (rollbackHere) proposalWrite = write;
+    yield* Effect.try({
+      try: () => options?.onSidecarWritten?.("proposal", write),
+      catch: (cause) => new Unanswered({ cause }),
+    });
+    const annotationId = accepted.annotationId;
+    const attached = annotationId
+      ? yield* attempt(() => attachAgentRunToAnnotation(docsRoot, path, {
+        annotationId,
+        sessionId: input.sessionId ?? accepted.sessionId ?? "anonymous",
+        patchId: applied.patchId,
+        summary: accepted.summary,
+        changedIds: accepted.changedBlockIds,
+      }, (write) => {
+        if (rollbackHere) annotationWrite = write;
+        options?.onSidecarWritten?.("annotation", write);
+      }))
+      : undefined;
+    if (attached && !attached.ok) return attached;
+    return {
+      ok: true,
+      proposal: accepted,
+      proposals,
+      proposalsHash: written.hash,
+      doc: applied.doc,
+      hash: applied.hash,
+      patchId: applied.patchId,
+      lint: applied.lint,
+      normalization: applied.normalization,
+    };
+  }).pipe(
+    Effect.catchTag("Unanswered", (error): Effect.Effect<never, Unanswered | ProposalRollbackIncomplete> => {
+      if (!rollbackHere) return Effect.fail(error);
+      const detail = error.cause instanceof Error ? error.cause.message : String(error.cause);
+      return rollback(detail).pipe(
+        Effect.flatMap((restored): Effect.Effect<never, Unanswered | ProposalRollbackIncomplete> =>
+          restored !== detail ? Effect.fail(new ProposalRollbackIncomplete({ message: restored, cause: error.cause })) : Effect.fail(error)),
+      );
+    }),
+  );
+  if (!result.ok && rollbackHere) return { ...result, detail: yield* rollback(result.detail) };
+  return result;
+});
 
 export async function acceptBundleProposal(
   docsRoot: string,
   path: string,
   proposalId: string,
   input: AcceptBundleProposalInput = {},
-  options?: {
-    lintPhase?: "draft" | "complete";
-    onApplied?: (entry: { patchId: string; proposal: DocProposal }) => void;
-    onSidecarWritten?: (kind: "proposal" | "annotation", write: SidecarWrite) => void;
-  },
+  options?: AcceptBundleProposalOptions,
 ): Promise<AcceptBundleProposalResult> {
   const jsonAbs = resolveDocBundleJsonPath(docsRoot, path);
   if (!jsonAbs) return { ok: false, status: 400, detail: `Invalid docs path: ${path}` };
   const sidecarAbs = proposalSidecarAbs(jsonAbs);
   // The change-set coordinator supplies both hooks and rolls back the whole batch.
   const rollbackHere = !options?.onApplied || !options.onSidecarWritten;
-  const accept = () => withPathLock(sidecarAbs, async (): Promise<AcceptBundleProposalResult> => {
-    const existing = await readProposalsSidecar(docsRoot, sidecarAbs);
-    if (!existing.ok) return existing;
-    if (input.expectedHash && input.expectedHash !== existing.hash) return { ok: false as const, status: 409, detail: "Proposals sidecar is stale; reload before accepting.", current_hash: existing.hash ?? undefined, expected_hash: input.expectedHash };
-    const index = existing.proposals.proposals.findIndex((item) => item.id === proposalId);
-    if (index < 0 || existing.raw === null) return { ok: false as const, status: 404, detail: `Proposal not found: ${proposalId}` };
-    const proposal = existing.proposals.proposals[index];
-    if (proposal.status !== "staged") return { ok: false as const, status: 409, detail: `Proposal is already ${proposal.status}.` };
-    const loaded = await loadDocBundle(docsRoot, path);
-    if ("error" in loaded) return { ok: false as const, ...loaded.error };
-    if (loaded.docHash !== proposal.baseHash) return { ok: false as const, status: 409, detail: "stale-proposal", current_hash: loaded.docHash, expected_hash: proposal.baseHash };
-    let rollbackDoc: (() => Promise<string | undefined>) | undefined;
-    const applied = await applyDocOpsToBundle(docsRoot, path, proposal.ops, proposal.baseHash, input.sessionId ?? proposal.sessionId, {
-      lintPhase: options?.lintPhase ?? "complete",
-      onWritten: rollbackHere ? (rollback) => { rollbackDoc = rollback; } : undefined,
-    });
-    if (!applied.ok) {
-      if (applied.status === 409) return { ...applied, detail: "stale-proposal" };
-      return applied;
-    }
-    const accepted: DocProposal = { ...proposal, status: "accepted", resolvedAt: new Date().toISOString() };
-    const proposals: ProposalsDocument = { schemaVersion: 1, proposals: existing.proposals.proposals.map((item, itemIndex) => itemIndex === index ? accepted : item) };
-    let proposalWrite: SidecarWrite | undefined;
-    let annotationWrite: SidecarWrite | undefined;
-    const rollback = async (detail: string) => {
-      const annotationError = annotationWrite && await rollbackSidecarWrite(docsRoot, annotationWrite);
-      const proposalError = proposalWrite && await restoreFileWrite(docsRoot, proposalWrite, "Sidecar");
-      const docError = await rollbackDoc?.();
-      const errors = [annotationError, proposalError, docError].filter(Boolean);
-      return errors.length ? `${detail} Rollback incomplete: ${errors.join("; ")}` : detail;
-    };
-    let result: AcceptBundleProposalResult;
-    try {
-      options?.onApplied?.({ patchId: applied.patchId, proposal: accepted });
-      const written = await writeProposalsSidecar(docsRoot, sidecarAbs, proposals);
-      const write = { path: sidecarAbs, before: existing.raw, after: written.content };
-      if (rollbackHere) proposalWrite = write;
-      options?.onSidecarWritten?.("proposal", write);
-      const attached = accepted.annotationId
-        ? await attachAgentRunToAnnotation(docsRoot, path, {
-          annotationId: accepted.annotationId,
-          sessionId: input.sessionId ?? accepted.sessionId ?? "anonymous",
-          patchId: applied.patchId,
-          summary: accepted.summary,
-          changedIds: accepted.changedBlockIds,
-        }, (write) => {
-          if (rollbackHere) annotationWrite = write;
-          options?.onSidecarWritten?.("annotation", write);
-        })
-        : undefined;
-      result = attached && !attached.ok ? attached : {
-        ok: true,
-        proposal: accepted,
-        proposals,
-        proposalsHash: written.hash,
-        doc: applied.doc,
-        hash: applied.hash,
-        patchId: applied.patchId,
-        lint: applied.lint,
-        normalization: applied.normalization,
-      };
-    } catch (error) {
-      if (!rollbackHere) throw error;
-      const detail = error instanceof Error ? error.message : String(error);
-      const restored = await rollback(detail);
-      if (restored !== detail) throw new Error(restored, { cause: error });
-      throw error;
-    }
-    if (!result.ok && rollbackHere) return { ...result, detail: await rollback(result.detail) };
-    return result;
-  });
+  // The lock is the Promise path mutex: the facade runs the locked Effect once inside it.
+  const accept = () => withPathLock(sidecarAbs, () =>
+    runFacade(acceptBundleProposalLocked(docsRoot, path, sidecarAbs, proposalId, input, options, rollbackHere)));
 
   if (!rollbackHere) return accept();
   // A refused accept must not evict an earlier undo entry before its patch is removed.
@@ -423,7 +525,12 @@ export async function acceptBundleProposal(
   return withPatchBatch(docsRoot, accept);
 }
 
-export type RejectBundleProposalInput = { expectedHash?: string; sessionId?: string };
+export const RejectBundleProposalInput = Schema.Struct({
+  expectedHash: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  sessionId: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+export type RejectBundleProposalInput = typeof RejectBundleProposalInput.Type
+// Port note (S-ALIAS): RejectBundleProposalResult stays a TypeScript type: it uses DocProposal, which stays a TypeScript type.
 export type RejectBundleProposalResult =
   | { ok: true; proposal: DocProposal; proposals: ProposalsDocument; hash: string }
   | ProposalFailure;
@@ -438,6 +545,28 @@ export function hasActiveSiblingProposal(proposals: ProposalsDocument, proposal:
   );
 }
 
+const rejectBundleProposalLocked = Effect.fn("rejectBundleProposal")(function* (
+  docsRoot: string,
+  path: string,
+  sidecarAbs: string,
+  proposalId: string,
+  input: RejectBundleProposalInput,
+): Effect.fn.Return<RejectBundleProposalResult, Unanswered> {
+  const existing = yield* readProposalsSidecar(docsRoot, sidecarAbs);
+  if (!existing.ok) return existing;
+  if (input.expectedHash && input.expectedHash !== existing.hash) return { ok: false, status: 409, detail: "Proposals sidecar is stale; reload before rejecting.", current_hash: existing.hash ?? undefined, expected_hash: input.expectedHash };
+  const index = existing.proposals.proposals.findIndex((item) => item.id === proposalId);
+  const proposal = existing.proposals.proposals[index];
+  if (index < 0 || proposal === undefined) return { ok: false, status: 404, detail: `Proposal not found: ${proposalId}` };
+  if (proposal.status !== "staged") return { ok: false, status: 409, detail: `Proposal is already ${proposal.status}.` };
+  const lock = draftLockStore.forRoot(docsRoot).checkForMutation({ kind: "doc", path: normalizeBundlePath(path) }, input.sessionId ?? proposal.sessionId);
+  if (lock.blocked) return { ok: false, status: 423, detail: "Draft in progress — another session is editing this file.", held_by: lock.heldBy };
+  const rejected: DocProposal = { ...proposal, status: "rejected", resolvedAt: new Date().toISOString() };
+  const proposals: ProposalsDocument = { schemaVersion: 1, proposals: existing.proposals.proposals.map((item, itemIndex) => itemIndex === index ? rejected : item) };
+  const written = yield* writeProposalsSidecar(docsRoot, sidecarAbs, proposals);
+  return { ok: true, proposal: rejected, proposals, hash: written.hash };
+});
+
 export async function rejectBundleProposal(
   docsRoot: string,
   path: string,
@@ -447,19 +576,6 @@ export async function rejectBundleProposal(
   const jsonAbs = resolveDocBundleJsonPath(docsRoot, path);
   if (!jsonAbs) return { ok: false, status: 400, detail: `Invalid docs path: ${path}` };
   const sidecarAbs = proposalSidecarAbs(jsonAbs);
-  return withPathLock(sidecarAbs, async () => {
-    const existing = await readProposalsSidecar(docsRoot, sidecarAbs);
-    if (!existing.ok) return existing;
-    if (input.expectedHash && input.expectedHash !== existing.hash) return { ok: false as const, status: 409, detail: "Proposals sidecar is stale; reload before rejecting.", current_hash: existing.hash ?? undefined, expected_hash: input.expectedHash };
-    const index = existing.proposals.proposals.findIndex((item) => item.id === proposalId);
-    if (index < 0) return { ok: false as const, status: 404, detail: `Proposal not found: ${proposalId}` };
-    const proposal = existing.proposals.proposals[index];
-    if (proposal.status !== "staged") return { ok: false as const, status: 409, detail: `Proposal is already ${proposal.status}.` };
-    const lock = draftLockStore.forRoot(docsRoot).checkForMutation({ kind: "doc", path: normalizeBundlePath(path) }, input.sessionId ?? proposal.sessionId);
-    if (lock.blocked) return { ok: false as const, status: 423, detail: "Draft in progress — another session is editing this file.", held_by: lock.heldBy };
-    const rejected: DocProposal = { ...proposal, status: "rejected", resolvedAt: new Date().toISOString() };
-    const proposals: ProposalsDocument = { schemaVersion: 1, proposals: existing.proposals.proposals.map((item, itemIndex) => itemIndex === index ? rejected : item) };
-    const written = await writeProposalsSidecar(docsRoot, sidecarAbs, proposals);
-    return { ok: true as const, proposal: rejected, proposals, hash: written.hash };
-  });
+  // The lock is the Promise path mutex: the facade runs the locked Effect once inside it.
+  return withPathLock(sidecarAbs, () => runFacade(rejectBundleProposalLocked(docsRoot, path, sidecarAbs, proposalId, input)));
 }

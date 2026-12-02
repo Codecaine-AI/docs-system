@@ -1,3 +1,5 @@
+import { Schema } from "effect"
+
 /**
  * Typed inline code (theme lab, THEME-LAB-2 §3). Every backtick chip shares
  * one soft neutral background; only its TEXT color says what the code is, so
@@ -6,7 +8,8 @@
  * on the dark page (the same palette the code panels use), so a chip in
  * prose looks the way the token does in the editor.
  */
-export type ChipKind = "path" | "string" | "type" | "call" | "literal" | "keyword" | "prop" | "other";
+export const ChipKind = Schema.Literals(["path", "string", "type", "call", "literal", "keyword", "prop", "other"])
+export type ChipKind = typeof ChipKind.Type
 
 /**
  * The ONE inline-code classifier: every typed chip in the viewer (delta-span

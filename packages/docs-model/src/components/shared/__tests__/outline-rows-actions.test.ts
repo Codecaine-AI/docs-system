@@ -96,10 +96,10 @@ describe("call-stack row actions", () => {
       }),
     );
     const frames = props.frames as { frames: unknown[] }[];
-    expect(frames[0].frames[0]).toEqual({ text: "begin()", change: "modified", source: "a.ts:1" });
+    expect(frames[0]!.frames[0]).toEqual({ text: "begin()", change: "modified", source: "a.ts:1" });
 
     const cleared = mustOk(run(callStack.updateRow, csBlock(), { path: [0, 1], patch: { kind: null } }));
-    expect((cleared.frames as { frames: unknown[] }[])[0].frames[1]).toEqual({ text: "!ready", frames: [{ text: "exit(1)" }] });
+    expect((cleared.frames as { frames: unknown[] }[])[0]!.frames[1]).toEqual({ text: "!ready", frames: [{ text: "exit(1)" }] });
   });
 
   it("updateRow rejects bad paths, unknown kinds and empty patches", () => {
@@ -111,7 +111,7 @@ describe("call-stack row actions", () => {
 
   it("removeRow removes a row with its subtree", () => {
     const props = mustOk(run(callStack.removeRow, csBlock(), { path: [0, 1] }));
-    expect((props.frames as { frames: unknown[] }[])[0].frames).toEqual([{ text: "start()", comment: "boot", change: "added" }]);
+    expect((props.frames as { frames: unknown[] }[])[0]!.frames).toEqual([{ text: "start()", comment: "boot", change: "added" }]);
     expect(issuePaths(run(callStack.removeRow, csBlock(), { path: [0, 5] }))).toEqual(["$.params.path"]);
     expect(run(callStack.removeRow, csBlock(), { path: [] }).ok).toBe(false);
   });

@@ -1,5 +1,6 @@
 import type { NavItemConfig, NavSection } from './types';
 
+// Port note (S-STRUCT): Match stays a TypeScript type: it uses the imported type NavItemConfig.
 /** The one item that matches the page, with the items above it. */
 type Match = { chain: NavItemConfig[]; exact: boolean; href: string };
 

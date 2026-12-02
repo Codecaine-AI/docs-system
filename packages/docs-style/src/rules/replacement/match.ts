@@ -31,6 +31,7 @@ import { hasFiniteVerb, PREPOSITIONS } from "../../text/clause";
 import { quotedRanges } from "../../text/quotes";
 import { editPlainSpans, plainRanges, spanProse } from "../../text/span-edit";
 import type { StyleMatch, StyleRule } from "../../types";
+import { Schema } from "effect"
 
 // ---------------------------------------------------------------------------------------------
 // Word index: find listed words and phrases at word boundaries
@@ -71,13 +72,14 @@ export function wordIndex<T>(entries: readonly WordEntry<T>[]): WordIndex<T> {
   return index;
 }
 
-export interface FindOptions {
+export const FindOptions = Schema.Struct({
   /**
    * Match an all-caps spelling, such as "AI" for the name "ai". Off by default, because an
    * all-caps word in prose is usually code: "ALTER" in "ALTER TABLE".
    */
-  acronyms?: boolean;
-}
+  acronyms: Schema.mutableKey(Schema.optionalKey(Schema.Boolean))
+})
+export type FindOptions = typeof FindOptions.Type
 
 /**
  * Every use of an indexed word in `text` (proseText form): the longest entry at each word start.
@@ -172,11 +174,12 @@ export function mentionTables(context: LintContext): Set<string> {
   return ids;
 }
 
-export interface Located {
-  start: number;
-  end: number;
-  text: string;
-}
+export const Located = Schema.Struct({
+  start: Schema.mutableKey(Schema.Number),
+  end: Schema.mutableKey(Schema.Number),
+  text: Schema.mutableKey(Schema.String)
+})
+export type Located = typeof Located.Type
 
 /** The sentences of `text` with their offsets, so a match can name its sentence. */
 export function sentenceSpans(text: string): Located[] {
@@ -227,11 +230,8 @@ const IN_ORDER_PREDICATE =
 const PASSIVE =
   /\b(?:is|are|was|were|be|been|being|am|has|have|had|having|gets?|got|gotten)(?:\s+(?:not|also|already|just|then|never|still|first|now|\w+ly))?\s+$/i;
 
-type Replace =
-  | { kind: "delete" }
-  | { kind: "swap"; text: string }
-  | { kind: "options"; options: string[] }
-  | { kind: "instruction"; text: string };
+const Replace = Schema.Union([Schema.Struct({ kind: Schema.mutableKey(Schema.Literal("delete")) }), Schema.Struct({ kind: Schema.mutableKey(Schema.Literal("swap")), text: Schema.mutableKey(Schema.String) }), Schema.Struct({ kind: Schema.mutableKey(Schema.Literal("options")), options: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String))) }), Schema.Struct({ kind: Schema.mutableKey(Schema.Literal("instruction")), text: Schema.mutableKey(Schema.String) })])
+type Replace = typeof Replace.Type
 
 /** How a row's `replace` reads. Only a plain word or phrase can be swapped in. */
 function readReplace(replace: string): Replace {
@@ -254,7 +254,7 @@ function canFix(row: Replacement): boolean {
  * The finds in a find string, lowercase. Commas separate finds ("please note, note that"), and a
  * part in parentheses names a sense ("doc (as a noun)").
  */
-export function readFind(find: string): { words: string[]; sense?: string }[] {
+export function readFind(find: string): { words: string[]; sense?: string | undefined }[] {
   return find
     .toLowerCase()
     .split(/,\s+/)
@@ -265,6 +265,7 @@ export function readFind(find: string): { words: string[]; sense?: string }[] {
     .filter((part) => part.words.length > 0);
 }
 
+// Port note (S-STRUCT): Variant stays a TypeScript type: it uses the imported type Replacement.
 /** One spelling of a row in prose: its own words or an inflected form. */
 interface Variant {
   row: Replacement;
@@ -277,9 +278,9 @@ interface Variant {
   /** True when the find can also be a noun, so a noun use still counts. */
   noun: boolean;
   /** The swap in dictionary form, for a row with one replacement. */
-  lemma?: string;
+  lemma?: string | undefined;
   /** The part of speech the find's sense needs, from "(as a noun)". */
-  sense?: PartOfSpeech;
+  sense?: PartOfSpeech | undefined;
 }
 
 const PLAIN_WORDS = /^[a-z]+(?:-[a-z]+)*(?: [a-z]+(?:-[a-z]+)*)*$/;
@@ -347,6 +348,7 @@ function compileRows(rows: readonly Replacement[]): WordIndex<Variant> {
 // Page facts: what the rest of a page says about a swap
 // ---------------------------------------------------------------------------------------------
 
+// Port note (S-STRUCT): PageFacts stays a TypeScript type: it uses the generic type `ReadonlySet<Replacement>`.
 /** What the rest of a page says about a swap. Read once per page, and only when a swap needs it. */
 interface PageFacts {
   /**
@@ -360,10 +362,11 @@ interface PageFacts {
 }
 
 /** One prose field, and whether it is title case: the page title or a heading. */
-interface PageField {
-  text: string;
-  titleCase: boolean;
-}
+const PageField = Schema.Struct({
+  text: Schema.mutableKey(Schema.String),
+  titleCase: Schema.mutableKey(Schema.Boolean)
+})
+type PageField = typeof PageField.Type
 
 /** The prose fields of a page, as detect reads them. */
 function pageFields(page: DocDocument): PageField[] {
@@ -435,21 +438,23 @@ function namesRun(field: PageField): boolean {
 // Hits and safe fixes
 // ---------------------------------------------------------------------------------------------
 
-interface Fix {
-  from: number;
-  to: number;
-  insert: string;
-}
+const Fix = Schema.Struct({
+  from: Schema.mutableKey(Schema.Number),
+  to: Schema.mutableKey(Schema.Number),
+  insert: Schema.mutableKey(Schema.String)
+})
+type Fix = typeof Fix.Type
 
+// Port note (S-STRUCT): DenyHit stays a TypeScript type: it uses the imported type Replacement.
 interface DenyHit {
   row: Replacement;
   start: number;
   end: number;
   matched: string;
   /** The swap in the matched form. Undefined when the row has no single replacement or the form is unclear. */
-  swap?: string;
+  swap?: string | undefined;
   /** The edit that applies the swap or deletion with no review. Undefined when it is not safe. */
-  fix?: Fix;
+  fix?: Fix | undefined;
 }
 
 const TAGS: Record<PartOfSpeech, string> = { verb: "VERB", noun: "NOUN", adjective: "ADJ", adverb: "ADV" };
@@ -534,7 +539,7 @@ function isUse(text: string, hit: WordHit<Variant>, tokens: () => Token[]): bool
 }
 
 /** The swap in the matched form, and the fix when it is safe to apply with no review. */
-function swapFor(text: string, hit: WordHit<Variant>, tokens: () => Token[], page: () => PageFacts): { insert?: string; fix?: Fix } {
+function swapFor(text: string, hit: WordHit<Variant>, tokens: () => Token[], page: () => PageFacts): { insert?: string | undefined; fix?: Fix | undefined } {
   const { row, lemma, verb, noun } = hit.value;
   if (lemma === undefined) return {};
   const token = tokenAt(tokens(), hit.start);
@@ -853,6 +858,7 @@ function fixableRanges(block: DocBlock | undefined, field: string, text: string)
   return plainRanges(block.text);
 }
 
+// Port note (S-STRUCT): DenyListRuleSpec stays a TypeScript type: it uses the imported type Replacement.
 export interface DenyListRuleSpec {
   id: string;
   docsPath: string;
@@ -894,15 +900,17 @@ export function denyListRule(spec: DenyListRuleSpec): StyleRule {
         const located = sentenceSpans(field.text);
         const block = field.blockId ? context.document.blocks[field.blockId] : undefined;
         const ranges = fixableRanges(block, field.field, field.text);
-        for (const hit of hits)
+        for (const hit of hits) {
+          const sentence = sentenceAt(located, hit.start);
           matches.push({
-            blockId: field.blockId,
+            ...(field.blockId === undefined ? {} : { blockId: field.blockId }),
             field: field.field,
             message: denyMessage(hit),
             evidence: hit.matched,
-            sentence: sentenceAt(located, hit.start),
+            ...(sentence === undefined ? {} : { sentence }),
             autofixable: hit.fix !== undefined && ranges.some(([a, b]) => hit.fix!.from >= a && hit.fix!.to <= b),
           });
+        }
       }
       return matches;
     },

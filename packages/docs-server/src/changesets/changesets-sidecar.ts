@@ -5,40 +5,51 @@ import { isSafeRelativePath } from "@codecaine-ai/docs-index/paths";
 import { docsFs } from "@codecaine-ai/docs-index/safe-path";
 
 import { withPathLock } from "../path-mutex";
+import { Effect, Schema } from "effect"
+
+import { attempt, errnoCode, parseJson, type Unanswered } from "./promise-boundary";
 
 /** Corpus-level directory containing one JSON file per change-set. */
 export const CHANGESETS_DIRECTORY = ".changesets";
 
-export type DocChangeSetStatus = "open" | "applied" | "declined";
+export const DocChangeSetStatus = Schema.Literals(["open", "applied", "declined"])
+export type DocChangeSetStatus = typeof DocChangeSetStatus.Type
 
-export type DocChangeSetTreeOp =
-  | { kind: "create-doc"; docPath: string; title: string }
-  | { kind: "delete-doc"; docPath: string }
-  | { kind: "move-doc"; from: string; to: string };
+export const DocChangeSetTreeOp = Schema.Union([Schema.Struct({ kind: Schema.mutableKey(Schema.Literal("create-doc")), docPath: Schema.mutableKey(Schema.String), title: Schema.mutableKey(Schema.String) }), Schema.Struct({ kind: Schema.mutableKey(Schema.Literal("delete-doc")), docPath: Schema.mutableKey(Schema.String) }), Schema.Struct({ kind: Schema.mutableKey(Schema.Literal("move-doc")), from: Schema.mutableKey(Schema.String), to: Schema.mutableKey(Schema.String) })])
+export type DocChangeSetTreeOp = typeof DocChangeSetTreeOp.Type
 
+// Port note (S-STRUCT): PositionedDocChangeSetTreeOp stays a TypeScript type: it intersects `DocChangeSetTreeOp`, which is not a struct of this file.
 export type PositionedDocChangeSetTreeOp = DocChangeSetTreeOp & { position: number };
 
-export type DocChangeSetEntry = { docPath: string; proposalId: string };
+export const DocChangeSetEntry = Schema.Struct({
+  docPath: Schema.mutableKey(Schema.String),
+  proposalId: Schema.mutableKey(Schema.String)
+})
+export type DocChangeSetEntry = typeof DocChangeSetEntry.Type
 
-export type DocChangeSetAnnotationMigration = {
-  fromDocPath: string;
-  toDocPath: string;
-  blockIds: string[];
-  remap?: Record<string, string>;
-};
+export const DocChangeSetAnnotationMigration = Schema.Struct({
+  fromDocPath: Schema.mutableKey(Schema.String),
+  toDocPath: Schema.mutableKey(Schema.String),
+  blockIds: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String))),
+  remap: Schema.mutableKey(Schema.optionalKey(Schema.Record(Schema.String, Schema.mutableKey(Schema.String))))
+})
+export type DocChangeSetAnnotationMigration = typeof DocChangeSetAnnotationMigration.Type
 
 /** Who closed a change-set: a person, its pull request (merged or closed), or its Session reaching done with no PR. */
-export type DocChangeSetResolvedBy = "person" | "pr-merged" | "pr-closed" | "session-done";
+export const DocChangeSetResolvedBy = Schema.Literals(["person", "pr-merged", "pr-closed", "session-done"])
+export type DocChangeSetResolvedBy = typeof DocChangeSetResolvedBy.Type
 
 export const DOC_CHANGESET_RESOLVED_BY: readonly DocChangeSetResolvedBy[] = ["person", "pr-merged", "pr-closed", "session-done"];
 
 /** Why the last accept refused: each page whose live hash is not the base its proposal was staged on. */
-export type DocChangeSetConflict = {
-  at: string;
-  detail: string;
-  pages: Array<{ docPath: string; baseHash: string; liveHash: string | null }>;
-};
+export const DocChangeSetConflict = Schema.Struct({
+  at: Schema.mutableKey(Schema.String),
+  detail: Schema.mutableKey(Schema.String),
+  pages: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.Struct({ docPath: Schema.mutableKey(Schema.String), baseHash: Schema.mutableKey(Schema.String), liveHash: Schema.mutableKey(Schema.NullOr(Schema.String)) }))))
+})
+export type DocChangeSetConflict = typeof DocChangeSetConflict.Type
 
+// Port note (S-STRUCT): DocChangeSet stays a TypeScript type: it uses PositionedDocChangeSetTreeOp, which stays a TypeScript type.
 export type DocChangeSet = {
   id: string;
   summary: string;
@@ -62,33 +73,39 @@ export type DocChangeSet = {
   compoundPatchId?: string;
 };
 
+// Port note (S-STRUCT): CreateDocChangeSetInput stays a TypeScript type: it uses PositionedDocChangeSetTreeOp, which stays a TypeScript type.
 export type CreateDocChangeSetInput = {
   summary: string;
-  sessionId?: string;
-  branch?: string;
-  annotationId?: string;
-  annotationDocPath?: string;
-  alias?: string;
+  sessionId?: string | undefined;
+  branch?: string | undefined;
+  annotationId?: string | undefined;
+  annotationDocPath?: string | undefined;
+  alias?: string | undefined;
   entries: DocChangeSetEntry[];
   treeOps?: PositionedDocChangeSetTreeOp[];
   annotationMigrations?: DocChangeSetAnnotationMigration[];
 };
 
-export type ChangeSetSidecarFailure = {
-  ok: false;
-  status: 400 | 404 | 422 | 500;
-  detail: string;
-};
+export const ChangeSetSidecarFailure = Schema.Struct({
+  ok: Schema.mutableKey(Schema.Literal(false)),
+  status: Schema.mutableKey(Schema.Literals([400, 404, 422, 500])),
+  detail: Schema.mutableKey(Schema.String)
+})
+export type ChangeSetSidecarFailure = typeof ChangeSetSidecarFailure.Type
 
+// Port note (S-ALIAS): ReadChangeSetRecordResult stays a TypeScript type: it uses DocChangeSet, which stays a TypeScript type.
 export type ReadChangeSetRecordResult =
   | { ok: true; changeset: DocChangeSet }
   | ChangeSetSidecarFailure;
 
+// Port note (S-ALIAS): ListChangeSetRecordsResult stays a TypeScript type: it uses DocChangeSet, which stays a TypeScript type.
 export type ListChangeSetRecordsResult =
   | { ok: true; changesets: DocChangeSet[] }
   | ChangeSetSidecarFailure;
 
+// Port note (S-ALIAS): WriteChangeSetRecordResult stays a TypeScript type: it uses ReadChangeSetRecordResult, which stays a TypeScript type.
 export type WriteChangeSetRecordResult = ReadChangeSetRecordResult;
+// Port note (S-ALIAS): CreateChangeSetRecordResult stays a TypeScript type: it uses ReadChangeSetRecordResult, which stays a TypeScript type.
 export type CreateChangeSetRecordResult = ReadChangeSetRecordResult;
 
 const CHANGESET_ID_PATTERN = /^[A-Za-z0-9-]+$/;
@@ -234,58 +251,63 @@ function schemaFailure(id: string): ChangeSetSidecarFailure {
   };
 }
 
-export async function readChangeSetRecord(
+export const readChangeSetRecordEffect = Effect.fn("readChangeSetRecord")(function* (
   docsRoot: string,
   id: string,
-): Promise<ReadChangeSetRecordResult> {
+): Effect.fn.Return<ReadChangeSetRecordResult> {
   const abs = changeSetRecordAbs(docsRoot, id);
   if (!abs) {
     return { ok: false, status: 400, detail: `Invalid change-set id: ${id}` };
   }
 
-  let raw: string;
-  try {
-    raw = await docsFs(docsRoot).readFile(abs, "utf8");
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-      return { ok: false, status: 404, detail: `Change-set not found: ${id}` };
-    }
-    return { ok: false, status: 500, detail: `Failed to read change-set: ${id}` };
-  }
+  const read = yield* attempt(() => docsFs(docsRoot).readFile(abs, "utf8")).pipe(
+    Effect.map((raw) => ({ raw })),
+    Effect.catchTag("Unanswered", (error): Effect.Effect<{ failure: ChangeSetSidecarFailure }> => {
+      if (errnoCode(error) === "ENOENT") {
+        return Effect.succeed({ failure: { ok: false, status: 404, detail: `Change-set not found: ${id}` } });
+      }
+      return Effect.succeed({ failure: { ok: false, status: 500, detail: `Failed to read change-set: ${id}` } });
+    }),
+  );
+  if ("failure" in read) return read.failure;
 
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return { ok: false, status: 422, detail: `Change-set record is not valid JSON: ${id}` };
-  }
-  if (!isDocChangeSet(parsed) || parsed.id !== id) return schemaFailure(id);
-  return { ok: true, changeset: parsed };
+  const parsed = parseJson(read.raw);
+  if (!parsed) return { ok: false, status: 422, detail: `Change-set record is not valid JSON: ${id}` };
+  const value = parsed.value;
+  if (!isDocChangeSet(value) || value.id !== id) return schemaFailure(id);
+  return { ok: true, changeset: value };
+});
+
+export async function readChangeSetRecord(
+  docsRoot: string,
+  id: string,
+): Promise<ReadChangeSetRecordResult> {
+  return Effect.runPromise(readChangeSetRecordEffect(docsRoot, id));
 }
 
-export async function listChangeSetRecords(
+const listChangeSetRecordsEffect = Effect.fn("listChangeSetRecords")(function* (
   docsRoot: string,
-): Promise<ListChangeSetRecordsResult> {
-  let filenames: string[];
-  try {
-    const entries = await docsFs(docsRoot).readdirEntries(changeSetsDirectoryAbs(docsRoot));
-    filenames = entries
-      // An apply journal (`<id>.journal.json`) is not a record.
-      .filter((entry) => entry.isFile() && entry.name.endsWith(".json") && !entry.name.endsWith(".journal.json"))
-      .map((entry) => entry.name)
-      .sort();
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-      return { ok: true, changesets: [] };
-    }
-    return { ok: false, status: 500, detail: "Failed to list change-set records" };
-  }
+): Effect.fn.Return<ListChangeSetRecordsResult> {
+  const listed = yield* attempt(() => docsFs(docsRoot).readdirEntries(changeSetsDirectoryAbs(docsRoot))).pipe(
+    Effect.map((entries) => ({
+      filenames: entries
+        // An apply journal (`<id>.journal.json`) is not a record.
+        .filter((entry) => entry.isFile() && entry.name.endsWith(".json") && !entry.name.endsWith(".journal.json"))
+        .map((entry) => entry.name)
+        .sort(),
+    })),
+    Effect.catchTag("Unanswered", (error): Effect.Effect<{ answer: ListChangeSetRecordsResult }> => {
+      if (errnoCode(error) === "ENOENT") return Effect.succeed({ answer: { ok: true, changesets: [] } });
+      return Effect.succeed({ answer: { ok: false, status: 500, detail: "Failed to list change-set records" } });
+    }),
+  );
+  if ("answer" in listed) return listed.answer;
 
   const changesets: DocChangeSet[] = [];
-  for (const filename of filenames) {
+  for (const filename of listed.filenames) {
     const id = filename.slice(0, -".json".length);
     if (!isValidChangeSetId(id)) return schemaFailure(filename);
-    const loaded = await readChangeSetRecord(docsRoot, id);
+    const loaded = yield* readChangeSetRecordEffect(docsRoot, id);
     if (!loaded.ok) return loaded;
     changesets.push(loaded.changeset);
   }
@@ -293,7 +315,24 @@ export async function listChangeSetRecords(
   changesets.sort((left, right) =>
     left.createdAt.localeCompare(right.createdAt) || left.id.localeCompare(right.id));
   return { ok: true, changesets };
+});
+
+export async function listChangeSetRecords(
+  docsRoot: string,
+): Promise<ListChangeSetRecordsResult> {
+  return Effect.runPromise(listChangeSetRecordsEffect(docsRoot));
 }
+
+/** The locked write of one record: a failed write answers 500 with the record id. */
+const writeRecordLocked = (docsRoot: string, abs: string, content: string, changeset: DocChangeSet): Effect.Effect<WriteChangeSetRecordResult> =>
+  attempt(() => docsFs(docsRoot).atomicWrite(abs, content)).pipe(
+    Effect.as<WriteChangeSetRecordResult>({ ok: true, changeset }),
+    Effect.orElseSucceed((): WriteChangeSetRecordResult => ({
+      ok: false,
+      status: 500,
+      detail: `Failed to write change-set record: ${changeset.id}`,
+    })),
+  );
 
 export async function writeChangeSetRecord(
   docsRoot: string,
@@ -308,20 +347,15 @@ export async function writeChangeSetRecord(
   }
   const content = `${JSON.stringify(changeset, null, 2)}\n`;
 
-  return withPathLock(abs, async (): Promise<WriteChangeSetRecordResult> => {
-    try {
-      await docsFs(docsRoot).atomicWrite(abs, content);
-      return { ok: true, changeset };
-    } catch {
-      return {
-        ok: false,
-        status: 500,
-        detail: `Failed to write change-set record: ${changeset.id}`,
-      };
-    }
-  });
+  // The lock is the Promise path mutex: the facade runs the locked Effect once inside it.
+  return withPathLock(abs, () => Effect.runPromise(writeRecordLocked(docsRoot, abs, content, changeset)));
 }
 
+/** writeChangeSetRecord for Effect callers. A failed write is a result; only the lock can fail it. */
+export const writeChangeSetRecordEffect = (docsRoot: string, changeset: DocChangeSet): Effect.Effect<WriteChangeSetRecordResult, Unanswered> =>
+  attempt(() => writeChangeSetRecord(docsRoot, changeset));
+
+// Stays a Promise function: it builds the record and hands it to the writeChangeSetRecord facade.
 export async function createChangeSetRecord(
   docsRoot: string,
   input: CreateDocChangeSetInput,

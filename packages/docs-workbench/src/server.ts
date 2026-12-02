@@ -3,6 +3,7 @@ import { handlePdfExport } from "./pdf-export";
 import { existsSync } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
+import { Data, Effect } from "effect";
 
 import { Elysia } from "elysia";
 import type { Database } from "bun:sqlite";
@@ -41,13 +42,14 @@ import {
 // Re-exported for existing consumers/tests of the serve app's surface.
 export { validateCanvasPayload };
 
+// Port note (S-STRUCT): DocsServeAppOptions stays a TypeScript type: it uses the imported type SharedDocsApiOptions.
 export interface DocsServeAppOptions {
   /** Route document API traffic through the shared authority; credentials stay server-side. */
-  sharedApi?: SharedDocsApiOptions;
+  sharedApi?: SharedDocsApiOptions | undefined;
   /** Absolute path to the docs tree to serve. */
   docsRoot: string;
   /** Theme folder used by the theme API; defaults to the docs-root sibling. */
-  themesRoot?: string;
+  themesRoot?: string | undefined;
   /**
    * Folder holding the shared GLOBAL theme (`<root>/global/`, reserved id
    * `global`). Omit to serve repo themes only. In shared-API mode the
@@ -55,15 +57,15 @@ export interface DocsServeAppOptions {
    * `GET /api/serve-config` `globalTheme`. `runServe` resolves the machine
    * default (docs-server resolveGlobalThemesRoot).
    */
-  globalThemesRoot?: string;
+  globalThemesRoot?: string | undefined;
   /**
    * The machine's central CODE theme folder (`<state dir>/code-themes/`,
    * docs-server resolveCodeThemesRoot). Omit to serve the built-in code
    * themes only (imports then answer 409). `runServe` resolves the default.
    */
-  codeThemesRoot?: string;
+  codeThemesRoot?: string | undefined;
   /** Built SPA directory to serve at `/`; omit for API-only (tests). */
-  staticDir?: string | null;
+  staticDir?: string | null | undefined;
   /**
    * Watch the docs tree on disk and publish change events for edits made
    * OUTSIDE the API (hand edits, agents, CLI writes) so open workbench tabs
@@ -72,7 +74,7 @@ export interface DocsServeAppOptions {
    * (an app that never `listen()`s/`stop()`s would leak the watcher);
    * `runServe` turns it on.
    */
-  watchFs?: boolean;
+  watchFs?: boolean | undefined;
   /**
    * Serve as a theme CONSUMER (`docs-cli serve --theme-locked`): the docs
    * routes refuse theme writes, and `GET /api/serve-config` tells the SPA
@@ -80,10 +82,26 @@ export interface DocsServeAppOptions {
    * apps whose theme is authored in the primary docs-system checkout —
    * without it each origin's localStorage rail state wins and viewers drift.
    */
-  themeLocked?: boolean;
+  themeLocked?: boolean | undefined;
   /** Explicit development UI origins allowed to request offline PDF printing. */
-  pdfOrigins?: string[];
+  pdfOrigins?: string[] | undefined;
 }
+
+/** The backlinks index could not be opened, neither on the tree nor in memory. */
+export class BacklinksInitError extends Data.TaggedError("BacklinksInitError")<{
+  readonly message: string;
+  readonly cause: unknown;
+}> {}
+
+const openAndScan = (docsRoot: string, dbPath: string) =>
+  Effect.tryPromise({
+    try: async () => {
+      const db = await openBacklinksDb(dbPath);
+      const result = await rescanAll(docsRoot, db);
+      return { db, ...result };
+    },
+    catch: (cause) => new BacklinksInitError({ message: cause instanceof Error ? cause.message : String(cause), cause }),
+  });
 
 /**
  * Opens (and populates) the backlinks index for `docsRoot`. Prefers the
@@ -91,18 +109,16 @@ export interface DocsServeAppOptions {
  * index falls back to an in-memory database so read-only checkouts still get
  * backlinks (rebuilt per process).
  */
-export async function initBacklinksDb(
+export const initBacklinksDbEffect = (docsRoot: string) =>
+  openAndScan(docsRoot, docsRoot).pipe(
+    Effect.catch(() => openAndScan(docsRoot, ":memory:").pipe(Effect.map((result) => ({ ...result, dbPath: ":memory:" })))),
+  );
+
+/** Promise facade of initBacklinksDbEffect. */
+export function initBacklinksDb(
   docsRoot: string,
 ): Promise<{ db: Database; dbPath: string; sourcesScanned: number; refsIndexed: number }> {
-  try {
-    const db = await openBacklinksDb(docsRoot);
-    const result = await rescanAll(docsRoot, db);
-    return { db, ...result };
-  } catch {
-    const db = await openBacklinksDb(":memory:");
-    const result = await rescanAll(docsRoot, db);
-    return { db, ...result, dbPath: ":memory:" };
-  }
+  return Effect.runPromise(initBacklinksDbEffect(docsRoot));
 }
 
 export function createDocsServeApp(options: DocsServeAppOptions) {
@@ -131,9 +147,9 @@ export function createDocsServeApp(options: DocsServeAppOptions) {
     const store = createDocsStore(docsRoot);
     app.use(createDocsRoutes(store, {
       themeLocked,
-      themesRoot: options.themesRoot,
-      globalThemesRoot: options.globalThemesRoot,
-      codeThemesRoot: options.codeThemesRoot,
+      ...(options.themesRoot !== undefined ? { themesRoot: options.themesRoot } : {}),
+      ...(options.globalThemesRoot !== undefined ? { globalThemesRoot: options.globalThemesRoot } : {}),
+      ...(options.codeThemesRoot !== undefined ? { codeThemesRoot: options.codeThemesRoot } : {}),
     }));
     if (options.watchFs) {
       const watcher = watchDocsRoot(docsRoot, (event) => store.publishChange(event));
@@ -153,6 +169,7 @@ export function createDocsServeApp(options: DocsServeAppOptions) {
     // Without explicit cache headers browsers cache heuristically, so a tab
     // can keep loading a pre-rebuild bundle entirely from cache. The shell
     // must always revalidate; hashed /assets/ files are immutable by name.
+    // Stays async: part of an Elysia route handler; the runner is the route.
     const serveIndex = async () =>
       new Response(await readFile(indexAbs), {
         headers: {
@@ -160,6 +177,7 @@ export function createDocsServeApp(options: DocsServeAppOptions) {
           "Cache-Control": "no-cache",
         },
       });
+    // Stays async: an Elysia handler; the runner is the route.
     app.get("/*", async ({ path }) => {
       if (path === "/" || path === "/index.html") return serveIndex();
       const abs = resolveStaticFilePath(staticDir, path);
@@ -185,10 +203,11 @@ export function createDocsServeApp(options: DocsServeAppOptions) {
   return app;
 }
 
+// Port note (S-STRUCT): StartDocsServeOptions stays a TypeScript type: it uses DocsServeAppOptions, which stays a TypeScript type.
 export interface StartDocsServeOptions extends DocsServeAppOptions {
   port: number;
   /** Bind address. Defaults to loopback — the served docs tree may be private. */
-  hostname?: string;
+  hostname?: string | undefined;
 }
 
 export function startDocsServe(options: StartDocsServeOptions) {

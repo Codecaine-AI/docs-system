@@ -1,3 +1,5 @@
+import { Schema } from "effect"
+
 /**
  * The host side of the `app-embed` block. The doc stores only a reference to
  * an app a codebase declares; the host (the docs app, a static-site editor,
@@ -6,16 +8,17 @@
  */
 
 /** The parts of an `app-embed` block's props that name the app view. */
-export type AppEmbedRef = {
+export const AppEmbedRef = Schema.Struct({
   /** Codebase ent_ id. Omitted: the codebase whose docs project holds the doc. */
-  codebase?: string;
+  codebase: Schema.mutableKey(Schema.optionalKey(Schema.String)),
   /** App id the codebase declares. */
-  app: string;
+  app: Schema.mutableKey(Schema.String),
   /** View id inside the app. */
-  view?: string;
+  view: Schema.mutableKey(Schema.optionalKey(Schema.String)),
   /** Extra query string, without a leading `?`. */
-  params?: string;
-};
+  params: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+export type AppEmbedRef = typeof AppEmbedRef.Type
 
 /** Resolves app references for one render surface (`ctx.appEmbeds`, `DocEditor`'s and `mountDraftEditor`'s `appEmbeds`). */
 export type AppEmbedHost = {

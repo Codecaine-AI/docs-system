@@ -1,12 +1,18 @@
 import type { APIRequestContext, Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
+import { Schema } from "effect"
 
 // Editing and autosave keeper flows (AGENTS.md product areas). Each case
 // edits its own fixture doc, so cases sharing a worker never touch one doc.
 
-type Bundle = { doc_hash: string; doc: { title: string; blocks: Record<string, { text?: { insert: string }[] }> } };
+const Bundle = Schema.Struct({
+  doc_hash: Schema.mutableKey(Schema.String),
+  doc: Schema.mutableKey(Schema.Struct({ title: Schema.mutableKey(Schema.String), blocks: Schema.mutableKey(Schema.Record(Schema.String, Schema.mutableKey(Schema.Struct({ text: Schema.mutableKey(Schema.optionalKey(Schema.mutable(Schema.Array(Schema.Struct({ insert: Schema.mutableKey(Schema.String) }))))) })))) }))
+})
+type Bundle = typeof Bundle.Type
 
+// Stays async: a Playwright helper that drives the page; Playwright is the runner.
 async function bundle(request: APIRequestContext, path: string): Promise<Bundle> {
   const response = await request.get(`/api/bundle?path=${path}`);
   expect(response.ok()).toBe(true);
@@ -17,6 +23,7 @@ function blockText(doc: Bundle, blockId = "b-1"): string {
   return (doc.doc.blocks[blockId]?.text ?? []).map((span) => span.insert).join("");
 }
 
+// Stays async: a Playwright helper that drives the page; Playwright is the runner.
 /** Another writer (a second tab or an agent) replaces the doc's paragraph. */
 async function writeAs(request: APIRequestContext, path: string, text: string, sessionId: string) {
   const { doc_hash } = await bundle(request, path);
@@ -25,6 +32,7 @@ async function writeAs(request: APIRequestContext, path: string, text: string, s
   });
 }
 
+// Stays async: a Playwright helper that drives the page; Playwright is the runner.
 /**
  * Puts the caret at the end of the paragraph and types. The click lands in the
  * paragraph block to the right of its last line, so the caret is at the end
@@ -43,6 +51,7 @@ async function typeAtEnd(page: Page, paragraph: string, text: string) {
 
 const opsSaved = (page: Page) => page.waitForResponse((r) => r.url().endsWith("/api/ops") && r.request().method() === "POST" && r.ok());
 
+// Stays async: a Playwright test callback; Playwright is the runner.
 test("edits text in place and autosaves it", async ({ page, request }) => {
   await page.goto("/#/50-autosave");
   await expect(page.getByRole("main").getByText("The lamp burns until dawn.")).toBeVisible();
@@ -57,6 +66,7 @@ test("edits text in place and autosaves it", async ({ page, request }) => {
   await expect(page.getByRole("main").getByText("The lamp burns until dawn. Then it rests.")).toBeVisible();
 });
 
+// Stays async: a Playwright test callback; Playwright is the runner.
 test("undoes the last save", async ({ page, request }) => {
   await page.goto("/#/55-undo");
   await expect(page.getByRole("main").getByText("Keep this line as it is.")).toBeVisible();
@@ -73,6 +83,7 @@ test("undoes the last save", async ({ page, request }) => {
   expect(blockText(await bundle(request, "55-undo"))).toBe("Keep this line as it is.");
 });
 
+// Stays async: a Playwright test callback; Playwright is the runner.
 test("renames the page from its title", async ({ page, request }) => {
   await page.goto("/#/51-title");
   const title = page.getByRole("main").getByRole("heading", { level: 1 });
@@ -90,6 +101,7 @@ test("renames the page from its title", async ({ page, request }) => {
   await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toHaveText("Harbor Log");
 });
 
+// Stays async: a Playwright test callback; Playwright is the runner.
 test("keeps the draft when the doc changed elsewhere, reloads on request, and saves the draft only when asked", async ({ page, request }) => {
   // The page misses the other writer's change: its live event stream is down.
   await page.route("**/api/events*", (route) => route.abort());
@@ -122,6 +134,7 @@ test("keeps the draft when the doc changed elsewhere, reloads on request, and sa
   expect(blockText(await bundle(request, "52-stale"))).toBe("Both keepers write here. Mine too.");
 });
 
+// Stays async: a Playwright test callback; Playwright is the runner.
 test("pauses saving while another session holds the draft lock", async ({ page, request }) => {
   const lock = await request.post("/api/draft-lock/acquire", { data: { path: "54-locked", sessionId: "other-keeper", kind: "doc" } });
   expect(lock.ok()).toBe(true);
@@ -135,6 +148,7 @@ test("pauses saving while another session holds the draft lock", async ({ page, 
   expect(blockText(await bundle(request, "54-locked"))).toBe("Only one keeper at a time.");
 });
 
+// Stays async: a Playwright test callback; Playwright is the runner.
 test("shows another writer's change live", async ({ page, request }) => {
   await page.goto("/#/53-live");
   await expect(page.getByRole("main").getByText("Watch this line change.")).toBeVisible();

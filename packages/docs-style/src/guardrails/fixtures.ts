@@ -36,12 +36,13 @@ export const finding = (ruleId: string, tier: 1 | 2 = 1): StyleFinding => ({
 /** A Judge that answers every question with `answer`, or throws it, and records what it was asked. */
 export function recordingJudge(answer: number | Error | undefined): Judge & { asked: JudgeQuestion[] } {
   const asked: JudgeQuestion[] = [];
+  // Stays a Promise method: a test fake of the Judge seam, which rejects with the error it was given.
   return {
     asked,
-    async ask(questions) {
+    ask(questions) {
       asked.push(...questions);
-      if (answer instanceof Error) throw answer;
-      return new Map(answer === undefined ? [] : questions.map((question) => [question.key, answer]));
+      if (answer instanceof Error) return Promise.reject(answer);
+      return Promise.resolve(new Map(answer === undefined ? [] : questions.map((question) => [question.key, answer])));
     },
   };
 }
@@ -49,13 +50,14 @@ export function recordingJudge(answer: number | Error | undefined): Judge & { as
 /** A Verifier that answers every comparison with `answer` (same, or these differences), or throws it, and records what it was asked. */
 export function recordingVerifier(answer: "same" | MeaningDifference[] | Error): Verifier & { compared: Parameters<Verifier["compare"]>[0][] } {
   const compared: Parameters<Verifier["compare"]>[0][] = [];
+  // Stays a Promise method: a test fake of the Verifier seam, which rejects with the error it was given.
   return {
     compared,
-    async compare(input) {
+    compare(input) {
       compared.push(input);
-      if (answer instanceof Error) throw answer;
+      if (answer instanceof Error) return Promise.reject(answer);
       const differences = answer === "same" ? [] : answer;
-      return { same: answer === "same", differences, model: "fake-verifier", ms: 0 };
+      return Promise.resolve({ same: answer === "same", differences, model: "fake-verifier", ms: 0 });
     },
   };
 }

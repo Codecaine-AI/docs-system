@@ -9,6 +9,7 @@ import {
   type ProcessOutlineStep,
 } from "@codecaine-ai/docs-model";
 import type { DocBlock, DocValidationIssue } from "@codecaine-ai/docs-model/doc-schema";
+import { Schema } from "effect"
 
 /**
  * Hand-editing brain for the process outline. Everything here is PURE: a
@@ -28,17 +29,27 @@ import type { DocBlock, DocValidationIssue } from "@codecaine-ai/docs-model/doc-
  */
 
 /** Index path into the step forest; `[]` names the root list, never a step. */
-export type StepPath = readonly number[];
+export const StepPath = Schema.Array(Schema.Number)
+export type StepPath = typeof StepPath.Type
 
 /** One typed component action, shaped like the `componentAction` doc op's payload. */
-export type OutlineAction = { action: string; params: Record<string, unknown> };
+export const OutlineAction = Schema.Struct({
+  action: Schema.mutableKey(Schema.String),
+  params: Schema.mutableKey(Schema.Record(Schema.String, Schema.mutableKey(Schema.Unknown)))
+})
+export type OutlineAction = typeof OutlineAction.Type
 
+// Port note (S-ALIAS): OutlineActionsResult stays a TypeScript type: it uses the imported type DocValidationIssue.
 export type OutlineActionsResult =
   | { ok: true; props: Record<string, unknown> }
   | { ok: false; issues: DocValidationIssue[] };
 
 /** Where the caret goes after a plan commits; `"end"` = end of that step's text. */
-export type CaretTarget = { path: StepPath; offset: number | "end" };
+export const CaretTarget = Schema.Struct({
+  path: Schema.mutableKey(StepPath),
+  offset: Schema.mutableKey(Schema.Union([Schema.Number, Schema.Literal("end")]))
+})
+export type CaretTarget = typeof CaretTarget.Type
 
 /**
  * A keystroke's outcome: the actions to commit (in order) and where the caret
@@ -48,10 +59,18 @@ export type CaretTarget = { path: StepPath; offset: number | "end" };
  * under, a note that would gain children, an empty step that still owns a
  * subtree).
  */
-export type OutlinePlan = { actions: OutlineAction[]; caret: CaretTarget | "keep" | "clear" };
+export const OutlinePlan = Schema.Struct({
+  actions: Schema.mutableKey(Schema.mutable(Schema.Array(OutlineAction))),
+  caret: Schema.mutableKey(Schema.Union([CaretTarget, Schema.Literal("keep"), Schema.Literal("clear")]))
+})
+export type OutlinePlan = typeof OutlinePlan.Type
 
 /** The focused line's live editing state: its raw text (backticks visible) and caret offset within it. */
-export type LineState = { text: string; caret: number };
+export const LineState = Schema.Struct({
+  text: Schema.mutableKey(Schema.String),
+  caret: Schema.mutableKey(Schema.Number)
+})
+export type LineState = typeof LineState.Type
 
 /** Synthetic block for the pure action `apply` calls — actions only read `props`. */
 function outlineBlock(props: Record<string, unknown>): DocBlock {
@@ -276,7 +295,7 @@ export function planSplit(
   const caret = Math.max(0, Math.min(line.caret, line.text.length));
   const before = line.text.slice(0, caret);
   const after = line.text.slice(caret);
-  const nextPath = [...path.slice(0, -1), path[path.length - 1] + 1];
+  const nextPath = [...path.slice(0, -1), path[path.length - 1]! + 1];
   const insert: OutlineAction = {
     action: "process-outline.insertStep",
     params: {
@@ -302,7 +321,7 @@ export function planIndent(
   line: LineState,
 ): OutlinePlan | null {
   if (path.length === 0) return null;
-  const index = path[path.length - 1];
+  const index = path[path.length - 1]!;
   if (index === 0) return null;
   const prefix = path.slice(0, -1);
   const siblings = siblingsAt(steps, prefix);
@@ -331,7 +350,7 @@ export function planOutdent(
   line: LineState,
 ): OutlinePlan | null {
   if (path.length < 2) return null;
-  const parentIndex = path[path.length - 2];
+  const parentIndex = path[path.length - 2]!;
   const target = [...path.slice(0, -2), parentIndex + 1];
   return {
     actions: withTextFlush(steps, path, line.text, [

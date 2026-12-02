@@ -20,7 +20,7 @@ export function getProjectStatusColor(status: string): string {
     paused: "bg-status-warning-fill text-status-warning border border-status-warning-border",
     archived: "bg-status-danger-fill text-status-danger border border-status-danger-border",
   };
-  return colors[status] || colors.pending;
+  return colors[status] || colors.pending!;
 }
 
 /**
@@ -32,7 +32,7 @@ export function getPhaseStatusColor(status: "complete" | "in_progress" | "pendin
     in_progress: "bg-status-info animate-pulse",
     pending: "bg-muted-foreground/30",
   };
-  return colors[status] || colors.pending;
+  return colors[status] || colors.pending!;
 }
 
 /**
@@ -45,7 +45,7 @@ export function getSessionStatusColor(status: string): string {
     awaiting_user_input: "bg-status-warning-fill text-status-warning border border-status-warning-border",
     failed: "bg-status-danger-fill text-status-danger border border-status-danger-border",
   };
-  return colors[status] || colors.idle;
+  return colors[status] || colors.idle!;
 }
 
 /**
@@ -87,5 +87,5 @@ export function getAgentStatusColorUtil(status: string): string {
     failed: "bg-status-danger-fill text-status-danger border border-status-danger-border",
     cancelled: "bg-status-warning-fill text-status-warning border border-status-warning-border",
   };
-  return colors[status] || colors.pending;
+  return colors[status] || colors.pending!;
 }

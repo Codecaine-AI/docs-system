@@ -1,10 +1,12 @@
 import { flat } from '@codecaine-ai/design-system';
 import { readBundledWoff2 } from './font-files' with { type: 'macro' };
+import { Schema } from "effect"
 
 // Inlined at build time: the bundled woff2 faces as base64, by file stem.
 const WOFF2: Record<string, string> = readBundledWoff2();
 
-type Family = 'Inter' | 'IBM Plex Mono';
+const Family = Schema.Literals(["Inter", "IBM Plex Mono"])
+type Family = typeof Family.Type
 const FACES: Record<Family, Record<number, string>> = {
   'Inter': {400: 'Inter-Regular', 500: 'Inter-Medium', 600: 'Inter-SemiBold', 700: 'Inter-Bold'},
   'IBM Plex Mono': {400: 'IBMPlexMono-Regular', 500: 'IBMPlexMono-Medium', 600: 'IBMPlexMono-SemiBold'},

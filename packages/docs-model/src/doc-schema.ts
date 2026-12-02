@@ -2,6 +2,8 @@
 
 import type { SpectreRef } from "./spectre-ref";
 import { validateSpectreRef } from "./spectre-ref";
+import { Schema } from "effect"
+import { invariant } from "./lib/invariant";
 
 /**
  * doc.json schema (design record §9.2, D24/D25/D28):
@@ -61,6 +63,7 @@ export const DOC_BLOCK_TYPES = [
 
 export type DocBlockType = (typeof DOC_BLOCK_TYPES)[number];
 
+// Port note (S-STRUCT): DeltaSpanAttributes stays a TypeScript type: it uses the imported type SpectreRef.
 export type DeltaSpanAttributes = {
   bold?: true;
   italic?: true;
@@ -72,11 +75,13 @@ export type DeltaSpanAttributes = {
   reference?: SpectreRef;
 };
 
+// Port note (S-STRUCT): DeltaSpan stays a TypeScript type: it uses DeltaSpanAttributes, which stays a TypeScript type.
 export type DeltaSpan = {
   insert: string;
   attributes?: DeltaSpanAttributes;
 };
 
+// Port note (S-STRUCT): DocBlock stays a TypeScript type: it uses DocBlockType, which stays a TypeScript type.
 export type DocBlock = {
   /** Stable — annotations, patches, and backlinks anchor here (§8.3). */
   id: string;
@@ -84,26 +89,29 @@ export type DocBlock = {
   /** Typed per block type: {level}, {status}, {src, view}, ... */
   props: Record<string, unknown>;
   /** Rich text where the block type carries it (D24). */
-  text?: DeltaSpan[];
+  text?: DeltaSpan[] | undefined;
   /** Ordered child ids (D25). */
   children: string[];
 };
 
+// Port note (S-STRUCT): DocDocument stays a TypeScript type: it uses DocBlock, which stays a TypeScript type.
 export type DocDocument = {
   schemaVersion: 1;
   id: string;
-  title?: string;
+  title?: string | undefined;
   /** Root block id. */
   root: string;
   /** Flat, id-keyed (D25). */
   blocks: Record<string, DocBlock>;
 };
 
-export type DocValidationIssue = {
-  path: string;
-  message: string;
-};
+export const DocValidationIssue = Schema.Struct({
+  path: Schema.mutableKey(Schema.String),
+  message: Schema.mutableKey(Schema.String)
+})
+export type DocValidationIssue = typeof DocValidationIssue.Type
 
+// Port note (S-ALIAS): DocValidationResult stays a TypeScript type: it uses DocDocument, which stays a TypeScript type.
 export type DocValidationResult =
   | { ok: true; document: DocDocument }
   | { ok: false; issues: DocValidationIssue[] };
@@ -365,8 +373,11 @@ export function validateDocDocument(value: unknown): DocValidationResult {
     }
     visited.add(id);
     const block = blocks[id];
+    invariant(block, `Block "${id}" was checked to be in blocks.`);
     for (let index = block.children.length - 1; index >= 0; index -= 1) {
-      stack.push(block.children[index]);
+      const childId = block.children[index];
+      invariant(childId !== undefined, `Child index ${index} is in range.`);
+      stack.push(childId);
     }
   }
 
@@ -460,6 +471,7 @@ export function serializeDocDocument(document: DocDocument): string {
   const blocks: Record<string, unknown> = {};
   for (const id of orderedIds) {
     const block = document.blocks[id];
+    invariant(block, `Block "${id}" comes from the document's own block ids.`);
     const raw: Record<string, unknown> = {
       id: block.id,
       type: block.type,

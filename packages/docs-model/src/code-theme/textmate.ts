@@ -1,3 +1,6 @@
+import { Schema } from "effect"
+import { invariant } from "../lib/invariant";
+
 /**
  * TextMate theme-rule resolution, the subset a code-theme import needs:
  * "which foreground / fontStyle would this theme give a token with scope
@@ -20,30 +23,34 @@
  *     child combinators (`>`) are treated as descendant.
  */
 
-export type TextMateRule = {
-  name?: string;
-  scope?: string | string[];
-  settings?: { foreground?: string; background?: string; fontStyle?: string };
-};
+export const TextMateRule = Schema.Struct({
+  name: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  scope: Schema.mutableKey(Schema.optionalKey(Schema.Union([Schema.String, Schema.mutable(Schema.Array(Schema.String))]))),
+  settings: Schema.mutableKey(Schema.optionalKey(Schema.Struct({ foreground: Schema.mutableKey(Schema.optionalKey(Schema.String)), background: Schema.mutableKey(Schema.optionalKey(Schema.String)), fontStyle: Schema.mutableKey(Schema.optionalKey(Schema.String)) })))
+})
+export type TextMateRule = typeof TextMateRule.Type
 
-export type ScopeTarget = {
-  scope: string;
+export const ScopeTarget = Schema.Struct({
+  scope: Schema.mutableKey(Schema.String),
   /** Enclosing scopes, outermost first (e.g. `["source.css"]`). */
-  parents?: readonly string[];
-};
+  parents: Schema.mutableKey(Schema.optionalKey(Schema.Array(Schema.String)))
+})
+export type ScopeTarget = typeof ScopeTarget.Type
 
-export type ScopeSpecificity = {
-  depth: number;
-  parentCount: number;
-  parentDepth: number;
-};
+export const ScopeSpecificity = Schema.Struct({
+  depth: Schema.mutableKey(Schema.Number),
+  parentCount: Schema.mutableKey(Schema.Number),
+  parentDepth: Schema.mutableKey(Schema.Number)
+})
+export type ScopeSpecificity = typeof ScopeSpecificity.Type
 
-export type ResolvedScopeStyle = {
-  foreground?: string;
-  fontStyle?: string;
+export const ResolvedScopeStyle = Schema.Struct({
+  foreground: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  fontStyle: Schema.mutableKey(Schema.optionalKey(Schema.String)),
   /** The selector that supplied the foreground (for diagnostics). */
-  foregroundSelector?: string;
-};
+  foregroundSelector: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+export type ResolvedScopeStyle = typeof ResolvedScopeStyle.Type
 
 function segmentCount(scope: string): number {
   return scope.split(".").length;
@@ -62,7 +69,9 @@ export function ruleSelectors(scope: TextMateRule["scope"]): string[] {
   for (const entry of raw) {
     if (typeof entry !== "string") continue;
     for (const piece of entry.split(",")) {
-      const selector = piece.split(/\s+-\s*/)[0].replace(/>/g, " ").trim().replace(/\s+/g, " ");
+      const [head] = piece.split(/\s+-\s*/);
+      invariant(head !== undefined, "String.split returns at least one piece.");
+      const selector = head.replace(/>/g, " ").trim().replace(/\s+/g, " ");
       if (selector) selectors.push(selector);
     }
   }
@@ -80,7 +89,13 @@ export function matchScopeSelector(selector: string, target: ScopeTarget): Scope
   // Walk selector parents innermost-first, consuming target parents in order.
   for (let partIndex = parts.length - 1; partIndex >= 0; partIndex -= 1) {
     const part = parts[partIndex];
-    while (parentIndex >= 0 && !scopePrefixMatches(part, parents[parentIndex])) parentIndex -= 1;
+    invariant(part !== undefined, `Selector part ${partIndex} is in range.`);
+    while (parentIndex >= 0) {
+      const parent = parents[parentIndex];
+      invariant(parent !== undefined, `Parent scope ${parentIndex} is in range.`);
+      if (scopePrefixMatches(part, parent)) break;
+      parentIndex -= 1;
+    }
     if (parentIndex < 0) return null;
     parentDepth += segmentCount(part);
     parentIndex -= 1;

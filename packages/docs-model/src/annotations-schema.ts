@@ -26,26 +26,19 @@ import { deltaToPlainTextInline } from "./delta-markdown";
 
 export type { AnnotationAgentRun, DanglingTarget } from "@codecaine-ai/annotations/core";
 import type { AnnotationAgentRun, DanglingTarget } from "@codecaine-ai/annotations/core";
+import { Schema } from "effect"
 
 /** A message in an annotation's optional conversation thread. */
-export type DocAnnotationReply = {
-  id: string;
-  author: string;
-  body: string;
-  createdAt: string;
-};
+export const DocAnnotationReply = Schema.Struct({
+  id: Schema.mutableKey(Schema.String),
+  author: Schema.mutableKey(Schema.String),
+  body: Schema.mutableKey(Schema.String),
+  createdAt: Schema.mutableKey(Schema.String)
+})
+export type DocAnnotationReply = typeof DocAnnotationReply.Type
 
-export type AnnotationTarget =
-  | { kind: "block"; blockId: string; fingerprint?: string }
-  | {
-      kind: "canvas-object";
-      canvasSrc: string;
-      objectId?: string;
-      connectionId?: string;
-      region?: { x: number; y: number; width: number; height: number };
-    }
-  | {
-      /**
+export const AnnotationTarget = Schema.Union([Schema.Struct({ kind: Schema.mutableKey(Schema.Literal("block")), blockId: Schema.mutableKey(Schema.String), fingerprint: Schema.mutableKey(Schema.optionalKey(Schema.String)) }), Schema.Struct({ kind: Schema.mutableKey(Schema.Literal("canvas-object")), canvasSrc: Schema.mutableKey(Schema.String), objectId: Schema.mutableKey(Schema.optionalKey(Schema.String)), connectionId: Schema.mutableKey(Schema.optionalKey(Schema.String)), region: Schema.mutableKey(Schema.optionalKey(Schema.Struct({ x: Schema.mutableKey(Schema.Number), y: Schema.mutableKey(Schema.Number), width: Schema.mutableKey(Schema.Number), height: Schema.mutableKey(Schema.Number) }))) }), Schema.Struct({
+  /**
        * A contiguous text range inside one block.
        *
        * Offset convention: `start`/`end` are UTF-16 code-unit offsets into the
@@ -56,16 +49,19 @@ export type AnnotationTarget =
        * exact selected text captured at creation, kept for drift detection
        * and display (the model cannot re-render the block to recover it).
        */
-      kind: "text-range";
-      blockId: string;
-      start: number;
-      end: number;
-      quote: string;
-      fingerprint?: string;
-    };
+  kind: Schema.mutableKey(Schema.Literal("text-range")),
+  blockId: Schema.mutableKey(Schema.String),
+  start: Schema.mutableKey(Schema.Number),
+  end: Schema.mutableKey(Schema.Number),
+  quote: Schema.mutableKey(Schema.String),
+  fingerprint: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})])
+export type AnnotationTarget = typeof AnnotationTarget.Type
 
-export type AnnotationIntent = "note" | "agent-request";
-export type AnnotationStatus = "open" | "resolved";
+export const AnnotationIntent = Schema.Literals(["note", "agent-request"])
+export type AnnotationIntent = typeof AnnotationIntent.Type
+export const AnnotationStatus = Schema.Literals(["open", "resolved"])
+export type AnnotationStatus = typeof AnnotationStatus.Type
 
 // `changedIds` (CP9, TG9.2/TG9.3) is optional/additive so bundles written by
 // pre-CP9 code (no `changedIds`) still validate — it lists the block ids or
@@ -73,6 +69,7 @@ export type AnnotationStatus = "open" | "resolved";
 // highlight exactly those targets in an open viewer without re-diffing.
 // (Carried by `AnnotationAgentRun`, re-exported from the engine above.)
 
+// Port note (S-STRUCT): DocAnnotation stays a TypeScript type: it uses the imported type AnnotationAgentRun.
 export type DocAnnotation = {
   id: string;
   target: AnnotationTarget;
@@ -99,18 +96,32 @@ export type DocAnnotation = {
 };
 
 /** The T3 Code thread bound to an annotation. */
-export type DocAnnotationThread = { id: string; title?: string };
+export const DocAnnotationThread = Schema.Struct({
+  id: Schema.mutableKey(Schema.String),
+  title: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+export type DocAnnotationThread = typeof DocAnnotationThread.Type
 
+// Port note (S-STRUCT): AnnotationsDocument stays a TypeScript type: it uses DocAnnotation, which stays a TypeScript type.
 export type AnnotationsDocument = { schemaVersion: 1; annotations: DocAnnotation[] };
 
-export type AnnotationsValidationIssue = { path: string; message: string };
+export const AnnotationsValidationIssue = Schema.Struct({
+  path: Schema.mutableKey(Schema.String),
+  message: Schema.mutableKey(Schema.String)
+})
+export type AnnotationsValidationIssue = typeof AnnotationsValidationIssue.Type
+// Port note (S-ALIAS): AnnotationsValidationResult stays a TypeScript type: it uses AnnotationsDocument, which stays a TypeScript type.
 export type AnnotationsValidationResult =
   | { ok: true; document: AnnotationsDocument }
   | { ok: false; issues: AnnotationsValidationIssue[] };
 
+// Port note (S-ALIAS): BlockTarget stays a TypeScript type: it uses the generic type `Extract<AnnotationTarget, { kind: "block" }>`.
 type BlockTarget = Extract<AnnotationTarget, { kind: "block" }>;
+// Port note (S-ALIAS): CanvasObjectTarget stays a TypeScript type: it uses the generic type `Extract<AnnotationTarget, { kind: "canvas-object" }>`.
 type CanvasObjectTarget = Extract<AnnotationTarget, { kind: "canvas-object" }>;
+// Port note (S-ALIAS): TextRangeTarget stays a TypeScript type: it uses the generic type `Extract<AnnotationTarget, { kind: "text-range" }>`.
 type TextRangeTarget = Extract<AnnotationTarget, { kind: "text-range" }>;
+// Port note (S-ALIAS): CanvasIndex stays a TypeScript type: it uses the generic type `ReadonlySet<string>`.
 type CanvasIndex = Record<string, { objectIds: ReadonlySet<string>; connectionIds: ReadonlySet<string> }>;
 
 const INVALID_FINGERPRINT = Symbol("invalid-fingerprint");
@@ -355,10 +366,10 @@ export const textRangeTargetAdapter: TargetAdapter<TextRangeTarget, DocDocument 
    * block-existence-only check — their rendered text is not derivable here.
    */
   dangling(target, doc) {
-    if (!doc || !doc.blocks[target.blockId]) {
+    const block = doc?.blocks[target.blockId];
+    if (!block) {
       return `Block "${target.blockId}" no longer exists.`;
     }
-    const block = doc.blocks[target.blockId];
     if (!block.text || block.text.length === 0) return null;
     const plain = normalizeQuote(deltaToPlainTextInline(block.text));
     if (plain.length === 0) return null;

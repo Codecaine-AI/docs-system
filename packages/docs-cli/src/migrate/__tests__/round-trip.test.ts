@@ -132,17 +132,17 @@ function extractSourceChunks(source: string): SourceChunk[] {
 
     const heading = line.match(HEADING_RE);
     if (heading) {
-      chunks.push({ kind: "text", text: heading[2], line: index + 1 });
+      chunks.push({ kind: "text", text: heading[2]!, line: index + 1 });
       return;
     }
     const listItem = line.match(LIST_ITEM_RE);
     if (listItem) {
-      chunks.push({ kind: "text", text: listItem[2], line: index + 1 });
+      chunks.push({ kind: "text", text: listItem[2]!, line: index + 1 });
       return;
     }
     const quote = line.match(QUOTE_RE);
     if (quote) {
-      if (quote[1].trim()) chunks.push({ kind: "text", text: quote[1], line: index + 1 });
+      if (quote[1]!.trim()) chunks.push({ kind: "text", text: quote[1]!, line: index + 1 });
       return;
     }
     // Paragraph / table row.

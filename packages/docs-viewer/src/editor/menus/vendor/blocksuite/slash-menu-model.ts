@@ -69,9 +69,9 @@ export function isSubMenuItem<TContext>(
 /** Parses a `group` string into `[groupIndex, groupName, itemIndex]`. */
 export function parseGroup(group: NonNullable<SlashMenuItemBase["group"]>) {
   return [
-    parseInt(group.split("_")[0], 10),
-    group.split("_")[1].split("@")[0],
-    parseInt(group.split("@")[1], 10),
+    parseInt(group.split("_")[0]!, 10),
+    group.split("_")[1]!.split("@")[0]!,
+    parseInt(group.split("@")[1]!, 10),
   ] as const;
 }
 

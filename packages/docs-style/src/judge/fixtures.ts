@@ -32,6 +32,7 @@ export function page(...blocks: DocBlock[]): DocDocument {
   };
 }
 
+// Stays async: a test helper over the Promise-based Judge seam.
 /** The blocks a rule asks Jev about, in page order. */
 export async function judgedBlocks(rule: StyleRule, doc: DocDocument): Promise<string[]> {
   const judged = await judgeBlocks({ doc, targets: [{ rule, blockIds: Object.keys(doc.blocks) }], judge: createFakeJudge(() => 1) });

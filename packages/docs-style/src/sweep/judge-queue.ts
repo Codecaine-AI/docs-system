@@ -14,6 +14,7 @@ interface Waiting {
 export function queueJudge(judge: Judge): Judge {
   let waiting: Waiting[] = [];
   let running = false;
+  // Stays async: it queues calls to the Promise-based Judge seam, one at a time.
   async function drain(): Promise<void> {
     running = true;
     while (waiting.length) {

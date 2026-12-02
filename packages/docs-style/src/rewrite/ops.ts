@@ -3,6 +3,7 @@
  * bullets is a structural rewrite: the lead replaces the block text and each bullet becomes a new
  * list item. The ops apply with applyOps from docs-model in the order they are returned.
  */
+import { invariant } from "../lib/invariant";
 import type { DeltaSpan, DocDocument, DocOp } from "@codecaine-ai/docs-model";
 import type { RewrittenBlock } from "./protect";
 
@@ -71,6 +72,7 @@ function freshIds(doc: DocDocument, newId: (n: number) => string): () => string 
         return id;
       }
     }
-    throw new Error("rewriteToOps: newId keeps returning block IDs that already exist");
+    // newId is the caller's: one that repeats a used ID 1000 times is a caller bug, not an input.
+    invariant(false, "rewriteToOps: newId keeps returning block IDs that already exist");
   };
 }

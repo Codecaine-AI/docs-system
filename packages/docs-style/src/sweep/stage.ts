@@ -7,6 +7,7 @@ import { createHash } from "node:crypto";
 import { applyOps, serializeDocDocument, type DocDocument, type DocOp } from "@codecaine-ai/docs-model";
 import { rewriteToOps } from "../rewrite";
 import type { RewrittenBlock } from "../rewrite/protect";
+import { Data, Effect } from "effect";
 import type { BlockChange, PageResult } from "../types";
 
 /**
@@ -41,6 +42,10 @@ export function changeOps(doc: DocDocument, change: BlockChange): DocOp[] {
   return rewriteOps(doc, change.blockId, produced);
 }
 
+/** An approved change no longer applies to the page as it is now. */
+export class StageConflict extends Data.TaggedError("StageConflict")<{ readonly message: string }> {}
+
+// Port note (S-STRUCT): StagePlan stays a TypeScript type: it uses the imported type DocOp.
 export interface StagePlan {
   ops: DocOp[];
   /** The keys of the changes the ops stage, in order. */
@@ -52,11 +57,12 @@ export interface StagePlan {
 /**
  * Plans the ops that stage the approved changes of one page, rebuilt one change at a time against
  * `doc`, the page as it is now. Pure.
- * - Compare `page.baseHash` with docHash(doc) first: a change that no longer applies throws.
+ * - Compare `page.baseHash` with docHash(doc) first: a change that no longer applies fails with StageConflict.
  * - A rewrite's text includes its block's autofix, so a rewrite stages only when that autofix is
  *   approved too. Otherwise a rejected autofix would land inside the rewrite.
  */
-export function planStage(doc: DocDocument, page: PageResult, approved: ReadonlySet<string>): StagePlan {
+export const planStageEffect = (doc: DocDocument, page: PageResult, approved: ReadonlySet<string>): Effect.Effect<StagePlan, StageConflict> =>
+  Effect.suspend(() => {
   const autofixed = new Map(
     page.changes.filter((change) => change.kind === "autofix" && change.status === "accepted").map((change) => [change.blockId, change]),
   );
@@ -76,12 +82,19 @@ export function planStage(doc: DocDocument, page: PageResult, approved: Readonly
     }
     const ops = changeOps(working, change);
     const applied = ops.length ? applyOps(working, ops) : undefined;
-    if (!applied?.ok) throw new Error(`The ${change.kind} of block "${change.blockId}" no longer applies to ${page.path}.`);
+    if (!applied?.ok) {
+      return Effect.fail(new StageConflict({ message: `The ${change.kind} of block "${change.blockId}" no longer applies to ${page.path}.` }));
+    }
     working = applied.doc;
     plan.ops.push(...ops);
     plan.staged.push(key);
   }
-  return plan;
+  return Effect.succeed(plan);
+  });
+
+/** planStageEffect, run now. Throws StageConflict. */
+export function planStage(doc: DocDocument, page: PageResult, approved: ReadonlySet<string>): StagePlan {
+  return Effect.runSync(planStageEffect(doc, page, approved));
 }
 
 /** The ops of planStage alone. */

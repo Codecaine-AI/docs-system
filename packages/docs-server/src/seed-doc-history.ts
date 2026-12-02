@@ -16,23 +16,36 @@ import { resolve } from "node:path";
 import { docsFs } from "@codecaine-ai/docs-index/safe-path";
 import { resolveDocBundleJsonPath } from "@codecaine-ai/docs-index/paths";
 
-import { listDocVersions, recordDocVersion } from "./doc-history";
+import { listDocVersionsEffect, recordDocVersionEffect } from "./doc-history";
 import { collectBundlePaths, walkDocsDir } from "./docs-tree";
+import { Effect, Schema } from "effect"
 
-export type SeedDocHistoryResult = { seeded: string[]; skipped: string[]; failed: Array<{ path: string; detail: string }> };
+import { Unanswered, attempt, runFacade } from "./changesets/promise-boundary";
 
-export async function seedDocHistory(
+export const SeedDocHistoryResult = Schema.Struct({
+  seeded: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String))),
+  skipped: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String))),
+  failed: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.Struct({ path: Schema.mutableKey(Schema.String), detail: Schema.mutableKey(Schema.String) }))))
+})
+export type SeedDocHistoryResult = typeof SeedDocHistoryResult.Type
+
+const seedDocHistoryEffect = Effect.fn("seedDocHistory")(function* (
   docsRoot: string,
-  options: { dryRun?: boolean; now?: Date } = {},
-): Promise<SeedDocHistoryResult> {
+  options: { dryRun?: boolean | undefined; now?: Date | undefined },
+) {
   const root = resolve(docsRoot);
   const fs = docsFs(root);
-  const pages = collectBundlePaths(await walkDocsDir(root));
+  const pages = collectBundlePaths(yield* attempt(() => walkDocsDir(root)));
   // A doc.json at the project root is a page too (its path is "").
-  if (await fs.readFile("doc.json").then(() => true, () => false)) pages.unshift("");
+  const rootPage = yield* attempt(() => fs.readFile("doc.json")).pipe(
+    Effect.map(() => true),
+    Effect.orElseSucceed(() => false),
+  );
+  if (rootPage) pages.unshift("");
   const result: SeedDocHistoryResult = { seeded: [], skipped: [], failed: [] };
   for (const page of pages) {
-    if ((await listDocVersions(root, page)).length > 0) {
+    const versions = yield* listDocVersionsEffect(root, page).pipe(Effect.mapError((error) => new Unanswered({ cause: error.cause ?? error })));
+    if (versions.length > 0) {
       result.skipped.push(page);
       continue;
     }
@@ -41,15 +54,26 @@ export async function seedDocHistory(
       result.failed.push({ path: page, detail: "invalid docs path" });
       continue;
     }
-    try {
-      const bytes = await fs.readFile(jsonAbs);
-      if (!options.dryRun) await recordDocVersion(root, page, bytes, { writer: "seed", ops: null, now: options.now });
-      result.seeded.push(page);
-    } catch (error) {
-      result.failed.push({ path: page, detail: error instanceof Error ? error.message : String(error) });
-    }
+    const seeded = yield* attempt(() => fs.readFile(jsonAbs)).pipe(
+      Effect.flatMap((bytes) =>
+        options.dryRun ? Effect.void : recordDocVersionEffect(root, page, bytes, { writer: "seed", ops: null, now: options.now })),
+      Effect.map(() => null),
+      Effect.catch((error) => {
+        const cause = error._tag === "Unanswered" ? error.cause : error;
+        return Effect.succeed(cause instanceof Error ? cause.message : String(cause));
+      }),
+    );
+    if (seeded === null) result.seeded.push(page);
+    else result.failed.push({ path: page, detail: seeded });
   }
   return result;
+});
+
+export async function seedDocHistory(
+  docsRoot: string,
+  options: { dryRun?: boolean; now?: Date } = {},
+): Promise<SeedDocHistoryResult> {
+  return runFacade(seedDocHistoryEffect(docsRoot, options));
 }
 
 if (import.meta.main) {

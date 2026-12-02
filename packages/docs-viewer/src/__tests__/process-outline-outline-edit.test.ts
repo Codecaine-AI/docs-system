@@ -102,7 +102,7 @@ describe("runOutlineActions", () => {
       { action: "process-outline.insertStep", params: { path: [0, 0, 1, 0], text: "child" } },
     ]);
     expect(result.ok).toBe(false);
-    expect((result as { issues: { message: string }[] }).issues[0].message).toContain(
+    expect((result as { issues: { message: string }[] }).issues[0]!.message).toContain(
       "notes are leaves",
     );
   });
@@ -154,25 +154,25 @@ describe("planSplit (Enter)", () => {
       ]);
       expect(plan?.caret).toEqual({ path: [0, 2], offset: 0 });
       const steps = apply(PROPS, plan);
-      expect(steps[0].steps?.map((step) => step.text)).toEqual(["Phase A", "Phase", " Bee"]);
+      expect(steps[0]!.steps?.map((step) => step.text)).toEqual(["Phase A", "Phase", " Bee"]);
     }],
     ["keeps children with the original step — the new step is a sibling", () => {
       const steps = apply(PROPS, planSplit(TREE, [0], line("Root")));
       expect(steps.map((step) => step.text)).toEqual(["Root", "", "Second root"]);
-      expect(steps[0].steps).toHaveLength(2);
-      expect(steps[1].steps).toBeUndefined();
+      expect(steps[0]!.steps).toHaveLength(2);
+      expect(steps[1]!.steps).toBeUndefined();
     }],
   ])("%s", (_title: string, run: () => void | Promise<void>) => run());
 
   it("emits only the insert when the caret is at the end", () => {
     const plan = planSplit(TREE, [1], line("Second root"));
     expect(plan?.actions).toHaveLength(1);
-    expect(plan?.actions[0].action).toBe("process-outline.insertStep");
+    expect(plan?.actions[0]!.action).toBe("process-outline.insertStep");
   });
 
   it("continues a note run as another note", () => {
     const plan = planSplit(TREE, [0, 0, 1], line("note"));
-    expect(plan?.actions[0].params).toEqual({ path: [0, 0, 2], text: "", kind: "note" });
+    expect(plan?.actions[0]!.params).toEqual({ path: [0, 0, 2], text: "", kind: "note" });
   });
 });
 
@@ -183,8 +183,8 @@ describe("planIndent (Tab)", () => {
       { action: "process-outline.moveStep", params: { from: [0, 1], to: [0, 0, 2] } },
     ]);
     const steps = apply(PROPS, plan);
-    expect(steps[0].steps).toHaveLength(1);
-    expect(steps[0].steps?.[0].steps?.map((step) => step.text)).toEqual([
+    expect(steps[0]!.steps).toHaveLength(1);
+    expect(steps[0]!.steps?.[0]!.steps?.map((step) => step.text)).toEqual([
       "Deep",
       "note",
       "Phase B",
@@ -227,12 +227,12 @@ describe("planOutdent (Shift+Tab)", () => {
         { action: "process-outline.moveStep", params: { from: [0, 0, 0], to: [0, 1] } },
       ]);
       const steps = apply(PROPS, plan);
-      expect(steps[0].steps?.map((step) => step.text)).toEqual(["Phase A", "Deep", "Phase B"]);
+      expect(steps[0]!.steps?.map((step) => step.text)).toEqual(["Phase A", "Deep", "Phase B"]);
     }],
     ["leaves following siblings where they are", () => {
       const steps = apply(PROPS, planOutdent(TREE, [0, 0], line("Phase A")));
       expect(steps.map((step) => step.text)).toEqual(["Root", "Phase A", "Second root"]);
-      expect(steps[0].steps?.map((step) => step.text)).toEqual(["Phase B"]);
+      expect(steps[0]!.steps?.map((step) => step.text)).toEqual(["Phase B"]);
     }],
   ])("%s", (_title: string, run: () => void | Promise<void>) => run());
 
@@ -274,11 +274,11 @@ describe("planSetKind (note conversion)", () => {
         },
       ]);
       const steps = apply(PROPS, plan);
-      expect(steps[0].steps?.[1]).toEqual({ text: "Phase B", kind: "note" });
+      expect(steps[0]!.steps?.[1]).toEqual({ text: "Phase B", kind: "note" });
     }],
     ["turns a note back into a step", () => {
       const steps = apply(PROPS, planSetKind(TREE, [0, 0, 1], "step", line("note")));
-      expect(steps[0].steps?.[0].steps?.[1]).toEqual({ text: "note" });
+      expect(steps[0]!.steps?.[0]!.steps?.[1]).toEqual({ text: "note" });
     }],
   ])("%s", (_title: string, run: () => void | Promise<void>) => run());
 
@@ -318,7 +318,7 @@ describe("planSetTrace", () => {
   it.each([
     ["marks a step without disturbing its subtree", () => {
       const steps = apply(PROPS, planSetTrace(TREE, [0, 0], true, line("Phase A")));
-      expect(steps[0].steps?.[0]).toEqual({
+      expect(steps[0]!.steps?.[0]).toEqual({
         text: "Phase A",
         trace: true,
         steps: [{ text: "Deep" }, { text: "note", kind: "note" }],

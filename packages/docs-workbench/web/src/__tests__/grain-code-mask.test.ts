@@ -12,7 +12,7 @@ describe("grain code-pane mask", () => {
       { x: 10, y: 20, width: 300, height: 120.456 },
       { x: 10, y: 200, width: 300, height: 80 },
     ])!;
-    expect(mask["mask-image"].split("linear-gradient").length - 1).toBe(3);
+    expect(mask["mask-image"]!.split("linear-gradient").length - 1).toBe(3);
     expect(mask["mask-size"]).toBe("100% 100%, 300px 120.46px, 300px 80px");
     expect(mask["mask-position"]).toBe("0 0, 10px 20px, 10px 200px");
     expect(mask["mask-composite"]).toBe("subtract, add, add");

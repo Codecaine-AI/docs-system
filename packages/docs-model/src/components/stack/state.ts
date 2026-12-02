@@ -3,11 +3,13 @@
 import { Type } from "@sinclair/typebox";
 import type { DocBlock, DocValidationIssue } from "../../doc-schema";
 import type { BlockStateDefinition } from "../types";
+import { Schema } from "effect"
 
 /** Accent colors a node may name; containers tint with it, leaves color their badge. */
 export const STACK_COLORS = ["gray", "blue", "green", "orange", "yellow", "red", "purple", "pink"] as const;
 export type StackColor = (typeof STACK_COLORS)[number];
 
+// Port note (S-STRUCT): StackNode stays a TypeScript type: it uses StackColor, which stays a TypeScript type.
 export type StackNode = {
   name: string;
   detail?: string;
@@ -20,11 +22,12 @@ export type StackNode = {
   children?: StackNode[];
 };
 
-export type StackBoundary = {
+export const StackBoundary = Schema.Struct({
   /** Name of the node the boundary line sits directly beneath. */
-  after: string;
-  rule: string;
-};
+  after: Schema.mutableKey(Schema.String),
+  rule: Schema.mutableKey(Schema.String)
+})
+export type StackBoundary = typeof StackBoundary.Type
 
 export const StackNodeSchema = Type.Recursive(
   (This) =>

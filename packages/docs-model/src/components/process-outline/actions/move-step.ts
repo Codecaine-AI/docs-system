@@ -4,6 +4,7 @@ import { Type } from "@sinclair/typebox";
 import { defineComponentAction } from "../../define";
 import { formatStepPath, resolveStep, resolveStepSiblings, stepsPatch } from "../lib";
 import { readProcessOutlineStepTree } from "../state";
+import { invariant } from "../../../lib/invariant";
 
 export const moveStep = defineComponentAction({
   action: "process-outline.moveStep",
@@ -36,6 +37,7 @@ export const moveStep = defineComponentAction({
       };
     }
     const [moved] = origin.siblings.splice(origin.index, 1);
+    invariant(moved, "resolveStep returned an existing step at origin.index.");
 
     const dest = resolveStepSiblings(steps, params.to.slice(0, -1));
     if (!dest) {
@@ -61,6 +63,7 @@ export const moveStep = defineComponentAction({
       };
     }
     const index = params.to[params.to.length - 1];
+    invariant(index !== undefined, "The params schema sets minItems 1 on to.");
     if (index < 0 || index > dest.siblings.length) {
       return {
         ok: false,

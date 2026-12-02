@@ -90,8 +90,8 @@ describe("topLevelBlockPos", () => {
 
       for (const [index, child] of children.entries()) {
         const pos = topLevelBlockPos(editor.view, child);
-        expect(pos, `child ${index} (${expected[index].name})`).toBe(expected[index].pos);
-        expect(editor.state.doc.nodeAt(pos!)?.type.name).toBe(expected[index].name);
+        expect(pos, `child ${index} (${expected[index]!.name})`).toBe(expected[index]!.pos);
+        expect(editor.state.doc.nodeAt(pos!)?.type.name).toBe(expected[index]!.name);
       }
     }],
     ["returns a position that supports NodeSelection on an atom block", () => {
@@ -153,13 +153,13 @@ describe("topLevelBlockPos", () => {
     ["stacks one clone per block for a multi-block ghost", () => {
       const editor = createEditor([paragraph("first", "b1"), paragraph("second", "b2")]);
       const blocks = Array.from(editor.view.dom.children) as HTMLElement[];
-      blocks[1].classList.add("docs-block-multi-selected");
+      blocks[1]!.classList.add("docs-block-multi-selected");
 
       const ghost = buildDragGhost(blocks);
       try {
         expect(ghost.children.length).toBe(2);
-        expect(ghost.children[0].textContent).toBe("first");
-        expect(ghost.children[1].textContent).toBe("second");
+        expect(ghost.children[0]!.textContent).toBe("first");
+        expect(ghost.children[1]!.textContent).toBe("second");
         expect((ghost.children[1] as HTMLElement).classList.contains("docs-block-multi-selected")).toBe(
           false,
         );
@@ -248,10 +248,11 @@ describe("gripTarget", () => {
       return found;
     };
 
-    const textOf = (item: HTMLElement) => item.querySelector("[data-doc-list-content], p, div") ?? item;
-    expect(gripTarget(view, textOf(items[2]))).toEqual({ element: items[2], pos: posOf("li3") });
-    expect(gripTarget(view, textOf(items[1]))).toEqual({ element: items[1], pos: posOf("li2") });
-    expect(gripTarget(view, items[0])).toEqual({ element: items[0], pos: posOf("li1") });
+    const textOf = (item: HTMLElement): HTMLElement =>
+      (item.querySelector("[data-doc-list-content], p, div") ?? item) as HTMLElement;
+    expect(gripTarget(view, textOf(items[2]!))).toEqual({ element: items[2]!, pos: posOf("li3") });
+    expect(gripTarget(view, textOf(items[1]!))).toEqual({ element: items[1]!, pos: posOf("li2") });
+    expect(gripTarget(view, items[0]!)).toEqual({ element: items[0]!, pos: posOf("li1") });
     const intro = view.dom.children[0] as HTMLElement;
     expect(gripTarget(view, intro)).toEqual({ element: intro, pos: 0 });
   });
@@ -286,13 +287,13 @@ describe("gripCenterY", () => {
       const [image, item] = Array.from(editor.view.dom.children) as HTMLElement[];
       const head = document.createElement("div");
       head.setAttribute("data-media-head", "");
-      image.appendChild(head);
+      image!.appendChild(head);
       pinRect(head, 10, 36);
-      expect(gripCenterY(editor.view, 0, image)).toBe(28);
+      expect(gripCenterY(editor.view, 0, image!)).toBe(28);
 
       // An anchor in the list item's content (a nested block's header) is not
       // the item's first line: the item centers on its own text instead.
-      const nested = item.querySelector("p") ?? item.lastElementChild!;
+      const nested = item!.querySelector("p") ?? item!.lastElementChild!;
       const nestedHead = document.createElement("div");
       nestedHead.setAttribute("data-code-header", "");
       nested.appendChild(nestedHead);
@@ -304,7 +305,7 @@ describe("gripCenterY", () => {
         line.style.display = "block";
         line.style.lineHeight = "24px";
         pinRect(line, 200, 24);
-        expect(gripCenterY(editor.view, itemPos, item)).toBe(212);
+        expect(gripCenterY(editor.view, itemPos, item!)).toBe(212);
       } finally {
         editor.view.dom.remove();
       }

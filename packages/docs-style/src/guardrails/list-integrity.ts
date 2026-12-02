@@ -11,20 +11,22 @@
 import type { DeltaSpan } from "@codecaine-ai/docs-model";
 import type { GuardrailResult } from "../types";
 import { afterProse, beforeProse, excerpt, literalSentences, semicolonsIn, type RewriteText } from "./prose";
+import { Schema } from "effect"
 
 const COMMA_AND = /,\s+and(?![\p{L}\p{N}_])/giu;
 
 /** A run of three or more comma-separated segments in one clause: a series, or clauses joined by commas. */
-interface Run {
+const Run = Schema.Struct({
   /** Each segment without a leading "and" or "or", lowercase, for matching across texts. */
-  items: string[];
+  items: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String))),
   /** How many segments start with "and" or "or". */
-  conjunctions: number;
+  conjunctions: Schema.mutableKey(Schema.Number),
   /** The clause, lowercase, to tell words that were in it from words that stood apart. */
-  clause: string;
+  clause: Schema.mutableKey(Schema.String),
   /** The clause as written, for the report. */
-  text: string;
-}
+  text: Schema.mutableKey(Schema.String)
+})
+type Run = typeof Run.Type
 
 /** A clause ends at a semicolon, a label colon, a dash, or a parenthesis. A comma never ends one. */
 const CLAUSE_BREAK = /;|:(?=\s|$)|[—–]|\s-\s|[()[\]]/gu;

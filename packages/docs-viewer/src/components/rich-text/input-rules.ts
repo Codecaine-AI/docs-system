@@ -16,11 +16,11 @@ export function buildRichTextInputRules(editor: Editor): InputRule[] {
   return [
     markInputRule({
       find: /(?:^|\s)((?:\*\*)((?:[^*]+))(?:\*\*))$/,
-      type: editor.schema.marks.bold,
+      type: editor.schema.marks.bold!,
     }),
     markInputRule({
       find: /(?:^|\s)((?:`)((?:[^`]+))(?:`))$/,
-      type: editor.schema.marks.code,
+      type: editor.schema.marks.code!,
     }),
     textBlockConvertRule({
       find: /^#\s$/,

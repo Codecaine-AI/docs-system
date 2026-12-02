@@ -23,6 +23,8 @@ export { exemptSections, exemptCorpora } from "./exemptions";
 export { profileFor, exemptionsFor } from "./corpus";
 export {
   loadSteDictionary,
+  loadSteDictionaryEffect,
+  SteDictionaryError,
   steStatus,
   STE_DICTIONARY_ENV,
   type SteEntry,

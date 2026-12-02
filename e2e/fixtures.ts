@@ -1,17 +1,20 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { cp, mkdir } from "node:fs/promises";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { test as base } from "@playwright/test";
+import { Config, Effect, Schema } from "effect"
 
 const repoRoot = path.resolve(import.meta.dirname, "..");
 const corpus = path.join(import.meta.dirname, "fixtures", "corpus");
 
-export type DocsServer = {
+export const DocsServer = Schema.Struct({
   /** This worker's private copy of the fixture corpus. */
-  docsRoot: string;
-  url: string;
-};
+  docsRoot: Schema.mutableKey(Schema.String),
+  url: Schema.mutableKey(Schema.String)
+})
+export type DocsServer = typeof DocsServer.Type
 
 /**
  * Resolves with the URL `docs serve` logs once it is listening; rejects if it
@@ -33,12 +36,21 @@ function serverUrl(child: ChildProcess): Promise<string> {
   });
 }
 
+/** The run id that globalSetup wrote for this worker's runner (its parent process), or "local". */
+function runnerRunId(): string {
+  const file = path.join(repoRoot, "test-results", "fixture-roots", `.run-${process.ppid}`);
+  return existsSync(file) ? readFileSync(file, "utf8").trim() || "local" : "local";
+}
+
+// Stays async: a Playwright fixture callback; Playwright is the runner.
 export const test = base.extend<{}, { docsServer: DocsServer }>({
   docsServer: [
     async ({}, use, workerInfo) => {
       // A fresh copy per worker per run: the server writes `.index/` into its
       // root, so workers must never share a root or touch the checked-in corpus.
-      const runId = process.env.DOCS_E2E_RUN_ID ?? "local";
+      const runId = Effect.runSync(
+        Config.String("DOCS_E2E_RUN_ID").pipe(Config.withDefault(runnerRunId())),
+      );
       const workerDir = path.join(
         repoRoot,
         "test-results",

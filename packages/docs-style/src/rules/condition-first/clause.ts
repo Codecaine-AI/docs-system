@@ -42,6 +42,7 @@ const MODIFIER = new Set(["DET", "ADJ", "NUM"]);
 const QUOTE = /^["'“”‘’]$/;
 const BOUNDARY = /^[.;:!?()[\]—–]$/;
 
+// Port note (S-STRUCT): Word stays a TypeScript type: it uses the imported type Token.
 interface Word extends Token {
   quoted: boolean;
   /** compromise reads the word as a verb or a noun. wink and compromise miss different verbs. */

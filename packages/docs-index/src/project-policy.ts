@@ -1,6 +1,7 @@
 import { readFileSync, realpathSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { Data, Effect, Schema } from "effect"
 
 /**
  * Project policy shared by every host (MCP service, standalone serve, kernel
@@ -11,24 +12,35 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 export const DOCS_PROJECT_CONFIG = "codecaine.docs.json";
 
+/** A codecaine.docs.json that cannot be read or fails validation; the policy fails closed. */
+export class DocsProjectConfigError extends Data.TaggedError("DocsProjectConfigError")<{ readonly message: string }> {}
+
+const configError = (message: string) => new DocsProjectConfigError({ message });
+
 /**
  * Validates codecaine.docs.json `"exclude"`: an array of relative glob
  * strings without `..` segments, returned without a leading `./`. Missing
  * means none. Anything else throws, so a malformed policy fails closed.
  */
-export function validateExcludeGlobs(value: unknown, configPath: string): string[] {
-  if (value === undefined) return [];
-  const invalid = () =>
-    new Error(`Invalid exclude in ${configPath}: use relative glob strings without '..'`);
-  if (!Array.isArray(value)) throw invalid();
-  return value.map((glob) => {
-    if (typeof glob !== "string" || glob.includes("\0") || isAbsolute(glob) || glob.startsWith("\\")) {
-      throw invalid();
+export function validateExcludeGlobsEffect(value: unknown, configPath: string): Effect.Effect<string[], DocsProjectConfigError> {
+  return Effect.suspend(() => {
+    if (value === undefined) return Effect.succeed([]);
+    const invalid = Effect.fail(configError(`Invalid exclude in ${configPath}: use relative glob strings without '..'`));
+    if (!Array.isArray(value)) return invalid;
+    const globs: string[] = [];
+    for (const glob of value) {
+      if (typeof glob !== "string" || glob.includes("\0") || isAbsolute(glob) || glob.startsWith("\\")) return invalid;
+      const normalized = glob.replace(/^(\.\/)+/, "");
+      if (!normalized || normalized.split("/").some((part) => part === "..")) return invalid;
+      globs.push(normalized);
     }
-    const normalized = glob.replace(/^(\.\/)+/, "");
-    if (!normalized || normalized.split("/").some((part) => part === "..")) throw invalid();
-    return normalized;
+    return Effect.succeed(globs);
   });
+}
+
+/** Sync facade of `validateExcludeGlobsEffect`: throws `DocsProjectConfigError`. */
+export function validateExcludeGlobs(value: unknown, configPath: string): string[] {
+  return Effect.runSync(validateExcludeGlobsEffect(value, configPath));
 }
 
 /** True when `path` is `ancestor` or lies below it (lexically). */
@@ -39,20 +51,21 @@ function isAtOrBelow(ancestor: string, path: string): boolean {
 }
 
 /** A structurally valid codecaine.docs.json. */
-export type DocsProjectConfig = {
+export const DocsProjectConfig = Schema.Struct({
   /** The config's own folder. */
-  folder: string;
+  folder: Schema.mutableKey(Schema.String),
   /** `docsRoot` as declared (relative to `folder`); undefined when absent. */
-  docsRoot?: string;
+  docsRoot: Schema.mutableKey(Schema.optionalKey(Schema.String)),
   /** The declared docs root resolved against `folder` (default `docs`); lexical. */
-  docsRootPath: string;
+  docsRootPath: Schema.mutableKey(Schema.String),
   /** Validated `exclude` globs (empty when absent). */
-  exclude: string[];
+  exclude: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String))),
   /** Validated `products` (undefined when absent). */
-  products?: string[];
+  products: Schema.mutableKey(Schema.optionalKey(Schema.mutable(Schema.Array(Schema.String)))),
   /** The parsed object, for fields this validator does not own (name, repository, ...). */
-  record: Record<string, unknown>;
-};
+  record: Schema.mutableKey(Schema.Record(Schema.String, Schema.mutableKey(Schema.Unknown)))
+})
+export type DocsProjectConfig = typeof DocsProjectConfig.Type
 
 /**
  * Structural validation of a codecaine.docs.json, shared by central discovery
@@ -62,9 +75,12 @@ export type DocsProjectConfig = {
  * `products`, a present non-string or empty `docsRoot`, a `docsRoot` outside
  * the config's folder, or an invalid `exclude` throws.
  */
-export function validateDocsProjectConfig(value: unknown, configPath: string): DocsProjectConfig {
+export const validateDocsProjectConfigEffect = Effect.fn("validateDocsProjectConfig")(function* (
+  value: unknown,
+  configPath: string,
+) {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
-    throw new Error(`Invalid ${configPath}: expected a JSON object`);
+    return yield* configError(`Invalid ${configPath}: expected a JSON object`);
   }
   const record = value as Record<string, unknown>;
   const folder = dirname(configPath);
@@ -72,16 +88,16 @@ export function validateDocsProjectConfig(value: unknown, configPath: string): D
     record.products !== undefined &&
     (!Array.isArray(record.products) || record.products.some((product) => typeof product !== "string"))
   ) {
-    throw new Error(`Invalid products in ${configPath}`);
+    return yield* configError(`Invalid products in ${configPath}`);
   }
   const declared = record.docsRoot;
   if (declared !== undefined && (typeof declared !== "string" || declared.trim() === "" || declared.includes("\0"))) {
-    throw new Error(`Invalid docsRoot in ${configPath}`);
+    return yield* configError(`Invalid docsRoot in ${configPath}`);
   }
   const docsRootPath = resolve(folder, declared ?? "docs");
-  if (!isAtOrBelow(folder, docsRootPath)) throw new Error(`docsRoot must be inside project: ${folder}`);
-  const exclude = validateExcludeGlobs(record.exclude, configPath);
-  return {
+  if (!isAtOrBelow(folder, docsRootPath)) return yield* configError(`docsRoot must be inside project: ${folder}`);
+  const exclude = yield* validateExcludeGlobsEffect(record.exclude, configPath);
+  const config: DocsProjectConfig = {
     folder,
     ...(declared !== undefined ? { docsRoot: declared } : {}),
     docsRootPath,
@@ -89,17 +105,36 @@ export function validateDocsProjectConfig(value: unknown, configPath: string): D
     ...(record.products !== undefined ? { products: record.products as string[] } : {}),
     record,
   };
+  return config;
+});
+
+/** Sync facade of `validateDocsProjectConfigEffect`: throws `DocsProjectConfigError`. */
+export function validateDocsProjectConfig(value: unknown, configPath: string): DocsProjectConfig {
+  return Effect.runSync(validateDocsProjectConfigEffect(value, configPath));
 }
 
-/** Parses and validates codecaine.docs.json text; unparsable JSON throws `Cannot read <path>`. */
+/** Parses and validates codecaine.docs.json text; unparsable JSON fails with `Cannot read <path>`. */
+export const parseDocsProjectConfigEffect = Effect.fn("parseDocsProjectConfig")(function* (raw: string, configPath: string) {
+  const value: unknown = yield* Effect.try({
+    try: () => JSON.parse(raw),
+    catch: (error) => configError(`Cannot read ${configPath}: ${error instanceof Error ? error.message : String(error)}`),
+  });
+  return yield* validateDocsProjectConfigEffect(value, configPath);
+});
+
+/** Sync facade of `parseDocsProjectConfigEffect`: throws `DocsProjectConfigError`. */
 export function parseDocsProjectConfig(raw: string, configPath: string): DocsProjectConfig {
-  let value: unknown;
-  try {
-    value = JSON.parse(raw);
-  } catch (error) {
-    throw new Error(`Cannot read ${configPath}: ${error instanceof Error ? error.message : String(error)}`);
+  return Effect.runSync(parseDocsProjectConfigEffect(raw, configPath));
+}
+
+/** The read of a config file failed; `missing` reads as "no config". */
+class ConfigReadFailed extends Data.TaggedError("ConfigReadFailed")<{ readonly cause: unknown }> {
+  get code(): string | undefined {
+    return (this.cause as NodeJS.ErrnoException | undefined)?.code;
   }
-  return validateDocsProjectConfig(value, configPath);
+  get missing(): boolean {
+    return this.code === "ENOENT" || this.code === "ENOTDIR";
+  }
 }
 
 /**
@@ -107,51 +142,65 @@ export function parseDocsProjectConfig(raw: string, configPath: string): DocsPro
  * there is none, the validated config otherwise. Any other read error, and
  * any structural error, throws. This is the one place configs are read.
  */
+export const readDocsProjectConfigSyncEffect = Effect.fn("readDocsProjectConfigSync")(function* (configPath: string) {
+  const raw = yield* Effect.try({
+    try: (): string | undefined => readFileSync(configPath, "utf8"),
+    catch: (cause) => new ConfigReadFailed({ cause }),
+  }).pipe(
+    Effect.catchIf((failure) => failure.missing, () => Effect.succeed(undefined)),
+    Effect.mapError((failure) => configError(`Cannot read ${configPath}: ${failure.code ?? String(failure.cause)}`)),
+  );
+  if (raw === undefined) return undefined;
+  return yield* parseDocsProjectConfigEffect(raw, configPath);
+});
+
+/** Sync facade of `readDocsProjectConfigSyncEffect`: throws `DocsProjectConfigError`. */
 export function readDocsProjectConfigSync(configPath: string): DocsProjectConfig | undefined {
-  let raw: string;
-  try {
-    raw = readFileSync(configPath, "utf8");
-  } catch (error) {
-    const code = (error as NodeJS.ErrnoException).code;
-    if (code === "ENOENT" || code === "ENOTDIR") return undefined;
-    throw new Error(`Cannot read ${configPath}: ${code ?? String(error)}`);
-  }
-  return parseDocsProjectConfig(raw, configPath);
+  return Effect.runSync(readDocsProjectConfigSyncEffect(configPath));
 }
 
 /** Async form of `readDocsProjectConfigSync` (central discovery). */
+export const readDocsProjectConfigEffect = Effect.fn("readDocsProjectConfig")(function* (configPath: string) {
+  const raw = yield* Effect.tryPromise({
+    try: (): Promise<string | undefined> => readFile(configPath, "utf8"),
+    catch: (cause) => new ConfigReadFailed({ cause }),
+  }).pipe(
+    Effect.catchIf((failure) => failure.missing, () => Effect.succeed(undefined)),
+    Effect.mapError(({ cause }) =>
+      configError(`Cannot read ${configPath}: ${cause instanceof Error ? cause.message : String(cause)}`),
+    ),
+  );
+  if (raw === undefined) return undefined;
+  return yield* parseDocsProjectConfigEffect(raw, configPath);
+});
+
+/** Promise facade of `readDocsProjectConfigEffect`: rejects with `DocsProjectConfigError`. */
 export async function readDocsProjectConfig(configPath: string): Promise<DocsProjectConfig | undefined> {
-  let raw: string;
-  try {
-    raw = await readFile(configPath, "utf8");
-  } catch (error) {
-    const code = (error as NodeJS.ErrnoException).code;
-    if (code === "ENOENT" || code === "ENOTDIR") return undefined;
-    throw new Error(`Cannot read ${configPath}: ${error instanceof Error ? error.message : String(error)}`);
-  }
-  return parseDocsProjectConfig(raw, configPath);
+  return Effect.runPromise(readDocsProjectConfigEffect(configPath));
 }
 
 /** One project's exclude globs, as they apply under a given docs root. */
-export type DocsProjectExcludeScope = {
+export const DocsProjectExcludeScope = Schema.Struct({
   /** The codecaine.docs.json that declares the globs. */
-  configPath: string;
+  configPath: Schema.mutableKey(Schema.String),
   /** The project's canonical docs root (the globs are relative to it). */
-  projectDocsRoot: string;
+  projectDocsRoot: Schema.mutableKey(Schema.String),
   /**
    * The served docs root relative to `projectDocsRoot` ("" when they are the
    * same). A path relative to the served root is matched as `prefix/path`.
    */
-  prefix: string;
-  exclude: readonly string[];
-};
+  prefix: Schema.mutableKey(Schema.String),
+  exclude: Schema.mutableKey(Schema.Array(Schema.String))
+})
+export type DocsProjectExcludeScope = typeof DocsProjectExcludeScope.Type
 
-export type DocsProjectPolicy = {
+export const DocsProjectPolicy = Schema.Struct({
   /** The canonical docs root the policy was loaded for. */
-  docsRoot: string;
+  docsRoot: Schema.mutableKey(Schema.String),
   /** Scopes whose project docs root is `docsRoot` itself or one of its ancestors, nearest first. */
-  scopes: DocsProjectExcludeScope[];
-};
+  scopes: Schema.mutableKey(Schema.mutable(Schema.Array(DocsProjectExcludeScope)))
+})
+export type DocsProjectPolicy = typeof DocsProjectPolicy.Type
 
 function canonical(path: string): string {
   try {
@@ -170,20 +219,20 @@ function canonical(path: string): string {
  * folder inside it. Fails closed: an unreadable config file, or any config on
  * the way up that fails `validateDocsProjectConfig` (unparsable JSON, a
  * non-object, a present non-string `docsRoot`, invalid `products` or
- * `exclude`), throws before any corpus access.
+ * `exclude`), fails before any corpus access.
  */
-export function loadDocsProjectPolicy(docsRoot: string): DocsProjectPolicy {
+export const loadDocsProjectPolicyEffect = Effect.fn("loadDocsProjectPolicy")(function* (docsRoot: string) {
   const served = canonical(docsRoot);
   const scopes: DocsProjectExcludeScope[] = [];
   for (let folder = served; ; folder = dirname(folder)) {
     const configPath = join(folder, DOCS_PROJECT_CONFIG);
     // Every config met is validated structurally (the same validator central
     // discovery uses): a malformed one fails closed instead of reading as "no policy".
-    const config = readDocsProjectConfigSync(configPath);
+    const config = yield* readDocsProjectConfigSyncEffect(configPath);
     if (config) {
       const projectDocsRoot = canonical(config.docsRootPath);
       // A docs root that a symbolic link carries out of its project is refused, as discovery does.
-      if (!isAtOrBelow(folder, projectDocsRoot)) throw new Error(`docsRoot symlink escapes project: ${folder}`);
+      if (!isAtOrBelow(folder, projectDocsRoot)) return yield* configError(`docsRoot symlink escapes project: ${folder}`);
       if (isAtOrBelow(projectDocsRoot, served) && config.exclude.length > 0) {
         scopes.push({
           configPath,
@@ -195,5 +244,11 @@ export function loadDocsProjectPolicy(docsRoot: string): DocsProjectPolicy {
     }
     if (folder === dirname(folder)) break;
   }
-  return { docsRoot: served, scopes };
+  const policy: DocsProjectPolicy = { docsRoot: served, scopes };
+  return policy;
+});
+
+/** Sync facade of `loadDocsProjectPolicyEffect`: throws `DocsProjectConfigError`. */
+export function loadDocsProjectPolicy(docsRoot: string): DocsProjectPolicy {
+  return Effect.runSync(loadDocsProjectPolicyEffect(docsRoot));
 }

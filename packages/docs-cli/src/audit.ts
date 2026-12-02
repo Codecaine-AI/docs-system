@@ -42,6 +42,7 @@ import { lintDocument, type LintFinding } from "@codecaine-ai/docs-model/lint";
 import { activeBackend } from "@codecaine-ai/text-measure";
 import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
+import { Data, Effect } from "effect";
 
 import {
   checkStateProps,
@@ -50,20 +51,23 @@ import {
   type DocDocument,
 } from "@codecaine-ai/docs-model";
 
+// Port note (S-ALIAS): AuditCheckId stays a TypeScript type: it uses `LintFinding["ruleId"]`, which has no exact Schema.
 export type AuditCheckId = "E1" | "E2" | "E3" | "E4" | "E5" | "E6" | "W1" | "W2" | "W4" | LintFinding["ruleId"];
 
+// Port note (S-STRUCT): AuditFinding stays a TypeScript type: it uses AuditCheckId, which stays a TypeScript type.
 export type AuditFinding = {
   severity: "error" | "warn";
   checkId: AuditCheckId;
   /** Posix path relative to docsRoot; "." for the root itself. */
   path: string;
   message: string;
-  blockId?: string;
-  field?: string;
-  docsPath?: string;
-  suggestion?: string;
+  blockId?: string | undefined;
+  field?: string | undefined;
+  docsPath?: string | undefined;
+  suggestion?: string | undefined;
 };
 
+// Port note (S-STRUCT): AuditReport stays a TypeScript type: it uses AuditFinding, which stays a TypeScript type.
 export type AuditReport = {
   findings: AuditFinding[];
   errorCount: number;
@@ -116,6 +120,7 @@ function auditDocContent(doc: DocDocument, relPath: string, findings: AuditFindi
   }
 }
 
+// Stays async: a read or parse failure becomes an E4 finding, never a failure.
 /** E4 (parse/validation) + W1/W2/W4 for one bundle's doc.json. */
 async function auditBundle(
   absPath: string,
@@ -152,6 +157,7 @@ async function auditBundle(
   auditDocContent(result.document as DocDocument, relPath, findings);
 }
 
+// Stays async: a plain recursive fs walk that only collects findings; auditCommandEffect runs it.
 async function auditDirectory(
   absPath: string,
   relPath: string,
@@ -248,6 +254,21 @@ async function auditDirectory(
   }
 }
 
+/** The audit root could not be read, or the walk under it failed. It keeps the original message. */
+export class AuditIoError extends Data.TaggedError("AuditIoError")<{ readonly message: string; readonly cause: unknown }> {}
+
+const auditStep = <A>(evaluate: () => PromiseLike<A>) =>
+  Effect.tryPromise({
+    try: evaluate,
+    catch: (cause) => new AuditIoError({ message: cause instanceof Error ? cause.message : String(cause), cause }),
+  });
+
+/** The audit root exists but is not a directory. */
+export class AuditRootNotDirectoryError extends Data.TaggedError("AuditRootNotDirectoryError")<{
+  readonly docsRoot: string;
+  readonly message: string;
+}> {}
+
 /**
  * `docs audit [docsRoot]`: walks the parent-doc bundle tree. A section's
  * introduction is its folder's own doc.json; bundles are not leaves, so their
@@ -262,15 +283,15 @@ async function auditDirectory(
  * include W1, W2, and W4 plus shared writing and page rules. Callers should
  * exit non-zero when `errorCount > 0`; warnings never fail the run.
  */
-export async function auditCommand(docsRootArg?: string): Promise<AuditReport> {
+export const auditCommandEffect = Effect.fn("docs-cli.audit")(function* (docsRootArg?: string) {
   const docsRoot = path.resolve(docsRootArg ?? "docs");
-  const rootStats = await stat(docsRoot); // throws if missing — main() reports it
+  const rootStats = yield* auditStep(() => stat(docsRoot)); // fails if missing — main() reports it
   if (!rootStats.isDirectory()) {
-    throw new Error(`docs audit requires a directory, got: ${docsRoot}`);
+    return yield* new AuditRootNotDirectoryError({ docsRoot, message: `docs audit requires a directory, got: ${docsRoot}` });
   }
 
   const findings: AuditFinding[] = [];
-  await auditDirectory(docsRoot, ".", true, findings);
+  yield* auditStep(() => auditDirectory(docsRoot, ".", true, findings));
   findings.sort(
     (a, b) =>
       a.path.localeCompare(b.path) ||
@@ -278,10 +299,15 @@ export async function auditCommand(docsRootArg?: string): Promise<AuditReport> {
       a.message.localeCompare(b.message),
   );
 
-  return {
+  const report: AuditReport = {
     findings,
     errorCount: findings.filter((finding) => finding.severity === "error").length,
     warningCount: findings.filter((finding) => finding.severity === "warn").length,
     textMeasure: activeBackend(),
   };
+  return report;
+});
+
+export async function auditCommand(docsRootArg?: string): Promise<AuditReport> {
+  return Effect.runPromise(auditCommandEffect(docsRootArg));
 }

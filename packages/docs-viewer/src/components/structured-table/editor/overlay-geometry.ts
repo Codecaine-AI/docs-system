@@ -3,6 +3,7 @@
 import type { Rect } from "./geometry";
 import { HEADER_ROW, type CellPosition } from "./TableGrid";
 
+// Port note (S-ALIAS): CellRectMap stays a TypeScript type: it uses the generic type `Map<string, HTMLElement>`.
 /**
  * DOM-touching geometry for the structured-table overlay furniture (handles,
  * selection rect, drop indicator). Pure index math stays in geometry.ts —

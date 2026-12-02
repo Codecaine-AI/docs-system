@@ -7,6 +7,7 @@ import { getSessionId } from "../session";
 // Multi-document change-sets (serve only)
 // ---------------------------------------------------------------------------
 
+// Port note (S-STRUCT): DocChangeSetWire stays a TypeScript type: it uses `DocChangeSetView["status"]`, which has no exact Schema.
 type DocChangeSetWire = {
   id: string;
   summary: string;
@@ -40,10 +41,10 @@ function changeSetFromWire(wire: DocChangeSetWire): DocChangeSetView {
     id: wire.id,
     summary: wire.summary,
     status: wire.status,
-    sessionId: wire.session_id,
-    annotationId: wire.annotation_id,
-    annotationDocPath: wire.annotation_doc_path,
-    alias: wire.alias,
+    ...(wire.session_id !== undefined ? { sessionId: wire.session_id } : {}),
+    ...(wire.annotation_id !== undefined ? { annotationId: wire.annotation_id } : {}),
+    ...(wire.annotation_doc_path !== undefined ? { annotationDocPath: wire.annotation_doc_path } : {}),
+    ...(wire.alias !== undefined ? { alias: wire.alias } : {}),
     entries: wire.entries.map((entry) => ({
       docPath: entry.doc_path,
       proposalId: entry.proposal_id,
@@ -72,18 +73,20 @@ function changeSetFromWire(wire: DocChangeSetWire): DocChangeSetView {
       return operation;
     }),
     createdAt: wire.created_at,
-    resolvedAt: wire.resolved_at,
-    compoundPatchId: wire.compound_patch_id,
+    ...(wire.resolved_at !== undefined ? { resolvedAt: wire.resolved_at } : {}),
+    ...(wire.compound_patch_id !== undefined ? { compoundPatchId: wire.compound_patch_id } : {}),
     progress: wire.progress,
   };
 }
 
+// Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
 export async function listChangesets(path?: string): Promise<DocChangeSetView[]> {
   const query = path === undefined ? "" : `?path=${encodeURIComponent(bundlePathOf(path))}`;
   const payload = await fetchJson<{ changesets: DocChangeSetWire[] }>(`api/changesets${query}`);
   return payload.changesets.map(changeSetFromWire);
 }
 
+// Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
 async function mutateChangeset(
   id: string,
   action: "accept" | "reject" | "undo",

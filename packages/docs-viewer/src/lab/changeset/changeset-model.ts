@@ -1,22 +1,25 @@
 // Slice: pure change-set view derivations for the lab PR-card UI.
 
-export type DocChangeSetStatus = "open" | "applied" | "declined";
+import { Schema } from "effect"
 
-export type DocChangeSetTreeOp =
-	| { kind: "create-doc"; docPath: string; title: string }
-	| { kind: "delete-doc"; docPath: string }
-	| { kind: "move-doc"; from: string; to: string };
+export const DocChangeSetStatus = Schema.Literals(["open", "applied", "declined"])
+export type DocChangeSetStatus = typeof DocChangeSetStatus.Type
 
-export type DocChangeSetEntryView = {
-	docPath: string;
-	proposalId: string;
-	status: "staged" | "accepted" | "rejected" | "missing";
-	stale: boolean;
-	summary: string;
-	addCount: number;
-	delCount: number;
-};
+export const DocChangeSetTreeOp = Schema.Union([Schema.Struct({ kind: Schema.mutableKey(Schema.Literal("create-doc")), docPath: Schema.mutableKey(Schema.String), title: Schema.mutableKey(Schema.String) }), Schema.Struct({ kind: Schema.mutableKey(Schema.Literal("delete-doc")), docPath: Schema.mutableKey(Schema.String) }), Schema.Struct({ kind: Schema.mutableKey(Schema.Literal("move-doc")), from: Schema.mutableKey(Schema.String), to: Schema.mutableKey(Schema.String) })])
+export type DocChangeSetTreeOp = typeof DocChangeSetTreeOp.Type
 
+export const DocChangeSetEntryView = Schema.Struct({
+  docPath: Schema.mutableKey(Schema.String),
+  proposalId: Schema.mutableKey(Schema.String),
+  status: Schema.mutableKey(Schema.Literals(["staged", "accepted", "rejected", "missing"])),
+  stale: Schema.mutableKey(Schema.Boolean),
+  summary: Schema.mutableKey(Schema.String),
+  addCount: Schema.mutableKey(Schema.Number),
+  delCount: Schema.mutableKey(Schema.Number)
+})
+export type DocChangeSetEntryView = typeof DocChangeSetEntryView.Type
+
+// Port note (S-STRUCT): DocChangeSetView stays a TypeScript type: it uses `DocChangeSetTreeOp & { position: number }`, which has no exact Schema.
 export type DocChangeSetView = {
 	id: string;
 	summary: string;
@@ -33,6 +36,7 @@ export type DocChangeSetView = {
 	progress: { accepted: number; total: number };
 };
 
+// Port note (S-STRUCT): ChangeSetDocRow stays a TypeScript type: it intersects `Pick< DocChangeSetEntryView, "docPath" | "addCount" | "delCount" | "stale" | "status" | "proposalId" >`, which is not a struct of this file.
 export type ChangeSetDocRow = Pick<
 	DocChangeSetEntryView,
 	"docPath" | "addCount" | "delCount" | "stale" | "status" | "proposalId"
@@ -40,13 +44,18 @@ export type ChangeSetDocRow = Pick<
 	displayName: string;
 };
 
-export type ChangeSetTreeOpRow = { key: string; label: string };
+export const ChangeSetTreeOpRow = Schema.Struct({
+  key: Schema.mutableKey(Schema.String),
+  label: Schema.mutableKey(Schema.String)
+})
+export type ChangeSetTreeOpRow = typeof ChangeSetTreeOpRow.Type
 
-export type ChangeSetEntryChip = {
-	state: "stale" | "missing" | "rejected" | "accepted";
-	label: string;
-	title: string;
-};
+export const ChangeSetEntryChip = Schema.Struct({
+  state: Schema.mutableKey(Schema.Literals(["stale", "missing", "rejected", "accepted"])),
+  label: Schema.mutableKey(Schema.String),
+  title: Schema.mutableKey(Schema.String)
+})
+export type ChangeSetEntryChip = typeof ChangeSetEntryChip.Type
 
 /** The compact document naming rule shared by change-set rows and tree ops. */
 function displayNameForPath(docPath: string): string {

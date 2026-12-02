@@ -11,6 +11,7 @@ import {
   resolveColumn,
 } from "../lib";
 import { columnSelectorFields } from "./column-selector";
+import { invariant } from "../../../lib/invariant";
 
 export const updateCell = defineComponentAction({
   action: "structured-table.updateCell",
@@ -43,7 +44,9 @@ export const updateCell = defineComponentAction({
     if (issues.length > 0) return { ok: false, issues };
 
     const next = rows.map((row) => [...row]);
-    const row = normalizeRow(next[params.rowIndex], columns.length);
+    const current = next[params.rowIndex];
+    invariant(current, `Row index ${params.rowIndex} was checked to be in range.`);
+    const row = normalizeRow(current, columns.length);
     row[columnIndex as number] = parseTableCellInput(params.value);
     next[params.rowIndex] = row;
     return { ok: true, props: { rows: next } };

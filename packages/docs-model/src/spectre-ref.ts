@@ -1,3 +1,5 @@
+import { Schema } from "effect"
+
 "use client";
 
 /**
@@ -7,15 +9,16 @@
  * aliases its on-disk `InteractiveCanvasLink.target` shape to it (see
  * schema.ts). docs-model itself must never import from interactive-canvas.
  */
-export type SpectreRef = {
-  kind: "doc" | "source";
+export const SpectreRef = Schema.Struct({
+  kind: Schema.mutableKey(Schema.Literals(["doc", "source"])),
   /** Repo-relative path (D27) — no registry/absolute paths in v1. */
-  path: string;
-  symbol?: string;
-  line?: number;
-  section?: string;
-  label?: string;
-};
+  path: Schema.mutableKey(Schema.String),
+  symbol: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  line: Schema.mutableKey(Schema.optionalKey(Schema.Number)),
+  section: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  label: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+export type SpectreRef = typeof SpectreRef.Type
 
 /**
  * Retired section intros lived at `<section>/00-overview`. Collapse trailing
@@ -33,14 +36,14 @@ export function collapseLegacyOverviewPath(path: string): string {
   return candidate === withoutTrailingSlashes ? path : candidate;
 }
 
-export type SpectreRefValidationIssue = {
-  path: string;
-  message: string;
-};
+export const SpectreRefValidationIssue = Schema.Struct({
+  path: Schema.mutableKey(Schema.String),
+  message: Schema.mutableKey(Schema.String)
+})
+export type SpectreRefValidationIssue = typeof SpectreRefValidationIssue.Type
 
-export type SpectreRefValidationResult =
-  | { ok: true; ref: SpectreRef }
-  | { ok: false; issues: SpectreRefValidationIssue[] };
+export const SpectreRefValidationResult = Schema.Union([Schema.Struct({ ok: Schema.mutableKey(Schema.Literal(true)), ref: Schema.mutableKey(SpectreRef) }), Schema.Struct({ ok: Schema.mutableKey(Schema.Literal(false)), issues: Schema.mutableKey(Schema.mutable(Schema.Array(SpectreRefValidationIssue))) })])
+export type SpectreRefValidationResult = typeof SpectreRefValidationResult.Type
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);

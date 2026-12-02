@@ -4,6 +4,7 @@ import { Extension } from "@tiptap/core";
 import { NodeSelection, Plugin, PluginKey, TextSelection, type Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import { parseVideoEmbed } from "../../components/rich-text/VideoDocsBlock";
+import { Schema } from "effect"
 
 /**
  * Video blocks appear FROM CONTENT — there is deliberately no slash-menu
@@ -49,7 +50,12 @@ export type VideoDropOptions = {
   getUploadAsset: () => UploadVideoAsset | undefined;
 };
 
-type DropAnchor = { pos: number; assoc: -1 | 1 };
+const DropAnchor = Schema.Struct({
+  pos: Schema.mutableKey(Schema.Number),
+  assoc: Schema.mutableKey(Schema.Literals([-1, 1]))
+})
+type DropAnchor = typeof DropAnchor.Type
+// Port note (S-STRUCT): DropUpdate stays a TypeScript type: it uses `symbol`, which has no exact Schema.
 type DropUpdate = { id: symbol; anchor: DropAnchor | null };
 
 export const videoDropPluginKey = new PluginKey<ReadonlyMap<symbol, DropAnchor>>("docVideoDrop");
@@ -160,7 +166,7 @@ function singleUrlFromDataTransfer(dataTransfer: DataTransfer): string | null {
       .split(/\r?\n/)
       .map((line) => line.trim())
       .filter((line) => line.length > 0 && !line.startsWith("#"));
-    return lines.length === 1 ? lines[0] : null;
+    return lines.length === 1 ? (lines[0] ?? null) : null;
   }
   const text = dataTransfer.getData("text/plain")?.trim() ?? "";
   return text.length > 0 && !/\s/.test(text) ? text : null;
@@ -177,6 +183,7 @@ function dropPosition(view: EditorView, event: DragEvent): number {
   return view.state.selection.from;
 }
 
+// Stays async: it awaits the caller's upload callback from a ProseMirror drop handler; the editor is the runner.
 /** Upload sequentially and insert each successful file at the live drop anchor. */
 async function uploadAndInsertVideos(
   view: EditorView,

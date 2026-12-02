@@ -5,13 +5,15 @@ import type { DocBlock, DocValidationIssue } from "../../doc-schema";
 import { FieldSchema, readFields } from "../shared/field";
 import type { Field } from "../shared/field";
 import type { BlockStateDefinition } from "../types";
+import { Schema } from "effect"
 
-export type StateShapeSource = {
+export const StateShapeSource = Schema.Struct({
   /** Path of the defining source file, e.g. "packages/docs-model/src/doc-schema.ts". */
-  path: string;
+  path: Schema.mutableKey(Schema.String),
   /** Symbol within that file, e.g. "DocBlock". */
-  symbol?: string;
-};
+  symbol: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+export type StateShapeSource = typeof StateShapeSource.Type
 
 export const StateShapeSourceSchema = Type.Object(
   {

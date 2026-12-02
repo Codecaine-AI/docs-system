@@ -1,3 +1,5 @@
+import { Schema } from "effect"
+
 /** Minor words stay lowercase inside a title. Prepositions of four letters or more are capitalized. */
 const minor = new Set(
   "a an the and but or nor for so yet as at by in of on to up via per vs versus".split(
@@ -6,10 +8,11 @@ const minor = new Set(
 );
 /** A lowercase-led word with an inner capital, underscore, dot, slash, parenthesis or colon reads as code. */
 const identifier = /^\p{Ll}[\p{L}\p{N}]*\p{Lu}|[_./()#:=<>]/u;
-export interface TitleCaseOptions {
+export const TitleCaseOptions = Schema.Struct({
   /** Leave unmarked code-looking words such as `spawnAgent` alone instead of flagging them. */
-  skipIdentifiers?: boolean;
-}
+  skipIdentifiers: Schema.mutableKey(Schema.optionalKey(Schema.Boolean))
+})
+export type TitleCaseOptions = typeof TitleCaseOptions.Type
 /** Literal spans become one placeholder so adjoining prose cannot form a false word. */
 const LITERAL = "\u0000";
 function breaks(token: string, i: number, count: number, options: TitleCaseOptions): string | undefined {

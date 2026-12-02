@@ -32,15 +32,18 @@ import {
   wordIndex,
   type WordIndex,
 } from "../replacement/match";
+import { Schema } from "effect"
 
-interface Name {
+const Name = Schema.Struct({
   /** The index of the naming group. */
-  group: number;
-  canonical: boolean;
+  group: Schema.mutableKey(Schema.Number),
+  canonical: Schema.mutableKey(Schema.Boolean),
   /** "(as a noun)": only a noun use counts. */
-  noun?: boolean;
-}
+  noun: Schema.mutableKey(Schema.optionalKey(Schema.Boolean))
+})
+type Name = typeof Name.Type
 
+// Port note (S-STRUCT): Compiled stays a TypeScript type: it uses the generic type `WordIndex<Name>`.
 interface Compiled {
   names: WordIndex<Name>;
   /** Phrases a note keeps, such as "new thread". */
@@ -148,12 +151,13 @@ export function oneNameRuleFor(groups: readonly NamingGroup[], rows: readonly Re
           if (noun && tokenAt(tokens(), hit.start)?.pos !== "NOUN") continue;
           if (modifiesNoun(field.text, tokens(), hit.end)) continue;
           const { use, concept } = groups[group]!;
+          const sentence = sentenceAt(located, hit.start);
           matches.push({
-            blockId: field.blockId,
+            ...(field.blockId === undefined ? {} : { blockId: field.blockId }),
             field: field.field,
             message: `Use ${quoteNames(use)} for ${lowerFirst(concept)}.${canonicalUsed.has(group) ? " This page uses both." : ""}`,
             evidence: hit.matched,
-            sentence: sentenceAt(located, hit.start),
+            ...(sentence === undefined ? {} : { sentence }),
           });
         }
       }

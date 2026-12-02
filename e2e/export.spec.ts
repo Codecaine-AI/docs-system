@@ -10,6 +10,7 @@ import { expect, test } from "./fixtures";
 // CLI-only (`docs-cli export`) and docs-publish is a host library, so their
 // owner tests are the docs-workbench and docs-publish Bun areas.
 
+// Stays async: a Playwright helper that drives the page; Playwright is the runner.
 async function openExport(page: Page, path: string) {
   await page.goto(`/#/${path}`);
   await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
@@ -19,6 +20,7 @@ async function openExport(page: Page, path: string) {
   return dialog;
 }
 
+// Stays async: a Playwright test callback; Playwright is the runner.
 test("exports the open page as one combined PDF", async ({ page }) => {
   const dialog = await openExport(page, "20-reading");
   // The open page starts selected.
@@ -36,6 +38,7 @@ test("exports the open page as one combined PDF", async ({ page }) => {
   await expect(dialog.getByRole("status")).toHaveText("1 page exported.");
 });
 
+// Stays async: a Playwright test callback; Playwright is the runner.
 test("exports selected pages as a ZIP with one PDF per page", async ({ page }) => {
   const dialog = await openExport(page, "20-reading");
   await dialog.getByRole("checkbox", { name: "30-blocks" }).check();

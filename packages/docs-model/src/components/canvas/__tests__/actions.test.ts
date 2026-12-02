@@ -42,14 +42,14 @@ describe("canvas actions", () => {
     actions.forEach((action, index) => {
       expect(TypeGuard.IsObject(action.params)).toBe(true);
       expect(action.params.properties.type).toBeUndefined();
-      expect(action.params.properties[PAYLOAD_PROPERTIES[index]]).toBeDefined();
+      expect(action.params.properties[PAYLOAD_PROPERTIES[index]!]).toBeDefined();
       expect("forward" in action && action.forward.authority).toBe("canvas");
       expect("apply" in action).toBe(false);
     });
   });
 
   it("validates the lifted addObject payload with params paths", () => {
-    const addObject = liftCanvasOperations()[0];
+    const addObject = liftCanvasOperations()[0]!;
 
     expect(checkParams(addObject, VALID_ADD_OBJECT)).toEqual([]);
     const { geometry: _omitted, ...objectWithoutGeometry } = VALID_ADD_OBJECT.object;

@@ -31,6 +31,7 @@ const VIEWERS: Array<{ embed: string; open: string; dialog: string; zoom: (dialo
 ];
 
 for (const viewer of VIEWERS) {
+  // Stays async: a Playwright test callback; Playwright is the runner.
   test(`opens the ${viewer.embed} embed full screen, zooms, fits, and closes with Escape`, async ({ page }) => {
     await page.goto("/#/40-embeds");
     await page.getByRole("main").getByRole("button", { name: viewer.open }).first().click();

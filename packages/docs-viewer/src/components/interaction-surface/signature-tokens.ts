@@ -1,3 +1,5 @@
+import { Schema } from "effect"
+
 /**
  * Lexer for the free-form type text an interaction-surface signature prints
  * after `name:` and `->` (`string`, `Record<questionId, Decision result>`,
@@ -12,18 +14,14 @@
  * `?:`) is a property key.
  */
 
-export type SigTypeTokenKind =
-  | "type-name"
-  | "key"
-  | "string"
-  | "number"
-  | "boolean"
-  | "null"
-  | "keyword"
-  | "punct"
-  | "space";
+export const SigTypeTokenKind = Schema.Literals(["type-name", "key", "string", "number", "boolean", "null", "keyword", "punct", "space"])
+export type SigTypeTokenKind = typeof SigTypeTokenKind.Type
 
-export type SigTypeToken = { kind: SigTypeTokenKind; text: string };
+export const SigTypeToken = Schema.Struct({
+  kind: Schema.mutableKey(SigTypeTokenKind),
+  text: Schema.mutableKey(Schema.String)
+})
+export type SigTypeToken = typeof SigTypeToken.Type
 
 const LEXEME =
   /\s+|"(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?|`(?:[^`\\]|\\.)*`?|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?(?![\p{L}\p{N}_$])|=>|->|\.\.\.|[\p{L}_$][\p{L}\p{N}_$]*(?:\.[\p{L}_$][\p{L}\p{N}_$]*)*|[^]/gu;
@@ -79,12 +77,21 @@ function followedByColon(lexemes: readonly string[], from: number): boolean {
  * both: `receiver` a variable or member object, `name` a called function,
  * `key` an object-literal key, literals by type, the rest punctuation.
  */
-export type CallTokenKind = "receiver" | "name" | "key" | "string" | "number" | "boolean" | "null" | "keyword" | "punct" | "space";
+export const CallTokenKind = Schema.Literals(["receiver", "name", "key", "string", "number", "boolean", "null", "keyword", "punct", "space"])
+export type CallTokenKind = typeof CallTokenKind.Type
 
-export type CallToken = { kind: CallTokenKind; text: string };
+export const CallToken = Schema.Struct({
+  kind: Schema.mutableKey(CallTokenKind),
+  text: Schema.mutableKey(Schema.String)
+})
+export type CallToken = typeof CallToken.Type
 
 /** One example-call line: its tokens and the param paths it belongs to (deepest first). */
-export type CallLine = { tokens: CallToken[]; paths: string[] };
+export const CallLine = Schema.Struct({
+  tokens: Schema.mutableKey(Schema.mutable(Schema.Array(CallToken))),
+  paths: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String)))
+})
+export type CallLine = typeof CallLine.Type
 
 // Identifiers may carry inner hyphens (`file-tree`): example calls quote doc
 // operation names, not only valid JavaScript.

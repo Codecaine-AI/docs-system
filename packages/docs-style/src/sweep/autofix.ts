@@ -14,6 +14,7 @@ import { lintStyle } from "./tier1";
 /** StyleRule.autofix only ever sees the text of these blocks. */
 const AUTOFIX_TYPES: ReadonlySet<string> = new Set(["paragraph", "list-item", "callout", "heading"]);
 
+// Port note (S-STRUCT): AutofixCandidate stays a TypeScript type: it uses the imported type DocBlock.
 /** The fixed text of one block, before any check decides whether it lands. */
 export interface AutofixCandidate {
   block: DocBlock;
@@ -75,7 +76,7 @@ export function applyAutofixes(
       before: blockMarkdown(block),
       after: blockMarkdown({ ...block, text }),
       ruleIds: [...new Set([...flagged, ...fixedBy])],
-      beforeSpans: block.text,
+      ...(block.text === undefined ? {} : { beforeSpans: block.text }),
       context: blockContext(doc, block.id),
     };
     const op: DocOp = { type: "updateBlock", blockId: block.id, text };

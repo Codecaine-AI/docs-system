@@ -1,6 +1,7 @@
 "use client";
 
 import { Type, type TSchema } from "@sinclair/typebox";
+import { Schema } from "effect"
 
 /**
  * Shared row tree for the two code-outline blocks, call-stack (`frames`) and
@@ -9,8 +10,10 @@ import { Type, type TSchema } from "@sinclair/typebox";
  * `path:line` source. The blocks differ only in their kind vocabulary and the
  * name of the children key.
  */
-export type OutlineChange = "added" | "modified" | "removed";
+export const OutlineChange = Schema.Literals(["added", "modified", "removed"])
+export type OutlineChange = typeof OutlineChange.Type
 
+// Port note (S-STRUCT): OutlineRow stays a TypeScript type: it refers to itself, and a recursive Schema needs Schema.suspend.
 /** Normalized row: `children` always present, optional fields only when set. */
 export type OutlineRow = {
   text: string;

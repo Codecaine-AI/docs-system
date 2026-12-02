@@ -29,6 +29,7 @@ import {
   Video,
   Workflow,
 } from "lucide-react";
+import { invariant } from "../../../../src/lib/invariant";
 
 const COMPONENT_PICKER_FILES = [
   "inline-code",
@@ -103,6 +104,7 @@ function componentItem(file: ComponentPickerFile): StyleRailNavItem {
   };
 }
 
+// Port note (S-ALIAS): StyleRailPaneId stays a TypeScript type: it uses BlockPaneId, which stays a TypeScript type.
 export type StyleRailPaneId =
   | "theme.presets"
   | "theme.colors"
@@ -118,12 +120,14 @@ export type StyleRailPaneId =
   | "layout.side-peek"
   | "layout.editor";
 
+// Port note (S-STRUCT): StyleRailNavItem stays a TypeScript type: it uses StyleRailPaneId, which stays a TypeScript type.
 export type StyleRailNavItem = {
   id: StyleRailPaneId;
   label: string;
   icon: LucideIcon;
 };
 
+// Port note (S-STRUCT): StyleRailNavGroup stays a TypeScript type: it uses StyleRailNavItem, which stays a TypeScript type.
 export type StyleRailNavGroup = {
   id: "theme" | "layout" | "rich-text" | "code" | "structure" | "diagrams";
   label: string;
@@ -208,5 +212,7 @@ export function isStyleRailPaneId(value: unknown): value is StyleRailPaneId {
 }
 
 export function getStyleRailPaneItem(id: StyleRailPaneId): StyleRailNavItem {
-  return STYLE_RAIL_ITEMS.find((item) => item.id === id) ?? STYLE_RAIL_ITEMS[0];
+  const item = STYLE_RAIL_ITEMS.find((entry) => entry.id === id) ?? STYLE_RAIL_ITEMS[0];
+  invariant(item !== undefined, "the style rail has at least one pane");
+  return item;
 }

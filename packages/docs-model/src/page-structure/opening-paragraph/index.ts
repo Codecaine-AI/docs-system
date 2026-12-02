@@ -7,7 +7,7 @@ const base = {
   enforcement: [] as const,
   exclusions: ["Schema validity, handled by existing validators"],
 };
-const text = (b: { text?: { insert: string }[] }) =>
+const text = (b: { text?: { insert: string }[] | undefined }) =>
   b.text?.map((s) => s.insert).join("") ?? "";
 /** The first body block after an optional initial H1. */
 export function openingBlock(
@@ -35,7 +35,7 @@ export const openingParagraphRule: LintRule = {
       ? []
       : [
           {
-            blockId: first?.id,
+            ...(first ? { blockId: first.id } : {}),
             field: "body",
             evidence: "missing-opening-paragraph",
             message: "Document body needs an opening paragraph.",

@@ -20,7 +20,7 @@ export const denseParagraphRule: LintRule = {
       p.paragraph && wordCount(p.text) > 120
         ? [
             {
-              blockId: p.blockId,
+              ...(p.blockId !== undefined ? { blockId: p.blockId } : {}),
               field: p.field,
               evidence: p.text,
               message: "Paragraph exceeds 120 words.",

@@ -6,6 +6,7 @@ import { schemaIssues } from "../define";
 import type { ComponentActionResult } from "../types";
 import { stackState, type StackBoundary, type StackNode } from "./state";
 
+// Port note (S-STRUCT): StackNodeLocation stays a TypeScript type: it uses the imported type StackNode.
 /** Where a named node sits: its sibling list, its index there, and its parent (undefined at top level). */
 export type StackNodeLocation = {
   siblings: StackNode[];
@@ -20,8 +21,7 @@ export function findStackNode(
   name: string,
   parent?: StackNode,
 ): StackNodeLocation | undefined {
-  for (let index = 0; index < nodes.length; index += 1) {
-    const node = nodes[index];
+  for (const [index, node] of nodes.entries()) {
     if (node.name === name) return { siblings: nodes, index, node, parent };
     if (node.children) {
       const found = findStackNode(node.children, name, node);

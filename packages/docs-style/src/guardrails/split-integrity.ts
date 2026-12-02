@@ -20,32 +20,37 @@ import type { DeltaSpan } from "@codecaine-ai/docs-model";
 import { referenceTarget } from "../text";
 import type { GuardrailResult } from "../types";
 import { excerpt, literalSentences, STOP_WORDS, type LiteralSentence, type RewriteText } from "./prose";
+import { Schema } from "effect"
 
 /** The five ways a split goes wrong, in the order the checks run. */
-export type SplitCheck = "colon-lead-in" | "trailing-citation" | "leading-scope" | "repeated-subject" | "identifier-case";
+export const SplitCheck = Schema.Literals(["colon-lead-in", "trailing-citation", "leading-scope", "repeated-subject", "identifier-case"])
+export type SplitCheck = typeof SplitCheck.Type
 
-export interface SplitDefect {
-  check: SplitCheck;
+export const SplitDefect = Schema.Struct({
+  check: Schema.mutableKey(SplitCheck),
   /** One report line: the BEFORE sentence, and what the split did to it. */
-  detail: string;
-}
+  detail: Schema.mutableKey(Schema.String)
+})
+export type SplitDefect = typeof SplitDefect.Type
 
 /** One word of a sentence: a run of letters and digits, or one code span or reference. */
-interface Word {
+const Word = Schema.Struct({
   /** Lowercase text, or "\u0000" and the literal's identity, such as "\u0000ref:<target>". */
-  key: string;
+  key: Schema.mutableKey(Schema.String),
   /** Offsets in the sentence's bare text. */
-  start: number;
-  end: number;
-}
+  start: Schema.mutableKey(Schema.Number),
+  end: Schema.mutableKey(Schema.Number)
+})
+type Word = typeof Word.Type
 
-interface Sentence {
+const Sentence = Schema.Struct({
   /** proseText form: each code span or reference is one "\u0000". */
-  bare: string;
+  bare: Schema.mutableKey(Schema.String),
   /** As a reader sees it, for report lines. */
-  display: string;
-  words: Word[];
-}
+  display: Schema.mutableKey(Schema.String),
+  words: Schema.mutableKey(Schema.mutable(Schema.Array(Word)))
+})
+type Sentence = typeof Sentence.Type
 
 const WORD = /\u0000|[\p{L}\p{N}_]+(?:['’][\p{L}\p{N}_]+)*/gu;
 
@@ -61,17 +66,19 @@ function toSentence({ bare, literal, display }: LiteralSentence): Sentence {
 }
 
 /** Where a word sits: its sentence, and its index in that sentence. */
-interface Place {
-  sentence: number;
-  word: number;
-}
+const Place = Schema.Struct({
+  sentence: Schema.mutableKey(Schema.Number),
+  word: Schema.mutableKey(Schema.Number)
+})
+type Place = typeof Place.Type
 
-interface Alignment {
+const Alignment = Schema.Struct({
   /** For each BEFORE word, the AFTER word it became, along the longest common word sequence. */
-  match: (Place | undefined)[][];
+  match: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.mutable(Schema.Array(Schema.UndefinedOr(Place)))))),
   /** For each AFTER sentence, the BEFORE sentence most of its matched words came from, or -1. */
-  source: number[];
-}
+  source: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.Number)))
+})
+type Alignment = typeof Alignment.Type
 
 /** Larger blocks are not aligned: the table would cost too much memory, and no rewrite is that long. */
 const MAX_CELLS = 4_000_000;
@@ -116,14 +123,16 @@ function align(before: readonly Sentence[], after: readonly Sentence[]): Alignme
 }
 
 /** One BEFORE sentence the rewrite split, and the AFTER sentences it became, in order. */
-interface Split {
-  sentence: Sentence;
+const Split = Schema.Struct({
+  sentence: Schema.mutableKey(Sentence),
   /** The AFTER sentence each word of `sentence` became part of, if any. */
-  match: readonly (Place | undefined)[];
+  match: Schema.mutableKey(Schema.Array(Schema.UndefinedOr(Place))),
   /** Indexes into the AFTER sentences. Two or more. */
-  pieces: number[];
-}
+  pieces: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.Number)))
+})
+type Split = typeof Split.Type
 
+// Port note (S-STRUCT): Context stays a TypeScript type: it uses the generic type `ReadonlySet<string>`.
 interface Context {
   after: readonly Sentence[];
   /** The identities ("ref:<target>") of the references in BEFORE that point at a docs page. */

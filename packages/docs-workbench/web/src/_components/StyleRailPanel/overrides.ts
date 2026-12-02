@@ -8,6 +8,7 @@ import {
 } from "../../shared/style-rail-settings";
 import type { StyleRailPaneId } from "./nav";
 
+// Port note (S-ALIAS): StyleRailSettingLeafPath stays a TypeScript type: it uses ``blockLayout.${string}.width``, which has no exact Schema.
 export type StyleRailSettingLeafPath =
   | "accent"
   | "annotate.accent"
@@ -103,6 +104,7 @@ export type StyleRailSettingLeafPath =
   | `blockLayout.${string}.justify`
   | `blockLayout.${string}.columnSplit`;
 
+// Port note (S-ALIAS): StyleRailLeafRef stays a TypeScript type: it uses StyleRailSettingLeafPath, which stays a TypeScript type.
 export type StyleRailLeafRef =
   | { kind: "setting"; path: StyleRailSettingLeafPath }
   | { kind: "component"; file: string; key: string };
@@ -224,6 +226,7 @@ const PANE_SETTING_LEAVES: Partial<
   ],
 };
 
+// Port note (S-ALIAS): ComponentPaneId stays a TypeScript type: it uses the generic type `Extract<StyleRailPaneId, `blocks.${string}`>`.
 type ComponentPaneId = Extract<StyleRailPaneId, `blocks.${string}`> | "theme.surfaces";
 
 const PANE_COMPONENT_FILE: Partial<Record<StyleRailPaneId, string>> = {

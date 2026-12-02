@@ -4,8 +4,10 @@ import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, realpathSyn
 import net from "node:net";
 import { tmpdir } from "node:os";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { Console, Effect } from "effect";
 import policy from "./environment.json";
-import { checkSource, repo } from "./preflight-scan";
+import { checkSourceEffect, PreflightFailure, repo } from "./preflight-scan";
+import { io, runScript, ScriptFailure } from "../lib/script-failure.ts";
 
 const deadOrigin = "http://127.0.0.1:65534";
 function inside(root: string, path: string) {
@@ -14,33 +16,36 @@ function inside(root: string, path: string) {
 }
 
 // A timeout, a permission error, or a successful connection cannot prove refusal.
-async function requireRefused(origin: string) {
+const requireRefused = Effect.fn("requireRefused")(function* (origin: string) {
   const target = new URL(origin);
-  if (target.origin !== deadOrigin || target.href !== deadOrigin + "/") throw new Error("Unsafe dead URL");
-  await new Promise<void>((accept, reject) => {
-    const socket = net.createConnection({ host: target.hostname, port: Number(target.port) });
-    socket.once("connect", () => { socket.destroy(); reject(new Error("Dead URL answered")); });
-    socket.setTimeout(1000, () => { socket.destroy(); reject(new Error("Dead URL probe timed out")); });
-    socket.once("error", error => {
-      if ("code" in error && error.code === "ECONNREFUSED") accept();
-      else reject(error);
-    });
+  if (target.origin !== deadOrigin || target.href !== deadOrigin + "/") return yield* new PreflightFailure({ message: "Unsafe dead URL" });
+  yield* Effect.tryPromise({
+    try: () => new Promise<void>((accept, reject) => {
+      const socket = net.createConnection({ host: target.hostname, port: Number(target.port) });
+      socket.once("connect", () => { socket.destroy(); reject(new Error("Dead URL answered")); });
+      socket.setTimeout(1000, () => { socket.destroy(); reject(new Error("Dead URL probe timed out")); });
+      socket.once("error", error => {
+        if ("code" in error && error.code === "ECONNREFUSED") accept();
+        else reject(error);
+      });
+    }),
+    catch: (cause) => new PreflightFailure({ message: cause instanceof Error ? cause.message : String(cause) }),
   });
-}
+});
 
-function rejectLinks(dir: string) {
+const rejectLinks = Effect.fn("rejectLinks")(function* (dir: string) {
   for (const item of readdirSync(dir, { withFileTypes: true })) {
-    if (item.isSymbolicLink()) throw new Error(`Unsafe symlink: ${join(dir, item.name)}`);
-    if (item.isDirectory()) rejectLinks(join(dir, item.name));
+    if (item.isSymbolicLink()) return yield* new PreflightFailure({ message: `Unsafe symlink: ${join(dir, item.name)}` });
+    if (item.isDirectory()) yield* rejectLinks(join(dir, item.name));
   }
-}
+});
 
 // Paths in child arguments are absolute. Port zero asks the kernel for a free port.
 // The docs CLI ignores DOCS_PORT, and defaults to a managed hub without --standalone.
-function captureArgs(entry: string, args: readonly string[], root: string) {
+const captureArgs = Effect.fn("captureArgs")(function* (entry: string, args: readonly string[], root: string) {
   if (entry === join(repo, "packages/docs-cli/src/index.ts")) {
     if (args[0] !== "serve" || !args.includes("--standalone") || !args.includes("--port") || !args.includes("--root")) {
-      throw new Error("Use serve --standalone --root <temp path> --port 0");
+      return yield* new PreflightFailure({ message: "Use serve --standalone --root <temp path> --port 0" });
     }
   }
   for (let i = 0; i < args.length; i++) {
@@ -52,26 +57,26 @@ function captureArgs(entry: string, args: readonly string[], root: string) {
       const path = args[++i];
       if (path && isAbsolute(path) && inside(root, resolve(path)) && resolve(path) === path) continue;
     }
-    throw new Error(`Unsupported or unsafe capture argument: ${arg}`);
+    return yield* new PreflightFailure({ message: `Unsupported or unsafe capture argument: ${arg}` });
   }
-}
+});
 
-export function createPreflight() {
-  checkSource();
+export const createPreflightEffect = Effect.fn("createPreflight")(function* () {
+  yield* checkSourceEffect();
   const root = mkdtempSync(join(realpathSync(tmpdir()), "docs-preflight-"));
   const rootId = lstatSync(root);
-  function originalRoot() {
+  const originalRoot = Effect.fn("originalRoot")(function* () {
     const stat = lstatSync(root);
     if (stat.dev !== rootId.dev || stat.ino !== rootId.ino || realpathSync(root) !== root) {
-      throw new Error("Temporary root was replaced");
+      return yield* new PreflightFailure({ message: "Temporary root was replaced" });
     }
-  }
-  const close = () => { originalRoot(); rmSync(root, { recursive: true }); };
+  });
+  const closeEffect = Effect.fn("close")(function* () { yield* originalRoot(); rmSync(root, { recursive: true }); });
   const env: Record<string, string> = Object.create(null);
-  try {
+  yield* Effect.gen(function* () {
     for (const [key, name] of Object.entries({ ...policy.directory, ...policy.file })) {
       const path = resolve(root, name);
-      if (!inside(root, path) || path === root) throw new Error(`Unsafe path for ${key}`);
+      if (!inside(root, path) || path === root) return yield* new PreflightFailure({ message: `Unsafe path for ${key}` });
       if (Object.hasOwn(policy.directory, key)) mkdirSync(path, { recursive: true, mode: 0o700 });
       env[key] = path;
     }
@@ -80,51 +85,64 @@ export function createPreflight() {
     Object.assign(env, policy.constant);
     for (const key of Object.keys(env)) {
       if (policy.secret.includes(key) || (key !== "TOKEN_GATEWAY_BASE_URL" && /(?:SECRET|PASSWORD|CREDENTIAL|TOKEN|API_KEY|PRIVATE_KEY)/.test(key))) {
-        throw new Error(`Secret forbidden in child environment: ${key}`);
+        return yield* new PreflightFailure({ message: `Secret forbidden in child environment: ${key}` });
       }
     }
-  } catch (error) { close(); throw error; }
-  async function check() {
-    originalRoot();
-    rejectLinks(root);
+  }).pipe(Effect.tapError(() => closeEffect()));
+  const checkEffect = Effect.fn("check")(function* () {
+    yield* originalRoot();
+    yield* rejectLinks(root);
     for (const path of [
       env.CODECAINE_ENV_FILE,
       join(env.HOME, ".config/token-gateway/mini-macbook-key"),
       join(env.HOME, ".config/token-gateway/mini-key"),
     ]) {
-      if (existsSync(path)) throw new Error("Credential or env file found in temporary configuration");
+      if (existsSync(path)) return yield* new PreflightFailure({ message: "Credential or env file found in temporary configuration" });
     }
-    await requireRefused(deadOrigin);
-  }
+    yield* requireRefused(deadOrigin);
+  });
+  const spawnEffect = Effect.fn("spawn")(function* (entry: string, args: readonly string[] = []) {
+    const file = realpathSync(entry);
+    if (!/\.[cm]?[jt]s$/.test(file) || !(inside(root, file) || inside(repo, file))) return yield* new PreflightFailure({ message: "Unsafe script path" });
+    const childArgs = [...args];
+    if (file === join(repo, "packages/docs-cli/src/index.ts") && !childArgs.includes("--themes-root")) {
+      childArgs.push("--themes-root", env.CODECAINE_DOCS_GLOBAL_THEMES);
+    }
+    yield* captureArgs(file, childArgs, root);
+    yield* checkEffect();
+    return Bun.spawn([process.execPath, "--no-env-file", "--no-install", file, ...childArgs], {
+      cwd: root, env, stdin: "ignore", stdout: "pipe", stderr: "pipe",
+    });
+  });
+  return { root, closeEffect, checkEffect, spawnEffect };
+});
+
+/** The Promise and sync facade of createPreflightEffect: close and check and spawn throw the PreflightFailure. */
+export function createPreflight() {
+  const run = Effect.runSync(createPreflightEffect());
   return {
-    root, close, check,
-    async spawn(entry: string, args: readonly string[] = []) {
-      const file = realpathSync(entry);
-      if (!/\.[cm]?[jt]s$/.test(file) || !(inside(root, file) || inside(repo, file))) throw new Error("Unsafe script path");
-      const childArgs = [...args];
-      if (file === join(repo, "packages/docs-cli/src/index.ts") && !childArgs.includes("--themes-root")) {
-        childArgs.push("--themes-root", env.CODECAINE_DOCS_GLOBAL_THEMES);
-      }
-      captureArgs(file, childArgs, root);
-      await check();
-      return Bun.spawn([process.execPath, "--no-env-file", "--no-install", file, ...childArgs], {
-        cwd: root, env, stdin: "ignore", stdout: "pipe", stderr: "pipe",
-      });
-    },
+    root: run.root,
+    close: () => Effect.runSync(run.closeEffect()),
+    check: () => Effect.runPromise(run.checkEffect()),
+    spawn: (entry: string, args: readonly string[] = []) => Effect.runPromise(run.spawnEffect(entry, args)),
   };
 }
 
-if (import.meta.main) {
-  const run = createPreflight();
-  try {
+const main = Effect.gen(function* () {
+  const run = yield* createPreflightEffect();
+  return yield* Effect.gen(function* () {
     const [entry, ...args] = process.argv.slice(2);
     if (entry) {
-      const child = await run.spawn(entry, args);
-      await Promise.all([Bun.write(Bun.stdout, new Response(child.stdout)), Bun.write(Bun.stderr, new Response(child.stderr))]);
-      process.exitCode = await child.exited;
+      const child = yield* run.spawnEffect(entry, args);
+      yield* io(() => Promise.all([Bun.write(Bun.stdout, new Response(child.stdout)), Bun.write(Bun.stderr, new Response(child.stderr))]));
+      process.exitCode = yield* io(() => child.exited);
     } else {
-      await run.check();
-      console.log("Environment reads classified and isolated. The loopback probe was refused.");
+      yield* run.checkEffect();
+      yield* Console.log("Environment reads classified and isolated. The loopback probe was refused.");
     }
-  } finally { run.close(); }
+  }).pipe(Effect.ensuring(run.closeEffect().pipe(Effect.orDie)));
+});
+
+if (import.meta.main) {
+  await runScript(main.pipe(Effect.mapError((error) => new ScriptFailure({ message: error.message }))));
 }

@@ -1,3 +1,5 @@
+import { Schema } from "effect"
+
 /**
  * Source chip labels for one component tree. A chip shows the shortest tail of
  * its file path that no other file in the same block shares, then the line:
@@ -6,7 +8,11 @@
  * unique in the block keeps only its name, `editor.tsx:157`. The full path
  * stays the chip's tooltip.
  */
-export type SourceLabel = { dir: string; base: string };
+export const SourceLabel = Schema.Struct({
+  dir: Schema.mutableKey(Schema.String),
+  base: Schema.mutableKey(Schema.String)
+})
+export type SourceLabel = typeof SourceLabel.Type
 
 const splitLine = (source: string) => {
   const match = /^(.*?)(:\d+(?:[-:]\d+)*)?$/.exec(source);

@@ -35,6 +35,7 @@ export function requestDisposition(
 	return request.target.kind === "doc" ? "global" : "batch";
 }
 
+// Port note (S-STRUCT): QueueEntry stays a TypeScript type: it uses the imported type DocEditRequest.
 /** One live queue card (batch/global, loop still open). */
 export interface QueueEntry {
 	request: DocEditRequest;
@@ -47,6 +48,7 @@ export interface QueueEntry {
 	conflict: boolean;
 }
 
+// Port note (S-STRUCT): RecordEntry stays a TypeScript type: it uses the imported type DocEditRequest.
 /** One closed request, as the compact `✓ R4 · target · resolved` record. */
 export interface RecordEntry {
 	request: DocEditRequest;
@@ -59,6 +61,7 @@ export interface RecordEntry {
 	targetLabel: string;
 }
 
+// Port note (S-STRUCT): RequestQueueModel stays a TypeScript type: it uses QueueEntry, which stays a TypeScript type.
 export interface RequestQueueModel {
 	/** Every open request, in filing order. */
 	queue: QueueEntry[];
@@ -68,6 +71,7 @@ export interface RequestQueueModel {
 	pipeline: string;
 }
 
+// Port note (S-STRUCT): RequestQueueInput stays a TypeScript type: it uses the imported type DocEditRequest.
 export interface RequestQueueInput {
 	requests: readonly DocEditRequest[];
 	proposals: readonly DocEditProposal[];

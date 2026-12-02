@@ -10,6 +10,7 @@ import type { SpectreRef } from "../../spectre-ref";
 import { wrapMarkdownMarks } from "../../delta-markdown";
 import { inlineToDelta } from "../../markdown-to-delta";
 
+// Port note (S-ALIAS): TableCell stays a TypeScript type: it uses the imported type DeltaSpan.
 /**
  * A structured-table cell (body cells AND column headers; NOT the title):
  * either a plain string (the canonical form for unmarked content) or a

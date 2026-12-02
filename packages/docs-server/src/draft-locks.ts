@@ -1,11 +1,16 @@
 import { realDocsRootPath } from "@codecaine-ai/docs-index/safe-path";
+import { Schema } from "effect"
 
 /** Resolve symlink aliases so every host identifies the same corpus (via the docs-root chokepoint module). */
 export function canonicalDocsRoot(docsRoot: string): string {
   return realDocsRootPath(docsRoot);
 }
 
-export type DraftLockKey = { kind: "doc" | "canvas" | "sequence"; path: string };
+export const DraftLockKey = Schema.Struct({
+  kind: Schema.mutableKey(Schema.Literals(["doc", "canvas", "sequence"])),
+  path: Schema.mutableKey(Schema.String)
+})
+export type DraftLockKey = typeof DraftLockKey.Type
 
 /**
  * Canonical draft-lock path derivation. Callers reach the lock store with
@@ -41,15 +46,15 @@ export function canonicalDraftLockPath(path: string): string {
   return normalized.replace(/\/+$/, "");
 }
 
-export type DraftLockInfo = {
-  sessionId: string;
-  acquiredAt: string;
-  expiresAt: string;
-};
+export const DraftLockInfo = Schema.Struct({
+  sessionId: Schema.mutableKey(Schema.String),
+  acquiredAt: Schema.mutableKey(Schema.String),
+  expiresAt: Schema.mutableKey(Schema.String)
+})
+export type DraftLockInfo = typeof DraftLockInfo.Type
 
-export type AcquireDraftLockResult =
-  | { ok: true; lock: DraftLockInfo }
-  | { ok: false; reason: "held-by-other"; heldBy: DraftLockInfo };
+export const AcquireDraftLockResult = Schema.Union([Schema.Struct({ ok: Schema.mutableKey(Schema.Literal(true)), lock: Schema.mutableKey(DraftLockInfo) }), Schema.Struct({ ok: Schema.mutableKey(Schema.Literal(false)), reason: Schema.mutableKey(Schema.Literal("held-by-other")), heldBy: Schema.mutableKey(DraftLockInfo) })])
+export type AcquireDraftLockResult = typeof AcquireDraftLockResult.Type
 
 export class DraftLockStore {
   private readonly ttlMs: number;

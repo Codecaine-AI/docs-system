@@ -1,6 +1,7 @@
 import { CHIP_GLUE_AFTER, CHIP_GLUE_BEFORE, inlineCodeChipProps } from "./delta-spans";
 import { chipNeedsPieces, chipPieces } from "../components/mono-breaks";
 
+// Port note (S-STRUCT): HastNode stays a TypeScript type: it refers to itself, and a recursive Schema needs Schema.suspend.
 /** The slice of the hast shape this pass reads and writes (no @types/hast dependency). */
 type HastNode = {
   type: string;
@@ -26,7 +27,7 @@ function chipChildren(text: string): HastNode[] {
       properties: { dataChipPiece: "", style: "white-space:nowrap" },
       children: [{ type: "text", value: piece }],
     };
-    const breakBefore = index > 0 && !/^\s+$/.test(pieces[index - 1]);
+    const breakBefore = index > 0 && !/^\s+$/.test(pieces[index - 1]!);
     return breakBefore ? [{ type: "element", tagName: "wbr", properties: {}, children: [] }, span] : [span];
   });
 }

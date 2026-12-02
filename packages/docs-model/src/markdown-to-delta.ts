@@ -2,6 +2,8 @@
 
 import type { DeltaSpan, DeltaSpanAttributes } from "./doc-schema";
 import type { SpectreRef } from "./spectre-ref";
+import { Schema } from "effect"
+import { invariant } from "./lib/invariant";
 
 /**
  * Inline markdown -> delta span tokenizer (M2, TG4.1 / TG5.2).
@@ -39,22 +41,24 @@ import type { SpectreRef } from "./spectre-ref";
  * surface them for review.
  */
 
-export type InlineToDeltaOptions = {
+export const InlineToDeltaOptions = Schema.Struct({
   /**
    * Repo-relative path of the document currently being parsed (e.g.
    * "docs/00-foundation/00-overview.mdx" or its bundle folder). Used to
    * resolve relative link targets against the repo root and to classify
    * them as doc/source/plain.
    */
-  docPath?: string;
+  docPath: Schema.mutableKey(Schema.optionalKey(Schema.String)),
   /**
    * Repo root, as a POSIX-style path prefix used only for display/relative
    * math in `classifyLink` — no filesystem access happens here. Defaults to
    * "" (i.e. `docPath` is already treated as repo-relative).
    */
-  repoRoot?: string;
-};
+  repoRoot: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+export type InlineToDeltaOptions = typeof InlineToDeltaOptions.Type
 
+// Port note (S-STRUCT): InlineToDeltaResult stays a TypeScript type: it uses the imported type DeltaSpan.
 export type InlineToDeltaResult = {
   spans: DeltaSpan[];
   warnings: string[];
@@ -216,7 +220,7 @@ function classifyLink(
 
   if (repoRelativePath.startsWith("docs/") && DOC_EXTENSIONS.has(ext)) {
     return {
-      ref: { kind: "doc", path: repoRelativePath, section: anchor },
+      ref: { kind: "doc", path: repoRelativePath, ...(anchor !== undefined ? { section: anchor } : {}) },
       ambiguous: false,
     };
   }
@@ -229,13 +233,20 @@ function classifyLink(
     if (anchor) {
       const lineMatch = anchor.match(/^L(\d+)$/i);
       if (lineMatch) {
-        line = Number.parseInt(lineMatch[1], 10);
+        const [, digits] = lineMatch;
+        invariant(digits !== undefined, "The pattern's one group is set on a match.");
+        line = Number.parseInt(digits, 10);
       } else {
         symbol = anchor;
       }
     }
     return {
-      ref: { kind: "source", path: repoRelativePath, line, symbol },
+      ref: {
+        kind: "source",
+        path: repoRelativePath,
+        ...(line !== undefined ? { line } : {}),
+        ...(symbol !== undefined ? { symbol } : {}),
+      },
       ambiguous: false,
     };
   }
@@ -247,7 +258,7 @@ function classifyLink(
     // regardless of the docs/-prefix; the docs/-prefix check above is only
     // there to prefer the fast path. Treat generically here too.
     return {
-      ref: { kind: "doc", path: repoRelativePath, section: anchor },
+      ref: { kind: "doc", path: repoRelativePath, ...(anchor !== undefined ? { section: anchor } : {}) },
       ambiguous: false,
     };
   }
@@ -263,12 +274,8 @@ function classifyLink(
   return { ref: null, ambiguous: false };
 }
 
-type Token =
-  | { kind: "text"; value: string }
-  | { kind: "open"; mark: "bold" | "italic" | "strike"; raw: string }
-  | { kind: "close"; mark: "bold" | "italic" | "strike"; raw: string }
-  | { kind: "code"; value: string }
-  | { kind: "link"; text: string; href: string };
+const Token = Schema.Union([Schema.Struct({ kind: Schema.mutableKey(Schema.Literal("text")), value: Schema.mutableKey(Schema.String) }), Schema.Struct({ kind: Schema.mutableKey(Schema.Literal("open")), mark: Schema.mutableKey(Schema.Literals(["bold", "italic", "strike"])), raw: Schema.mutableKey(Schema.String) }), Schema.Struct({ kind: Schema.mutableKey(Schema.Literal("close")), mark: Schema.mutableKey(Schema.Literals(["bold", "italic", "strike"])), raw: Schema.mutableKey(Schema.String) }), Schema.Struct({ kind: Schema.mutableKey(Schema.Literal("code")), value: Schema.mutableKey(Schema.String) }), Schema.Struct({ kind: Schema.mutableKey(Schema.Literal("link")), text: Schema.mutableKey(Schema.String), href: Schema.mutableKey(Schema.String) })])
+type Token = typeof Token.Type
 
 /**
  * Tokenizes inline markdown into a flat token stream. Uses a scanning
@@ -363,7 +370,7 @@ function tokenize(md: string): Token[] {
  * degrade to literal text (graceful fallback rather than throwing).
  */
 function pairMarks(tokens: Token[]): Token[] {
-  const markerIndices: Record<string, number[]> = { bold: [], italic: [], strike: [] };
+  const markerIndices: Record<"bold" | "italic" | "strike", number[]> = { bold: [], italic: [], strike: [] };
   tokens.forEach((token, index) => {
     if (token.kind === "open") markerIndices[token.mark].push(index);
   });
@@ -377,11 +384,13 @@ function pairMarks(tokens: Token[]): Token[] {
     for (let k = 0; k + 1 < indices.length; k += 2) {
       const openIdx = indices[k];
       const closeIdx = indices[k + 1];
+      invariant(openIdx !== undefined && closeIdx !== undefined, `Marker pair ${k} is in range.`);
       resolved[openIdx] = "open";
       resolved[closeIdx] = "close";
     }
-    if (indices.length % 2 === 1) {
-      toLiteral.add(indices[indices.length - 1]);
+    const odd = indices.length % 2 === 1 ? indices[indices.length - 1] : undefined;
+    if (odd !== undefined) {
+      toLiteral.add(odd);
     }
   }
 

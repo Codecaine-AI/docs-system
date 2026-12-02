@@ -36,11 +36,12 @@
     "@codecaine-ai/canvas": "workspace:*",
     "@codecaine-ai/sequence": "workspace:*",
     "@codecaine-ai/text-measure": "workspace:*",
-    "@sinclair/typebox": "^0.34"
+    "@sinclair/typebox": "^0.34",
+    "effect": "4.1.6"
   },
   "devDependencies": {
     "@types/bun": "latest",
-    "typescript": "^5"
+    "typescript": "7.0.2"
   },
   "files": [
     "src",

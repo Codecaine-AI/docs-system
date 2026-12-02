@@ -14,6 +14,7 @@ import {
   codeVisibleColumns,
   monoColumnPx,
 } from "./metrics";
+import { Schema } from "effect"
 
 /**
  * The text a code block's read surface shows. The viewer pretty-prints JSON
@@ -59,13 +60,14 @@ function evidenceOf(line: string): string {
 }
 
 /** A code line measured as the panel paints it, in the bundled IBM Plex Mono. */
-export interface CodeLineWidth {
-  width: number;
+export const CodeLineWidth = Schema.Struct({
+  width: Schema.mutableKey(Schema.Number),
   /** The width without the characters the bundled face lacks. */
-  coveredWidth: number;
-  uncovered: string[];
-  reliable: boolean;
-}
+  coveredWidth: Schema.mutableKey(Schema.Number),
+  uncovered: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String))),
+  reliable: Schema.mutableKey(Schema.Boolean)
+})
+export type CodeLineWidth = typeof CodeLineWidth.Type
 
 const PRINTABLE_ASCII = /^[\x20-\x7E]*$/;
 

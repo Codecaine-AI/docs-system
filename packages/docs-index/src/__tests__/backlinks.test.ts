@@ -68,7 +68,7 @@ describe("backlinks: CRUD against :memory:", () => {
 
     const inboundFoo = queryInbound(db, "docs/foo/doc.json");
     expect(inboundFoo).toHaveLength(1);
-    expect(inboundFoo[0].sourceBlockId).toBe("block-3");
+    expect(inboundFoo[0]?.sourceBlockId).toBe("block-3");
 
     const inboundBaz = queryInbound(db, "docs/baz/doc.json");
     expect(inboundBaz).toHaveLength(0);
@@ -127,8 +127,6 @@ describe("backlinks: pure extractors", () => {
       sourceBlockId: "b1",
       targetKind: "doc",
       targetPath: "docs/other/doc.json",
-      targetSymbol: undefined,
-      targetLine: undefined,
       targetSection: "intro",
     });
     expect(refs[1]).toEqual({
@@ -137,7 +135,6 @@ describe("backlinks: pure extractors", () => {
       targetPath: "src/thing.ts",
       targetSymbol: "Thing",
       targetLine: 42,
-      targetSection: undefined,
     });
   });
 
@@ -164,9 +161,6 @@ describe("backlinks: pure extractors", () => {
         sourceBlockId: "obj-1",
         targetKind: "doc",
         targetPath: "docs/foo/doc.json",
-        targetSymbol: undefined,
-        targetLine: undefined,
-        targetSection: undefined,
       },
     ]);
   });
@@ -272,12 +266,12 @@ describe("backlinks: rescanAll against a fixture docsRoot", () => {
     try {
       const inboundB = queryInbound(db, "b/doc.json");
       expect(inboundB).toHaveLength(1);
-      expect(inboundB[0].sourcePath).toBe("a/doc.json");
+      expect(inboundB[0]?.sourcePath).toBe("a/doc.json");
 
       const inboundA = queryInbound(db, "a/doc.json");
       expect(inboundA).toHaveLength(1);
-      expect(inboundA[0].sourcePath).toBe("c/assets/canvases/diagram.canvas.json");
-      expect(inboundA[0].sourceBlockId).toBe("obj-1");
+      expect(inboundA[0]?.sourcePath).toBe("c/assets/canvases/diagram.canvas.json");
+      expect(inboundA[0]?.sourceBlockId).toBe("obj-1");
 
       // Parity check: build an equivalent index manually via upsertForSource
       // and confirm it produces the same total row count.
@@ -379,8 +373,8 @@ describe("backlinks: queryInboundTolerant (heterogeneous stored forms)", () => {
 
       const rows = queryInboundTolerant(db, "foo/bar");
       expect(rows).toHaveLength(1);
-      expect(rows[0].sourcePath).toBe("10-system-design/00-overview/doc.json");
-      expect(rows[0].targetPath).toBe("docs/foo/bar.md");
+      expect(rows[0]?.sourcePath).toBe("10-system-design/00-overview/doc.json");
+      expect(rows[0]?.targetPath).toBe("docs/foo/bar.md");
     }],
     ["matches canonical document spellings and the historical file aliases", () => {
       const legacyDoc = { sourceBlockId: "p4", targetKind: "doc", targetPath: "Docs\\foo/bar.MDX//" } satisfies BacklinkRef;
@@ -415,7 +409,7 @@ describe("backlinks: queryInboundTolerant (heterogeneous stored forms)", () => {
 
       const rows = queryInboundTolerant(db, "10-system-design");
       expect(rows).toHaveLength(1);
-      expect(rows[0].targetPath).toBe("docs/10-system-design/00-overview.md");
+      expect(rows[0]?.targetPath).toBe("docs/10-system-design/00-overview.md");
     }],
     ["still matches exact source-kind targets verbatim", () => {
       upsertForSource(db, "a/doc.json", [
@@ -436,7 +430,7 @@ describe("backlinks: queryInboundTolerant (heterogeneous stored forms)", () => {
 
       const rows = queryInboundTolerant(db, "10-system-design/00-overview");
       expect(rows).toHaveLength(1);
-      expect(rows[0].targetPath).toBe("10-system-design");
+      expect(rows[0]?.targetPath).toBe("10-system-design");
     }],
   ])("%s", (_title: string, run: () => void | Promise<void>) => run());
 });

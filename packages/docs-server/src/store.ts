@@ -302,6 +302,7 @@ export interface DocsStore {
   subscribeChanges(listener: (event: DocsChangeEvent) => void): () => void;
 }
 
+// Port note (S-ALIAS): ForwardCanvasActionResult stays a TypeScript type: it uses the imported type InteractiveCanvasDocument.
 export type ForwardCanvasActionResult =
   | {
       ok: true;
@@ -321,6 +322,7 @@ export type ForwardCanvasActionResult =
       issues?: unknown;
     };
 
+// Stays async: runs under the Promise path mutex; its failures are typed result values.
 async function forwardCanvasAction(
   docsRoot: string,
   path: string,
@@ -334,6 +336,7 @@ async function forwardCanvasAction(
     return { ok: false, status: 400, detail: `Invalid docs path: ${path}` };
   }
 
+  // Stays async: the Promise path mutex takes an async callback; failures are typed result values.
   return withPathLock(docAbs, async (): Promise<ForwardCanvasActionResult> => {
     const loaded = await loadDocBundle(docsRoot, path);
     if ("error" in loaded) {
@@ -453,6 +456,7 @@ async function forwardCanvasAction(
   });
 }
 
+// Port note (S-ALIAS): ForwardSequenceActionResult stays a TypeScript type: it uses the imported type SequenceDocument.
 export type ForwardSequenceActionResult =
   | {
       ok: true;
@@ -476,6 +480,7 @@ export type ForwardSequenceActionResult =
       issues?: unknown;
     };
 
+// Stays async: runs under the Promise path mutex; its failures are typed result values.
 /**
  * Sequence counterpart of `forwardCanvasAction`: routes a doc-level
  * `componentAction` whose action forwards to the "sequence" authority onto the
@@ -495,6 +500,7 @@ async function forwardSequenceAction(
     return { ok: false, status: 400, detail: `Invalid docs path: ${path}` };
   }
 
+  // Stays async: the Promise path mutex takes an async callback; failures are typed result values.
   return withPathLock(docAbs, async (): Promise<ForwardSequenceActionResult> => {
     const loaded = await loadDocBundle(docsRoot, path);
     if ("error" in loaded) {
@@ -660,6 +666,7 @@ export function createDocsStore(docsRoot: string, options: { exclude?: readonly 
     });
   };
 
+  // The store methods stay async: the store is the Promise API that the routes and docs-mcp call.
   const store: DocsStore = {
     docsRoot: root,
     locks: draftLockStore.forRoot(root),
@@ -702,8 +709,8 @@ export function createDocsStore(docsRoot: string, options: { exclude?: readonly 
     },
     changesetAccept: async (id, sessionId, resolvedBy) => {
       const result = await acceptChangeSet(root, id, {
-        sessionId,
-        resolvedBy,
+        ...(sessionId !== undefined ? { sessionId } : {}),
+        ...(resolvedBy !== undefined ? { resolvedBy } : {}),
         publishChange: (event: DocsChangeEvent) => publishDocsChangeEvent(channel, event),
       });
       // A tree op moved, created or deleted a bundle; a failed accept may have run one and rolled it back.
@@ -714,7 +721,10 @@ export function createDocsStore(docsRoot: string, options: { exclude?: readonly 
       return result;
     },
     changesetReject: async (id, sessionId, resolvedBy) => {
-      const result = await rejectChangeSet(root, id, { sessionId, resolvedBy });
+      const result = await rejectChangeSet(root, id, {
+        ...(sessionId !== undefined ? { sessionId } : {}),
+        ...(resolvedBy !== undefined ? { resolvedBy } : {}),
+      });
       if (result.ok) {
         publishDocsChangeEvent(channel, {
           path: "",
@@ -737,7 +747,7 @@ export function createDocsStore(docsRoot: string, options: { exclude?: readonly 
       return result;
     },
     changesetUndo: async (id, sessionId) => {
-      const result = await undoChangeSet(root, id, { sessionId });
+      const result = await undoChangeSet(root, id, sessionId !== undefined ? { sessionId } : {});
       if (result.ok) {
         publishDocsChangeEvent(channel, {
           path: "",
@@ -843,6 +853,7 @@ export function createDocsStore(docsRoot: string, options: { exclude?: readonly 
       // The tool call this runs in (if any) is charged the time from lock request to grant.
       const requested = performance.now();
       // The lock is requested at once (callers queue in call order); inside it, the write waits for recovery.
+      // Stays async: the corpus lock is the Promise path mutex around a Promise store method.
       return withPathLock(join(root, ".changesets", ".store-operation-lock"), async () => {
         await recovery;
         addStoreLockWait(performance.now() - requested);

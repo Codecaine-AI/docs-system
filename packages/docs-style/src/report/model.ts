@@ -10,72 +10,78 @@
  */
 import type { BlockChange, GuardrailId, PageResult, StyleFinding, SweepResult } from "../types";
 import { plural, relativeChange, signedPct } from "./html";
+import { Schema } from "effect"
 
-export interface Pair {
-  before: number;
-  after: number;
-}
+export const Pair = Schema.Struct({
+  before: Schema.mutableKey(Schema.Number),
+  after: Schema.mutableKey(Schema.Number)
+})
+export type Pair = typeof Pair.Type
 
-export interface ChangeCounts {
+export const ChangeCounts = Schema.Struct({
   /** Autofixes, any status. */
-  autofix: number;
+  autofix: Schema.mutableKey(Schema.Number),
   /** Rewrites by status. Unchanged means the model returned the block as it was. */
-  accepted: number;
-  rejected: number;
-  error: number;
-  unchanged: number;
+  accepted: Schema.mutableKey(Schema.Number),
+  rejected: Schema.mutableKey(Schema.Number),
+  error: Schema.mutableKey(Schema.Number),
+  unchanged: Schema.mutableKey(Schema.Number),
   /** Accepted rewrites that turn a block into a lead plus bullets. */
-  structural: number;
+  structural: Schema.mutableKey(Schema.Number),
   /** Accepted rewrites the pipeline flagged for extra care (see needsReview). */
-  needsReview: number;
-  total: number;
-}
+  needsReview: Schema.mutableKey(Schema.Number),
+  total: Schema.mutableKey(Schema.Number)
+})
+export type ChangeCounts = typeof ChangeCounts.Type
 
-export interface Summary {
+export const Summary = Schema.Struct({
   /** Set when the Judge went down mid-run, so Tier 2 and the fact checks were skipped. */
-  judgeError?: string;
+  judgeError: Schema.mutableKey(Schema.optionalKey(Schema.String)),
   /** Which deep tiers had an adapter. */
-  tiers: { judge: boolean; rewriter: boolean };
-  pages: number;
-  deepPages: number;
+  tiers: Schema.mutableKey(Schema.Struct({ judge: Schema.mutableKey(Schema.Boolean), rewriter: Schema.mutableKey(Schema.Boolean) })),
+  pages: Schema.mutableKey(Schema.Number),
+  deepPages: Schema.mutableKey(Schema.Number),
   /** Findings that stand, and how many Tier 1 matches Jev overruled. */
-  findings: number;
-  tier1: number;
-  tier2: number;
-  overruled: number;
-  autofixes: number;
+  findings: Schema.mutableKey(Schema.Number),
+  tier1: Schema.mutableKey(Schema.Number),
+  tier2: Schema.mutableKey(Schema.Number),
+  overruled: Schema.mutableKey(Schema.Number),
+  autofixes: Schema.mutableKey(Schema.Number),
   /**
    * total is accepted + rejected + error, the base of the acceptance rate. unchanged rewrites
    * stand apart: there was nothing to judge. needsReview counts accepted rewrites the pipeline
    * flagged, such as "fact check unavailable".
    */
-  rewrites: { accepted: number; rejected: number; error: number; total: number; unchanged: number; needsReview: number };
-  deepWords: Pair;
+  rewrites: Schema.mutableKey(Schema.Struct({ accepted: Schema.mutableKey(Schema.Number), rejected: Schema.mutableKey(Schema.Number), error: Schema.mutableKey(Schema.Number), total: Schema.mutableKey(Schema.Number), unchanged: Schema.mutableKey(Schema.Number), needsReview: Schema.mutableKey(Schema.Number) })),
+  deepWords: Schema.mutableKey(Pair),
   /** Tier 1 findings on deep pages. */
-  deepFindings: Pair;
-  deepStructure: Pair;
-  deepVocabulary: Pair;
-}
+  deepFindings: Schema.mutableKey(Pair),
+  deepStructure: Schema.mutableKey(Pair),
+  deepVocabulary: Schema.mutableKey(Pair)
+})
+export type Summary = typeof Summary.Type
 
-export interface RuleRow {
-  ruleId: string;
-  source: string;
-  layer: string;
+export const RuleRow = Schema.Struct({
+  ruleId: Schema.mutableKey(Schema.String),
+  source: Schema.mutableKey(Schema.String),
+  layer: Schema.mutableKey(Schema.String),
   /** "1", "2", or "1+2". */
-  tiers: string;
+  tiers: Schema.mutableKey(Schema.String),
   /** Findings that stand. */
-  findings: number;
+  findings: Schema.mutableKey(Schema.Number),
   /** Tier 1 matches that Jev judged below the rule's threshold. */
-  overruled: number;
-  pages: number;
-  autofixable: number;
+  overruled: Schema.mutableKey(Schema.Number),
+  pages: Schema.mutableKey(Schema.Number),
+  autofixable: Schema.mutableKey(Schema.Number),
   /** Tier 1 findings of this rule on deep pages, before and after. */
-  deep: Pair;
+  deep: Schema.mutableKey(Pair),
   /** Tier 2 findings of this rule on deep pages (not judged again after a rewrite). */
-  deepTier2: number;
-  hint: string;
-}
+  deepTier2: Schema.mutableKey(Schema.Number),
+  hint: Schema.mutableKey(Schema.String)
+})
+export type RuleRow = typeof RuleRow.Type
 
+// Port note (S-STRUCT): ReviewPage stays a TypeScript type: it uses the imported type PageResult.
 export interface ReviewPage {
   /** Position in SweepResult.pages; anchors use it. */
   index: number;
@@ -91,16 +97,17 @@ export interface ReviewPage {
   reasons: string[];
 }
 
-export interface Example {
-  pageIndex: number;
-  path: string;
+export const Example = Schema.Struct({
+  pageIndex: Schema.mutableKey(Schema.Number),
+  path: Schema.mutableKey(Schema.String),
   /** The sentence when the finding has one, else the evidence. */
-  text: string;
-  evidence: string;
-  message: string;
-  tier: 1 | 2;
-  probability?: number;
-}
+  text: Schema.mutableKey(Schema.String),
+  evidence: Schema.mutableKey(Schema.String),
+  message: Schema.mutableKey(Schema.String),
+  tier: Schema.mutableKey(Schema.Literals([1, 2])),
+  probability: Schema.mutableKey(Schema.optionalKey(Schema.Number))
+})
+export type Example = typeof Example.Type
 
 /** True when a finding counts: any Tier 2 finding, and any Tier 1 match Jev did not overrule. */
 export function stands(finding: StyleFinding): boolean {
@@ -161,8 +168,9 @@ export function summarize(result: SweepResult): Summary {
   const rewrites = allRewrites.filter((c) => c.status !== "unchanged");
   const before = deep.flatMap((p) => tier1(p.findings));
   const after = deep.flatMap((p) => p.findingsAfter);
+  const judgeError = result.config.judgeError?.trim();
   return {
-    judgeError: result.config.judgeError?.trim() || undefined,
+    ...(judgeError ? { judgeError } : {}),
     tiers: { judge: !!result.config.judge, rewriter: !!result.config.rewriter },
     pages: result.pages.length,
     deepPages: deep.length,
@@ -352,7 +360,7 @@ export function ruleExamples(result: SweepResult, perRule = 5): Map<string, Exam
         evidence: f.evidence,
         message: f.message,
         tier: f.tier,
-        probability: f.probability,
+        ...(f.probability === undefined ? {} : { probability: f.probability }),
       });
       local.set(f.ruleId, list);
     }

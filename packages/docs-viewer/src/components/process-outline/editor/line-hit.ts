@@ -3,6 +3,7 @@
 import { offsetFromPoint } from "./caret";
 import type { StepPath } from "./outline-edit";
 
+// Port note (S-STRUCT): LineHit stays a TypeScript type: it uses the imported type StepPath.
 /**
  * Pointer -> LINE hit testing. A click anywhere inside the outline has to land
  * a caret on a step, the way a click anywhere in a bullet list does: on the
@@ -86,7 +87,7 @@ export function nearestLineElement(root: Element | null, y: number): HTMLElement
       best = line;
     }
   }
-  return best ?? lines[0];
+  return best ?? lines[0] ?? null;
 }
 
 /**

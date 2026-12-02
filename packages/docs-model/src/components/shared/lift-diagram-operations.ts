@@ -3,6 +3,7 @@
 import { Type, type TObject } from "@sinclair/typebox";
 import type { ComponentAction } from "../types";
 
+// Port note (S-STRUCT): DiagramOperation stays a TypeScript type: it uses `object`, which has no exact Schema.
 type DiagramOperation = {
   type: string;
   description: string;

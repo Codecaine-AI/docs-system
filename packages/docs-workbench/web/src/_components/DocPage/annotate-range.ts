@@ -1,3 +1,5 @@
+import { Schema } from "effect"
+
 /**
  * Maps a DOM Range from a Cmd/Ctrl+drag text selection onto a docs
  * `text-range` annotation target: the containing block is the block wrapper
@@ -9,12 +11,13 @@
  * end)` always holds for the returned value.
  */
 
-export type BlockTextRange = {
-  blockId: string;
-  start: number;
-  end: number;
-  quote: string;
-};
+export const BlockTextRange = Schema.Struct({
+  blockId: Schema.mutableKey(Schema.String),
+  start: Schema.mutableKey(Schema.Number),
+  end: Schema.mutableKey(Schema.Number),
+  quote: Schema.mutableKey(Schema.String)
+})
+export type BlockTextRange = typeof BlockTextRange.Type
 
 /**
  * Text offset of a range boundary `(container, offset)` inside `root`,

@@ -8,6 +8,7 @@ import { meaningInline, meaningMarkdown } from "../text";
 import type { GuardrailResult, MeaningDifference, MeaningVerdict, Verifier, VerifyInput } from "../types";
 import { afterMeaningBlocks, excerpt } from "./prose";
 
+// Port note (S-ALIAS): MeaningInput stays a TypeScript type: it uses the generic type `Pick<VerifyInput, "beforeSpans" | "afterBlocks" | "afterDepths" | "blockType" | "heading">`.
 /** What the meaning check reads from VerifyInput. */
 export type MeaningInput = Pick<VerifyInput, "beforeSpans" | "afterBlocks" | "afterDepths" | "blockType" | "heading">;
 
@@ -21,6 +22,7 @@ function describe({ kind, before, after, why }: MeaningDifference): string {
   return `${label}${words}${why ? `: ${excerpt(why, 50)}` : ""}`;
 }
 
+// Stays async: it awaits the Verifier seam. A failed compare becomes a failed check.
 /**
  * "meaning-equivalence": the Verifier says AFTER says exactly what BEFORE says. The check gates:
  * no Verifier, an error, or a malformed answer fails it, so the original block stays as it was. A

@@ -1,7 +1,13 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { Schema } from "effect"
 
 /** What one tool call spent waiting: on the store-wide lock, and inside Jev judgment spans. */
-export type CallTiming = { readonly callId: string; storeLockWaitMs: number; jevSpanMs: number };
+export const CallTiming = Schema.Struct({
+  callId: Schema.String,
+  storeLockWaitMs: Schema.mutableKey(Schema.Number),
+  jevSpanMs: Schema.mutableKey(Schema.Number)
+})
+export type CallTiming = typeof CallTiming.Type
 
 const current = new AsyncLocalStorage<CallTiming>();
 

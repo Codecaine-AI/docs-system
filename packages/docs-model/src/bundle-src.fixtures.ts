@@ -1,8 +1,11 @@
-export interface BundleSrcFixture {
-  src: string;
-  bundlePath: string | null;
-  expected: string;
-}
+import { Schema } from "effect"
+
+export const BundleSrcFixture = Schema.Struct({
+  src: Schema.mutableKey(Schema.String),
+  bundlePath: Schema.mutableKey(Schema.NullOr(Schema.String)),
+  expected: Schema.mutableKey(Schema.String)
+})
+export type BundleSrcFixture = typeof BundleSrcFixture.Type
 
 export const BUNDLE_SRC_FIXTURES: BundleSrcFixture[] = [
   { src: "./assets/x", bundlePath: "10-s/page", expected: "10-s/page/assets/x" },

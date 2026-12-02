@@ -8,6 +8,7 @@ import { getSessionId } from "../session";
 // Staged proposals (serve only)
 // ---------------------------------------------------------------------------
 
+// Port note (S-STRUCT): DocProposal stays a TypeScript type: it uses the imported type DocOp.
 export type DocProposal = {
   id: string;
   ops: DocOp[];
@@ -22,19 +23,23 @@ export type DocProposal = {
   resolvedAt?: string;
 };
 
+// Port note (S-STRUCT): ListedDocProposal stays a TypeScript type: it intersects `DocProposal`, which is not a struct of this file.
 export type ListedDocProposal = DocProposal & { stale: boolean };
 
+// Port note (S-STRUCT): ListProposalsResponse stays a TypeScript type: it uses ListedDocProposal, which stays a TypeScript type.
 export type ListProposalsResponse = {
   proposals: ListedDocProposal[];
   hash: string;
 };
 
+// Port note (S-STRUCT): StageProposalResponse stays a TypeScript type: it uses DocProposal, which stays a TypeScript type.
 export type StageProposalResponse = {
   proposal: DocProposal;
   proposals: DocProposal[];
   hash: string;
 };
 
+// Port note (S-STRUCT): AcceptProposalResponse stays a TypeScript type: it uses DocProposal, which stays a TypeScript type.
 export type AcceptProposalResponse = {
   proposal: DocProposal;
   proposals: DocProposal[];
@@ -45,6 +50,7 @@ export type AcceptProposalResponse = {
   annotation?: DocAnnotation;
 };
 
+// Port note (S-STRUCT): RejectProposalResponse stays a TypeScript type: it uses DocProposal, which stays a TypeScript type.
 export type RejectProposalResponse = {
   proposal: DocProposal;
   proposals: DocProposal[];
@@ -68,6 +74,7 @@ function normalizeProposalMutation<T extends { proposals: DocProposal[] }>(
   } as T;
 }
 
+// Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
 export async function listProposals(path: string): Promise<ListProposalsResponse> {
   assertWritable("Loading proposals");
   return fetchJson(
@@ -75,6 +82,7 @@ export async function listProposals(path: string): Promise<ListProposalsResponse
   );
 }
 
+// Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
 export async function stageProposal(
   path: string,
   input: {
@@ -101,6 +109,7 @@ export async function stageProposal(
   return normalizeProposalMutation(response);
 }
 
+// Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
 export async function acceptProposal(
   path: string,
   proposalId: string,
@@ -118,6 +127,7 @@ export async function acceptProposal(
   return normalizeProposalMutation(response);
 }
 
+// Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
 export async function rejectProposal(
   path: string,
   proposalId: string,

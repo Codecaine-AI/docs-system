@@ -41,6 +41,7 @@ import { changeKey, docHash, rewriteOps } from "./stage";
 import { lintPage, lintStyle, pageStats } from "./tier1";
 import { confirmed, judgePage, judgedFinding } from "./tier2";
 import { applyRewrites } from "./tier3";
+import { Schema } from "effect"
 
 /** The block types an editor rewrites. A callout cannot hold bullets, so its answer stays one block. */
 const EDITABLE: ReadonlySet<string> = new Set(["paragraph", "list-item", "callout"]);
@@ -49,6 +50,7 @@ const SIBLING_CHARS = 300;
 /** The most siblings a job lists, nearest first on each side. */
 const SIBLINGS = 40;
 
+// Port note (S-STRUCT): EditorJob stays a TypeScript type: it uses `ProtectedToken["kind"]`, which has no exact Schema.
 /** One block for an editor to rewrite. */
 export interface EditorJob {
   /** "page#blockId", the key the answer, the sweep result, and the reviewers use. */
@@ -77,12 +79,13 @@ export interface EditorJob {
 }
 
 /** One editor answer: the masked markdown of the block, which may hold a lead line plus bullets. */
-export interface EditorAnswer {
-  key: string;
-  markdown: string;
+export const EditorAnswer = Schema.Struct({
+  key: Schema.mutableKey(Schema.String),
+  markdown: Schema.mutableKey(Schema.String),
   /** Who wrote it, for the report. Default "editor". */
-  editor?: string;
-}
+  editor: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+export type EditorAnswer = typeof EditorAnswer.Type
 
 /**
  * The rules editors fix by default: every structure rule that the sweep does not rewrite (its
@@ -99,15 +102,17 @@ export function defaultJobRules(rules: readonly StyleRule[]): Set<string> {
   return ids;
 }
 
+// Port note (S-STRUCT): ExportOptions stays a TypeScript type: it uses the imported type SweepPage.
 export interface ExportOptions {
   pages: readonly SweepPage[];
   corpus?: string;
   /** The rule IDs to make jobs for. Default: defaultJobRules. */
   rules?: ReadonlySet<string>;
   /** Asks Jev the judge-only rules in the set. Without it, those rules make no jobs. */
-  judge?: Judge;
+  judge?: Judge | undefined;
 }
 
+// Port note (S-STRUCT): ExportResult stays a TypeScript type: it uses EditorJob, which stays a TypeScript type.
 export interface ExportResult {
   jobs: EditorJob[];
   /** Blocks with a finding that no job covers: held for a person, or in an exempt section. */
@@ -115,6 +120,7 @@ export interface ExportResult {
   exempt: number;
 }
 
+// Stays async: it awaits the Promise-based Judge seam for Tier 2 answers.
 /** One job per editable block with a finding from the rule set. Exempt and held blocks get none. */
 export async function exportJobs(options: ExportOptions): Promise<ExportResult> {
   const scope = scopeFor(options.corpus);
@@ -211,20 +217,22 @@ export interface ImportOptions {
   pages: readonly SweepPage[];
   corpus?: string;
   /** For the fact check, and to ask again any Tier 2 question a job was made for. */
-  judge?: Judge;
+  judge?: Judge | undefined;
   /** The meaning check. Every accepted answer must mean exactly what the block meant. */
-  verifier?: Verifier;
+  verifier?: Verifier | undefined;
   /** Answers checked at once. Default 8. */
-  concurrency?: number;
+  concurrency?: number | undefined;
   onAnswer?(key: string, status: BlockChange["status"]): void;
 }
 
+// Port note (S-STRUCT): ImportResult stays a TypeScript type: it uses the imported type SweepResult.
 export interface ImportResult {
   result: SweepResult;
   /** Answers that could not be matched to a job or a page, in one line each. */
   problems: string[];
 }
 
+// Stays async: it awaits the Promise-based Judge and Verifier seams for each answer.
 /** Checks every answer like a model rewrite and returns a SweepResult with one change per answer. */
 export async function importAnswers(options: ImportOptions): Promise<ImportResult> {
   const startedAt = new Date().toISOString();
@@ -250,12 +258,14 @@ export async function importAnswers(options: ImportOptions): Promise<ImportResul
     }
   }
 
+  // Stays async: each answer awaits a slot of the Promise limiter and the seams in checkAnswer.
   const results = await Promise.all(
     [...byPage].map(async ([path, entries]): Promise<PageResult> => {
       const { doc } = pages.get(path)!;
       const baseHash = docHash(doc);
       const before = lintPage(path, doc, scope);
       const order = new Map(orderedBlocks(doc).map((block, i) => [block.id, i]));
+      // Stays async: the Promise limiter runs it.
       const changes = await Promise.all(
         entries.map(({ job, answer }) =>
           slot(async () => {
@@ -303,6 +313,7 @@ export async function importAnswers(options: ImportOptions): Promise<ImportResul
   };
 }
 
+// Port note (S-STRUCT): AnswerInput stays a TypeScript type: it uses EditorJob, which stays a TypeScript type.
 interface AnswerInput {
   job: EditorJob;
   answer: EditorAnswer;
@@ -311,10 +322,11 @@ interface AnswerInput {
   scope: Scope;
   /** Tier 1 findings on the page as it is. */
   before: readonly StyleFinding[];
-  judge?: Judge;
-  verifier?: Verifier;
+  judge?: Judge | undefined;
+  verifier?: Verifier | undefined;
 }
 
+// Stays async: it awaits the Promise-based Judge and Verifier seams.
 /** One answer through the same checks a model rewrite gets, except that bullets are allowed. */
 async function checkAnswer({ job, answer, doc, path, scope, before, judge, verifier }: AnswerInput): Promise<BlockChange> {
   const block = doc.blocks[job.blockId];
@@ -407,6 +419,7 @@ function tierTwoFindings(job: EditorJob): StyleFinding[] {
     }));
 }
 
+// Stays async: it awaits the Promise-based Judge seam. A Judge that cannot answer leaves the list empty.
 /** Asks Jev the job's Tier 2 questions again, about the blocks the answer produced. */
 async function recheck(tierTwo: readonly StyleFinding[], doc: DocDocument, produced: ReadonlySet<string>, judge: Judge | undefined): Promise<StyleFinding[]> {
   const rules = [...new Set(tierTwo.map((finding) => finding.ruleId))].flatMap((id) => ruleById(id) ?? []).filter((rule) => rule.judge);
@@ -423,6 +436,7 @@ async function recheck(tierTwo: readonly StyleFinding[], doc: DocDocument, produ
 }
 
 function recordModels(verifier: Verifier, models: Set<string>): Verifier {
+  // Stays async: it awaits the Promise-based Verifier seam.
   return {
     async compare(input) {
       const verdict = await verifier.compare(input);

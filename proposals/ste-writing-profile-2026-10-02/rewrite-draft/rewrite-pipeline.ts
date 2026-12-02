@@ -4,6 +4,7 @@
 // Names marked (assumed) are not existing docs-system exports. Look them up before implementing.
 
 import { ClientRegistry, Collector } from "@boundaryml/baml";
+import { Data, Effect } from "effect";
 import { b } from "../baml_client/index.js";
 import type { Finding, ProtectedSpan, RewriteResult } from "../baml_client/types.js";
 import { inlineToDelta, runLintRules, writingRules, type DocDocument, type LintFinding } from "@codecaine-ai/docs-model";
@@ -15,17 +16,21 @@ const CONCURRENCY = 16;
 // 1. Route selection. BAML resolves env for every client in a chain up front, so build the chain
 //    only from routes that are actually available.
 // ---------------------------------------------------------------------------
+// Stays async: a probe that answers false on any failure; it has no failure to type.
 async function codexLbUp(): Promise<boolean> {
   try { return (await fetch("http://127.0.0.1:2455/v1/models", { signal: AbortSignal.timeout(1500) })).ok; }
   catch { return false; }
 }
 
-export async function buildRoutes() {
-  const lb = await codexLbUp();
+/** No rewrite route is available: neither codex-lb nor an OpenRouter key. */
+export class NoRewriteRoute extends Data.TaggedError("NoRewriteRoute")<{ readonly message: string }> {}
+
+export const buildRoutesEffect = Effect.fn("buildRoutes")(function* () {
+  const lb = yield* Effect.tryPromise({ try: () => codexLbUp(), catch: () => new NoRewriteRoute({ message: "The codex-lb probe failed" }) });
   const or = Boolean(codecaineEnv("OPENROUTER_API_KEY"));
   const fast = [lb && "LunaLB", or && "LunaOR", or && "MistralSmallOR"].filter(Boolean) as string[];
   const strong = [lb && "SolLB", or && "SolOR"].filter(Boolean) as string[];
-  if (!fast.length) throw new Error("No rewrite route: start codex-lb or set OPENROUTER_API_KEY in ~/.config/codecaine/env");
+  if (!fast.length) return yield* new NoRewriteRoute({ message: "No rewrite route: start codex-lb or set OPENROUTER_API_KEY in ~/.config/codecaine/env" });
   const env = {
     CODEX_LB_API_KEY: codecaineEnv("CODEX_LB_API_KEY") ?? "sk-clb-local", // local placeholder, same as eval-suite
     OPENROUTER_API_KEY: codecaineEnv("OPENROUTER_API_KEY") ?? "",
@@ -37,12 +42,16 @@ export async function buildRoutes() {
     return r;
   };
   return { fast: registry(fast), strong: strong.length ? registry(strong) : null, env };
+});
+export async function buildRoutes() {
+  return Effect.runPromise(buildRoutesEffect());
 }
 
 // ---------------------------------------------------------------------------
 // 2. Protect: replace inline code + links with ⟦n⟧ tokens so the model cannot edit them.
 //    Read spans from the delta (runs with `code` / `link` attributes), not from regexes.
 // ---------------------------------------------------------------------------
+// Port note (S-STRUCT): Protected stays a TypeScript type: it uses the imported type ProtectedSpan.
 type Protected = { masked: string; spans: ProtectedSpan[] };
 
 export function protect(markdown: string): Protected {
@@ -79,6 +88,7 @@ function invariantRuns(markdown: string): string[] {
     .map((o) => JSON.stringify([o.insert, o.attributes?.code ?? null, o.attributes?.link ?? null]));
 }
 
+// Port note (S-ALIAS): Verdict stays a TypeScript type: it uses the imported type LintFinding.
 type Verdict = { ok: true; markdown: string; remaining: LintFinding[] } | { ok: false; reason: string };
 
 function verify(doc: DocDocument, blockId: string, before: string, after: string, targeted: LintFinding[]): Verdict {
@@ -100,11 +110,14 @@ function verify(doc: DocDocument, blockId: string, before: string, after: string
 // ---------------------------------------------------------------------------
 // 4. One block: fast model, then the strong model once on failure, then give up (leave for a human).
 // ---------------------------------------------------------------------------
+// Port note (S-STRUCT): BlockJob stays a TypeScript type: it uses the imported type DocDocument.
 export type BlockJob = { path: string; doc: DocDocument; blockId: string; kind: string; markdown: string; findings: LintFinding[] };
+// Port note (S-ALIAS): BlockOutcome stays a TypeScript type: it uses BlockJob, which stays a TypeScript type.
 export type BlockOutcome =
   | { status: "staged"; job: BlockJob; markdown: string; model: string; remaining: LintFinding[]; unsure: boolean; tokens: [number, number] }
   | { status: "skipped"; job: BlockJob; reason: string; tokens: [number, number] };
 
+// Stays async: the sketch's per-block call; try/finally keeps the token tally when a call fails.
 export async function rewriteOne(job: BlockJob, routes: Awaited<ReturnType<typeof buildRoutes>>, profile: string, glossary: string): Promise<BlockOutcome> {
   const { masked, spans } = protect(job.markdown);
   const findings: Finding[] = job.findings.map((f) => ({ rule_id: f.ruleId, message: f.message, evidence: f.evidence || null, fix: f.suggestion || null }));
@@ -136,6 +149,7 @@ export async function rewriteOne(job: BlockJob, routes: Awaited<ReturnType<typeo
 // ---------------------------------------------------------------------------
 // 5. Whole pass: bounded pool, then one proposal per page (or a changeset across pages).
 // ---------------------------------------------------------------------------
+// Stays async: the sketch's pass over the blocks; the docs CLI would be its runner.
 export async function rewritePass(jobs: BlockJob[], store: DocsStore, profile: string, glossary: string) {
   const routes = await buildRoutes();
   const outcomes = await pool(jobs, CONCURRENCY, (job) => rewriteOne(job, routes, profile, glossary));
@@ -151,6 +165,7 @@ export async function rewritePass(jobs: BlockJob[], store: DocsStore, profile: s
   return outcomes; // report: staged / skipped(reason) / unsure, plus summed tokens for cost tracking
 }
 
+// Stays async: a bounded pool of the sketch's calls.
 async function pool<T, R>(items: T[], n: number, fn: (t: T) => Promise<R>): Promise<R[]> {
   const out: R[] = new Array(items.length);
   let next = 0;

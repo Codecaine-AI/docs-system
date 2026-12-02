@@ -69,7 +69,7 @@ export function tableCellEquals(a: TableCell, b: TableCell): boolean {
   if (typeof an === "string" || typeof bn === "string") return an === bn;
   if (an.length !== bn.length) return false;
   return an.every((span, index) => {
-    const other = bn[index];
+    const other = bn[index]!;
     return span.insert === other.insert && sameCellMarkAttrs(span.attributes, other.attributes);
   });
 }

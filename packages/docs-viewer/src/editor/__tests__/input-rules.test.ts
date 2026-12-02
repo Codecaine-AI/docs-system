@@ -72,7 +72,7 @@ function createEditor(text = "", attrs: Record<string, unknown> = {}, type = "do
           content: [
             {
               type: "docBlockText",
-              content: text ? [{ type: "text", text }] : undefined,
+              ...(text ? { content: [{ type: "text", text }] } : {}),
             },
           ],
         },
@@ -414,7 +414,7 @@ describe("buildDocInputRules", () => {
       typeChar(editor, key);
 
       const editedDoc = pmToDoc(editor.state.doc.toJSON(), baseDoc, () => "unexpected-id");
-      expect(editedDoc.blocks.root.children).toEqual(["typed"]);
+      expect(editedDoc.blocks.root!.children).toEqual(["typed"]);
       expect(editedDoc.blocks.typed).toEqual({
         id: "typed", type: expectedType, props: { ...props, ...expectedProps }, children,
         text: [{ insert: expectedText }],

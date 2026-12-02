@@ -3,6 +3,7 @@ import { extname } from "node:path";
 import { foldsTogether, isExcludedDocPath } from "@codecaine-ai/docs-index/paths";
 import { docsFs, type DocsFs, type DocsListedDir, type DocsListingWalk } from "@codecaine-ai/docs-index/safe-path";
 
+// Port note (S-STRUCT): DocsTreeNode stays a TypeScript type: it refers to itself, and a recursive Schema needs Schema.suspend.
 /**
  * Docs tree walker, ported from Spectre apps/data-backend/src/index.ts's
  * `walkDocsDir` so the standalone `GET /api/tree` response is shape-identical
@@ -51,6 +52,7 @@ const YIELD_AFTER_MS = 8;
 /** When the walk hands the event loop back: a pending yield when one is due, else undefined. */
 export type DocsWalkYield = () => Promise<void> | undefined;
 
+// Stays async: no failure of its own; a listing error rejects unchanged, and the tree index retries on it.
 /** `yieldIfDue` is the 8 ms pacer unless the caller brings its own (a test that changes the disk while the walk yields). */
 export async function walkDocsDir(
   absRoot: string,
@@ -65,6 +67,7 @@ export async function walkDocsDir(
   return nodes;
 }
 
+// Port note (S-STRUCT): Walk stays a TypeScript type: it uses the imported type DocsFs.
 type Walk = {
   fs: DocsFs;
   walk: DocsListingWalk;
@@ -87,6 +90,7 @@ function pacer(): DocsWalkYield {
   };
 }
 
+// Stays async: it yields to the event loop through the caller's Promise pacer; no failure of its own.
 async function walkListed(context: Walk, dir: DocsListedDir): Promise<{ nodes: DocsTreeNode[]; isBundle: boolean }> {
   const due = context.yieldIfDue();
   if (due) await due;

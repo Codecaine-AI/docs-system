@@ -5,7 +5,9 @@ import { checkParams } from "./components/define";
 import { checkStateProps } from "./components/validate";
 import type { DeltaSpan, DocBlock, DocBlockType, DocDocument, DocValidationIssue } from "./doc-schema";
 import { isDocBlockType } from "./doc-schema";
+import { invariant } from "./lib/invariant";
 
+// Port note (S-ALIAS): DocOp stays a TypeScript type: it uses the imported type DocBlockType.
 /**
  * Typed block op vocabulary (M2 tracer, design record §4.5 + §8.3).
  *
@@ -41,7 +43,7 @@ export type DocOp =
       /** The new block's kind (`type` is taken by the op discriminant). */
       blockType: DocBlockType;
       props: Record<string, unknown>;
-      text?: DeltaSpan[];
+      text?: DeltaSpan[] | undefined;
     }
   | {
       type: "updateBlock";
@@ -52,7 +54,7 @@ export type DocOp =
        */
       props?: Record<string, unknown>;
       /** Replaces block text when provided; `null` clears it. */
-      text?: DeltaSpan[] | null;
+      text?: DeltaSpan[] | null | undefined;
     }
   | {
       type: "deleteBlock";
@@ -90,6 +92,7 @@ export type DocOp =
       params: Record<string, unknown>;
     };
 
+// Port note (S-ALIAS): DocOpResult stays a TypeScript type: it uses the imported type DocDocument.
 export type DocOpResult =
   | { ok: true; doc: DocDocument; inverse: DocOp[] }
   | { ok: false; issues: DocValidationIssue[] };
@@ -204,6 +207,7 @@ function insertBlockOpsForSubtree(
   const ops: DocOp[] = [];
   const emit = (id: string, intoParent: string, at: number) => {
     const block = doc.blocks[id];
+    invariant(block, `Subtree block "${id}" is in the document.`);
     ops.push({
       type: "insertBlock",
       blockId: id,
@@ -329,7 +333,9 @@ export function applyOp(
       }
       const mode = op.mode ?? "subtree";
       const blocks = { ...doc.blocks };
-      const newParent = cloneBlockShallow(blocks[location.parentId]);
+      const oldParent = blocks[location.parentId];
+      invariant(oldParent, `Parent "${location.parentId}" came from the document's blocks.`);
+      const newParent = cloneBlockShallow(oldParent);
       newParent.children.splice(location.index, 1);
 
       if (mode === "reparent") {
@@ -392,10 +398,12 @@ export function applyOp(
         return fail("$.op.toIndex", `moveBlock index ${op.toIndex} is out of range [0, ${maxIndex}].`);
       }
       const blocks = { ...doc.blocks };
-      const source = cloneBlockShallow(blocks[location.parentId]);
+      const oldSource = blocks[location.parentId];
+      invariant(oldSource, `Parent "${location.parentId}" came from the document's blocks.`);
+      const source = cloneBlockShallow(oldSource);
       source.children.splice(location.index, 1);
       blocks[location.parentId] = source;
-      const target = sameParent ? source : cloneBlockShallow(blocks[op.toParentId]);
+      const target = sameParent ? source : cloneBlockShallow(destination);
       target.children.splice(op.toIndex, 0, op.blockId);
       blocks[target.id] = target;
       return {
@@ -448,7 +456,9 @@ export function applyOp(
         text: block.text ? tail : undefined,
         children: [],
       };
-      const parent = cloneBlockShallow(blocks[location.parentId]);
+      const oldParent = blocks[location.parentId];
+      invariant(oldParent, `Parent "${location.parentId}" came from the document's blocks.`);
+      const parent = cloneBlockShallow(oldParent);
       parent.children.splice(location.index + 1, 0, newId);
       blocks[location.parentId] = parent;
 
@@ -481,11 +491,15 @@ export function applyOp(
       if (new Set(op.blockIds).size !== op.blockIds.length) {
         return fail("$.op.blockIds", "mergeBlocks ids must be distinct.");
       }
-      const firstLocation = findParent(doc, op.blockIds[0]);
+      const [firstId] = op.blockIds;
+      const [firstSource] = sources;
+      invariant(firstId !== undefined && firstSource, "mergeBlocks has at least two ids, checked above.");
+      const firstLocation = findParent(doc, firstId);
       if (!firstLocation) {
-        return fail("$.op.blockIds[0]", `mergeBlocks target "${op.blockIds[0]}" is detached from the tree.`);
+        return fail("$.op.blockIds[0]", `mergeBlocks target "${firstId}" is detached from the tree.`);
       }
       const parent = doc.blocks[firstLocation.parentId];
+      invariant(parent, `Parent "${firstLocation.parentId}" came from the document's blocks.`);
       for (const [index, id] of op.blockIds.entries()) {
         if (parent.children[firstLocation.index + index] !== id) {
           return fail(
@@ -516,8 +530,8 @@ export function applyOp(
       const blocks = { ...doc.blocks };
       blocks[mergedId] = {
         id: mergedId,
-        type: sources[0].type,
-        props: { ...sources[0].props },
+        type: firstSource.type,
+        props: { ...firstSource.props },
         text: hasText ? mergedText : undefined,
         children: mergedChildren,
       };

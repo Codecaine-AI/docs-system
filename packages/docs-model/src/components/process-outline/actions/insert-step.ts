@@ -5,6 +5,7 @@ import { defineComponentAction } from "../../define";
 import { formatStepPath, resolveStepSiblings, stepsPatch } from "../lib";
 import type { ProcessOutlineStep } from "../lib";
 import { readProcessOutlineStepTree } from "../state";
+import { invariant } from "../../../lib/invariant";
 
 export const insertStep = defineComponentAction({
   action: "process-outline.insertStep",
@@ -58,6 +59,7 @@ export const insertStep = defineComponentAction({
       };
     }
     const index = params.path[params.path.length - 1];
+    invariant(index !== undefined, "The params schema sets minItems 1 on path.");
     if (index < 0 || index > resolved.siblings.length) {
       return {
         ok: false,

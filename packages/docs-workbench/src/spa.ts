@@ -2,6 +2,7 @@ import { existsSync, readdirSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { Data, Effect } from "effect";
 
 /**
  * Locating + building the viewer SPA (packages/docs-workbench/web).
@@ -96,16 +97,19 @@ function designSystemRoots(): string[] {
 
 export interface EnsureSpaBuiltOptions {
   mode: "serve" | "static";
-  force?: boolean;
-  log?: (message: string) => void;
+  force?: boolean | undefined;
+  log?: ((message: string) => void) | undefined;
 }
+
+/** `vite build` failed or produced no index.html. The message carries the build output. */
+export class SpaBuildError extends Data.TaggedError("SpaBuildError")<{ readonly message: string }> {}
 
 /**
  * Ensures the SPA is built for `mode`, running `vite build` (through bun) on
  * first use or when the cached build is older than the SPA sources. Returns
  * the dist directory containing index.html.
  */
-export async function ensureSpaBuilt(options: EnsureSpaBuiltOptions): Promise<string> {
+export const ensureSpaBuiltEffect = Effect.fn("ensureSpaBuilt")(function* (options: EnsureSpaBuiltOptions) {
   const dist = spaDistDir(options.mode);
   const indexHtml = join(dist, "index.html");
   const log = options.log ?? (() => {});
@@ -121,23 +125,30 @@ export async function ensureSpaBuilt(options: EnsureSpaBuiltOptions): Promise<st
     log(`[docs-workbench] Building viewer SPA (${options.mode} mode, forced)...`);
   }
 
-  const proc = Bun.spawnSync(["bun", "x", "vite", "build"], {
-    cwd: webDir(),
-    env: {
-      ...process.env,
-      ...(options.mode === "static" ? { DOCS_STATIC: "1" } : {}),
-    },
-    stdout: "pipe",
-    stderr: "pipe",
-  });
+  const proc = yield* Effect.sync(() =>
+    Bun.spawnSync(["bun", "x", "vite", "build"], {
+      cwd: webDir(),
+      env: {
+        ...process.env,
+        ...(options.mode === "static" ? { DOCS_STATIC: "1" } : {}),
+      },
+      stdout: "pipe",
+      stderr: "pipe",
+    }),
+  );
   if (proc.exitCode !== 0) {
     const out = proc.stdout.toString();
     const err = proc.stderr.toString();
-    throw new Error(`vite build failed (exit ${proc.exitCode}):\n${out}\n${err}`);
+    return yield* new SpaBuildError({ message: `vite build failed (exit ${proc.exitCode}):\n${out}\n${err}` });
   }
   if (!existsSync(indexHtml)) {
-    throw new Error(`vite build produced no index.html at ${indexHtml}`);
+    return yield* new SpaBuildError({ message: `vite build produced no index.html at ${indexHtml}` });
   }
   log(`[docs-workbench] SPA built at ${dist}`);
   return dist;
+});
+
+/** Promise facade of ensureSpaBuiltEffect; rejects with SpaBuildError. */
+export function ensureSpaBuilt(options: EnsureSpaBuiltOptions): Promise<string> {
+  return Effect.runPromise(ensureSpaBuiltEffect(options));
 }

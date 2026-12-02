@@ -8,6 +8,7 @@ import { isQuoted } from "../../text/quotes";
 import { sentenceFields } from "../../text/sentence-fields";
 import { isAttributive, isBe, isHave, isParticiple, isPresentParticiple, skipModifiers } from "../../text/verbs";
 import type { StyleMatch, StyleRule } from "../../types";
+import { Schema } from "effect"
 
 export const verbFormsRule: StyleRule = {
   id: "ste.verb-forms",
@@ -25,7 +26,7 @@ export const verbFormsRule: StyleRule = {
           .filter(({ start }) => !isQuoted(sentence, start))
           .map(
             ({ tense, start, end }): StyleMatch => ({
-              blockId: field.blockId,
+              ...(field.blockId === undefined ? {} : { blockId: field.blockId }),
               field: field.field,
               message: `${tense === "progressive" ? "Progressive" : "Perfect"} tense: "${sentence.slice(start, end)}".`,
               evidence: sentence.slice(start, end),
@@ -37,11 +38,12 @@ export const verbFormsRule: StyleRule = {
   },
 };
 
-interface VerbForm {
-  tense: "progressive" | "perfect";
-  start: number;
-  end: number;
-}
+const VerbForm = Schema.Struct({
+  tense: Schema.mutableKey(Schema.Literals(["progressive", "perfect"])),
+  start: Schema.mutableKey(Schema.Number),
+  end: Schema.mutableKey(Schema.Number)
+})
+type VerbForm = typeof VerbForm.Type
 
 /** -ing words that read as adjectives after "be": "The title is missing." */
 const ING_ADJECTIVES = new Set([

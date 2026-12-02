@@ -2,7 +2,9 @@
 
 import type { Static, TObject } from "@sinclair/typebox";
 import type { DeltaSpan, DocBlock, DocBlockType, DocValidationIssue } from "../doc-schema";
+import { Schema } from "effect"
 
+// Port note (S-STRUCT): ComponentManifest stays a TypeScript type: it uses the imported type DocBlockType.
 export type ComponentManifest = {
   /** Component name — folder name, discovery key, viewer mirror key. */
   name: string;
@@ -27,6 +29,7 @@ export type BlockStateDefinition = {
   check?(props: Record<string, unknown>, basePath: string): DocValidationIssue[];
 };
 
+// Port note (S-ALIAS): ComponentActionResult stays a TypeScript type: it uses the imported type DeltaSpan.
 export type ComponentActionResult =
   | {
       ok: true;
@@ -46,11 +49,12 @@ export type ComponentAction<P extends TObject = TObject> = {
   | { forward: { authority: string } }
 );
 
-export type ProjectionContext = {
+export const ProjectionContext = Schema.Struct({
   /** list-item support: nesting depth + index within the current consecutive run. */
-  listDepth: number;
-  listIndex: number;
-};
+  listDepth: Schema.mutableKey(Schema.Number),
+  listIndex: Schema.mutableKey(Schema.Number)
+})
+export type ProjectionContext = typeof ProjectionContext.Type
 
 export type ComponentBundle = {
   manifest: ComponentManifest;

@@ -1,6 +1,7 @@
 import { measureWidth, type FontSpec } from "@codecaine-ai/text-measure";
 import type { DocBlockType } from "../doc-schema";
 import { chipKind } from "./chips";
+import { Schema } from "effect"
 
 /**
  * Layout facts: the numbers the docs viewer lays blocks out with at STOCK
@@ -101,7 +102,8 @@ export const BODY_FONT_SIZE_PX = 18;
 export const BODY_LINE_HEIGHT = 1.5;
 
 /** The page lanes a block type can claim (docs-viewer render/block-layout.ts). */
-export type LaneName = "text" | "code" | "wide" | "full";
+export const LaneName = Schema.Literals(["text", "code", "wide", "full"])
+export type LaneName = typeof LaneName.Type
 
 /** Text lane cap: `--style-content-width`, 60ch of the body font. */
 export const LANE_TEXT_CH = 60;

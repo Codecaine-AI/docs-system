@@ -35,7 +35,10 @@ if (dir && dir.endsWith('.json') && existsSync(dir)) {
   soak = JSON.parse(await readFile(dir, 'utf8'));
   dir = soak.profile?.dir ?? dir.replace(/\.json$/, '.profile');
 }
-if (!dir && !args.live) throw new Error('Pass a soak JSON, a profile folder, or --live <jsonl>');
+if (!dir && !args.live) {
+  console.error('Pass a soak JSON, a profile folder, or --live <jsonl>');
+  process.exit(1);
+}
 
 // -- Soak summary --------------------------------------------------------------------
 if (soak) {
@@ -94,6 +97,7 @@ if (dir && existsSync(join(dir, 'heap-stats.json'))) {
 }
 
 // -- Heap snapshot: dominators and retained sizes ------------------------------------------
+// Stays async: one file read, then pure analysis; the flat script body awaits it.
 async function heapSnapshot(file: string) {
   const size = statSync(file).size;
   console.log(`# ${basename(file)} (${mb(size)})`);

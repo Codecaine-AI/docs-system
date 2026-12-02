@@ -32,8 +32,8 @@ describe("annotate-range", () => {
       const block = blockEl("Hello world");
       const [text] = textNodes(block);
       const range = document.createRange();
-      range.setStart(text, 6);
-      range.setEnd(text, 11);
+      range.setStart(text!, 6);
+      range.setEnd(text!, 11);
 
       expect(blockTextRangeFromDomRange(range)).toEqual({
         blockId: "b1",
@@ -46,8 +46,8 @@ describe("annotate-range", () => {
       const block = blockEl("Hello <strong>brave</strong> world");
       const nodes = textNodes(block); // "Hello ", "brave", " world"
       const range = document.createRange();
-      range.setStart(nodes[0], 3); // "lo "
-      range.setEnd(nodes[2], 3); // " wo"
+      range.setStart(nodes[0]!, 3); // "lo "
+      range.setEnd(nodes[2]!, 3); // " wo"
 
       const mapped = blockTextRangeFromDomRange(range);
       expect(mapped).toEqual({ blockId: "b1", start: 3, end: 14, quote: "lo brave wo" });
@@ -86,8 +86,8 @@ describe("annotate-range", () => {
     const block = blockEl("abc");
     const [text] = textNodes(block);
     const empty = document.createRange();
-    empty.setStart(text, 2);
-    empty.setEnd(text, 2);
+    empty.setStart(text!, 2);
+    empty.setEnd(text!, 2);
     expect(blockTextRangeFromDomRange(empty)).toBeNull();
   });
 

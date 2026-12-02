@@ -1,18 +1,20 @@
 import { IS_STATIC } from "./http";
 import { getSessionId } from "../session";
 import { createSharedEvents } from "../shared-events";
+import { Schema } from "effect"
 
 // ---------------------------------------------------------------------------
 // SSE change events (serve only)
 // ---------------------------------------------------------------------------
 
 /** One `/api/events` frame — mirrors docs-server's DocsChangeEvent. */
-export type DocsChangeEventFrame = {
-  path: string;
-  changedIds: string[];
-  patchId: string;
-  actor: string;
-};
+export const DocsChangeEventFrame = Schema.Struct({
+  path: Schema.mutableKey(Schema.String),
+  changedIds: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String))),
+  patchId: Schema.mutableKey(Schema.String),
+  actor: Schema.mutableKey(Schema.String)
+})
+export type DocsChangeEventFrame = typeof DocsChangeEventFrame.Type
 
 function parseEventFrame(data: string): DocsChangeEventFrame | null {
   try {
@@ -45,6 +47,7 @@ function subscribeViaFetchStream(
   let stopped = false;
   let activeReader: ReadableStreamDefaultReader<Uint8Array> | null = null;
 
+  // Stays async: a browser stream loop that the returned unsubscribe stops; every failure means "reconnect".
   const consume = async () => {
     while (!stopped) {
       try {
@@ -52,8 +55,13 @@ function subscribeViaFetchStream(
           signal: controller.signal,
           headers: { Accept: "text/event-stream" },
         });
-        if (!response.ok || !response.body) throw new Error(`SSE connect failed: ${response.status}`);
-        const reader = response.body.getReader();
+        // A refused connect (non-2xx or no body) waits for the reconnect delay like a dropped one.
+        const reader = response.ok ? response.body?.getReader() : undefined;
+        if (reader === undefined) {
+          if (stopped) return;
+          await new Promise((resolvePromise) => setTimeout(resolvePromise, 1000));
+          continue;
+        }
         activeReader = reader;
         if (stopped) {
           await reader.cancel().catch(() => {});

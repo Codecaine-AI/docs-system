@@ -14,6 +14,7 @@ import type {
 import type { DocProposal } from "../../../data/api";
 import { docAnnotationTargetFingerprintChanges } from "./annotation-fingerprints";
 
+// Port note (S-STRUCT): ProposalRow stays a TypeScript type: it intersects `DocProposal`, which is not a struct of this file.
 export type ProposalRow = DocProposal & { stale: boolean };
 
 export function mapAnnotationTargetToDocEditTarget(
@@ -110,10 +111,9 @@ export function deriveDocEditRequests({
 			target,
 			body: annotation.body,
 			status,
-			note:
-				status === "declined" && typeof annotation.resolution === "string"
-					? annotation.resolution
-					: undefined,
+			...(status === "declined" && typeof annotation.resolution === "string"
+				? { note: annotation.resolution }
+				: {}),
 			disposition: target.kind === "doc" ? "global" : "batch",
 			thread: (annotation.replies ?? []).map((reply) => ({
 				id: reply.id,

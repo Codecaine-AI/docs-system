@@ -12,6 +12,7 @@ import { sentences, tag, type Token } from "../../text";
 import { isQuoted } from "../../text/quotes";
 import { sentenceFields } from "../../text/sentence-fields";
 import type { StyleMatch, StyleRule } from "../../types";
+import { Schema } from "effect"
 
 export const nounClusterRule: StyleRule = {
   id: "ste.noun-cluster",
@@ -27,7 +28,7 @@ export const nounClusterRule: StyleRule = {
           .filter((run) => run.length > thresholds.nounClusterNouns && !isQuoted(sentence, run[0]!.start))
           .map(
             (run): StyleMatch => ({
-              blockId: field.blockId,
+              ...(field.blockId === undefined ? {} : { blockId: field.blockId }),
               field: field.field,
               message: `${run.length} nouns in a row.`,
               evidence: sentence.slice(run[0]!.start, run.at(-1)!.end),
@@ -49,22 +50,23 @@ function lowerFirstWord(sentence: string): string {
 }
 
 /** One noun-cluster unit: a word, a compound, a code span, a proper name, or a technical noun. */
-interface Unit {
-  start: number;
-  end: number;
+const Unit = Schema.Struct({
+  start: Schema.mutableKey(Schema.Number),
+  end: Schema.mutableKey(Schema.Number),
   /** Lowercase text, with a space between merged words. */
-  text: string;
+  text: Schema.mutableKey(Schema.String),
   /** The tag of the first token. */
-  pos: string;
+  pos: Schema.mutableKey(Schema.String),
   /** Written as one word from several tokens ("sub-agent", "doc.json"), or a merged technical noun. */
-  compound: boolean;
+  compound: Schema.mutableKey(Schema.Boolean),
   /** Ends in a plural noun, which can also be a verb: "blocks", "stores", "params". */
-  plural: boolean;
+  plural: Schema.mutableKey(Schema.Boolean),
   /** Starts with a capital letter, as a name does. */
-  capitalized: boolean;
+  capitalized: Schema.mutableKey(Schema.Boolean),
   /** The lemma of the last token, so "change sets" matches the term "change set". */
-  lemma: string;
-}
+  lemma: Schema.mutableKey(Schema.String)
+})
+type Unit = typeof Unit.Type
 
 /**
  * Each noun cluster in a sentence, split where the tagger likely took a verb for a noun. A clause
@@ -103,8 +105,8 @@ function isFiniteVerb(unit: Unit): boolean {
   return unit.pos === "AUX" || (unit.pos === "VERB" && !unit.compound && !/(?:ed|ing)$/.test(unit.text));
 }
 
-function nounRuns(clause: readonly Unit[]): { run: Unit[]; next?: Unit }[] {
-  const runs: { run: Unit[]; next?: Unit }[] = [];
+function nounRuns(clause: readonly Unit[]): { run: Unit[]; next?: Unit | undefined }[] {
+  const runs: { run: Unit[]; next?: Unit | undefined }[] = [];
   let run: Unit[] = [];
   clause.forEach((unit, i) => {
     if (isNounLike(unit)) run.push(unit);

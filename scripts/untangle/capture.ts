@@ -3,6 +3,7 @@ import { cp, mkdir, mkdtemp, readdir, realpath, rm, utimes } from "node:fs/promi
 import { dirname, join, relative, resolve } from "node:path";
 import assert from "node:assert/strict";
 
+// Stays async: a recursive fs copy; the flat capture script awaits it.
 async function copyFixture(source: string, target: string) {
   // Git does not version mtimes. Give the same checked-in files the same metadata on every checkout.
   await mkdir(target);
@@ -28,6 +29,7 @@ function maskBacklinkTimes(data: Record<string, unknown>) {
   }
 }
 
+// Stays async: the capture runs inside the isolation preflight and its asserts are the checks; the flat script awaits it.
 async function capture(workspace: string) {
   const { createDocsServeApp } = await import("../../packages/docs-workbench/src/server");
   const { createInteractionService } = await import("../../packages/docs-mcp/src/service");
@@ -46,6 +48,7 @@ async function capture(workspace: string) {
     "/api/events": "Unbounded server-sent event stream.",
     docs_changeset_read: "The corpus contains no staged changeset.",
   };
+  // Stays async: a closure of capture over its result maps.
   async function get(route: string, args: Record<string, string> = {}, concrete = route, expectedStatus = 200) {
     const url = concrete + (Object.keys(args).length ? "?" + new URLSearchParams(args) : "");
     const response = await app.handle(new Request("http://localhost" + url));
@@ -64,6 +67,7 @@ async function capture(workspace: string) {
     http.set(url, { status: response.status, headers, body });
     return bytes;
   }
+  // Stays async: a closure of capture over its result maps.
   async function call(name: string, args: Record<string, unknown>) {
     const result = await service.call(workspace, name, args);
     const data = result.structuredContent;
@@ -142,6 +146,7 @@ async function capture(workspace: string) {
 
 const temp = process.env.TMPDIR;
 assert(temp);
+// Stays async: asserts on real paths; the flat capture script awaits it.
 async function requireChild(root: string, child: string | undefined) {
   assert(child);
   const rel = relative(await realpath(root), await realpath(child));

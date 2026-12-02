@@ -23,6 +23,7 @@ import {
   snapshotDocsRootExclude,
   type DocsExcludeSnapshot,
 } from "./paths";
+import { Data, Effect, Schema } from "effect"
 
 /**
  * The docs-root filesystem chokepoint. Every read, write, rename, unlink,
@@ -73,69 +74,76 @@ import {
  * every file and folder.
  */
 
-export type DocsPathIntent =
-  /** Read a file or list a folder; symbolic links are followed. */
-  | "read"
-  /** Inspect the entry itself (lstat); a final symbolic link is not followed. */
-  | "inspect"
-  /** Create or replace a file. */
-  | "write"
-  /** Create a folder (and missing ancestors). */
-  | "mkdir"
-  /** Unlink a file, remove a folder (recursively or empty). */
-  | "remove"
-  /** The source of a rename. */
-  | "rename-from"
-  /** The destination of a rename. */
-  | "rename-to";
+export const DocsPathIntent = Schema.Literals(["read", "inspect", "write", "mkdir", "remove", "rename-from", "rename-to"])
+export type DocsPathIntent = typeof DocsPathIntent.Type
 
-export type DocsPathRefusalReason =
-  | "unsafe"
-  | "outside-root"
-  | "excluded"
-  | "symlink"
-  | "unresolvable"
-  | "policy-invalid"
-  /** The served root lost its root marker, or the marker changed (503). */
-  | "root-lost"
-  /** The served root holds a write fence: every write is refused for now (403). */
-  | "fenced";
+export const DocsPathRefusalReason = Schema.Literals(["unsafe", "outside-root", "excluded", "symlink", "unresolvable", "policy-invalid", "root-lost", "fenced"])
+export type DocsPathRefusalReason = typeof DocsPathRefusalReason.Type
 
-export type DocsPathTarget = {
+export const DocsPathTarget = Schema.Struct({
   /** Lexical absolute path under the served root. */
-  abs: string;
+  abs: Schema.mutableKey(Schema.String),
   /** Lexical root-relative path (`a/b`, "" for the root itself). */
-  rel: string;
+  rel: Schema.mutableKey(Schema.String),
   /** Canonical absolute path the system call uses. */
-  canonical: string;
+  canonical: Schema.mutableKey(Schema.String),
   /** Canonical root-relative path. */
-  canonicalRel: string;
-};
+  canonicalRel: Schema.mutableKey(Schema.String)
+})
+export type DocsPathTarget = typeof DocsPathTarget.Type
 
-export type DocsPathRefusal = {
-  ok: false;
-  status: number;
-  reason: DocsPathRefusalReason;
-  path: string;
-  detail: string;
-};
+export const DocsPathRefusal = Schema.Struct({
+  ok: Schema.mutableKey(Schema.Literal(false)),
+  status: Schema.mutableKey(Schema.Number),
+  reason: Schema.mutableKey(DocsPathRefusalReason),
+  path: Schema.mutableKey(Schema.String),
+  detail: Schema.mutableKey(Schema.String)
+})
+export type DocsPathRefusal = typeof DocsPathRefusal.Type
 
+// Port note (S-ALIAS): DocsPathCheck stays a TypeScript type: it uses `{ ok: true } & DocsPathTarget`, which has no exact Schema.
 export type DocsPathCheck = ({ ok: true } & DocsPathTarget) | DocsPathRefusal;
 
-/** Thrown by the guarded operations; `status` is the HTTP status a caller should answer with. */
-export class DocsPathRefusedError extends Error {
-  readonly code = "EDOCSREFUSED";
+/** The failure of the guarded operations; `status` is the HTTP status a caller should answer with. */
+export class DocsPathRefusedError extends Data.TaggedError("DocsPathRefusedError")<{
+  readonly code: "EDOCSREFUSED";
   readonly status: number;
   readonly reason: DocsPathRefusalReason;
   readonly path: string;
+  readonly message: string;
+}> {
   constructor(refusal: DocsPathRefusal) {
-    super(refusal.detail);
-    this.name = "DocsPathRefusedError";
-    this.status = refusal.status;
-    this.reason = refusal.reason;
-    this.path = refusal.path;
+    super({ code: "EDOCSREFUSED", status: refusal.status, reason: refusal.reason, path: refusal.path, message: refusal.detail });
   }
 }
+
+/** A filesystem call of a guarded operation failed; `code` and `message` are the system error's. */
+export class DocsFsError extends Data.TaggedError("DocsFsError")<{
+  readonly operation: string;
+  readonly code: string | undefined;
+  readonly message: string;
+  readonly cause: unknown;
+}> {}
+
+const fsError = (operation: string) => (cause: unknown): DocsFsError =>
+  new DocsFsError({
+    operation,
+    code: (cause as NodeJS.ErrnoException | undefined)?.code,
+    message: cause instanceof Error ? cause.message : String(cause),
+    cause,
+  });
+
+/**
+ * The failure of a docsFs Promise method, for an Effect that awaits one: a refusal stays the
+ * `DocsPathRefusedError` it is, and any other failure is a `DocsFsError` of `operation`.
+ */
+export const docsFsFailure =
+  (operation: string) =>
+  (cause: unknown): DocsPathRefusedError | DocsFsError =>
+    cause instanceof DocsPathRefusedError ? cause : fsError(operation)(cause);
+
+const fsCall = <A>(operation: string, run: () => PromiseLike<A>): Effect.Effect<A, DocsFsError> =>
+  Effect.tryPromise({ try: run, catch: fsError(operation) });
 
 export function isDocsPathRefusal(error: unknown): error is DocsPathRefusedError {
   return error instanceof DocsPathRefusedError;
@@ -185,7 +193,8 @@ export function canonicalPathKey(absPath: string): string {
   }
 }
 
-class Unresolvable extends Error {}
+/** A target canonicalize cannot resolve safely; returned, never thrown. */
+class Unresolvable extends Data.TaggedError("Unresolvable")<{ readonly message: string }> {}
 
 /**
  * The name the folder `parentCanonical` stores for its entry `name`, whose
@@ -231,29 +240,30 @@ function storedEntryName(parentCanonical: string, name: string, entry: Stats): s
  * spelling). A dangling symbolic link on the way, or any error other than a
  * missing component, is unresolvable.
  */
-function canonicalize(abs: string, follow: boolean): string {
+function canonicalize(abs: string, follow: boolean): string | Unresolvable {
   if (!follow) {
     const parent = dirname(abs);
     if (parent === abs) return abs;
     const parentCanonical = canonicalize(parent, true);
+    if (typeof parentCanonical !== "string") return parentCanonical;
     let entry: Stats;
     try {
       entry = lstatSync(abs);
     } catch (error) {
       const code = (error as NodeJS.ErrnoException).code;
       if (code === "ENOENT" || code === "ENOTDIR") return join(parentCanonical, basename(abs));
-      throw new Unresolvable(`${code ?? String(error)}`);
+      return new Unresolvable({ message: `${code ?? String(error)}` });
     }
     if (entry.isSymbolicLink()) return join(parentCanonical, storedEntryName(parentCanonical, basename(abs), entry));
     let real: string;
     try {
       real = realpathSync(abs);
     } catch (error) {
-      throw new Unresolvable(`${(error as NodeJS.ErrnoException).code ?? String(error)}`);
+      return new Unresolvable({ message: `${(error as NodeJS.ErrnoException).code ?? String(error)}` });
     }
     // A non-link entry's realpath is its canonical parent plus its stored name; anything else
     // means the entry changed between the lstat and the realpath.
-    if (dirname(real) !== parentCanonical) throw new Unresolvable("entry changed while it was resolved");
+    if (dirname(real) !== parentCanonical) return new Unresolvable({ message: "entry changed while it was resolved" });
     return real;
   }
   const tail: string[] = [];
@@ -265,7 +275,7 @@ function canonicalize(abs: string, follow: boolean): string {
       const code = (error as NodeJS.ErrnoException).code;
       const parent = dirname(candidate);
       if ((code !== "ENOENT" && code !== "ENOTDIR") || parent === candidate) {
-        throw new Unresolvable(`${code ?? String(error)}`);
+        return new Unresolvable({ message: `${code ?? String(error)}` });
       }
       // A component that exists but cannot be resolved is a dangling symbolic link.
       let entry: Stats | undefined;
@@ -274,7 +284,7 @@ function canonicalize(abs: string, follow: boolean): string {
       } catch {
         entry = undefined;
       }
-      if (entry?.isSymbolicLink()) throw new Unresolvable("dangling symbolic link");
+      if (entry?.isSymbolicLink()) return new Unresolvable({ message: "dangling symbolic link" });
       tail.unshift(basename(candidate));
       candidate = parent;
     }
@@ -330,25 +340,20 @@ export function checkDocsPath(docsRoot: string, target: string, intent: DocsPath
     if (excludedByPolicy(docsRoot, rel)) {
       return refusal(403, "excluded", rel, `Path is excluded from this docs project: ${rel}`);
     }
-    let canonical: string;
-    try {
-      if (intent === "write") {
-        let entry: Stats | undefined;
-        try {
-          entry = lstatSync(abs);
-        } catch {
-          entry = undefined;
-        }
-        if (entry?.isSymbolicLink()) {
-          return refusal(403, "symlink", rel, `Refusing to write through a symbolic link: ${rel}`);
-        }
+    if (intent === "write") {
+      let entry: Stats | undefined;
+      try {
+        entry = lstatSync(abs);
+      } catch {
+        entry = undefined;
       }
-      canonical = canonicalize(abs, FOLLOWING_INTENTS.has(intent));
-    } catch (error) {
-      if (error instanceof Unresolvable) {
-        return refusal(403, "unresolvable", rel, `Path cannot be resolved safely (${error.message}): ${shownRel}`);
+      if (entry?.isSymbolicLink()) {
+        return refusal(403, "symlink", rel, `Refusing to write through a symbolic link: ${rel}`);
       }
-      throw error;
+    }
+    const canonical = canonicalize(abs, FOLLOWING_INTENTS.has(intent));
+    if (typeof canonical !== "string") {
+      return refusal(403, "unresolvable", rel, `Path cannot be resolved safely (${canonical.message}): ${shownRel}`);
     }
     const canonicalRel = relInside(rootReal, canonical);
     if (canonicalRel === null) {
@@ -368,11 +373,24 @@ export function checkDocsPath(docsRoot: string, target: string, intent: DocsPath
   }
 }
 
-/** `checkDocsPath` that throws `DocsPathRefusedError`. */
+/** `checkDocsPath` that fails with `DocsPathRefusedError`; the check runs when the Effect runs. */
+export function guardDocsPathEffect(
+  docsRoot: string,
+  target: string,
+  intent: DocsPathIntent = "read",
+): Effect.Effect<DocsPathTarget, DocsPathRefusedError> {
+  return Effect.suspend(() => {
+    const checked = checkDocsPath(docsRoot, target, intent);
+    return checked.ok ? Effect.succeed(checked) : Effect.fail(new DocsPathRefusedError(checked));
+  });
+}
+
+/** `checkDocsPath` that throws `DocsPathRefusedError` (sync facade of `guardDocsPathEffect`). */
 export function guardDocsPath(docsRoot: string, target: string, intent: DocsPathIntent = "read"): DocsPathTarget {
+  // The hot path (every guarded read, mkdir and write): an allowed target needs no runner.
   const checked = checkDocsPath(docsRoot, target, intent);
-  if (!checked.ok) throw new DocsPathRefusedError(checked);
-  return checked;
+  if (checked.ok) return checked;
+  return Effect.runSync(guardDocsPathEffect(docsRoot, target, intent));
 }
 
 /** True when `checkDocsPath` allows the target. */
@@ -380,10 +398,13 @@ export function isDocsPathAllowed(docsRoot: string, target: string, intent: Docs
   return checkDocsPath(docsRoot, target, intent).ok;
 }
 
-export type DocsPreflightTarget = { path: string; intent: DocsPathIntent };
-export type DocsPreflightResult =
-  | { ok: true }
-  | { ok: false; status: number; detail: string; refused: DocsPathRefusal[] };
+export const DocsPreflightTarget = Schema.Struct({
+  path: Schema.mutableKey(Schema.String),
+  intent: Schema.mutableKey(DocsPathIntent)
+})
+export type DocsPreflightTarget = typeof DocsPreflightTarget.Type
+export const DocsPreflightResult = Schema.Union([Schema.Struct({ ok: Schema.mutableKey(Schema.Literal(true)) }), Schema.Struct({ ok: Schema.mutableKey(Schema.Literal(false)), status: Schema.mutableKey(Schema.Number), detail: Schema.mutableKey(Schema.String), refused: Schema.mutableKey(Schema.mutable(Schema.Array(DocsPathRefusal))) })])
+export type DocsPreflightResult = typeof DocsPreflightResult.Type
 
 /**
  * Checks every target of a mutation before its first write. The highest
@@ -407,6 +428,7 @@ export function preflightDocsPaths(docsRoot: string, targets: readonly DocsPrefl
   };
 }
 
+// Port note (S-STRUCT): DocsDirEntry stays a TypeScript type: it uses the imported type Dirent.
 /** A child entry of a guarded listing, with its exclusion verdict. */
 export type DocsDirEntry = {
   name: string;
@@ -420,6 +442,7 @@ export type DocsDirEntry = {
   excluded: boolean;
 };
 
+// Port note (S-STRUCT): DocsListedDir stays a TypeScript type: it uses the imported type Dirent.
 /** A folder a listing walk listed: where it is, and its lstat-typed entries with excluded entries omitted. */
 export type DocsListedDir = {
   /** Lexical root-relative path ("" for the root). */
@@ -526,11 +549,8 @@ function lstatOrNull(path: string): Stats | null {
  * cannot be resolved: a dangling link on the way, or a refused read.
  */
 function canonicalOrNull(path: string): string | null {
-  try {
-    return canonicalize(path, true);
-  } catch {
-    return null;
-  }
+  const canonical = canonicalize(path, true);
+  return typeof canonical === "string" ? canonical : null;
 }
 
 export type DocsWatchListener = (eventType: string, relPath: string) => void;
@@ -563,6 +583,8 @@ export type DocsFs = {
   writeFile(path: string, data: string | Uint8Array): Promise<void>;
   /** Write-temp-then-rename in the target's folder; creates missing parent folders. */
   atomicWrite(path: string, data: string | Uint8Array): Promise<void>;
+  /** `atomicWrite` as an Effect, for callers that compose it with other Effects. */
+  atomicWriteEffect(path: string, data: string | Uint8Array): Effect.Effect<void, DocsPathRefusedError | DocsFsError>;
   mkdir(path: string, options?: { recursive?: boolean }): Promise<void>;
   unlink(path: string): Promise<void>;
   rmdir(path: string): Promise<void>;
@@ -577,7 +599,8 @@ export type DocsFs = {
  * with 503, and `{ status, detail }` refuses it with that status (403 under a write fence). A server that knows its root markers sets it, so a write never reaches a lost or changed root, such
  * as an empty mount point. Unset by default: every write goes on as before.
  */
-export type DocsRootWriteRefusal = string | { status: 403 | 503; detail: string };
+export const DocsRootWriteRefusal = Schema.Union([Schema.String, Schema.Struct({ status: Schema.mutableKey(Schema.Literals([403, 503])), detail: Schema.mutableKey(Schema.String) })])
+export type DocsRootWriteRefusal = typeof DocsRootWriteRefusal.Type
 let rootWriteCheck: ((docsRoot: string) => DocsRootWriteRefusal | null) | null = null;
 export function setDocsRootWriteCheck(check: ((docsRoot: string) => DocsRootWriteRefusal | null) | null): void {
   rootWriteCheck = check;
@@ -586,10 +609,13 @@ export function setDocsRootWriteCheck(check: ((docsRoot: string) => DocsRootWrit
 /** The guarded filesystem for `docsRoot`. */
 export function docsFs(docsRoot: string): DocsFs {
   const guard = (path: string, intent: DocsPathIntent = "read") => guardDocsPath(docsRoot, path, intent);
+  const guardEffect = (path: string, intent: DocsPathIntent) => guardDocsPathEffect(docsRoot, path, intent);
+  // Stays async: one readdir after the sync guard, with no failure of its own.
   const listing = async (path: string) => {
     const dir = guard(path, "read");
     return classifyEntries(docsRoot, dir, await fsp.readdir(dir.canonical, { withFileTypes: true }));
   };
+  // The methods with one system call after the sync guard stay async; those that refuse or recover run an Effect at their Promise facade.
   const self: DocsFs = {
     docsRoot,
     check: (path, intent = "read") => checkDocsPath(docsRoot, path, intent),
@@ -632,43 +658,45 @@ export function docsFs(docsRoot: string): DocsFs {
         return false;
       }
     },
-    async lexists(path) {
-      const checked = checkDocsPath(docsRoot, path, "inspect");
-      if (!checked.ok) return false;
-      try {
-        await fsp.lstat(checked.canonical);
-        return true;
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
-        throw error;
-      }
-    },
+    lexists: (path) =>
+      Effect.runPromise(
+        Effect.gen(function* () {
+          const checked = checkDocsPath(docsRoot, path, "inspect");
+          if (!checked.ok) return false;
+          return yield* fsCall("lstat", () => fsp.lstat(checked.canonical)).pipe(
+            Effect.as(true),
+            Effect.catchIf((error) => error.code === "ENOENT", () => Effect.succeed(false)),
+          );
+        }),
+      ),
     readdir: async (path) => (await listing(path)).filter((item) => !item.excluded).map((item) => item.name),
     readdirEntries: async (path) => (await listing(path)).filter((item) => !item.excluded).map((item) => item.entry),
     readdirClassified: listing,
     listingWalk() {
       let snapshot: DocsExcludeSnapshot | undefined;
-      const policy = (): DocsExcludeSnapshot => {
-        if (snapshot) return snapshot;
-        try {
-          snapshot = snapshotDocsRootExclude(docsRoot);
-        } catch (error) {
-          throw new DocsPathRefusedError(
-            refusal(
-              500,
-              "policy-invalid",
-              ".",
-              `Docs project policy cannot be read: ${error instanceof Error ? error.message : String(error)}`,
+      const policy: Effect.Effect<DocsExcludeSnapshot, DocsPathRefusedError> = Effect.suspend(() => {
+        if (snapshot) return Effect.succeed(snapshot);
+        return Effect.try({
+          try: () => snapshotDocsRootExclude(docsRoot),
+          catch: (error) =>
+            new DocsPathRefusedError(
+              refusal(
+                500,
+                "policy-invalid",
+                ".",
+                `Docs project policy cannot be read: ${error instanceof Error ? error.message : String(error)}`,
+              ),
             ),
-          );
-        }
-        return snapshot;
-      };
-      const listed = async (dir: Omit<DocsListedDir, "entries">): Promise<DocsListedDir> => {
+        }).pipe(Effect.tap((loaded) => Effect.sync(() => (snapshot = loaded))));
+      });
+      const listed = Effect.fn("docsFs.listed")(function* (dir: Omit<DocsListedDir, "entries">) {
         // A synchronous listing: the walk yields to the event loop on its own clock, and the
         // thread-pool round trip of an asynchronous readdir costs more than reading the folder.
-        const read = readdirSync(dir.canonical, { withFileTypes: true });
-        const excluded = policy();
+        const read = yield* Effect.try({
+          try: () => readdirSync(dir.canonical, { withFileTypes: true }),
+          catch: fsError("readdir"),
+        });
+        const excluded = yield* policy;
         // The same verdicts as classifyEntries: the lexical and the canonical location, when they differ.
         const judgedTwice = dir.rel !== dir.canonicalRel;
         const entries = read.filter(
@@ -676,57 +704,58 @@ export function docsFs(docsRoot: string): DocsFs {
             !excluded.excludesChild(dir.rel, entry.name) &&
             !(judgedTwice && excluded.excludesChild(dir.canonicalRel, entry.name)),
         );
-        return { rel: dir.rel, canonical: dir.canonical, canonicalRel: dir.canonicalRel, entries };
-      };
+        const listing: DocsListedDir = { rel: dir.rel, canonical: dir.canonical, canonicalRel: dir.canonicalRel, entries };
+        return listing;
+      });
       return {
-        async list(path) {
-          return listed(guard(path, "read"));
-        },
-        async listChild(parent, entry) {
-          const rel = parent.rel ? `${parent.rel}/${entry.name}` : entry.name;
-          if (!entry.isDirectory()) {
-            throw new DocsPathRefusedError(
-              refusal(400, "unsafe", rel, `Not a directory entry of the listing of ${parent.rel || "."}: ${entry.name}`),
-            );
-          }
-          const canonical = join(parent.canonical, entry.name);
-          // The parent's listing is a snapshot, and the walk yields between listings. readdir
-          // follows a link in any component of its path, so the child is read only while its
-          // real path is still the one the walk expects: the parent's canonical folder plus
-          // the stored name. A link that took the child's place, or an ancestor's, resolves
-          // somewhere else (inside or outside the root) and the child is not listed. A file
-          // or nothing in its place is refused by the read itself, in the same tick.
-          if (canonicalOrNull(canonical) !== canonical) return null;
-          try {
-            return await listed({
-              rel,
-              canonical,
-              canonicalRel: parent.canonicalRel ? `${parent.canonicalRel}/${entry.name}` : entry.name,
-            });
-          } catch (error) {
-            const code = (error as NodeJS.ErrnoException).code;
-            if (code === "ENOENT" || code === "ENOTDIR") return null;
-            throw error;
-          }
-        },
+        list: (path) => Effect.runPromise(guardEffect(path, "read").pipe(Effect.flatMap(listed))),
+        listChild: (parent, entry) =>
+          Effect.runPromise(
+            Effect.gen(function* () {
+              const rel = parent.rel ? `${parent.rel}/${entry.name}` : entry.name;
+              if (!entry.isDirectory()) {
+                return yield* new DocsPathRefusedError(
+                  refusal(400, "unsafe", rel, `Not a directory entry of the listing of ${parent.rel || "."}: ${entry.name}`),
+                );
+              }
+              const canonical = join(parent.canonical, entry.name);
+              // The parent's listing is a snapshot, and the walk yields between listings. readdir
+              // follows a link in any component of its path, so the child is read only while its
+              // real path is still the one the walk expects: the parent's canonical folder plus
+              // the stored name. A link that took the child's place, or an ancestor's, resolves
+              // somewhere else (inside or outside the root) and the child is not listed. A file
+              // or nothing in its place is refused by the read itself, in the same tick.
+              if (canonicalOrNull(canonical) !== canonical) return null;
+              return yield* listed({
+                rel,
+                canonical,
+                canonicalRel: parent.canonicalRel ? `${parent.canonicalRel}/${entry.name}` : entry.name,
+              }).pipe(
+                Effect.catchIf(
+                  (error) => error._tag === "DocsFsError" && (error.code === "ENOENT" || error.code === "ENOTDIR"),
+                  () => Effect.succeed(null),
+                ),
+              );
+            }),
+          ),
       };
     },
     async writeFile(path, data) {
       await fsp.writeFile(guard(path, "write").canonical, data);
     },
-    async atomicWrite(path, data) {
-      const target = guard(path, "write");
-      await self.mkdir(dirname(target.abs), { recursive: true });
-      const temp = guard(`${target.abs}.tmp-${randomUUID()}`, "write");
-      try {
-        await fsp.writeFile(temp.canonical, data);
+    atomicWrite: (path, data) => Effect.runPromise(self.atomicWriteEffect(path, data)),
+    atomicWriteEffect: Effect.fnUntraced(function* (path: string, data: string | Uint8Array) {
+      const target = yield* guardEffect(path, "write");
+      const folder = yield* guardEffect(dirname(target.abs), "mkdir");
+      yield* fsCall("mkdir", () => fsp.mkdir(folder.canonical, { recursive: true }));
+      const temp = yield* guardEffect(`${target.abs}.tmp-${randomUUID()}`, "write");
+      yield* Effect.gen(function* () {
+        yield* fsCall("writeFile", () => fsp.writeFile(temp.canonical, data));
         // Re-checked right before the replace.
-        await fsp.rename(temp.canonical, guard(path, "write").canonical);
-      } catch (error) {
-        await fsp.unlink(temp.canonical).catch(() => undefined);
-        throw error;
-      }
-    },
+        const final = yield* guardEffect(path, "write");
+        yield* fsCall("rename", () => fsp.rename(temp.canonical, final.canonical));
+      }).pipe(Effect.onError(() => Effect.ignore(fsCall("unlink", () => fsp.unlink(temp.canonical)))));
+    }),
     async mkdir(path, options) {
       await fsp.mkdir(guard(path, "mkdir").canonical, { recursive: options?.recursive ?? false });
     },
@@ -736,45 +765,53 @@ export function docsFs(docsRoot: string): DocsFs {
     async rmdir(path) {
       await fsp.rmdir(guard(path, "remove").canonical);
     },
-    async rm(path, options) {
-      const target = guard(path, "remove");
-      if (options?.recursive && lstatOrNull(target.canonical)?.isDirectory()) {
-        const refused = subtreeRefusal(docsRoot, target);
-        if (refused) throw new DocsPathRefusedError(refused);
-      }
-      await fsp.rm(target.canonical, { recursive: options?.recursive ?? false, force: options?.force ?? false });
-    },
-    async rename(from, to) {
-      const source = guard(from, "rename-from");
-      const destination = guard(to, "rename-to");
-      // Compared folded too: on a case-insensitive volume `a` and `A/x` name the same folder tree.
-      const into = (from: string, to: string) => relInside(from, to) !== null && from !== to;
-      if (
-        into(source.canonical, destination.canonical) ||
-        into(foldDocsPath(source.canonical), foldDocsPath(destination.canonical))
-      ) {
-        throw new DocsPathRefusedError(
-          refusal(400, "unsafe", destination.rel, `Cannot move ${source.rel} into itself: ${destination.rel}`),
-        );
-      }
-      if (lstatOrNull(source.canonical)?.isDirectory()) {
-        const refused = subtreeRefusal(docsRoot, source, destination);
-        if (refused) throw new DocsPathRefusedError(refused);
-      }
-      // A case- or normalization-only rename (`page` to `Page`) on a case-insensitive volume: the
-      // destination resolves to the source entry itself, so the new spelling is renamed to in the
-      // same canonical folder. Its exclusion verdict is the source's (matching is folded).
-      let destinationPath = destination.canonical;
-      const wanted = basename(destination.abs);
-      if (
-        destinationPath === source.canonical &&
-        wanted !== basename(source.canonical) &&
-        foldDocsPath(wanted) === foldDocsPath(basename(source.canonical))
-      ) {
-        destinationPath = join(dirname(source.canonical), wanted);
-      }
-      await fsp.rename(source.canonical, destinationPath);
-    },
+    rm: (path, options) =>
+      Effect.runPromise(
+        Effect.gen(function* () {
+          const target = yield* guardEffect(path, "remove");
+          if (options?.recursive && lstatOrNull(target.canonical)?.isDirectory()) {
+            const refused = subtreeRefusal(docsRoot, target);
+            if (refused) return yield* new DocsPathRefusedError(refused);
+          }
+          yield* fsCall("rm", () =>
+            fsp.rm(target.canonical, { recursive: options?.recursive ?? false, force: options?.force ?? false }),
+          );
+        }),
+      ),
+    rename: (from, to) =>
+      Effect.runPromise(
+        Effect.gen(function* () {
+          const source = yield* guardEffect(from, "rename-from");
+          const destination = yield* guardEffect(to, "rename-to");
+          // Compared folded too: on a case-insensitive volume `a` and `A/x` name the same folder tree.
+          const into = (from: string, to: string) => relInside(from, to) !== null && from !== to;
+          if (
+            into(source.canonical, destination.canonical) ||
+            into(foldDocsPath(source.canonical), foldDocsPath(destination.canonical))
+          ) {
+            return yield* new DocsPathRefusedError(
+              refusal(400, "unsafe", destination.rel, `Cannot move ${source.rel} into itself: ${destination.rel}`),
+            );
+          }
+          if (lstatOrNull(source.canonical)?.isDirectory()) {
+            const refused = subtreeRefusal(docsRoot, source, destination);
+            if (refused) return yield* new DocsPathRefusedError(refused);
+          }
+          // A case- or normalization-only rename (`page` to `Page`) on a case-insensitive volume: the
+          // destination resolves to the source entry itself, so the new spelling is renamed to in the
+          // same canonical folder. Its exclusion verdict is the source's (matching is folded).
+          let destinationPath = destination.canonical;
+          const wanted = basename(destination.abs);
+          if (
+            destinationPath === source.canonical &&
+            wanted !== basename(source.canonical) &&
+            foldDocsPath(wanted) === foldDocsPath(basename(source.canonical))
+          ) {
+            destinationPath = join(dirname(source.canonical), wanted);
+          }
+          yield* fsCall("rename", () => fsp.rename(source.canonical, destinationPath));
+        }),
+      ),
     watch(listener) {
       const rootReal = guard("", "read").canonical;
       return watchFs(rootReal, { recursive: true }, (eventType, filename) => {
@@ -793,7 +830,8 @@ export function docsFs(docsRoot: string): DocsFs {
 }
 
 /** What an export writes in its output folder. */
-export type DocsOutputIntent = "read" | "write" | "mkdir";
+export const DocsOutputIntent = Schema.Literals(["read", "write", "mkdir"])
+export type DocsOutputIntent = typeof DocsOutputIntent.Type
 
 /**
  * Checks one destination of `docs-cli export` (B7-3-02). The output folder
@@ -864,16 +902,11 @@ export function checkDocsOutputPath(
     }
   }
 
-  let outCanonical: string;
-  let canonical: string;
-  try {
-    outCanonical = canonicalize(outAbs, true);
-    canonical = canonicalize(abs, true);
-  } catch (error) {
-    if (error instanceof Unresolvable) {
-      return refusal(403, "unresolvable", rel, `Export output refused: cannot resolve ${shownRel} safely (${error.message})`);
-    }
-    throw error;
+  const outCanonical = canonicalize(outAbs, true);
+  const canonical = typeof outCanonical === "string" ? canonicalize(abs, true) : outCanonical;
+  if (typeof outCanonical !== "string" || typeof canonical !== "string") {
+    const unresolvable = typeof outCanonical !== "string" ? outCanonical : (canonical as Unresolvable);
+    return refusal(403, "unresolvable", rel, `Export output refused: cannot resolve ${shownRel} safely (${unresolvable.message})`);
   }
   const canonicalRel = relInside(outCanonical, canonical);
   if (canonicalRel === null) {
@@ -969,11 +1002,14 @@ export type DocsOutputFs = {
 /** The guarded output folder `outDir` of an export of `docsRoot`. */
 export function docsOutputFs(docsRoot: string, outDir: string): DocsOutputFs {
   const check = (path: string, intent: DocsOutputIntent = "write") => checkDocsOutputPath(docsRoot, outDir, path, intent);
-  const guard = (path: string, intent: DocsOutputIntent = "write"): DocsPathTarget => {
-    const checked = check(path, intent);
-    if (!checked.ok) throw new DocsPathRefusedError(checked);
-    return checked;
-  };
+  const guardEffect = (path: string, intent: DocsOutputIntent): Effect.Effect<DocsPathTarget, DocsPathRefusedError> =>
+    Effect.suspend(() => {
+      const checked = check(path, intent);
+      return checked.ok ? Effect.succeed(checked) : Effect.fail(new DocsPathRefusedError(checked));
+    });
+  // Sync facade: callers rely on the thrown DocsPathRefusedError.
+  const guard = (path: string, intent: DocsOutputIntent = "write"): DocsPathTarget => Effect.runSync(guardEffect(path, intent));
+  // Stays async: readFile, writeFile and mkdir are one system call after the sync guard, with no failure of their own.
   return {
     outDir,
     check,

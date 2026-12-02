@@ -1,24 +1,32 @@
+import { Schema } from "effect"
+
 "use client";
 
-export type Rect = { left: number; top: number; width: number; height: number };
+export const Rect = Schema.Struct({
+  left: Schema.mutableKey(Schema.Number),
+  top: Schema.mutableKey(Schema.Number),
+  width: Schema.mutableKey(Schema.Number),
+  height: Schema.mutableKey(Schema.Number)
+})
+export type Rect = typeof Rect.Type
 
 export function getTargetIndexByDraggingOffset(
   offsets: number[],
   draggingIndex: number,
   currentOffset: number,
 ): number {
-  const originalStart = offsets[draggingIndex];
-  const originalSize = offsets[draggingIndex + 1] - originalStart;
+  const originalStart = offsets[draggingIndex]!;
+  const originalSize = offsets[draggingIndex + 1]! - originalStart;
   const currentEnd = currentOffset + originalSize;
   const isForward = currentOffset > originalStart;
   if (isForward) {
     for (let i = offsets.length - 1; i >= draggingIndex + 1; i--) {
-      const blockCenter = (offsets[i] + offsets[i + 1]) / 2;
+      const blockCenter = (offsets[i]! + offsets[i + 1]!) / 2;
       if (currentEnd > blockCenter) return i;
     }
   } else {
     for (let i = 0; i <= draggingIndex - 1; i++) {
-      const blockCenter = (offsets[i] + offsets[i + 1]) / 2;
+      const blockCenter = (offsets[i]! + offsets[i + 1]!) / 2;
       if (currentOffset < blockCenter) return i;
     }
   }
@@ -43,5 +51,5 @@ export function unionRect(rects: Rect[]): Rect | null {
 export function gapPosition(offsets: number[], slotIndex: number): number {
   if (offsets.length === 0) return 0;
   const clamped = Math.min(Math.max(slotIndex, 0), offsets.length - 1);
-  return offsets[clamped];
+  return offsets[clamped]!;
 }

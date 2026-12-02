@@ -5,9 +5,11 @@
  * gateway does not answer and a key exists.
  */
 import type { ClientRegistry } from "@boundaryml/baml";
-import { chooseEndpoint, FINISHED_ONLY, loadBaml, OPENROUTER_HEADERS, RETRY_POLICY, type Endpoint, type RouteOptions } from "../rewrite/runtime";
+import { chooseEndpoint, FINISHED_ONLY, loadBaml, OPENROUTER_HEADERS, RETRY_POLICY, tokenCounts, type Endpoint, type RouteOptions } from "../rewrite/runtime";
+import { Data, Effect } from "effect";
 import type { MeaningDifference, MeaningVerdict, Verifier } from "../types";
 
+// Port note (S-STRUCT): BamlVerifierOptions stays a TypeScript type: it uses the imported type RouteOptions.
 export interface BamlVerifierOptions extends RouteOptions {
   /**
    * Independent model answers per comparison, run at once. The verdict is "same" only when every
@@ -18,6 +20,7 @@ export interface BamlVerifierOptions extends RouteOptions {
   effort?: "low" | "medium" | "high";
 }
 
+// Port note (S-STRUCT): MeasuredVerdict stays a TypeScript type: it intersects `MeaningVerdict`, which is not a struct of this file.
 /** A verdict plus the tokens it cost, summed over every sample. */
 export type MeasuredVerdict = MeaningVerdict & { inputTokens?: number; outputTokens?: number };
 
@@ -64,41 +67,47 @@ export function createBamlVerifier(options: BamlVerifierOptions = {}): BamlVerif
   const effort = options.effort ?? "medium";
   let route: Promise<{ endpoint: Endpoint; registry: ClientRegistry }> | undefined;
 
-  const ask = async (input: Parameters<Verifier["compare"]>[0]): Promise<MeasuredVerdict> => {
-    route ??= Promise.all([chooseEndpoint(options, "verifier"), loadBaml()]).then(([endpoint, { ClientRegistry: Registry }]) => {
+  const ask = Effect.fn("BamlVerifier.ask")(function* (input: Parameters<Verifier["compare"]>[0]) {
+    const pending = (route ??= Promise.all([chooseEndpoint(options, "verifier"), loadBaml()]).then(([endpoint, { ClientRegistry: Registry }]) => {
       const registry = new Registry();
       registry.addLlmClient("VerifyRuntime", "openai-generic", clientOptions(endpoint, effort), RETRY_POLICY);
       registry.setPrimary("VerifyRuntime");
       return { endpoint, registry };
-    });
-    const { endpoint, registry } = await route;
-    const { b, Collector } = await loadBaml();
+    }));
+    const { endpoint, registry } = yield* Effect.tryPromise({ try: () => pending, catch: (cause) => compareFailed(cause) });
+    const { b, Collector } = yield* Effect.tryPromise({ try: loadBaml, catch: (cause) => compareFailed(cause) });
     const collector = new Collector("docs-style-verify");
     const started = performance.now();
-    try {
-      const check = await b.CompareMeaning(input.before, input.after, input.blockType, input.heading ?? null, { clientRegistry: registry, collector });
-      const differences = check.differences.map(difference);
-      return {
-        // A model that says "same" while it lists a difference, or "different" with none listed, is not sure: treat it as different.
-        same: check.same === true && differences.length === 0,
-        differences,
-        model: MODEL,
-        ms: Math.round(performance.now() - started),
-        inputTokens: collector.usage.inputTokens ?? undefined,
-        outputTokens: collector.usage.outputTokens ?? undefined,
-      };
-    } catch (error) {
-      const reason = error instanceof Error ? error.message : String(error);
-      throw new Error(`Meaning check on ${MODEL} through ${endpoint.name} failed: ${reason}`, { cause: error });
-    }
-  };
+    const check = yield* Effect.tryPromise({
+      try: () => b.CompareMeaning(input.before, input.after, input.blockType, input.heading ?? null, { clientRegistry: registry, collector }),
+      catch: (cause) => compareFailed(cause, `Meaning check on ${MODEL} through ${endpoint.name} failed: `),
+    });
+    const differences = check.differences.map(difference);
+    const verdict: MeasuredVerdict = {
+      // A model that says "same" while it lists a difference, or "different" with none listed, is not sure: treat it as different.
+      same: check.same === true && differences.length === 0,
+      differences,
+      model: MODEL,
+      ms: Math.round(performance.now() - started),
+      ...tokenCounts(collector.usage),
+    };
+    return verdict;
+  });
 
+  // Stays a Promise method: it implements the Verifier seam that the guardrails await.
   return {
-    async compare(input) {
-      const verdicts = await Promise.all(Array.from({ length: samples }, () => ask(input)));
-      return merge(verdicts);
-    },
+    compare: (input) =>
+      Effect.runPromise(Effect.all(Array.from({ length: samples }, () => ask(input)), { concurrency: "unbounded" }).pipe(Effect.map(merge))),
   };
+}
+
+/** A meaning check that returned no verdict: the route, the network, or BAML failed. */
+export class MeaningCheckFailed extends Data.TaggedError("MeaningCheckFailed")<{ readonly message: string; readonly cause: unknown }> {}
+
+/** The route error as it was, or a call error that names the model and the route. */
+function compareFailed(cause: unknown, prefix = ""): MeaningCheckFailed {
+  const reason = cause instanceof Error ? cause.message : String(cause);
+  return new MeaningCheckFailed({ message: `${prefix}${reason}`, cause });
 }
 
 function clientOptions(endpoint: Endpoint, effort: string): Record<string, unknown> {
@@ -132,13 +141,12 @@ function merge(verdicts: MeasuredVerdict[]): MeasuredVerdict {
       return true;
     });
   const sum = (field: "inputTokens" | "outputTokens") =>
-    verdicts.some((verdict) => verdict[field] !== undefined) ? verdicts.reduce((total, verdict) => total + (verdict[field] ?? 0), 0) : undefined;
+    verdicts.some((verdict) => verdict[field] !== undefined) ? verdicts.reduce((total, verdict) => total + (verdict[field] ?? 0), 0) : null;
   return {
     same: verdicts.every((verdict) => verdict.same),
     differences,
     model: MODEL,
     ms: Math.max(...verdicts.map((verdict) => verdict.ms)),
-    inputTokens: sum("inputTokens"),
-    outputTokens: sum("outputTokens"),
+    ...tokenCounts({ inputTokens: sum("inputTokens"), outputTokens: sum("outputTokens") }),
   };
 }

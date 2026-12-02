@@ -23,6 +23,7 @@ import type {
   ComponentAction,
   ComponentBundle,
 } from "./types";
+import { invariant } from "../lib/invariant";
 
 export * from "./types";
 export * from "./define";
@@ -110,13 +111,13 @@ export const ACTION_REGISTRY: ReadonlyMap<string, ComponentAction> = new Map(
 
 export function stateFor(type: DocBlockType): BlockStateDefinition {
   const state = COMPONENT_BY_TYPE.get(type)?.states[type];
-  if (!state) throw new Error(`No component state registered for block type "${type}".`);
+  invariant(state, `No component state registered for block type "${type}".`);
   return state;
 }
 
 export function agentViewFor(type: DocBlockType): ComponentBundle["agentView"] {
   const component = COMPONENT_BY_TYPE.get(type);
-  if (!component) throw new Error(`No component registered for block type "${type}".`);
+  invariant(component, `No component registered for block type "${type}".`);
   return component.agentView;
 }
 
@@ -132,7 +133,7 @@ export const EMPTY_STATE_BY_TYPE: ReadonlyMap<
   ALL_COMPONENTS.flatMap((component) =>
     component.manifest.ownedTypes.map((type) => {
       const state = component.states[type];
-      if (!state) throw new Error(`No component state registered for block type "${type}".`);
+      invariant(state, `No component state registered for block type "${type}".`);
       return [type, deriveEmptyProps(state.schema)] as const;
     }),
   ),
@@ -141,7 +142,7 @@ export const EMPTY_STATE_BY_TYPE: ReadonlyMap<
 /** A fresh copy of the blank props for a type (safe to mutate). */
 export function emptyStateFor(type: DocBlockType): Record<string, unknown> {
   const empty = EMPTY_STATE_BY_TYPE.get(type);
-  if (!empty) throw new Error(`No blank state registered for block type "${type}".`);
+  invariant(empty, `No blank state registered for block type "${type}".`);
   return structuredClone(empty);
 }
 
@@ -149,11 +150,10 @@ export function emptyStateFor(type: DocBlockType): Record<string, unknown> {
 // makes the derived blank invalid fails here, at import time.
 for (const [type, empty] of EMPTY_STATE_BY_TYPE) {
   const issues = checkStateProps(type, empty);
-  if (issues.length > 0) {
-    throw new Error(
-      `Blank props for block type "${type}" fail validation: ${issues
-        .map((issue) => `${issue.path}: ${issue.message}`)
-        .join("; ")}`,
-    );
-  }
+  invariant(
+    issues.length === 0,
+    `Blank props for block type "${type}" fail validation: ${issues
+      .map((issue) => `${issue.path}: ${issue.message}`)
+      .join("; ")}`,
+  );
 }

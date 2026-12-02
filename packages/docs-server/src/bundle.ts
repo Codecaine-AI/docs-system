@@ -9,6 +9,7 @@ import { isSafeRelativePath, resolveDocBundleJsonPath } from "@codecaine-ai/docs
 import { checkDocsPath, docsFs } from "@codecaine-ai/docs-index/safe-path";
 
 import { createContentHash } from "./content-hash";
+import { Schema } from "effect"
 
 /**
  * Doc-bundle loading + annotations sidecar read/write. This is the single
@@ -40,6 +41,7 @@ export function normalizeBundlePath(path: string): string {
   return withForwardSlashes.replace(/\/+$/, "");
 }
 
+// Port note (S-STRUCT): DocBundleLoadResult stays a TypeScript type: it uses the type Buffer, which has no Schema here.
 export type DocBundleLoadResult = {
   docsRoot: string;
   docsRootResolved: string;
@@ -55,8 +57,12 @@ export type DocBundleLoadResult = {
   annotationsHash: string | null;
 };
 
-export type DocBundleLoadError = { error: { status: number; detail: string } };
+export const DocBundleLoadError = Schema.Struct({
+  error: Schema.mutableKey(Schema.Struct({ status: Schema.mutableKey(Schema.Number), detail: Schema.mutableKey(Schema.String) }))
+})
+export type DocBundleLoadError = typeof DocBundleLoadError.Type
 
+// Stays async: it never fails; every failure is a returned { error } result.
 /**
  * Loads + validates a doc bundle's `doc.json` together with its sibling
  * `annotations.json`, if present, from the SAME bundle folder.
@@ -159,6 +165,7 @@ export async function loadDocBundle(
   };
 }
 
+// Stays async: it only reshapes the loadDocBundle result; no failure of its own.
 /** A page and its content hash, for a caller that reads before it writes (the move-doc link rewrite). */
 export async function loadDocWithHash(
   docsRoot: string,
@@ -184,8 +191,12 @@ export function bundleResponse(loaded: DocBundleLoadResult) {
   };
 }
 
-export type DocProjectionResult = { markdown: string };
+export const DocProjectionResult = Schema.Struct({
+  markdown: Schema.mutableKey(Schema.String)
+})
+export type DocProjectionResult = typeof DocProjectionResult.Type
 
+// Stays async: it only maps the loadDocBundle result; no failure of its own.
 /** Loads a bundle's doc.json and projects it to markdown (read-only). */
 export async function loadDocProjection(
   docsRoot: string,
@@ -202,11 +213,13 @@ export async function loadDocProjection(
 
 export const EMPTY_ANNOTATIONS_DOCUMENT: AnnotationsDocument = { schemaVersion: 1, annotations: [] };
 
+// Port note (S-ALIAS): AnnotationsSidecarReadResult stays a TypeScript type: it uses the imported type AnnotationsDocument.
 type AnnotationsSidecarReadResult =
   | { ok: true; annotations: AnnotationsDocument; hash: string; raw: Buffer }
   | { ok: true; annotations: AnnotationsDocument; hash: null; raw: null }
   | { error: { status: number; detail: string } };
 
+// Stays async: overloaded, and it never fails; every failure is a returned { error } result.
 /**
  * Reads + validates a bundle's `annotations.json` sidecar directly (the GET
  * annotations route uses this rather than `loadDocBundle`, since fetching
@@ -258,6 +271,7 @@ export async function readAnnotationsSidecar(
   return { ok: true, annotations: validated.document, hash: createContentHash(content), raw };
 }
 
+// Stays async: overloaded; one atomic write whose I/O error rejects unchanged.
 /** Atomically persists an annotations document; returns content + hash. */
 export async function writeAnnotationsSidecar(
   annotationsAbs: string,

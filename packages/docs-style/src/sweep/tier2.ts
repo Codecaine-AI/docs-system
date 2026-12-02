@@ -9,6 +9,7 @@ import { ruleById } from "../rules";
 import { authoredProse, blockMarkdown } from "../text";
 import type { Judge, JudgeSpec, StyleFinding, StyleRule } from "../types";
 
+// Port note (S-STRUCT): JudgedPage stays a TypeScript type: it uses the imported type StyleFinding.
 export interface JudgedPage {
   /** The Tier 1 findings, judged matches carrying their probability, then the Tier 2 findings. */
   findings: StyleFinding[];
@@ -32,6 +33,7 @@ export function withAnswer(finding: StyleFinding, probability: number | undefine
   return { ...finding, probability, overruled: threshold !== undefined && probability < threshold };
 }
 
+// Stays async: it awaits the Promise-based Judge seam, and the sweep catches its JudgeUnavailable.
 /**
  * Asks Jev every question the page needs, never about an exempt block. Throws what the Judge
  * throws, JudgeUnavailable included.

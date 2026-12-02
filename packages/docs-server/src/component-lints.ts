@@ -15,7 +15,9 @@ import { atomicWriteFile } from "./atomic-write";
 import * as sequencePackage from "@codecaine-ai/sequence";
 import { renderSequenceSvgString, serializeSequenceProgram } from "@codecaine-ai/sequence";
 import type { SequenceDocument } from "@codecaine-ai/sequence/schema";
+import { Schema } from "effect"
 
+// Port note (S-STRUCT): ComponentFinding stays a TypeScript type: it uses the imported type Severity.
 /** One Canvas or Sequence finding as an edit result or `docs_check` reports it. */
 export interface ComponentFinding {
   rule: string;
@@ -51,13 +53,14 @@ export function sequenceFindings(issues: ReadonlyArray<{ message: string }>): Co
 }
 
 /** One result of the sequence package's `lintSequence`. */
-export interface SequenceLintResult {
-  rule: string;
-  severity: "error" | "warning" | "info";
-  message: string;
+export const SequenceLintResult = Schema.Struct({
+  rule: Schema.mutableKey(Schema.String),
+  severity: Schema.mutableKey(Schema.Literals(["error", "warning", "info"])),
+  message: Schema.mutableKey(Schema.String),
   /** Item or participant id the result points at. */
-  target?: string;
-}
+  target: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+export type SequenceLintResult = typeof SequenceLintResult.Type
 export type SequenceLinter = (sequence: SequenceDocument) => readonly SequenceLintResult[];
 
 /** A sequence package's `lintSequence`, or null when the package predates the lints. */
@@ -88,7 +91,13 @@ export const blockingFindings = (findings: readonly ComponentFinding[]): Compone
 export const sequenceProgram = (sequence: SequenceDocument): string => serializeSequenceProgram(sequence);
 
 /** A rendered image for a tool result: PNG bytes as base64. */
-export interface RenderedImage { data: string; mimeType: "image/png"; width: number; height: number }
+export const RenderedImage = Schema.Struct({
+  data: Schema.mutableKey(Schema.String),
+  mimeType: Schema.mutableKey(Schema.Literal("image/png")),
+  width: Schema.mutableKey(Schema.Number),
+  height: Schema.mutableKey(Schema.Number)
+})
+export type RenderedImage = typeof RenderedImage.Type
 
 /**
  * The SVG paints with CSS variables and their fallbacks, as in `var(--seq-bg, var(--ds-color-surface-page, #fdfdfd))`,
@@ -121,6 +130,7 @@ export const SEQUENCE_IMAGE_MAX_EDGE = 1568;
 /** The largest PNG a tool result carries. Model image limits sit near 5 MB, and base64 adds a third. */
 export const SEQUENCE_IMAGE_MAX_BYTES = 3 * 1024 * 1024;
 
+// Stays async: a CPU render with no failure of its own; an MCP tool awaits it.
 /**
  * Render a saved sequence to a PNG that a tool result carries as image content, so an
  * agent on any machine sees the diagram. A small diagram scales up to 2x for legibility,
@@ -143,6 +153,7 @@ export async function renderSequencePng(sequence: SequenceDocument): Promise<Ren
   }
 }
 
+// Stays async: one atomicWriteFile call; its I/O error rejects unchanged.
 /**
  * Render a saved sequence to an SVG file the server owns, outside the docs
  * root so no render becomes a corpus asset. The path is stable for a docs

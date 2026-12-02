@@ -6,7 +6,9 @@
  * Input is proseText output: each code or reference span is one "\u0000", which stands for a name.
  */
 import nlp from "compromise";
+import { Schema } from "effect"
 
+// Port note (S-STRUCT): Term stays a TypeScript type: it uses the generic type `Set<string>`.
 export interface Term {
   /** Lowercase. */
   text: string;
@@ -67,13 +69,14 @@ function isPlural(term: Term): boolean {
   return term.tags.has("Plural") || PLURAL_PRONOUNS.has(term.text);
 }
 
-export interface ClauseOptions {
+export const ClauseOptions = Schema.Struct({
   /**
    * Let the verb end the clause: "ensure the tests pass". Off by default, because a plural noun
    * at the end often reads as a verb: "every future cookbook flags".
    */
-  allowLast?: boolean;
-}
+  allowLast: Schema.mutableKey(Schema.optionalKey(Schema.Boolean))
+})
+export type ClauseOptions = typeof ClauseOptions.Type
 
 /** A base form that is not a modal: "contract", "surface". Before a determiner, it is a noun. */
 function isBaseForm(term: Term): boolean {

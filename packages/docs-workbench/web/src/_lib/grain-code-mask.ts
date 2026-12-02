@@ -1,3 +1,5 @@
+import { Schema } from "effect"
+
 /**
  * Keeps the grain overlay (StyleRailOverlay's full-viewport `.docs-grain-layer`,
  * fixed above every panel) off code panes, so a code surface reads as a flat
@@ -12,7 +14,13 @@
  * resize, DOM mutation, and pane resizes.
  */
 
-export type GrainHole = { x: number; y: number; width: number; height: number };
+export const GrainHole = Schema.Struct({
+  x: Schema.mutableKey(Schema.Number),
+  y: Schema.mutableKey(Schema.Number),
+  width: Schema.mutableKey(Schema.Number),
+  height: Schema.mutableKey(Schema.Number)
+})
+export type GrainHole = typeof GrainHole.Type
 
 const GRAIN_LAYER_SELECTOR = ".docs-grain-layer";
 const CODE_SURFACE_SELECTOR = "[data-code-surface]";

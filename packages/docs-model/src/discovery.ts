@@ -5,24 +5,29 @@ import type { TObject } from "@sinclair/typebox";
 import { ALL_COMPONENTS } from "./components";
 import type { DocBlockType } from "./doc-schema";
 import type { DocOp } from "./doc-ops";
+import { invariant } from "./lib/invariant";
 
+// Port note (S-STRUCT): BlocksDiscoveryOp stays a TypeScript type: it uses `DocOp["type"]`, which has no exact Schema.
 export type BlocksDiscoveryOp = {
   op: DocOp["type"];
   description: string;
 };
 
+// Port note (S-STRUCT): BlocksDiscoveryType stays a TypeScript type: it uses the imported type DocBlockType.
 export type BlocksDiscoveryType = {
   type: DocBlockType;
   carriesText: boolean;
   state: TObject;
 };
 
+// Port note (S-STRUCT): BlocksDiscoveryAction stays a TypeScript type: it uses the imported type TObject.
 export type BlocksDiscoveryAction = {
   action: string;
   description: string;
   params: TObject;
 };
 
+// Port note (S-STRUCT): BlocksDiscoveryComponent stays a TypeScript type: it uses BlocksDiscoveryType, which stays a TypeScript type.
 export type BlocksDiscoveryComponent = {
   name: string;
   description: string;
@@ -30,6 +35,7 @@ export type BlocksDiscoveryComponent = {
   actions: BlocksDiscoveryAction[];
 };
 
+// Port note (S-STRUCT): BlocksDiscovery stays a TypeScript type: it uses BlocksDiscoveryOp, which stays a TypeScript type.
 export type BlocksDiscovery = {
   schemaVersion: 2;
   ops: BlocksDiscoveryOp[];
@@ -85,11 +91,7 @@ export function buildBlocksDiscovery(): BlocksDiscovery {
       description: component.manifest.description,
       types: component.manifest.ownedTypes.map((type) => {
         const state = component.states[type];
-        if (!state) {
-          throw new Error(
-            `Component "${component.manifest.name}" is missing state for owned type "${type}".`,
-          );
-        }
+        invariant(state, `Component "${component.manifest.name}" is missing state for owned type "${type}".`);
         return {
           type,
           carriesText: state.carriesText,

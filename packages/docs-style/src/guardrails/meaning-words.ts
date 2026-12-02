@@ -8,6 +8,7 @@
 import { meaningWords } from "../profile";
 import type { GuardrailResult } from "../types";
 import { afterProse, beforeProse, type RewriteText } from "./prose";
+import { Schema } from "effect"
 
 /**
  * - exact: the count must not change. An added or lost negation inverts a claim.
@@ -15,15 +16,17 @@ import { afterProse, beforeProse, type RewriteText } from "./prose";
  *   "must", but a new kind of limit or obligation is a new claim.
  * - no-decrease: no decrease. A split may repeat a "because" for each bullet it applies to.
  */
-export type MeaningRule = "exact" | "no-new" | "no-decrease";
+export const MeaningRule = Schema.Literals(["exact", "no-new", "no-decrease"])
+export type MeaningRule = typeof MeaningRule.Type
 
-export interface MeaningCategory {
-  name: string;
-  rule: MeaningRule;
-  words: readonly string[];
+export const MeaningCategory = Schema.Struct({
+  name: Schema.mutableKey(Schema.String),
+  rule: Schema.mutableKey(MeaningRule),
+  words: Schema.mutableKey(Schema.Array(Schema.String)),
   /** Words in a no-decrease category that may not increase either. */
-  noIncrease?: readonly string[];
-}
+  noIncrease: Schema.mutableKey(Schema.optionalKey(Schema.Array(Schema.String)))
+})
+export type MeaningCategory = typeof MeaningCategory.Type
 
 export const MEANING_CATEGORIES: readonly MeaningCategory[] = [
   // "cannot" and every "n't" count as "not" (see expand).

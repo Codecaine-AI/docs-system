@@ -1,3 +1,5 @@
+import { Schema } from "effect"
+
 /**
  * Where Chromium may wrap ordinary text between two characters at
  * `overflow-wrap: normal`, for the characters documentation text uses.
@@ -19,7 +21,8 @@
  * - CJK and emoji break between characters.
  */
 
-type LineBreakClass = "AL" | "NU" | "HY" | "BA" | "B2" | "EX" | "QM" | "IS" | "CL" | "OP" | "QU" | "GL" | "ZW" | "ID" | "PR" | "PO" | "IN";
+const LineBreakClass = Schema.Literals(["AL", "NU", "HY", "BA", "B2", "EX", "QM", "IS", "CL", "OP", "QU", "GL", "ZW", "ID", "PR", "PO", "IN"])
+type LineBreakClass = typeof LineBreakClass.Type
 
 const CLASS_BY_CHAR: Record<string, LineBreakClass> = {
   "-": "HY",

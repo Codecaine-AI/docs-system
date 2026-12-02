@@ -19,6 +19,7 @@
  */
 
 import type { HLJSApi, Language } from "highlight.js";
+import { Schema } from "effect"
 
 export const PSEUDO_LANGUAGE = "pseudo";
 
@@ -68,17 +69,19 @@ export function pseudoGrammar(hljs: HLJSApi): Language {
   };
 }
 
-export type PseudoDiffMark = "add" | "del" | null;
+export const PseudoDiffMark = Schema.NullOr(Schema.Literals(["add", "del"]))
+export type PseudoDiffMark = typeof PseudoDiffMark.Type
 
 /** One source line, split for the block's row grid. Every field is escaped or highlighted HTML. */
-export type PseudoLine = {
+export const PseudoLine = Schema.Struct({
   /** Diff mark when `diff` is on and the line starts with `+` / `-`; else null. */
-  mark: PseudoDiffMark;
+  mark: Schema.mutableKey(PseudoDiffMark),
   /** The line's code with its indent, highlighted; a comment-only line keeps its comment here. */
-  code: string;
+  code: Schema.mutableKey(Schema.String),
   /** The trailing `// …` comment, escaped, for the aligned comment column; null when there is none. */
-  comment: string | null;
-};
+  comment: Schema.mutableKey(Schema.NullOr(Schema.String))
+})
+export type PseudoLine = typeof PseudoLine.Type
 
 /**
  * Split a line into its code and its TRAILING `//` comment. A `//` inside a

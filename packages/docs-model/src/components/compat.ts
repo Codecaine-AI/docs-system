@@ -8,6 +8,7 @@ import { fileTreeComponent } from "./file-tree";
 import { interactionSurfaceComponent } from "./interaction-surface";
 import { structuredTableComponent } from "./structured-table";
 import type { ComponentActionResult, ComponentAction } from "./types";
+import { invariant } from "../lib/invariant";
 
 export type ComponentActionDefinition = {
   /** Registry key: "<blockType>.<verb>". */
@@ -69,7 +70,7 @@ export function toLegacyDefinition(action: ComponentAction): ComponentActionDefi
 export const COMPONENT_ACTIONS: ReadonlyMap<string, ComponentActionDefinition> = new Map(
   LEGACY_ACTION_ORDER.map((key) => {
     const action = LEGACY_ACTION_REGISTRY.get(key);
-    if (!action) throw new Error(`Legacy component action "${key}" is not registered.`);
+    invariant(action, `Legacy component action "${key}" is not registered.`);
     return [key, toLegacyDefinition(action)] as const;
   }),
 );

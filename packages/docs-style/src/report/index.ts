@@ -19,11 +19,12 @@ import { reviewFor, reviewerBlock, reviewerTally, type ReviewOverlay } from "./r
 
 export type { ReviewLabel, ReviewOverlay } from "./review";
 
+// Port note (S-STRUCT): ReportOptions stays a TypeScript type: it uses the imported type ReviewOverlay.
 export interface ReportOptions {
   /** The page title. Default: "STE style sweep: A-B report". */
   title?: string;
   /** An independent reviewer's label for each accepted rewrite. Adds badges, a tally in A, and a filter in D. */
-  review?: ReviewOverlay;
+  review?: ReviewOverlay | undefined;
 }
 
 const FONTS =

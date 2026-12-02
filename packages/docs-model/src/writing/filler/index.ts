@@ -21,7 +21,7 @@ export const fillerRule: LintRule = {
       )
         ? [
             {
-              blockId: p.blockId,
+              ...(p.blockId !== undefined ? { blockId: p.blockId } : {}),
               field: p.field,
               evidence: p.text,
               message:

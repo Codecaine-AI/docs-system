@@ -3,7 +3,8 @@ import { dirname, join } from "node:path";
 import type { DeltaSpan, DocDocument } from "@codecaine-ai/docs-model/doc-schema";
 import type { CanvasDocumentWithLinks } from "./canvas-links";
 import { candidateStoredForms, normalizeDocRefPath } from "./ref-match";
-import { docsFs } from "./safe-path";
+import { docsFs, docsFsFailure, guardDocsPathEffect } from "./safe-path";
+import { Data, Effect, Schema } from "effect"
 
 /**
  * Backlinks index (TG7.1): a standalone `bun:sqlite` module that tracks,
@@ -33,54 +34,64 @@ CREATE INDEX IF NOT EXISTS idx_backlinks_target_path ON backlinks(target_path);
 CREATE INDEX IF NOT EXISTS idx_backlinks_source_path ON backlinks(source_path);
 `;
 
-export type BacklinkRef = {
-  sourceBlockId: string;
-  targetKind: "doc" | "source";
-  targetPath: string;
-  targetSymbol?: string;
-  targetLine?: number;
-  targetSection?: string;
-};
+export const BacklinkRef = Schema.Struct({
+  sourceBlockId: Schema.mutableKey(Schema.String),
+  targetKind: Schema.mutableKey(Schema.Literals(["doc", "source"])),
+  targetPath: Schema.mutableKey(Schema.String),
+  targetSymbol: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  targetLine: Schema.mutableKey(Schema.optionalKey(Schema.Number)),
+  targetSection: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+export type BacklinkRef = typeof BacklinkRef.Type
 
-export type BacklinkRow = {
-  sourcePath: string;
-  sourceBlockId: string;
-  targetKind: "doc" | "source";
-  targetPath: string;
-  targetSymbol: string | null;
-  targetLine: number | null;
-  targetSection: string | null;
-  updatedAt: string;
-};
+export const BacklinkRow = Schema.Struct({
+  sourcePath: Schema.mutableKey(Schema.String),
+  sourceBlockId: Schema.mutableKey(Schema.String),
+  targetKind: Schema.mutableKey(Schema.Literals(["doc", "source"])),
+  targetPath: Schema.mutableKey(Schema.String),
+  targetSymbol: Schema.mutableKey(Schema.NullOr(Schema.String)),
+  targetLine: Schema.mutableKey(Schema.NullOr(Schema.Number)),
+  targetSection: Schema.mutableKey(Schema.NullOr(Schema.String)),
+  updatedAt: Schema.mutableKey(Schema.String)
+})
+export type BacklinkRow = typeof BacklinkRow.Type
 
-function initializeBacklinksDb(db: Database): Database {
-  try {
-    db.exec(SCHEMA_SQL);
-    const hasDocPath = db.query(
-      `SELECT 1 FROM pragma_table_info('backlinks') WHERE name = 'target_doc_path'`,
-    );
-    if (!hasDocPath.get()) {
-      db.transaction(() => {
-        if (hasDocPath.get()) return;
-        db.exec("ALTER TABLE backlinks ADD COLUMN target_doc_path TEXT");
-        const rows = db.query<{ rowid: number; target_path: string }, []>(
-          "SELECT rowid, target_path FROM backlinks WHERE target_kind = 'doc'",
-        ).all();
-        const update = db.prepare("UPDATE backlinks SET target_doc_path = ? WHERE rowid = ?");
-        for (const row of rows) update.run(normalizeDocRefPath(row.target_path), row.rowid);
-      }).immediate();
-    }
-    db.exec(`
-      CREATE INDEX IF NOT EXISTS idx_backlinks_target_doc_path
-        ON backlinks(target_doc_path) WHERE target_doc_path IS NOT NULL;
-      CREATE INDEX IF NOT EXISTS idx_backlinks_unkeyed_docs
-        ON backlinks(target_doc_path) WHERE target_kind = 'doc' AND target_doc_path IS NULL;
-    `);
-    return db;
-  } catch (error) {
-    db.close();
-    throw error;
+/** The backlinks database could not be set up; the connection is closed. */
+export class BacklinksDbError extends Data.TaggedError("BacklinksDbError")<{
+  readonly message: string;
+  readonly cause: unknown;
+}> {}
+
+function initializeBacklinksDb(db: Database): Effect.Effect<Database, BacklinksDbError> {
+  return Effect.try({
+    try: () => setUpBacklinksSchema(db),
+    catch: (cause) => new BacklinksDbError({ message: cause instanceof Error ? cause.message : String(cause), cause }),
+  }).pipe(Effect.onError(() => Effect.sync(() => db.close())));
+}
+
+function setUpBacklinksSchema(db: Database): Database {
+  db.exec(SCHEMA_SQL);
+  const hasDocPath = db.query(
+    `SELECT 1 FROM pragma_table_info('backlinks') WHERE name = 'target_doc_path'`,
+  );
+  if (!hasDocPath.get()) {
+    db.transaction(() => {
+      if (hasDocPath.get()) return;
+      db.exec("ALTER TABLE backlinks ADD COLUMN target_doc_path TEXT");
+      const rows = db.query<{ rowid: number; target_path: string }, []>(
+        "SELECT rowid, target_path FROM backlinks WHERE target_kind = 'doc'",
+      ).all();
+      const update = db.prepare("UPDATE backlinks SET target_doc_path = ? WHERE rowid = ?");
+      for (const row of rows) update.run(normalizeDocRefPath(row.target_path), row.rowid);
+    }).immediate();
   }
+  db.exec(`
+    CREATE INDEX IF NOT EXISTS idx_backlinks_target_doc_path
+      ON backlinks(target_doc_path) WHERE target_doc_path IS NOT NULL;
+    CREATE INDEX IF NOT EXISTS idx_backlinks_unkeyed_docs
+      ON backlinks(target_doc_path) WHERE target_kind = 'doc' AND target_doc_path IS NULL;
+  `);
+  return db;
 }
 
 /**
@@ -95,15 +106,21 @@ function initializeBacklinksDb(db: Database): Database {
  *
  * Always ensures the `backlinks` table + indexes exist before returning.
  */
-export async function openBacklinksDb(dbPathOrDocsRoot: string): Promise<Database> {
+export const openBacklinksDbEffect = Effect.fn("openBacklinksDb")(function* (dbPathOrDocsRoot: string) {
   if (dbPathOrDocsRoot === ":memory:") {
-    return initializeBacklinksDb(new Database(":memory:"));
+    return yield* initializeBacklinksDb(new Database(":memory:"));
   }
   const dbPath = backlinksDbPath(dbPathOrDocsRoot);
   // The index lives inside the docs root: its folder and file go through the chokepoint.
   const fs = docsFs(dbPathOrDocsRoot);
-  await fs.mkdir(dirname(dbPath), { recursive: true });
-  return initializeBacklinksDb(new Database(fs.guard(dbPath, "write").canonical, { create: true }));
+  yield* Effect.tryPromise({ try: () => fs.mkdir(dirname(dbPath), { recursive: true }), catch: docsFsFailure("mkdir") });
+  const target = yield* guardDocsPathEffect(dbPathOrDocsRoot, dbPath, "write");
+  return yield* initializeBacklinksDb(new Database(target.canonical, { create: true }));
+});
+
+/** Promise facade of `openBacklinksDbEffect`. */
+export async function openBacklinksDb(dbPathOrDocsRoot: string): Promise<Database> {
+  return Effect.runPromise(openBacklinksDbEffect(dbPathOrDocsRoot));
 }
 
 /** Derives the on-disk backlinks db path for a given docsRoot. */
@@ -163,16 +180,17 @@ export function queryInbound(db: Database, targetPath: string): BacklinkRow[] {
 const BACKLINK_COLUMNS = `source_path, source_block_id, target_kind, target_path,
                           target_symbol, target_line, target_section, updated_at`;
 
-type StoredBacklinkRow = {
-  source_path: string;
-  source_block_id: string;
-  target_kind: string;
-  target_path: string;
-  target_symbol: string | null;
-  target_line: number | null;
-  target_section: string | null;
-  updated_at: string;
-};
+const StoredBacklinkRow = Schema.Struct({
+  source_path: Schema.mutableKey(Schema.String),
+  source_block_id: Schema.mutableKey(Schema.String),
+  target_kind: Schema.mutableKey(Schema.String),
+  target_path: Schema.mutableKey(Schema.String),
+  target_symbol: Schema.mutableKey(Schema.NullOr(Schema.String)),
+  target_line: Schema.mutableKey(Schema.NullOr(Schema.Number)),
+  target_section: Schema.mutableKey(Schema.NullOr(Schema.String)),
+  updated_at: Schema.mutableKey(Schema.String)
+})
+type StoredBacklinkRow = typeof StoredBacklinkRow.Type
 
 function toBacklinkRow(row: StoredBacklinkRow): BacklinkRow {
   return {
@@ -279,9 +297,9 @@ export function extractDocRefs(document: DocDocument): BacklinkRef[] {
         sourceBlockId: block.id,
         targetKind: reference.kind,
         targetPath: reference.path,
-        targetSymbol: reference.symbol,
-        targetLine: reference.line,
-        targetSection: reference.section,
+        ...(reference.symbol !== undefined ? { targetSymbol: reference.symbol } : {}),
+        ...(reference.line !== undefined ? { targetLine: reference.line } : {}),
+        ...(reference.section !== undefined ? { targetSection: reference.section } : {}),
       });
     }
   }
@@ -302,35 +320,36 @@ export function extractCanvasRefs(canvas: CanvasDocumentWithLinks): BacklinkRef[
       sourceBlockId: link.objectId,
       targetKind: target.kind,
       targetPath: target.path,
-      targetSymbol: target.symbol,
-      targetLine: target.line,
-      targetSection: target.section,
+      ...(target.symbol !== undefined ? { targetSymbol: target.symbol } : {}),
+      ...(target.line !== undefined ? { targetLine: target.line } : {}),
+      ...(target.section !== undefined ? { targetSection: target.section } : {}),
     });
   }
   return refs;
 }
 
-type WalkFile = { relPath: string };
+const WalkFile = Schema.Struct({
+  relPath: Schema.mutableKey(Schema.String)
+})
+type WalkFile = typeof WalkFile.Type
 
-async function walkDocsRoot(docsRoot: string): Promise<WalkFile[]> {
+const walkDocsRoot = Effect.fn("walkDocsRoot")(function* (docsRoot: string) {
   const results: WalkFile[] = [];
   // Listings go through the docs-root chokepoint: excluded entries (lexically or
   // at their canonical location) are never listed, links are entries, never folders.
   const fs = docsFs(docsRoot);
 
-  async function walk(dirRel: string): Promise<void> {
-    let entries;
-    try {
-      entries = await fs.readdirEntries(dirRel);
-    } catch {
-      return;
-    }
+  const walk = (dirRel: string): Effect.Effect<void> => Effect.gen(function* () {
+    // A folder that cannot be listed is skipped.
+    const entries = yield* Effect.tryPromise({ try: () => fs.readdirEntries(dirRel), catch: docsFsFailure("readdir") }).pipe(
+      Effect.orElseSucceed(() => []),
+    );
     for (const entry of entries) {
       if (entry.name === "node_modules") continue;
       const entryRel = dirRel ? `${dirRel}/${entry.name}` : entry.name;
       if (entry.isDirectory()) {
         if (entry.name.startsWith(".")) continue;
-        await walk(entryRel);
+        yield* walk(entryRel);
         continue;
       }
       if (!entry.isFile()) continue;
@@ -338,11 +357,11 @@ async function walkDocsRoot(docsRoot: string): Promise<WalkFile[]> {
         results.push({ relPath: entryRel });
       }
     }
-  }
+  });
 
-  await walk("");
+  yield* walk("");
   return results;
-}
+});
 
 /**
  * Rebuilds the ENTIRE backlinks table from scratch by walking `docsRoot` for
@@ -355,14 +374,11 @@ async function walkDocsRoot(docsRoot: string): Promise<WalkFile[]> {
  * Pass an already-open `db` to reuse a connection (e.g. in tests); otherwise
  * this opens (and creates, if needed) `<docsRoot>/.index/backlinks.db`.
  */
-export async function rescanAll(
-  docsRoot: string,
-  db?: Database,
-): Promise<{ dbPath: string; sourcesScanned: number; refsIndexed: number }> {
+export const rescanAllEffect = Effect.fn("rescanAll")(function* (docsRoot: string, db?: Database) {
   const dbPath = backlinksDbPath(docsRoot);
-  const database = db ?? (await openBacklinksDb(docsRoot));
+  const database = db ?? (yield* openBacklinksDbEffect(docsRoot));
 
-  const files = await walkDocsRoot(docsRoot);
+  const files = yield* walkDocsRoot(docsRoot);
   const fs = docsFs(docsRoot);
 
   let sourcesScanned = 0;
@@ -371,7 +387,7 @@ export async function rescanAll(
   database.exec("DELETE FROM backlinks");
 
   for (const file of files) {
-    const refs = await readSourceRefs(fs, file.relPath);
+    const refs = yield* readSourceRefs(fs, file.relPath);
     if (!refs) continue;
     sourcesScanned += 1;
     if (refs.length === 0) continue;
@@ -380,26 +396,34 @@ export async function rescanAll(
   }
 
   return { dbPath, sourcesScanned, refsIndexed };
+});
+
+/** Promise facade of `rescanAllEffect`. */
+export async function rescanAll(
+  docsRoot: string,
+  db?: Database,
+): Promise<{ dbPath: string; sourcesScanned: number; refsIndexed: number }> {
+  return Effect.runPromise(rescanAllEffect(docsRoot, db));
 }
 
+/** A source rescanAll cannot read or parse; it is skipped. */
+class UnreadableSource extends Data.TaggedError("UnreadableSource")<{ readonly relPath: string; readonly cause: unknown }> {}
+
 /** One source's refs as rescanAll indexes them; null when it cannot be read or parsed (rescanAll skips it). */
-async function readSourceRefs(fs: ReturnType<typeof docsFs>, relPath: string): Promise<BacklinkRef[] | null> {
-  let raw: string;
-  try {
-    raw = await fs.readFile(relPath, "utf8");
-  } catch {
-    return null;
-  }
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return null;
-  }
-  return relPath.endsWith(".canvas.json")
-    ? extractCanvasRefs(parsed as CanvasDocumentWithLinks)
-    : extractDocRefs(parsed as DocDocument);
-}
+const readSourceRefs = (fs: ReturnType<typeof docsFs>, relPath: string): Effect.Effect<BacklinkRef[] | null> =>
+  Effect.gen(function* () {
+    const raw = yield* Effect.tryPromise({
+      try: () => fs.readFile(relPath, "utf8"),
+      catch: (cause) => new UnreadableSource({ relPath, cause }),
+    });
+    const parsed: unknown = yield* Effect.try({
+      try: () => JSON.parse(raw),
+      catch: (cause) => new UnreadableSource({ relPath, cause }),
+    });
+    return relPath.endsWith(".canvas.json")
+      ? extractCanvasRefs(parsed as CanvasDocumentWithLinks)
+      : extractDocRefs(parsed as DocDocument);
+  }).pipe(Effect.catchTag("UnreadableSource", () => Effect.succeed(null)));
 
 /** True when rescanAll's walk would index `relPath`: a doc.json or *.canvas.json outside dot folders and node_modules. */
 function walkIndexes(relPath: string): boolean {
@@ -414,17 +438,27 @@ function walkIndexes(relPath: string): boolean {
  * Each `changed` path is parsed again with rescanAll's own per-source code and its rows replaced (none when rescanAll
  * would not index it, or it cannot be read or parsed); each `removed` path loses its rows.
  */
+export const rescanSourcesEffect = Effect.fn("rescanSources")(function* (
+  docsRoot: string,
+  db: Database,
+  changed: Iterable<string>,
+  removed: Iterable<string>,
+) {
+  const fs = docsFs(docsRoot);
+  for (const path of removed) removeForSource(db, path);
+  for (const path of changed) {
+    const refs = walkIndexes(path) ? yield* readSourceRefs(fs, path) : null;
+    if (refs) upsertForSource(db, path, refs);
+    else removeForSource(db, path);
+  }
+});
+
+/** Promise facade of `rescanSourcesEffect`. */
 export async function rescanSources(
   docsRoot: string,
   db: Database,
   changed: Iterable<string>,
   removed: Iterable<string>,
 ): Promise<void> {
-  const fs = docsFs(docsRoot);
-  for (const path of removed) removeForSource(db, path);
-  for (const path of changed) {
-    const refs = walkIndexes(path) ? await readSourceRefs(fs, path) : null;
-    if (refs) upsertForSource(db, path, refs);
-    else removeForSource(db, path);
-  }
+  return Effect.runPromise(rescanSourcesEffect(docsRoot, db, changed, removed));
 }

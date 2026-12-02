@@ -22,7 +22,7 @@ export const sentenceLengthRule: LintRule = {
         return words > 30
           ? [
               {
-                blockId: p.blockId,
+                ...(p.blockId !== undefined ? { blockId: p.blockId } : {}),
                 field: p.field,
                 evidence: sentence,
                 message: `Sentence has ${words} words.`,

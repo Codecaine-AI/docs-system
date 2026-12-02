@@ -2,6 +2,7 @@ import { expect, test } from "./fixtures";
 
 // Viewer and navigation keeper flows (AGENTS.md product areas).
 
+// Stays async: a Playwright test callback; Playwright is the runner.
 test("opens a doc from the tree", async ({ page }) => {
   await page.goto("/");
   const main = page.getByRole("main");
@@ -15,6 +16,7 @@ test("opens a doc from the tree", async ({ page }) => {
   await expect(page).toHaveURL(/#\/20-reading$/);
 });
 
+// Stays async: a Playwright test callback; Playwright is the runner.
 test("follows a doc link through the side peek", async ({ page }) => {
   await page.goto("/#/20-reading");
   const main = page.getByRole("main");
@@ -33,6 +35,7 @@ test("follows a doc link through the side peek", async ({ page }) => {
   await expect(page.getByRole("complementary", { name: "Doc preview" })).toHaveCount(0);
 });
 
+// Stays async: a Playwright test callback; Playwright is the runner.
 test("routes by hash, and Back returns to the previous doc", async ({ page }) => {
   await page.goto("/#/30-blocks");
   const main = page.getByRole("main");

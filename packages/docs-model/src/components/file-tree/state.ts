@@ -45,9 +45,11 @@ export const FILE_TREE_CHANGES = ["added", "removed", "modified", "renamed"] as 
 
 export type FileTreeChange = (typeof FILE_TREE_CHANGES)[number];
 
+// Port note (S-ALIAS): FileTreeColor stays a TypeScript type: it uses the imported type DocsColor.
 /** Entry colors: the docs color roster. */
 export type FileTreeColor = DocsColor;
 
+// Port note (S-STRUCT): FileTreeEntry stays a TypeScript type: it uses FileTreeChange, which stays a TypeScript type.
 export type FileTreeEntry = {
   path: string;
   note?: string;

@@ -34,8 +34,15 @@ import {
 import { indexDocSourceBestEffort } from "./backlinks-cache";
 import { deleteStoredPatch, recordDocPatch } from "./patch-ledger";
 import { restoreFileWrite, type SidecarWrite } from "./sidecar-rollback";
-import { currentDocWriter, isDocHistoryWriteError, recordDocVersion } from "./doc-history";
+import {
+  currentDocWriter,
+  recordDocVersionEffect,
+  type RecordDocVersionMeta,
+} from "./doc-history";
+import { FsError, runFsPromise } from "./fs-effect";
+import { Data, Effect, Schema } from "effect"
 
+// Port note (S-ALIAS): ApplyDocOpsResult stays a TypeScript type: it uses the imported type DocDocument.
 /**
  * The docs mutation core: apply typed DocOps to a bundle's doc.json, and
  * add/resolve annotations on its sidecar. Every mutation carries the full
@@ -72,6 +79,39 @@ export function pageHashRequired(env: NodeJS.ProcessEnv = process.env): boolean 
   return env.CODECAINE_DOCS_REQUIRE_HASH === "1";
 }
 
+/** A page write the page history or the docs-root chokepoint refused. The save fails with this status and message. */
+export class DocWriteRefused extends Data.TaggedError("DocWriteRefused")<{
+  readonly status: number;
+  readonly message: string;
+}> {}
+
+/**
+ * Records the page version, then writes the page. The version goes to the page history before the
+ * page changes (doc-history.ts gives the order), so a failed history write fails the save; recordDocVersion
+ * logs the reason. The page write goes through the docs-root chokepoint, re-checked inside the path lock.
+ * A refusal of either step (a lost root answers 503) fails with DocWriteRefused and keeps its status.
+ * Any other failure stays an FsError with the original error.
+ */
+const persistDocVersionAndPage = Effect.fnUntraced(function* (
+  docsRoot: string,
+  bundlePath: string,
+  jsonAbs: string,
+  serialized: string,
+  meta: RecordDocVersionMeta,
+) {
+  yield* recordDocVersionEffect(docsRoot, bundlePath, serialized, meta).pipe(
+    Effect.mapError((error) => new DocWriteRefused({ status: error.status, message: error.message })),
+  );
+  yield* docsFs(docsRoot).atomicWriteEffect(jsonAbs, serialized).pipe(
+    Effect.mapError((error): DocWriteRefused | FsError =>
+      isDocsPathRefusal(error)
+        ? new DocWriteRefused({ status: error.status, message: error.message })
+        : new FsError({ cause: error }),
+    ),
+  );
+});
+
+// Stays async: the Promise API of the write path; its I/O step is the Effect persistDocVersionAndPage.
 /**
  * Applies a batch of typed DocOp mutations to a bundle's doc.json. The
  * `inverse` ops returned by applyOps are recorded in the shared undo ledger
@@ -96,6 +136,7 @@ export async function applyDocOpsToBundle(
     return { ok: false, status: 400, detail: `Invalid docs path: ${path}` };
   }
 
+  // Stays async: the Promise path mutex takes an async callback; the persist step is the Effect.
   return withPathLock(jsonAbs, async (): Promise<ApplyDocOpsResult> => {
     const loaded = await loadDocBundle(docsRoot, path);
     if ("error" in loaded) {
@@ -183,26 +224,17 @@ export async function applyDocOpsToBundle(
     }
 
     const serialized = serializeDocDocument(validated.document);
-    // The version goes to the page history before the page changes (doc-history.ts gives the order).
-    // A failed history write fails the save; recordDocVersion logs the reason.
-    try {
-      await recordDocVersion(docsRoot, loaded.bundlePath, serialized, {
+    const refused = await runFsPromise(
+      persistDocVersionAndPage(docsRoot, loaded.bundlePath, loaded.jsonAbs, serialized, {
         writer: currentDocWriter(sessionId ? `session ${sessionId}` : "docs-server"),
         ops: [...(normalizationOps.length ? [...ops, ...normalizationOps] : ops)],
         previous: loaded.rawBytes,
-      });
-    } catch (error) {
-      if (isDocHistoryWriteError(error)) return { ok: false, status: error.status, detail: error.message };
-      throw error;
-    }
-    // Through the docs-root chokepoint: re-checked inside the path lock, at the write.
-    try {
-      await docsFs(docsRoot).atomicWrite(loaded.jsonAbs, serialized);
-    } catch (error) {
-      // A refused write (a lost root answers 503) keeps its status.
-      if (isDocsPathRefusal(error)) return { ok: false, status: error.status, detail: error.message };
-      throw error;
-    }
+      }).pipe(
+        Effect.as(undefined),
+        Effect.catchTag("DocWriteRefused", (refusal) => Effect.succeed(refusal)),
+      ),
+    );
+    if (refused) return { ok: false, status: refused.status, detail: refused.message };
     const hash = createContentHash(serialized);
     const patchId = randomUUID();
     const filePath = relative(docsRoot, loaded.jsonAbs).split(sep).join("/");
@@ -213,6 +245,7 @@ export async function applyDocOpsToBundle(
     const sourcePath = `${loaded.bundlePath}/doc.json`;
     void indexDocSourceBestEffort(docsRoot, sourcePath, validated.document);
 
+    // Stays async: the rollback is a Promise callback the caller runs later, under the path mutex.
     options?.onWritten?.(() => withPathLock(loaded.jsonAbs, async () => {
       const detail = await restoreFileWrite(docsRoot, {
         path: loaded.jsonAbs,
@@ -237,10 +270,12 @@ function annotationsSidecarAbs(jsonAbs: string): string {
   return join(dirname(jsonAbs), ANNOTATIONS_SIDECAR_FILENAME);
 }
 
+// Port note (S-ALIAS): BundleAnnotationsReadResult stays a TypeScript type: it uses the imported type AnnotationsDocument.
 export type BundleAnnotationsReadResult =
   | { ok: true; annotations: AnnotationsDocument; hash: string | null }
   | { ok: false; status: number; detail: string };
 
+// Stays async: every failure is already a typed result value (status + detail).
 /** Reads a bundle's annotations sidecar ("no annotations.json yet" is a valid empty state). */
 export async function getBundleAnnotations(
   docsRoot: string,
@@ -258,14 +293,16 @@ export async function getBundleAnnotations(
   return { ok: true, annotations: result.annotations, hash: result.hash };
 }
 
-export type AddBundleAnnotationInput = {
-  target: unknown;
-  body: string;
-  intent: "note" | "agent-request";
-  author: string;
-  expectedHash?: string;
-};
+export const AddBundleAnnotationInput = Schema.Struct({
+  target: Schema.mutableKey(Schema.Unknown),
+  body: Schema.mutableKey(Schema.String),
+  intent: Schema.mutableKey(Schema.Literals(["note", "agent-request"])),
+  author: Schema.mutableKey(Schema.String),
+  expectedHash: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+export type AddBundleAnnotationInput = typeof AddBundleAnnotationInput.Type
 
+// Port note (S-ALIAS): AddBundleAnnotationResult stays a TypeScript type: it uses the imported type DocAnnotation.
 export type AddBundleAnnotationResult =
   | { ok: true; annotation: DocAnnotation; annotations: AnnotationsDocument; hash: string }
   | {
@@ -277,6 +314,7 @@ export type AddBundleAnnotationResult =
       held_by?: DraftLockInfo;
     };
 
+// Stays async: every failure is already a typed result value (status + detail).
 /** Adds an annotation to a bundle's sidecar (hash precondition + draft-lock guard). */
 export async function addBundleAnnotation(
   docsRoot: string,
@@ -298,6 +336,7 @@ export async function addBundleAnnotation(
   const annotationsAbs = annotationsSidecarAbs(jsonAbs);
   const bundlePath = normalizeBundlePath(path);
 
+  // Stays async: the Promise path mutex takes an async callback; failures are typed result values.
   return withPathLock(annotationsAbs, async (): Promise<AddBundleAnnotationResult> => {
     const existing = await readAnnotationsSidecar(docsRoot, annotationsAbs);
     if ("error" in existing) {
@@ -308,7 +347,7 @@ export async function addBundleAnnotation(
         ok: false,
         status: 409,
         detail: "Annotations sidecar is stale; reload before adding an annotation.",
-        current_hash: existing.hash ?? undefined,
+        ...(existing.hash !== null ? { current_hash: existing.hash } : {}),
         expected_hash: input.expectedHash,
       };
     }
@@ -355,12 +394,14 @@ export async function addBundleAnnotation(
   });
 }
 
-export type AddBundleAnnotationReplyInput = {
-  body: string;
-  author: string;
-  expectedHash?: string;
-};
+export const AddBundleAnnotationReplyInput = Schema.Struct({
+  body: Schema.mutableKey(Schema.String),
+  author: Schema.mutableKey(Schema.String),
+  expectedHash: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+export type AddBundleAnnotationReplyInput = typeof AddBundleAnnotationReplyInput.Type
 
+// Port note (S-ALIAS): AddBundleAnnotationReplyResult stays a TypeScript type: it uses the imported type DocAnnotationReply.
 export type AddBundleAnnotationReplyResult =
   | { ok: true; reply: DocAnnotationReply; annotations: AnnotationsDocument; hash: string }
   | {
@@ -372,6 +413,7 @@ export type AddBundleAnnotationReplyResult =
       held_by?: DraftLockInfo;
     };
 
+// Stays async: every failure is already a typed result value (status + detail).
 /** Adds a reply to an annotation's thread under the sidecar hash + draft-lock guards. */
 export async function addBundleAnnotationReply(
   docsRoot: string,
@@ -387,6 +429,7 @@ export async function addBundleAnnotationReply(
   const annotationsAbs = annotationsSidecarAbs(jsonAbs);
   const bundlePath = normalizeBundlePath(path);
 
+  // Stays async: the Promise path mutex takes an async callback; failures are typed result values.
   return withPathLock(annotationsAbs, async (): Promise<AddBundleAnnotationReplyResult> => {
     const existing = await readAnnotationsSidecar(docsRoot, annotationsAbs);
     if ("error" in existing) {
@@ -397,7 +440,7 @@ export async function addBundleAnnotationReply(
         ok: false,
         status: 409,
         detail: "Annotations sidecar is stale; reload before adding a reply.",
-        current_hash: existing.hash ?? undefined,
+        ...(existing.hash !== null ? { current_hash: existing.hash } : {}),
         expected_hash: input.expectedHash,
       };
     }
@@ -445,6 +488,7 @@ export async function addBundleAnnotationReply(
   });
 }
 
+// Port note (S-ALIAS): ResolveBundleAnnotationResult stays a TypeScript type: it uses the imported type AnnotationsDocument.
 export type ResolveBundleAnnotationResult =
   | { ok: true; annotations: AnnotationsDocument; hash: string }
   | {
@@ -456,6 +500,7 @@ export type ResolveBundleAnnotationResult =
       held_by?: DraftLockInfo;
     };
 
+// Stays async: every failure is already a typed result value (status + detail).
 /**
  * Flips an annotation to `resolved` (with an optional resolution note
  * persisted on the annotation's additive `resolution` field). Hash
@@ -476,6 +521,7 @@ export async function resolveBundleAnnotation(
   const annotationsAbs = annotationsSidecarAbs(jsonAbs);
   const bundlePath = normalizeBundlePath(path);
 
+  // Stays async: the Promise path mutex takes an async callback; failures are typed result values.
   return withPathLock(annotationsAbs, async (): Promise<ResolveBundleAnnotationResult> => {
     const existing = await readAnnotationsSidecar(docsRoot, annotationsAbs);
     if ("error" in existing) {
@@ -486,7 +532,7 @@ export async function resolveBundleAnnotation(
         ok: false,
         status: 409,
         detail: "Annotations sidecar is stale; reload before resolving.",
-        current_hash: existing.hash ?? undefined,
+        ...(existing.hash !== null ? { current_hash: existing.hash } : {}),
         expected_hash: expectedHash,
       };
     }
@@ -532,12 +578,14 @@ export async function resolveBundleAnnotation(
   });
 }
 
+// Port note (S-STRUCT): SetBundleAnnotationThreadInput stays a TypeScript type: it uses the imported type DocAnnotationThread.
 export type SetBundleAnnotationThreadInput = {
   /** The thread to bind, or null to clear the binding. */
   thread: DocAnnotationThread | null;
   expectedHash?: string;
 };
 
+// Port note (S-ALIAS): SetBundleAnnotationThreadResult stays a TypeScript type: it uses the imported type DocAnnotation.
 export type SetBundleAnnotationThreadResult =
   | { ok: true; annotation: DocAnnotation; annotations: AnnotationsDocument; hash: string }
   | {
@@ -549,6 +597,7 @@ export type SetBundleAnnotationThreadResult =
       held_by?: DraftLockInfo;
     };
 
+// Stays async: every failure is already a typed result value (status + detail).
 /**
  * Sets or clears an annotation's `thread` binding under the sidecar hash +
  * draft-lock guards. Leaves `status` unchanged: a bound request stays open.
@@ -567,6 +616,7 @@ export async function setBundleAnnotationThread(
   const annotationsAbs = annotationsSidecarAbs(jsonAbs);
   const bundlePath = normalizeBundlePath(path);
 
+  // Stays async: the Promise path mutex takes an async callback; failures are typed result values.
   return withPathLock(annotationsAbs, async (): Promise<SetBundleAnnotationThreadResult> => {
     const existing = await readAnnotationsSidecar(docsRoot, annotationsAbs);
     if ("error" in existing) {
@@ -577,7 +627,7 @@ export async function setBundleAnnotationThread(
         ok: false,
         status: 409,
         detail: "Annotations sidecar is stale; reload before setting the thread.",
-        current_hash: existing.hash ?? undefined,
+        ...(existing.hash !== null ? { current_hash: existing.hash } : {}),
         expected_hash: input.expectedHash,
       };
     }
@@ -617,18 +667,21 @@ export async function setBundleAnnotationThread(
   });
 }
 
-export type AttachAgentRunInput = {
-  annotationId: string;
-  sessionId: string;
-  patchId: string;
-  summary: string;
-  changedIds: string[];
-};
+export const AttachAgentRunInput = Schema.Struct({
+  annotationId: Schema.mutableKey(Schema.String),
+  sessionId: Schema.mutableKey(Schema.String),
+  patchId: Schema.mutableKey(Schema.String),
+  summary: Schema.mutableKey(Schema.String),
+  changedIds: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String)))
+})
+export type AttachAgentRunInput = typeof AttachAgentRunInput.Type
 
+// Port note (S-ALIAS): AttachAgentRunResult stays a TypeScript type: it uses the imported type DocAnnotation.
 export type AttachAgentRunResult =
   | { ok: true; annotation: DocAnnotation; annotations: AnnotationsDocument; hash: string }
   | { ok: false; status: number; detail: string };
 
+// Stays async: every failure is already a typed result value (status + detail).
 /**
  * Records a completed agent run on its originating annotation
  * (`agentRun: {sessionId, patchId, summary, changedIds}`) and flips the
@@ -652,6 +705,7 @@ export async function attachAgentRunToAnnotation(
   }
   const annotationsAbs = annotationsSidecarAbs(jsonAbs);
 
+  // Stays async: the Promise path mutex takes an async callback; failures are typed result values.
   return withPathLock(annotationsAbs, async (): Promise<AttachAgentRunResult> => {
     const existing = await readAnnotationsSidecar(docsRoot, annotationsAbs);
     if ("error" in existing) {

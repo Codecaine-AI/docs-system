@@ -297,7 +297,7 @@ describe("moveDocBundle", () => {
     if (!result.ok) return;
     // The move itself still succeeds; the missing source is reported, not thrown.
     expect(result.failures.length).toBe(1);
-    expect(result.failures[0].sourcePath).toBe("10-system-design/00-overview/doc.json");
+    expect(result.failures[0]?.sourcePath).toBe("10-system-design/00-overview/doc.json");
     expect(result.rewrittenSources).toEqual([]);
 
     const movedRaw = await readFile(

@@ -22,35 +22,53 @@ import type {
   PositionedDocChangeSetTreeOp,
 } from "./changesets-sidecar";
 import { createEmptyDocDocument } from "./tree-ops";
+import { invariant } from "../lib/invariant";
+import { Cause, Data, Effect, Exit, Schema } from "effect"
 
-type GeneratorMetadata = {
-  summary?: string;
-  sessionId?: string;
-  annotationId?: string;
-  annotationDocPath?: string;
-  alias?: string;
-};
+import { attempt, messageOf, originalError, runFacade, type Unanswered } from "./promise-boundary";
 
-export type MoveBlocksChangeSetInput = GeneratorMetadata & {
-  sourceDocPath: string;
-  blockIds: string[];
-  destDocPath: string;
-  destPosition: number;
-};
+/** A move failed and some of its staged proposals could not be rolled back. `cause` is the failure of the move. */
+export class MoveProposalsRollbackFailed extends Data.TaggedError("MoveProposalsRollbackFailed")<{
+  readonly message: string;
+  readonly cause: unknown;
+}> {}
 
-export type MergeDocsChangeSetInput = GeneratorMetadata & {
-  sourceDocPath: string;
-  destDocPath: string;
-};
+const GeneratorMetadata = Schema.Struct({
+  summary: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  sessionId: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  annotationId: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  annotationDocPath: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  alias: Schema.mutableKey(Schema.optionalKey(Schema.String))
+})
+type GeneratorMetadata = typeof GeneratorMetadata.Type
 
-export type SplitDocChangeSetInput = GeneratorMetadata & {
-  sourceDocPath: string;
-  blockIds: string[];
-  newDocPath: string;
-  title: string;
-  destPosition?: number;
-};
+export const MoveBlocksChangeSetInput = Schema.Struct({
+  ...GeneratorMetadata.fields,
+  sourceDocPath: Schema.mutableKey(Schema.String),
+  blockIds: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String))),
+  destDocPath: Schema.mutableKey(Schema.String),
+  destPosition: Schema.mutableKey(Schema.Number)
+})
+export type MoveBlocksChangeSetInput = typeof MoveBlocksChangeSetInput.Type
 
+export const MergeDocsChangeSetInput = Schema.Struct({
+  ...GeneratorMetadata.fields,
+  sourceDocPath: Schema.mutableKey(Schema.String),
+  destDocPath: Schema.mutableKey(Schema.String)
+})
+export type MergeDocsChangeSetInput = typeof MergeDocsChangeSetInput.Type
+
+export const SplitDocChangeSetInput = Schema.Struct({
+  ...GeneratorMetadata.fields,
+  sourceDocPath: Schema.mutableKey(Schema.String),
+  blockIds: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String))),
+  newDocPath: Schema.mutableKey(Schema.String),
+  title: Schema.mutableKey(Schema.String),
+  destPosition: Schema.mutableKey(Schema.optionalKey(Schema.Number))
+})
+export type SplitDocChangeSetInput = typeof SplitDocChangeSetInput.Type
+
+// Port note (S-ALIAS): MoveBlocksChangeSetResult stays a TypeScript type: it uses the imported type DocChangeSetView.
 export type MoveBlocksChangeSetResult =
   | { ok: true; changeset: DocChangeSetView }
   | ChangeSetFailure;
@@ -62,12 +80,22 @@ type BuildOptions = {
   treeOps?: (entryCount: number) => PositionedDocChangeSetTreeOp[];
 };
 
+// Port note (S-STRUCT): Loaded stays a TypeScript type: it uses the imported type DocDocument.
 type Loaded = { path: string; document: DocDocument };
 
-async function loadDocument(docsRoot: string, path: string): Promise<Loaded | ChangeSetFailure> {
-  const loaded = await loadDocBundle(docsRoot, path);
-  if ("error" in loaded) return { ok: false, status: loaded.error.status, detail: loaded.error.detail };
-  return { path: loaded.bundlePath, document: loaded.document };
+const loadDocument = (docsRoot: string, path: string): Effect.Effect<Loaded | ChangeSetFailure, Unanswered> =>
+  attempt(() => loadDocBundle(docsRoot, path)).pipe(
+    Effect.map((loaded): Loaded | ChangeSetFailure =>
+      "error" in loaded
+        ? { ok: false, status: loaded.error.status, detail: loaded.error.detail }
+        : { path: loaded.bundlePath, document: loaded.document }),
+  );
+
+/** The block `id` of a validated document, whose ids all name blocks it holds. */
+function blockOf(document: DocDocument, id: string) {
+  const block = document.blocks[id];
+  invariant(block !== undefined, `a validated document holds every block it names: ${id}`);
+  return block;
 }
 
 function failure(status: number, detail: string): ChangeSetFailure {
@@ -82,7 +110,7 @@ function subtreeIds(document: DocDocument, rootId: string): string[] {
   const ids: string[] = [];
   const walk = (id: string) => {
     ids.push(id);
-    for (const childId of document.blocks[id].children) walk(childId);
+    for (const childId of blockOf(document, id).children) walk(childId);
   };
   walk(rootId);
   return ids;
@@ -182,9 +210,9 @@ function insertOps(
 ): DocOp[] {
   const ops: DocOp[] = [];
   const requested = Number.isFinite(destPosition) ? Math.trunc(destPosition) : 0;
-  const clamped = Math.max(0, Math.min(requested, dest.blocks[dest.root].children.length));
+  const clamped = Math.max(0, Math.min(requested, blockOf(dest, dest.root).children.length));
   const emit = (id: string, parentId: string, index: number) => {
-    const block = source.blocks[id];
+    const block = blockOf(source, id);
     const rewritten = rewriteText(
       block.text,
       sourcePath,
@@ -254,16 +282,16 @@ function groupInbound(rows: BacklinkRow[]): Map<string, Set<string>> {
   return grouped;
 }
 
-async function buildMove(
+const buildMoveEffect = Effect.fn("buildMove")(function* (
   docsRoot: string,
   input: MoveBlocksChangeSetInput,
   options: BuildOptions = {},
-): Promise<MoveBlocksChangeSetResult> {
-  const sourceLoaded = await loadDocument(docsRoot, input.sourceDocPath);
+): Effect.fn.Return<MoveBlocksChangeSetResult, Unanswered | MoveProposalsRollbackFailed> {
+  const sourceLoaded = yield* loadDocument(docsRoot, input.sourceDocPath);
   if (isFailure(sourceLoaded)) return sourceLoaded;
   const destLoaded = options.virtualDest
     ? { path: normalizeBundlePath(input.destDocPath), document: options.virtualDest }
-    : await loadDocument(docsRoot, input.destDocPath);
+    : yield* loadDocument(docsRoot, input.destDocPath);
   if (isFailure(destLoaded)) return destLoaded;
   if (sourceLoaded.path === destLoaded.path) return failure(400, "Source and destination must differ.");
 
@@ -288,8 +316,8 @@ async function buildMove(
     mode: "subtree",
   }));
 
-  const db = await getBacklinksDb(docsRoot);
-  await rescanAll(docsRoot, db);
+  const db = yield* attempt(() => getBacklinksDb(docsRoot));
+  yield* attempt(() => rescanAll(docsRoot, db));
   const inbound = queryInboundToBlocks(db, sourceLoaded.path, expanded);
   if (options.includeDocLevelRefs) {
     inbound.push(...queryInboundToBlocks(db, sourceLoaded.path, []));
@@ -328,31 +356,32 @@ async function buildMove(
     pendingRollbacks.push(rollback);
   };
 
-  const publishMove = async (): Promise<MoveBlocksChangeSetResult> => {
-    const destStaged = options.virtualDest
-      ? await stageBundleProposalAgainstDocument(
+  const virtualDest = options.virtualDest;
+  const publishMove = Effect.gen(function* (): Effect.fn.Return<MoveBlocksChangeSetResult, Unanswered> {
+    const destStaged = virtualDest
+      ? yield* attempt(() => stageBundleProposalAgainstDocument(
           docsRoot,
           destLoaded.path,
           proposalInput(destOps, `Insert moved blocks into ${destLoaded.path}`),
-          destLoaded.document,
+          virtualDest,
           input.sessionId,
           trackRollback,
-        )
-      : await stageBundleProposal(
+        ))
+      : yield* attempt(() => stageBundleProposal(
           docsRoot,
           destLoaded.path,
           proposalInput(destOps, `Insert moved blocks into ${destLoaded.path}`),
           input.sessionId,
           trackRollback,
-        );
+        ));
     if (!destStaged.ok) return failure(destStaged.status, destStaged.detail);
-    const sourceStaged = await stageBundleProposal(
+    const sourceStaged = yield* attempt(() => stageBundleProposal(
       docsRoot,
       sourceLoaded.path,
       proposalInput(sourceOps, `Delete moved blocks from ${sourceLoaded.path}`),
       input.sessionId,
       trackRollback,
-    );
+    ));
     if (!sourceStaged.ok) return failure(sourceStaged.status, sourceStaged.detail);
 
     const entries: DocChangeSetEntry[] = [
@@ -363,7 +392,7 @@ async function buildMove(
       .filter((path) => path !== sourceLoaded.path && path !== destLoaded.path)
       .sort((a, b) => a.localeCompare(b));
     for (const path of externalPaths) {
-      const loaded = await loadDocument(docsRoot, path);
+      const loaded = yield* loadDocument(docsRoot, path);
       if (isFailure(loaded)) return loaded;
       const ops = rewriteOpsForDocument(
         loaded.document,
@@ -375,13 +404,13 @@ async function buildMove(
         options.includeDocLevelRefs === true,
       );
       if (ops.length === 0) continue;
-      const staged = await stageBundleProposal(
+      const staged = yield* attempt(() => stageBundleProposal(
         docsRoot,
         loaded.path,
         proposalInput(ops, `Retarget moved-block links to ${destLoaded.path}`),
         input.sessionId,
         trackRollback,
-      );
+      ));
       if (!staged.ok) return failure(staged.status, staged.detail);
       entries.push({ docPath: loaded.path, proposalId: staged.proposal.id });
     }
@@ -392,7 +421,7 @@ async function buildMove(
       blockIds: expanded,
       ...(Object.keys(remap).length === 0 ? {} : { remap }),
     };
-    return createChangeSet(docsRoot, {
+    return yield* attempt(() => createChangeSet(docsRoot, {
       summary: input.summary ?? `Move blocks from ${sourceLoaded.path} to ${destLoaded.path}`,
       sessionId: input.sessionId,
       annotationId: input.annotationId,
@@ -404,36 +433,44 @@ async function buildMove(
     }, () => {
       // The persisted record owns these proposals even if its review view fails to load.
       pendingRollbacks.length = 0;
-    });
-  };
+    }));
+  });
 
-  async function rollbackProposals(): Promise<string[]> {
+  const rollbackProposals = Effect.gen(function* () {
     const failures: string[] = [];
     for (const rollback of pendingRollbacks.reverse()) {
-      try {
-        await rollback();
-      } catch (error) {
-        failures.push(error instanceof Error ? error.message : String(error));
-      }
+      yield* attempt(rollback).pipe(
+        Effect.catchTag("Unanswered", (error) => Effect.sync(() => { failures.push(messageOf(error.cause)); })),
+      );
     }
     return failures;
-  }
+  });
 
-  let result: MoveBlocksChangeSetResult;
-  try {
-    result = await publishMove();
-  } catch (error) {
-    const failures = await rollbackProposals();
+  const published = yield* Effect.exit(publishMove);
+  if (Exit.isFailure(published)) {
+    const failures = yield* rollbackProposals;
     if (failures.length > 0) {
-      throw new Error(`Could not roll back move proposals: ${failures.join("; ")}`, { cause: error });
+      return yield* new MoveProposalsRollbackFailed({
+        message: `Could not roll back move proposals: ${failures.join("; ")}`,
+        cause: originalError(Cause.squash(published.cause)),
+      });
     }
-    throw error;
+    return yield* Effect.failCause(published.cause);
   }
+  const result = published.value;
   if (result.ok) return result;
-  const failures = await rollbackProposals();
+  const failures = yield* rollbackProposals;
   return failures.length === 0
     ? result
     : failure(result.status, `${result.detail} Could not roll back move proposals: ${failures.join("; ")}`);
+});
+
+function buildMove(
+  docsRoot: string,
+  input: MoveBlocksChangeSetInput,
+  options: BuildOptions = {},
+): Promise<MoveBlocksChangeSetResult> {
+  return runFacade(buildMoveEffect(docsRoot, input, options));
 }
 
 export function moveBlocksChangeSet(
@@ -443,18 +480,18 @@ export function moveBlocksChangeSet(
   return buildMove(docsRoot, input);
 }
 
-export async function mergeDocsChangeSet(
+const mergeDocsChangeSetEffect = Effect.fn("mergeDocsChangeSet")(function* (
   docsRoot: string,
   input: MergeDocsChangeSetInput,
-): Promise<MoveBlocksChangeSetResult> {
-  const source = await loadDocument(docsRoot, input.sourceDocPath);
+): Effect.fn.Return<MoveBlocksChangeSetResult, Unanswered | MoveProposalsRollbackFailed> {
+  const source = yield* loadDocument(docsRoot, input.sourceDocPath);
   if (isFailure(source)) return source;
-  const dest = await loadDocument(docsRoot, input.destDocPath);
+  const dest = yield* loadDocument(docsRoot, input.destDocPath);
   if (isFailure(dest)) return dest;
-  return buildMove(docsRoot, {
+  return yield* buildMoveEffect(docsRoot, {
     ...input,
-    blockIds: [...source.document.blocks[source.document.root].children],
-    destPosition: dest.document.blocks[dest.document.root].children.length,
+    blockIds: [...blockOf(source.document, source.document.root).children],
+    destPosition: blockOf(dest.document, dest.document.root).children.length,
     summary: input.summary ?? `Merge ${source.path} into ${dest.path}`,
   }, {
     allowEmpty: true,
@@ -465,6 +502,13 @@ export async function mergeDocsChangeSet(
       position: entryCount,
     }],
   });
+});
+
+export async function mergeDocsChangeSet(
+  docsRoot: string,
+  input: MergeDocsChangeSetInput,
+): Promise<MoveBlocksChangeSetResult> {
+  return runFacade(mergeDocsChangeSetEffect(docsRoot, input));
 }
 
 export function splitDocChangeSet(

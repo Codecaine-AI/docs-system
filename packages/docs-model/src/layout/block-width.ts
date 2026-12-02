@@ -6,6 +6,7 @@ export function laneWidthPx(type: string): number {
   return LANE_PX[BLOCK_LANE[type as DocBlockType] ?? "text"];
 }
 
+// Port note (S-STRUCT): BlockPlacement stays a TypeScript type: it uses the imported type LaneName.
 /** Where a document-owned block lays out: its top-level ancestor's lane, and the room the list items on the way keep. */
 export interface BlockPlacement {
   lane: LaneName;

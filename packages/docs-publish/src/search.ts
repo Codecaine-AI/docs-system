@@ -1,4 +1,13 @@
-export type SearchEntry = { url: string; title: string; description: string; tags: string[]; text: string };
+import { Schema } from "effect"
+
+export const SearchEntry = Schema.Struct({
+  url: Schema.mutableKey(Schema.String),
+  title: Schema.mutableKey(Schema.String),
+  description: Schema.mutableKey(Schema.String),
+  tags: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String))),
+  text: Schema.mutableKey(Schema.String)
+})
+export type SearchEntry = typeof SearchEntry.Type
 const stop = new Set('a an the that this those what was were is are it i my one thing about with of for and or to in on how do does'.split(' '));
 const words = (s: string) => s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 function near(a: string, b: string): boolean {

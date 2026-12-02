@@ -5,15 +5,18 @@ import { expect, test } from "./fixtures";
 // AI panel and annotation keeper flows (AGENTS.md product areas). Each case
 // works on its own fixture doc.
 
+// Stays async: a Playwright helper that drives the page; Playwright is the runner.
 async function bundle(request: APIRequestContext, path: string) {
   const response = await request.get(`/api/bundle?path=${path}`);
   expect(response.ok()).toBe(true);
   return response.json() as Promise<{ doc_hash: string; doc: { blocks: Record<string, { text?: { insert: string }[] }> } }>;
 }
 
+// Stays async: a Playwright helper that drives the page; Playwright is the runner.
 const paragraphText = async (request: APIRequestContext, path: string) =>
   ((await bundle(request, path)).doc.blocks["b-1"]?.text ?? []).map((span) => span.insert).join("");
 
+// Stays async: a Playwright helper that drives the page; Playwright is the runner.
 /** Opens the doc with the AI panel showing (the Style rail closed, so the page keeps its width). */
 async function openWithAiPanel(page: Page, path: string, paragraph: string) {
   await page.goto(`/#/${path}`);
@@ -26,6 +29,7 @@ async function openWithAiPanel(page: Page, path: string, paragraph: string) {
   return panel;
 }
 
+// Stays async: a Playwright helper that drives the page; Playwright is the runner.
 /** An agent stages a proposal that rewrites the doc's paragraph. */
 async function stageProposal(request: APIRequestContext, path: string, summary: string, text: string) {
   const { doc_hash } = await bundle(request, path);
@@ -35,6 +39,7 @@ async function stageProposal(request: APIRequestContext, path: string, summary: 
   expect(response.status()).toBe(201);
 }
 
+// Stays async: a Playwright test callback; Playwright is the runner.
 test("shows the AI panel and queues a note on a block", async ({ page, request }) => {
   const panel = await openWithAiPanel(page, "60-annotate", "The fog horn sounds twice an hour.");
   await expect(panel.getByRole("button", { name: "Open (0)" })).toBeVisible();
@@ -51,6 +56,7 @@ test("shows the AI panel and queues a note on a block", async ({ page, request }
   ]);
 });
 
+// Stays async: a Playwright test callback; Playwright is the runner.
 test("accepts a staged proposal into the doc", async ({ page, request }) => {
   await openWithAiPanel(page, "61-proposal-accept", "Someone keeps the lamp.");
   await stageProposal(request, "61-proposal-accept", "Name the keeper", "Ada keeps the lamp.");
@@ -67,6 +73,7 @@ test("accepts a staged proposal into the doc", async ({ page, request }) => {
   expect(await paragraphText(request, "61-proposal-accept")).toBe("Ada keeps the lamp.");
 });
 
+// Stays async: a Playwright test callback; Playwright is the runner.
 test("rejects a staged proposal and keeps the doc", async ({ page, request }) => {
   await openWithAiPanel(page, "62-proposal-reject", "The bell rings at noon.");
   await stageProposal(request, "62-proposal-reject", "Move the bell", "The bell rings at dusk.");
@@ -85,6 +92,7 @@ test("rejects a staged proposal and keeps the doc", async ({ page, request }) =>
   expect(await paragraphText(request, "62-proposal-reject")).toBe("The bell rings at noon.");
 });
 
+// Stays async: a Playwright test callback; Playwright is the runner.
 test("shows every review bar when proposal ranges overlap", async ({ page, request }) => {
   const path = "63-proposal-overlap";
   const savedHash = (await bundle(request, path)).doc_hash;
@@ -118,6 +126,7 @@ test("shows every review bar when proposal ranges overlap", async ({ page, reque
   }
 });
 
+// Stays async: a Playwright helper that drives the page; Playwright is the runner.
 async function fileRevisionRequest(request: APIRequestContext, path: string) {
   const response = await request.post("/api/annotations", {
     data: {
@@ -129,6 +138,7 @@ async function fileRevisionRequest(request: APIRequestContext, path: string) {
   return (await response.json()).annotation.id as string;
 }
 
+// Stays async: a Playwright helper that drives the page; Playwright is the runner.
 async function stageRevision(
   request: APIRequestContext, path: string, annotationId: string, blockId: string, summary: string,
 ) {
@@ -143,6 +153,7 @@ async function stageRevision(
   return (await response.json()).proposal.id as string;
 }
 
+// Stays async: a Playwright helper that drives the page; Playwright is the runner.
 async function proposalStatuses(request: APIRequestContext, path: string) {
   const response = await request.get(`/api/proposals?path=${path}`);
   expect(response.ok()).toBe(true);
@@ -150,6 +161,7 @@ async function proposalStatuses(request: APIRequestContext, path: string) {
   return Object.fromEntries(proposals.map(({ id, status }) => [id, status]));
 }
 
+// Stays async: a Playwright helper that drives the page; Playwright is the runner.
 async function annotationReplies(request: APIRequestContext, path: string, annotationId: string) {
   const response = await request.get(`/api/annotations?path=${path}`);
   expect(response.ok()).toBe(true);
@@ -161,6 +173,7 @@ async function annotationReplies(request: APIRequestContext, path: string, annot
   return annotation?.replies?.map(({ body }) => body) ?? [];
 }
 
+// Stays async: a Playwright test callback; Playwright is the runner.
 test("sends revision feedback for the proposal reviewed on a shared request", async ({ page, request }) => {
   const path = "64-proposal-feedback-target";
   const annotationId = await fileRevisionRequest(request, path);

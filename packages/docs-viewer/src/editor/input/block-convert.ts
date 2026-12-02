@@ -5,6 +5,7 @@ import type { EditorState } from "@tiptap/pm/state";
 import { TextSelection } from "@tiptap/pm/state";
 import type { Node as PMNode } from "@tiptap/pm/model";
 
+// Port note (S-STRUCT): TextPrefixContext stays a TypeScript type: it uses the imported type PMNode.
 /**
  * Input-rule factories aware of the "docBlockText block*" schema shape
  * (editor/core/schema.ts).
@@ -166,9 +167,9 @@ export function atomReplaceRule(config: { find: RegExp; typeName: string }): Inp
       const type = state.schema.nodes[config.typeName];
       if (!type) return null;
       const atom = type.create();
-      const paragraph = state.schema.nodes.docParagraph.create(
+      const paragraph = state.schema.nodes.docParagraph!.create(
         undefined,
-        state.schema.nodes.docBlockText.create(),
+        state.schema.nodes.docBlockText!.create(),
       );
       const tr = state.tr.replaceWith(
         ctx.containerPos,

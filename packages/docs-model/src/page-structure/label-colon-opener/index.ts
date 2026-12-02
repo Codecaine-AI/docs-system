@@ -2,7 +2,7 @@ import type { DeltaSpan } from "../../doc-schema";
 import type { LintRule } from "../../lint/types";
 import { excludedBlockIds, wordCount } from "../../writing/prose";
 const docsPath = "99-appendix/10-style-guide/20-structure";
-const text = (b: { text?: { insert: string }[] }) =>
+const text = (b: { text?: { insert: string }[] | undefined }) =>
   b.text?.map((s) => s.insert).join("") ?? "";
 /**
  * A label colon is followed by a space or ends the text, so URLs and times

@@ -12,6 +12,7 @@ import {
   type InteractionSurfaceOperation,
 } from "../state";
 import { ActionOperationParamSchema } from "./add-operation";
+import { invariant } from "../../../lib/invariant";
 
 export const updateOperation = defineComponentAction({
   action: "interaction-surface.updateOperation",
@@ -86,7 +87,9 @@ export const updateOperation = defineComponentAction({
       };
     }
 
-    const updated: InteractionSurfaceOperation = { ...operations[index] };
+    const current = operations[index];
+    invariant(current, `Operation index ${index} was checked to be in range.`);
+    const updated: InteractionSurfaceOperation = { ...current };
     if (newName !== undefined) updated.name = newName;
     if (description !== undefined) {
       if (description === null) delete updated.description;

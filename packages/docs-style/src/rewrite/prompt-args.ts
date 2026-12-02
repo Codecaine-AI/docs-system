@@ -7,6 +7,7 @@ import type { DeltaSpan } from "@codecaine-ai/docs-model";
 import type { RewriteContext, RewriteFinding, RewriteToken } from "../../baml_client/types";
 import type { ProtectedToken, RewriteRequest } from "../types";
 
+// Port note (S-STRUCT): PromptArgs stays a TypeScript type: it uses the imported type RewriteFinding.
 export interface PromptArgs {
   blockType: string;
   markdown: string;
@@ -30,13 +31,21 @@ export function promptArgs(request: RewriteRequest): PromptArgs {
     hint: readable(finding.hint),
     target: target(finding, flagged, locate, request.markdown),
   }));
-  const { heading, previous, next, parent } = request.context;
+  const heading = clip(request.context.heading);
+  const previous = clip(request.context.previous);
+  const next = clip(request.context.next);
+  const parent = clip(request.context.parent);
   return {
     blockType: request.blockType,
     markdown: request.markdown,
     findings,
     flaggedSentences: flagged,
-    nearby: { heading: clip(heading), previous: clip(previous), next: clip(next), parent: clip(parent) },
+    nearby: {
+      ...(heading === undefined ? {} : { heading }),
+      ...(previous === undefined ? {} : { previous }),
+      ...(next === undefined ? {} : { next }),
+      ...(parent === undefined ? {} : { parent }),
+    },
     tokens: request.tokens.map(({ token, kind, preview }) => ({ token, kind, preview })),
     allowList: request.allowList,
   };

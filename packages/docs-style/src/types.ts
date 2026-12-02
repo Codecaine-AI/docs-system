@@ -14,6 +14,7 @@
  */
 import type { DeltaSpan, DocBlock, DocBlockType, DocDocument, DocOp } from "@codecaine-ai/docs-model";
 import type { LintContext, RuleMatch } from "@codecaine-ai/docs-model/lint";
+import { Data, Schema } from "effect"
 
 export type { LintContext };
 
@@ -27,8 +28,10 @@ export type { LintContext };
  * - vocabulary: word choice. Never gates and never triggers a rewrite on its own. Its findings
  *   ride along as extra hints when a structure finding already triggers a rewrite of the block.
  */
-export type RuleLayer = "structure" | "vocabulary";
+export const RuleLayer = Schema.Literals(["structure", "vocabulary"])
+export type RuleLayer = typeof RuleLayer.Type
 
+// Port note (S-STRUCT): StyleMatch stays a TypeScript type: it uses the imported type RuleMatch.
 /** One problem a rule found. Extends the docs-model lint match so rules plug into the lint engine. */
 export interface StyleMatch extends RuleMatch {
   /**
@@ -107,42 +110,44 @@ export interface StyleRule {
 // ---------------------------------------------------------------------------------------------
 
 /** One finding in the sweep, from any tier and from either rule set. */
-export interface StyleFinding {
-  ruleId: string;
+export const StyleFinding = Schema.Struct({
+  ruleId: Schema.mutableKey(Schema.String),
   /** "ste" = a StyleRule in this package. "core" = an existing docs-model lint rule. */
-  source: "ste" | "core";
-  layer: RuleLayer;
-  tier: 1 | 2;
-  blockId?: string;
+  source: Schema.mutableKey(Schema.Literals(["ste", "core"])),
+  layer: Schema.mutableKey(RuleLayer),
+  tier: Schema.mutableKey(Schema.Literals([1, 2])),
+  blockId: Schema.mutableKey(Schema.optionalKey(Schema.String)),
   /** The field the finding is in, such as "text" or "props.rows[0][1]". */
-  field: string;
-  message: string;
-  evidence: string;
+  field: Schema.mutableKey(Schema.String),
+  message: Schema.mutableKey(Schema.String),
+  evidence: Schema.mutableKey(Schema.String),
   /** See StyleMatch.sentence. */
-  sentence?: string;
+  sentence: Schema.mutableKey(Schema.optionalKey(Schema.String)),
   /** The instruction the rewrite model gets for this finding. */
-  hint: string;
-  autofixable?: boolean;
+  hint: Schema.mutableKey(Schema.String),
+  autofixable: Schema.mutableKey(Schema.optionalKey(Schema.Boolean)),
   /** Jev's P(true): set on Tier 2 findings, and on Tier 1 matches that Jev was asked to confirm. */
-  probability?: number;
+  probability: Schema.mutableKey(Schema.optionalKey(Schema.Number)),
   /**
    * True when Jev was asked to confirm this Tier 1 match and answered below the rule's threshold.
    * The finding stays for the record, but it triggers no rewrite and reports do not count it.
    */
-  overruled?: boolean;
-}
+  overruled: Schema.mutableKey(Schema.optionalKey(Schema.Boolean))
+})
+export type StyleFinding = typeof StyleFinding.Type
 
 // ---------------------------------------------------------------------------------------------
 // Adapters
 // ---------------------------------------------------------------------------------------------
 
 /** One yes/no question for the Judge. */
-export interface JudgeQuestion {
+export const JudgeQuestion = Schema.Struct({
   /** Caller-chosen key, unique within one ask() call. */
-  key: string;
-  question: string;
-  state: Record<string, unknown>;
-}
+  key: Schema.mutableKey(Schema.String),
+  question: Schema.mutableKey(Schema.String),
+  state: Schema.mutableKey(Schema.Record(Schema.String, Schema.mutableKey(Schema.Unknown)))
+})
+export type JudgeQuestion = typeof JudgeQuestion.Type
 
 /**
  * The Tier 2 seam. Answers P(true) for each question.
@@ -153,48 +158,54 @@ export interface Judge {
   ask(questions: readonly JudgeQuestion[]): Promise<Map<string, number>>;
 }
 
-export class JudgeUnavailable extends Error {}
+/** The judge service cannot answer: no key, the test guard, or every request of a call failed. */
+export class JudgeUnavailable extends Data.TaggedError("JudgeUnavailable")<{ readonly message: string }> {}
 
 /** fast = the cheap model (GPT-6 Luna). strong = the retry model (GPT-6.1 Sol). */
-export type RewriteStrength = "fast" | "strong";
+export const RewriteStrength = Schema.Literals(["fast", "strong"])
+export type RewriteStrength = typeof RewriteStrength.Type
 
 /** Block types Tier 3 rewrites. Other blocks (tables, state shapes) are reported, not rewritten. */
-export type RewritableBlockType = "paragraph" | "list-item" | "callout";
+export const RewritableBlockType = Schema.Literals(["paragraph", "list-item", "callout"])
+export type RewritableBlockType = typeof RewritableBlockType.Type
 
 /** A placeholder that hides a code span, link, or reference from the model. */
-export interface ProtectedToken {
+export const ProtectedToken = Schema.Struct({
   /** The placeholder in the masked markdown, such as "⟦0⟧". */
-  token: string;
-  kind: "code" | "link" | "reference";
+  token: Schema.mutableKey(Schema.String),
+  kind: Schema.mutableKey(Schema.Literals(["code", "link", "reference"])),
   /** JSON of the exact original span or spans the token stands for. Restore puts them back byte for byte. */
-  original: string;
+  original: Schema.mutableKey(Schema.String),
   /** A short readable form for the model's legend, such as the code text. */
-  preview: string;
-}
+  preview: Schema.mutableKey(Schema.String)
+})
+export type ProtectedToken = typeof ProtectedToken.Type
 
-export interface RewriteRequest {
-  blockType: RewritableBlockType;
+export const RewriteRequest = Schema.Struct({
+  blockType: Schema.mutableKey(RewritableBlockType),
   /** The block text as inline markdown, with code spans and links replaced by tokens. */
-  markdown: string;
-  tokens: readonly ProtectedToken[];
+  markdown: Schema.mutableKey(Schema.String),
+  tokens: Schema.mutableKey(Schema.Array(ProtectedToken)),
   /** Everything wrong with the block: structure findings first, then vocabulary hints. */
-  findings: readonly { ruleId: string; message: string; hint: string; evidence: string; sentence?: string }[];
+  findings: Schema.mutableKey(Schema.Array(Schema.Struct({ ruleId: Schema.mutableKey(Schema.String), message: Schema.mutableKey(Schema.String), hint: Schema.mutableKey(Schema.String), evidence: Schema.mutableKey(Schema.String), sentence: Schema.mutableKey(Schema.optional(Schema.String)) }))),
   /** Sentences the model may change. Every other sentence must come back unchanged. */
-  flaggedSentences: readonly string[];
+  flaggedSentences: Schema.mutableKey(Schema.Array(Schema.String)),
   /** Nearby text, for meaning only. The model never edits it. */
-  context: { heading?: string; previous?: string; next?: string; parent?: string };
+  context: Schema.mutableKey(Schema.Struct({ heading: Schema.mutableKey(Schema.optional(Schema.String)), previous: Schema.mutableKey(Schema.optional(Schema.String)), next: Schema.mutableKey(Schema.optional(Schema.String)), parent: Schema.mutableKey(Schema.optional(Schema.String)) })),
   /** True when the model may answer with a lead sentence plus "- " bullets (a structural rewrite). */
-  allowList: boolean;
-}
+  allowList: Schema.mutableKey(Schema.Boolean)
+})
+export type RewriteRequest = typeof RewriteRequest.Type
 
-export interface RewriteResponse {
+export const RewriteResponse = Schema.Struct({
   /** The rewritten block, still masked. May hold a lead line plus "- " bullet lines when allowList. */
-  markdown: string;
-  model: string;
-  ms: number;
-  inputTokens?: number;
-  outputTokens?: number;
-}
+  markdown: Schema.mutableKey(Schema.String),
+  model: Schema.mutableKey(Schema.String),
+  ms: Schema.mutableKey(Schema.Number),
+  inputTokens: Schema.mutableKey(Schema.optionalKey(Schema.Number)),
+  outputTokens: Schema.mutableKey(Schema.optionalKey(Schema.Number))
+})
+export type RewriteResponse = typeof RewriteResponse.Type
 
 /**
  * The Tier 3 seam. Rewrites one block.
@@ -205,23 +216,25 @@ export interface Rewriter {
 }
 
 /** One way the two texts differ in meaning, as the verifier names it. */
-export interface MeaningDifference {
+export const MeaningDifference = Schema.Struct({
   /** fact, number, name, condition, limit, modality, scope, relation, hierarchy, emphasis, added, or other. */
-  kind: string;
+  kind: Schema.mutableKey(Schema.String),
   /** The words in BEFORE, or "" when the difference is an addition. */
-  before: string;
+  before: Schema.mutableKey(Schema.String),
   /** The words in AFTER, or "" when the difference is a drop. */
-  after: string;
-  why: string;
-}
+  after: Schema.mutableKey(Schema.String),
+  why: Schema.mutableKey(Schema.String)
+})
+export type MeaningDifference = typeof MeaningDifference.Type
 
-export interface MeaningVerdict {
+export const MeaningVerdict = Schema.Struct({
   /** True only when AFTER says exactly what BEFORE says. */
-  same: boolean;
-  differences: MeaningDifference[];
-  model: string;
-  ms: number;
-}
+  same: Schema.mutableKey(Schema.Boolean),
+  differences: Schema.mutableKey(Schema.mutable(Schema.Array(MeaningDifference))),
+  model: Schema.mutableKey(Schema.String),
+  ms: Schema.mutableKey(Schema.Number)
+})
+export type MeaningVerdict = typeof MeaningVerdict.Type
 
 /**
  * The meaning seam: a strong model compares a block before and after a change, in both directions.
@@ -230,43 +243,33 @@ export interface MeaningVerdict {
  * lead line plus "- " lines, so hierarchy is visible. Throws when the model cannot answer.
  */
 export interface Verifier {
-  compare(input: { before: string; after: string; blockType: string; heading?: string }): Promise<MeaningVerdict>;
+  compare(input: { before: string; after: string; blockType: string; heading?: string | undefined }): Promise<MeaningVerdict>;
 }
 
 // ---------------------------------------------------------------------------------------------
 // Guardrails
 // ---------------------------------------------------------------------------------------------
 
-export type GuardrailId =
-  | "tokens" //          every protected token comes back exactly once
-  | "fact-ledger" //     code spans, links, numbers, paths, glossary terms, names, and quotes all survive
-  | "content-coverage" // every content word of the original survives (by lemma)
-  | "list-integrity" //  no semicolon becomes ", and"; no series gains or loses an item or its final "and"
-  | "sentence-shape" //  no new sentence starts with And/So/But/Or or a lowercase word, is a How/Why fragment, or has no verb
-  | "split-integrity" // a split sentence keeps its closing colon, citation, scope, and identifier case, and repeats no shared subject
-  | "meaning-words" //   negations keep their count; limiters, quantifiers, modals, and connectors never drop or gain a new kind
-  | "shrink-limit" //    the block loses at most 20% of its content words (function words do not count)
-  | "smallest-edit" //   every sentence without a finding comes back unchanged
-  | "fixes-target" //    at least one targeted finding is gone
-  | "no-new-findings" // no Tier 1 rule fires more often than before
-  | "slop" //            no new slop words or em dashes
-  | "fact-check" //       Jev: the rewrite drops no fact and adds no claim
-  | "meaning-equivalence"; // Sol: AFTER says exactly what BEFORE says, in both directions
+export const GuardrailId = Schema.Literals(["tokens", "fact-ledger", "content-coverage", "list-integrity", "sentence-shape", "split-integrity", "meaning-words", "shrink-limit", "smallest-edit", "fixes-target", "no-new-findings", "slop", "fact-check", "meaning-equivalence"])
+export type GuardrailId = typeof GuardrailId.Type // Sol: AFTER says exactly what BEFORE says, in both directions
 
-export interface GuardrailResult {
-  id: GuardrailId;
-  ok: boolean;
+export const GuardrailResult = Schema.Struct({
+  id: Schema.mutableKey(GuardrailId),
+  ok: Schema.mutableKey(Schema.Boolean),
   /** Why it passed or failed, in one short line. Reports show it. */
-  detail: string;
+  detail: Schema.mutableKey(Schema.String),
   /** True when the check could not run (for example, no Judge for fact-check). Skipped counts as ok. */
-  skipped?: boolean;
-}
+  skipped: Schema.mutableKey(Schema.optionalKey(Schema.Boolean))
+})
+export type GuardrailResult = typeof GuardrailResult.Type
 
-export interface Verdict {
-  accepted: boolean;
-  checks: GuardrailResult[];
-}
+export const Verdict = Schema.Struct({
+  accepted: Schema.mutableKey(Schema.Boolean),
+  checks: Schema.mutableKey(Schema.mutable(Schema.Array(GuardrailResult)))
+})
+export type Verdict = typeof Verdict.Type
 
+// Port note (S-STRUCT): VerifyInput stays a TypeScript type: it uses the imported type DeltaSpan.
 /** Everything the guardrails need to judge one rewrite of one block. */
 export interface VerifyInput {
   /** The original block text. */
@@ -291,7 +294,7 @@ export interface VerifyInput {
   /** The rewritten block's type, for the meaning verifier. Default "paragraph". */
   blockType?: string;
   /** The nearest heading above the block, for the meaning verifier. */
-  heading?: string;
+  heading?: string | undefined;
   /**
    * The depth of each block in afterBlocks, in the same order: 0 the lead, 1 a bullet, 2 a
    * sub-bullet. The renderer needs it so a sub-bullet does not read as a bullet. Default: 0 for
@@ -304,12 +307,14 @@ export interface VerifyInput {
 // Sweep
 // ---------------------------------------------------------------------------------------------
 
+// Port note (S-STRUCT): SweepPage stays a TypeScript type: it uses the imported type DocDocument.
 export interface SweepPage {
   /** Bundle path relative to the docs root, such as "10-system-design/30-data-model". */
   path: string;
   doc: DocDocument;
 }
 
+// Port note (S-ALIAS): SweepEvent stays a TypeScript type: it uses `BlockChange["status"]`, which has no exact Schema.
 export type SweepEvent =
   | { type: "page-start"; path: string }
   | { type: "tier"; path: string; tier: 1 | 2 | 3; detail: string }
@@ -324,21 +329,22 @@ export interface SweepOptions {
    */
   corpus?: string;
   /** Pages that also get Tier 2 and Tier 3. Default: every page. Tier 1 always runs on every page. */
-  deepPages?: ReadonlySet<string>;
+  deepPages?: ReadonlySet<string> | undefined;
   /** Omit to skip Tier 2 and the fact-check guardrail. */
-  judge?: Judge;
+  judge?: Judge | undefined;
   /** Omit to skip Tier 3. */
-  rewriter?: Rewriter;
+  rewriter?: Rewriter | undefined;
   /**
    * The meaning verifier. Every change it checks must come back "same". Without it, Tier 3 is
    * skipped, as it is without a judge.
    */
-  verifier?: Verifier;
+  verifier?: Verifier | undefined;
   /** Rewrite calls in flight at once. Default 16. */
-  concurrency?: number;
+  concurrency?: number | undefined;
   onEvent?(event: SweepEvent): void;
 }
 
+// Port note (S-STRUCT): BlockChange stays a TypeScript type: it uses the imported type DeltaSpan.
 /** One change to one block: a Tier 1 autofix or a Tier 3 rewrite. */
 export interface BlockChange {
   blockId: string;
@@ -356,7 +362,7 @@ export interface BlockChange {
    * Guardrail results for the attempt that decided the status. An autofix has one check,
    * meaning-equivalence, when a Verifier compared it.
    */
-  verdict?: Verdict;
+  verdict?: Verdict | undefined;
   attempts?: {
     strength: RewriteStrength;
     model: string;
@@ -366,21 +372,21 @@ export interface BlockChange {
     failed: GuardrailId[];
   }[];
   /** Why the change errored or was rejected, in one line. */
-  reason?: string;
+  reason?: string | undefined;
   /**
    * The text of each block the change produces: the lead first, then any bullets with their depth.
    * This is the staging contract. A stage step recomputes ops from `produced` against the page as
    * it is then, for only the changes a person accepted, so rejecting one change never shifts
    * another. Set on accepted changes.
    */
-  produced?: { spans: DeltaSpan[]; depth: number }[];
+  produced?: { spans: DeltaSpan[]; depth: number }[] | undefined;
   /**
    * The block text the change starts from: the page's own text for an autofix, and the autofixed
    * text for a rewrite. With `produced`, it lets a review step render both sides in full.
    */
-  beforeSpans?: DeltaSpan[];
+  beforeSpans?: DeltaSpan[] | undefined;
   /** The text around the block when the change was made, for reviewers. Never edited. */
-  context?: { heading?: string; previous?: string; next?: string; parent?: string };
+  context?: { heading?: string | undefined; previous?: string | undefined; next?: string | undefined; parent?: string | undefined };
   /**
    * Set on a rewrite that copies an earlier one, as the earlier change's key ("page#blockId"): the
    * same block text, block type, and trigger findings got that outcome first, so this block gets
@@ -394,6 +400,7 @@ export interface BlockChange {
   ops: DocOp[];
 }
 
+// Port note (S-STRUCT): PageResult stays a TypeScript type: it uses BlockChange, which stays a TypeScript type.
 export interface PageResult {
   path: string;
   /** The content hash of doc.json when the sweep read it. A stage step refuses a page whose hash changed. */
@@ -413,6 +420,7 @@ export interface PageResult {
   after: DocDocument;
 }
 
+// Port note (S-STRUCT): SweepResult stays a TypeScript type: it uses PageResult, which stays a TypeScript type.
 export interface SweepResult {
   startedAt: string;
   finishedAt: string;

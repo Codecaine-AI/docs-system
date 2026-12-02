@@ -134,7 +134,7 @@ describe("runMigration — bundle placement", () => {
     expect(existsSync(copiedAssetPath)).toBe(true);
     // Original sidecar must still exist untouched (copy, not move).
     expect(existsSync(join(docDir, "assets", "canvases", "sample.canvas.json"))).toBe(true);
-    expect(report.migrated[0].assetsCopied.length).toBeGreaterThan(0);
+    expect(report.migrated[0]!.assetsCopied.length).toBeGreaterThan(0);
   });
 });
 

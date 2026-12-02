@@ -1,5 +1,6 @@
 import type { CodeTheme, CodeThemeListEntry } from "@codecaine-ai/docs-model/code-theme";
-import { ApiError, IS_STATIC, fetchJson, postJson, assertWritable } from "./http";
+import { ApiError, IS_STATIC, fetchJson, fetchJsonEffect, postJson, assertWritable } from "./http";
+import { Effect, Schema } from "effect"
 
 // ---------------------------------------------------------------------------
 // Theme folders (docs/20-implementation/40-theming)
@@ -8,14 +9,21 @@ import { ApiError, IS_STATIC, fetchJson, postJson, assertWritable } from "./http
 /** The reserved id of the shared theme every project renders when the host supports it. */
 export const GLOBAL_THEME_ID = "global";
 
-export type ThemeListEntry = { id: string; name: string; global?: boolean };
+export const ThemeListEntry = Schema.Struct({
+  id: Schema.mutableKey(Schema.String),
+  name: Schema.mutableKey(Schema.String),
+  global: Schema.mutableKey(Schema.optionalKey(Schema.Boolean))
+})
+export type ThemeListEntry = typeof ThemeListEntry.Type
 
-export type ThemeWirePayload = {
-  id: string;
-  manifest: Record<string, unknown>;
-  components: Record<string, Record<string, unknown>>;
-};
+export const ThemeWirePayload = Schema.Struct({
+  id: Schema.mutableKey(Schema.String),
+  manifest: Schema.mutableKey(Schema.Record(Schema.String, Schema.mutableKey(Schema.Unknown))),
+  components: Schema.mutableKey(Schema.Record(Schema.String, Schema.mutableKey(Schema.Record(Schema.String, Schema.mutableKey(Schema.Unknown)))))
+})
+export type ThemeWirePayload = typeof ThemeWirePayload.Type
 
+// Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
 /** Repo themes/ catalogue; a static export has one snapshot but no selectable catalogue. */
 export async function getThemes(): Promise<{ themes: ThemeListEntry[] }> {
   if (IS_STATIC) return { themes: [] };
@@ -30,15 +38,19 @@ export async function getThemes(): Promise<{ themes: ThemeListEntry[] }> {
  * `--style-*` value. Only the exported theme exists there, so the id is not
  * part of the static path.
  */
-export async function getTheme(id: string): Promise<{ theme: ThemeWirePayload }> {
-  if (IS_STATIC) return fetchJson(`data/theme.json`);
-  return fetchJson(`api/themes/${encodeURIComponent(id)}`);
+export const getThemeEffect = (id: string) =>
+  fetchJsonEffect<{ theme: ThemeWirePayload }>(IS_STATIC ? `data/theme.json` : `api/themes/${encodeURIComponent(id)}`);
+
+/** Promise facade of getThemeEffect; rejects with ApiError. */
+export function getTheme(id: string): Promise<{ theme: ThemeWirePayload }> {
+  return Effect.runPromise(getThemeEffect(id));
 }
 
 // ---------------------------------------------------------------------------
 // Code themes — the central code style (docs-server code-themes.ts)
 // ---------------------------------------------------------------------------
 
+// Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
 /** Built-in + imported code themes. A static export has no catalogue. */
 export async function getCodeThemes(): Promise<{ codeThemes: CodeThemeListEntry[] }> {
   if (IS_STATIC) return { codeThemes: [] };
@@ -50,11 +62,15 @@ export async function getCodeThemes(): Promise<{ codeThemes: CodeThemeListEntry[
  * without the route) — callers fail soft and keep the stylesheet's built-in
  * code tokens.
  */
-export async function getActiveCodeTheme(): Promise<{ id: string; codeTheme: CodeTheme }> {
-  if (IS_STATIC) throw new ApiError("No code themes in a static docs export.", 404);
-  return fetchJson(`api/code-themes/active`);
+export function getActiveCodeTheme(): Promise<{ id: string; codeTheme: CodeTheme }> {
+  return Effect.runPromise(
+    IS_STATIC
+      ? Effect.fail(new ApiError("No code themes in a static docs export.", 404))
+      : fetchJsonEffect<{ id: string; codeTheme: CodeTheme }>(`api/code-themes/active`),
+  );
 }
 
+// Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
 export async function setActiveCodeTheme(id: string): Promise<{ id: string; codeTheme: CodeTheme }> {
   assertWritable("Choosing a code theme");
   return fetchJson(`api/code-themes/active`, {
@@ -64,6 +80,7 @@ export async function setActiveCodeTheme(id: string): Promise<{ id: string; code
   });
 }
 
+// Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
 /** Imports the active VS Code / Cursor theme (`auto` prefers Cursor) into the central store. */
 export async function importCodeThemeFromEditor(
   from: "auto" | "cursor" | "vscode" = "auto",
@@ -72,6 +89,7 @@ export async function importCodeThemeFromEditor(
   return postJson(`api/code-themes/import`, { from });
 }
 
+// Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
 export async function saveTheme(
   payload: ThemeWirePayload,
 ): Promise<{ theme: ThemeWirePayload }> {

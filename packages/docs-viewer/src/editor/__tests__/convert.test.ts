@@ -57,20 +57,20 @@ describe("convert: docToPM / pmToDoc round-trip", () => {
     const doc = loadFixture();
     const pm = docToPM(doc);
     const back = pmToDoc(pm, doc, makeIdFactory("fresh"));
-    expect(back.blocks["p-intro"].text).toEqual(doc.blocks["p-intro"].text);
+    expect(back.blocks["p-intro"]!.text).toEqual(doc.blocks["p-intro"]!.text);
   });
 
   it("preserves heading level, list-item nesting, and code language", () => {
     const doc = loadFixture();
     const pm = docToPM(doc);
     const back = pmToDoc(pm, doc, makeIdFactory("fresh"));
-    expect(back.blocks.h1.props).toEqual({ level: 1 });
-    expect(back.blocks["h2-structure"].props).toEqual({ level: 2 });
-    expect(back.blocks["li-a"].children).toEqual(["li-a-1"]);
+    expect(back.blocks.h1!.props).toEqual({ level: 1 });
+    expect(back.blocks["h2-structure"]!.props).toEqual({ level: 2 });
+    expect(back.blocks["li-a"]!.children).toEqual(["li-a-1"]);
     // code-1 also carries `annotations` in the fixture — promotion only pulls
     // `language` out; everything else must ride through blockProps verbatim.
-    expect(back.blocks["code-1"].props).toEqual(doc.blocks["code-1"].props);
-    expect(back.blocks["code-1"].props.language).toBe("typescript");
+    expect(back.blocks["code-1"]!.props).toEqual(doc.blocks["code-1"]!.props);
+    expect(back.blocks["code-1"]!.props.language).toBe("typescript");
   });
 
   it("emits code blocks as flat text (their `text*` schema), not inside a docBlockText wrapper", () => {
@@ -84,8 +84,8 @@ describe("convert: docToPM / pmToDoc round-trip", () => {
   it("reads code text back from flat content and from a legacy docBlockText wrapper", () => {
     const doc = loadFixture();
     const flat = docToPM(doc);
-    const expected = doc.blocks["code-1"].text;
-    expect(pmToDoc(flat, doc, makeIdFactory("fresh")).blocks["code-1"].text).toEqual(expected);
+    const expected = doc.blocks["code-1"]!.text;
+    expect(pmToDoc(flat, doc, makeIdFactory("fresh")).blocks["code-1"]!.text).toEqual(expected);
 
     const legacy: PMNode = {
       ...flat,
@@ -95,7 +95,7 @@ describe("convert: docToPM / pmToDoc round-trip", () => {
           : node,
       ),
     };
-    expect(pmToDoc(legacy, doc, makeIdFactory("fresh")).blocks["code-1"].text).toEqual(expected);
+    expect(pmToDoc(legacy, doc, makeIdFactory("fresh")).blocks["code-1"]!.text).toEqual(expected);
   });
 
   it("preserves atom block type props verbatim (canvas/image/video/file-tree/structured-table/interaction-surface)", () => {
@@ -134,7 +134,7 @@ describe("convert: docToPM / pmToDoc round-trip", () => {
     const back = pmToDoc(pm, doc, makeIdFactory("fresh"));
     const newIds = Object.keys(back.blocks).filter((id) => !(id in doc.blocks));
     expect(newIds).toHaveLength(1);
-    expect(back.blocks[newIds[0]].text).toEqual([{ insert: "Brand new" }]);
+    expect(back.blocks[newIds[0]!]!.text).toEqual([{ insert: "Brand new" }]);
   });
 });
 
@@ -157,7 +157,7 @@ describe("diffToOps", () => {
     ["a real edit to such a block still emits an updateBlock", () => {
       const doc = docWith([{ insert: "one." }, { insert: " two." }]);
       const back = pmToDoc(docToPM(doc), doc, ids());
-      back.blocks.p1.text = [{ insert: "one. two!" }];
+      back.blocks.p1!.text = [{ insert: "one. two!" }];
       expect(diffToOps(doc, back)).toEqual([
         { type: "updateBlock", blockId: "p1", text: [{ insert: "one. two!" }] },
       ]);
@@ -185,12 +185,12 @@ describe("diffToOps", () => {
 
     const ops = diffToOps(doc, edited);
     expect(ops).toHaveLength(1);
-    expect(ops[0].type).toBe("insertBlock");
-    if (ops[0].type === "insertBlock") {
-      expect(ops[0].parentId).toBe(doc.root);
-      expect(ops[0].index).toBe(insertAt);
-      expect(ops[0].blockType).toBe("paragraph");
-      expect(ops[0].text).toEqual([{ insert: "Inserted paragraph" }]);
+    expect(ops[0]!.type).toBe("insertBlock");
+    if (ops[0]!.type === "insertBlock") {
+      expect(ops[0]!.parentId).toBe(doc.root);
+      expect(ops[0]!.index).toBe(insertAt);
+      expect(ops[0]!.blockType).toBe("paragraph");
+      expect(ops[0]!.text).toEqual([{ insert: "Inserted paragraph" }]);
     }
   });
 
@@ -248,7 +248,7 @@ describe("diffToOps", () => {
 
   it("toggling a task item's checkbox is one props-only updateBlock that keeps the block id", () => {
     const doc = loadFixture();
-    doc.blocks["li-b"] = { ...doc.blocks["li-b"], props: { checked: false } };
+    doc.blocks["li-b"] = { ...doc.blocks["li-b"]!, props: { checked: false } };
     const pm = docToPM(doc);
     const findItem = (nodes: PMNode[]): PMNode | undefined => {
       for (const node of nodes) {
@@ -296,12 +296,12 @@ describe("diffToOps", () => {
       // on the FIRST (head) occurrence and mint fresh for the tail.
       const head: PMNode = {
         type: "docParagraph",
-        attrs: { ...original.attrs },
+        attrs: { ...original!.attrs },
         content: [{ type: "docBlockText", content: [{ type: "text", text: "Stable ids are" }] }],
       };
       const tail: PMNode = {
         type: "docParagraph",
-        attrs: { ...original.attrs },
+        attrs: { ...original!.attrs },
         content: [
           { type: "docBlockText", content: [{ type: "text", text: " a system invariant." }] },
         ],
@@ -309,15 +309,15 @@ describe("diffToOps", () => {
       rootContent.splice(idx, 1, head, tail);
       const edited = pmToDoc(pm, doc, makeIdFactory("split"));
 
-      expect(edited.blocks["p-invariant"].text).toEqual([{ insert: "Stable ids are" }]);
+      expect(edited.blocks["p-invariant"]!.text).toEqual([{ insert: "Stable ids are" }]);
       const freshIds = Object.keys(edited.blocks).filter((id) => !(id in doc.blocks));
       expect(freshIds).toEqual(["split-1"]);
-      expect(edited.blocks["split-1"].text).toEqual([{ insert: " a system invariant." }]);
+      expect(edited.blocks["split-1"]!.text).toEqual([{ insert: " a system invariant." }]);
 
       const ops = diffToOps(doc, edited);
       const inserts = ops.filter((op) => op.type === "insertBlock");
       expect(inserts).toHaveLength(1);
-      expect(inserts[0].type === "insertBlock" && inserts[0].blockId).toBe("split-1");
+      expect(inserts[0]!.type === "insertBlock" && inserts[0]!.blockId).toBe("split-1");
       expect(ops.filter((op) => op.type === "deleteBlock")).toHaveLength(0);
 
       const applied = applyOps(doc, ops);
@@ -337,11 +337,11 @@ describe("diffToOps", () => {
       expect(edited.blocks["p-invariant"]).toEqual(doc.blocks["p-invariant"]);
       const ops = diffToOps(doc, edited);
       expect(ops).toHaveLength(1);
-      expect(ops[0].type).toBe("insertBlock");
-      if (ops[0].type === "insertBlock") {
-        expect(ops[0].blockId).toBe("paste-1");
-        expect(ops[0].parentId).toBe(doc.root);
-        expect(ops[0].text).toEqual(doc.blocks["p-invariant"].text);
+      expect(ops[0]!.type).toBe("insertBlock");
+      if (ops[0]!.type === "insertBlock") {
+        expect(ops[0]!.blockId).toBe("paste-1");
+        expect(ops[0]!.parentId).toBe(doc.root);
+        expect(ops[0]!.text).toEqual(doc.blocks["p-invariant"]!.text);
       }
 
       const applied = applyOps(doc, ops);
@@ -357,9 +357,9 @@ describe("diffToOps", () => {
     // Simulate a (hypothetical) block type-preserving "turn into": same id,
     // different block type. updateBlock has no block type field, so a props-only
     // update would silently drop this.
-    edited.blocks["p-invariant"] = { ...edited.blocks["p-invariant"], type: "callout" };
+    edited.blocks["p-invariant"] = { ...edited.blocks["p-invariant"]!, type: "callout" };
 
-    const invariantIndex = doc.blocks[doc.root].children.indexOf("p-invariant");
+    const invariantIndex = doc.blocks[doc.root]!.children.indexOf("p-invariant");
     const ops = diffToOps(doc, edited, makeIdFactory("fl"));
     expect(ops).toEqual([
       { type: "deleteBlock", blockId: "p-invariant", mode: "subtree" },
@@ -378,8 +378,8 @@ describe("diffToOps", () => {
     expect(applied.ok).toBe(true);
     if (applied.ok) {
       expect(applied.doc.blocks["p-invariant"]).toBeUndefined();
-      expect(applied.doc.blocks["fl-1"].type).toBe("callout");
-      expect(applied.doc.blocks[applied.doc.root].children[invariantIndex]).toBe("fl-1");
+      expect(applied.doc.blocks["fl-1"]!.type).toBe("callout");
+      expect(applied.doc.blocks[applied.doc.root]!.children[invariantIndex]).toBe("fl-1");
     }
   });
 
@@ -387,9 +387,9 @@ describe("diffToOps", () => {
     const doc = loadFixture();
     const pm = docToPM(doc);
     const edited = pmToDoc(pm, doc, makeIdFactory("fresh"));
-    edited.blocks["li-a"] = { ...edited.blocks["li-a"], type: "paragraph" };
+    edited.blocks["li-a"] = { ...edited.blocks["li-a"]!, type: "paragraph" };
 
-    const liAIndex = doc.blocks[doc.root].children.indexOf("li-a");
+    const liAIndex = doc.blocks[doc.root]!.children.indexOf("li-a");
     const ops = diffToOps(doc, edited, makeIdFactory("fl"));
     // One subtree delete covers li-a-1 too; both replacement blocks are
     // inserted fresh, parent before child.
@@ -420,7 +420,7 @@ describe("diffToOps", () => {
     if (applied.ok) {
       expect(applied.doc.blocks["li-a"]).toBeUndefined();
       expect(applied.doc.blocks["li-a-1"]).toBeUndefined();
-      expect(applied.doc.blocks["fl-1"].children).toEqual(["fl-2"]);
+      expect(applied.doc.blocks["fl-1"]!.children).toEqual(["fl-2"]);
     }
   });
 
@@ -465,7 +465,7 @@ describe("diffToOps", () => {
     const liA = rootContent.find((n) => n.attrs?.blockId === "li-a")!;
     const escaped = (liA.content as PMNode[]).splice(1, 1)[0];
     const idx = rootContent.findIndex((n) => n.attrs?.blockId === "li-a");
-    rootContent.splice(idx, 1, escaped);
+    rootContent.splice(idx, 1, escaped!);
     const edited = pmToDoc(pm, doc, makeIdFactory("fresh"));
     expect(edited.blocks["li-a-1"]).toBeDefined(); // id survived the PM edit
 
@@ -476,7 +476,7 @@ describe("diffToOps", () => {
         type: "insertBlock",
         blockId: "esc-1",
         parentId: doc.root,
-        index: doc.blocks[doc.root].children.indexOf("li-a"),
+        index: doc.blocks[doc.root]!.children.indexOf("li-a"),
         blockType: "list-item",
         props: {},
         text: [{ insert: "Nested item under the first" }],
@@ -488,7 +488,7 @@ describe("diffToOps", () => {
     expect(applied.ok).toBe(true);
     if (applied.ok) {
       expect(applied.doc.blocks["li-a"]).toBeUndefined();
-      expect(applied.doc.blocks["esc-1"].text).toEqual([{ insert: "Nested item under the first" }]);
+      expect(applied.doc.blocks["esc-1"]!.text).toEqual([{ insert: "Nested item under the first" }]);
     }
   });
 
@@ -500,15 +500,15 @@ describe("diffToOps", () => {
       const liAIdx = rootContent.findIndex((n) => n.attrs?.blockId === "li-a");
       const [liA] = rootContent.splice(liAIdx, 1);
       const liBIdx = rootContent.findIndex((n) => n.attrs?.blockId === "li-b");
-      rootContent.splice(liBIdx + 1, 0, liA);
+      rootContent.splice(liBIdx + 1, 0, liA!);
       const edited = pmToDoc(pm, doc, makeIdFactory("fresh"));
 
       const ops = diffToOps(doc, edited);
       const applied = applyOps(doc, ops);
       expect(applied.ok).toBe(true);
       if (applied.ok) {
-        expect(applied.doc.blocks[applied.doc.root].children).toEqual(
-          edited.blocks[edited.root].children,
+        expect(applied.doc.blocks[applied.doc.root]!.children).toEqual(
+          edited.blocks[edited.root]!.children,
         );
         expect(applied.doc.blocks).toEqual(edited.blocks);
       }
@@ -520,7 +520,7 @@ describe("diffToOps", () => {
       const liAIdx = rootContent.findIndex((n) => n.attrs?.blockId === "li-a");
       const [liA] = rootContent.splice(liAIdx, 1);
       const liBIdx = rootContent.findIndex((n) => n.attrs?.blockId === "li-b");
-      rootContent.splice(liBIdx + 1, 0, liA);
+      rootContent.splice(liBIdx + 1, 0, liA!);
       const edited = pmToDoc(pm, doc, makeIdFactory("fresh"));
 
       const ops = diffToOps(doc, edited);
@@ -553,7 +553,7 @@ describe("convert: corrupted clipboard payloads never reach the doc", () => {
       ];
 
       const back = pmToDoc(pm, doc, makeIdFactory("fresh"));
-      expect(back.blocks["p-corrupt"].text).toEqual([{ insert: "See " }, { insert: "Manifesto" }]);
+      expect(back.blocks["p-corrupt"]!.text).toEqual([{ insert: "See " }, { insert: "Manifesto" }]);
       expect(validateDocDocument(back).ok).toBe(true);
     }],
     ["drops a structurally invalid reference object (bad kind / empty path) the same way", () => {
@@ -575,7 +575,7 @@ describe("convert: corrupted clipboard payloads never reach the doc", () => {
       ];
 
       const back = pmToDoc(pm, doc, makeIdFactory("fresh"));
-      expect(back.blocks["p-corrupt"].text).toEqual([{ insert: "Chip" }]);
+      expect(back.blocks["p-corrupt"]!.text).toEqual([{ insert: "Chip" }]);
       expect(validateDocDocument(back).ok).toBe(true);
     }],
   ])("%s", (_title: string, run: () => void | Promise<void>) => run());
@@ -591,8 +591,8 @@ describe("convert: corrupted clipboard payloads never reach the doc", () => {
     ];
 
     const back = pmToDoc(pm, doc, makeIdFactory("fresh"));
-    expect(back.blocks["m-corrupt"].props).toEqual({});
-    expect(back.blocks["m-corrupt"].text).toBeUndefined();
+    expect(back.blocks["m-corrupt"]!.props).toEqual({});
+    expect(back.blocks["m-corrupt"]!.text).toBeUndefined();
     expect(validateDocDocument(back).ok).toBe(true);
   });
 });

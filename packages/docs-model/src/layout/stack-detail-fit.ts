@@ -31,6 +31,7 @@ const CARD_CHROME_PX = 2 * m.boxBorderPx + 2 * m.boxPadXPx;
 /** A container's frame and body padding. */
 const GROUP_CHROME_PX = 2 * m.groupBorderPx + 2 * m.gapPx;
 
+// Port note (S-STRUCT): StackDetailLine stays a TypeScript type: it uses the imported type StackNode.
 export interface StackDetailLine {
   /** Path from the block's props to the node, e.g. `props.nodes[0].children[1]`. */
   field: string;
@@ -90,6 +91,7 @@ export function stackDetailLines(block: DocBlock, blockWidthPx: number): StackDe
   return lines;
 }
 
+// Port note (S-ALIAS): StackDetailVerdict stays a TypeScript type: it uses the imported type LayoutVerdict.
 /**
  * A layout verdict for one detail line. `overflows` means it wraps to more
  * lines. `overflows-sideways` and `may-overflow-sideways`: a path run with no
@@ -98,6 +100,7 @@ export function stackDetailLines(block: DocBlock, blockWidthPx: number): StackDe
  */
 export type StackDetailVerdict = LayoutVerdict | "overflows-sideways" | "may-overflow-sideways";
 
+// Port note (S-STRUCT): StackDetailFit stays a TypeScript type: it uses the imported type FitResult.
 export interface StackDetailFit {
   /** The one-line fit: natural width, uncovered characters, reliability. */
   fit: FitResult;
@@ -107,7 +110,7 @@ export interface StackDetailFit {
   /** Lines the text takes at the line's width. */
   lineCount: number;
   /** The widest run the renderer cannot break: a path run, a code span or a hyphenated word. */
-  widestRun?: { text: string; width: number };
+  widestRun?: { text: string; width: number } | undefined;
 }
 
 /** A path segment's runs as the stack paints them: a mono-break piece, cut again after each space. */

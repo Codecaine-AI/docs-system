@@ -11,13 +11,16 @@ import { getSessionId } from "../session";
 // Annotations (serve only)
 // ---------------------------------------------------------------------------
 
+// Port note (S-STRUCT): AnnotationsPayload stays a TypeScript type: it uses the imported type AnnotationsDocument.
 export type AnnotationsPayload = { annotations: AnnotationsDocument; hash: string | null };
 
+// Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
 export async function getAnnotations(path: string): Promise<AnnotationsPayload> {
   assertWritable("Loading annotations");
   return fetchJson(`api/annotations?path=${encodeURIComponent(bundlePathOf(path))}`);
 }
 
+// Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
 export async function addAnnotation(
   path: string,
   input: {
@@ -40,6 +43,7 @@ export async function addAnnotation(
   });
 }
 
+// Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
 export async function resolveAnnotation(
   path: string,
   annotationId: string,
@@ -55,6 +59,7 @@ export async function resolveAnnotation(
   });
 }
 
+// Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
 export async function addAnnotationReply(
   path: string,
   annotationId: string,

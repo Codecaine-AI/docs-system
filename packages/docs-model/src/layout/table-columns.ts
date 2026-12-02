@@ -1,6 +1,7 @@
 import type { DeltaSpan } from "../doc-schema";
 import { tableCellToPlainText, type TableCell } from "../components/structured-table/lib";
 import { TABLE_METRICS } from "./metrics";
+import { Schema } from "effect"
 
 /**
  * How the structured table types its cells and sizes its columns, for layout
@@ -30,7 +31,8 @@ export function liftBacktickCode(cell: TableCell): TableCell {
 }
 
 /** `"key"`: an identifier cell in the first column. `"mono"`: an identifier cell elsewhere. Undefined: a sans cell. */
-export type TableCellKind = "key" | "mono";
+export const TableCellKind = Schema.Literals(["key", "mono"])
+export type TableCellKind = typeof TableCellKind.Type
 
 const STRICT_IDENTIFIER_PATTERNS: readonly RegExp[] = [
   /^[a-z][a-z0-9]*(?:[A-Z][a-z0-9]*)+$/,
@@ -111,7 +113,8 @@ export function tableCellKinds(
  * `"text"`: a second sentence column that wraps at the same measure.
  * `"wrap"`: another long text column that wraps at half the measure.
  */
-export type TableColumnFit = "fit" | "prose" | "text" | "wrap";
+export const TableColumnFit = Schema.Literals(["fit", "prose", "text", "wrap"])
+export type TableColumnFit = typeof TableColumnFit.Type
 
 /** A text column whose longest body cell is over this many characters wraps. */
 export const WRAP_THRESHOLD = TABLE_METRICS.wrapThresholdChars;

@@ -3,6 +3,7 @@
 // the staged proposal ordering discipline.
 
 import type { DocOp } from "@codecaine-ai/docs-model/doc-ops";
+import { Schema } from "effect"
 
 /**
  * Request lifecycle, mirroring the canvas queue vocabulary:
@@ -10,67 +11,56 @@ import type { DocOp } from "@codecaine-ai/docs-model/doc-ops";
  * for requests closed without a proposal. `waiting` is the waiting-on-human
  * flag — those requests render an inline amber thread bar.
  */
-export type DocEditRequestStatus =
-	| "open"
-	| "working"
-	| "waiting"
-	| "ready"
-	| "applied"
-	| "declined"
-	| "resolved"
-	| "failed";
+export const DocEditRequestStatus = Schema.Literals(["open", "working", "waiting", "ready", "applied", "declined", "resolved", "failed"])
+export type DocEditRequestStatus = typeof DocEditRequestStatus.Type
 
 /** Where a filed request lives in a document. */
-export type DocEditTarget =
-	| { kind: "block"; blockId: string; docPath?: string }
-	| {
-			kind: "text-range";
-			blockId: string;
-			start: number;
-			end: number;
-			quote: string;
-			docPath?: string;
-		}
-	| { kind: "doc"; docPath?: string };
+export const DocEditTarget = Schema.Union([Schema.Struct({ kind: Schema.mutableKey(Schema.Literal("block")), blockId: Schema.mutableKey(Schema.String), docPath: Schema.mutableKey(Schema.optionalKey(Schema.String)) }), Schema.Struct({ kind: Schema.mutableKey(Schema.Literal("text-range")), blockId: Schema.mutableKey(Schema.String), start: Schema.mutableKey(Schema.Number), end: Schema.mutableKey(Schema.Number), quote: Schema.mutableKey(Schema.String), docPath: Schema.mutableKey(Schema.optionalKey(Schema.String)) }), Schema.Struct({ kind: Schema.mutableKey(Schema.Literal("doc")), docPath: Schema.mutableKey(Schema.optionalKey(Schema.String)) })])
+export type DocEditTarget = typeof DocEditTarget.Type
 
 /** A request is either queued against a target or filed for the whole document. */
-export type DocRequestDisposition = "batch" | "global";
+export const DocRequestDisposition = Schema.Literals(["batch", "global"])
+export type DocRequestDisposition = typeof DocRequestDisposition.Type
 
-export interface DocEditThreadMessage {
-	id: string;
-	author: "user" | "agent";
-	body: string;
-	at: string;
-}
+export const DocEditThreadMessage = Schema.Struct({
+  id: Schema.mutableKey(Schema.String),
+  author: Schema.mutableKey(Schema.Literals(["user", "agent"])),
+  body: Schema.mutableKey(Schema.String),
+  at: Schema.mutableKey(Schema.String)
+})
+export type DocEditThreadMessage = typeof DocEditThreadMessage.Type
 
 /** What the composer hands the host when a note is filed. */
-export interface DocRequestFiling {
-	annotationId: string;
-	disposition: DocRequestDisposition;
-	target: DocEditTarget;
-	body: string;
-}
+export const DocRequestFiling = Schema.Struct({
+  annotationId: Schema.mutableKey(Schema.String),
+  disposition: Schema.mutableKey(DocRequestDisposition),
+  target: Schema.mutableKey(DocEditTarget),
+  body: Schema.mutableKey(Schema.String)
+})
+export type DocRequestFiling = typeof DocRequestFiling.Type
 
 /** One R-alias request in the session queue. */
-export interface DocEditRequest {
-	id: string;
-	/** Normalized bundle path; absent means the open/session document. */
-	docPath?: string;
-	/** Queue alias — "R1", "R2", agent-authored notes "A1"… Unique per session. */
-	alias: string;
-	/** The driving annotation, when the request came from the annotate flow. */
-	annotationId?: string;
-	target: DocEditTarget;
-	body: string;
-	status: DocEditRequestStatus;
-	/** Closing note recorded when the loop closed, e.g. the rejection reason. */
-	note?: string;
-	disposition: DocRequestDisposition;
-	thread: DocEditThreadMessage[];
-	/** True when the original target no longer matches the current document. */
-	targetChanged?: boolean;
-}
+export const DocEditRequest = Schema.Struct({
+  id: Schema.mutableKey(Schema.String),
+  /** Normalized bundle path; absent means the open/session document. */
+  docPath: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  /** Queue alias — "R1", "R2", agent-authored notes "A1"… Unique per session. */
+  alias: Schema.mutableKey(Schema.String),
+  /** The driving annotation, when the request came from the annotate flow. */
+  annotationId: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  target: Schema.mutableKey(DocEditTarget),
+  body: Schema.mutableKey(Schema.String),
+  status: Schema.mutableKey(DocEditRequestStatus),
+  /** Closing note recorded when the loop closed, e.g. the rejection reason. */
+  note: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  disposition: Schema.mutableKey(DocRequestDisposition),
+  thread: Schema.mutableKey(Schema.mutable(Schema.Array(DocEditThreadMessage))),
+  /** True when the original target no longer matches the current document. */
+  targetChanged: Schema.mutableKey(Schema.optionalKey(Schema.Boolean))
+})
+export type DocEditRequest = typeof DocEditRequest.Type
 
+// Port note (S-STRUCT): DocEditProposal stays a TypeScript type: it uses the imported type DocOp.
 /**
  * A staged (not yet accepted) proposal. `ops` are applied locally by the
  * consumer with docs-model's pure `applyOps`; `changedBlockIds` identify the
