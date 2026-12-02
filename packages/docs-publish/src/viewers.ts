@@ -11,14 +11,18 @@ for (const host of document.querySelectorAll<HTMLElement>('[data-docs-diagram]')
     if (opening) return;
     opening = true;
     preview.setAttribute('aria-busy','true');
+    let opened = false;
     try {
       const [response, {openDiagram}] = await Promise.all([fetch(host.dataset.src!), import('./docs-expansion')]);
-      if (!response.ok) throw new Error('Diagram unavailable');
-      openDiagram(await response.json(),host.dataset.docsDiagram!,host.dataset.title,host.dataset.view,()=>preview.focus(),preview);
+      if (response.ok) {
+        openDiagram(await response.json(),host.dataset.docsDiagram!,host.dataset.title,host.dataset.view,()=>preview.focus(),preview);
+        opened = true;
+      }
     } catch {
-      // The rendered image remains a useful browser-native fallback.
-      window.location.assign(preview.href);
+      // Handled below: the diagram is unavailable.
     } finally { opening=false;preview.removeAttribute('aria-busy'); }
+    // The rendered image remains a useful browser-native fallback.
+    if (!opened) window.location.assign(preview.href);
   });
 }
 

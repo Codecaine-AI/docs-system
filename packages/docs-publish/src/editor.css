@@ -17,9 +17,13 @@
 @import "./tailwind-bridge.css";
 @import "../../docs-workbench/node_modules/tailwindcss/utilities.css" layer(utilities) source(none);
 @import "../../docs-workbench/web/src/shared/_components/SequenceEmbed/styles.css";
-@source "./editor.tsx";
-@source "../../docs-workbench/web/src/shared/_components/CanvasEmbed/index.tsx";
-@source "../../docs-workbench/web/src/shared/_components/SequenceEmbed/index.tsx";
+@source "./editor.ts";
+@source "./DraftEditorHost.ts";
+@source "./DraftPeekColumn.ts";
+@source "./ProxyCanvas.ts";
+@source "./ProxySequence.ts";
+@source "../../docs-workbench/web/src/shared/_components/CanvasEmbed/index.ts";
+@source "../../docs-workbench/web/src/shared/_components/SequenceEmbed/index.ts";
 @source "../../docs-viewer/src";
 @source "../../../external/canvas/packages/canvas/src";
 @source "../../../external/sequence/packages/sequence/src";

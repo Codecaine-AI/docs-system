@@ -26,8 +26,8 @@
 @import "../../docs-viewer/src/styles/image-viewer.css";
 @import "../../docs-workbench/web/src/theme/read-surface.css";
 
-@source "../../docs-workbench/web/src/shared/_components/CanvasEmbed/index.tsx";
-@source "../../docs-workbench/web/src/shared/_components/SequenceEmbed/index.tsx";
+@source "../../docs-workbench/web/src/shared/_components/CanvasEmbed/index.ts";
+@source "../../docs-workbench/web/src/shared/_components/SequenceEmbed/index.ts";
 @source "../../docs-viewer/src";
 @source "../../../external/canvas/packages/canvas/src";
 @source "../../../external/sequence/packages/sequence/src";
@@ -55,3 +55,7 @@
 .docs-diagram-preview {display:block;background:var(--ds-light-color-surface-page);}
 .docs-article .docs-diagram-preview img {display:block;width:100%;height:auto;max-height:none;margin:0;padding:0;border:0;}
 .docs-diagram-expand {position:absolute;top:var(--ds-space-2);right:var(--ds-space-3);display:grid;place-items:center;width:36px;height:36px;border:var(--ds-border-width-hairline) solid var(--ds-light-color-border-strong);border-radius:var(--radius,2px);background:var(--ds-light-color-surface-page);color:var(--ds-light-color-text-ink);font-size:25px;}
+/* viewers.js mounts the workbench embed in a [data-docs-expansion] element at the end of the page.
+   The embed draws its own inline preview beside the viewer; the article keeps its static preview,
+   so only the viewer ([data-docs-viewer], fixed over the page) shows. */
+[data-docs-expansion] > :not([data-docs-viewer]) {display:none;}

@@ -28,10 +28,10 @@
     "HILL_CLIMB_TARGET", "HUB_SOAK_PROFILE_DIR", "SVG_PATH", "STOP_PATH"
   ],
   "notEnv": [
-    "A", "ADR", "ARCHIVE", "ASIDE", "AUTOMARK", "B", "BB", "BUTTON", "C", "CODE", "CODESPAN", "D", "DEL",
+    "A", "ADR", "AI", "API", "ARCHIVE", "ASIDE", "AUTOMARK", "B", "BB", "BUTTON", "C", "CODE", "CODESPAN", "D", "DEL",
     "DELETE", "DISPLAY", "E", "EACCES", "EDITMARK", "EM", "F", "FLUSHMARK", "G", "GET",
-    "HEAD", "HEADER", "HTML", "OPTIONS", "L3", "L4", "NAVMARK", "NEW", "NFC", "NFD", "NFKD", "PNG", "POST", "PRE",
+    "HEAD", "HEADER", "HTML", "IFRAME", "OPTIONS", "L3", "L4", "NAVMARK", "NEW", "NFC", "NFD", "NFKD", "PNG", "POST", "PRE",
     "PUT", "R1", "R2", "R3", "R9", "SIGINT", "SIGKILL", "SIGTERM", "SMOKEMARK", "SPAN", "STRONG",
-    "T", "TABLE", "TD"
+    "T", "TABLE", "TD", "X"
   ]
 }

@@ -1,6 +1,6 @@
 // Mounts the Effect UI DocEditor in happy-dom for the editor's behavior tests,
 // with the prop bag the React editor took: callbacks become the `host` object
-// and the events, as DocEditor.react.tsx maps them.
+// and the events, as a host maps them.
 import type { Renderer } from "@effect/ui";
 import { BrowserHost } from "@effect/ui/html";
 import type { DocDocument } from "@codecaine-ai/docs-model/doc-schema";

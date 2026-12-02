@@ -1,5 +1,6 @@
 /**
- * @codecaine-ai/docs-viewer — React read/edit surface for doc.json bundles.
+ * @codecaine-ai/docs-viewer — Effect UI read/edit surface for doc.json bundles.
+ * A React host embeds the read surface through the one mount entry, "./react".
  *
  * Extracted from Spectre apps/frontend/src/components/docs (+ the React
  * block registry from lib/docs-model). Host integration happens through
@@ -18,10 +19,11 @@ export * from "./annotate/docs-targeting";
 export * from "./annotate/useTransientHighlights";
 
 export {
-  default as DocBlockRenderer,
-  type DocBlockRendererProps,
+  DocBlockRenderer,
+  DocBlockRendererProps,
+  DocBlockRendererEvents,
   type DocBlockSaveResult,
-} from "./render/DocBlockRenderer.react";
+} from "./render/DocBlockRenderer";
 export {
   default as Plannotator,
   type PlannotatorProps,
@@ -36,7 +38,7 @@ export {
   type DocTargetingCreateAnnotationInput,
   type DocsAnnotationView,
 } from "./annotate/doc-targeting-layer";
-export { default as DocEditor, type DocEditorProps } from "./editor/DocEditor.react";
+export { DocEditor, DocEditorProps, DocEditorEvents } from "./editor/DocEditor";
 export { DocPeekPanel, type DocPeekPanelProps } from "./peek/DocPeekPanel";
 export * from "./components/linked-panels";
 export {

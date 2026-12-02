@@ -12,14 +12,15 @@
     "./page-transition": "./src/transitions/PageTransition.ts",
     "./client": "./src/client.tsx",
     "./bundle-src": "./src/render/bundle-src.ts",
-    "./doc-block-renderer": "./src/render/DocBlockRenderer.react.tsx",
+    "./doc-block-renderer": "./src/render/DocBlockRenderer.ts",
     "./doc-peek-panel": "./src/peek/DocPeekPanel.ts",
     "./lab": "./src/lab/index.ts",
     "./plannotator": "./src/annotate/Plannotator.ts",
     "./doc-targeting-layer": "./src/annotate/doc-targeting-layer.ts",
     "./use-transient-highlights": "./src/annotate/useTransientHighlights.ts",
-    "./editor/doc-editor": "./src/editor/DocEditor.react.tsx",
-    "./ui/cn": "./src/ui/cn.ts"
+    "./editor/doc-editor": "./src/editor/DocEditor.ts",
+    "./ui/cn": "./src/ui/cn.ts",
+    "./react": "./src/render/DocBlockRenderer.react.tsx"
   },
   "peerDependencies": {
     "react": "^19",

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
-import { act, fireEvent, waitFor } from '@testing-library/react';
+import { fireEvent, waitFor } from '@testing-library/dom';
 import type { Editor } from '@tiptap/core';
 import sampleDoc from '../../docs-model/src/__fixtures__/sample.doc.json';
 import { DOC_PEEK_CLOSE_EVENT, mountDraftEditor, type DraftEditorHandle, type DraftEditorOptions, type SpectreRef } from './editor';
@@ -51,7 +51,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  if (handle) await act(() => handle!.destroy());
+  if (handle) await handle.destroy();
   handle = null;
   container.remove();
   globalThis.fetch = realFetch;
@@ -59,7 +59,7 @@ afterEach(async () => {
 });
 
 async function mount(extra: Partial<DraftEditorOptions> = {}) {
-  handle = await act(() => mountDraftEditor(container, { api: '/api', path: 'proof', ...extra }));
+  handle = await mountDraftEditor(container, { api: '/api', path: 'proof', ...extra });
   let editor: Editor | undefined;
   await waitFor(() => {
     editor = (container.querySelector('.ProseMirror') as (HTMLElement & { editor?: Editor }) | null)?.editor;
@@ -74,8 +74,11 @@ function edit(editor: Editor) {
   editor.state.doc.descendants((node, pos) => {
     if (at < 0 && node.isText) at = pos + node.nodeSize;
   });
-  act(() => { editor.commands.insertContentAt(at, ' edited'); });
+  editor.commands.insertContentAt(at, ' edited');
 }
+
+/** Waits for the renders and messages that are due (what React's act() flushed). */
+const tick = () => new Promise(resolve => setTimeout(resolve, 0));
 
 /** Resolves to which came first: the promise, or the next macrotask. */
 const beforeNextTask = (promise: Promise<unknown>) =>
@@ -143,7 +146,7 @@ describe('mountDraftEditor handle', () => {
 
     // Everything saved: tearing down sends no second save.
     const opsSoFar = requests.filter(route => route === 'ops').length;
-    await act(() => handle!.destroy());
+    await handle!.destroy();
     handle = null;
     expect(requests.filter(route => route === 'ops').length).toBe(opsSoFar);
   });
@@ -207,7 +210,7 @@ describe('mountDraftEditor side peek', () => {
     await mount({ peek: true, onNavigate, onPeekOpenChange });
     expect(isOpen()).toBe(false);
 
-    await act(async () => { fireEvent.click(await chip()); });
+    fireEvent.click(await chip());
     await waitFor(() => expect(peekPanel()?.textContent).toContain('Hello from the target'));
     expect(isOpen()).toBe(true);
     expect(onNavigate).not.toHaveBeenCalled();
@@ -220,7 +223,8 @@ describe('mountDraftEditor side peek', () => {
     const onNavigate = mock((_ref: SpectreRef) => {});
     await mount({ peek: true, onNavigate });
 
-    await act(async () => { fireEvent.click(await chip(), { metaKey: true }); });
+    fireEvent.click(await chip(), { metaKey: true });
+    await tick();
     expect(onNavigate).toHaveBeenCalledTimes(1);
     expect(onNavigate.mock.calls[0]?.[0]).toMatchObject({ kind: 'doc', path: 'guides/target' });
     expect(isOpen()).toBe(false);
@@ -229,10 +233,11 @@ describe('mountDraftEditor side peek', () => {
   it('Open in full calls onNavigate with the peeked ref and closes the panel', async () => {
     const onNavigate = mock((_ref: SpectreRef) => {});
     await mount({ peek: true, onNavigate });
-    await act(async () => { fireEvent.click(await chip()); });
+    fireEvent.click(await chip());
     await waitFor(() => expect(isOpen()).toBe(true));
 
-    await act(async () => { fireEvent.click(container.querySelector('[aria-label="Open in full"]')!); });
+    fireEvent.click(container.querySelector('[aria-label="Open in full"]')!);
+    await tick();
     expect(onNavigate.mock.calls[0]?.[0]).toMatchObject({ path: 'guides/target' });
     expect(isOpen()).toBe(false);
   });
@@ -243,7 +248,7 @@ describe('mountDraftEditor side peek', () => {
     await mount({ peek: true, onNavigate, loadPeek });
     const bundleReads = requests.filter(route => route === 'bundle').length;
 
-    await act(async () => { fireEvent.click(await chip()); });
+    fireEvent.click(await chip());
     await waitFor(() => expect(onNavigate).toHaveBeenCalledTimes(1));
     expect(loadPeek.mock.calls[0]?.[0]).toMatchObject({ path: 'guides/target' });
     expect(requests.filter(route => route === 'bundle').length).toBe(bundleReads);
@@ -259,7 +264,7 @@ describe('mountDraftEditor side peek', () => {
       expect(peekPanel()).toBeNull();
       expect(container.firstElementChild?.classList.contains('docs-markdown')).toBe(true);
 
-      await act(async () => { fireEvent.click(await chip()); });
+      fireEvent.click(await chip());
       const slotPanel = () => slot.querySelector('aside[aria-label="Doc preview"]');
       await waitFor(() => expect(slotPanel()?.textContent).toContain('Hello from the target'));
       expect(slotPanel()?.closest('.docs-draft-editor')).toBeTruthy();
@@ -273,9 +278,10 @@ describe('mountDraftEditor side peek', () => {
       expect(scroller?.contains(controls!)).toBe(false);
       expect(scroller?.querySelector('[data-doc-peek-title-row] h1.docs-page-title')?.textContent).toBe('target');
 
-      await act(async () => { document.dispatchEvent(new CustomEvent(DOC_PEEK_CLOSE_EVENT)); });
+      document.dispatchEvent(new CustomEvent(DOC_PEEK_CLOSE_EVENT));
+      await tick();
       expect(slotPanel()?.hasAttribute('data-doc-peek-panel')).toBe(false);
-      await act(() => handle!.destroy());
+      await handle!.destroy();
       handle = null;
       expect(slot.childElementCount).toBe(0);
     } finally {
@@ -285,12 +291,14 @@ describe('mountDraftEditor side peek', () => {
 
   it('with hostOwnsEscape, Escape keeps the panel open and the close event closes it', async () => {
     await mount({ peek: true, hostOwnsEscape: true, onNavigate: () => {} });
-    await act(async () => { fireEvent.click(await chip()); });
+    fireEvent.click(await chip());
     await waitFor(() => expect(isOpen()).toBe(true));
 
-    await act(async () => { fireEvent.keyDown(window, { key: 'Escape' }); });
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await tick();
     expect(isOpen()).toBe(true);
-    await act(async () => { document.dispatchEvent(new CustomEvent(DOC_PEEK_CLOSE_EVENT)); });
+    document.dispatchEvent(new CustomEvent(DOC_PEEK_CLOSE_EVENT));
+    await tick();
     expect(isOpen()).toBe(false);
   });
 });

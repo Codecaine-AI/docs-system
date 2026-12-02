@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, type ComponentType, type ReactNode } from "react";
+export type { CanvasEmbedProps, SequenceEmbedProps } from "./client";
 import type { CanvasEmbedProps, DocsClient, SequenceEmbedProps } from "./client";
 
 /**
