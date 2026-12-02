@@ -65,7 +65,7 @@ const CORS_HEADERS = {
   "access-control-allow-headers": "Content-Type",
 } as const;
 
-// TODO(port:A-FN): assetResponse: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: builds the Response of an Elysia handler at the HTTP boundary.
 /**
  * Serve an asset file, honouring a single-range `Range: bytes=…` header.
  * Browsers only let a `<video>` seek when the server answers ranges: a plain
@@ -225,17 +225,7 @@ export function createDocsRoutes(
   const codeThemesRoot = options?.codeThemesRoot;
   // Start loading the exact text-measure backend now: every save-time lint awaits it.
   void textMeasureReady();
-  // TODO(port:A-CALLBACK): get callback: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
-  // TODO(port:A-CALLBACK): get callback: it returns `bundleResponse(loaded)`, which may be a Promise
-  // TODO(port:A-CALLBACK): get callback: convertible: no await or throw in try, no runner in reach, no returned Promise
-  // TODO(port:A-CALLBACK): get callback: it returns `assetResponse(store.docsRoot, result.assetAbs...`, which may be a Promise
-  // TODO(port:A-CALLBACK): post callback: convertible: no await or throw in try, no runner in reach, no returned Promise
-  // TODO(port:A-CALLBACK): get callback: it returns `readActiveCodeTheme(codeThemesRoot)`, which may be a Promise
-  // TODO(port:A-CALLBACK): put callback: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
-  // TODO(port:A-CALLBACK): post callback: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
-  // TODO(port:A-CALLBACK): put callback: convertible: no await or throw in try, no runner in reach, no returned Promise
-  // TODO(port:A-CALLBACK): delete callback: convertible: no await or throw in try, no runner in reach, no returned Promise
-  // TODO(port:A-CALLBACK): get callback: it is an async generator
+  // The route handlers stay async: each is an Elysia handler, the HTTP boundary that calls the store facades.
   return new Elysia({ name: "docs-server-routes" })
     // -- dev CORS (see CORS_HEADERS above) -------------------------------------
     // onRequest runs before routing, so success, validation-error, and 404
@@ -759,7 +749,7 @@ export function createDocsRoutes(
             body: body.body,
             intent: body.intent,
             author: body.author,
-            expectedHash: body.expected_hash,
+            ...(body.expected_hash !== undefined ? { expectedHash: body.expected_hash } : {}),
           },
           body.session_id,
         );
@@ -796,7 +786,7 @@ export function createDocsRoutes(
           {
             body: body.body,
             author: body.author ?? "anonymous",
-            expectedHash: body.expected_hash,
+            ...(body.expected_hash !== undefined ? { expectedHash: body.expected_hash } : {}),
           },
           body.session_id,
         );
@@ -857,7 +847,7 @@ export function createDocsRoutes(
         const result = await store.setAnnotationThread(
           body.path,
           params.annotationId,
-          { thread: body.thread, expectedHash: body.expected_hash },
+          { thread: body.thread, ...(body.expected_hash !== undefined ? { expectedHash: body.expected_hash } : {}) },
           body.session_id,
         );
         if (!result.ok) {
@@ -909,10 +899,10 @@ export function createDocsRoutes(
         const result = await store.stageProposal(body.path, {
           ops: body.ops as DocOp[],
           summary: body.summary,
-          expectedHash: body.expected_hash,
-          annotationId: body.annotation_id,
-          alias: body.alias,
-          sessionId: body.session_id,
+          ...(body.expected_hash !== undefined ? { expectedHash: body.expected_hash } : {}),
+          ...(body.annotation_id !== undefined ? { annotationId: body.annotation_id } : {}),
+          ...(body.alias !== undefined ? { alias: body.alias } : {}),
+          ...(body.session_id !== undefined ? { sessionId: body.session_id } : {}),
         });
         if (!result.ok) {
           set.status = result.status;
@@ -943,8 +933,8 @@ export function createDocsRoutes(
       "/api/proposals/:id/accept",
       async ({ params, body, set }) => {
         const result = await store.acceptProposal(body.path, params.id, {
-          expectedHash: body.expected_hash,
-          sessionId: body.session_id,
+          ...(body.expected_hash !== undefined ? { expectedHash: body.expected_hash } : {}),
+          ...(body.session_id !== undefined ? { sessionId: body.session_id } : {}),
         });
         if (!result.ok) {
           set.status = result.status;
@@ -995,8 +985,8 @@ export function createDocsRoutes(
       "/api/proposals/:id/reject",
       async ({ params, body, set }) => {
         const result = await store.rejectProposal(body.path, params.id, {
-          expectedHash: body.expected_hash,
-          sessionId: body.session_id,
+          ...(body.expected_hash !== undefined ? { expectedHash: body.expected_hash } : {}),
+          ...(body.session_id !== undefined ? { sessionId: body.session_id } : {}),
         });
         if (!result.ok) {
           set.status = result.status;
@@ -1056,11 +1046,11 @@ export function createDocsRoutes(
       async ({ body, set }) => {
         const result = await store.changesetStage({
           summary: body.summary,
-          sessionId: body.session_id,
-          branch: body.branch,
-          annotationId: body.annotation_id,
-          annotationDocPath: body.annotation_doc_path,
-          alias: body.alias,
+          ...(body.session_id !== undefined ? { sessionId: body.session_id } : {}),
+          ...(body.branch !== undefined ? { branch: body.branch } : {}),
+          ...(body.annotation_id !== undefined ? { annotationId: body.annotation_id } : {}),
+          ...(body.annotation_doc_path !== undefined ? { annotationDocPath: body.annotation_doc_path } : {}),
+          ...(body.alias !== undefined ? { alias: body.alias } : {}),
           entries: body.entries.map((entry) => ({
             docPath: entry.path,
             proposalId: entry.proposal_id,
@@ -1079,12 +1069,16 @@ export function createDocsRoutes(
             }
             return { kind: op.kind, from: op.from, to: op.to, position: op.position };
           }),
-          annotationMigrations: body.annotation_migrations?.map((migration) => ({
-            fromDocPath: migration.from_doc_path,
-            toDocPath: migration.to_doc_path,
-            blockIds: migration.block_ids,
-            remap: migration.remap,
-          })),
+          ...(body.annotation_migrations !== undefined
+            ? {
+                annotationMigrations: body.annotation_migrations.map((migration) => ({
+                  fromDocPath: migration.from_doc_path,
+                  toDocPath: migration.to_doc_path,
+                  blockIds: migration.block_ids,
+                  ...(migration.remap !== undefined ? { remap: migration.remap } : {}),
+                })),
+              }
+            : {}),
         });
         if (!result.ok) {
           set.status = result.status;
@@ -1451,15 +1445,15 @@ export function createDocsRoutes(
             ? await store.saveCanvasSidecarBySrc({
                 src: body.src,
                 canvas: body.canvas,
-                originalHash: body.original_hash,
-                sessionId: body.session_id,
+                ...(body.original_hash !== undefined ? { originalHash: body.original_hash } : {}),
+                ...(body.session_id !== undefined ? { sessionId: body.session_id } : {}),
               })
             : await store.saveCanvasSidecar({
                 docPath: body.path,
                 src: body.src,
                 canvas: body.canvas,
-                originalHash: body.original_hash,
-                sessionId: body.session_id,
+                ...(body.original_hash !== undefined ? { originalHash: body.original_hash } : {}),
+                ...(body.session_id !== undefined ? { sessionId: body.session_id } : {}),
               });
         if (!result.ok) {
           set.status = result.status;
@@ -1489,11 +1483,11 @@ export function createDocsRoutes(
           docPath: body.path,
           src: body.src,
           canvas: body.canvas,
-          insertMdx: body.insert_mdx,
-          canvasId: body.canvas_id,
-          originalHash: body.original_hash,
-          insertAfter: body.insert_after,
-          sessionId: body.session_id,
+          ...(body.insert_mdx !== undefined ? { insertMdx: body.insert_mdx } : {}),
+          ...(body.canvas_id !== undefined ? { canvasId: body.canvas_id } : {}),
+          ...(body.original_hash !== undefined ? { originalHash: body.original_hash } : {}),
+          ...(body.insert_after !== undefined ? { insertAfter: body.insert_after } : {}),
+          ...(body.session_id !== undefined ? { sessionId: body.session_id } : {}),
         });
         if (!result.ok) {
           set.status = result.status;
@@ -1537,8 +1531,8 @@ export function createDocsRoutes(
           docPath: query.path,
           src: query.src,
           removeReference: query.remove_reference === "true",
-          canvasId: query.canvas_id,
-          originalHash: query.original_hash,
+          ...(query.canvas_id !== undefined ? { canvasId: query.canvas_id } : {}),
+          ...(query.original_hash !== undefined ? { originalHash: query.original_hash } : {}),
         });
         if (!result.ok) {
           set.status = result.status;
@@ -1569,8 +1563,8 @@ export function createDocsRoutes(
           docPath: body.path,
           src: body.src,
           sequence: body.sequence,
-          originalHash: body.original_hash,
-          sessionId: body.session_id,
+          ...(body.original_hash !== undefined ? { originalHash: body.original_hash } : {}),
+          ...(body.session_id !== undefined ? { sessionId: body.session_id } : {}),
         });
         if (!result.ok) {
           set.status = result.status;
@@ -1600,8 +1594,8 @@ export function createDocsRoutes(
           docPath: body.path,
           src: body.src,
           sequence: body.sequence,
-          originalHash: body.original_hash,
-          sessionId: body.session_id,
+          ...(body.original_hash !== undefined ? { originalHash: body.original_hash } : {}),
+          ...(body.session_id !== undefined ? { sessionId: body.session_id } : {}),
         });
         if (!result.ok) {
           set.status = result.status;

@@ -11,7 +11,7 @@ export function rollbackSidecarWrite(docsRoot: string, write: SidecarWrite): Pro
   return withPathLock(write.path, () => restoreFileWrite(docsRoot, write, "Sidecar"));
 }
 
-// TODO(port:A-FN): restoreFileWrite: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+// Stays async: it never fails; a failed restore is the returned message, and the caller holds a Promise lock.
 /** The caller holds the writer's path lock. */
 export async function restoreFileWrite(
   docsRoot: string,

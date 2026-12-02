@@ -53,7 +53,7 @@ export function primeBacklinksDb(docsRoot: string, db: Promise<Database>): void 
   });
 }
 
-// TODO(port:A-FN): indexDocSourceBestEffort: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+// Stays async: best-effort and never fails; save paths fire it without waiting.
 /**
  * Best-effort backlinks upsert for a doc bundle save. `sourcePath` is the
  * bundle's doc.json file path relative to docsRoot (e.g.
@@ -77,7 +77,7 @@ export async function indexDocSourceBestEffort(
   }
 }
 
-// TODO(port:A-FN): indexCanvasSourceBestEffort: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+// Stays async: best-effort and never fails; save paths fire it without waiting.
 /** Best-effort backlinks upsert for a canvas sidecar save. */
 export async function indexCanvasSourceBestEffort(
   docsRoot: string,

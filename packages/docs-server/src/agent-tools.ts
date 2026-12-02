@@ -38,8 +38,11 @@ import {
 } from "@codecaine-ai/sequence/schema";
 import type { SequenceAgentPatchOperation } from "@codecaine-ai/sequence/agent-schema";
 
+import { Data, Effect } from "effect";
+
 import { withPathLock } from "./path-mutex";
 import { createContentHash } from "./content-hash";
+import { FsError, runFsPromise, trySyncFs, tryFs } from "./fs-effect";
 import { draftLockStore, type DraftLockInfo } from "./draft-locks";
 import { loadDocBundle } from "./bundle";
 import {
@@ -118,7 +121,7 @@ export type DocGetResult =
   | { ok: true; doc: DocDocument; hash: string; markdown: string; bundlePath: string }
   | { ok: false; status: number; detail: string };
 
-// TODO(port:A-FN): doc_get: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: a read whose failures are already typed result values (status + detail).
 /**
  * `doc_get(docPath)` — loads a doc bundle and its markdown projection. Pure
  * read, no lock needed.
@@ -144,7 +147,7 @@ export async function doc_get(docsRoot: string, docPath: string): Promise<DocGet
 // TODO(port:S-ALIAS) DocUpdateBlocksResult stays a TypeScript type: it uses the imported type ApplyDocOpsResult.
 export type DocUpdateBlocksResult = ApplyDocOpsResult;
 
-// TODO(port:A-FN): doc_update_blocks: it returns `applyDocOpsToBundle(docsRoot, docPath, ops, e...`, which may be a Promise
+// Stays async: a thin Promise pass-through; the callee owns the work and its failures.
 /**
  * `doc_update_blocks(docPath, ops[], expectedHash, actor)` — the ONLY way
  * any caller (UI editor save OR agent tool call) mutates a doc bundle. A
@@ -180,7 +183,56 @@ type CanvasSidecarLoad =
   | { ok: true; canvas: InteractiveCanvasDocument; raw: string; hash: string }
   | { ok: false; status: number; detail: string };
 
-// TODO(port:A-FN): loadCanvasSidecar: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+/** A sidecar load failed in a way the caller answers with a status: missing, not a file, bad JSON, bad schema, refused path. */
+class SidecarLoadRefused extends Data.TaggedError("SidecarLoadRefused")<{
+  readonly status: number;
+  readonly detail: string;
+  readonly issues?: Array<{ path: string; message: string }>;
+}> {}
+
+/**
+ * Shared stat -> read -> parse step of a sidecar loader. `kind` names the sidecar in the
+ * error text ("Canvas", "Sequence"). A refused path keeps its status; any other read failure is 404.
+ */
+const readSidecarJson = Effect.fn("agent-tools.readSidecarJson")(function* (
+  docsRoot: string,
+  abs: string,
+  sidecarPath: string,
+  kind: "Canvas" | "Sequence",
+) {
+  const raw = yield* Effect.gen(function* () {
+    const fs = yield* trySyncFs(() => docsFs(docsRoot));
+    const st = yield* tryFs(() => fs.stat(abs));
+    if (!st.isFile()) {
+      return yield* new SidecarLoadRefused({ status: 404, detail: `${kind} sidecar is not a file: ${sidecarPath}` });
+    }
+    return yield* tryFs(() => fs.readFile(abs, "utf8"));
+  }).pipe(
+    Effect.catchTag("FsError", ({ cause }) =>
+      Effect.fail(
+        isDocsPathRefusal(cause)
+          ? new SidecarLoadRefused({ status: cause.status, detail: cause.message })
+          : new SidecarLoadRefused({ status: 404, detail: `${kind} sidecar not found: ${sidecarPath}` }),
+      ),
+    ),
+  );
+  const parsed = yield* Effect.try({
+    try: (): unknown => JSON.parse(raw),
+    catch: () => new SidecarLoadRefused({ status: 422, detail: `${kind} sidecar is not valid JSON: ${sidecarPath}` }),
+  });
+  return { raw, parsed };
+});
+
+/** The refusal of a sidecar load as the loaders' result value. */
+function refusalResult(refusal: SidecarLoadRefused): { ok: false; status: number; detail: string; issues?: Array<{ path: string; message: string }> } {
+  return {
+    ok: false,
+    status: refusal.status,
+    detail: refusal.detail,
+    ...(refusal.issues !== undefined ? { issues: refusal.issues } : {}),
+  };
+}
+
 /**
  * Shared stat -> read -> parse -> validate loader for a canvas sidecar's
  * ALREADY-RESOLVED absolute path. Both `canvas_get` and `canvas_apply_patch`
@@ -189,39 +241,35 @@ type CanvasSidecarLoad =
  * (404 missing / 422 bad JSON / 422 schema), and one content-hash
  * derivation. `canvasPath` is only used for error messages.
  */
-async function loadCanvasSidecar(docsRoot: string, canvasAbs: string, canvasPath: string): Promise<CanvasSidecarLoad> {
-  let raw: string;
-  try {
-    const fs = docsFs(docsRoot);
-    const st = await fs.stat(canvasAbs);
-    if (!st.isFile()) {
-      return { ok: false, status: 404, detail: `Canvas sidecar is not a file: ${canvasPath}` };
-    }
-    raw = await fs.readFile(canvasAbs, "utf8");
-  } catch (error) {
-    if (isDocsPathRefusal(error)) return { ok: false, status: error.status, detail: error.message };
-    return { ok: false, status: 404, detail: `Canvas sidecar not found: ${canvasPath}` };
-  }
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return { ok: false, status: 422, detail: `Canvas sidecar is not valid JSON: ${canvasPath}` };
-  }
+const loadCanvasSidecarEffect = Effect.fn("agent-tools.loadCanvasSidecar")(function* (
+  docsRoot: string,
+  canvasAbs: string,
+  canvasPath: string,
+) {
+  const { raw, parsed } = yield* readSidecarJson(docsRoot, canvasAbs, canvasPath, "Canvas");
   const validated = validateInteractiveCanvasDocument(parsed);
   if (!validated.ok) {
-    return {
-      ok: false,
+    return yield* new SidecarLoadRefused({
       status: 422,
       detail: `Canvas sidecar failed schema validation: ${validated.issues
         .map((issue) => `${issue.path}: ${issue.message}`)
         .join("; ")}`,
-    };
+    });
   }
-  return { ok: true, canvas: validated.document, raw, hash: createContentHash(raw) };
+  return { canvas: validated.document, raw, hash: createContentHash(raw) };
+});
+
+/** The Promise facade of loadCanvasSidecarEffect: a refusal becomes the `ok: false` result. */
+function loadCanvasSidecar(docsRoot: string, canvasAbs: string, canvasPath: string): Promise<CanvasSidecarLoad> {
+  return runFsPromise(
+    loadCanvasSidecarEffect(docsRoot, canvasAbs, canvasPath).pipe(
+      Effect.map((loaded): CanvasSidecarLoad => ({ ok: true, ...loaded })),
+      Effect.catchTag("SidecarLoadRefused", (refusal) => Effect.succeed<CanvasSidecarLoad>(refusalResult(refusal))),
+    ),
+  );
 }
 
-// TODO(port:A-FN): canvas_get: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: a read whose failures are already typed result values (status + detail).
 /**
  * `canvas_get(canvasPath, view?)`. `canvasPath` is resolved root-relative
  * (via `resolveCanvasSidecarRootRelativePath`) rather than relative to a
@@ -278,17 +326,19 @@ function applyCanvasPatchOperation(
       const objects = document.objects.map((object) => {
         if (object.id !== operation.objectId) return object;
         changed = true;
+        // Mirror the client reducer's `canvas.updateObject` semantics:
+        // `style` is DEEP-merged so a partial style patch (e.g.
+        // `{style: {fill}}`) augments the object's existing style instead
+        // of replacing it wholesale and dropping stroke/shape/etc.
+        const style = operation.patch.style
+          ? { ...object.style, ...operation.patch.style }
+          : object.style;
+        const { style: _patchStyle, ...patch } = clearsAsUndefined(operation.patch);
         return {
           ...object,
-          ...clearsAsUndefined(operation.patch),
+          ...patch,
           id: object.id,
-          // Mirror the client reducer's `canvas.updateObject` semantics:
-          // `style` is DEEP-merged so a partial style patch (e.g.
-          // `{style: {fill}}`) augments the object's existing style instead
-          // of replacing it wholesale and dropping stroke/shape/etc.
-          style: operation.patch.style
-            ? { ...object.style, ...operation.patch.style }
-            : object.style,
+          ...(style !== undefined ? { style } : {}),
         };
       });
       return { document: { ...document, objects }, changedIds: changed ? [operation.objectId] : [] };
@@ -321,13 +371,17 @@ function applyCanvasPatchOperation(
           connections: document.connections.filter(
             (connection) => !removedConnectionIds.has(connection.id),
           ),
-          annotations: document.annotations?.filter((annotation) => {
-            if (annotation.target.kind === "object") return !idSet.has(annotation.target.objectId);
-            if (annotation.target.kind === "connection") {
-              return !removedConnectionIds.has(annotation.target.connectionId);
-            }
-            return true;
-          }),
+          ...(document.annotations
+            ? {
+                annotations: document.annotations.filter((annotation) => {
+                  if (annotation.target.kind === "object") return !idSet.has(annotation.target.objectId);
+                  if (annotation.target.kind === "connection") {
+                    return !removedConnectionIds.has(annotation.target.connectionId);
+                  }
+                  return true;
+                }),
+              }
+            : {}),
         },
         changedIds: [...idSet, ...removedConnectionIds],
       };
@@ -359,13 +413,17 @@ function applyCanvasPatchOperation(
           connections: document.connections.filter(
             (connection) => connection.id !== operation.connectionId,
           ),
-          annotations: document.annotations?.filter(
-            (annotation) =>
-              !(
-                annotation.target.kind === "connection" &&
-                annotation.target.connectionId === operation.connectionId
-              ),
-          ),
+          ...(document.annotations
+            ? {
+                annotations: document.annotations.filter(
+                  (annotation) =>
+                    !(
+                      annotation.target.kind === "connection" &&
+                      annotation.target.connectionId === operation.connectionId
+                    ),
+                ),
+              }
+            : {}),
         },
         changedIds: [operation.connectionId],
       };
@@ -380,7 +438,8 @@ function applyCanvasPatchOperation(
     case "updateDescription": {
       const description = operation.description.trim() ? operation.description : undefined;
       if (document.description === description) return { document, changedIds: [] };
-      return { document: { ...document, description }, changedIds: [] };
+      const { description: _previous, ...rest } = document;
+      return { document: description === undefined ? rest : { ...rest, description }, changedIds: [] };
     }
     case "addAnnotation":
       return {
@@ -444,7 +503,7 @@ export type CanvasApplyPatchResult =
       issues?: unknown;
     };
 
-// TODO(port:A-FN): canvas_apply_patch: it returns `withPathLock(canvasAbs, async (): Promise<Can...`, which may be a Promise
+// Stays async: runs under the Promise path mutex; its failures are typed result values.
 /**
  * `canvas_apply_patch(canvasPath, actions[], expectedHash, actor)` — the
  * canvas-side counterpart to `doc_update_blocks`, carrying the SAME mutation
@@ -467,7 +526,7 @@ export async function canvas_apply_patch(
   }
   const canvasAbs = join(docsRoot, canvasRelPath);
 
-  // TODO(port:A-CALLBACK): withPathLock callback: convertible: no await or throw in try, no runner in reach, no returned Promise
+  // Stays async: the Promise path mutex takes an async callback; failures are typed result values.
   return withPathLock(canvasAbs, async (): Promise<CanvasApplyPatchResult> => {
     const loaded = await loadCanvasSidecar(docsRoot, canvasAbs, canvasPath);
     if (!loaded.ok) {
@@ -544,49 +603,44 @@ type SequenceSidecarLoad =
   | { ok: true; sequence: SequenceDocument; raw: string; hash: string }
   | { ok: false; status: number; detail: string; issues?: Array<{ path: string; message: string }> };
 
-// TODO(port:A-FN): loadSequenceSidecar: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Shared stat -> read -> parse -> validate loader for a sequence sidecar's
  * ALREADY-RESOLVED absolute path — the sequence counterpart of
  * `loadCanvasSidecar`, with the identical error taxonomy (404 missing / 422
  * bad JSON / 422 schema).
  */
-async function loadSequenceSidecar(
+const loadSequenceSidecarEffect = Effect.fn("agent-tools.loadSequenceSidecar")(function* (
+  docsRoot: string,
+  sequenceAbs: string,
+  sequencePath: string,
+) {
+  const { raw, parsed } = yield* readSidecarJson(docsRoot, sequenceAbs, sequencePath, "Sequence");
+  const validated = validateSequenceDocument(parsed);
+  if (!validated.ok) {
+    return yield* new SidecarLoadRefused({
+      status: 422,
+      detail: `Sequence sidecar failed schema validation: ${validated.errors.join("; ")}`,
+      issues: validated.errors.map((message) => ({ path: "$", message })),
+    });
+  }
+  return { sequence: parsed as SequenceDocument, raw, hash: createContentHash(raw) };
+});
+
+/** The Promise facade of loadSequenceSidecarEffect: a refusal becomes the `ok: false` result. */
+function loadSequenceSidecar(
   docsRoot: string,
   sequenceAbs: string,
   sequencePath: string,
 ): Promise<SequenceSidecarLoad> {
-  let raw: string;
-  try {
-    const fs = docsFs(docsRoot);
-    const st = await fs.stat(sequenceAbs);
-    if (!st.isFile()) {
-      return { ok: false, status: 404, detail: `Sequence sidecar is not a file: ${sequencePath}` };
-    }
-    raw = await fs.readFile(sequenceAbs, "utf8");
-  } catch (error) {
-    if (isDocsPathRefusal(error)) return { ok: false, status: error.status, detail: error.message };
-    return { ok: false, status: 404, detail: `Sequence sidecar not found: ${sequencePath}` };
-  }
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return { ok: false, status: 422, detail: `Sequence sidecar is not valid JSON: ${sequencePath}` };
-  }
-  const validated = validateSequenceDocument(parsed);
-  if (!validated.ok) {
-    return {
-      ok: false,
-      status: 422,
-      detail: `Sequence sidecar failed schema validation: ${validated.errors.join("; ")}`,
-      issues: validated.errors.map((message) => ({ path: "$", message })),
-    };
-  }
-  return { ok: true, sequence: parsed as SequenceDocument, raw, hash: createContentHash(raw) };
+  return runFsPromise(
+    loadSequenceSidecarEffect(docsRoot, sequenceAbs, sequencePath).pipe(
+      Effect.map((loaded): SequenceSidecarLoad => ({ ok: true, ...loaded })),
+      Effect.catchTag("SidecarLoadRefused", (refusal) => Effect.succeed<SequenceSidecarLoad>(refusalResult(refusal))),
+    ),
+  );
 }
 
-// TODO(port:A-FN): sequence_get: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: a read whose failures are already typed result values (status + detail).
 /** `sequence_get(sequencePath)` — root-relative sequence sidecar read, mirrors `canvas_get`. */
 export async function sequence_get(
   docsRoot: string,
@@ -637,7 +691,7 @@ export type SequenceApplyPatchResult =
       issues?: unknown;
     };
 
-// TODO(port:A-FN): sequence_apply_patch: it returns `withPathLock(sequenceAbs, async (): Promise<S...`, which may be a Promise
+// Stays async: runs under the Promise path mutex; its failures are typed result values.
 /**
  * `sequence_apply_patch(sequencePath, operations[], expectedHash, actor)` —
  * the sequence-side counterpart to `canvas_apply_patch`, carrying the SAME
@@ -664,7 +718,7 @@ export async function sequence_apply_patch(
   }
   const sequenceAbs = join(docsRoot, sequenceRelPath);
 
-  // TODO(port:A-CALLBACK): withPathLock callback: convertible: no await or throw in try, no runner in reach, no returned Promise
+  // Stays async: the Promise path mutex takes an async callback; failures are typed result values.
   return withPathLock(sequenceAbs, async (): Promise<SequenceApplyPatchResult> => {
     const loaded = await loadSequenceSidecar(docsRoot, sequenceAbs, sequencePath);
     if (!loaded.ok) {
@@ -829,14 +883,14 @@ function missingPatchDetail(patchId: string): string {
     : `No undoable patch found for id: ${patchId}`;
 }
 
-// TODO(port:A-FN): undo_patch: it returns `undoStoredPatch(docsRoot, patchId, stored)`, which may be a Promise
+// Stays async: a thin Promise pass-through; the callee owns the work and its failures.
 export async function undo_patch(docsRoot: string, patchId: string): Promise<UndoPatchResult> {
   const stored = getStoredPatch(patchId, docsRoot);
   if (!stored) return { ok: false, status: 404, detail: missingPatchDetail(patchId) };
   return undoStoredPatch(docsRoot, patchId, stored);
 }
 
-// TODO(port:A-FN): undoStoredPatch: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+// Stays async: runs under the Promise path mutex; its failures are typed result values.
 async function undoStoredPatch(docsRoot: string, patchId: string, stored: StoredPatch): Promise<UndoPatchResult> {
 
   // Every target the undo would write, unlink or rename (compound members
@@ -873,20 +927,19 @@ async function undoStoredPatch(docsRoot: string, patchId: string, stored: Stored
     };
     const undonePatchIds: string[] = [];
     for (const [index, member] of members.entries()) {
-      let result: UndoPatchResult;
-      try {
-        result = await undoStoredPatch(docsRoot, member.id, member.patch!);
-      } catch (error) {
-        putBack(index);
-        throw error;
-      }
+      // A failed member undo puts the rest back, then rejects with the same error as before.
+      const result = await runFsPromise(
+        tryFs(() => undoStoredPatch(docsRoot, member.id, member.patch!)).pipe(
+          Effect.onError(() => Effect.sync(() => putBack(index))),
+        ),
+      );
       if (!result.ok) {
         putBack(index);
         return {
           ok: false,
           status: result.status,
           detail: `Cannot undo compound patch ${patchId}: member ${member.id} failed: ${result.detail}`,
-          current_hash: result.current_hash,
+          ...(result.current_hash !== undefined ? { current_hash: result.current_hash } : {}),
           failedPatchId: member.id,
           undonePatchIds,
         };
@@ -913,7 +966,7 @@ async function undoStoredPatch(docsRoot: string, patchId: string, stored: Stored
           result.status === 409
             ? "Cannot undo: the document changed since this patch was applied."
             : result.detail,
-        current_hash: result.current_hash,
+        ...(result.current_hash !== undefined ? { current_hash: result.current_hash } : {}),
       };
     }
     deleteStoredPatch(patchId, docsRoot);
@@ -947,10 +1000,11 @@ async function undoStoredPatch(docsRoot: string, patchId: string, stored: Stored
       return { ok: false, status: 400, detail: "Cannot undo: invalid sidecar snapshot path." };
     }
     const locked = resolvedFiles as Array<(typeof files)[number] & { abs: string }>;
-    // TODO(port:A-CALLBACK): acquire: it returns `withPathLock(locked[index].abs, () => acquire...`, which may be a Promise
+    // Stays async: takes the sidecar path locks one by one through the Promise path mutex.
     const acquire = async (index: number): Promise<UndoPatchResult> => {
-      if (index < locked.length) {
-        return withPathLock(locked[index].abs, () => acquire(index + 1));
+      const next = locked[index];
+      if (next !== undefined) {
+        return withPathLock(next.abs, () => acquire(index + 1));
       }
       const fs = docsFs(docsRoot);
       // Re-checked inside the locks, before the first read or change.
@@ -978,18 +1032,22 @@ async function undoStoredPatch(docsRoot: string, patchId: string, stored: Stored
             ok: false,
             status: 409,
             detail: `Cannot undo: sidecar changed since this patch was applied: ${file.path}`,
-            current_hash: currentHash ?? undefined,
+            ...(currentHash !== null ? { current_hash: currentHash } : {}),
           };
         }
       }
 
       for (const file of locked) {
         if (file.beforeContent === null) {
-          try {
-            await fs.unlink(file.abs);
-          } catch (error) {
-            if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-          }
+          // A file that is already gone is the undo's end state; any other failure rejects as before.
+          await runFsPromise(
+            tryFs(() => fs.unlink(file.abs)).pipe(
+              Effect.catchIf(
+                (error: FsError) => (error.cause as NodeJS.ErrnoException | null)?.code === "ENOENT",
+                () => Effect.void,
+              ),
+            ),
+          );
         } else {
           await fs.atomicWrite(file.abs, file.beforeContent);
         }
@@ -1002,7 +1060,7 @@ async function undoStoredPatch(docsRoot: string, patchId: string, stored: Stored
 
   if (stored.kind === "sequence") {
     const sequenceAbs = join(docsRoot, stored.path);
-    // TODO(port:A-CALLBACK): withPathLock callback: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+    // Stays async: the Promise path mutex takes an async callback; failures are typed result values.
     return withPathLock(sequenceAbs, async (): Promise<UndoPatchResult> => {
       const fs = docsFs(docsRoot);
       // Re-checked inside the lock, before the read and the write.
@@ -1033,7 +1091,7 @@ async function undoStoredPatch(docsRoot: string, patchId: string, stored: Stored
   }
 
   const canvasAbs = join(docsRoot, stored.path);
-  // TODO(port:A-CALLBACK): withPathLock callback: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+  // Stays async: the Promise path mutex takes an async callback; failures are typed result values.
   return withPathLock(canvasAbs, async (): Promise<UndoPatchResult> => {
     const fs = docsFs(docsRoot);
     // Re-checked inside the lock, before the read and the write.
@@ -1072,7 +1130,7 @@ export type AnnotationListResult =
   | { ok: true; annotations: DocAnnotation[]; hash: string | null }
   | { ok: false; status: number; detail: string };
 
-// TODO(port:A-FN): annotation_list: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: a thin Promise pass-through; the callee owns the work and its failures.
 /** `annotation_list(docPath)` — pass-through to `getBundleAnnotations`. */
 export async function annotation_list(
   docsRoot: string,
@@ -1088,7 +1146,7 @@ export type AnnotationResolveResult =
   | { ok: true; annotations: AnnotationsDocument; hash: string }
   | { ok: false; status: number; detail: string; current_hash?: string; held_by?: DraftLockInfo };
 
-// TODO(port:A-FN): annotation_resolve: it returns `resolveBundleAnnotation(docsRoot, docPath, an...`, which may be a Promise
+// Stays async: a thin Promise pass-through; the callee owns the work and its failures.
 /**
  * `annotation_resolve(annotationId, response?)` — pass-through to
  * `resolveBundleAnnotation`. `response` (an optional agent/human note on why
@@ -1119,7 +1177,7 @@ export type ProposalStageMetadata = typeof ProposalStageMetadata.Type
 // TODO(port:S-ALIAS) ProposalStageResult stays a TypeScript type: it uses the imported type StageBundleProposalResult.
 export type ProposalStageResult = StageBundleProposalResult;
 
-// TODO(port:A-FN): proposal_stage: it returns `stageBundleProposal( docsRoot, docPath, { ops...`, which may be a Promise
+// Stays async: a thin Promise pass-through; the callee owns the work and its failures.
 /**
  * `proposal_stage(docPath, ops, summary, expectedHash?, actor?, metadata?)` —
  * validates a doc patch without applying it, then persists it for review.
@@ -1141,10 +1199,10 @@ export async function proposal_stage(
     {
       ops,
       summary,
-      expectedHash,
-      annotationId: metadata?.annotationId,
-      alias: metadata?.alias,
-      sessionId: actor,
+      ...(expectedHash !== undefined ? { expectedHash } : {}),
+      ...(metadata?.annotationId !== undefined ? { annotationId: metadata.annotationId } : {}),
+      ...(metadata?.alias !== undefined ? { alias: metadata.alias } : {}),
+      ...(actor !== undefined ? { sessionId: actor } : {}),
     },
     actor,
   );
@@ -1153,7 +1211,7 @@ export async function proposal_stage(
 // TODO(port:S-ALIAS) ProposalListResult stays a TypeScript type: it uses the imported type GetBundleProposalsResult.
 export type ProposalListResult = GetBundleProposalsResult;
 
-// TODO(port:A-FN): proposal_list: it returns `getBundleProposals(docsRoot, docPath)`, which may be a Promise
+// Stays async: a thin Promise pass-through; the callee owns the work and its failures.
 /** `proposal_list(docPath)` — lists proposals with computed staleness. */
 export async function proposal_list(
   docsRoot: string,
@@ -1171,7 +1229,7 @@ export type ChangeSetListResult =
   | { ok: true; changesets: DocChangeSetView[] }
   | ChangeSetFailure;
 
-// TODO(port:A-FN): changeset_list: it returns `listChangeSets(docsRoot)`, which may be a Promise
+// Stays async: a thin Promise pass-through; the callee owns the work and its failures.
 /** Lists every corpus-level multi-document change-set with live enrichment. */
 export async function changeset_list(docsRoot: string): Promise<ChangeSetListResult> {
   // Dynamic imports avoid a runtime cycle: the change-set accept protocol
@@ -1185,7 +1243,7 @@ export type ChangeSetStageResult =
   | { ok: true; changeset: DocChangeSetView }
   | ChangeSetFailure;
 
-// TODO(port:A-FN): changeset_stage: it returns `createChangeSet(docsRoot, input)`, which may be a Promise
+// Stays async: a thin Promise pass-through; the callee owns the work and its failures.
 /** Creates one open multi-document change-set record. */
 export async function changeset_stage(
   docsRoot: string,
@@ -1195,7 +1253,7 @@ export async function changeset_stage(
   return createChangeSet(docsRoot, input);
 }
 
-// TODO(port:A-FN): changeset_bind: it returns `bindChangeSetPullRequest(docsRoot, id, prUrl)`, which may be a Promise
+// Stays async: a thin Promise pass-through; the callee owns the work and its failures.
 /** Binds an open change-set staged on a branch to that branch's pull request. */
 export async function changeset_bind(docsRoot: string, id: string, prUrl: string) {
   const { bindChangeSetPullRequest } = await import("./changesets/changeset-ops");
@@ -1206,21 +1264,21 @@ export async function changeset_bind(docsRoot: string, id: string, prUrl: string
 // doc_history / doc_history_restore
 // ---------------------------------------------------------------------------
 
-// TODO(port:A-FN): doc_history: it returns `listDocHistory(docsRoot, docPath)`, which may be a Promise
+// Stays async: a thin Promise pass-through; the callee owns the work and its failures.
 /** The saved versions of one page, newest first. */
 export async function doc_history(docsRoot: string, docPath: string) {
   const { listDocHistory } = await import("./doc-history-ops");
   return listDocHistory(docsRoot, docPath);
 }
 
-// TODO(port:A-FN): doc_history_restore: it returns `restoreDocVersion(docsRoot, docPath, hash, ex...`, which may be a Promise
+// Stays async: a thin Promise pass-through; the callee owns the work and its failures.
 /** Restores a page to one version's bytes as a new version (writer `restore`). */
 export async function doc_history_restore(docsRoot: string, docPath: string, hash: string, expectedHash?: string, actor?: string) {
   const { restoreDocVersion } = await import("./doc-history-ops");
   return restoreDocVersion(docsRoot, docPath, hash, expectedHash, actor);
 }
 
-// TODO(port:A-FN): move_blocks: it returns `moveBlocksChangeSet(docsRoot, input)`, which may be a Promise
+// Stays async: a thin Promise pass-through; the callee owns the work and its failures.
 /** Stages one identity-preserving cross-document block move. */
 export async function move_blocks(
   docsRoot: string,
@@ -1230,7 +1288,7 @@ export async function move_blocks(
   return moveBlocksChangeSet(docsRoot, input);
 }
 
-// TODO(port:A-FN): merge_docs: it returns `mergeDocsChangeSet(docsRoot, input)`, which may be a Promise
+// Stays async: a thin Promise pass-through; the callee owns the work and its failures.
 /** Stages a document merge as move-all plus a final delete-doc tree op. */
 export async function merge_docs(
   docsRoot: string,
@@ -1240,7 +1298,7 @@ export async function merge_docs(
   return mergeDocsChangeSet(docsRoot, input);
 }
 
-// TODO(port:A-FN): split_doc: it returns `splitDocChangeSet(docsRoot, input)`, which may be a Promise
+// Stays async: a thin Promise pass-through; the callee owns the work and its failures.
 /** Stages a split as create-doc plus the shared move primitive. */
 export async function split_doc(
   docsRoot: string,

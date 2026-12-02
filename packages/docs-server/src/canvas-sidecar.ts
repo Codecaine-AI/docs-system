@@ -20,7 +20,8 @@ import { createContentHash } from "./content-hash";
 import { draftLockStore, type DraftLockInfo } from "./draft-locks";
 import { indexCanvasSourceBestEffort } from "./backlinks-cache";
 import { pageHashRequired } from "./doc-ops";
-import { Schema } from "effect"
+import { Effect, Schema } from "effect"
+import { runFsPromise, tryFs } from "./fs-effect";
 
 /** The refusal text of a sidecar or legacy page write with no hash under CODECAINE_DOCS_REQUIRE_HASH=1 (428). */
 export const ORIGINAL_HASH_REQUIRED =
@@ -89,7 +90,7 @@ export const CanvasSidecarListEntry = Schema.Struct({
 })
 export type CanvasSidecarListEntry = typeof CanvasSidecarListEntry.Type
 
-// TODO(port:A-FN): listCanvasSidecars: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: it never fails; an unreadable folder or file is skipped or listed with null id/title.
 /**
  * Read-only recursive scan of `docsRoot` for `*.canvas.json` sidecars — the
  * inventory behind `GET /api/canvases` (external canvas editors list the
@@ -103,7 +104,7 @@ export async function listCanvasSidecars(docsRoot: string): Promise<CanvasSideca
   const entries: CanvasSidecarListEntry[] = [];
   const fs = docsFs(docsRoot);
 
-  // TODO(port:A-CALLBACK): walk: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+  // Stays async: the recursive step of listCanvasSidecars; it never fails.
   async function walk(relPath: string): Promise<void> {
     let dirEntries;
     try {
@@ -272,7 +273,7 @@ export const DocsSourceFileLoadError = Schema.Struct({
 })
 export type DocsSourceFileLoadError = typeof DocsSourceFileLoadError.Type
 
-// TODO(port:A-FN): loadDocsSourceFile: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+// Stays async: expected failures are a returned { error } result; a failed read after a good stat rejects unchanged.
 /**
  * Loads a markdown/MDX docs source file confined under `docsRoot` (path
  * predicate + traversal guard + size cap).
@@ -346,7 +347,7 @@ export const CanvasSidecarByDocPathError = Schema.Struct({
 })
 export type CanvasSidecarByDocPathError = typeof CanvasSidecarByDocPathError.Type
 
-// TODO(port:A-FN): loadCanvasSidecarByDocPath: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+// Stays async: it never fails; every failure is a returned { error } result.
 /**
  * Loads a canvas sidecar resolved RELATIVE TO a referencing doc's own
  * directory (the legacy `.mdx` `<Canvas src>` embed form), together with the
@@ -430,7 +431,7 @@ export const CanvasSidecarBySrcError = Schema.Struct({
 })
 export type CanvasSidecarBySrcError = typeof CanvasSidecarBySrcError.Type
 
-// TODO(port:A-FN): loadCanvasSidecarBySrc: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+// Stays async: it never fails; every failure is a returned { error } result.
 /**
  * Loads a canvas sidecar addressed by a DOCS-ROOT-RELATIVE `src` (the form
  * `GET /api/canvas?src=` and `GET /api/canvases` speak) — no referencing doc
@@ -492,7 +493,7 @@ export function canvasSidecarResponse(loaded: CanvasSidecarByDocPathLoadResult) 
   };
 }
 
-// TODO(port:A-FN): writeCanvasSidecarFile: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: refusals are a returned result; one atomic write whose I/O error rejects unchanged.
 async function writeCanvasSidecarFile(
   docsRoot: string,
   canvasRelPath: string,
@@ -513,6 +514,28 @@ async function writeCanvasSidecarFile(
 // ---------------------------------------------------------------------------
 // Save / create / delete
 // ---------------------------------------------------------------------------
+
+/**
+ * Records the page's version before a rewrite. A failed history write is a typed refusal (its own
+ * status, a 500); null when the version is recorded. Any other failure rejects with its original error.
+ */
+function recordPageVersion(
+  docsRoot: string,
+  fileAbs: string,
+  nextContent: string,
+  previous: string,
+): Promise<{ ok: false; status: number; detail: string } | null> {
+  return runFsPromise(
+    tryFs(() => recordDocFileVersion(docsRoot, fileAbs, nextContent, { previous })).pipe(
+      Effect.as(null),
+      Effect.catchTag("FsError", (error) =>
+        isDocHistoryWriteError(error.cause)
+          ? Effect.succeed({ ok: false as const, status: error.cause.status, detail: error.cause.message })
+          : Effect.fail(error),
+      ),
+    ),
+  );
+}
 
 export const CanvasSidecarWireResponse = Schema.Struct({
   path: Schema.mutableKey(Schema.String),
@@ -547,7 +570,6 @@ export type SaveCanvasSidecarResult =
       held_by?: DraftLockInfo;
     };
 
-// TODO(port:A-FN): saveCanvasSidecar: it returns `withPathLock(keyLookup.canvasAbs, async (): P...`, which may be a Promise
 /**
  * Whole-document save of an EXISTING doc-relative canvas sidecar with the
  * full mutation contract: hash precondition (409) -> draft-lock precondition
@@ -555,6 +577,7 @@ export type SaveCanvasSidecarResult =
  * read-check-write sequence runs inside `withPathLock` keyed on the sidecar's
  * absolute path.
  */
+// Stays async: a route handler; every expected failure is a returned result.
 export async function saveCanvasSidecar(
   docsRoot: string,
   input: SaveCanvasSidecarInput,
@@ -567,7 +590,7 @@ export async function saveCanvasSidecar(
     return { ok: false, status: keyLookup.error.status, detail: keyLookup.error.detail };
   }
 
-  // TODO(port:A-CALLBACK): withPathLock callback: convertible: no await or throw in try, no runner in reach, no returned Promise
+  // Stays async: withPathLock (path-mutex.ts) takes a Promise callback; every refusal is a returned result.
   return withPathLock(keyLookup.canvasAbs, async (): Promise<SaveCanvasSidecarResult> => {
     const loaded = await loadCanvasSidecarByDocPath(docsRoot, input.docPath, input.src);
     if ("error" in loaded) {
@@ -651,7 +674,6 @@ export type SaveCanvasSidecarBySrcResult =
       held_by?: DraftLockInfo;
     };
 
-// TODO(port:A-FN): saveCanvasSidecarBySrc: it returns `withPathLock(keyLookup.canvasAbs, async (): P...`, which may be a Promise
 /**
  * Whole-document save of an EXISTING canvas sidecar addressed by a
  * docs-root-relative `src` (the form Canvas Studio saves through after
@@ -661,6 +683,7 @@ export type SaveCanvasSidecarBySrcResult =
  * persist -> best-effort backlinks reindex, all inside `withPathLock` keyed
  * on the sidecar's absolute path.
  */
+// Stays async: a route handler; every expected failure is a returned result.
 export async function saveCanvasSidecarBySrc(
   docsRoot: string,
   input: SaveCanvasSidecarBySrcInput,
@@ -673,7 +696,7 @@ export async function saveCanvasSidecarBySrc(
     return { ok: false, status: keyLookup.error.status, detail: keyLookup.error.detail };
   }
 
-  // TODO(port:A-CALLBACK): withPathLock callback: convertible: no await or throw in try, no runner in reach, no returned Promise
+  // Stays async: withPathLock (path-mutex.ts) takes a Promise callback; every refusal is a returned result.
   return withPathLock(keyLookup.canvasAbs, async (): Promise<SaveCanvasSidecarBySrcResult> => {
     const loaded = await loadCanvasSidecarBySrc(docsRoot, input.src);
     if ("error" in loaded) {
@@ -745,7 +768,6 @@ export type CreateCanvasSidecarResult =
       held_by?: DraftLockInfo;
     };
 
-// TODO(port:A-FN): createCanvasSidecar: it returns `withPathLock(canvasAbs, async (): Promise<Cre...`, which may be a Promise
 /**
  * Creates a NEW doc-relative canvas sidecar (409 when it already exists),
  * optionally inserting a `<Canvas id src />` MDX reference into the
@@ -753,6 +775,7 @@ export type CreateCanvasSidecarResult =
  * concurrent creates for the same new sidecar path can't both pass the
  * "does not exist yet" check.
  */
+// Stays async: a route handler; every expected failure is a returned result.
 export async function createCanvasSidecar(
   docsRoot: string,
   input: CreateCanvasSidecarInput,
@@ -793,7 +816,7 @@ export async function createCanvasSidecar(
     return { ok: false, status: 400, detail: `Canvas path escapes docs directory: ${input.src}` };
   }
 
-  // TODO(port:A-CALLBACK): withPathLock callback: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+  // Stays async: withPathLock (path-mutex.ts) takes a Promise callback; every refusal is a returned result.
   return withPathLock(canvasAbs, async (): Promise<CreateCanvasSidecarResult> => {
     const fs = docsFs(docsRoot);
     // Every target this create changes, inside the lock and before the first write.
@@ -854,13 +877,9 @@ export async function createCanvasSidecar(
         input.insertAfter,
       );
       // A doc.json page rewrite records its version first (a no-op for an MDX page).
-      try {
-        await recordDocFileVersion(docsRoot, loadedDoc.fileAbs, nextContent, { previous: loadedDoc.content });
-      } catch (error) {
-        // A failed history write fails the save with a typed 500, before the page changes.
-        if (isDocHistoryWriteError(error)) return { ok: false, status: error.status, detail: error.message };
-        throw error;
-      }
+      // A failed history write fails the save with a typed 500, before the page changes.
+      const historyRefusal = await recordPageVersion(docsRoot, loadedDoc.fileAbs, nextContent, loadedDoc.content);
+      if (historyRefusal) return historyRefusal;
       await fs.atomicWrite(loadedDoc.fileAbs, nextContent);
       response.mdx_content = nextContent;
       response.mdx_content_hash = createContentHash(nextContent);
@@ -881,11 +900,11 @@ export type DeleteCanvasSidecarInput = typeof DeleteCanvasSidecarInput.Type
 export const DeleteCanvasSidecarResult = Schema.Union([Schema.Struct({ ok: Schema.mutableKey(Schema.Literal(true)), response: Schema.mutableKey(Schema.Struct({ path: Schema.mutableKey(Schema.String), canvas_path: Schema.mutableKey(Schema.String), mdx_content_hash: Schema.mutableKey(Schema.optionalKey(Schema.String)), deleted: Schema.mutableKey(Schema.Literal(true)) })) }), Schema.Struct({ ok: Schema.mutableKey(Schema.Literal(false)), status: Schema.mutableKey(Schema.Number), detail: Schema.mutableKey(Schema.String), current_hash: Schema.mutableKey(Schema.optionalKey(Schema.String)), original_hash: Schema.mutableKey(Schema.optionalKey(Schema.String)) })])
 export type DeleteCanvasSidecarResult = typeof DeleteCanvasSidecarResult.Type
 
-// TODO(port:A-FN): deleteCanvasSidecar: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Deletes a doc-relative canvas sidecar, optionally removing its `<Canvas>`
  * MDX reference from the referencing doc (hash-preconditioned).
  */
+// Stays async: a route handler; every expected failure is a returned result.
 export async function deleteCanvasSidecar(
   docsRoot: string,
   input: DeleteCanvasSidecarInput,
@@ -922,12 +941,8 @@ export async function deleteCanvasSidecar(
     }
     const nextContent = removeCanvasReferenceFromContent(loaded.docContent, canvasId, input.src);
     if (nextContent !== loaded.docContent) {
-      try {
-        await recordDocFileVersion(docsRoot, loaded.docAbs, nextContent, { previous: loaded.docContent });
-      } catch (error) {
-        if (isDocHistoryWriteError(error)) return { ok: false, status: error.status, detail: error.message };
-        throw error;
-      }
+      const historyRefusal = await recordPageVersion(docsRoot, loaded.docAbs, nextContent, loaded.docContent);
+      if (historyRefusal) return historyRefusal;
       await fs.atomicWrite(loaded.docAbs, nextContent);
     }
     mdxContentHash = createContentHash(nextContent);
@@ -938,7 +953,7 @@ export async function deleteCanvasSidecar(
     response: {
       path: loaded.docPath,
       canvas_path: loaded.canvasRelPath,
-      mdx_content_hash: mdxContentHash,
+      ...(mdxContentHash !== undefined ? { mdx_content_hash: mdxContentHash } : {}),
       deleted: true as const,
     },
   };
