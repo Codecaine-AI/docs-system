@@ -11,7 +11,21 @@ import { dirname, isAbsolute, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { $ } from "bun";
 import { SETS, type Brief } from "./schema";
-import { Schema } from "effect"
+import { Config, Console, Data, Effect, Option, Schema } from "effect"
+
+/** A step of the writer round failed: a missing source, a failed write, a refused stop. The message is what the round reports. */
+export class WriterFailure extends Data.TaggedError("WriterFailure")<{ readonly message: string }> {}
+
+/** Runs a Promise step in the Effect error channel. A rejection becomes a WriterFailure with the same message. */
+const io = <A>(run: () => PromiseLike<A>): Effect.Effect<A, WriterFailure> =>
+  Effect.tryPromise({
+    try: async () => run(),
+    catch: (cause) => new WriterFailure({ message: cause instanceof Error ? cause.message : String(cause) }),
+  });
+
+/** An env var of this process through Config, or undefined when unset or empty. */
+const envValue = (name: string): Effect.Effect<string | undefined> =>
+  Config.option(Config.String(name)).pipe(Effect.map((value) => Option.getOrUndefined(value) || undefined), Effect.orDie);
 
 export const REPO = resolve(import.meta.dir, "../..");
 export const WRITER = { model: "claude-opus-5-5", effort: "medium" } as const;
@@ -40,7 +54,7 @@ export function cleanEnv(extra: Record<string, string> = {}): Record<string, str
   return { ...env, ...extra };
 }
 
-// TODO(port:A-FN): authSettings: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: an exported Promise API of the writer round; it has no failure to type.
 /**
  * A settings file holding only the user's API auth, so a child `claude` can run with `--setting-sources ""`:
  * no user CLAUDE.md, hooks, plugins or skills reach the writer or the Opus judge.
@@ -56,23 +70,25 @@ export async function authSettings(dir: string): Promise<string[]> {
   return ["--settings", file];
 }
 
-// TODO(port:A-FN): docsMcpEnv: convertible: no await or throw in try, no runner in reach, no returned Promise
 /**
  * The environment that runs the docs MCP and daemon of `root` (this worktree by default) in their own state folder.
  * The daemon reads sibling Core repos at docs-mcp/../../.. (canvas, sequence, annotations). A worktree outside
  * a Core checkout gets that layout as symlinks to its own repo and its external/ submodules.
  */
-export async function docsMcpEnv(stateDir: string, root = REPO): Promise<Record<string, string>> {
+export const docsMcpEnvEffect = Effect.fn("docsMcpEnv")(function* (stateDir: string, root = REPO) {
   const env: Record<string, string> = { CODECAINE_DOCS_STATE_DIR: stateDir };
   if (existsSync(join(root, "../canvas/packages/canvas"))) return env;
   const core = join(root, ".tmp/quality-climb/core-layout");
-  await mkdir(core, { recursive: true });
+  yield* io(() => mkdir(core, { recursive: true }));
   const links: Record<string, string> = { "docs-system": root, canvas: "external/canvas", sequence: "external/sequence", annotations: "external/annotations" };
   // Writers start at once, so another one can make a link between the check and the symlink call.
   for (const [name, target] of Object.entries(links)) {
-    if (!existsSync(join(core, name))) await symlink(resolve(root, target), join(core, name)).catch((error) => { if (error.code !== "EEXIST") throw error; });
+    if (!existsSync(join(core, name))) yield* io(() => symlink(resolve(root, target), join(core, name)).catch((error) => (error.code === "EEXIST" ? undefined : Promise.reject(error))));
   }
-  return { ...env, CODECAINE_DOCS_PACKAGE_ROOT: join(core, "docs-system/packages/docs-mcp") };
+  return { ...env, CODECAINE_DOCS_PACKAGE_ROOT: join(core, "docs-system/packages/docs-mcp") } as Record<string, string>;
+});
+export async function docsMcpEnv(stateDir: string, root = REPO): Promise<Record<string, string>> {
+  return Effect.runPromise(docsMcpEnvEffect(stateDir, root));
 }
 
 /**
@@ -89,23 +105,30 @@ export const sourcePaths = (brief: Brief) => brief.sources.map((s) => resolve(SO
  * The checkout that holds SOURCE_REF: this one, or HILL_CLIMB_TARGET when this one lacks it. A climb's builder repo has one
  * root commit and no history, and the climb driver names the target checkout in HILL_CLIMB_TARGET.
  */
-export function sourceRepo(): string {
-  const repos = [REPO, process.env.HILL_CLIMB_TARGET].filter((r): r is string => !!r);
+export const sourceRepoEffect = Effect.fn("sourceRepo")(function* () {
+  const target = yield* envValue("HILL_CLIMB_TARGET");
+  const repos = [REPO, target].filter((r): r is string => !!r);
   const repo = repos.find((r) => Bun.spawnSync(["git", "-C", r, "cat-file", "-e", `${SOURCE_REF}^{tree}`]).exitCode === 0);
-  if (!repo) throw new Error(`No checkout has SOURCE_REF ${SOURCE_REF}. Looked in ${repos.join(" and ")}.`);
+  if (!repo) return yield* new WriterFailure({ message: `No checkout has SOURCE_REF ${SOURCE_REF}. Looked in ${repos.join(" and ")}.` });
   return repo;
+});
+export function sourceRepo(): string {
+  return Effect.runSync(sourceRepoEffect());
 }
 
-// TODO(port:A-FN): freezeSources: convertible: no await or throw in try, no runner in reach, no returned Promise
 /** Unpacks each repo source of `briefs` that the snapshot lacks from SOURCE_REF. */
-export async function freezeSources(briefs: Brief[]): Promise<void> {
+export const freezeSourcesEffect = Effect.fn("freezeSources")(function* (briefs: Brief[]) {
   const missing = [...new Set(briefs.flatMap((b) => b.sources).filter((s) => !isAbsolute(s) && !existsSync(join(SOURCE_ROOT, s))))];
   if (missing.length === 0) return;
-  await mkdir(SOURCE_ROOT, { recursive: true });
-  await $`git -C ${sourceRepo()} archive ${SOURCE_REF} ${missing} | tar -x -f - -C ${SOURCE_ROOT}`.quiet();
+  yield* io(() => mkdir(SOURCE_ROOT, { recursive: true }));
+  const repo = yield* sourceRepoEffect();
+  yield* io(() => $`git -C ${repo} archive ${SOURCE_REF} ${missing} | tar -x -f - -C ${SOURCE_ROOT}`.quiet());
   // In a pipe, a tar that reads no input can exit 0 (bsdtar on macOS does), so check the files.
   const still = missing.filter((s) => !existsSync(join(SOURCE_ROOT, s)));
-  if (still.length) throw new Error(`After unpacking ${SOURCE_REF}, ${still.length} brief source(s) are still missing: ${still.join(", ")}.`);
+  if (still.length) return yield* new WriterFailure({ message: `After unpacking ${SOURCE_REF}, ${still.length} brief source(s) are still missing: ${still.join(", ")}.` });
+});
+export async function freezeSources(briefs: Brief[]): Promise<void> {
+  return Effect.runPromise(freezeSourcesEffect(briefs));
 }
 export const pagePath = (pageDir: string, brief: Brief) => join(pageDir, "corpus/docs", brief.slug, "doc.json");
 
@@ -150,28 +173,28 @@ export function parseTranscript(jsonl: string): Omit<WriterMetrics, "briefId" | 
   };
 }
 
-// TODO(port:A-FN): writePage: it awaits inside the operand of another await
 /**
  * Makes the brief's scratch corpus in `pageDir`, runs the writer, and saves writer.jsonl and metrics.json.
  * `systemRoot` is the Docs System checkout whose docs MCP and themes the writer uses (this worktree by default).
  */
-export async function writePage(brief: Brief, pageDir: string, stateDir: string, settingsArgs: string[], systemRoot = REPO): Promise<WriterMetrics> {
-  await freezeSources([brief]);
+export const writePageEffect = Effect.fn("writePage")(function* (brief: Brief, pageDir: string, stateDir: string, settingsArgs: string[], systemRoot = REPO) {
+  yield* freezeSourcesEffect([brief]);
   const corpus = join(pageDir, "corpus");
-  await mkdir(join(corpus, "docs"), { recursive: true });
+  yield* io(() => mkdir(join(corpus, "docs"), { recursive: true }));
   // A failed earlier run can leave a partial page: the retry starts from no page.
-  await rm(dirname(pagePath(pageDir, brief)), { recursive: true, force: true });
-  await writeFile(join(corpus, "codecaine.docs.json"), JSON.stringify({ id: `quality-climb-${brief.slug}`, name: brief.title, kind: "core", docsRoot: "docs", products: ["docs"] }, null, 2));
+  yield* io(() => rm(dirname(pagePath(pageDir, brief)), { recursive: true, force: true }));
+  yield* io(() => writeFile(join(corpus, "codecaine.docs.json"), JSON.stringify({ id: `quality-climb-${brief.slug}`, name: brief.title, kind: "core", docsRoot: "docs", products: ["docs"] }, null, 2)));
   // Discovery finds a project only when its docs root holds a bundle: seed an empty root page.
   const root = { schemaVersion: 1, id: "doc-quality-climb-root", title: "Quality Climb", root: "root", blocks: { root: { id: "root", type: "paragraph", props: {}, children: [] } } };
-  await writeFile(join(corpus, "docs/doc.json"), JSON.stringify(root, null, 2));
-  if (!existsSync(join(corpus, "themes"))) await symlink(join(systemRoot, "themes"), join(corpus, "themes"));
+  yield* io(() => writeFile(join(corpus, "docs/doc.json"), JSON.stringify(root, null, 2)));
+  if (!existsSync(join(corpus, "themes"))) yield* io(() => symlink(join(systemRoot, "themes"), join(corpus, "themes")));
   const mcpConfig = join(pageDir, "mcp.json");
-  await writeFile(mcpConfig, JSON.stringify({ mcpServers: { "docs-system": {
+  const mcpEnv = yield* docsMcpEnvEffect(stateDir, systemRoot);
+  yield* io(() => writeFile(mcpConfig, JSON.stringify({ mcpServers: { "docs-system": {
     type: "stdio", command: process.execPath,
     args: [join(systemRoot, "packages/docs-mcp/src/cli.ts"), "mcp", "--workspace", corpus],
-    env: await docsMcpEnv(stateDir, systemRoot),
-  } } }, null, 2));
+    env: mcpEnv,
+  } } }, null, 2)));
 
   const sourceDirs = [...new Set(sourcePaths(brief).map((p) => dirname(p)))];
   const args = [
@@ -186,70 +209,77 @@ export async function writePage(brief: Brief, pageDir: string, stateDir: string,
   ];
   const proc = Bun.spawn(["claude", ...args], { cwd: corpus, env: cleanEnv(), stdin: "ignore", stdout: "pipe", stderr: "pipe" });
   const timer = setTimeout(() => proc.kill(), WRITER_TIMEOUT_MS);
-  const [stdout, stderr, exitCode] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
+  const [stdout, stderr, exitCode] = yield* io(() => Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]));
   clearTimeout(timer);
-  await writeFile(join(pageDir, "writer.jsonl"), stdout);
-  if (stderr.trim()) await writeFile(join(pageDir, "writer.stderr.txt"), stderr);
+  yield* io(() => writeFile(join(pageDir, "writer.jsonl"), stdout));
+  if (stderr.trim()) yield* io(() => writeFile(join(pageDir, "writer.stderr.txt"), stderr));
   const metrics: WriterMetrics = { briefId: brief.id, model: WRITER.model, effort: WRITER.effort, exitCode, ...parseTranscript(stdout) };
   // metrics.json marks a finished write, and round.ts skips the writer when it exists. A failed run keeps its metrics apart.
   const failed = exitCode !== 0 || metrics.isError || !existsSync(pagePath(pageDir, brief));
-  await writeFile(join(pageDir, failed ? "metrics.failed.json" : "metrics.json"), JSON.stringify(metrics, null, 2));
-  if (failed) throw new Error(`Writer failed for brief ${brief.id} (exit ${exitCode}, page ${existsSync(pagePath(pageDir, brief)) ? "partial" : "missing"}). See ${join(pageDir, "writer.jsonl")}.`);
+  yield* io(() => writeFile(join(pageDir, failed ? "metrics.failed.json" : "metrics.json"), JSON.stringify(metrics, null, 2)));
+  if (failed) return yield* new WriterFailure({ message: `Writer failed for brief ${brief.id} (exit ${exitCode}, page ${existsSync(pagePath(pageDir, brief)) ? "partial" : "missing"}). See ${join(pageDir, "writer.jsonl")}.` });
   return metrics;
+});
+export async function writePage(brief: Brief, pageDir: string, stateDir: string, settingsArgs: string[], systemRoot = REPO): Promise<WriterMetrics> {
+  return Effect.runPromise(writePageEffect(brief, pageDir, stateDir, settingsArgs, systemRoot));
 }
 
 /** The page folder of one brief under a writer's out folder: <set>/<NN>-<slug>. */
 export const writtenPageDir = (out: string, brief: Brief) => join(out, brief.set, `${String(brief.id).padStart(2, "0")}-${brief.slug}`);
 
-// TODO(port:A-FN): writeAll: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /**
  * Writes every brief's page into `out`, at most `concurrency` at once, and stops the docs daemon after. Returns the
  * briefs whose write failed, with the reason.
  */
-export async function writeAll(briefs: (Brief & { local?: boolean })[], out: string, concurrency = 3, systemRoot = REPO): Promise<{ briefId: number; error: string }[]> {
-  const stateDir = process.env.CODECAINE_DOCS_STATE_DIR ?? join(out, "docs-state");
-  await mkdir(stateDir, { recursive: true });
-  const settings = await authSettings(out);
+export const writeAllEffect = Effect.fn("writeAll")(function* (briefs: (Brief & { local?: boolean })[], out: string, concurrency = 3, systemRoot = REPO) {
+  const stateDir = Option.getOrElse(yield* Config.option(Config.String("CODECAINE_DOCS_STATE_DIR")).pipe(Effect.orDie), () => join(out, "docs-state"));
+  yield* io(() => mkdir(stateDir, { recursive: true }));
+  const settings = yield* io(() => authSettings(out));
   // One unpack before the pool starts, so parallel writers never extract into SOURCE_ROOT at the same time.
-  await freezeSources(briefs.filter((b) => !existsSync(join(writtenPageDir(out, b), "metrics.json"))));
+  yield* freezeSourcesEffect(briefs.filter((b) => !existsSync(join(writtenPageDir(out, b), "metrics.json"))));
   const failed: { briefId: number; error: string }[] = [];
-  let next = 0;
-  try {
-    // TODO(port:A-CALLBACK): from callback: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
-    await Promise.all(Array.from({ length: Math.min(concurrency, briefs.length) }, async () => {
-      while (next < briefs.length) {
-        const brief = briefs[next++]!;
-        const pageDir = writtenPageDir(out, brief);
-        try {
-          if (!existsSync(join(pageDir, "metrics.json"))) await writePage(brief, pageDir, stateDir, settings, systemRoot);
-          // The tool's assets.ts publishes a page only when page.json says it is not a local brief's.
-          // A resumed page stays local when it was written local, so a later public brief never publishes it.
-          const metaFile = join(pageDir, "page.json");
-          const saved = existsSync(metaFile) ? (JSON.parse(await readFile(metaFile, "utf8")) as { local?: boolean }) : {};
-          const local = brief.local === true || saved.local === true;
-          await writeFile(metaFile, JSON.stringify({ briefId: brief.id, slug: brief.slug, set: brief.set, local }, null, 2));
-        } catch (error) {
-          failed.push({ briefId: brief.id, error: error instanceof Error ? error.message : String(error) });
-        }
-      }
-    }));
-  } finally {
-    await $`bun ${join(systemRoot, "packages/docs-mcp/src/cli.ts")} stop`.env({ ...process.env, ...(await docsMcpEnv(stateDir, systemRoot)) } as Record<string, string>).quiet().nothrow();
-  }
+  const writeOne = Effect.fn("writeAll.one")(function* (brief: Brief & { local?: boolean }) {
+    const pageDir = writtenPageDir(out, brief);
+    if (!existsSync(join(pageDir, "metrics.json"))) yield* writePageEffect(brief, pageDir, stateDir, settings, systemRoot);
+    // The tool's assets.ts publishes a page only when page.json says it is not a local brief's.
+    // A resumed page stays local when it was written local, so a later public brief never publishes it.
+    const metaFile = join(pageDir, "page.json");
+    const saved = existsSync(metaFile) ? ((yield* io(() => readFile(metaFile, "utf8")).pipe(Effect.flatMap((text) => Effect.try({ try: () => JSON.parse(text), catch: (cause) => new WriterFailure({ message: cause instanceof Error ? cause.message : String(cause) }) })))) as { local?: boolean }) : {};
+    const local = brief.local === true || saved.local === true;
+    yield* io(() => writeFile(metaFile, JSON.stringify({ briefId: brief.id, slug: brief.slug, set: brief.set, local }, null, 2)));
+  });
+  yield* Effect.forEach(briefs, (brief) => writeOne(brief).pipe(Effect.catch((error) => Effect.sync(() => { failed.push({ briefId: brief.id, error: error.message }); }))), { concurrency: Math.min(concurrency, briefs.length) || 1 }).pipe(
+    Effect.ensuring(
+      Effect.gen(function* () {
+        const mcpEnv = yield* docsMcpEnvEffect(stateDir, systemRoot);
+        yield* io(() => $`bun ${join(systemRoot, "packages/docs-mcp/src/cli.ts")} stop`.env({ ...process.env, ...mcpEnv } as Record<string, string>).quiet().nothrow());
+      }).pipe(Effect.orDie),
+    ),
+  );
   return failed;
+});
+export async function writeAll(briefs: (Brief & { local?: boolean })[], out: string, concurrency = 3, systemRoot = REPO): Promise<{ briefId: number; error: string }[]> {
+  return Effect.runPromise(writeAllEffect(briefs, out, concurrency, systemRoot));
 }
 
-if (import.meta.main) {
+const main = Effect.gen(function* () {
   const { values: opt } = parseArgs({ options: { briefs: { type: "string" }, out: { type: "string" }, concurrency: { type: "string", default: "3" } } });
-  if (!opt.briefs || !opt.out) throw new Error("Pass --briefs <round briefs file> --out <fixtures dir>.");
-  const briefs = JSON.parse(await readFile(resolve(opt.briefs), "utf8")) as (Brief & { local?: boolean })[];
+  if (!opt.briefs || !opt.out) return yield* new WriterFailure({ message: "Pass --briefs <round briefs file> --out <fixtures dir>." });
+  const briefsFile = resolve(opt.briefs);
+  const briefs = (yield* io(() => readFile(briefsFile, "utf8")).pipe(Effect.flatMap((text) => Effect.try({ try: () => JSON.parse(text), catch: (cause) => new WriterFailure({ message: cause instanceof Error ? cause.message : String(cause) }) })))) as (Brief & { local?: boolean })[];
   // Each page folder is <out>/<set>/<NN>-<slug>, and a rewrite deletes it first, so a bad id, set or slug never reaches a path.
   const bad = briefs.filter((b) => !Number.isInteger(b.id) || b.id < 0 || !(SETS as readonly string[]).includes(b.set) || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(b.slug));
-  if (bad.length) throw new Error(`Briefs need a whole-number id, a set of ${SETS.join(" or ")}, and a lowercase kebab-case slug. Bad: ${bad.map((b) => JSON.stringify({ id: b.id, set: b.set, slug: b.slug })).join(", ")}.`);
+  if (bad.length) return yield* new WriterFailure({ message: `Briefs need a whole-number id, a set of ${SETS.join(" or ")}, and a lowercase kebab-case slug. Bad: ${bad.map((b) => JSON.stringify({ id: b.id, set: b.set, slug: b.slug })).join(", ")}.` });
   const concurrency = Number(opt.concurrency);
-  if (!Number.isInteger(concurrency) || concurrency < 1) throw new Error(`--concurrency must be a positive integer, not ${opt.concurrency}.`);
-  const failed = await writeAll(briefs, resolve(opt.out), concurrency);
-  for (const f of failed) console.error(`brief ${f.briefId}: ${f.error}`);
-  console.log(`Wrote ${briefs.length - failed.length} of ${briefs.length} page(s) into ${resolve(opt.out)}.`);
-  process.exit(failed.length ? 1 : 0);
+  if (!Number.isInteger(concurrency) || concurrency < 1) return yield* new WriterFailure({ message: `--concurrency must be a positive integer, not ${opt.concurrency}.` });
+  const failed = yield* writeAllEffect(briefs, resolve(opt.out), concurrency);
+  for (const f of failed) yield* Console.error(`brief ${f.briefId}: ${f.error}`);
+  yield* Console.log(`Wrote ${briefs.length - failed.length} of ${briefs.length} page(s) into ${resolve(opt.out)}.`);
+  return failed.length;
+});
+
+if (import.meta.main) {
+  // The one runner of the writer round: it prints a failure, and exits 1 when a page failed or the arguments were bad.
+  const failedCount = await Effect.runPromise(main.pipe(Effect.catch((failure) => Console.error(failure.message).pipe(Effect.as(1)))));
+  process.exit(failedCount ? 1 : 0);
 }

@@ -4,9 +4,10 @@ import { chmod, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { $ } from "bun";
+import { Config, Effect } from "effect";
 import briefs from "./briefs.json";
 import { BLOCK_GROUPS, type Brief } from "./schema";
-import { REPO, SOURCE_REF, SOURCE_ROOT, docsMcpEnv, freezeSources, pagePath, parseTranscript, sourcePaths, sourceRepo, writeAll, writtenPageDir } from "./write";
+import { REPO, SOURCE_REF, SOURCE_ROOT, cleanEnv, docsMcpEnv, freezeSources, pagePath, parseTranscript, sourcePaths, sourceRepo, writtenPageDir } from "./write";
 
 const repoBriefs = briefs as Brief[];
 
@@ -67,27 +68,29 @@ echo '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"mcp__
 echo '{"type":"result","is_error":false,"num_turns":1,"duration_ms":5,"total_cost_usd":0,"result":"DONE","usage":{"input_tokens":1,"output_tokens":1}}'
 `);
   await chmod(join(bin, "claude"), 0o755);
-  const path = process.env.PATH;
-  process.env.PATH = `${bin}:${path}`;
-  try {
-    const out = await mkdtemp(join(tmpdir(), "qc-write-all-"));
-    const two = [repoBriefs[0]!, { ...repoBriefs.find((b) => b.set === "held-out")!, local: true }];
-    expect(await writeAll(two, out, 2)).toEqual([]);
-    for (const b of two) {
-      const dir = writtenPageDir(out, b);
-      expect(existsSync(pagePath(dir, b))).toBe(true);
-      expect(JSON.parse(await readFile(join(dir, "metrics.json"), "utf8"))).toMatchObject({ briefId: b.id, toolCalls: 1 });
-      expect(JSON.parse(await readFile(join(dir, "page.json"), "utf8"))).toEqual({ briefId: b.id, slug: b.slug, set: b.set, local: "local" in b });
-    }
-    expect(await writeAll(two, out, 2)).toEqual([]);
-    expect((await readFile(calls, "utf8")).trim().split("\n").sort()).toEqual(two.map((b) => b.slug).sort());
-    // A finished local page resumed by a public brief of the same set, id and slug stays local.
-    const publicTwin = { ...two[1]!, local: false };
-    expect(await writeAll([publicTwin], out, 1)).toEqual([]);
-    expect(JSON.parse(await readFile(join(writtenPageDir(out, publicTwin), "page.json"), "utf8")).local).toBe(true);
-  } finally {
-    process.env.PATH = path;
+  // The writer runs `claude` from the PATH of its own process, so the test runs the write command with the stand-in first on that PATH.
+  const searchPath = Effect.runSync(Config.String("PATH"));
+  const env = cleanEnv({ PATH: `${bin}:${searchPath}` });
+  const out = await mkdtemp(join(tmpdir(), "qc-write-all-"));
+  const two = [repoBriefs[0]!, { ...repoBriefs.find((b) => b.set === "held-out")!, local: true }];
+  const write = async (briefsToWrite: unknown[], concurrency: number) => {
+    const file = join(out, "briefs.json");
+    await writeFile(file, JSON.stringify(briefsToWrite));
+    return $`bun ${join(REPO, "evals/quality-climb/write.ts")} --briefs ${file} --out ${out} --concurrency ${concurrency}`.env(env).nothrow().quiet();
+  };
+  expect((await write(two, 2)).exitCode).toBe(0);
+  for (const b of two) {
+    const dir = writtenPageDir(out, b);
+    expect(existsSync(pagePath(dir, b))).toBe(true);
+    expect(JSON.parse(await readFile(join(dir, "metrics.json"), "utf8"))).toMatchObject({ briefId: b.id, toolCalls: 1 });
+    expect(JSON.parse(await readFile(join(dir, "page.json"), "utf8"))).toEqual({ briefId: b.id, slug: b.slug, set: b.set, local: "local" in b });
   }
+  expect((await write(two, 2)).exitCode).toBe(0);
+  expect((await readFile(calls, "utf8")).trim().split("\n").sort()).toEqual(two.map((b) => b.slug).sort());
+  // A finished local page resumed by a public brief of the same set, id and slug stays local.
+  const publicTwin = { ...two[1]!, local: false };
+  expect((await write([publicTwin], 1)).exitCode).toBe(0);
+  expect(JSON.parse(await readFile(join(writtenPageDir(out, publicTwin), "page.json"), "utf8")).local).toBe(true);
 }, 60_000);
 
 test("the write command refuses a brief whose slug would leave its page folder, and deletes nothing", async () => {

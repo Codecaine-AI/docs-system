@@ -11,7 +11,8 @@ import { existsSync } from "node:fs";
 import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve, sep } from "node:path";
 import { $ } from "bun";
-import { Schema } from "effect"
+import { Console, Effect, Schema } from "effect"
+import { attempt, io, optionalEnv, requiredEnv, runScript, ScriptFailure } from "../scripts/lib/script-failure.ts";
 
 const Brief = Schema.Struct({
   id: Schema.mutableKey(Schema.Number),
@@ -34,15 +35,6 @@ const Doc = Schema.Struct({
 })
 type Doc = typeof Doc.Type
 
-const env = (name: string) => { const v = process.env[name]; if (!v) throw new Error(`Set ${name}.`); return v; };
-const app = process.cwd();
-const briefs = JSON.parse(await readFile(env("HILL_CLIMB_BRIEFS"), "utf8")) as Brief[];
-const fixtures = env("HILL_CLIMB_FIXTURES");
-const site = join(env("HILL_CLIMB_ROUND"), "site");
-const port = Number(env("PORT"));
-const emptyThemes = env("CODECAINE_DOCS_GLOBAL_THEMES");
-await mkdir(emptyThemes, { recursive: true });
-
 // The block groups a judge scores, as in the tool's schema.ts. Other types (canvas, sequence, embeds) are out of scope.
 const GROUPS = new Set(["callout", "code", "structured-table", "file-tree", "interaction-surface", "state-shape", "process-outline", "stack", "call-stack", "component-tree", "pseudocode", "file-explorer"]);
 const RICH_TEXT = new Set(["paragraph", "heading", "list-item"]);
@@ -62,52 +54,80 @@ function pageBlocks(doc: Doc) {
   return out;
 }
 
-const fromApp = (path: string) => import(join(app, path));
-const { useHarfBuzz } = await import(Bun.resolveSync("@codecaine-ai/text-measure/headless", app));
-await useHarfBuzz().catch(() => console.error("text-measure: HarfBuzz did not load, so layout lints stay approximate"));
-const { validateDocDocument } = await fromApp("packages/docs-model/src/doc-schema.ts");
-const { lintDocument } = await fromApp("packages/docs-model/src/lint/index.ts");
-const { styleGate } = await fromApp("packages/docs-mcp/src/lint-feedback.ts");
+const fromApp = (app: string, path: string) => import(join(app, path));
 
 /** The document lint and style gate of the writer's docs_check with task_id. Every finding is introduced: the writer's task made the page. */
-function lint(doc: unknown) {
-  const parsed = validateDocDocument(doc);
-  if (!parsed.ok) throw new Error(`Invalid doc.json: ${parsed.issues.map((i: { message: string }) => i.message).join("; ")}`);
-  const report = lintDocument(parsed.document, { phase: "complete" });
-  const gated: unknown[] = styleGate(report);
-  type Finding = { ruleId: string; severity: string; blockId?: string; message: string };
-  return {
-    rules: "current rules (no snapshot)", blocking: report.blocking.length + gated.length, styleGate: gated.length,
-    findings: report.findings.map((f: Finding) => ({ ruleId: f.ruleId, severity: f.severity, blockId: f.blockId, message: f.message })),
+const lint = (
+  doc: unknown,
+  tools: {
+    validateDocDocument: (doc: unknown) => { ok: boolean; issues: { message: string }[]; document: unknown };
+    lintDocument: (doc: unknown, options: { phase: string }) => { blocking: unknown[]; findings: Finding[] };
+    styleGate: (report: unknown) => unknown[];
+  },
+) =>
+  Effect.gen(function* () {
+    const parsed = tools.validateDocDocument(doc);
+    if (!parsed.ok) return yield* new ScriptFailure({ message: `Invalid doc.json: ${parsed.issues.map((i) => i.message).join("; ")}` });
+    const report = tools.lintDocument(parsed.document, { phase: "complete" });
+    const gated: unknown[] = tools.styleGate(report);
+    return {
+      rules: "current rules (no snapshot)", blocking: report.blocking.length + gated.length, styleGate: gated.length,
+      findings: report.findings.map((f: Finding) => ({ ruleId: f.ruleId, severity: f.severity, blockId: f.blockId, message: f.message })),
+    };
+  });
+type Finding = { ruleId: string; severity: string; blockId?: string; message: string };
+
+const serve = Effect.gen(function* () {
+  const app = process.cwd();
+  const briefsFile = yield* requiredEnv("HILL_CLIMB_BRIEFS");
+  const briefs = (yield* io(() => readFile(briefsFile, "utf8")).pipe(Effect.flatMap((text) => attempt(() => JSON.parse(text))))) as Brief[];
+  const fixtures = yield* requiredEnv("HILL_CLIMB_FIXTURES");
+  const site = join(yield* requiredEnv("HILL_CLIMB_ROUND"), "site");
+  const port = Number(yield* requiredEnv("PORT"));
+  const emptyThemes = yield* requiredEnv("CODECAINE_DOCS_GLOBAL_THEMES");
+  yield* io(() => mkdir(emptyThemes, { recursive: true }));
+  const rebuildEnv = yield* optionalEnv("DOCS_REBUILD");
+
+  const { useHarfBuzz } = yield* io(() => import(Bun.resolveSync("@codecaine-ai/text-measure/headless", app)));
+  yield* io(() => useHarfBuzz().catch(() => console.error("text-measure: HarfBuzz did not load, so layout lints stay approximate")));
+  const tools = {
+    ...(yield* io(() => fromApp(app, "packages/docs-model/src/doc-schema.ts"))),
+    ...(yield* io(() => fromApp(app, "packages/docs-model/src/lint/index.ts"))),
+    ...(yield* io(() => fromApp(app, "packages/docs-mcp/src/lint-feedback.ts"))),
   };
-}
 
-let rebuild = process.env.DOCS_REBUILD !== "0";
-for (const b of briefs) {
-  const written = join(fixtures, b.set, `${String(b.id).padStart(2, "0")}-${b.slug}`);
-  const docJson = join(written, "corpus/docs", b.slug, "doc.json");
-  if (!existsSync(join(written, "metrics.json")) || !existsSync(docJson)) throw new Error(`No finished page for brief ${b.id} in ${written}.`);
-  const out = join(site, b.record);
-  const exported = await $`bun ${join(app, "packages/docs-cli/src/index.ts")} export --root ${join(written, "corpus/docs")} --out ${out} ${rebuild ? ["--rebuild"] : []}`.cwd(app).quiet().nothrow();
-  if (exported.exitCode !== 0) throw new Error(`Export failed for brief ${b.id}: ${exported.stderr.toString()}`);
-  rebuild = false;
-  const doc = JSON.parse(await readFile(docJson, "utf8")) as Doc;
-  await mkdir(b.dir, { recursive: true });
-  await copyFile(join(out, "data/markdown", `${b.slug}.md`), join(b.dir, "page.md"));
-  await writeFile(join(b.dir, "blocks.json"), JSON.stringify(pageBlocks(doc), null, 2));
-  await writeFile(join(b.dir, "lint.json"), JSON.stringify(lint(doc), null, 2));
-  await copyFile(join(written, "metrics.json"), join(b.dir, "metrics.json"));
-  console.log(`exported brief ${b.id} to ${out}`);
-}
+  let rebuild = rebuildEnv !== "0";
+  for (const b of briefs) {
+    const written = join(fixtures, b.set, `${String(b.id).padStart(2, "0")}-${b.slug}`);
+    const docJson = join(written, "corpus/docs", b.slug, "doc.json");
+    if (!existsSync(join(written, "metrics.json")) || !existsSync(docJson)) return yield* new ScriptFailure({ message: `No finished page for brief ${b.id} in ${written}.` });
+    const out = join(site, b.record);
+    const exported = yield* io(() => $`bun ${join(app, "packages/docs-cli/src/index.ts")} export --root ${join(written, "corpus/docs")} --out ${out} ${rebuild ? ["--rebuild"] : []}`.cwd(app).quiet().nothrow());
+    if (exported.exitCode !== 0) return yield* new ScriptFailure({ message: `Export failed for brief ${b.id}: ${exported.stderr.toString()}` });
+    rebuild = false;
+    const doc = (yield* io(() => readFile(docJson, "utf8")).pipe(Effect.flatMap((text) => attempt(() => JSON.parse(text))))) as Doc;
+    yield* io(async () => {
+      await mkdir(b.dir, { recursive: true });
+      await copyFile(join(out, "data/markdown", `${b.slug}.md`), join(b.dir, "page.md"));
+      await writeFile(join(b.dir, "blocks.json"), JSON.stringify(pageBlocks(doc), null, 2));
+    });
+    const lintReport = yield* lint(doc, tools);
+    yield* io(() => writeFile(join(b.dir, "lint.json"), JSON.stringify(lintReport, null, 2)));
+    yield* io(() => copyFile(join(written, "metrics.json"), join(b.dir, "metrics.json")));
+    yield* Console.log(`exported brief ${b.id} to ${out}`);
+  }
 
-// TODO(port:A-CALLBACK): fetch: convertible: no await or throw in try, no runner in reach, no returned Promise
-Bun.serve({ port, hostname: "127.0.0.1", async fetch(request) {
-  const path = decodeURIComponent(new URL(request.url).pathname);
-  if (path === "/") return new Response("ok");
-  const target = resolve(site, "." + (path.endsWith("/") ? `${path}index.html` : path));
-  // Serve only files inside the exported sites.
-  if (!target.startsWith(resolve(site) + sep)) return new Response("Not found", { status: 404 });
-  const file = Bun.file(target);
-  return (await file.exists()) ? new Response(file) : new Response("Not found", { status: 404 });
-} });
-console.log(`serving ${site} on ${port}`);
+  // The server fetch handler is the HTTP host's callback: it stays async, and Bun.serve is its runner.
+  Bun.serve({ port, hostname: "127.0.0.1", async fetch(request) {
+    const path = decodeURIComponent(new URL(request.url).pathname);
+    if (path === "/") return new Response("ok");
+    const target = resolve(site, "." + (path.endsWith("/") ? `${path}index.html` : path));
+    // Serve only files inside the exported sites.
+    if (!target.startsWith(resolve(site) + sep)) return new Response("Not found", { status: 404 });
+    const file = Bun.file(target);
+    return (await file.exists()) ? new Response(file) : new Response("Not found", { status: 404 });
+  } });
+  yield* Console.log(`serving ${site} on ${port}`);
+});
+
+await runScript(serve);

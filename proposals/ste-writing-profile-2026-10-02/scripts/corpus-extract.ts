@@ -8,7 +8,7 @@ const { authoredProse } = await import(`${REPO}/packages/docs-model/src/writing/
 const { orderedBlocks } = await import(`${REPO}/packages/docs-model/src/lint/engine.ts`);
 
 const DOCS = path.join(REPO, "docs");
-// TODO(port:A-FN): walk: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: a recursive fs walk; the flat script awaits it.
 async function walk(dir: string, out: string[]) {
   for (const e of await readdir(dir, { withFileTypes: true })) {
     if (e.name.startsWith(".") || e.name === "node_modules") continue;

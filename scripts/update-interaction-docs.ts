@@ -1,10 +1,13 @@
 /** Uses the connected Docs authority; never writes native storage directly. */
 import {ensureDaemon,daemonFetch} from '../packages/docs-mcp/src/lifecycle';
+import {Effect} from 'effect';
+import {io,ScriptFailure} from './lib/script-failure.ts';
 const daemon=await ensureDaemon();
 const audit:any[]=await Bun.file('/tmp/interaction-docs-audit.json').json();
 const results:any[]=[];
-// TODO(port:A-FN): rpc: it reads `arguments`
-const rpc=async(workspace:string,name:string,args:any={})=>{const r:any=await(await daemonFetch(daemon,'/rpc',{workspace,name,arguments:args})).json();if((r.isError||r.structuredContent?.ok===false)&&name!=='docs_check')throw Error(name+': '+JSON.stringify(r.structuredContent??r));return r.structuredContent;};
+// The script body is a flat sequence of awaits, so rpc stays a Promise facade over rpcEffect, which fails with a ScriptFailure.
+const rpcEffect=(workspace:string,name:string,args:any={})=>Effect.gen(function*(){const r:any=yield* io(async()=>(await daemonFetch(daemon,'/rpc',{workspace,name,arguments:args})).json());if((r.isError||r.structuredContent?.ok===false)&&name!=='docs_check')return yield* new ScriptFailure({message:name+': '+JSON.stringify(r.structuredContent??r)});return r.structuredContent;});
+const rpc=(workspace:string,name:string,args:any={})=>Effect.runPromise(rpcEffect(workspace,name,args));
 for(const workspace of [...new Set(audit.map(d=>d.workspace))]){
  await rpc(workspace,'docs_capabilities');let task=await rpc(workspace,'docs_begin');await rpc(workspace,'docs_guidance',{task_id:task.task_id,topic:'style'});
  for(const old of audit.filter(d=>d.workspace===workspace)){

@@ -50,18 +50,13 @@ import {
   symlinkSync,
 } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
-import { Schema } from "effect"
 
 const root = resolve(import.meta.dir, "..");
 const here = realpathSync(root);
 const SCOPE = "@codecaine-ai/";
 
-const DocsPackage = Schema.Struct({
-  name: Schema.mutableKey(Schema.String),
-  dir: Schema.mutableKey(Schema.String),
-  bins: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.Struct({ bin: Schema.mutableKey(Schema.String), file: Schema.mutableKey(Schema.String) }))))
-})
-type DocsPackage = typeof DocsPackage.Type
+// A plain type, not a Schema: this script makes the links that let a worktree resolve `effect`, so it imports no package.
+type DocsPackage = { name: string; dir: string; bins: { bin: string; file: string }[] };
 
 function docsPackages(): DocsPackage[] {
   return packageNames(root).flatMap((folder) => {
@@ -102,17 +97,23 @@ function setLink(link: string, target: string, type?: "dir"): void {
   symlinkSync(to, link, type);
 }
 
-/** Idempotent: links this tree's packages and their bins into its root node_modules. */
-export function linkPackages(): void {
+/**
+ * Idempotent: links this tree's packages and their bins into its root node_modules. Returns the reason when a
+ * node_modules folder on the way is not a real folder, and undefined when every link is made. It imports no
+ * package, because it runs before `effect` can resolve in a worktree, so the failure is a returned value.
+ */
+export function linkPackages(): string | undefined {
   const modules = join(root, "node_modules");
-  const link = (path: string, target: string, type?: "dir") => {
-    for (const folder of [modules, dirname(path)]) if (!realFolder(folder)) throw new Error(`cannot link packages into ${folder}`);
+  const link = (path: string, target: string, type?: "dir"): string | undefined => {
+    for (const folder of [modules, dirname(path)]) if (!realFolder(folder)) return `cannot link packages into ${folder}`;
     setLink(path, target, type);
+    return undefined;
   };
   for (const { name, dir, bins } of docsPackages()) {
-    link(join(modules, name), dir, "dir");
-    for (const { bin, file } of bins) link(join(modules, ".bin", bin), join(dir, file));
+    const failure = link(join(modules, name), dir, "dir") ?? bins.map(({ bin, file }) => link(join(modules, ".bin", bin), join(dir, file))).find((reason) => reason !== undefined);
+    if (failure) return failure;
   }
+  return undefined;
 }
 
 /** The main checkout's root, or undefined in the main checkout, a submodule, a bare repo or without git. */
@@ -309,7 +310,11 @@ if (import.meta.main) {
   if (process.argv.includes("--check")) {
     process.exitCode = checkResolution() ? 0 : 1;
   } else {
-    linkPackages();
+    const failure = linkPackages();
+    if (failure) {
+      console.error(failure);
+      process.exit(1);
+    }
     linkDependencies();
     // Bun caches lookups it made before the links existed, so check in a fresh process.
     const check = Bun.spawnSync([process.execPath, import.meta.path, "--check"], { stdio: ["inherit", "inherit", "inherit"] });
