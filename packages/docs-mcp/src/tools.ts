@@ -118,9 +118,8 @@ function oneMode<M extends string>(args: Record<string, any>, modes: readonly M[
 }
 /** A path inside a page's assets directory names an asset, not a page. */
 const isAssetPath = (path: unknown) => typeof path === "string" && path.includes("/assets/");
-/** Component findings as write results and docs_check carry them: errors, then warnings, then notes, capped like style findings. */
-const COMPONENT_FINDINGS_LIMIT = 5;
-const findingList = (findings: ComponentFinding[]) => ({ shown: findings.slice(0, COMPONENT_FINDINGS_LIMIT), omitted: Math.max(0, findings.length - COMPONENT_FINDINGS_LIMIT) });
+/** Output schema for tools that return AgentMutationEnvelope on apply/accept and a preview/reject object otherwise. */
+const previewOrEnvelopeSchema = Type.Object({ ok: Type.Boolean() }, { additionalProperties: true });
 
 /** Resolve a component src exactly as the viewer and root-relative server routes do. */
 export function componentSidecarPath(
@@ -446,7 +445,11 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
       const links = extractDocRefs(result.doc).filter((ref) => ref.targetKind === "source").map((ref) => ({ blockId: ref.sourceBlockId, path: ref.targetPath }));
       const codeLinks = context.codeLinks ? await context.codeLinks(store.docsRoot, String(args.path).replace(/\/doc\.json$/, "").replace(/\/+$/, ""), links) : undefined;
       for (const issue of codeLinkReportToIssues(codeLinks)) {
-        blocking.push(issue);
+        if (tryTracker.isSuppressed(ctx.taskId, pageKey, issue.block, issue.check)) {
+          advisory.push(issue);
+        } else {
+          blocking.push(issue);
+        }
       }
 
       // Tree health on the page's folder and its children.
@@ -516,7 +519,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
             ...(treeChangeId ? { tree_change_id: String(treeChangeId) } : {}),
           },
         });
-      }, { mutating: true, outputSchema: mutationEnvelopeSchema(["tree_hash", "tree_change_id"]) }),
+      }, { mutating: true, outputSchema: previewOrEnvelopeSchema }),
     tool("docs_delete", "Preview deleting a page or subtree and bundled assets. Set recursive:true for descendants. Apply reviewed deletion with preview:false and expected_tree_hash.",
       obj({ ...writeTarget, preview: Type.Optional(Type.Boolean()), expected_tree_hash: Type.Optional(str), recursive: Type.Optional(Type.Boolean()) }),
       async (args,store) => {
@@ -536,7 +539,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
             ...(treeChangeId ? { tree_change_id: String(treeChangeId) } : {}),
           },
         });
-      }, { mutating: true, outputSchema: mutationEnvelopeSchema(["tree_hash", "tree_change_id"]) }),
+      }, { mutating: true, outputSchema: previewOrEnvelopeSchema }),
     tool("docs_assets", "List asset paths, byte sizes and hashes, including unused files. Optionally restrict to a page or section. An asset path (one that holds /assets/) returns that one asset's hash and size. Use this hash before moving or deleting an asset. With an asset path, include_content:true adds its base64 bytes, up to 1 MiB.",
       obj({project:str,path:Type.Optional(str),include_content:Type.Optional(Type.Boolean())}),async(args,store)=>{
         if(!isAssetPath(args.path))return args.include_content?invalid("/include_content","include_content reads one asset. Pass an asset path."):store.assets(args.path);
@@ -565,7 +568,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
             ...(treeChangeId ? { tree_change_id: String(treeChangeId) } : {}),
           },
         });
-      }, { mutating: true, outputSchema: mutationEnvelopeSchema(["tree_hash", "tree_change_id"]) }),
+      }, { mutating: true, outputSchema: previewOrEnvelopeSchema }),
     tool("docs_asset_upload", "Upload an image, video or attachment to an existing page. Send exactly one of file_path or base64. file_path names a file on your machine: the docs MCP bridge or docs CLI reads it there and streams it to the docs server, so it works when the server runs on another machine. filename defaults to the file's name and content_type to its extension's type. base64 sends the bytes inline and needs filename and content_type. Limits: 20 MiB for an image or attachment, 64 MiB for an mp4, webm, mov or m4v video. The store enforces file types, sizes and collision-safe naming. Returns src to use in a typed block.",
       obj({ ...target, filename:Type.Optional(str), content_type:Type.Optional(str), file_path:nullable(Type.String({minLength:1,description:"A file on the client machine. Relative paths resolve against the client workspace."})), base64:nullable(Type.String({maxLength:140000000})) }), async(args,store)=>{
         const mode=oneMode(args,["file_path","base64"] as const);if(typeof mode!=="string")return mode;
@@ -609,7 +612,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
         const before=await priorDoc(store,args.path);
         const result=await store.acceptProposal(args.path,args.proposal_id,{expectedHash:args.expected_proposals_hash});
         return applied(store,args.path,result,{ctx,project:args.project,before,ops:result.ok?result.proposal.ops:undefined});
-      }),
+      }, { mutating: true, outputSchema: previewOrEnvelopeSchema }),
     tool("docs_changesets", "List review changesets, optionally filtered by page path.",obj({project:str,path:Type.Optional(Type.String())}),(args,store)=>store.changesets(args.path)),
     tool("docs_changeset_read", "Read a changeset before reviewing its proposed edits.",obj({project:str,changeset_id:str}),(args,store)=>store.changesetGet(args.changeset_id)),
     tool("docs_changeset_stage", "Group existing staged proposals into a review changeset. Page management uses the preview-based move/delete tools. On a code branch, pass session_id and branch: the changeset then applies when the branch's pull request merges, stays open with a conflict when a page changed since staging, and drops when the PR closes unmerged or the Session ends with no PR. Bind the PR with docs_changeset_bind once it opens.",
@@ -626,7 +629,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
         const accepted: Record<string, any>=await store.changesetAccept(args.changeset_id,undefined,"person");
         if(!accepted.ok)return accepted;
         return buildMutationEnvelope({ hash: String(accepted.changeset?.id ?? args.changeset_id) });
-      }),
+      }, { mutating: true, outputSchema: previewOrEnvelopeSchema }),
     tool("docs_history", "List the saved versions of a page, newest first: hash, time, writer and whether it is the live version. Every save records one.",
       obj({project:str,path:str}),(args,store)=>store.history(args.path)),
     tool("docs_history_restore", "Restore a page to one version from docs_history. The restore is a new version (writer restore); every older version stays. Pass the docs_read hash as expected_hash.",
@@ -684,7 +687,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
             ...(treeChangeId ? { tree_change_id: String(treeChangeId) } : {}),
           },
         });
-      }, { mutating: true, outputSchema: mutationEnvelopeSchema(["tree_hash", "tree_change_id"]) }),
+      }, { mutating: true, outputSchema: previewOrEnvelopeSchema }),
     tool("docs_apply_ops", "Apply a batch of typed document operations atomically and immediately. Keeps block IDs stable. Invalid structure or a stale hash leaves the document unchanged. Use component tools for sidecars.", obj({ ...writeTarget, ops: Type.Array(opSchema, { minItems: 1, maxItems: 1000 }) }), (args, store, ctx) => apply(store, args, args.ops, ctx), { mutating: true, outputSchema: mutationEnvelopeSchema(["patch_id"]) }),
     tool("docs_insert", "Insert a component block using registry defaults, returning its generated blockId. Supply initial props or markdown when useful, then edit using its component tools.", obj({ ...writeTarget, parentId: id, index: Type.Integer({ minimum: 0 }), type: blockType, props: Type.Optional(record), markdown: Type.Optional(Type.String()) }), async (args, store, ctx) => {
       if (args.markdown !== undefined && !stateFor(args.type).carriesText) return failure("This component carries structured props, not markdown text.");
