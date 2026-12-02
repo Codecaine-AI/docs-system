@@ -59,11 +59,6 @@ export default defineConfig({
       process.env.SEQUENCE_STUDIO_URL ?? "http://localhost:3998",
     ),
   },
-  resolve: {
-    // The canvas git submodule can carry its own node_modules; force a
-    // single React instance (the canvas island) across the workspace boundary.
-    dedupe: ["react", "react-dom"],
-  },
   build: {
     outDir: resolve(here, isStatic ? "dist-static" : "dist"),
     emptyOutDir: true,

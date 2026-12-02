@@ -89,7 +89,7 @@ jobs:
           done <<'EOF'
           annotations 66262dc2f2c49d788cbfcd256c10c4300a6e4742
           prompt-kit 7c8e71b77324f51208764c8d548a478d224a6500
-          canvas 4754171ebac6e107510adeb2f82cde3bdc1b46d3
+          canvas 477fb758ee919eb2aa1ea19515fc2e9434747e41
           sequence 3d261d8c8a1f73f6bd14633b2beb8aee7adadd25
           agent-kernel 0f3c9e0bfae7d85110c5d639884fce266e8328a8
           observatory 6e2ba736e82866951e5b6530ddd8c7ba9cccd222
@@ -174,7 +174,7 @@ jobs:
           done <<'EOF'
           annotations 66262dc2f2c49d788cbfcd256c10c4300a6e4742
           prompt-kit 7c8e71b77324f51208764c8d548a478d224a6500
-          canvas 4754171ebac6e107510adeb2f82cde3bdc1b46d3
+          canvas 477fb758ee919eb2aa1ea19515fc2e9434747e41
           sequence 3d261d8c8a1f73f6bd14633b2beb8aee7adadd25
           agent-kernel 0f3c9e0bfae7d85110c5d639884fce266e8328a8
           observatory 6e2ba736e82866951e5b6530ddd8c7ba9cccd222
@@ -256,7 +256,7 @@ jobs:
           done <<'EOF'
           annotations 66262dc2f2c49d788cbfcd256c10c4300a6e4742
           prompt-kit 7c8e71b77324f51208764c8d548a478d224a6500
-          canvas 4754171ebac6e107510adeb2f82cde3bdc1b46d3
+          canvas 477fb758ee919eb2aa1ea19515fc2e9434747e41
           sequence 3d261d8c8a1f73f6bd14633b2beb8aee7adadd25
           agent-kernel 0f3c9e0bfae7d85110c5d639884fce266e8328a8
           observatory 6e2ba736e82866951e5b6530ddd8c7ba9cccd222

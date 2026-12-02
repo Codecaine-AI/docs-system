@@ -25,8 +25,7 @@
     "packages/docs-viewer/src/render/doc-block-entry.react.tsx",
     "packages/docs-viewer/src/client.react.tsx",
     "packages/docs-viewer/src/effect-ui/react-mount.tsx",
-    "packages/docs-viewer/src/annotate/annotation-panel.react.tsx",
-    "packages/docs-workbench/web/src/shared/_components/CanvasEmbed/canvas-island.react.tsx"
+    "packages/docs-viewer/src/annotate/annotation-panel.react.tsx"
   ],
   "reason": {
     ".tmp": "Tracked one-off scratch scripts (gitignored folder). No package, script or test imports them; they are kept as they were on main.",
@@ -53,7 +52,6 @@
     "packages/docs-viewer/src/render/doc-block-entry.react.tsx": "The React mount entry of the read renderer for React hosts (the ./react subpath, DocBlockRenderer.react.tsx): it renders main's element and mounts the Effect UI DocBlockRenderer inside. It is React by design and goes when the last React host flips.",
     "packages/docs-viewer/src/client.react.tsx": "The React host seam of the React mount entry: DocsClientProvider and the canvas and sequence embed hooks that doc-block-entry.react.tsx reads. It is React by design and goes with the React mount entry.",
     "packages/docs-viewer/src/effect-ui/react-mount.tsx": "useEffectUiMount, the hook every React mount entry uses to mount an Effect UI component in a React element and close its Scope on unmount. It is React by design and goes with the last React mount entry.",
-    "packages/docs-viewer/src/annotate/annotation-panel.react.tsx": "The React island that hosts the React-only AnnotationPanel of @codecaine-ai/annotations/react for the Effect UI Plannotator. It stays React until the annotations repo ships an Effect UI panel.",
-    "packages/docs-workbench/web/src/shared/_components/CanvasEmbed/canvas-island.react.tsx": "The React island that renders canvas's React InteractiveCanvasViewer for the Effect UI canvas embed, loaded with import() in its Mount. It stays React until canvas ships its Effect UI viewer."
+    "packages/docs-viewer/src/annotate/annotation-panel.react.tsx": "The React island that hosts the React-only AnnotationPanel of @codecaine-ai/annotations/react for the Effect UI Plannotator. It stays React until the annotations repo ships an Effect UI panel."
   }
 }

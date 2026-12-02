@@ -23,8 +23,8 @@ import { getCanvasBySrc, IS_STATIC } from "../../../data/api";
  *  - any other `canvasId` has no docs-server backing board, so it renders an
  *    honest unavailable card with a link to Canvas Studio.
  *
- * The canvas viewer itself is canvas's React component, rendered through the
- * React island in canvas-island.react.tsx by the `RenderCanvasViewer` mount.
+ * The canvas viewer itself is canvas's Effect UI `CanvasViewer`, a lazy child
+ * (`LazyCanvasViewer`), so the canvas package stays out of the entry chunk.
  * No editing, no saving: this viewer is read-only by design.
  */
 
@@ -101,9 +101,6 @@ const Msg = CanvasEmbedBoardMessage;
 /** A canvas sidecar could not be fetched. */
 class CanvasFetchFailed extends Data.TaggedError("CanvasFetchFailed")<{ readonly reason: string }> {}
 
-/** The React island's module could not be loaded (a stale or missing chunk). */
-class CanvasIslandLoadFailed extends Data.TaggedError("CanvasIslandLoadFailed")<{ readonly cause: unknown }> {}
-
 /** Loads a canvas sidecar and validates it. A newer load of the same board interrupts the earlier one. */
 export class LoadCanvas extends Command.Service<LoadCanvas>()("docs-workbench/LoadCanvas", {
   args: { src: Schema.String },
@@ -129,39 +126,15 @@ export class LoadCanvas extends Command.Service<LoadCanvas>()("docs-workbench/Lo
 }
 
 /**
- * Renders canvas's React viewer into the element, through the React island,
- * and unmounts it when the element goes. The island module loads on the
- * first mount, so React and the canvas package stay out of the entry chunk.
- * New args render it again in place. While `selectable`, it reports each
- * clicked object's id.
+ * canvas's read-only viewer, loaded from a chunk of its own on the first
+ * board that draws (Neon 06 first-load rule). It provides its own
+ * text-measure backend, so a backend switch (the bundled fonts arriving) lays
+ * its labels out again. Until it loads, and if its chunk fails, the frame
+ * stays empty and the rest of the embed keeps working.
  */
-export const RenderCanvasViewer = Mount.makeStream(
-  "RenderCanvasViewer",
-  {
-    args: {
-      document: CanvasDocumentData,
-      view: Schema.UndefinedOr(Schema.String),
-      interactive: Schema.Boolean,
-      selectable: Schema.Boolean,
-    },
-  },
-  (node: HTMLElement, args, changes) =>
-    Stream.callback<string>((queue) =>
-      Effect.gen(function*() {
-        const { renderCanvasViewer } = yield* Effect.tryPromise({
-          try: () => import("./canvas-island.react"),
-          catch: (cause) => new CanvasIslandLoadFailed({ cause }),
-        });
-        const island = yield* Effect.acquireRelease(
-          Effect.sync(() => renderCanvasViewer(node, args, (objectId) => Queue.offerUnsafe(queue, objectId))),
-          (island) => Effect.sync(() => island.unmount()),
-        );
-        yield* Stream.runForEach(changes, (next) => Effect.sync(() => island.update(next))).pipe(Effect.forkScoped);
-      }).pipe(
-        // The frame stays empty; the rest of the embed keeps working.
-        Effect.catchTag("CanvasIslandLoadFailed", ({ cause }) => Effect.logError("The canvas viewer did not load", cause)),
-      )
-    ),
+export const LazyCanvasViewer = Component.lazy(
+  "CanvasViewer",
+  () => import("@codecaine-ai/canvas").then((module) => module.CanvasViewer),
 );
 
 /** The trigger a closed viewer returns focus to, inside the preview. */
@@ -242,7 +215,7 @@ const studioEditHref = (src: string | undefined, server: string | null): string 
 };
 
 // The viewer shows the block's title over the board's own. One object per
-// document and title, so the island's memoized viewer re-renders only when
+// document and title, so the viewer's document prop keeps its identity until
 // either changes.
 const titled = new WeakMap<InteractiveCanvasDocument, { readonly title: string | undefined; readonly document: InteractiveCanvasDocument }>();
 const viewerDocumentOf = (board: InteractiveCanvasDocument, title: string | undefined): InteractiveCanvasDocument => {
@@ -354,19 +327,31 @@ export const CanvasEmbedBoardNoDeps = CanvasEmbedBoardDef.make({
         })
         .children(PencilIcon(h, { class: "h-4 w-4" }), "Edit in Canvas");
 
+    // The bare viewer: static inline, with pan, wheel zoom and its controls
+    // full screen. While `selectable`, its object clicks reach the parent.
+    const canvasViewer = (interactive: boolean) =>
+      LazyCanvasViewer(h, {
+        key: interactive ? "viewer" : "inline",
+        props: {
+          document: viewerDocument,
+          view,
+          bare: true,
+          selectable,
+          ...(interactive ? { interactive: true, wheelZoom: true } : {}),
+        },
+        // The viewer asks for no menus; a click on the bare canvas selects nothing here.
+        onEmit: (event) => (event._tag === "ObjectSelected" ? Msg.SelectedCanvasObject({ objectId: event.objectId }) : undefined),
+      });
+
     // Inline renders are always the bare static viewer inside this embed's
     // single rounded border. Every frame value rides a style-rail token
     // (theme/theme-folders.ts "canvas") with the stock value as its literal
     // fallback. The bare viewer fills its parent, so the frame owns the
-    // height, from the board's aspect ratio. React owns the frame's children.
+    // height, from the board's aspect ratio.
     const inlineViewer = h.div
       .attrs({ "data-canvas-frame": "true", class: FRAME_CLASS })
       .style({ aspectRatio: `${size?.width ?? 16} / ${size?.height ?? 9}` })
-      .onMount(
-        RenderCanvasViewer({ document: viewerDocument, view, interactive: false, selectable }).pipe(
-          Mount.map((objectId) => Msg.SelectedCanvasObject({ objectId })),
-        ),
-      );
+      .children(canvasViewer(false));
 
     const preview = h.div
       .attrs({ class: "group relative", "data-docs-block-type": "canvas", "data-source-id": id, "data-canvas-id": canvasId })
@@ -445,11 +430,7 @@ export const CanvasEmbedBoardNoDeps = CanvasEmbedBoardDef.make({
                 .children(XIcon(h, { class: "h-4 w-4" })),
             ),
           ),
-          h.div.class("min-h-0 flex-1 bg-muted/30 p-4").onMount(
-            RenderCanvasViewer({ document: viewerDocument, view, interactive: true, selectable }).pipe(
-              Mount.map((objectId) => Msg.SelectedCanvasObject({ objectId })),
-            ),
-          ),
+          h.div.class("min-h-0 flex-1 bg-muted/30 p-4").children(canvasViewer(true)),
         );
 
     return Fragment(h, { slots: { children: [preview, fullscreenViewer] } });

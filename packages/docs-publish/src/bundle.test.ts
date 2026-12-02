@@ -5,11 +5,11 @@ import {join} from 'node:path';
 import {bundleConfig} from './bundle';
 const out=mkdtempSync(join(tmpdir(),'docs-publish-bundle-'));
 afterAll(()=>rmSync(out,{recursive:true,force:true}));
-// A second React copy leaves embed hooks with a null dispatcher ("reading 'useRef'").
-test('the diagram viewer bundle contains exactly one React copy',async()=>{
+// The embeds are Effect UI (canvas's CanvasViewer, sequence's SequenceDiagram): the published viewers ship no React.
+test('the diagram viewer bundle carries the canvas viewer and no React',async()=>{
  const result=await Bun.build({...bundleConfig('viewers.ts','browser',out),minify:false});
  expect(result.success).toBe(true);
- const copies=new Set<string>();
- for(const o of result.outputs) for(const m of (await o.text()).matchAll(/^\/\/ (.*\/react\/cjs\/react\.production\.js)$/gm)) copies.add(m[1]!);
- expect([...copies]).toHaveLength(1);
+ const texts=await Promise.all(result.outputs.map((o)=>o.text()));
+ expect(texts.some((text)=>text.includes('interactive-canvas-shell'))).toBe(true);
+ expect(texts.filter((text)=>/^\/\/ .*\/react(-dom)?\/cjs\//m.test(text))).toEqual([]);
 },60000);

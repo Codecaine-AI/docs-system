@@ -1,6 +1,6 @@
-// The browser check of the canvas embed (index.ts) in Chromium: the
-// RenderCanvasViewer mount renders canvas's React viewer through the island
-// (bare and inert inline, interactive in the viewer), the RunCanvasViewer
+// The browser check of the canvas embed (index.ts) in Chromium: the lazy
+// LazyCanvasViewer child renders canvas's Effect UI viewer (bare and inert
+// inline, interactive in the viewer, where a wheel zooms and a drag pans), the RunCanvasViewer
 // mount opens and closes the full-screen viewer with the scroll lock, Escape
 // and focus return, object clicks reach the parent while selectable, a
 // text-measure backend switch keeps the view the user moved, and unmount
@@ -29,7 +29,7 @@ const leakFree = (counts: Counts & Record<string, unknown>) => ({ nodes: counts.
 
 test("the inert preview opens the interactive viewer, which closes back to its trigger, and unmount leaves nothing", async () => {
   const { page, call } = check;
-  // A first mount loads the island: React DOM and canvas add their document and text-measure listeners once, at load.
+  // A first mount loads the canvas chunk: its module-level listeners are added once, at load.
   await call("mount", { id: "canvas-block", canvasId: "synthetic" });
   await eventually(() => page.locator('[data-mdx-block="Canvas"]').count(), (count) => count === 1, 10_000);
   await call("unmount");
@@ -37,7 +37,7 @@ test("the inert preview opens the interactive viewer, which closes back to its t
   await call("setBodyOverflow", "clip");
   await call("mount", { id: "canvas-block", canvasId: "synthetic", view: "input-context", title: "Interview inputs" });
 
-  // The island renders the bare static viewer inside the inert frame.
+  // The lazy viewer renders the bare static viewer inside the inert frame.
   const inline = page.locator('[inert] > [data-canvas-frame="true"] > [data-mdx-block="Canvas"]');
   await eventually(() => inline.count(), (count) => count === 1, 10_000);
   expect(await inline.getAttribute("data-canvas-viewer-interactive")).toBeNull();
@@ -66,11 +66,46 @@ test("the inert preview opens the interactive viewer, which closes back to its t
   await eventually(() => dialog.count(), (count) => count === 0);
   expect(await call("activeLabel")).toBe("Open canvas viewer");
 
-  // Unmount while open: the scroll unlocks and the React roots unmount.
+  // Unmount while open: the scroll unlocks and both viewers unmount.
   await page.getByRole("button", { name: "Open canvas viewer" }).click();
   await eventually(() => dialog.locator('[data-canvas-viewer-interactive="true"]').count(), (count) => count === 1, 10_000);
   await call("unmount");
   expect(await call("bodyOverflow")).toBe("clip");
+  await call("setBodyOverflow", "");
+  expect(leakFree(await call("counts"))).toEqual(base);
+  expect(check.errors).toEqual([]);
+}, 60_000);
+
+const worldTransform = () =>
+  check.page.evaluate(() => document.querySelector<HTMLElement>('[role="dialog"] .interactive-canvas-world-layer')?.style.transform ?? "");
+const scaleOf = (transform: string) => Number(/scale\(([^)]+)\)/.exec(transform)?.[1] ?? Number.NaN);
+
+test("in the full-screen viewer a wheel zooms toward the cursor and a drag pans, and unmount leaves nothing", async () => {
+  const { page, call } = check;
+  const base = leakFree(await call("counts"));
+  await call("mount", { id: "canvas-block", canvasId: "synthetic", title: "Interview inputs" });
+  await page.getByRole("button", { name: "Open Interview inputs in full-screen viewer" }).click();
+  const dialog = page.getByRole("dialog", { name: "Interview inputs canvas viewer" });
+  await eventually(() => dialog.locator('[data-canvas-viewer-interactive="true"]').count(), (count) => count === 1, 10_000);
+  const fitted = await eventually(worldTransform, (transform) => transform.includes("scale"));
+  const box = (await dialog.locator(".interactive-canvas-shell").boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+
+  // wheelZoom: a plain wheel zooms in.
+  await page.mouse.move(x, y);
+  await page.mouse.wheel(0, -100);
+  const zoomed = await eventually(worldTransform, (transform) => transform !== fitted);
+  expect(scaleOf(zoomed)).toBeGreaterThan(scaleOf(fitted));
+
+  // A plain drag pans at the same zoom.
+  await page.mouse.down();
+  await page.mouse.move(x + 60, y + 40, { steps: 3 });
+  await page.mouse.up();
+  const panned = await eventually(worldTransform, (transform) => transform !== zoomed);
+  expect(scaleOf(panned)).toBe(scaleOf(zoomed));
+
+  await call("unmount");
   await call("setBodyOverflow", "");
   expect(leakFree(await call("counts"))).toEqual(base);
   expect(check.errors).toEqual([]);

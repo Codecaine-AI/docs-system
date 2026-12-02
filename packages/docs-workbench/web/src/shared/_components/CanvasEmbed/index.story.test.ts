@@ -2,13 +2,16 @@
 // what it tells its parent. The view is covered by __tests__/canvas-embed.test.ts
 // (happy-dom) and the mounts by index.browser.test.ts.
 import { describe, expect, test } from "bun:test";
-import { Scene, Story } from "@effect/ui/testing";
+import { Locator, Scene, Story } from "@effect/ui/testing";
 import { Effect, type Scope } from "effect";
+import { CanvasViewerEvents } from "@codecaine-ai/canvas";
 import {
   CanvasEmbedBoard,
   CanvasEmbedBoardMessage,
   CanvasEmbedBoardNoDeps,
+  LazyCanvasViewer,
   LoadCanvas,
+  RunCanvasViewer,
   StandaloneCanvasEmbed,
   StandaloneCanvasEmbedEvents,
 } from "./index";
@@ -73,6 +76,19 @@ describe("CanvasEmbedBoard", () => {
       const s = yield* Story.make(CanvasEmbedBoardNoDeps, { id: "b", canvasId: "synthetic", selectable: true });
       s.send(Msg.SelectedCanvasObject({ objectId: "user-brief" }))
         .emitted(StandaloneCanvasEmbedEvents.SelectedObject({ objectId: "user-brief" }));
+    })));
+});
+
+describe("CanvasEmbedBoard view", () => {
+  test("scene: the inline and the full-screen canvas viewers report object clicks as SelectedObject", () =>
+    run(Effect.gen(function*() {
+      const s = yield* Scene.make(CanvasEmbedBoardNoDeps, { id: "b", canvasId: "synthetic", title: "Flow" });
+      s.childEmit(LazyCanvasViewer, "inline", CanvasViewerEvents.ObjectSelected({ objectId: "user-brief" }))
+        .emitted(StandaloneCanvasEmbedEvents.SelectedObject({ objectId: "user-brief" }))
+        .click(Locator.attr("aria-label", "Open Flow in full-screen viewer"))
+        .expectMount(RunCanvasViewer({ closing: false, trigger: "overlay", expansionSource: undefined, contentAspect: 1240 / 760 }))
+        .childEmit(LazyCanvasViewer, "viewer", CanvasViewerEvents.ObjectSelected({ objectId: "o2" }))
+        .emitted(StandaloneCanvasEmbedEvents.SelectedObject({ objectId: "o2" }));
     })));
 });
 
