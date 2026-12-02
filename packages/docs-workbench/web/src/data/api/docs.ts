@@ -2,9 +2,9 @@ import type { DocsTreeNode } from "@codecaine-ai/docs-viewer/client";
 import type { DocDocument } from "@codecaine-ai/docs-model/doc-schema";
 import type { DocOp } from "@codecaine-ai/docs-model/doc-ops";
 import type { AnnotationsDocument } from "@codecaine-ai/docs-model/annotations-schema";
-import { ApiError, IS_STATIC, fetchJson, postJson, assertWritable, encodePathSegments, bundlePathOf } from "./http";
+import { IS_STATIC, fetchJson, postJson, postJsonEffect, assertWritable, assertWritableEffect, encodePathSegments, bundlePathOf } from "./http";
 import { getSessionId } from "../session";
-import { Schema } from "effect"
+import { Effect, Schema } from "effect"
 
 // TODO(port:S-STRUCT) BundlePayload stays a TypeScript type: it uses the imported type AnnotationsDocument.
 export type BundlePayload = {
@@ -44,19 +44,19 @@ export const BacklinkRow = Schema.Struct({
 })
 export type BacklinkRow = typeof BacklinkRow.Type
 
-// TODO(port:A-FN): getTree: it returns `fetchJson(`data/tree.json`)`, which may be a Promise
+// Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
 export async function getTree(): Promise<{ tree: DocsTreeNode[] }> {
   if (IS_STATIC) return fetchJson(`data/tree.json`);
   return fetchJson(`api/tree`);
 }
 
-// TODO(port:A-FN): getBundle: it returns `fetchJson(`data/bundles/${encodePathSegments(...`, which may be a Promise
+// Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
 export async function getBundle(path: string): Promise<BundlePayload> {
   if (IS_STATIC) return fetchJson(`data/bundles/${encodePathSegments(path)}.json`);
   return fetchJson(`api/bundle?path=${encodeURIComponent(path)}`);
 }
 
-// TODO(port:A-FN): getCanvasBySrc: it returns `fetchJson(`api/canvas?src=${encodeURIComponen...`, which may be a Promise
+// Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
 export async function getCanvasBySrc(src: string): Promise<CanvasPayload> {
   if (IS_STATIC) {
     const canvas = await fetchJson<unknown>(`data/files/${encodePathSegments(src)}`);
@@ -70,7 +70,7 @@ export async function getCanvasBySrc(src: string): Promise<CanvasPayload> {
   return fetchJson(`api/canvas?src=${encodeURIComponent(src)}`);
 }
 
-// TODO(port:A-FN): getSequenceBySrc: it returns `fetchJson(`api/sequence?src=${encodeURICompon...`, which may be a Promise
+// Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
 export async function getSequenceBySrc(src: string): Promise<SequencePayload> {
   if (IS_STATIC) {
     const sequence = await fetchJson<unknown>(`data/files/${encodePathSegments(src)}`);
@@ -100,7 +100,7 @@ export const UploadVideoAssetResponse = Schema.Struct({
 })
 export type UploadVideoAssetResponse = typeof UploadVideoAssetResponse.Type
 
-// TODO(port:A-FN): uploadVideoAsset: it returns `fetchJson(`api/assets/video`, { method: "POST...`, which may be a Promise
+// Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
 /**
  * Uploads a video file into the doc bundle's `assets/videos/` via the strict
  * `/api/assets/video` route (video-extension/MIME allowlist, 64MB cap,
@@ -121,7 +121,7 @@ export async function uploadVideoAsset(
 
 let staticBacklinksPromise: Promise<Record<string, BacklinkRow[]>> | null = null;
 
-// TODO(port:A-FN): getBacklinks: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
 export async function getBacklinks(target: string): Promise<BacklinkRow[]> {
   if (IS_STATIC) {
     staticBacklinksPromise ??= fetchJson<Record<string, BacklinkRow[]>>(`data/backlinks.json`);
@@ -145,7 +145,7 @@ export type ApplyDocOpsResponse = {
   patch_id: string;
 };
 
-// TODO(port:A-FN): applyDocOps: it returns `postJson(`api/ops`, { path: bundlePathOf(path...`, which may be a Promise
+// Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
 /**
  * Applies a block-op batch with the current doc hash as precondition.
  * Throws `ApiError` with status 409 (stale hash — payload carries
@@ -173,7 +173,7 @@ export async function applyDocOps(
 export const UndoResult = Schema.Union([Schema.Struct({ ok: Schema.mutableKey(Schema.Literal(true)) }), Schema.Struct({ ok: Schema.mutableKey(Schema.Literal(false)), alreadyUndone: Schema.mutableKey(Schema.Boolean), detail: Schema.mutableKey(Schema.String) })])
 export type UndoResult = typeof UndoResult.Type
 
-// TODO(port:A-FN): setDocTitle: it returns `postJson(`api/title`, { path, title, expected...`, which may be a Promise
+// Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
 /**
  * Replays the stored inverse of a patch. Single-use: a second undo of the
  * same patch id 404s, surfaced as `alreadyUndone`.
@@ -184,7 +184,7 @@ export async function setDocTitle(path: string, title: string, expectedHash: str
   return postJson(`api/title`, { path, title, expected_hash: expectedHash });
 }
 
-// TODO(port:A-FN): moveDoc: it returns `postJson(`api/move`, { fromPath, toPath })`, which may be a Promise
+// Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
 /** Moves/renames a bundle folder; the server rewrites inbound references. */
 export async function moveDoc(
   fromPath: string,
@@ -194,21 +194,21 @@ export async function moveDoc(
   return postJson(`api/move`, { fromPath, toPath });
 }
 
-// TODO(port:A-FN): undoPatch: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
-export async function undoPatch(patchId: string): Promise<UndoResult> {
-  assertWritable("Undo");
-  try {
-    await postJson(`api/undo`, { patch_id: patchId });
-    return { ok: true };
-  } catch (error) {
-    if (error instanceof ApiError) {
-      return {
-        ok: false,
-        alreadyUndone: error.status === 404,
-        detail: error.status === 404 ? "Already undone." : error.message,
-      };
-    }
-    throw error;
-  }
+/** An ApiError from the undo route becomes a result; a static export still fails with ApiError 405. */
+export function undoPatch(patchId: string): Promise<UndoResult> {
+  return Effect.runPromise(
+    Effect.gen(function* () {
+      yield* assertWritableEffect("Undo");
+      return yield* postJsonEffect(`api/undo`, { patch_id: patchId }).pipe(
+        Effect.as<UndoResult>({ ok: true }),
+        Effect.catchTag("ApiError", (error) =>
+          Effect.succeed<UndoResult>({
+            ok: false,
+            alreadyUndone: error.status === 404,
+            detail: error.status === 404 ? "Already undone." : error.message,
+          }),
+        ),
+      );
+    }),
+  );
 }
-

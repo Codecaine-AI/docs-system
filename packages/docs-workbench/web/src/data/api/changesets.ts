@@ -41,10 +41,10 @@ function changeSetFromWire(wire: DocChangeSetWire): DocChangeSetView {
     id: wire.id,
     summary: wire.summary,
     status: wire.status,
-    sessionId: wire.session_id,
-    annotationId: wire.annotation_id,
-    annotationDocPath: wire.annotation_doc_path,
-    alias: wire.alias,
+    ...(wire.session_id !== undefined ? { sessionId: wire.session_id } : {}),
+    ...(wire.annotation_id !== undefined ? { annotationId: wire.annotation_id } : {}),
+    ...(wire.annotation_doc_path !== undefined ? { annotationDocPath: wire.annotation_doc_path } : {}),
+    ...(wire.alias !== undefined ? { alias: wire.alias } : {}),
     entries: wire.entries.map((entry) => ({
       docPath: entry.doc_path,
       proposalId: entry.proposal_id,
@@ -73,20 +73,20 @@ function changeSetFromWire(wire: DocChangeSetWire): DocChangeSetView {
       return operation;
     }),
     createdAt: wire.created_at,
-    resolvedAt: wire.resolved_at,
-    compoundPatchId: wire.compound_patch_id,
+    ...(wire.resolved_at !== undefined ? { resolvedAt: wire.resolved_at } : {}),
+    ...(wire.compound_patch_id !== undefined ? { compoundPatchId: wire.compound_patch_id } : {}),
     progress: wire.progress,
   };
 }
 
-// TODO(port:A-FN): listChangesets: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
 export async function listChangesets(path?: string): Promise<DocChangeSetView[]> {
   const query = path === undefined ? "" : `?path=${encodeURIComponent(bundlePathOf(path))}`;
   const payload = await fetchJson<{ changesets: DocChangeSetWire[] }>(`api/changesets${query}`);
   return payload.changesets.map(changeSetFromWire);
 }
 
-// TODO(port:A-FN): mutateChangeset: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
 async function mutateChangeset(
   id: string,
   action: "accept" | "reject" | "undo",

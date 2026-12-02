@@ -1,13 +1,14 @@
-import { sharedDocsApiFromEnvironment, type SharedDocsApiOptions } from "./shared-api";
+import { sharedDocsApiFromConfig, type SharedDocsApiOptions } from "./shared-api";
 import { resolve } from "node:path";
+import { Data, Effect } from "effect";
 
 import { docsFs } from "@codecaine-ai/docs-index/safe-path";
 
 import { resolveCodeThemesRoot, resolveGlobalThemesRoot } from "@codecaine-ai/docs-server";
 
 import { startDocsServe } from "./server";
-import { ensureSpaBuilt, webDir } from "./spa";
-import { centralProjectUrl } from "./central-service";
+import { ensureSpaBuiltEffect, webDir } from "./spa";
+import { centralProjectUrlEffect, centralStateDirConfig } from "./central-service";
 import { DEFAULT_DEV_UI_PORT, devUiOrigins } from "./dev-origins";
 
 /**
@@ -19,50 +20,58 @@ import { DEFAULT_DEV_UI_PORT, devUiOrigins } from "./dev-origins";
  */
 export interface RunServeOptions {
   /** Explicit opt-out for isolated renderer development and standalone embedding. */
-  standalone?: boolean;
-  sharedApi?: SharedDocsApiOptions;
+  standalone?: boolean | undefined;
+  sharedApi?: SharedDocsApiOptions | undefined;
   docsRoot: string;
   /** Theme folder used by the theme API; defaults to the docs-root sibling. */
-  themesRoot?: string;
+  themesRoot?: string | undefined;
   /**
    * Shared global theme folder; defaults to `<state dir>/themes` when the
    * docs service state directory exists (same root the central service uses).
    * Pass null to serve repo themes only.
    */
-  globalThemesRoot?: string | null;
+  globalThemesRoot?: string | null | undefined;
   /**
    * Central code-theme folder; defaults to `<state dir>/code-themes`
    * (docs-server resolveCodeThemesRoot). Pass null for built-ins only.
    */
-  codeThemesRoot?: string | null;
+  codeThemesRoot?: string | null | undefined;
   port: number;
   /** Bind address. Defaults to loopback — the served docs tree may be private. */
-  hostname?: string;
-  dev?: boolean;
-  uiPort?: number;
+  hostname?: string | undefined;
+  dev?: boolean | undefined;
+  uiPort?: number | undefined;
   /** Rebuild the SPA even when a build already exists. */
-  forceBuild?: boolean;
+  forceBuild?: boolean | undefined;
   /**
    * Serve as a theme CONSUMER: the viewer pins the repo default theme,
    * hides the style rail, and the server refuses theme writes. For
    * secondary apps that serve their docs with this framework but must
    * inherit the primary docs-system theme rather than tune their own.
    */
-  themeLocked?: boolean;
-  log?: (message: string) => void;
+  themeLocked?: boolean | undefined;
+  log?: ((message: string) => void) | undefined;
 }
 
-// TODO(port:A-FN): runServe: convertible: no await or throw in try, no runner in reach, no returned Promise
-export async function runServe(options: RunServeOptions): Promise<void> {
-  const log = options.log ?? ((message: string) => console.error(message));
+/** The serve options or the docs root cannot start a server. The message names the fix. */
+export class ServeSetupError extends Data.TaggedError("ServeSetupError")<{ readonly message: string }> {}
+
+/** A vite dev process failed to report its exit. */
+export class ViteDevError extends Data.TaggedError("ViteDevError")<{ readonly message: string; readonly cause: unknown }> {}
+
+/** The default log of `docs-cli serve`: stderr, so stdout stays clean. */
+const logToStderr = (message: string) => console.error(message);
+
+export const runServeEffect = Effect.fn("runServe")(function* (options: RunServeOptions) {
+  const log = options.log ?? logToStderr;
   const { docsRoot, port } = options;
-  const configuredSharedApi = options.sharedApi ?? sharedDocsApiFromEnvironment();
+  const configuredSharedApi = options.sharedApi ?? (yield* sharedDocsApiFromConfig);
   if (!options.standalone && !configuredSharedApi) {
-    const centralUrl = await centralProjectUrl(docsRoot);
+    const centralUrl = yield* centralProjectUrlEffect(docsRoot, yield* centralStateDirConfig);
     if (centralUrl) {
       const customThemes = options.themesRoot && resolve(options.themesRoot) !== resolve(webDir(), '../../../themes');
       if (options.themeLocked || customThemes) {
-        throw new Error('Custom theme serve options require --standalone. The central host uses each registered project\'s configuration.');
+        return yield* new ServeSetupError({ message: 'Custom theme serve options require --standalone. The central host uses each registered project\'s configuration.' });
       }
       log(`[docs-workbench] ${centralUrl}`); return;
     }
@@ -75,7 +84,7 @@ export async function runServe(options: RunServeOptions): Promise<void> {
   const displayHost = hostname === "0.0.0.0" ? "localhost" : hostname;
 
   if (!docsFs(docsRoot).existsSync("")) {
-    throw new Error(`Docs root does not exist: ${docsRoot}`);
+    return yield* new ServeSetupError({ message: `Docs root does not exist: ${docsRoot}` });
   }
 
   if (options.dev) {
@@ -120,11 +129,14 @@ export async function runServe(options: RunServeOptions): Promise<void> {
     process.on("SIGTERM", shutdown);
     process.on("SIGINT", shutdown);
     process.on("exit", () => proc.kill());
-    await proc.exited;
+    yield* Effect.tryPromise({
+      try: () => proc.exited,
+      catch: (cause) => new ViteDevError({ message: "vite dev did not report its exit", cause }),
+    });
     process.exit(proc.exitCode ?? 1);
   }
 
-  const staticDir = await ensureSpaBuilt({ mode: "serve", force: options.forceBuild, log });
+  const staticDir = yield* ensureSpaBuiltEffect({ mode: "serve", force: options.forceBuild, log });
   const app = startDocsServe({
     sharedApi: configuredSharedApi,
     docsRoot,
@@ -140,4 +152,12 @@ export async function runServe(options: RunServeOptions): Promise<void> {
   log(`[docs-workbench] Serving docs from ${docsRoot}`);
   // The bound port, so `--port 0` (an OS-chosen free port) logs its real URL.
   log(`[docs-workbench] http://${displayHost}:${app.server?.port ?? port}`);
+});
+
+/**
+ * The serve entry: the one runner of the serve program. It rejects with the
+ * program's tagged error (or the thrown defect), which `docs-cli` prints.
+ */
+export function runServe(options: RunServeOptions): Promise<void> {
+  return Effect.runPromise(runServeEffect(options));
 }

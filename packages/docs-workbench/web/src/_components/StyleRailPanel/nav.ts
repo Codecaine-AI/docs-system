@@ -29,6 +29,7 @@ import {
   Video,
   Workflow,
 } from "lucide-react";
+import { invariant } from "../../../../src/lib/invariant";
 
 const COMPONENT_PICKER_FILES = [
   "inline-code",
@@ -211,5 +212,7 @@ export function isStyleRailPaneId(value: unknown): value is StyleRailPaneId {
 }
 
 export function getStyleRailPaneItem(id: StyleRailPaneId): StyleRailNavItem {
-  return STYLE_RAIL_ITEMS.find((item) => item.id === id) ?? STYLE_RAIL_ITEMS[0];
+  const item = STYLE_RAIL_ITEMS.find((entry) => entry.id === id) ?? STYLE_RAIL_ITEMS[0];
+  invariant(item !== undefined, "the style rail has at least one pane");
+  return item;
 }

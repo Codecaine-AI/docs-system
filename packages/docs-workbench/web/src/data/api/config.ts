@@ -1,5 +1,5 @@
-import { IS_STATIC, fetchJson } from "./http";
-import { Schema } from "effect"
+import { IS_STATIC, fetchJsonEffect } from "./http";
+import { Effect, Schema } from "effect"
 
 // ---------------------------------------------------------------------------
 // Reads (serve + static)
@@ -19,21 +19,22 @@ export const SiteConfig = Schema.Struct({
 })
 export type SiteConfig = typeof SiteConfig.Type
 
-// TODO(port:A-FN): getSiteConfig: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
-export async function getSiteConfig(isStatic: boolean = IS_STATIC): Promise<SiteConfig> {
-  if (!isStatic) return {};
-  let raw: unknown;
-  try {
-    raw = await fetchJson<unknown>(`data/site.json`);
-  } catch {
-    return {};
-  }
-  if (!raw || typeof raw !== "object") return {};
-  const { repoUrl, title } = raw as Record<string, unknown>;
-  const config: SiteConfig = {};
-  if (typeof repoUrl === "string" && /^https?:\/\//i.test(repoUrl)) config.repoUrl = repoUrl;
-  if (typeof title === "string" && title.trim()) config.title = title.trim();
-  return config;
+/** A missing or malformed site.json degrades to `{}`. */
+export function getSiteConfig(isStatic: boolean = IS_STATIC): Promise<SiteConfig> {
+  if (!isStatic) return Promise.resolve({});
+  return Effect.runPromise(
+    fetchJsonEffect<unknown>(`data/site.json`).pipe(
+      Effect.map((raw) => {
+        if (!raw || typeof raw !== "object") return {};
+        const { repoUrl, title } = raw as Record<string, unknown>;
+        const config: SiteConfig = {};
+        if (typeof repoUrl === "string" && /^https?:\/\//i.test(repoUrl)) config.repoUrl = repoUrl;
+        if (typeof title === "string" && title.trim()) config.title = title.trim();
+        return config;
+      }),
+      Effect.orElseSucceed((): SiteConfig => ({})),
+    ),
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -56,16 +57,14 @@ export const ServeConfig = Schema.Struct({
 })
 export type ServeConfig = typeof ServeConfig.Type
 
-// TODO(port:A-FN): getServeConfig: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
-export async function getServeConfig(): Promise<ServeConfig> {
-  if (IS_STATIC) return { themeLocked: false, globalTheme: false };
-  try {
-    const config = await fetchJson<{ themeLocked?: unknown; globalTheme?: unknown }>(
-      `api/serve-config`,
-    );
-    return { themeLocked: config.themeLocked === true, globalTheme: config.globalTheme === true };
-  } catch {
-    return { themeLocked: false, globalTheme: false };
-  }
+/** Any failure fails open to unlocked and no global theme. */
+export function getServeConfig(): Promise<ServeConfig> {
+  const closed: ServeConfig = { themeLocked: false, globalTheme: false };
+  if (IS_STATIC) return Promise.resolve(closed);
+  return Effect.runPromise(
+    fetchJsonEffect<{ themeLocked?: unknown; globalTheme?: unknown }>(`api/serve-config`).pipe(
+      Effect.map((config): ServeConfig => ({ themeLocked: config.themeLocked === true, globalTheme: config.globalTheme === true })),
+      Effect.orElseSucceed(() => closed),
+    ),
+  );
 }
-

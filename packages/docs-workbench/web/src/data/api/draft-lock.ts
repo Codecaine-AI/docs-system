@@ -1,28 +1,43 @@
 import type { DraftLockKind, AcquireDraftLockResult } from "@codecaine-ai/docs-viewer/client";
-import { ApiError, postJson, assertWritable, bundlePathOf } from "./http";
+import { Effect } from "effect";
+import { ApiError, ApiRequestError, postJson, assertWritable, bundlePathOf } from "./http";
 
 // ---------------------------------------------------------------------------
 // Draft locks (serve only)
 // ---------------------------------------------------------------------------
 
-// TODO(port:A-FN): draftLockCall: convertible: no await or throw in try, no runner in reach, no returned Promise
-async function draftLockCall(
+const draftLockCallEffect = Effect.fn("draftLockCall")(function* (
+  endpoint: "acquire" | "heartbeat",
+  path: string,
+  kind: DraftLockKind,
+  sessionId: string,
+) {
+  const call = <A>(run: () => Promise<A>) =>
+    Effect.tryPromise({
+      try: run,
+      catch: (cause) => new ApiRequestError({ message: cause instanceof Error ? cause.message : String(cause), cause }),
+    });
+  const response = yield* call(() => fetch(`api/draft-lock/${endpoint}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ path: bundlePathOf(path), kind, sessionId }),
+  }));
+  // 423 (held-by-other) is a NORMAL result for this contract, not an error.
+  const payload = yield* call(() => response.json() as Promise<AcquireDraftLockResult & { detail?: string }>);
+  if (!response.ok && response.status !== 423) {
+    return yield* new ApiError(payload.detail ?? `${response.status}`, response.status);
+  }
+  const result: AcquireDraftLockResult = payload;
+  return result;
+});
+
+function draftLockCall(
   endpoint: "acquire" | "heartbeat",
   path: string,
   kind: DraftLockKind,
   sessionId: string,
 ): Promise<AcquireDraftLockResult> {
-  const response = await fetch(`api/draft-lock/${endpoint}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ path: bundlePathOf(path), kind, sessionId }),
-  });
-  // 423 (held-by-other) is a NORMAL result for this contract, not an error.
-  const payload = (await response.json()) as AcquireDraftLockResult & { detail?: string };
-  if (!response.ok && response.status !== 423) {
-    throw new ApiError(payload.detail ?? `${response.status}`, response.status);
-  }
-  return payload;
+  return Effect.runPromise(draftLockCallEffect(endpoint, path, kind, sessionId));
 }
 
 export function acquireDraftLock(
@@ -43,7 +58,7 @@ export function heartbeatDraftLock(
   return draftLockCall("heartbeat", path, kind, sessionId);
 }
 
-// TODO(port:A-FN): releaseDraftLock: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: a thin Promise wrapper; postJson owns the Effect port and the ApiError.
 export async function releaseDraftLock(
   path: string,
   kind: DraftLockKind,

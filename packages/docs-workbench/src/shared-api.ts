@@ -1,4 +1,4 @@
-import { Schema } from "effect"
+import { Config, ConfigProvider, Data, Effect, Option, Schema } from "effect"
 
 /** Server-side connection to the shared Docs authority. Never sent to the SPA. */
 export const SharedDocsApiOptions = Schema.Struct({
@@ -10,42 +10,72 @@ export const SharedDocsApiOptions = Schema.Struct({
 })
 export type SharedDocsApiOptions = typeof SharedDocsApiOptions.Type
 
+/** The shared Docs API settings are incomplete or unsafe. The message names the fix. */
+export class SharedDocsApiConfigError extends Data.TaggedError("SharedDocsApiConfigError")<{
+  readonly message: string;
+}> {}
+
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
-export function sharedDocsApiFromEnvironment(
-  env: Record<string, string | undefined> = process.env,
-): SharedDocsApiOptions | undefined {
-  const url = env.DOCS_SHARED_API_URL;
-  const projectId = env.DOCS_SHARED_PROJECT_ID;
-  const token = env.DOCS_SHARED_API_TOKEN;
+const sharedDocsApiConfig = Config.all({
+  url: Config.option(Config.String("DOCS_SHARED_API_URL")),
+  projectId: Config.option(Config.String("DOCS_SHARED_PROJECT_ID")),
+  token: Config.option(Config.String("DOCS_SHARED_API_TOKEN")),
+});
+
+/** Reads DOCS_SHARED_API_URL, DOCS_SHARED_PROJECT_ID and DOCS_SHARED_API_TOKEN from the ConfigProvider. */
+export const sharedDocsApiFromConfig = Effect.gen(function* () {
+  const config = yield* sharedDocsApiConfig;
+  const url = Option.getOrUndefined(config.url);
+  const projectId = Option.getOrUndefined(config.projectId);
+  const token = Option.getOrUndefined(config.token);
   if (!url && !projectId && !token) return undefined;
   if (!url || !projectId || !token) {
-    throw new Error("Shared Docs API requires DOCS_SHARED_API_URL, DOCS_SHARED_PROJECT_ID, and DOCS_SHARED_API_TOKEN together.");
+    return yield* new SharedDocsApiConfigError({
+      message: "Shared Docs API requires DOCS_SHARED_API_URL, DOCS_SHARED_PROJECT_ID, and DOCS_SHARED_API_TOKEN together.",
+    });
   }
-  return { url, projectId, token };
+  const options: SharedDocsApiOptions = { url, projectId, token };
+  return options;
+});
+
+/** Sync facade: reads the process environment, or `env` when given. */
+export function sharedDocsApiFromEnvironment(
+  env?: Record<string, string | undefined>,
+): SharedDocsApiOptions | undefined {
+  return Effect.runSync(
+    env === undefined
+      ? sharedDocsApiFromConfig
+      : sharedDocsApiFromConfig.pipe(Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromEnvRecord(env))),
+  );
 }
 
-export function createSharedDocsApiProxy(options: SharedDocsApiOptions) {
+/** Checks the authority URL, credentials and browser origins before any request is proxied. */
+export const validateSharedDocsApiOptions = Effect.fn("validateSharedDocsApiOptions")(function* (options: SharedDocsApiOptions) {
   const base = new URL(options.url);
   if (
     base.protocol !== "http:" || !LOOPBACK_HOSTS.has(base.hostname) ||
     base.username || base.password || base.search || base.hash || base.pathname !== "/"
   ) {
-    throw new Error("Shared Docs API URL must be a loopback HTTP origin.");
+    return yield* new SharedDocsApiConfigError({ message: "Shared Docs API URL must be a loopback HTTP origin." });
   }
   if (!options.projectId.trim() || !options.token.trim()) {
-    throw new Error("Shared Docs API requires a project ID and token.");
+    return yield* new SharedDocsApiConfigError({ message: "Shared Docs API requires a project ID and token." });
   }
-
   const allowedOrigins = new Set(options.allowedBrowserOrigins ?? []);
   for (const origin of allowedOrigins) {
     const url = new URL(origin);
     if (url.protocol !== "http:" || !LOOPBACK_HOSTS.has(url.hostname) || url.origin !== origin) {
-      throw new Error("Shared Docs browser origins must be loopback HTTP origins.");
+      return yield* new SharedDocsApiConfigError({ message: "Shared Docs browser origins must be loopback HTTP origins." });
     }
   }
+  return { base, allowedOrigins };
+});
 
-  // TODO(port:A-CALLBACK): callback: it returns `Response.json({ detail: "Shared Docs API acce...`, which may be a Promise
+export function createSharedDocsApiProxy(options: SharedDocsApiOptions) {
+  const { base, allowedOrigins } = Effect.runSync(validateSharedDocsApiOptions(options));
+
+  // Stays async: a per-request fetch handler; it turns its own upstream failure into a 502.
   return async (request: Request): Promise<Response> => {
     const incoming = new URL(request.url);
     // This proxy adds credentials. Refuse foreign browser origins so an
@@ -65,7 +95,7 @@ export function createSharedDocsApiProxy(options: SharedDocsApiOptions) {
       return await fetch(target, {
         method: request.method,
         headers,
-        body: request.method === "GET" || request.method === "HEAD" ? undefined : request.body,
+        body: request.method === "GET" || request.method === "HEAD" ? null : request.body,
         signal: request.signal,
         redirect: "error",
       });
