@@ -28,6 +28,9 @@
         "evals/**/*.ts",
         "hill-climb/**/*.ts",
         "scripts/**/*.ts"
+      ],
+      "ignoreDependencies": [
+        "@playwright/test"
       ]
     },
     "packages/docs-model": {
@@ -99,7 +102,8 @@
       ],
       "ignoreDependencies": [
         "tailwindcss",
-        "@tailwindcss/typography"
+        "@tailwindcss/typography",
+        "@playwright/test"
       ]
     },
     "packages/docs-mcp": {
