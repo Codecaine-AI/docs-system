@@ -327,7 +327,11 @@ class PlannotatorWrites extends Context.Service<
 type WriteCall = () => Promise<unknown>;
 const WriteCallFn = byIdentity((value: unknown): value is WriteCall => isFunction(value));
 
-/** Runs one write's Promise call and settles the panel's wait with its result. */
+/**
+ * Runs one write's Promise call and settles the panel's wait with its result.
+ * It yields once first, so the work the host queued during the call (such as
+ * a message to itself) runs before the panel reacts, as with the React panel.
+ */
 class PerformWrite extends Command.Service<PerformWrite>()("docs-viewer/PerformWrite", {
   args: { id: Schema.Number, call: WriteCallFn },
 }) {
@@ -337,6 +341,7 @@ class PerformWrite extends Command.Service<PerformWrite>()("docs-viewer/PerformW
       return ({ id, call }) =>
         Effect.tryPromise({ try: call, catch: (cause) => new AnnotationHostError({ cause }) }).pipe(
           Effect.exit,
+          Effect.tap(() => Effect.yieldNow),
           Effect.flatMap((exit) => writes.settle(id, exit)),
         );
     }),
