@@ -35,9 +35,11 @@ import {
   resolveSequenceSidecarRelativePath, resolveSequenceSidecarRootRelativePath,
 } from "@codecaine-ai/docs-server/confine";
 import {
-  blockingFindings, canvasFindings, installedSequenceLinter, renderSequencePng, sequenceFindings, sequenceLintFindings,
+  blockingFindings, canvasFindings, installedSequenceLinter, sequenceFindings, sequenceLintFindings,
   type ComponentFinding, type SequenceLinter,
 } from "@codecaine-ai/docs-server/component-lints";
+import { createDefaultRenderRegistry, type RenderRegistry } from "@codecaine-ai/docs-server/render-registry";
+import { LazyChromiumRenderer } from "./chromium-renderer";
 
 type DocsToolContent = { type: "text"; text: string } | { type: "image"; data: string; mimeType: string };
 export interface DocsToolResult {
@@ -73,6 +75,10 @@ export interface DocsToolContext {
   sequenceLinter?: SequenceLinter | null;
   /** The code link check of a page in a Codebase's docs folder, against the replica of its repo. undefined: the page is in none. */
   codeLinks?: (docsRoot: string, pagePath: string, links: CodeLink[]) => Promise<CodeLinkReport | undefined>;
+  /** Block render registry for inline PNG feedback on visual and overflowing blocks. */
+  renderRegistry?: RenderRegistry;
+  /** Per-block render timeout budget in ms (default 2000). */
+  renderBudgetMs?: number;
 }
 
 const str = Type.String({ minLength: 1 });
@@ -178,6 +184,23 @@ const confined = (root: string, absolutePath: string): Promise<void> => Effect.r
 export function createDocsTools(context: DocsToolContext): DocsTool[] {
   const stores = new Map<string, DocsStore>();
   const tryTracker = new TryTracker();
+  const chromiumRenderer = context.renderRegistry ? undefined : new LazyChromiumRenderer();
+  const renderRegistry = context.renderRegistry ?? (() => {
+    const reg = createDefaultRenderRegistry();
+    reg.register("html", async (input) => {
+      const block = input.doc?.blocks[input.blockId];
+      return block ? chromiumRenderer!.renderBlockPreview(block) : null;
+    });
+    const renderOnLayoutIssue = async (input: { blockId: string; doc?: DocDocument; issues?: readonly Issue[] }) => {
+      if (!input.issues?.some((i) => i.block === input.blockId && i.check.startsWith("layout."))) return null;
+      const block = input.doc?.blocks[input.blockId];
+      return block ? chromiumRenderer!.renderBlockPreview(block) : null;
+    };
+    reg.register("structured-table", renderOnLayoutIssue);
+    reg.register("paragraph", renderOnLayoutIssue);
+    return reg;
+  })();
+  const renderOpts = context.renderBudgetMs !== undefined ? { budgetMs: context.renderBudgetMs } : {};
   // Only patches emitted through this adapter can be undone here. In particular,
   // another project's opaque patch ID cannot select a root-relative ledger entry.
   const patches = new Map<string, { root: string; path: string; files: string[] }>();
@@ -264,6 +287,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
     if (patchId) store.publishChange({ path, changedIds, patchId, actor: "external-agent" });
 
     let blocking: Issue[] = [...(extra.issues ?? [])];
+    const images: DocsToolContent[] = [...(extra.images ?? [])];
     if (docWrite && docWrite.before !== undefined) {
       const taskBaseline = taskBaselineOf(docWrite, path);
       const touched = new Set(touchedBlockIds(docWrite.before, result.doc, [...changedIds, ...opBlockIds(docWrite.ops)]));
@@ -286,6 +310,30 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
         tryTracker,
       });
       blocking = dedupeIssues([...blocking, ...gated.blocking]);
+
+      // Render touched html blocks, and touched text/table blocks with a layout issue (including advisory layout.table-fit).
+      const layoutIssues: Issue[] = [
+        ...blocking,
+        ...lintDocument(result.doc, { phase: "complete" })
+          .findings.filter((f) => f.ruleId.startsWith("layout.") && f.blockId && touched.has(f.blockId))
+          .map((f) => ruleMatchToIssue(f, pageKey)),
+      ];
+      for (const blockId of touched) {
+        const block = result.doc.blocks[blockId];
+        if (!block) continue;
+        if (block.type === "html" || block.type === "structured-table" || block.type === "paragraph") {
+          const rendered = await renderRegistry.renderBlock(
+            { blockId, blockType: block.type, doc: result.doc, issues: layoutIssues },
+            renderOpts,
+          );
+          if (rendered) {
+            images.push(
+              { type: "text", text: `block: ${blockId}` },
+              { type: "image", data: rendered.data, mimeType: rendered.mimeType },
+            );
+          }
+        }
+      }
     }
 
     const hash = String(result.hash ?? result.docHash ?? result.componentHash ?? "saved");
@@ -294,7 +342,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
       ...(result.componentHash ? { component_hash: String(result.componentHash) } : {}),
       ...extra.tokens,
     };
-    return buildMutationEnvelope({ hash, issues: blocking, tokens, images: extra.images });
+    return buildMutationEnvelope({ hash, issues: blocking, tokens, images });
   }
   /** The document the task's first write to this page replaced: null for a page the task made, undefined with no task. */
   function taskBaselineOf(write: DocWrite, path: string): DocDocument | null | undefined {
@@ -737,8 +785,10 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
           // A program or document the sequence diagnostics flag is refused.
           if (!result.ok) return result;
           const { program: _program, svg: _svg, ...rest } = result;
-          let image: Awaited<ReturnType<typeof renderSequencePng>> | undefined;
-          try { image = await renderSequencePng(result.sequence); } catch { /* fail open */ }
+          const image = await renderRegistry.renderBlock(
+            { blockId: args.blockId, blockType: "sequence", sidecar: result.sequence },
+            renderOpts,
+          );
           const images: DocsToolContent[] | undefined = image
             ? [{ type: "text", text: `block: ${args.blockId}` }, { type: "image", data: image.data, mimeType: image.mimeType }]
             : undefined;
@@ -754,8 +804,16 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
         // Only a saved edit touches the board. docs_check then marks the board touched_by_task.
         if (ctx.taskId && canvasBaseline(ctx, args.project, read.src) === undefined) context.taskCanvasBaselines?.set(ctx.taskId, `${args.project}:${read.src}`, read.canvas);
         const findings = canvasFindings(result.canvas);
+        const canvasImage = await renderRegistry.renderBlock(
+          { blockId: args.blockId, blockType: "canvas", sidecar: result.canvas },
+          renderOpts,
+        );
+        const canvasImages: DocsToolContent[] | undefined = canvasImage
+          ? [{ type: "text", text: `block: ${args.blockId}` }, { type: "image", data: canvasImage.data, mimeType: canvasImage.mimeType }]
+          : undefined;
         return componentApplied(store, args.path, args.blockId, read.doc_hash, result, findings, {
           blocking: true,
+          images: canvasImages,
           taskId: ctx.taskId,
           project: args.project,
         });
