@@ -159,10 +159,10 @@ describe("clipboard round-trip: reference chip", () => {
 
     const chips = findNodes(back, "docReference");
     expect(chips.length).toBe(2);
-    expect(chips[0].attrs?.ref).toEqual(docRef);
-    expect(chips[0].attrs?.label).toBe("Manifesto");
-    expect(chips[1].attrs?.ref).toEqual(sourceRef);
-    expect(chips[1].attrs?.label).toBe("pmToDoc");
+    expect(chips[0]!.attrs?.ref).toEqual(docRef);
+    expect(chips[0]!.attrs?.label).toBe("Manifesto");
+    expect(chips[1]!.attrs?.ref).toEqual(sourceRef);
+    expect(chips[1]!.attrs?.label).toBe("pmToDoc");
   });
 
   it('parses a legacy ref="[object Object]" span as plain text, never a chip', () => {
@@ -190,8 +190,8 @@ describe("clipboard round-trip: block props", () => {
 
     const callouts = findNodes(back, "docCallout");
     expect(callouts.length).toBe(1);
-    expect(callouts[0].attrs?.blockProps).toEqual(props);
-    expect(collectText(callouts[0])).toBe("Body copy");
+    expect(callouts[0]!.attrs?.blockProps).toEqual(props);
+    expect(collectText(callouts[0]!)).toBe("Body copy");
   });
 
   it("preserves code language and unpromoted props, and image src/caption", () => {
@@ -207,10 +207,10 @@ describe("clipboard round-trip: block props", () => {
     ]);
 
     const code = findNodes(back, "docCodeBlock")[0];
-    expect(code.attrs?.language).toBe("typescript");
-    expect(code.attrs?.blockProps).toEqual(codeProps);
+    expect(code!.attrs?.language).toBe("typescript");
+    expect(code!.attrs?.blockProps).toEqual(codeProps);
     const image = findNodes(back, "docImage")[0];
-    expect(image.attrs?.blockProps).toEqual(imageProps);
+    expect(image!.attrs?.blockProps).toEqual(imageProps);
   });
 
   it("preserves an atom block's text payload", () => {
@@ -218,7 +218,7 @@ describe("clipboard round-trip: block props", () => {
     const back = roundTrip([
       { type: "docFileTree", attrs: { blockId: "ft1", blockProps: {}, blockText: spans } },
     ]);
-    expect(findNodes(back, "docFileTree")[0].attrs?.blockText).toEqual(spans);
+    expect(findNodes(back, "docFileTree")[0]!.attrs?.blockText).toEqual(spans);
   });
 
   it("parses malformed data attributes back to safe defaults", () => {
@@ -230,9 +230,9 @@ describe("clipboard round-trip: block props", () => {
       EXTENSIONS,
     );
     const callout = findNodes(back, "docCallout")[0];
-    expect(callout.attrs?.blockProps).toEqual({});
+    expect(callout!.attrs?.blockProps).toEqual({});
     const fileTree = findNodes(back, "docFileTree")[0];
-    expect(fileTree.attrs?.blockProps).toEqual({});
-    expect(fileTree.attrs?.blockText).toBe(null);
+    expect(fileTree!.attrs?.blockProps).toEqual({});
+    expect(fileTree!.attrs?.blockText).toBe(null);
   });
 });

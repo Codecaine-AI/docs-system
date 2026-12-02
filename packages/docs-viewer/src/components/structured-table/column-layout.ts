@@ -77,13 +77,13 @@ export function tableColumnFits(
   let prose = -1;
   columns.forEach((column, index) => {
     if (column.code || column.average === 0 || column.longest <= PROSE_FLOOR_CH) return;
-    if (prose === -1 || column.average > columns[prose].average) prose = index;
+    if (prose === -1 || column.average > columns[prose]!.average) prose = index;
   });
 
   return columns.map((column, index) => {
     if (index === prose) return "prose";
     if (column.longest <= WRAP_THRESHOLD) return "fit";
-    return prose !== -1 && column.average >= TEXT_COLUMN_SHARE * columns[prose].average ? "text" : "wrap";
+    return prose !== -1 && column.average >= TEXT_COLUMN_SHARE * columns[prose]!.average ? "text" : "wrap";
   });
 }
 

@@ -167,9 +167,9 @@ export function atomReplaceRule(config: { find: RegExp; typeName: string }): Inp
       const type = state.schema.nodes[config.typeName];
       if (!type) return null;
       const atom = type.create();
-      const paragraph = state.schema.nodes.docParagraph.create(
+      const paragraph = state.schema.nodes.docParagraph!.create(
         undefined,
-        state.schema.nodes.docBlockText.create(),
+        state.schema.nodes.docBlockText!.create(),
       );
       const tr = state.tr.replaceWith(
         ctx.containerPos,

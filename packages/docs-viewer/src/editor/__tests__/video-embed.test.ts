@@ -205,7 +205,7 @@ describe("provider-URL paste at a collapsed cursor", () => {
       "docVideo",
       "docParagraph",
     ]);
-    expect(blocks[1].blockProps).toEqual(YT_EMBEDDABLE);
+    expect(blocks[1]!.blockProps).toEqual(YT_EMBEDDABLE);
     const json = editor.getJSON() as JSONContent;
     expect(json.content?.[0]?.content?.[0]?.content?.[0]?.text).toBe("Hello world");
   });

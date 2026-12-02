@@ -70,7 +70,7 @@ describe("component editor nodes", () => {
     for (const node of componentNodes) {
       const blockType = NODE_TYPE_TO_BLOCK_TYPE[node.name];
       expect(blockType).toBeDefined();
-      expect(BLOCK_TYPE_TO_NODE_TYPE[blockType]).toBe(node.name);
+      expect(BLOCK_TYPE_TO_NODE_TYPE[blockType!]).toBe(node.name);
     }
   });
 });

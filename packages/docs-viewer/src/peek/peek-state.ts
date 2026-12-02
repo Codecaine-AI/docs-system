@@ -91,7 +91,11 @@ export function docPeekReducer(state: DocPeekState, action: DocPeekAction): DocP
       if (!state.open || state.requestId !== action.requestId) return state;
       return {
         ...state,
-        load: { status: "loaded", document: action.document, documentPath: action.documentPath },
+        load: {
+          status: "loaded",
+          document: action.document,
+          ...(action.documentPath !== undefined ? { documentPath: action.documentPath } : {}),
+        },
       };
     case "load-error":
       if (!state.open || state.requestId !== action.requestId) return state;

@@ -118,7 +118,7 @@ function splitIntoSibling(
   const { $from } = tr.selection;
   const typesAfter = [
     { type: blockType, attrs: tailAttrs },
-    { type: schema.nodes.docBlockText },
+    { type: schema.nodes.docBlockText! },
   ];
   if (!canSplit(tr.doc, $from.pos, 2, typesAfter)) return false;
   // Map the cursor through the split step ONLY (`slice` past any steps
@@ -139,7 +139,7 @@ function insertEmptyParagraph(
   pos: number,
   focusInside: boolean,
 ): boolean {
-  const paragraph = schema.nodes.docParagraph.createAndFill({
+  const paragraph = schema.nodes.docParagraph!.createAndFill({
     blockId: null,
     blockProps: {},
   });

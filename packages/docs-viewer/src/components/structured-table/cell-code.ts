@@ -22,7 +22,7 @@ export function liftBacktickCode(cell: TableCell): TableCell {
   for (const match of cell.matchAll(BACKTICK_SPAN)) {
     const index = match.index ?? 0;
     if (index > cursor) spans.push({ insert: cell.slice(cursor, index) });
-    spans.push({ insert: match[1], attributes: { code: true } });
+    spans.push({ insert: match[1] ?? "", attributes: { code: true } });
     cursor = index + match[0].length;
   }
   if (spans.length === 0) return cell;

@@ -78,8 +78,8 @@ function blocks(editor: Editor): Array<{ pos: number; size: number }> {
 function rangeOver(editor: Editor, startIndex: number, endIndex: number): DragSelectRange {
   const all = blocks(editor);
   return {
-    from: all[startIndex].pos,
-    to: all[endIndex].pos + all[endIndex].size,
+    from: all[startIndex]!.pos,
+    to: all[endIndex]!.pos + all[endIndex]!.size,
     dragging: false,
   };
 }
@@ -103,9 +103,9 @@ describe("drag-select plugin state", () => {
     setRange(editor, rangeOver(editor, 1, 2));
 
     const children = Array.from(editor.view.dom.children) as HTMLElement[];
-    expect(children[0].classList.contains("docs-block-multi-selected")).toBe(false);
-    expect(children[1].classList.contains("docs-block-multi-selected")).toBe(true);
-    expect(children[2].classList.contains("docs-block-multi-selected")).toBe(true);
+    expect(children[0]!.classList.contains("docs-block-multi-selected")).toBe(false);
+    expect(children[1]!.classList.contains("docs-block-multi-selected")).toBe(true);
+    expect(children[2]!.classList.contains("docs-block-multi-selected")).toBe(true);
   });
 
   it("any document edit dissolves the selection", () => {
@@ -345,7 +345,7 @@ describe("moveRangeTr", () => {
       const range = rangeOver(editor, 2, 2);
       const all = blocks(editor);
       // Deep inside block A's text — the "Solution staircase" shape.
-      const tr = moveRangeTr(editor.state, range, all[0].pos + 2);
+      const tr = moveRangeTr(editor.state, range, all[0]!.pos + 2);
       expect(tr).not.toBeNull();
       editor.view.dispatch(tr!);
 
@@ -375,8 +375,8 @@ describe("topLevelDropPos", () => {
   it("snaps an in-block position to the nearer top-level edge", () => {
     const editor = createEditor([paragraph("aaaaaaaaaa", "b1"), paragraph("z", "b2")]);
     const all = blocks(editor);
-    const start = all[0].pos;
-    const end = all[0].pos + all[0].size;
+    const start = all[0]!.pos;
+    const end = all[0]!.pos + all[0]!.size;
     expect(topLevelDropPos(editor.state.doc, start + 2)).toBe(start);
     expect(topLevelDropPos(editor.state.doc, end - 2)).toBe(end);
     // Already top-level positions pass through unchanged.
@@ -397,12 +397,12 @@ describe("dropBlockSliceTr", () => {
     ]);
     const all = blocks(editor);
     // The grip's dragstart: NodeSelection on the dragged block, closed slice.
-    const selection = NodeSelection.create(editor.state.doc, all[2].pos);
+    const selection = NodeSelection.create(editor.state.doc, all[2]!.pos);
     editor.view.dispatch(editor.state.tr.setSelection(selection));
     const slice = selection.content();
 
     // Drop deep inside the heading's text — must NOT nest under it.
-    const tr = dropBlockSliceTr(editor.state, slice, all[0].pos + 3, true);
+    const tr = dropBlockSliceTr(editor.state, slice, all[0]!.pos + 3, true);
     expect(tr).not.toBeNull();
     editor.view.dispatch(tr!);
 
@@ -421,9 +421,9 @@ describe("dropBlockSliceTr", () => {
     ["is a no-op when dropping a block onto itself", () => {
       const editor = createEditor([paragraph("A", "b1"), paragraph("B", "b2")]);
       const all = blocks(editor);
-      const selection = NodeSelection.create(editor.state.doc, all[1].pos);
+      const selection = NodeSelection.create(editor.state.doc, all[1]!.pos);
       editor.view.dispatch(editor.state.tr.setSelection(selection));
-      expect(dropBlockSliceTr(editor.state, selection.content(), all[1].pos + 1, true)).toBeNull();
+      expect(dropBlockSliceTr(editor.state, selection.content(), all[1]!.pos + 1, true)).toBeNull();
     }],
     ["is a no-op when dropping a nested list item onto itself", () => {
       const editor = nestedListEditor();

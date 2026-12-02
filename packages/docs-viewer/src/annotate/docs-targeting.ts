@@ -293,7 +293,7 @@ export function buildVisualPointDocsTarget(
     source_range: blockTarget?.anchor.source_range ?? null,
     x,
     y,
-    element_id: blockId ?? undefined,
+    ...(blockId !== null ? { element_id: blockId } : {}),
     element_type: blockType,
   };
 

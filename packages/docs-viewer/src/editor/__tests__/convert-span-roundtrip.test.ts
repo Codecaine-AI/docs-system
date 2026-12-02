@@ -76,7 +76,7 @@ describe("span round trip (pure convert)", () => {
     it(`${name}: doc -> PM -> doc is deep-equal and diffs to zero ops`, () => {
       const doc = docWith(text);
       const back = pmToDoc(docToPM(doc), doc, ids());
-      expect(back.blocks.p1.text).toEqual(doc.blocks.p1.text);
+      expect(back.blocks.p1!.text).toEqual(doc.blocks.p1!.text);
       expect(diffToOps(doc, back)).toEqual([]);
     });
   }
@@ -93,7 +93,7 @@ describe("span round trip (pure convert)", () => {
       { insert: "y", attributes: { bold: true } },
     ]);
     const back = pmToDoc(docToPM(doc), doc, ids());
-    expect(back.blocks.p1.text).toEqual([
+    expect(back.blocks.p1!.text).toEqual([
       { insert: "one sentence. Another sentence." },
       { insert: "xy", attributes: { bold: true } },
     ]);
@@ -150,7 +150,7 @@ describe("span round trip (real editor schema)", () => {
     it(`${name}: survives the live schema`, () => {
       const doc = docWith(text);
       const back = pmToDoc(throughEditor(doc), doc, ids());
-      expect(back.blocks.p1.text).toEqual(doc.blocks.p1.text);
+      expect(back.blocks.p1!.text).toEqual(doc.blocks.p1!.text);
       expect(diffToOps(doc, back)).toEqual([]);
     });
   }

@@ -80,7 +80,7 @@ export function moveRow(data: TableData, from: number, to: number): TableData {
   if (!Number.isInteger(to) || to < 0 || to > last) return data;
   const rows = normalizeRows(data.rows, data.columns.length);
   const [moved] = rows.splice(from, 1);
-  rows.splice(to, 0, moved);
+  rows.splice(to, 0, moved!);
   return { columns: [...data.columns], rows };
 }
 
@@ -90,11 +90,11 @@ export function moveColumn(data: TableData, from: number, to: number): TableData
   if (!Number.isInteger(to) || to < 0 || to > last) return data;
   const columns = [...data.columns];
   const [movedColumn] = columns.splice(from, 1);
-  columns.splice(to, 0, movedColumn);
+  columns.splice(to, 0, movedColumn!);
   const rows = data.rows.map((row) => {
     const next = normalizeRow(row, data.columns.length);
     const [movedCell] = next.splice(from, 1);
-    next.splice(to, 0, movedCell);
+    next.splice(to, 0, movedCell!);
     return next;
   });
   return { columns, rows };
@@ -105,7 +105,7 @@ export function duplicateRow(data: TableData, index: number): TableData {
     return data;
   }
   const rows = normalizeRows(data.rows, data.columns.length);
-  rows.splice(index + 1, 0, [...rows[index]]);
+  rows.splice(index + 1, 0, [...rows[index]!]);
   return { columns: [...data.columns], rows };
 }
 
@@ -114,10 +114,10 @@ export function duplicateColumn(data: TableData, index: number): TableData {
     return data;
   }
   const columns = [...data.columns];
-  columns.splice(index + 1, 0, columns[index]);
+  columns.splice(index + 1, 0, columns[index]!);
   const rows = data.rows.map((row) => {
     const next = normalizeRow(row, data.columns.length);
-    next.splice(index + 1, 0, next[index]);
+    next.splice(index + 1, 0, next[index]!);
     return next;
   });
   return { columns, rows };
@@ -128,7 +128,7 @@ export function clearRow(data: TableData, index: number): TableData {
     return data;
   }
   const rows = normalizeRows(data.rows, data.columns.length);
-  rows[index] = rows[index].map(() => "");
+  rows[index] = rows[index]!.map(() => "");
   return { columns: [...data.columns], rows };
 }
 
@@ -161,7 +161,7 @@ export function updateCell(
     return data;
   }
   const rows = normalizeRows(data.rows, data.columns.length);
-  rows[rowIndex][columnIndex] = value;
+  rows[rowIndex]![columnIndex] = value;
   return { columns: [...data.columns], rows };
 }
 

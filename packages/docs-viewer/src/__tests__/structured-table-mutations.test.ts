@@ -59,8 +59,8 @@ describe("addRow", () => {
       expect(addRow(table(), 0).rows[0]).toEqual(["", "", ""]);
       const middle = addRow(table(), 1);
       expect(middle.rows[1]).toEqual(["", "", ""]);
-      expect(middle.rows[0][0]).toBe("Ada");
-      expect(middle.rows[2][0]).toBe("Grace");
+      expect(middle.rows[0]![0]).toBe("Ada");
+      expect(middle.rows[2]![0]).toBe("Grace");
     }],
   ])("%s", (_title: string, run: () => void | Promise<void>) => run());
 
@@ -188,7 +188,7 @@ describe("duplicateRow", () => {
     expect(result.rows).toHaveLength(3);
     expect(result.rows[1]).toEqual(["Ada", "Engineer", "Core"]);
     expect(result.rows[1]).not.toBe(result.rows[0]);
-    expect(result.rows[2][0]).toBe("Grace");
+    expect(result.rows[2]![0]).toBe("Grace");
   });
 
   it("is a no-op for out-of-range indices", () => {
@@ -247,8 +247,8 @@ describe("updateCell", () => {
     ["sets a single cell without touching the input", () => {
       const input = table();
       const result = updateCell(input, 1, 2, "Fleet");
-      expect(result.rows[1][2]).toBe("Fleet");
-      expect(input.rows[1][2]).toBe("Navy");
+      expect(result.rows[1]![2]).toBe("Fleet");
+      expect(input.rows[1]![2]).toBe("Navy");
     }],
     ["normalizes ragged rows while updating", () => {
       const result = updateCell({ columns: ["A", "B"], rows: [["1"]] }, 0, 1, "2");
@@ -283,7 +283,7 @@ describe("TableCell (span) cells", () => {
 
   it("updateCell and updateHeader accept DeltaSpan[] values", () => {
     const withSpan = updateCell(table(), 0, 0, BOLD);
-    expect(withSpan.rows[0][0]).toEqual(BOLD);
+    expect(withSpan.rows[0]![0]).toEqual(BOLD);
     const header = updateHeader(table(), 1, [{ insert: "Role", attributes: { italic: true } }]);
     expect(header.columns[1]).toEqual([{ insert: "Role", attributes: { italic: true } }]);
   });
