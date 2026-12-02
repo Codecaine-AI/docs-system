@@ -692,7 +692,7 @@ for (const btn of buttons) {
 
 ## How a Corpus Is Organized
 
-Every corpus declares one top-level organizing axis on its root page, in numbered reading order, using Layout Patterns. A corpus records each contract, decision, and code map once on its narrowest owning page, following Code Mapping and Decisions. Docs System itself uses the Layered pattern because one protocol spans multiple packages, mapped in the Reading Ladder below.
+Every corpus declares one top-level organizing axis on its root page, in numbered reading order, using Layout Patterns. Corpora tied to a codebase link directly to repo-relative files and symbols using optional Code Mapping. Docs System itself uses the Layered pattern because one protocol spans multiple packages, mapped in the Reading Ladder below.
 
 ## Reading Ladder
 

@@ -87,8 +87,8 @@
       "id": "b-isurf-canvas-hero",
       "type": "canvas",
       "props": {
-        "src": "./assets/canvases/translation-layer.canvas.json",
-        "title": "One state, two surfaces"
+        "src": "./assets/canvases/dual-surface-architecture.canvas.json",
+        "title": "Dual-Surface Architecture"
       },
       "children": []
     },

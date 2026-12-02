@@ -237,10 +237,10 @@
           }
         },
         {
-          "insert": ", and software repositories map leaf concepts onto source files under "
+          "insert": ", and code-bound corpora link owning pages directly to source files under optional "
         },
         {
-          "insert": "Code Mapping and Decisions",
+          "insert": "Code Mapping",
           "attributes": {
             "reference": {
               "kind": "doc",

@@ -72,7 +72,7 @@ Five universal rules keep references accurate, sparse, and easy to follow.
 
   - Avoid mechanical upward navigation links because the sidebar already shows parent pages. Link to an ancestor only when referring substantively to a concept or contract defined on that page.
 
-  - Cross-doc and `source` links work across every organizing axis. Upward `governed-by` links are a Layered layout convention in Layout Patterns, paired with the mapping rules in Code Mapping and Decisions.
+  - Cross-doc and `source` links work across every organizing axis. Upward `governed-by` links are a Layered layout convention in Layout Patterns, paired with optional direct code links in Code Mapping.
 
 - **A Link Is a Claim**
 

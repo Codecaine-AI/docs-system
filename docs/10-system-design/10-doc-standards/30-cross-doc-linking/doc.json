@@ -551,10 +551,10 @@
           }
         },
         {
-          "insert": ", paired with the mapping rules in "
+          "insert": ", paired with optional direct code links in "
         },
         {
-          "insert": "Code Mapping and Decisions",
+          "insert": "Code Mapping",
           "attributes": {
             "reference": {
               "kind": "doc",

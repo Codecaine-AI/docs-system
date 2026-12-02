@@ -301,15 +301,15 @@
       "props": {},
       "text": [
         {
-          "insert": "The layer's shape, entry format, and rationale follow the "
+          "insert": "The layer's shape, code links, and rationale follow the optional "
         },
         {
-          "insert": "Code Mapping and Decisions",
+          "insert": "Code Mapping",
           "attributes": {
             "reference": {
               "kind": "doc",
               "path": "10-system-design/10-doc-standards/50-code-mapping",
-              "label": "Code Mapping and Decisions"
+              "label": "Code Mapping"
             }
           }
         },

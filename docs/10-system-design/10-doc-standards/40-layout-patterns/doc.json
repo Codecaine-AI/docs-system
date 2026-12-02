@@ -484,10 +484,10 @@
       },
       "text": [
         {
-          "insert": "See "
+          "insert": "See optional "
         },
         {
-          "insert": "Code Mapping and Decisions",
+          "insert": "Code Mapping",
           "attributes": {
             "reference": {
               "kind": "doc",
@@ -496,7 +496,7 @@
           }
         },
         {
-          "insert": " for code-bound content rules that apply across any layout."
+          "insert": " for direct source-link rules that apply across any code-bound layout."
         }
       ],
       "children": []

@@ -38,7 +38,7 @@ L3 Concept [target] — Default leaf, or L3 sub-bundle from an L2 split
 L4 Leaf [max] — Maximum-depth leaf bundle under a split L3 sub-bundle
 ```
 
-Each corpus declares one L1 organizing axis under Layout Patterns, and software repositories map leaf concepts onto source files under Code Mapping and Decisions.
+Each corpus declares one L1 organizing axis under Layout Patterns, and code-bound corpora link owning pages directly to source files under optional Code Mapping.
 
 ## The Rule
 

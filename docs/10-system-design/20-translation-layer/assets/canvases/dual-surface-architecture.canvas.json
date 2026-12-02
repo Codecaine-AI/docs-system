@@ -1,0 +1,597 @@
+{
+  "schemaVersion": 1,
+  "id": "translation-layer-dual-surface",
+  "title": "Dual-Surface Architecture",
+  "description": "Dual-Surface Architecture for the translation layer page. One canonical state, two equal surfaces, one shared write path.\n\n**How it reads.** Three columns. Writes flow inward along the top row. Projections flow outward along the bottom row. Each side closes a loop through its actor.\n\n- **Human Surface (blue).** The Workbench Editor frame holds the three write controls: Annotations, Inline Editing, Proposal Review. Live Visual Blocks is the rendered view. The Human Author / Reviewer reads the view and edits or reviews in the editor.\n- **Canonical State & Write Authority (gray).** DocsStore (violet) is the only write path. Human and agent writes converge on it. It saves atomically to `doc.json` + sidecars (orange).\n- **Agent Surface & Tools (green).** The Agent Tools frame holds the three `docs-mcp` / `docs-cli` tool groups: read, edit, gate. Agent Surface is what the agent reads. The Agent reads the surface and invokes the tools.\n\n**Color key.** Blue is the human side. Green is the agent side. Violet is the write authority. Orange is canonical state. Wires take the hue of their loop.\n\n**Notes.** Four notes carry the detail lists: write guards, bundle files, what the workbench renders, what the agent reads.",
+  "mode": "diagram",
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  },
+  "objects": [
+    {
+      "id": "page-frame",
+      "type": "section",
+      "text": "Dual-Surface Architecture",
+      "color": "white",
+      "parentId": null,
+      "geometry": {
+        "x": 40,
+        "y": 0,
+        "width": 2240,
+        "height": 1460
+      },
+      "style": {
+        "shape": "section"
+      }
+    },
+    {
+      "id": "s01-human",
+      "type": "section",
+      "text": "Human Surface",
+      "color": "blue",
+      "parentId": "page-frame",
+      "geometry": {
+        "x": 80,
+        "y": 80,
+        "width": 440,
+        "height": 1340
+      },
+      "style": {
+        "shape": "section"
+      },
+      "icon": "human"
+    },
+    {
+      "id": "s02-core",
+      "type": "section",
+      "text": "Canonical State",
+      "color": "gray",
+      "parentId": "page-frame",
+      "geometry": {
+        "x": 880,
+        "y": 80,
+        "width": 440,
+        "height": 1340
+      },
+      "style": {
+        "shape": "section"
+      },
+      "icon": "documents"
+    },
+    {
+      "id": "s03-agent",
+      "type": "section",
+      "text": "Agent Surface & Tools",
+      "color": "green",
+      "parentId": "page-frame",
+      "geometry": {
+        "x": 1680,
+        "y": 80,
+        "width": 560,
+        "height": 1340
+      },
+      "style": {
+        "shape": "section"
+      },
+      "icon": "agent"
+    },
+    {
+      "id": "s01-human-workbench",
+      "type": "section",
+      "text": "Workbench Editor",
+      "color": "gray",
+      "parentId": "s01-human",
+      "geometry": {
+        "x": 120,
+        "y": 160,
+        "width": 360,
+        "height": 500
+      },
+      "style": {
+        "shape": "section"
+      },
+      "icon": "browser"
+    },
+    {
+      "id": "s03-agent-tools",
+      "type": "section",
+      "text": "MCP / CLI Tools",
+      "color": "gray",
+      "parentId": "s03-agent",
+      "geometry": {
+        "x": 1720,
+        "y": 160,
+        "width": 480,
+        "height": 500
+      },
+      "style": {
+        "shape": "section"
+      },
+      "icon": "tool"
+    },
+    {
+      "id": "s01-human-inline-editing",
+      "type": "process",
+      "text": "Inline Editing",
+      "color": "blue",
+      "parentId": "s01-human-workbench",
+      "geometry": {
+        "x": 160,
+        "y": 380,
+        "width": 280,
+        "height": 100
+      },
+      "style": {
+        "shape": "rounded-rect"
+      }
+    },
+    {
+      "id": "s01-human-annotations",
+      "type": "process",
+      "text": "Annotations",
+      "color": "blue",
+      "parentId": "s01-human-workbench",
+      "geometry": {
+        "x": 160,
+        "y": 240,
+        "width": 280,
+        "height": 100
+      },
+      "style": {
+        "shape": "rounded-rect"
+      }
+    },
+    {
+      "id": "s01-human-proposal-review",
+      "type": "process",
+      "text": "Proposal Review",
+      "color": "blue",
+      "parentId": "s01-human-workbench",
+      "geometry": {
+        "x": 160,
+        "y": 520,
+        "width": 280,
+        "height": 100
+      },
+      "style": {
+        "shape": "rounded-rect"
+      }
+    },
+    {
+      "id": "s01-human-author",
+      "type": "icon",
+      "text": "Human Author / Reviewer",
+      "color": "blue",
+      "parentId": "s01-human",
+      "geometry": {
+        "x": 160,
+        "y": 800,
+        "width": 280,
+        "height": 120
+      },
+      "style": {
+        "shape": "icon"
+      },
+      "icon": "human"
+    },
+    {
+      "id": "s01-human-visual-blocks",
+      "type": "process",
+      "text": "Live Visual Blocks",
+      "color": "blue",
+      "parentId": "s01-human",
+      "geometry": {
+        "x": 160,
+        "y": 1060,
+        "width": 280,
+        "height": 100
+      },
+      "style": {
+        "shape": "rounded-rect"
+      }
+    },
+    {
+      "id": "s02-core-docsstore",
+      "type": "process",
+      "text": "DocsStore: Shared Write Authority",
+      "color": "violet",
+      "parentId": "s02-core",
+      "geometry": {
+        "x": 920,
+        "y": 380,
+        "width": 360,
+        "height": 100
+      },
+      "style": {
+        "shape": "rounded-rect"
+      }
+    },
+    {
+      "id": "s02-core-state",
+      "type": "process",
+      "text": "doc.json + Sidecars",
+      "color": "orange",
+      "parentId": "s02-core",
+      "geometry": {
+        "x": 920,
+        "y": 1060,
+        "width": 360,
+        "height": 100
+      },
+      "style": {
+        "shape": "rounded-rect"
+      }
+    },
+    {
+      "id": "s03-agent-tools-read",
+      "type": "process",
+      "text": "Read: docs_tree, docs_read",
+      "color": "green",
+      "parentId": "s03-agent-tools",
+      "geometry": {
+        "x": 1760,
+        "y": 240,
+        "width": 400,
+        "height": 100
+      },
+      "style": {
+        "shape": "rounded-rect"
+      }
+    },
+    {
+      "id": "s03-agent-tools-edit",
+      "type": "process",
+      "text": "Edit: docs_apply_ops, component tools",
+      "color": "green",
+      "parentId": "s03-agent-tools",
+      "geometry": {
+        "x": 1760,
+        "y": 380,
+        "width": 400,
+        "height": 100
+      },
+      "style": {
+        "shape": "rounded-rect"
+      }
+    },
+    {
+      "id": "s03-agent-tools-gate",
+      "type": "process",
+      "text": "Gate: docs_proposal_stage, docs_check",
+      "color": "green",
+      "parentId": "s03-agent-tools",
+      "geometry": {
+        "x": 1760,
+        "y": 520,
+        "width": 400,
+        "height": 100
+      },
+      "style": {
+        "shape": "rounded-rect"
+      }
+    },
+    {
+      "id": "s03-agent-actor",
+      "type": "icon",
+      "text": "Agent",
+      "color": "green",
+      "parentId": "s03-agent",
+      "geometry": {
+        "x": 1820,
+        "y": 800,
+        "width": 280,
+        "height": 120
+      },
+      "style": {
+        "shape": "icon"
+      },
+      "icon": "agent"
+    },
+    {
+      "id": "s03-agent-surface",
+      "type": "process",
+      "text": "Agent Surface: Read & Feedback",
+      "color": "green",
+      "parentId": "s03-agent",
+      "geometry": {
+        "x": 1760,
+        "y": 1060,
+        "width": 400,
+        "height": 100
+      },
+      "style": {
+        "shape": "rounded-rect"
+      }
+    },
+    {
+      "id": "s02-core-docsstore-note",
+      "type": "sticky",
+      "text": "**Guards every write**\n- Schema validation\n- Optimistic `expected_hash` (409)\n- `DraftLock` (423)\n- Blocking lints\n- History-first atomic save",
+      "color": "yellow",
+      "parentId": "s02-core",
+      "geometry": {
+        "x": 920,
+        "y": 160,
+        "width": 360,
+        "height": 180
+      },
+      "style": {
+        "shape": "note"
+      }
+    },
+    {
+      "id": "s02-core-state-note",
+      "type": "sticky",
+      "text": "**One bundle per page**\n- Normalized block tree, stable IDs\n- `annotations.json`\n- `proposals.json`\n- `.canvas.json`, `.sequence.json`\n- `.doc-history/`",
+      "color": "yellow",
+      "parentId": "s02-core",
+      "geometry": {
+        "x": 920,
+        "y": 1200,
+        "width": 360,
+        "height": 180
+      },
+      "style": {
+        "shape": "note"
+      }
+    },
+    {
+      "id": "s01-human-visual-blocks-note",
+      "type": "sticky",
+      "text": "**Rendered in the workbench**\n- Typed visual blocks\n- Side Peek\n- Style Rail themes\n- Live reload over SSE",
+      "color": "yellow",
+      "parentId": "s01-human",
+      "geometry": {
+        "x": 160,
+        "y": 1200,
+        "width": 280,
+        "height": 160
+      },
+      "style": {
+        "shape": "note"
+      }
+    },
+    {
+      "id": "s03-agent-surface-note",
+      "type": "sticky",
+      "text": "**What the agent reads**\n- Deterministic Markdown\n- Stable block IDs + revision hash\n- Lint and tree findings\n- Sequence PNGs",
+      "color": "yellow",
+      "parentId": "s03-agent",
+      "geometry": {
+        "x": 1760,
+        "y": 1200,
+        "width": 400,
+        "height": 160
+      },
+      "style": {
+        "shape": "note"
+      }
+    }
+  ],
+  "connections": [
+    {
+      "id": "s01-human-author-to-workbench",
+      "from": {
+        "objectId": "s01-human-author",
+        "anchor": "top"
+      },
+      "to": {
+        "objectId": "s01-human-workbench",
+        "anchor": "bottom"
+      },
+      "label": "edits + reviews",
+      "style": "solid",
+      "arrow": "forward",
+      "color": "blue"
+    },
+    {
+      "id": "s01-human-inline-to-docsstore",
+      "from": {
+        "objectId": "s01-human-inline-editing",
+        "anchor": "right"
+      },
+      "to": {
+        "objectId": "s02-core-docsstore",
+        "anchor": "left"
+      },
+      "label": "POST /api/ops",
+      "style": "solid",
+      "arrow": "forward",
+      "color": "blue",
+      "labelPosition": {
+        "along": 0.375
+      }
+    },
+    {
+      "id": "s01-human-annotations-to-docsstore",
+      "from": {
+        "objectId": "s01-human-annotations",
+        "anchor": "right"
+      },
+      "to": {
+        "objectId": "s02-core-docsstore",
+        "anchor": "left"
+      },
+      "style": "solid",
+      "arrow": "forward",
+      "color": "blue",
+      "waypoints": [
+        [
+          800,
+          290
+        ],
+        [
+          800,
+          430
+        ]
+      ]
+    },
+    {
+      "id": "s01-human-review-to-docsstore",
+      "from": {
+        "objectId": "s01-human-proposal-review",
+        "anchor": "right"
+      },
+      "to": {
+        "objectId": "s02-core-docsstore",
+        "anchor": "left"
+      },
+      "label": "accept / reject",
+      "style": "solid",
+      "arrow": "forward",
+      "color": "blue",
+      "waypoints": [
+        [
+          800,
+          570
+        ],
+        [
+          800,
+          430
+        ]
+      ],
+      "labelPosition": {
+        "along": 0.28
+      }
+    },
+    {
+      "id": "s02-core-docsstore-to-state",
+      "from": {
+        "objectId": "s02-core-docsstore",
+        "anchor": "bottom"
+      },
+      "to": {
+        "objectId": "s02-core-state",
+        "anchor": "top"
+      },
+      "label": "history-first atomic save",
+      "style": "solid",
+      "arrow": "forward",
+      "color": "violet"
+    },
+    {
+      "id": "s02-core-state-to-s01-human-blocks",
+      "from": {
+        "objectId": "s02-core-state",
+        "anchor": "left"
+      },
+      "to": {
+        "objectId": "s01-human-visual-blocks",
+        "anchor": "right"
+      },
+      "label": "visual blocks + live SSE",
+      "style": "solid",
+      "arrow": "forward",
+      "color": "blue"
+    },
+    {
+      "id": "s01-human-blocks-to-author",
+      "from": {
+        "objectId": "s01-human-visual-blocks",
+        "anchor": "top"
+      },
+      "to": {
+        "objectId": "s01-human-author",
+        "anchor": "bottom"
+      },
+      "label": "reads",
+      "style": "solid",
+      "arrow": "forward",
+      "color": "blue"
+    },
+    {
+      "id": "s03-agent-edit-to-docsstore",
+      "from": {
+        "objectId": "s03-agent-tools-edit",
+        "anchor": "left"
+      },
+      "to": {
+        "objectId": "s02-core-docsstore",
+        "anchor": "right"
+      },
+      "label": "typed ops + expected_hash",
+      "style": "solid",
+      "arrow": "forward",
+      "color": "green",
+      "labelPosition": {
+        "along": 0.375
+      }
+    },
+    {
+      "id": "s03-agent-gate-to-docsstore",
+      "from": {
+        "objectId": "s03-agent-tools-gate",
+        "anchor": "left"
+      },
+      "to": {
+        "objectId": "s02-core-docsstore",
+        "anchor": "right"
+      },
+      "label": "staged proposals",
+      "style": "solid",
+      "arrow": "forward",
+      "color": "green",
+      "waypoints": [
+        [
+          1400,
+          570
+        ],
+        [
+          1400,
+          430
+        ]
+      ],
+      "labelPosition": {
+        "along": 0.28
+      }
+    },
+    {
+      "id": "s02-core-state-to-s03-agent-surface",
+      "from": {
+        "objectId": "s02-core-state",
+        "anchor": "right"
+      },
+      "to": {
+        "objectId": "s03-agent-surface",
+        "anchor": "left"
+      },
+      "label": "Markdown + block IDs + previews",
+      "style": "solid",
+      "arrow": "forward",
+      "color": "green"
+    },
+    {
+      "id": "s03-agent-surface-to-actor",
+      "from": {
+        "objectId": "s03-agent-surface",
+        "anchor": "top"
+      },
+      "to": {
+        "objectId": "s03-agent-actor",
+        "anchor": "bottom"
+      },
+      "label": "reads",
+      "style": "solid",
+      "arrow": "forward",
+      "color": "green"
+    },
+    {
+      "id": "s03-agent-actor-to-tools",
+      "from": {
+        "objectId": "s03-agent-actor",
+        "anchor": "top"
+      },
+      "to": {
+        "objectId": "s03-agent-tools",
+        "anchor": "bottom"
+      },
+      "label": "invokes",
+      "style": "solid",
+      "arrow": "forward",
+      "color": "green"
+    }
+  ],
+  "annotations": []
+}

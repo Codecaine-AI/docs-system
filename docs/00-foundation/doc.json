@@ -149,10 +149,10 @@
           }
         },
         {
-          "insert": ". A corpus records each contract, decision, and code map once on its narrowest owning page, following "
+          "insert": ". Corpora tied to a codebase link directly to repo-relative files and symbols using optional "
         },
         {
-          "insert": "Code Mapping and Decisions",
+          "insert": "Code Mapping",
           "attributes": {
             "reference": {
               "kind": "doc",

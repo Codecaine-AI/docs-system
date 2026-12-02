@@ -2,7 +2,7 @@ The translation layer projects one canonical document tree onto two equal surfac
 
 ## Dual-Surface Architecture
 
-<!-- canvas: ./assets/canvases/translation-layer.canvas.json title="One state, two surfaces" -->
+<!-- canvas: ./assets/canvases/dual-surface-architecture.canvas.json title="Dual-Surface Architecture" -->
 
 Every page lives in a `doc.json` bundle whose normalized block tree follows the data model and deterministic serialization. Neither reader edits raw JSON directly because every mutation passes through one shared server write authority.
 

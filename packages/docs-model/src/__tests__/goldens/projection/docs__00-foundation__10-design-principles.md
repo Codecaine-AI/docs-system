@@ -1,16 +1,3 @@
-Six principles govern how Docs System transfers intent between humans and AI. Four protocol principles define the shared artifact, its block contracts, its write authority, and its feedback gates. Two experience principles define how humans read and shape that artifact. Operational contracts live in System Design.
-
-**Design principles overview**
-
-| Principle | Layer | Owning Contract |
-| --- | --- | --- |
-| One Artifact, Two Native Surfaces | Protocol | Translation Layer |
-| Stable Identity and Typed Contracts | Protocol | Document Tree & Block Design |
-| One Validated Write Authority | Protocol | Mutation Model & Undo and History |
-| Feedback and Quality at the Gate | Protocol | Authoring Lints & Agent Feedback Envelope |
-| Show the Shape, Support With Prose | Experience | Style Guide (Structure) |
-| Restrained, Bounded Surfaces | Experience | Editor Design & Style Rail |
-
 ## Protocol Principles
 
 ### One Artifact, Two Native Surfaces
@@ -23,7 +10,9 @@ One canonical document serves humans and agents through separate, equally import
 
 ### Stable Identity and Typed Contracts
 
-Every block carries a stable ID that outlives edits and reordering, and every block type registers a closed schema, typed actions, and deterministic agent projection in Block Design. Annotations, patches, proposals, and cross-doc links anchor directly to those IDs.
+Every block carries a stable ID that outlives edits and reordering, and every block type registers a closed schema, typed actions, and deterministic agent projection in Block Design. 
+
+Annotations, patches, proposals, and cross-doc links anchor directly to those IDs.
 
 - Stable block IDs let humans and agents target the exact same block without fragile text matching.
 
@@ -33,7 +22,9 @@ Every block carries a stable ID that outlives edits and reordering, and every bl
 
 ### One Validated Write Authority
 
-Every write from the browser editor, MCP tools, or CLI flows through one shared server authority. Every mutation checks block schemas, optimistic content hashes, active draft locks, and history-first saves before replacing `doc.json`.
+Every write from the browser editor, MCP tools, or CLI flows through one shared server authority. 
+
+Every mutation checks block schemas, optimistic content hashes, active draft locks, and history-first saves before replacing `doc.json`.
 
 - Shared write guards prevent concurrent human and agent edits from silently overwriting each other.
 
@@ -51,7 +42,9 @@ Structural, style, tree-health, and visual checks run as automated gates during 
 
 ### Show the Shape, Support With Prose
 
-Visualizations and structured blocks are the first line of defense when explaining how a system, physical build, or plan works. Prose plays the supporting role by stating why, constraints, and transitions rather than repeating what the block already shows. Style Guide (Structure) owns the shape-to-block routing table and escalation razor.
+Visualizations and structured blocks are the first line of defense when explaining how a system, physical build, or plan works. 
+
+Prose plays the supporting role by stating why, constraints, and transitions rather than repeating what the block already shows. Style Guide (Structure) owns the shape-to-block routing table and escalation razor.
 
 - An AI absorbs hundreds of thousands of tokens in an instant, while a human cannot read a thousand words a second.
 

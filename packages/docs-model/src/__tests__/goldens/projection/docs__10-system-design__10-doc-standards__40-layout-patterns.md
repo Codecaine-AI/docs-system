@@ -41,7 +41,7 @@ Four universal rules govern root layout choice across every docs-system corpus.
 
   - Every software corpus follows the same source boundary and decision-entry format regardless of its L1 layout.
 
-  - See Code Mapping and Decisions for code-bound content rules that apply across any layout.
+  - See optional Code Mapping for direct source-link rules that apply across any code-bound layout.
 
 ## Layered Pattern Mechanics
 

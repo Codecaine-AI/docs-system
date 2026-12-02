@@ -9,8 +9,6 @@
       "type": "paragraph",
       "props": {},
       "children": [
-        "b-dprin-intro",
-        "dp-summary-table",
         "dp-proto-h",
         "dp-readers-h",
         "dp-readers-p",
@@ -18,11 +16,13 @@
         "dp-readers-2",
         "dp-id-h",
         "dp-id-p",
+        "pm-mx675l7o-4-ivt9lj",
         "dp-id-1",
         "dp-contracts-1",
         "dp-contracts-2",
         "dp-auth-h",
         "dp-auth-p",
+        "pm-mx675l7o-5-exdgro",
         "dp-auth-1",
         "dp-auth-2",
         "dp-style-h",
@@ -32,6 +32,7 @@
         "dp-exp-h",
         "dp-shape-h",
         "dp-shape-p",
+        "pm-mx675l7o-6-dl8j19",
         "dp-shape-1",
         "dp-shape-2",
         "dp-shape-3",
@@ -40,75 +41,6 @@
         "dp-own-1",
         "dp-own-2"
       ]
-    },
-    "b-dprin-intro": {
-      "id": "b-dprin-intro",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Six principles govern how Docs System transfers intent between humans and AI. Four protocol principles define the shared artifact, its block contracts, its write authority, and its feedback gates. Two experience principles define how humans read and shape that artifact. Operational contracts live in "
-        },
-        {
-          "insert": "System Design",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design"
-            }
-          }
-        },
-        {
-          "insert": "."
-        }
-      ],
-      "children": []
-    },
-    "dp-summary-table": {
-      "id": "dp-summary-table",
-      "type": "structured-table",
-      "props": {
-        "columns": [
-          "Principle",
-          "Layer",
-          "Owning Contract"
-        ],
-        "density": "compact",
-        "rows": [
-          [
-            "One Artifact, Two Native Surfaces",
-            "Protocol",
-            "Translation Layer"
-          ],
-          [
-            "Stable Identity and Typed Contracts",
-            "Protocol",
-            "Document Tree & Block Design"
-          ],
-          [
-            "One Validated Write Authority",
-            "Protocol",
-            "Mutation Model & Undo and History"
-          ],
-          [
-            "Feedback and Quality at the Gate",
-            "Protocol",
-            "Authoring Lints & Agent Feedback Envelope"
-          ],
-          [
-            "Show the Shape, Support With Prose",
-            "Experience",
-            "Style Guide (Structure)"
-          ],
-          [
-            "Restrained, Bounded Surfaces",
-            "Experience",
-            "Editor Design & Style Rail"
-          ]
-        ],
-        "title": "Design principles overview"
-      },
-      "children": []
     },
     "dp-proto-h": {
       "id": "dp-proto-h",
@@ -216,7 +148,18 @@
           }
         },
         {
-          "insert": ". Annotations, patches, proposals, and cross-doc links anchor directly to those IDs."
+          "insert": ". "
+        }
+      ],
+      "children": []
+    },
+    "pm-mx675l7o-4-ivt9lj": {
+      "id": "pm-mx675l7o-4-ivt9lj",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Annotations, patches, proposals, and cross-doc links anchor directly to those IDs."
         }
       ],
       "children": []
@@ -297,7 +240,18 @@
       "props": {},
       "text": [
         {
-          "insert": "Every write from the browser editor, MCP tools, or CLI flows through one shared server authority. Every mutation checks block schemas, optimistic content hashes, active draft locks, and history-first saves before replacing "
+          "insert": "Every write from the browser editor, MCP tools, or CLI flows through one shared server authority. "
+        }
+      ],
+      "children": []
+    },
+    "pm-mx675l7o-5-exdgro": {
+      "id": "pm-mx675l7o-5-exdgro",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Every mutation checks block schemas, optimistic content hashes, active draft locks, and history-first saves before replacing "
         },
         {
           "insert": "doc.json",
@@ -443,7 +397,18 @@
       "props": {},
       "text": [
         {
-          "insert": "Visualizations and structured blocks are the first line of defense when explaining how a system, physical build, or plan works. Prose plays the supporting role by stating why, constraints, and transitions rather than repeating what the block already shows. "
+          "insert": "Visualizations and structured blocks are the first line of defense when explaining how a system, physical build, or plan works. "
+        }
+      ],
+      "children": []
+    },
+    "pm-mx675l7o-6-dl8j19": {
+      "id": "pm-mx675l7o-6-dl8j19",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Prose plays the supporting role by stating why, constraints, and transitions rather than repeating what the block already shows. "
         },
         {
           "insert": "Style Guide (Structure)",

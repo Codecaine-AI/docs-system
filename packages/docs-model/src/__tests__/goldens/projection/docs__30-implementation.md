@@ -20,4 +20,4 @@ The **inclusion test** is that an entry helps the reader locate how the design i
 
 Agents adding code either conform to the decisions recorded here or file a proposal to change them: never silently deviate.
 
-The layer's shape, entry format, and rationale follow the Code Mapping and Decisions standard and the Layered layout in Layout Patterns.
+The layer's shape, code links, and rationale follow the optional Code Mapping standard and the Layered layout in Layout Patterns.
