@@ -24,7 +24,7 @@ export const mixedLiteralMarksRule: LintRule = {
         if (!sentence.includes("\u0000")) return [];
         const quoted = [...sentence.matchAll(QUOTED)].map((m) => m[1]!).filter((q) => q.split(/\s+/).length <= 3);
         return quoted.length
-          ? [{ blockId: p.blockId, field: p.field, evidence: sentence.replace(/\u0000/g, "…"), message: `The sentence marks a literal as code but quotes "${quoted[0]}". Give both literals the code mark.` }]
+          ? [{ ...(p.blockId !== undefined ? { blockId: p.blockId } : {}), field: p.field, evidence: sentence.replace(/\u0000/g, "…"), message: `The sentence marks a literal as code but quotes "${quoted[0]}". Give both literals the code mark.` }]
           : [];
       }),
     ),

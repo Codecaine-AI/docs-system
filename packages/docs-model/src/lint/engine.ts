@@ -1,5 +1,6 @@
 import type { DocBlock, DocDocument } from "../doc-schema";
 import type { LintFinding, LintOptions, LintReport, LintRule } from "./types";
+import { invariant } from "../lib/invariant";
 
 /** Walk document-owned blocks only; malformed graphs are the schema validator's job. */
 export function orderedBlocks(document: DocDocument): DocBlock[] {
@@ -19,10 +20,9 @@ export function orderedBlocks(document: DocDocument): DocBlock[] {
 export function validateLintRules(rules: readonly LintRule[]): void {
   const ids = new Set<string>();
   for (const rule of rules) {
-    if (ids.has(rule.id)) throw new Error(`Duplicate lint rule ID: ${rule.id}`);
+    invariant(!ids.has(rule.id), `Duplicate lint rule ID: ${rule.id}`);
     ids.add(rule.id);
-    if (!rule.docsPath.trim())
-      throw new Error(`Missing corpus reference: ${rule.id}`);
+    invariant(rule.docsPath.trim(), `Missing corpus reference: ${rule.id}`);
   }
 }
 /** Rule failures already logged, so a rule that throws on every lint of a page logs once. */

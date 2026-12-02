@@ -1,5 +1,7 @@
 "use client";
 
+import { invariant } from "../../lib/invariant";
+
 // TODO(port:S-STRUCT) ProcessOutlineStep stays a TypeScript type: it refers to itself, and a recursive Schema needs Schema.suspend.
 /**
  * Stored process-outline step: `kind: "note"` marks a clarification leaf,
@@ -41,7 +43,9 @@ export function parseProcessOutline(text: string): ProcessOutlineNode[] {
     if (!raw.trim()) continue;
     const match = raw.match(/^(\s*)(=>|->|>)?\s*(.*)$/);
     if (!match) continue;
-    const indent = match[1].length;
+    const [, leading, marker, rest] = match;
+    invariant(leading !== undefined && rest !== undefined, "Both always-matching groups are set on a match.");
+    const indent = leading.length;
     let depth = indents.indexOf(indent);
     if (depth === -1) {
       indents.push(indent);
@@ -49,14 +53,19 @@ export function parseProcessOutline(text: string): ProcessOutlineNode[] {
       depth = indents.indexOf(indent);
     }
     const node: ProcessOutlineNode = {
-      text: match[3].trimEnd(),
-      note: match[2] === ">",
-      trace: match[2] === "=>",
+      text: rest.trimEnd(),
+      note: marker === ">",
+      trace: marker === "=>",
       depth,
       children: [],
     };
-    while (stack[stack.length - 1].depth >= depth) stack.pop();
-    stack[stack.length - 1].children.push(node);
+    let top = stack[stack.length - 1];
+    while (top && top.depth >= depth) {
+      stack.pop();
+      top = stack[stack.length - 1];
+    }
+    invariant(top, "The root has depth -1, so it is never popped.");
+    top.children.push(node);
     stack.push(node);
   }
 
@@ -167,7 +176,7 @@ export function nodesToSteps(nodes: readonly ProcessOutlineNode[]): ProcessOutli
 export function resolveStepSiblings(
   steps: ProcessOutlineStep[],
   prefix: readonly number[],
-): { siblings: ProcessOutlineStep[]; parent?: ProcessOutlineStep } | undefined {
+): { siblings: ProcessOutlineStep[]; parent?: ProcessOutlineStep | undefined } | undefined {
   let siblings = steps;
   let parent: ProcessOutlineStep | undefined;
   for (const index of prefix) {
@@ -193,6 +202,7 @@ export function resolveStep(
   const resolved = resolveStepSiblings(steps, path.slice(0, -1));
   if (!resolved) return undefined;
   const index = path[path.length - 1];
+  invariant(index !== undefined, "The path is not empty, checked above.");
   const step = resolved.siblings[index];
   return step ? { siblings: resolved.siblings, index, step } : undefined;
 }

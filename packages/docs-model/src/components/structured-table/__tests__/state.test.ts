@@ -77,14 +77,14 @@ describe("structured-table state", () => {
       rows: [["ok", "ok"], ["ok", [{ insert: "plain" }]]],
     });
     expect(rowsIssue).toHaveLength(1);
-    expect(rowsIssue[0].path).toBe("$.op.props.rows[1][1]");
+    expect(rowsIssue[0]!.path).toBe("$.op.props.rows[1][1]");
 
     const columnsIssue = checkStateProps("structured-table", {
       columns: [[{ insert: "Name", attributes: {} }]],
       rows: [],
     });
     expect(columnsIssue).toHaveLength(1);
-    expect(columnsIssue[0].path).toBe("$.op.props.columns[0]");
+    expect(columnsIssue[0]!.path).toBe("$.op.props.columns[0]");
   });
 
   it("rejects an unknown density", () => {

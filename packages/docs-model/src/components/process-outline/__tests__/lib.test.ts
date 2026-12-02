@@ -47,7 +47,7 @@ describe("parseProcessOutline", () => {
     }],
     ["marks clarification notes without keeping the marker", () => {
       const [root] = parseProcessOutline("Run\n  -> Drain\n       > workers produce tentative evidence");
-      expect(root.children[0].children[0]).toEqual({
+      expect(root!.children[0]!.children[0]).toEqual({
         text: "workers produce tentative evidence",
         note: true,
         trace: false,
@@ -63,8 +63,8 @@ describe("parseProcessOutline", () => {
     }],
     ["preserves backticks in node text", () => {
       const [root] = parseProcessOutline("Run `safe` mode\n  -> Read `epoch-size`");
-      expect(root.text).toBe("Run `safe` mode");
-      expect(root.children[0].text).toBe("Read `epoch-size`");
+      expect(root!.text).toBe("Run `safe` mode");
+      expect(root!.children[0]!.text).toBe("Read `epoch-size`");
     }],
     ["ranks indent widths in order seen, so the first line is depth 0 even when indented", () => {
       const forest = parseProcessOutline("  Indented first\nRoot later");
@@ -75,35 +75,35 @@ describe("parseProcessOutline", () => {
     }],
     ["keeps an assigned depth when a smaller nonzero indent appears later", () => {
       const [root] = parseProcessOutline("Root\n       -> Deeper first\n  -> Shallower later");
-      expect(root.children.map((node) => ({ text: node.text, depth: node.depth }))).toEqual([
+      expect(root!.children.map((node) => ({ text: node.text, depth: node.depth }))).toEqual([
         { text: "Deeper first", depth: 1 },
         { text: "Shallower later", depth: 1 },
       ]);
     }],
     ["re-ranks later lines once a new smaller indent width is known", () => {
       const [root] = parseProcessOutline("Root\n       -> A\n  -> B\n       -> C");
-      const a = root.children[0];
-      const b = root.children[1];
+      const a = root!.children[0];
+      const b = root!.children[1];
       expect(a).toEqual({ text: "A", note: false, trace: false, depth: 1, children: [] });
-      expect(b.text).toBe("B");
-      expect(b.depth).toBe(1);
-      expect(b.children).toEqual([{ text: "C", note: false, trace: false, depth: 2, children: [] }]);
+      expect(b!.text).toBe("B");
+      expect(b!.depth).toBe(1);
+      expect(b!.children).toEqual([{ text: "C", note: false, trace: false, depth: 2, children: [] }]);
     }],
     ["parses `=>` as a trace-marked step and keeps the marker out of the text", () => {
       const nodes = parseProcessOutline("Run\n  => Drain\n  -> Sweep");
-      expect(nodes[0].children[0]).toEqual({
+      expect(nodes[0]!.children[0]).toEqual({
         text: "Drain",
         note: false,
         trace: true,
         depth: 1,
         children: [],
       });
-      expect(nodes[0].children[1].trace).toBe(false);
+      expect(nodes[0]!.children[1]!.trace).toBe(false);
     }],
     ["skips blank lines", () => {
       const forest = parseProcessOutline("\nRun\n   \n  -> Drain\n\t\n");
       expect(forest).toHaveLength(1);
-      expect(forest[0].children).toHaveLength(1);
+      expect(forest[0]!.children).toHaveLength(1);
     }],
   ])("%s", (_title: string, run: () => void | Promise<void>) => run());
 });
@@ -201,7 +201,7 @@ describe("serialize/parse round-trip", () => {
   it("carries the trace flag through the tolerant read and the clone", () => {
     const tree = readStepTree([{ text: "Run", trace: true }, { text: "Sweep", trace: false }]);
     expect(tree).toEqual([{ text: "Run", trace: true }, { text: "Sweep" }]);
-    expect(cloneStep(tree[0])).toEqual({ text: "Run", trace: true });
+    expect(cloneStep(tree[0]!)).toEqual({ text: "Run", trace: true });
   });
 
   it("round-trips parse output through nodesToSteps and back", () => {

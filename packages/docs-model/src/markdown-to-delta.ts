@@ -3,6 +3,7 @@
 import type { DeltaSpan, DeltaSpanAttributes } from "./doc-schema";
 import type { SpectreRef } from "./spectre-ref";
 import { Schema } from "effect"
+import { invariant } from "./lib/invariant";
 
 /**
  * Inline markdown -> delta span tokenizer (M2, TG4.1 / TG5.2).
@@ -219,7 +220,7 @@ function classifyLink(
 
   if (repoRelativePath.startsWith("docs/") && DOC_EXTENSIONS.has(ext)) {
     return {
-      ref: { kind: "doc", path: repoRelativePath, section: anchor },
+      ref: { kind: "doc", path: repoRelativePath, ...(anchor !== undefined ? { section: anchor } : {}) },
       ambiguous: false,
     };
   }
@@ -232,13 +233,20 @@ function classifyLink(
     if (anchor) {
       const lineMatch = anchor.match(/^L(\d+)$/i);
       if (lineMatch) {
-        line = Number.parseInt(lineMatch[1], 10);
+        const [, digits] = lineMatch;
+        invariant(digits !== undefined, "The pattern's one group is set on a match.");
+        line = Number.parseInt(digits, 10);
       } else {
         symbol = anchor;
       }
     }
     return {
-      ref: { kind: "source", path: repoRelativePath, line, symbol },
+      ref: {
+        kind: "source",
+        path: repoRelativePath,
+        ...(line !== undefined ? { line } : {}),
+        ...(symbol !== undefined ? { symbol } : {}),
+      },
       ambiguous: false,
     };
   }
@@ -250,7 +258,7 @@ function classifyLink(
     // regardless of the docs/-prefix; the docs/-prefix check above is only
     // there to prefer the fast path. Treat generically here too.
     return {
-      ref: { kind: "doc", path: repoRelativePath, section: anchor },
+      ref: { kind: "doc", path: repoRelativePath, ...(anchor !== undefined ? { section: anchor } : {}) },
       ambiguous: false,
     };
   }
@@ -362,7 +370,7 @@ function tokenize(md: string): Token[] {
  * degrade to literal text (graceful fallback rather than throwing).
  */
 function pairMarks(tokens: Token[]): Token[] {
-  const markerIndices: Record<string, number[]> = { bold: [], italic: [], strike: [] };
+  const markerIndices: Record<"bold" | "italic" | "strike", number[]> = { bold: [], italic: [], strike: [] };
   tokens.forEach((token, index) => {
     if (token.kind === "open") markerIndices[token.mark].push(index);
   });
@@ -376,11 +384,13 @@ function pairMarks(tokens: Token[]): Token[] {
     for (let k = 0; k + 1 < indices.length; k += 2) {
       const openIdx = indices[k];
       const closeIdx = indices[k + 1];
+      invariant(openIdx !== undefined && closeIdx !== undefined, `Marker pair ${k} is in range.`);
       resolved[openIdx] = "open";
       resolved[closeIdx] = "close";
     }
-    if (indices.length % 2 === 1) {
-      toLiteral.add(indices[indices.length - 1]);
+    const odd = indices.length % 2 === 1 ? indices[indices.length - 1] : undefined;
+    if (odd !== undefined) {
+      toLiteral.add(odd);
     }
   }
 

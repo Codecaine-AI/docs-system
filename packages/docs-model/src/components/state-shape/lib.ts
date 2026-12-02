@@ -2,6 +2,7 @@
 
 import { cloneField } from "../shared/field";
 import type { Field } from "../shared/field";
+import { invariant } from "../../lib/invariant";
 
 export function fieldsPatch(fields: Field[]): Record<string, unknown> {
   return { fields: fields.map(cloneField) };
@@ -15,7 +16,9 @@ export function resolveChildList(fields: Field[], path: string | undefined): Fie
   if (!path) return fields;
   const parent = resolveField(fields, path);
   if (!parent) return undefined;
-  return (parent.siblings[parent.index].fields ??= []);
+  const field = parent.siblings[parent.index];
+  invariant(field, `Field index ${parent.index} came from resolveField.`);
+  return (field.fields ??= []);
 }
 
 /** Preserve existing dot paths, then accept a unique match using literal field names. */

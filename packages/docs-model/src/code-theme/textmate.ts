@@ -1,4 +1,5 @@
 import { Schema } from "effect"
+import { invariant } from "../lib/invariant";
 
 /**
  * TextMate theme-rule resolution, the subset a code-theme import needs:
@@ -68,7 +69,9 @@ export function ruleSelectors(scope: TextMateRule["scope"]): string[] {
   for (const entry of raw) {
     if (typeof entry !== "string") continue;
     for (const piece of entry.split(",")) {
-      const selector = piece.split(/\s+-\s*/)[0].replace(/>/g, " ").trim().replace(/\s+/g, " ");
+      const [head] = piece.split(/\s+-\s*/);
+      invariant(head !== undefined, "String.split returns at least one piece.");
+      const selector = head.replace(/>/g, " ").trim().replace(/\s+/g, " ");
       if (selector) selectors.push(selector);
     }
   }
@@ -86,7 +89,13 @@ export function matchScopeSelector(selector: string, target: ScopeTarget): Scope
   // Walk selector parents innermost-first, consuming target parents in order.
   for (let partIndex = parts.length - 1; partIndex >= 0; partIndex -= 1) {
     const part = parts[partIndex];
-    while (parentIndex >= 0 && !scopePrefixMatches(part, parents[parentIndex])) parentIndex -= 1;
+    invariant(part !== undefined, `Selector part ${partIndex} is in range.`);
+    while (parentIndex >= 0) {
+      const parent = parents[parentIndex];
+      invariant(parent !== undefined, `Parent scope ${parentIndex} is in range.`);
+      if (scopePrefixMatches(part, parent)) break;
+      parentIndex -= 1;
+    }
     if (parentIndex < 0) return null;
     parentDepth += segmentCount(part);
     parentIndex -= 1;

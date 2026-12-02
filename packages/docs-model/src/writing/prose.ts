@@ -75,7 +75,7 @@ export function authoredProse(context: LintContext, options: ProseOptions = {}):
     paragraph = false,
   ) {
     const text = proseText(value, options);
-    if (text.trim()) out.push({ blockId: block?.id, field, text, paragraph });
+    if (text.trim()) out.push({ ...(block ? { blockId: block.id } : {}), field, text, paragraph });
   }
   add(context.document.title, "title");
   function fields(value: unknown, path: string, b: DocBlock) {

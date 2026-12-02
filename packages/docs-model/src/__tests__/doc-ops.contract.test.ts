@@ -117,9 +117,9 @@ describe("contract 1 — updateBlock preserves the block id", () => {
     });
 
     expect(updated.blocks.h1).toBeDefined();
-    expect(updated.blocks.h1.id).toBe("h1");
-    expect(updated.blocks.h1.props).toEqual({ level: 2 });
-    expect(updated.blocks.h1.text).toEqual([{ insert: "Rewritten" }]);
+    expect(updated.blocks.h1!.id).toBe("h1");
+    expect(updated.blocks.h1!.props).toEqual({ level: 2 });
+    expect(updated.blocks.h1!.text).toEqual([{ insert: "Rewritten" }]);
     // Same set of ids before and after — update never mints or drops ids.
     expect(Object.keys(updated.blocks).sort()).toEqual(Object.keys(doc.blocks).sort());
 
@@ -152,18 +152,18 @@ describe("contract 2 — split/merge mint fresh, never-reused ids", () => {
     );
 
     expect(split.blocks.p1).toBeDefined();
-    expect(split.blocks.p1.id).toBe("p1");
+    expect(split.blocks.p1!.id).toBe("p1");
     const newIds = Object.keys(split.blocks).filter((id) => !(id in doc.blocks));
     expect(newIds).toHaveLength(1);
     const [newId] = newIds;
     expect(newId).not.toBe("p1");
-    expect(split.blocks[newId].text).toEqual([
+    expect(split.blocks[newId!]!.text).toEqual([
       { insert: "bold", attributes: { bold: true } },
       { insert: " world" },
     ]);
-    expect(split.blocks.p1.text).toEqual([{ insert: "Hello " }]);
+    expect(split.blocks.p1!.text).toEqual([{ insert: "Hello " }]);
     // Tail is inserted directly after the original.
-    expect(split.blocks.root.children).toEqual(["h1", "p1", newId, "p2", "list", "note"]);
+    expect(split.blocks.root!.children).toEqual(["h1", "p1", newId!, "p2", "list", "note"]);
     // The split document is still schema-valid.
     expect(validateDocDocument(split).ok).toBe(true);
   });
@@ -174,7 +174,7 @@ describe("contract 2 — split/merge mint fresh, never-reused ids", () => {
     const existing = [...Object.keys(doc.blocks)];
     let calls = 0;
     const collidingFactory = () => {
-      const value = calls < existing.length ? existing[calls] : "actually-fresh";
+      const value = calls < existing.length ? existing[calls]! : "actually-fresh";
       calls += 1;
       return value;
     };
@@ -201,13 +201,13 @@ describe("contract 2 — split/merge mint fresh, never-reused ids", () => {
     expect(newIds).toHaveLength(1);
     const [mergedId] = newIds;
     expect(["p1", "p2"]).not.toContain(mergedId);
-    expect(merged.blocks[mergedId].text).toEqual([
+    expect(merged.blocks[mergedId!]!.text).toEqual([
       { insert: "Hello " },
       { insert: "bold", attributes: { bold: true } },
       { insert: " world" },
       { insert: "Second paragraph" },
     ]);
-    expect(merged.blocks.root.children).toEqual(["h1", mergedId, "list", "note"]);
+    expect(merged.blocks.root!.children).toEqual(["h1", mergedId!, "list", "note"]);
     expect(validateDocDocument(merged).ok).toBe(true);
   });
 
@@ -264,8 +264,8 @@ describe("contract 3 — deleteBlock leaves annotation targets detectable as rem
     for (const targetId of ["list", "li1", "li2"]) {
       const dangling = detectDanglingTargets(annotationsOn(targetId), deleted, {});
       expect(dangling).toHaveLength(1);
-      expect(dangling[0].annotationId).toBe(`cm_${targetId}`);
-      expect(dangling[0].reason).toContain(targetId);
+      expect(dangling[0]!.annotationId).toBe(`cm_${targetId}`);
+      expect(dangling[0]!.reason).toContain(targetId);
     }
     // Untouched targets do NOT get re-anchored or flagged.
     expect(detectDanglingTargets(annotationsOn("p1"), deleted, {})).toEqual([]);
@@ -280,7 +280,7 @@ describe("contract 3 — deleteBlock leaves annotation targets detectable as rem
     expect(detectDanglingTargets(annotationsOn("li1"), deleted, {})).toEqual([]);
     expect(detectDanglingTargets(annotationsOn("li2"), deleted, {})).toEqual([]);
     // Children were spliced into the grandparent at the deleted slot.
-    expect(deleted.blocks.root.children).toEqual(["h1", "p1", "p2", "li1", "li2", "note"]);
+    expect(deleted.blocks.root!.children).toEqual(["h1", "p1", "p2", "li1", "li2", "note"]);
     expect(validateDocDocument(deleted).ok).toBe(true);
   });
 });
@@ -312,7 +312,7 @@ describe("contract 4 — applyOp then inverse restores the exact original doc", 
   it("updateBlock (props merge, prop removal, and text replacement)", () => {
     const calloutDoc = baseDoc();
     calloutDoc.blocks.p1 = {
-      ...calloutDoc.blocks.p1,
+      ...calloutDoc.blocks.p1!,
       type: "callout",
       props: { title: "keep" },
     };
@@ -413,7 +413,7 @@ describe("pre-apply validation — ops that would break invariants are rejected"
     const result = applyOp(baseDoc(), { type: "moveBlock", blockId: "list", toParentId: "li1", toIndex: 0 });
     expect(result.ok).toBe(false);
     if (result.ok) return;
-    expect(result.issues[0].message).toContain("cycle");
+    expect(result.issues[0]!.message).toContain("cycle");
   });
 
   it("rejects deleting or moving the root (orphan everything)", () => {
@@ -487,7 +487,7 @@ describe("componentAction op — typed actions through the kernel", () => {
         action: "file-tree.addEntry",
         params: { path: "src/c.ts", change: "added" },
       });
-      expect(next.blocks.tree.props.entries).toEqual([
+      expect(next.blocks.tree!.props.entries).toEqual([
         { path: "src/a.ts", note: "alpha", change: "added" },
         { path: "src/b.ts" },
         { path: "src/c.ts", change: "added" },
@@ -495,8 +495,8 @@ describe("componentAction op — typed actions through the kernel", () => {
       // The action executes through the existing updateBlock path: the inverse
       // is the usual updateBlock props patch, and the block id is preserved.
       expect(inverse).toHaveLength(1);
-      expect(inverse[0].type).toBe("updateBlock");
-      expect(next.blocks.tree.id).toBe("tree");
+      expect(inverse[0]!.type).toBe("updateBlock");
+      expect(next.blocks.tree!.id).toBe("tree");
     }],
     ["runs a valid componentAction through strict updateBlock validation", () => {
       const result = applyOp(docWith("file-tree", { entries: [{ path: "src/main.ts" }] }), {
@@ -507,7 +507,7 @@ describe("componentAction op — typed actions through the kernel", () => {
       });
       expect(result.ok).toBe(true);
       if (!result.ok) return;
-      expect(result.doc.blocks.target.props.entries).toEqual([
+      expect(result.doc.blocks.target!.props.entries).toEqual([
         { path: "src/main.ts" },
         { path: "src/index.ts", change: "added" },
       ]);
@@ -532,9 +532,9 @@ describe("componentAction op — typed actions through the kernel", () => {
     ]);
     expect(result.ok).toBe(true);
     if (!result.ok) throw new Error(JSON.stringify(result.issues));
-    expect(result.doc.blocks.table.props.columns).toEqual(["Name", "Value", "Notes"]);
-    expect(result.doc.blocks.table.props.rows).toEqual([["answer", "42", "-"]]);
-    expect((result.doc.blocks.tree.props.entries as Array<{ path: string }>)[1].path).toBe("src/b2.ts");
+    expect(result.doc.blocks.table!.props.columns).toEqual(["Name", "Value", "Notes"]);
+    expect(result.doc.blocks.table!.props.rows).toEqual([["answer", "42", "-"]]);
+    expect((result.doc.blocks.tree!.props.entries as Array<{ path: string }>)[1]!.path).toBe("src/b2.ts");
 
     const undone = applyOps(result.doc, result.inverse);
     expect(undone.ok).toBe(true);
@@ -559,7 +559,7 @@ describe("componentAction op — typed actions through the kernel", () => {
       params: { path: "request.v2.trace.id", patch: { type: "string" } },
     });
     if (!updated.ok) throw new Error(JSON.stringify(updated.issues));
-    expect(updated.doc.blocks.target.props.fields).toEqual([
+    expect(updated.doc.blocks.target!.props.fields).toEqual([
       { name: "env", fields: [{ name: "mode", type: "string" }] },
       { name: "env.mode" },
       { name: "request.v2", fields: [{ name: "trace.id", type: "string" }] },
@@ -573,7 +573,7 @@ describe("componentAction op — typed actions through the kernel", () => {
       type: "componentAction", blockId: "target", action: "state-shape.removeField",
       params: { path: "request.v2.trace.id" },
     }).doc;
-    expect(removed.blocks.target.props.fields).toEqual([
+    expect(removed.blocks.target!.props.fields).toEqual([
       { name: "env", fields: [{ name: "mode", type: "string" }] },
       { name: "env.mode" },
       { name: "request.v2", fields: [{ name: "client.id" }] },
@@ -582,7 +582,7 @@ describe("componentAction op — typed actions through the kernel", () => {
 
   it("applies an action's text result through updateBlock, and undo restores the original text", () => {
     const doc = objectDoc();
-    doc.blocks.root = { ...doc.blocks.root, children: [...doc.blocks.root.children, "pseudo"] };
+    doc.blocks.root = { ...doc.blocks.root!, children: [...doc.blocks.root!.children, "pseudo"] };
     doc.blocks.pseudo = block("pseudo", {
       type: "pseudocode",
       props: { diff: true },
@@ -604,14 +604,14 @@ describe("componentAction op — typed actions through the kernel", () => {
     ]);
     expect(result.ok).toBe(true);
     if (!result.ok) throw new Error(JSON.stringify(result.issues));
-    expect(result.doc.blocks.pseudo.text).toEqual([{ insert: "only()" }]);
-    expect(result.doc.blocks.pseudo.props).toEqual({});
+    expect(result.doc.blocks.pseudo!.text).toEqual([{ insert: "only()" }]);
+    expect(result.doc.blocks.pseudo!.props).toEqual({});
     expect(result.inverse.every((op) => op.type === "updateBlock" && op.text !== undefined)).toBe(true);
 
     const undone = applyOps(result.doc, result.inverse);
     expect(undone.ok).toBe(true);
     if (!undone.ok) throw new Error(JSON.stringify(undone.issues));
-    expect(undone.doc.blocks.pseudo.text).toEqual([{ insert: " keep()\n-old()" }]);
+    expect(undone.doc.blocks.pseudo!.text).toEqual([{ insert: " keep()\n-old()" }]);
     expectSameDoc(undone.doc, doc);
   });
 
@@ -624,8 +624,8 @@ describe("componentAction op — typed actions through the kernel", () => {
     } as unknown as DocOp);
     expect(result.ok).toBe(false);
     if (result.ok) throw new Error("expected failure");
-    expect(result.issues[0].path).toBe("$.op.type");
-    expect(result.issues[0].message).toBe("Unknown doc op type: blockAction");
+    expect(result.issues[0]!.path).toBe("$.op.type");
+    expect(result.issues[0]!.message).toBe("Unknown doc op type: blockAction");
   });
 
   it("fails on an unknown action", () => {
@@ -637,7 +637,7 @@ describe("componentAction op — typed actions through the kernel", () => {
     });
     expect(result.ok).toBe(false);
     if (result.ok) throw new Error("expected failure");
-    expect(result.issues[0].path).toBe("$.op.action");
+    expect(result.issues[0]!.path).toBe("$.op.action");
   });
 
   it("fails when the target block is missing", () => {
@@ -649,7 +649,7 @@ describe("componentAction op — typed actions through the kernel", () => {
     });
     expect(result.ok).toBe(false);
     if (result.ok) throw new Error("expected failure");
-    expect(result.issues[0].path).toBe("$.op.blockId");
+    expect(result.issues[0]!.path).toBe("$.op.blockId");
   });
 
   it("fails when the block's type does not match the action's blockType", () => {
@@ -661,8 +661,8 @@ describe("componentAction op — typed actions through the kernel", () => {
     });
     expect(result.ok).toBe(false);
     if (result.ok) throw new Error("expected failure");
-    expect(result.issues[0].path).toBe("$.op.blockId");
-    expect(result.issues[0].message).toContain('"file-tree"');
+    expect(result.issues[0]!.path).toBe("$.op.blockId");
+    expect(result.issues[0]!.message).toContain('"file-tree"');
   });
 
   it("propagates the action's own param validation issues", () => {
@@ -674,7 +674,7 @@ describe("componentAction op — typed actions through the kernel", () => {
     });
     expect(result.ok).toBe(false);
     if (result.ok) throw new Error("expected failure");
-    expect(result.issues[0].path).toBe("$.params.path");
+    expect(result.issues[0]!.path).toBe("$.params.path");
   });
 
   it("never mutates the input document", () => {

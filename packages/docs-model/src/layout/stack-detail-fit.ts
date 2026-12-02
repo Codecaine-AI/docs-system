@@ -110,7 +110,7 @@ export interface StackDetailFit {
   /** Lines the text takes at the line's width. */
   lineCount: number;
   /** The widest run the renderer cannot break: a path run, a code span or a hyphenated word. */
-  widestRun?: { text: string; width: number };
+  widestRun?: { text: string; width: number } | undefined;
 }
 
 /** A path segment's runs as the stack paints them: a mono-break piece, cut again after each space. */

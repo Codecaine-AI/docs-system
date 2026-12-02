@@ -6,7 +6,7 @@ const base = {
   enforcement: [] as const,
   exclusions: ["Schema validity, handled by existing validators"],
 };
-const text = (b: { text?: { insert: string }[] }) =>
+const text = (b: { text?: { insert: string }[] | undefined }) =>
   b.text?.map((s) => s.insert).join("") ?? "";
 export const imageAltRule: LintRule = {
   ...base,

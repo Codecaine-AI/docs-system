@@ -2,6 +2,7 @@
 
 import { DOC_BLOCK_TYPES } from "../doc-schema";
 import type { ComponentBundle } from "./types";
+import { invariant } from "../lib/invariant";
 
 export const KNOWN_AUTHORITIES = ["canvas", "sequence"] as const;
 
@@ -225,6 +226,5 @@ export function collectRegistryIssues(bundles: readonly ComponentBundle[]): stri
 
 export function assertComponentRegistry(bundles: readonly ComponentBundle[]): void {
   const issues = collectRegistryIssues(bundles);
-  if (issues.length === 0) return;
-  throw new Error(`Invalid component registry:\n${issues.map((issue) => `- ${issue}`).join("\n")}`);
+  invariant(issues.length === 0, `Invalid component registry:\n${issues.map((issue) => `- ${issue}`).join("\n")}`);
 }

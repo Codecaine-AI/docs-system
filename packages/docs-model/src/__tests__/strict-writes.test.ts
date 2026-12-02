@@ -173,7 +173,7 @@ describe("strict component-state writes", () => {
     expectIssuePath(result, "$.op.props.zoom");
     expect(doc).toEqual(before);
     expect(doc.blocks["canvas-new"]).toBeUndefined();
-    expect(doc.blocks.root.children).toEqual(["target"]);
+    expect(doc.blocks.root!.children).toEqual(["target"]);
   });
 
   it("forwards the validation option through componentAction's updateBlock", () => {
@@ -190,7 +190,7 @@ describe("strict component-state writes", () => {
     const exempt = applyOp(original, op, undefined, { validateProps: false });
     expect(exempt.ok).toBe(true);
     if (!exempt.ok) return;
-    expect(exempt.doc.blocks.target.props).toEqual({
+    expect(exempt.doc.blocks.target!.props).toEqual({
       entries: [{ path: "src/index.ts", change: "added" }],
       legacy: true,
     });
@@ -247,10 +247,10 @@ describe("strict component-state writes", () => {
       () => "tail",
     );
     expect(split.ok).toBe(true);
-    if (split.ok) expect(split.doc.blocks.tail.props).toEqual({ legacy: true });
+    if (split.ok) expect(split.doc.blocks.tail!.props).toEqual({ legacy: true });
 
     const mergeDoc = docWith("paragraph", { legacy: true });
-    mergeDoc.blocks.root.children.push("second");
+    mergeDoc.blocks.root!.children.push("second");
     mergeDoc.blocks.second = {
       id: "second",
       type: "paragraph",
@@ -264,7 +264,7 @@ describe("strict component-state writes", () => {
       () => "merged",
     );
     expect(merged.ok).toBe(true);
-    if (merged.ok) expect(merged.doc.blocks.merged.props).toEqual({ legacy: true });
+    if (merged.ok) expect(merged.doc.blocks.merged!.props).toEqual({ legacy: true });
   });
 
   it("restores the exact original document with a valid updateBlock inverse", () => {
@@ -304,7 +304,7 @@ describe("strict component-state writes", () => {
 
     it("restores a deleted legacy-prop subtree only during exempt inverse replay", () => {
       const original = legacyParagraphDoc();
-      original.blocks.target.children.push("nested");
+      original.blocks.target!.children.push("nested");
       original.blocks.nested = {
         id: "nested",
         type: "paragraph",
@@ -333,7 +333,7 @@ describe("strict component-state writes", () => {
 
     it("restores merged legacy-prop blocks only during exempt inverse replay", () => {
       const original = legacyParagraphDoc();
-      original.blocks.root.children.push("second");
+      original.blocks.root!.children.push("second");
       original.blocks.second = {
         id: "second",
         type: "paragraph",

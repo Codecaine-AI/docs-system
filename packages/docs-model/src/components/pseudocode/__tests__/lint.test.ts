@@ -14,7 +14,7 @@ function pseudocodeDoc(text: string, props: Record<string, unknown> = {}): DocDo
 }
 
 function lintPseudocode(text: string, props: Record<string, unknown> = {}, baseline?: DocDocument) {
-  return lintDocument(pseudocodeDoc(text, props), { phase: "complete", baseline }).findings.filter((f) => f.ruleId === "pseudocode.code-syntax");
+  return lintDocument(pseudocodeDoc(text, props), { phase: "complete", ...(baseline ? { baseline } : {}) }).findings.filter((f) => f.ruleId === "pseudocode.code-syntax");
 }
 
 describe("pseudocode.code-syntax", () => {

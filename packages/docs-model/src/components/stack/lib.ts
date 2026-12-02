@@ -21,8 +21,7 @@ export function findStackNode(
   name: string,
   parent?: StackNode,
 ): StackNodeLocation | undefined {
-  for (let index = 0; index < nodes.length; index += 1) {
-    const node = nodes[index];
+  for (const [index, node] of nodes.entries()) {
     if (node.name === name) return { siblings: nodes, index, node, parent };
     if (node.children) {
       const found = findStackNode(node.children, name, node);

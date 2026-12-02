@@ -143,8 +143,8 @@ describe("process-outline state readers", () => {
         steps: [{ text: "Run", steps: [{ text: 42 }, "junk", { text: "Drain", kind: "weird" }] }, null],
       });
       const [root] = readProcessOutlineSteps(block);
-      expect(root.children.map((node) => node.text)).toEqual(["Drain"]);
-      expect(root.children[0].note).toBe(false);
+      expect(root!.children.map((node) => node.text)).toEqual(["Drain"]);
+      expect(root!.children[0]!.note).toBe(false);
     }],
     ["returns an empty forest when steps are missing or malformed", () => {
       expect(readProcessOutlineSteps(processOutlineBlock({}))).toEqual([]);
@@ -155,9 +155,9 @@ describe("process-outline state readers", () => {
   it("returns fresh objects from the step-tree read", () => {
     const props = { steps: [{ text: "Run", steps: [{ text: "Drain" }] }] };
     const tree = readProcessOutlineStepTree(processOutlineBlock(props));
-    tree[0].text = "Mutated";
-    tree[0].steps![0].text = "Mutated child";
-    expect(props.steps[0].text).toBe("Run");
-    expect(props.steps[0].steps[0].text).toBe("Drain");
+    tree[0]!.text = "Mutated";
+    tree[0]!.steps![0]!.text = "Mutated child";
+    expect(props.steps[0]!.text).toBe("Run");
+    expect(props.steps[0]!.steps[0]!.text).toBe("Drain");
   });
 });

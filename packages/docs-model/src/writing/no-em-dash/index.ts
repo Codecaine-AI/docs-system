@@ -20,7 +20,7 @@ export const noEmDashRule: LintRule = {
       p.text.includes("—")
         ? [
             {
-              blockId: p.blockId,
+              ...(p.blockId !== undefined ? { blockId: p.blockId } : {}),
               field: p.field,
               evidence: p.text,
               message: "Authored prose contains an em dash.",

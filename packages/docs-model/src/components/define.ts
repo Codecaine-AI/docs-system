@@ -5,17 +5,17 @@ import { Value } from "@sinclair/typebox/value";
 import type { ValueError } from "@sinclair/typebox/value";
 import type { DocValidationIssue } from "../doc-schema";
 import type { ComponentAction } from "./types";
+import { invariant } from "../lib/invariant";
 
 export function defineComponentAction<P extends TObject>(
   def: ComponentAction<P>,
 ): ComponentAction<P> {
   const prefix = `${def.blockType}.`;
   const verb = def.action.slice(prefix.length);
-  if (!def.action.startsWith(prefix) || verb.length === 0) {
-    throw new Error(
-      `Component action "${def.action}" must have the form "${def.blockType}.<verb>" with a non-empty verb.`,
-    );
-  }
+  invariant(
+    def.action.startsWith(prefix) && verb.length > 0,
+    `Component action "${def.action}" must have the form "${def.blockType}.<verb>" with a non-empty verb.`,
+  );
   return def;
 }
 

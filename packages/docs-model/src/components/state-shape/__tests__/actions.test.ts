@@ -104,7 +104,7 @@ describe("state-shape.addField component action", () => {
       path: "operations.params",
       index: 0,
     }));
-    const params = (props.fields as FieldProps[])[1].fields?.[1];
+    const params = (props.fields as FieldProps[])[1]!.fields?.[1];
     expect(params?.fields?.map((field) => field.name)).toEqual(["type", "name"]);
     expect(params?.fields?.[0]).toEqual({ name: "type", type: "string", fields: [{ name: "raw" }] });
   });
@@ -154,7 +154,7 @@ describe("state-shape.updateField component action", () => {
         path: "operations.params",
         patch: { type: "InteractionSurfaceParam[]", description: "Signature params" },
       }));
-      const params = (props.fields as FieldProps[])[1].fields?.[1];
+      const params = (props.fields as FieldProps[])[1]!.fields?.[1];
       expect(params).toEqual({
         name: "params",
         type: "InteractionSurfaceParam[]",
@@ -175,7 +175,7 @@ describe("state-shape.updateField component action", () => {
         path: "operations",
         patch: { fields: [{ name: "kind", type: '"action" | "query" | "event"', required: false }] },
       }));
-      expect((props.fields as FieldProps[])[1].fields).toEqual([
+      expect((props.fields as FieldProps[])[1]!.fields).toEqual([
         { name: "kind", type: '"action" | "query" | "event"', required: false },
       ]);
     }],
@@ -240,7 +240,7 @@ describe("state-shape.removeField component action", () => {
   it.each([
     ["removes a nested field and its subtree", () => {
       const props = mustOk(run(removeField, shapeBlock(), { path: "operations.params" }));
-      expect((props.fields as FieldProps[])[1].fields).toEqual([{ name: "name", type: "string" }]);
+      expect((props.fields as FieldProps[])[1]!.fields).toEqual([{ name: "name", type: "string" }]);
     }],
     ["removes a root field", () => {
       const props = mustOk(run(removeField, shapeBlock(), { path: "title" }));
