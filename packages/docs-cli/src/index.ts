@@ -7,7 +7,31 @@ import { projectToMarkdown } from "@codecaine-ai/docs-model/project-markdown";
 import { openBacklinksDb, rescanAll } from "@codecaine-ai/docs-index/backlinks";
 import { normalizeDocRefPath } from "@codecaine-ai/docs-index/ref-match";
 import { checkCodeLinks, createCodebaseIndex, createReplicaTrees } from "@codecaine-ai/docs-index/codebase-docs";
-import { Schema } from "effect"
+import { Cause, Console, Data, Effect, Schema } from "effect"
+
+/** No doc.json bundle at the path, or under docs/ at the path. */
+export class DocBundleNotFoundError extends Data.TaggedError("DocBundleNotFoundError")<{ readonly inputPath: string; readonly message: string }> {}
+
+/** The doc.json could not be read or is not JSON. */
+export class DocParseError extends Data.TaggedError("DocParseError")<{ readonly jsonPath: string; readonly message: string }> {}
+
+/** The doc.json is JSON but fails doc validation. */
+export class DocInvalidError extends Data.TaggedError("DocInvalidError")<{ readonly jsonPath: string; readonly message: string }> {}
+
+/** A bad command line: the message goes to stderr and the exit code is 1. */
+export class CliUsageError extends Data.TaggedError("CliUsageError")<{ readonly message: string }> {}
+
+/** A file, import or library step failed. It keeps the original message, which main() prints. */
+export class DocsCliStepError extends Data.TaggedError("DocsCliStepError")<{ readonly message: string; readonly cause: unknown }> {}
+
+const toStepError = (cause: unknown) =>
+  new DocsCliStepError({ message: cause instanceof Error ? cause.message : String(cause), cause });
+
+/** Runs one async step; a rejection becomes a DocsCliStepError with the same message. */
+const attempt = <A>(evaluate: () => PromiseLike<A>) => Effect.tryPromise({ try: evaluate, catch: toStepError });
+
+/** Runs one sync step; a throw becomes a DocsCliStepError with the same message. */
+const attemptSync = <A>(evaluate: () => A) => Effect.try({ try: evaluate, catch: toStepError });
 
 export const GrepMatch = Schema.Struct({
   path: Schema.mutableKey(Schema.String),
@@ -16,7 +40,7 @@ export const GrepMatch = Schema.Struct({
 })
 export type GrepMatch = typeof GrepMatch.Type
 
-// TODO(port:A-FN): fileExists: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+// Stays async: a stat probe that turns every failure into false.
 async function fileExists(filePath: string): Promise<boolean> {
   try {
     const stats = await stat(filePath);
@@ -26,7 +50,7 @@ async function fileExists(filePath: string): Promise<boolean> {
   }
 }
 
-// TODO(port:A-FN): pathExists: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+// Stays async: a stat probe that turns every failure into false.
 /** Like fileExists but also accepts directories — source refs may target a package root. */
 async function pathExists(target: string): Promise<boolean> {
   try {
@@ -37,7 +61,7 @@ async function pathExists(target: string): Promise<boolean> {
   }
 }
 
-// TODO(port:A-FN): directoryExists: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+// Stays async: a stat probe that turns every failure into false.
 async function directoryExists(dirPath: string): Promise<boolean> {
   try {
     const stats = await stat(dirPath);
@@ -47,7 +71,7 @@ async function directoryExists(dirPath: string): Promise<boolean> {
   }
 }
 
-// TODO(port:A-FN): resolveCandidate: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: it only probes paths and has no failure.
 async function resolveCandidate(inputPath: string): Promise<string | null> {
   const resolved = path.resolve(inputPath);
   if (/\.json$/i.test(inputPath) && (await fileExists(resolved))) return resolved;
@@ -62,47 +86,52 @@ async function resolveCandidate(inputPath: string): Promise<string | null> {
   return null;
 }
 
-// TODO(port:A-FN): resolveDocJsonPath: convertible: no await or throw in try, no runner in reach, no returned Promise
-export async function resolveDocJsonPath(inputPath: string): Promise<string> {
-  const direct = await resolveCandidate(inputPath);
+export const resolveDocJsonPathEffect = Effect.fn("docs-cli.resolveDocJsonPath")(function* (inputPath: string) {
+  const direct = yield* attempt(() => resolveCandidate(inputPath));
   if (direct) return direct;
 
-  const docsRelative = await resolveCandidate(path.join("docs", inputPath));
+  const docsRelative = yield* attempt(() => resolveCandidate(path.join("docs", inputPath)));
   if (docsRelative) return docsRelative;
 
-  throw new Error(`Could not resolve a doc.json bundle for: ${inputPath}`);
+  return yield* new DocBundleNotFoundError({ inputPath, message: `Could not resolve a doc.json bundle for: ${inputPath}` });
+});
+
+export async function resolveDocJsonPath(inputPath: string): Promise<string> {
+  return Effect.runPromise(resolveDocJsonPathEffect(inputPath));
 }
 
-// TODO(port:A-FN): loadAndProjectDoc: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
-export async function loadAndProjectDoc(jsonPath: string): Promise<string> {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(await readFile(jsonPath, "utf8"));
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    throw new Error(`Could not parse doc.json at ${jsonPath}: ${message}`);
-  }
+export const loadAndProjectDocEffect = Effect.fn("docs-cli.loadAndProjectDoc")(function* (jsonPath: string) {
+  const parsed: unknown = yield* Effect.tryPromise({
+    try: async () => JSON.parse(await readFile(jsonPath, "utf8")),
+    catch: (error) => {
+      const message = error instanceof Error ? error.message : String(error);
+      return new DocParseError({ jsonPath, message: `Could not parse doc.json at ${jsonPath}: ${message}` });
+    },
+  });
 
   const result = validateDocDocument(parsed);
   if (!result.ok) {
     const issues = result.issues.map((issue) => `${issue.path}: ${issue.message}`).join("; ");
-    throw new Error(`Invalid doc.json at ${jsonPath}: ${issues}`);
+    return yield* new DocInvalidError({ jsonPath, message: `Invalid doc.json at ${jsonPath}: ${issues}` });
   }
 
   return projectToMarkdown(result.document as DocDocument);
+});
+
+export async function loadAndProjectDoc(jsonPath: string): Promise<string> {
+  return Effect.runPromise(loadAndProjectDocEffect(jsonPath));
 }
 
 function shouldSkipDir(name: string): boolean {
   return name === "node_modules" || name === ".git" || name.startsWith(".");
 }
 
-// TODO(port:A-FN): findDocJsonBundles: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: a plain recursive fs walk; a missing root rejects as before.
 export async function findDocJsonBundles(root: string): Promise<string[]> {
   const rootPath = path.resolve(root);
   await access(rootPath);
 
   const found: string[] = [];
-  // TODO(port:A-CALLBACK): walk: it sits inside a ported function, and a runner must not run inside an Effect
   async function walk(dir: string): Promise<void> {
     const entries = await readdir(dir, { withFileTypes: true });
     for (const entry of entries) {
@@ -132,23 +161,19 @@ function relativePosixPath(from: string, to: string): string {
   return path.relative(path.resolve(from), to).split(path.sep).join(path.posix.sep);
 }
 
-// TODO(port:A-FN): grepCommand: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
-export async function grepCommand(
+export const grepCommandEffect = Effect.fn("docs-cli.grep")(function* (
   term: string,
   rootDir: string,
-  options?: { caseSensitive?: boolean },
-): Promise<GrepMatch[]> {
-  const bundles = await findDocJsonBundles(rootDir);
+  options?: { caseSensitive?: boolean | undefined },
+) {
+  const bundles = yield* attempt(() => findDocJsonBundles(rootDir));
   const needle = options?.caseSensitive ? term : term.toLowerCase();
   const matches: GrepMatch[] = [];
 
   for (const bundlePath of bundles) {
-    let markdown: string;
-    try {
-      markdown = await loadAndProjectDoc(bundlePath);
-    } catch {
-      continue;
-    }
+    // A bundle that fails to load or project for any reason is skipped, as before the port.
+    const markdown = yield* loadAndProjectDocEffect(bundlePath).pipe(Effect.catchCause(() => Effect.succeed(undefined)));
+    if (markdown === undefined) continue;
 
     markdown.split(/\r?\n/).forEach((line, index) => {
       const haystack = options?.caseSensitive ? line : line.toLowerCase();
@@ -163,6 +188,14 @@ export async function grepCommand(
   }
 
   return matches;
+});
+
+export async function grepCommand(
+  term: string,
+  rootDir: string,
+  options?: { caseSensitive?: boolean | undefined },
+): Promise<GrepMatch[]> {
+  return Effect.runPromise(grepCommandEffect(term, rootDir, options));
 }
 
 /**
@@ -181,7 +214,7 @@ export const BacklinksRescanResult = Schema.Struct({
 })
 export type BacklinksRescanResult = typeof BacklinksRescanResult.Type
 
-// TODO(port:A-FN): backlinksRescanCommand: it returns `rescanAll(docsRoot)`, which may be a Promise
+// Stays async: an exported wrapper over docs-index rescanAll; main runs it through attempt.
 /** `docs backlinks rescan [docsRoot]` (TG7.1): rebuilds the index from scratch. */
 export async function backlinksRescanCommand(docsRootArg?: string): Promise<BacklinksRescanResult> {
   const docsRoot = resolveDocsRoot(docsRootArg);
@@ -196,7 +229,7 @@ export const StaleLink = Schema.Struct({
 })
 export type StaleLink = typeof StaleLink.Type
 
-// TODO(port:A-FN): linksCheckCommand: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: exported and called by docs-server tests; main runs it through attempt.
 /**
  * `docs links check [docsRoot]` (TG7.2): rescans the index, then for every
  * indexed `kind: "doc"` backlink target, checks whether a bundle actually
@@ -340,14 +373,13 @@ function flagValue(args: string[], flag: string): string | undefined {
   return args[index + 1];
 }
 
-// TODO(port:A-FN): codeThemeCommand: convertible: no await or throw in try, no runner in reach, no returned Promise
 /**
  * `docs-cli code-theme` — the central code style (docs-model code-theme,
  * docs-server code-themes.ts): import the active editor theme or a theme
  * file, list the built-in + imported themes (active marked `*`), set the
  * active one, show one (JSON or CSS vars).
  */
-async function codeThemeCommand(args: string[]): Promise<void> {
+const codeThemeCommand = Effect.fn("docs-cli.code-theme")(function* (args: string[]) {
   const [subcommand, ...rest] = args;
   const {
     importCodeTheme,
@@ -357,83 +389,86 @@ async function codeThemeCommand(args: string[]): Promise<void> {
     readCodeTheme,
     resolveCodeThemesRoot,
     writeActiveCodeTheme,
-  } = await import("@codecaine-ai/docs-workbench");
+  } = yield* attempt(() => import("@codecaine-ai/docs-workbench"));
   const root = resolveCodeThemesRoot();
 
   if (subcommand === "import") {
-    const result = await importCodeTheme({
-      root,
-      from: parseCodeThemeImportSource(flagValue(rest, "--from")),
-      id: flagValue(rest, "--id"),
-      name: flagValue(rest, "--name"),
-    });
+    const id = flagValue(rest, "--id");
+    const name = flagValue(rest, "--name");
+    const result = yield* attempt(() =>
+      importCodeTheme({
+        root,
+        from: parseCodeThemeImportSource(flagValue(rest, "--from")),
+        ...(id === undefined ? {} : { id }),
+        ...(name === undefined ? {} : { name }),
+      }),
+    );
     const { theme } = result;
-    console.log(`Imported "${theme.name}" (${theme.type}) as ${theme.id}`);
-    console.log(`  from:     ${result.sourcePath}`);
-    if (theme.source.themeId) console.log(`  theme id: ${theme.source.themeId}`);
-    if (result.settingsTheme) console.log(`  settings: workbench.colorTheme = "${result.settingsTheme}"`);
-    console.log(`  wrote:    ${result.path}`);
-    console.log("");
+    yield* Console.log(`Imported "${theme.name}" (${theme.type}) as ${theme.id}`);
+    yield* Console.log(`  from:     ${result.sourcePath}`);
+    if (theme.source.themeId) yield* Console.log(`  theme id: ${theme.source.themeId}`);
+    if (result.settingsTheme) yield* Console.log(`  settings: workbench.colorTheme = "${result.settingsTheme}"`);
+    yield* Console.log(`  wrote:    ${result.path}`);
+    yield* Console.log("");
     for (const [role, color] of Object.entries(theme.roles)) {
       const style = theme.fontStyle?.[role as keyof typeof theme.roles];
       const via = result.provenance[role as keyof typeof theme.roles];
-      console.log(`  ${role.padEnd(12)} ${color.padEnd(10)} ${style ? `${style.padEnd(12)}` : "".padEnd(12)}${via}`);
+      yield* Console.log(`  ${role.padEnd(12)} ${color.padEnd(10)} ${style ? `${style.padEnd(12)}` : "".padEnd(12)}${via}`);
     }
-    for (const warning of result.warnings) console.error(`warning: ${warning}`);
+    for (const warning of result.warnings) yield* Console.error(`warning: ${warning}`);
     if (rest.includes("--use")) {
-      await writeActiveCodeTheme(root, theme.id);
-      console.log(`\nActive code theme: ${theme.id}`);
+      yield* attempt(() => writeActiveCodeTheme(root, theme.id));
+      yield* Console.log(`\nActive code theme: ${theme.id}`);
     }
     return;
   }
 
-  if (subcommand === "use" && rest[0] && !rest[0].startsWith("--")) {
-    const active = await writeActiveCodeTheme(root, rest[0]);
-    console.log(`Active code theme: ${active.id} ("${active.codeTheme.name}", ${active.codeTheme.type})`);
+  const target = rest[0];
+
+  if (subcommand === "use" && target && !target.startsWith("--")) {
+    const active = yield* attempt(() => writeActiveCodeTheme(root, target));
+    yield* Console.log(`Active code theme: ${active.id} ("${active.codeTheme.name}", ${active.codeTheme.type})`);
     return;
   }
 
   if (subcommand === "list") {
-    const activeId = (await readActiveCodeTheme(root)).id;
-    for (const entry of await listCodeThemes(root)) {
+    const activeId = (yield* attempt(() => readActiveCodeTheme(root))).id;
+    for (const entry of yield* attempt(() => listCodeThemes(root))) {
       const origin = entry.builtin ? "built-in" : entry.source.editor;
       const mark = entry.id === activeId ? "*" : " ";
-      console.log(`${mark} ${entry.id.padEnd(28)} ${entry.name.padEnd(24)} ${entry.type.padEnd(6)} ${origin}`);
+      yield* Console.log(`${mark} ${entry.id.padEnd(28)} ${entry.name.padEnd(24)} ${entry.type.padEnd(6)} ${origin}`);
     }
-    console.log(`\nImported themes live in ${root}`);
+    yield* Console.log(`\nImported themes live in ${root}`);
     return;
   }
 
-  if (subcommand === "show" && rest[0] && !rest[0].startsWith("--")) {
-    const theme = await readCodeTheme(root, rest[0]);
+  if (subcommand === "show" && target && !target.startsWith("--")) {
+    const theme = yield* attempt(() => readCodeTheme(root, target));
     if (!theme) {
-      console.error(`No code theme named ${JSON.stringify(rest[0])}. Run \`docs-cli code-theme list\`.`);
-      process.exitCode = 1;
-      return;
+      return yield* new CliUsageError({ message: `No code theme named ${JSON.stringify(target)}. Run \`docs-cli code-theme list\`.` });
     }
     if (rest.includes("--css")) {
-      const { codeThemeCssVars } = await import("@codecaine-ai/docs-model/code-theme");
-      for (const [name, value] of Object.entries(codeThemeCssVars(theme))) console.log(`${name}: ${value};`);
+      const { codeThemeCssVars } = yield* attempt(() => import("@codecaine-ai/docs-model/code-theme"));
+      for (const [name, value] of Object.entries(codeThemeCssVars(theme))) yield* Console.log(`${name}: ${value};`);
       return;
     }
-    console.log(JSON.stringify(theme, null, 2));
+    yield* Console.log(JSON.stringify(theme, null, 2));
     return;
   }
 
-  console.error(usage());
-  process.exitCode = 1;
-}
+  return yield* new CliUsageError({ message: usage() });
+});
 
-// TODO(port:A-FN): migrateCommand: convertible: no await or throw in try, no runner in reach, no returned Promise
 /**
  * `docs-cli migrate` — whole-tree .mdx -> doc.json bundle migration
  * (see ./migrate/run.ts). Non-destructive by default: bundles are written
  * ALONGSIDE the markdown sources. Twin retirement (deleting the markdown)
  * only runs behind the explicit --retire-twins + --yes-delete-markdown pair.
+ * Returns the exit code: 1 when a file failed, else undefined (unchanged).
  */
-async function migrateCommand(args: string[]): Promise<void> {
-  const { findRepoRoot, retireTwins, runMigration } = await import("./migrate/run");
-  const { writeFileSync } = await import("node:fs");
+const migrateCommand = Effect.fn("docs-cli.migrate")(function* (args: string[]) {
+  const { findRepoRoot, retireTwins, runMigration } = yield* attempt(() => import("./migrate/run"));
+  const { writeFileSync } = yield* attempt(() => import("node:fs"));
 
   const positional = args.filter((arg) => !arg.startsWith("--"));
   const repoRoot = path.resolve(positional[0] ?? findRepoRoot(process.cwd()));
@@ -448,242 +483,244 @@ async function migrateCommand(args: string[]): Promise<void> {
     // --yes-delete-markdown confirmation so it can never be reached by a
     // mistyped or half-remembered invocation.
     if (!dryRun && !confirmedDelete) {
-      console.error(
-        "--retire-twins DELETES markdown twins. Re-run with --dry-run to preview, " +
+      return yield* new CliUsageError({
+        message:
+          "--retire-twins DELETES markdown twins. Re-run with --dry-run to preview, " +
           "or add --yes-delete-markdown to confirm the deletion.",
-      );
-      process.exitCode = 1;
-      return;
+      });
     }
-    const report = retireTwins({ repoRoot, dryRun });
-    console.log(JSON.stringify(report, null, 2));
+    const report = yield* attemptSync(() => retireTwins({ repoRoot, dryRun }));
+    yield* Console.log(JSON.stringify(report, null, 2));
     if (report.dryRun) {
-      console.log(
+      yield* Console.log(
         `[docs-migrate] DRY RUN — would retire ${report.totals.wouldRetire} .md/.mdx twin(s); ` +
           `${report.totals.skippedNoBundle} file(s) have no migrated bundle yet and were left alone; ` +
           `${report.totals.draftsExempt} docs/.drafts file(s) exempt.`,
       );
     } else {
-      console.log(`[docs-migrate] Retired ${report.totals.wouldRetire} .md/.mdx twin(s).`);
+      yield* Console.log(`[docs-migrate] Retired ${report.totals.wouldRetire} .md/.mdx twin(s).`);
     }
-    return;
+    return undefined;
   }
 
-  const report = runMigration({ repoRoot, includeDrafts, verbose: true });
+  const report = yield* attemptSync(() => runMigration({ repoRoot, includeDrafts, verbose: true }));
 
   const reportPath = path.join(repoRoot, "docs-migrate-report.json");
-  writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`);
+  yield* attemptSync(() => writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`));
 
-  console.log("\n[docs-migrate] Summary");
-  console.log(`  files found:    ${report.totals.filesFound}`);
-  console.log(`  files migrated: ${report.totals.filesMigrated}`);
-  console.log(`  files skipped:  ${report.totals.filesSkipped} (drafts-exempt)`);
-  console.log(`  files failed:   ${report.totals.filesFailed}`);
-  console.log(`  blocks created: ${report.totals.blocksCreated}`);
-  console.log(`  warnings:       ${report.totals.warnings}`);
-  console.log(`  report written: ${path.relative(repoRoot, reportPath)}`);
+  yield* Console.log("\n[docs-migrate] Summary");
+  yield* Console.log(`  files found:    ${report.totals.filesFound}`);
+  yield* Console.log(`  files migrated: ${report.totals.filesMigrated}`);
+  yield* Console.log(`  files skipped:  ${report.totals.filesSkipped} (drafts-exempt)`);
+  yield* Console.log(`  files failed:   ${report.totals.filesFailed}`);
+  yield* Console.log(`  blocks created: ${report.totals.blocksCreated}`);
+  yield* Console.log(`  warnings:       ${report.totals.warnings}`);
+  yield* Console.log(`  report written: ${path.relative(repoRoot, reportPath)}`);
 
   if (report.totals.filesFailed > 0) {
-    console.log("\n[docs-migrate] FAILURES:");
+    yield* Console.log("\n[docs-migrate] FAILURES:");
     for (const failure of report.failed) {
-      console.log(`  - ${failure.sourcePath}: ${failure.error}`);
+      yield* Console.log(`  - ${failure.sourcePath}: ${failure.error}`);
     }
-    process.exitCode = 1;
+    return 1;
   }
-}
+  return undefined;
+});
 
 /** Commands that lint documents: directly (audit, the style sweep) or through docs-server's save-time lint (serve, export, migrate). */
 const LINTING_COMMANDS = new Set(["audit", "style", "serve", "export", "migrate"]);
 
-// TODO(port:A-FN): main: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
-async function main() {
-  const [command, ...args] = process.argv.slice(2);
+/**
+ * The CLI program for one argv. Returns the exit code to set, or undefined to
+ * leave it as it is. A bad command line fails with CliUsageError.
+ */
+const main = Effect.fn("docs-cli.main")(function* (argv: string[]) {
+  const [command, ...args] = argv;
+  const first = args[0];
 
-  try {
-    // Layout lints measure text with text-measure's exact HarfBuzz backend. A failed load logs one warning
-    // and the command still runs on the approximate table backend: findings say "approximate", and audit
-    // prints the backend it measured with.
-    if (command && LINTING_COMMANDS.has(command)) {
-      const { useHarfBuzz } = await import("@codecaine-ai/text-measure/headless");
-      try {
-        await useHarfBuzz();
-      } catch (error) {
-        const reason = error instanceof Error ? error.message : String(error);
-        console.error(`text-measure: HarfBuzz did not load, so layout lints stay approximate: ${reason}`);
-      }
+  // Layout lints measure text with text-measure's exact HarfBuzz backend. A failed load logs one warning
+  // and the command still runs on the approximate table backend: findings say "approximate", and audit
+  // prints the backend it measured with.
+  if (command && LINTING_COMMANDS.has(command)) {
+    const { useHarfBuzz } = yield* attempt(() => import("@codecaine-ai/text-measure/headless"));
+    yield* attempt(() => useHarfBuzz()).pipe(
+      Effect.catchTag("DocsCliStepError", (error) =>
+        Console.error(`text-measure: HarfBuzz did not load, so layout lints stay approximate: ${error.message}`),
+      ),
+    );
+  }
+
+  if (command === "render" && first) {
+    const markdown = yield* renderCommandEffect(first);
+    yield* Console.log(markdown);
+    return 0;
+  }
+
+  if (command === "grep" && first) {
+    const matches = yield* grepCommandEffect(first, args[1] ?? "docs");
+    for (const match of matches) {
+      yield* Console.log(`${match.path}:${match.line}: ${match.text}`);
     }
+    yield* Console.log(`\n${matches.length} match(es)`);
+    return 0;
+  }
 
-    if (command === "render" && args[0]) {
-      const markdown = await renderCommand(args[0]);
-      console.log(markdown);
-      process.exitCode = 0;
-      return;
+  if (command === "backlinks" && first === "rescan") {
+    const result = yield* attempt(() => backlinksRescanCommand(args[1]));
+    yield* Console.log(`Backlinks index: ${result.dbPath}`);
+    yield* Console.log(`Sources scanned: ${result.sourcesScanned}`);
+    yield* Console.log(`References indexed: ${result.refsIndexed}`);
+    return 0;
+  }
+
+  if (command === "links" && first === "check") {
+    const stale = yield* attempt(() => linksCheckCommand(args[1]));
+    for (const link of stale) {
+      yield* Console.log(`${link.sourcePath}:${link.sourceBlockId} -> ${link.targetPath}`);
+      yield* Console.log(`  ${link.reason}`);
     }
+    yield* Console.log(`\n${stale.length} stale reference(s)`);
+    return stale.length > 0 ? 1 : 0;
+  }
 
-    if (command === "grep" && args[0]) {
-      const matches = await grepCommand(args[0], args[1] ?? "docs");
-      for (const match of matches) {
-        console.log(`${match.path}:${match.line}: ${match.text}`);
-      }
-      console.log(`\n${matches.length} match(es)`);
-      process.exitCode = 0;
-      return;
-    }
-
-    if (command === "backlinks" && args[0] === "rescan") {
-      const result = await backlinksRescanCommand(args[1]);
-      console.log(`Backlinks index: ${result.dbPath}`);
-      console.log(`Sources scanned: ${result.sourcesScanned}`);
-      console.log(`References indexed: ${result.refsIndexed}`);
-      process.exitCode = 0;
-      return;
-    }
-
-    if (command === "links" && args[0] === "check") {
-      const stale = await linksCheckCommand(args[1]);
-      for (const link of stale) {
-        console.log(`${link.sourcePath}:${link.sourceBlockId} -> ${link.targetPath}`);
-        console.log(`  ${link.reason}`);
-      }
-      console.log(`\n${stale.length} stale reference(s)`);
-      process.exitCode = stale.length > 0 ? 1 : 0;
-      return;
-    }
-
-    if (command === "audit") {
-      // Structural-standards audit (./audit.ts): errors are invariants and
-      // fail the run; warnings are conventions, printed but exit 0.
-      const { auditCommand } = await import("./audit");
-      const report = await auditCommand(args[0]);
-      for (const finding of report.findings) {
-        console.log(
-          `${finding.severity === "error" ? "ERROR" : "WARN"} ${finding.checkId} ${finding.path} — ${finding.message}`,
-        );
-        if (finding.blockId) console.log(`  block: ${finding.blockId} (${finding.field})`);
-        if (finding.suggestion) console.log(`  fix: ${finding.suggestion}`);
-        if (finding.docsPath) console.log(`  rule: ${finding.docsPath}`);
-      }
-      if (report.findings.length > 0) console.log("");
-      console.log(`${report.errorCount} error(s), ${report.warningCount} warning(s)`);
-      const measure = report.textMeasure;
-      console.log(`text measure: ${measure.name} (${measure.exact ? "exact" : "approximate: layout widths are estimates"})`);
-      process.exitCode = report.errorCount > 0 ? 1 : 0;
-      return;
-    }
-
-    if (command === "style") {
-      // STE writing-style lint, sweep, and A-B report (packages/docs-style).
-      const { styleCommand } = await import("@codecaine-ai/docs-style/cli");
-      process.exitCode = await styleCommand(args);
-      return;
-    }
-
-    if (command === "migrate") {
-      await migrateCommand(args);
-      return;
-    }
-
-    if (command === "code-theme") {
-      await codeThemeCommand(args);
-      return;
-    }
-
-    if (command === "serve") {
-      // Standalone read-only docs server + viewer SPA (packages/docs-workbench).
-      //   docs-cli serve [--root <path>] [--themes-root <path>] [--port <port>] [--ui-port <port>] [--host <addr>] [--dev] [--rebuild] [--theme-locked]
-      // Default mode vite-builds the SPA once (cached) and serves API + SPA
-      // from one port; --dev spawns `vite dev` with an /api proxy instead.
-      // Binds loopback unless --host is given (the docs tree may be private).
-      // Themes default to docs-system/themes: locked serves inherit the
-      // primary theme live; edits from any unlocked serve update that theme.
-      const root = path.resolve(flagValue(args, "--root") ?? "docs");
-      const themesRoot = path.resolve(
-        flagValue(args, "--themes-root") ?? path.resolve(import.meta.dir, "../../../themes"),
+  if (command === "audit") {
+    // Structural-standards audit (./audit.ts): errors are invariants and
+    // fail the run; warnings are conventions, printed but exit 0.
+    const { auditCommandEffect } = yield* attempt(() => import("./audit"));
+    const report = yield* auditCommandEffect(first);
+    for (const finding of report.findings) {
+      yield* Console.log(
+        `${finding.severity === "error" ? "ERROR" : "WARN"} ${finding.checkId} ${finding.path} — ${finding.message}`,
       );
-      const port = Number(flagValue(args, "--port") ?? "4800");
-      if (!Number.isInteger(port) || port < 0 || port > 65535) {
-        console.error(`Invalid --port: ${flagValue(args, "--port")}`);
-        process.exitCode = 1;
-        return;
-      }
-      const uiPortValue = flagValue(args, "--ui-port");
-      const uiPort = uiPortValue === undefined ? undefined : Number(uiPortValue);
-      if (uiPort !== undefined && (!Number.isInteger(uiPort) || uiPort <= 0 || uiPort > 65535)) {
-        console.error(`Invalid --ui-port: ${uiPortValue}`);
-        process.exitCode = 1;
-        return;
-      }
-      const { runServe } = await import("@codecaine-ai/docs-workbench");
-      await runServe({
+      if (finding.blockId) yield* Console.log(`  block: ${finding.blockId} (${finding.field})`);
+      if (finding.suggestion) yield* Console.log(`  fix: ${finding.suggestion}`);
+      if (finding.docsPath) yield* Console.log(`  rule: ${finding.docsPath}`);
+    }
+    if (report.findings.length > 0) yield* Console.log("");
+    yield* Console.log(`${report.errorCount} error(s), ${report.warningCount} warning(s)`);
+    const measure = report.textMeasure;
+    yield* Console.log(`text measure: ${measure.name} (${measure.exact ? "exact" : "approximate: layout widths are estimates"})`);
+    return report.errorCount > 0 ? 1 : 0;
+  }
+
+  if (command === "style") {
+    // STE writing-style lint, sweep, and A-B report (packages/docs-style).
+    const { styleCommand } = yield* attempt(() => import("@codecaine-ai/docs-style/cli"));
+    return yield* attempt(() => styleCommand(args));
+  }
+
+  if (command === "migrate") {
+    return yield* migrateCommand(args);
+  }
+
+  if (command === "code-theme") {
+    yield* codeThemeCommand(args);
+    return undefined;
+  }
+
+  if (command === "serve") {
+    // Standalone read-only docs server + viewer SPA (packages/docs-workbench).
+    //   docs-cli serve [--root <path>] [--themes-root <path>] [--port <port>] [--ui-port <port>] [--host <addr>] [--dev] [--rebuild] [--theme-locked]
+    // Default mode vite-builds the SPA once (cached) and serves API + SPA
+    // from one port; --dev spawns `vite dev` with an /api proxy instead.
+    // Binds loopback unless --host is given (the docs tree may be private).
+    // Themes default to docs-system/themes: locked serves inherit the
+    // primary theme live; edits from any unlocked serve update that theme.
+    const root = path.resolve(flagValue(args, "--root") ?? "docs");
+    const themesRoot = path.resolve(
+      flagValue(args, "--themes-root") ?? path.resolve(import.meta.dir, "../../../themes"),
+    );
+    const port = Number(flagValue(args, "--port") ?? "4800");
+    if (!Number.isInteger(port) || port < 0 || port > 65535) {
+      return yield* new CliUsageError({ message: `Invalid --port: ${flagValue(args, "--port")}` });
+    }
+    const uiPortValue = flagValue(args, "--ui-port");
+    const uiPort = uiPortValue === undefined ? undefined : Number(uiPortValue);
+    if (uiPort !== undefined && (!Number.isInteger(uiPort) || uiPort <= 0 || uiPort > 65535)) {
+      return yield* new CliUsageError({ message: `Invalid --ui-port: ${uiPortValue}` });
+    }
+    const hostname = flagValue(args, "--host");
+    const { runServe } = yield* attempt(() => import("@codecaine-ai/docs-workbench"));
+    yield* attempt(() =>
+      runServe({
         standalone: args.includes("--standalone"),
         docsRoot: root,
         themesRoot,
         port,
-        uiPort,
-        hostname: flagValue(args, "--host"),
+        ...(uiPort === undefined ? {} : { uiPort }),
+        ...(hostname === undefined ? {} : { hostname }),
         dev: args.includes("--dev"),
         forceBuild: args.includes("--rebuild"),
         themeLocked: args.includes("--theme-locked"),
-      });
-      return;
-    }
+      }),
+    );
+    return undefined;
+  }
 
-    if (command === "export") {
-      // Static-site export (packages/docs-workbench/src/export.ts):
-      //   docs-cli export [--root <path>] --out <dir> [--rebuild]
-      //                   [--repo-url <url>] [--site-title <text>]
-      // --repo-url (http/https) is the header's repository link; without it
-      // the exporter falls back to `repository` in the project's
-      // codecaine.docs.json. --site-title sets <title> + the header label.
-      const root = path.resolve(flagValue(args, "--root") ?? "docs");
-      const out = flagValue(args, "--out");
-      if (!out) {
-        console.error("docs-cli export requires --out <dir>.");
-        process.exitCode = 1;
-        return;
+  if (command === "export") {
+    // Static-site export (packages/docs-workbench/src/export.ts):
+    //   docs-cli export [--root <path>] --out <dir> [--rebuild]
+    //                   [--repo-url <url>] [--site-title <text>]
+    // --repo-url (http/https) is the header's repository link; without it
+    // the exporter falls back to `repository` in the project's
+    // codecaine.docs.json. --site-title sets <title> + the header label.
+    const root = path.resolve(flagValue(args, "--root") ?? "docs");
+    const out = flagValue(args, "--out");
+    if (!out) {
+      return yield* new CliUsageError({ message: "docs-cli export requires --out <dir>." });
+    }
+    for (const flag of ["--repo-url", "--site-title"]) {
+      if (args.includes(flag) && flagValue(args, flag) === undefined) {
+        return yield* new CliUsageError({ message: `docs-cli export: ${flag} requires a value.` });
       }
-      for (const flag of ["--repo-url", "--site-title"]) {
-        if (args.includes(flag) && flagValue(args, flag) === undefined) {
-          console.error(`docs-cli export: ${flag} requires a value.`);
-          process.exitCode = 1;
-          return;
-        }
-      }
-      const { runExport, resolveGlobalThemesRoot } = await import("@codecaine-ai/docs-workbench");
-      const report = await runExport({
+    }
+    const { runExport, resolveGlobalThemesRoot } = yield* attempt(() => import("@codecaine-ai/docs-workbench"));
+    // Snapshot the theme a served workbench shows: the shared global
+    // theme when this machine has one, else the repo default.
+    const globalThemesRoot = resolveGlobalThemesRoot();
+    const repoUrl = flagValue(args, "--repo-url");
+    const siteTitle = flagValue(args, "--site-title");
+    const report = yield* attempt(() =>
+      runExport({
         docsRoot: root,
         outDir: path.resolve(out),
-        // Snapshot the theme a served workbench shows: the shared global
-        // theme when this machine has one, else the repo default.
-        globalThemesRoot: resolveGlobalThemesRoot(),
+        ...(globalThemesRoot === undefined ? {} : { globalThemesRoot }),
         forceBuild: args.includes("--rebuild"),
-        repoUrl: flagValue(args, "--repo-url"),
-        siteTitle: flagValue(args, "--site-title"),
+        ...(repoUrl === undefined ? {} : { repoUrl }),
+        ...(siteTitle === undefined ? {} : { siteTitle }),
         log: (message) => console.error(message),
-      });
-      console.log(JSON.stringify(report, null, 2));
-      process.exitCode = report.failures.length > 0 ? 1 : 0;
-      return;
-    }
-
-    console.error(usage());
-    process.exitCode = 1;
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    console.error(message);
-    process.exitCode = 1;
+      }),
+    );
+    yield* Console.log(JSON.stringify(report, null, 2));
+    return report.failures.length > 0 ? 1 : 0;
   }
-}
 
-// TODO(port:A-FN): renderCommand: it returns `loadAndProjectDoc(jsonPath)`, which may be a Promise
+  return yield* new CliUsageError({ message: usage() });
+});
+
+export const renderCommandEffect = Effect.fn("docs-cli.render")(function* (inputPath: string) {
+  const jsonPath = yield* resolveDocJsonPathEffect(inputPath);
+  return yield* loadAndProjectDocEffect(jsonPath);
+});
+
 export async function renderCommand(inputPath: string): Promise<string> {
-  const jsonPath = await resolveDocJsonPath(inputPath);
-  return loadAndProjectDoc(jsonPath);
+  return Effect.runPromise(renderCommandEffect(inputPath));
 }
 
 const isCliEntrypoint =
   import.meta.main || path.resolve(process.argv[1] ?? "") === path.resolve(import.meta.path);
 
 if (isCliEntrypoint) {
-  await main();
+  // The one runner (no @effect/platform-bun here, so Effect.runPromise). Every failure, typed or not,
+  // prints its message to stderr and exits 1, as the pre-port try/catch did.
+  const exitCode = await Effect.runPromise(
+    main(process.argv.slice(2)).pipe(
+      Effect.catchCause((cause) => {
+        const error = Cause.squash(cause);
+        const message = error instanceof Error ? error.message : String(error);
+        return Console.error(message).pipe(Effect.as(1));
+      }),
+    ),
+  );
+  if (exitCode !== undefined) process.exitCode = exitCode;
 }

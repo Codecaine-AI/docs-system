@@ -17,6 +17,7 @@
 import { basename, extname } from "node:path";
 import { createHash } from "node:crypto";
 import { inlineToDelta } from "./inline-to-delta";
+import { invariant } from "../lib/invariant";
 import {
   validateDocDocument,
   type DocBlock,
@@ -24,6 +25,12 @@ import {
   type DocDocument,
 } from "@codecaine-ai/docs-model/doc-schema";
 import { Schema } from "effect"
+
+/** A value at an index or capture group the code has proven present. */
+function present<T>(value: T | undefined, what: string): T {
+  invariant(value !== undefined, `${what} is always present here`);
+  return value;
+}
 
 // TODO(port:S-STRUCT) MdxToDocResult stays a TypeScript type: it uses the imported type DocDocument.
 export type MdxToDocResult = {
@@ -71,7 +78,7 @@ export function parseFrontmatter(source: string): { meta: Frontmatter; body: str
   for (const line of lines.slice(1, closingIndex)) {
     const match = line.match(/^([A-Za-z0-9_.-]+):\s*(.*)$/);
     if (!match) continue;
-    meta[match[1]] = parseFrontmatterValue(match[2]);
+    meta[present(match[1], "frontmatter key group")] = parseFrontmatterValue(present(match[2], "frontmatter value group"));
   }
 
   const body = lines
@@ -95,7 +102,7 @@ type Segment = typeof Segment.Type
 function parseAttrs(source: string): Record<string, string> {
   const attrs: Record<string, string> = {};
   for (const match of source.matchAll(ATTR_RE)) {
-    attrs[match[1]] = match[2] ?? match[3] ?? "";
+    attrs[present(match[1], "attribute name group")] = match[2] ?? match[3] ?? "";
   }
   return attrs;
 }
@@ -122,18 +129,19 @@ function segmentMdx(content: string): Segment[] {
   };
 
   for (let i = 0; i < lines.length; i++) {
-    const trimmed = lines[i].trim();
+    const current = present(lines[i], "segment line");
+    const trimmed = current.trim();
     const selfClosingMatch = trimmed.match(SELF_CLOSING_COMPONENT_RE);
     const openMatch = trimmed.match(COMPONENT_OPEN_RE);
     const componentMatch = selfClosingMatch ?? openMatch;
 
     if (!componentMatch) {
-      markdownBuffer.push(lines[i]);
+      markdownBuffer.push(current);
       continue;
     }
 
     flushMarkdown();
-    const tag = componentMatch[1];
+    const tag = present(componentMatch[1], "component tag group");
     const attrs = parseAttrs(componentMatch[2] ?? "");
     const bodyLines: string[] = [];
 
@@ -141,8 +149,9 @@ function segmentMdx(content: string): Segment[] {
       const closeRe = new RegExp(`^</${tag}>\\s*$`);
       while (i + 1 < lines.length) {
         i++;
-        if (closeRe.test(lines[i].trim())) break;
-        bodyLines.push(lines[i]);
+        const bodyLine = present(lines[i], "component body line");
+        if (closeRe.test(bodyLine.trim())) break;
+        bodyLines.push(bodyLine);
       }
     }
 
@@ -286,29 +295,29 @@ function buildProseBlocks(markdown: string, ctx: BuildCtx): string[] {
         children: [],
       });
 
-      while (stack.length > 0 && stack[stack.length - 1].indent >= item.indent) {
+      while (stack.length > 0 && present(stack[stack.length - 1], "list stack top").indent >= item.indent) {
         const finished = stack.pop() as StackFrame;
-        ctx.blocks[finished.id].children = finished.children;
+        present(ctx.blocks[finished.id], "list item block").children = finished.children;
       }
 
       if (stack.length === 0) {
         roots.push(id);
       } else {
-        stack[stack.length - 1].children.push(id);
+        present(stack[stack.length - 1], "list stack top").children.push(id);
       }
       stack.push({ indent: item.indent, id, children: [] });
     }
 
     while (stack.length > 0) {
       const finished = stack.pop() as StackFrame;
-      ctx.blocks[finished.id].children = finished.children;
+      present(ctx.blocks[finished.id], "list item block").children = finished.children;
     }
 
     topLevel.push(...roots);
   };
 
   while (i < lines.length) {
-    const line = lines[i];
+    const line = present(lines[i], "prose line");
     const trimmed = line.trim();
 
     if (trimmed.length === 0) {
@@ -320,8 +329,8 @@ function buildProseBlocks(markdown: string, ctx: BuildCtx): string[] {
     const headingMatch = trimmed.match(HEADING_RE);
     if (headingMatch) {
       flushParagraph();
-      const level = headingMatch[1].length;
-      const text = headingMatch[2].trim();
+      const level = present(headingMatch[1], "heading level group").length;
+      const text = present(headingMatch[2], "heading text group").trim();
       const id = ctx.mintId(text.slice(0, 24));
       topLevel.push(
         addBlock(ctx, {
@@ -342,8 +351,8 @@ function buildProseBlocks(markdown: string, ctx: BuildCtx): string[] {
       const lang = fenceMatch[1] || undefined;
       const codeLines: string[] = [];
       i += 1;
-      while (i < lines.length && !/^```\s*$/.test(lines[i].trim())) {
-        codeLines.push(lines[i]);
+      while (i < lines.length && !/^```\s*$/.test(present(lines[i], "code line").trim())) {
+        codeLines.push(present(lines[i], "code line"));
         i += 1;
       }
       i += 1; // skip closing fence
@@ -371,9 +380,9 @@ function buildProseBlocks(markdown: string, ctx: BuildCtx): string[] {
     if (QUOTE_RE.test(line) || QUOTE_RE.test(trimmed)) {
       flushParagraph();
       const quoteLines: string[] = [];
-      while (i < lines.length && (QUOTE_RE.test(lines[i]) || lines[i].trim().length === 0)) {
-        const m = lines[i].match(QUOTE_RE);
-        if (m) quoteLines.push(m[1]);
+      while (i < lines.length && (QUOTE_RE.test(present(lines[i], "quote line")) || present(lines[i], "quote line").trim().length === 0)) {
+        const m = present(lines[i], "quote line").match(QUOTE_RE);
+        if (m) quoteLines.push(present(m[1], "quote text group"));
         else break;
         i += 1;
       }
@@ -396,15 +405,16 @@ function buildProseBlocks(markdown: string, ctx: BuildCtx): string[] {
       flushParagraph();
       const items: ListItemNode[] = [];
       while (i < lines.length) {
-        const uMatch = lines[i].match(UNORDERED_LIST_RE);
-        const oMatch = lines[i].match(ORDERED_LIST_RE);
+        const listLine = present(lines[i], "list line");
+        const uMatch = listLine.match(UNORDERED_LIST_RE);
+        const oMatch = listLine.match(ORDERED_LIST_RE);
         if (uMatch) {
-          items.push(listItemNode(uMatch[1].length, uMatch[2], false));
+          items.push(listItemNode(present(uMatch[1], "list indent group").length, present(uMatch[2], "list text group"), false));
           i += 1;
         } else if (oMatch) {
-          items.push(listItemNode(oMatch[1].length, oMatch[3], true));
+          items.push(listItemNode(present(oMatch[1], "list indent group").length, present(oMatch[3], "list text group"), true));
           i += 1;
-        } else if (lines[i].trim().length === 0) {
+        } else if (listLine.trim().length === 0) {
           // Blank line: peek ahead — a single blank line inside a list is
           // tolerated (loose list); two blanks or a non-list line ends it.
           const next = lines[i + 1];
@@ -666,8 +676,9 @@ export function mdxToDoc(source: string, docPath: string): MdxToDocResult {
 
   const result = validateDocDocument(rawDoc);
   if (!result.ok) {
+    // A converter bug, not an input error: every block it builds must validate.
     const issueText = result.issues.map((issue) => `${issue.path}: ${issue.message}`).join("; ");
-    throw new Error(`mdxToDoc produced an invalid DocDocument for ${docPath}: ${issueText}`);
+    invariant(false, `mdxToDoc produced an invalid DocDocument for ${docPath}: ${issueText}`);
   }
 
   return { doc: result.document, warnings };

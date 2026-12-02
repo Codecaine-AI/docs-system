@@ -1,6 +1,7 @@
 import { join, relative, resolve, sep } from "node:path";
+import { Effect } from "effect";
 
-import { loadDocsProjectPolicy, type DocsProjectExcludeScope } from "./project-policy";
+import { loadDocsProjectPolicyEffect, type DocsProjectConfigError, type DocsProjectExcludeScope } from "./project-policy";
 import { checkDocsPath, realDocsRootPath } from "./safe-path";
 
 /**
@@ -158,24 +159,34 @@ export function setDocsRootExclude(docsRoot: string, exclude: readonly string[] 
  * discovery (standalone serve, kernel edit-session, CLI export) still honor
  * it. Re-read at most once per second per root; a malformed policy throws.
  */
-type CachedPolicy = { checkedAt: number; scopes?: DocsProjectExcludeScope[]; error?: Error };
+type CachedPolicy = { checkedAt: number; scopes?: DocsProjectExcludeScope[]; error?: DocsProjectConfigError };
 const policyByDocsRoot = new Map<string, CachedPolicy>();
 const POLICY_RECHECK_MS = 1000;
 
+const diskPolicyScopesEffect = (docsRoot: string): Effect.Effect<DocsProjectExcludeScope[], DocsProjectConfigError> =>
+  Effect.suspend(() => {
+    const key = resolve(docsRoot);
+    const now = Date.now();
+    const cached = policyByDocsRoot.get(key);
+    const fresh: Effect.Effect<CachedPolicy> =
+      cached && now - cached.checkedAt < POLICY_RECHECK_MS
+        ? Effect.succeed(cached)
+        : loadDocsProjectPolicyEffect(key).pipe(
+            Effect.map((policy): CachedPolicy => ({ checkedAt: now, scopes: policy.scopes })),
+            Effect.catchTag("DocsProjectConfigError", (error) => Effect.succeed<CachedPolicy>({ checkedAt: now, error })),
+            Effect.tap((entry) => Effect.sync(() => policyByDocsRoot.set(key, entry))),
+          );
+    return fresh.pipe(
+      Effect.flatMap((entry) => (entry.error ? Effect.fail(entry.error) : Effect.succeed(entry.scopes ?? []))),
+    );
+  });
+
+/** Sync facade of `diskPolicyScopesEffect`: throws the cached `DocsProjectConfigError`. */
 function diskPolicyScopes(docsRoot: string): DocsProjectExcludeScope[] {
-  const key = resolve(docsRoot);
-  const now = Date.now();
-  let cached = policyByDocsRoot.get(key);
-  if (!cached || now - cached.checkedAt >= POLICY_RECHECK_MS) {
-    try {
-      cached = { checkedAt: now, scopes: loadDocsProjectPolicy(key).scopes };
-    } catch (error) {
-      cached = { checkedAt: now, error: error instanceof Error ? error : new Error(String(error)) };
-    }
-    policyByDocsRoot.set(key, cached);
-  }
-  if (cached.error) throw cached.error;
-  return cached.scopes ?? [];
+  // The hot path (every path check): a fresh, valid cache entry needs no runner.
+  const cached = policyByDocsRoot.get(resolve(docsRoot));
+  if (cached?.scopes && Date.now() - cached.checkedAt < POLICY_RECHECK_MS) return cached.scopes;
+  return Effect.runSync(diskPolicyScopesEffect(docsRoot));
 }
 
 /** The governing policy scopes for `docsRoot` (own and enclosing projects); throws on a malformed policy. */

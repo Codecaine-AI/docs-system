@@ -15,7 +15,16 @@
  */
 import { lstatSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { dirname, isAbsolute, join, posix, resolve, sep } from "node:path";
-import { Schema } from "effect"
+import { Data, Effect, Schema } from "effect"
+
+/** Two entity files of one knowledge base hold the same Codebase id. */
+export class DuplicateCodebaseIdError extends Data.TaggedError("DuplicateCodebaseIdError")<{
+  readonly id: string;
+  readonly message: string;
+}> {}
+
+/** CODECAINE_DOCS_CODEBASE_WORKSPACE is set to a path that is not absolute. */
+export class CodebaseWorkspaceError extends Data.TaggedError("CodebaseWorkspaceError")<{ readonly message: string }> {}
 
 /** The knowledge root marker: a folder that holds it is a knowledge base. */
 export const KNOWLEDGE_ROOT_MARKER = ".knowledge-root.json";
@@ -154,16 +163,29 @@ export function createCodebaseIndex() {
     scans.set(key, scan);
     return scan;
   }
+  const lookupEffect = (root: string, id: string): Effect.Effect<CodebaseDocs | undefined, DuplicateCodebaseIdError> =>
+    Effect.suspend(() => {
+      const scan = scanOf(root);
+      const twice = scan.duplicates.get(id);
+      // The folders are knowledge-root-relative: a remote client never sees the server's disk layout.
+      if (twice) {
+        return Effect.fail(
+          new DuplicateCodebaseIdError({
+            id,
+            message: `Codebase ${id} is in ${twice.length} entity folders of the knowledge base: ${twice.join(", ")}. Keep one.`,
+          }),
+        );
+      }
+      return Effect.succeed(scan.byId.get(id));
+    });
   return {
     scan: scanOf,
     /** The Codebase with this id under `root`, undefined when none, or an error for an id two entity files hold. */
     lookup(root: string, id: string): CodebaseDocs | undefined {
-      const scan = scanOf(root);
-      const twice = scan.duplicates.get(id);
-      // The folders are knowledge-root-relative: a remote client never sees the server's disk layout.
-      if (twice) throw new Error(`Codebase ${id} is in ${twice.length} entity folders of the knowledge base: ${twice.join(", ")}. Keep one.`);
-      return scan.byId.get(id);
+      return Effect.runSync(lookupEffect(root, id));
     },
+    /** `lookup` as an Effect that fails with `DuplicateCodebaseIdError`. */
+    lookupEffect,
     /** The Codebase whose docs folder holds the page at `pagePath` (knowledge-root-relative), or undefined. */
     forPage(root: string, pagePath: string): CodebaseDocs | undefined {
       // One form for every spelling the bundle loader accepts: no ./ or empty segments, no leading or trailing /.
@@ -183,13 +205,25 @@ export function createCodebaseIndex() {
 export type CodebaseIndex = ReturnType<typeof createCodebaseIndex>;
 
 /** The folder that Codebase `path` values are relative to: CODECAINE_DOCS_CODEBASE_WORKSPACE, else the knowledge root's parent. */
+export function codebaseWorkspaceEffect(
+  knowledgeRoot: string,
+  env: Record<string, string | undefined> = process.env,
+): Effect.Effect<string, CodebaseWorkspaceError> {
+  return Effect.suspend(() => {
+    const set = env.CODECAINE_DOCS_CODEBASE_WORKSPACE?.trim();
+    if (set) {
+      if (!isAbsolute(set)) {
+        return Effect.fail(new CodebaseWorkspaceError({ message: "CODECAINE_DOCS_CODEBASE_WORKSPACE must be an absolute path" }));
+      }
+      return Effect.succeed(resolve(set));
+    }
+    return Effect.succeed(dirname(resolve(knowledgeRoot)));
+  });
+}
+
+/** Sync facade of `codebaseWorkspaceEffect`: throws `CodebaseWorkspaceError`. */
 export function codebaseWorkspace(knowledgeRoot: string, env: Record<string, string | undefined> = process.env): string {
-  const set = env.CODECAINE_DOCS_CODEBASE_WORKSPACE?.trim();
-  if (set) {
-    if (!isAbsolute(set)) throw new Error("CODECAINE_DOCS_CODEBASE_WORKSPACE must be an absolute path");
-    return resolve(set);
-  }
-  return dirname(resolve(knowledgeRoot));
+  return Effect.runSync(codebaseWorkspaceEffect(knowledgeRoot, env));
 }
 
 /**
@@ -197,11 +231,23 @@ export function codebaseWorkspace(knowledgeRoot: string, env: Record<string, str
  * codebase workspace with no symlink on the way: an entity file is data, so it never aims git anywhere else.
  */
 export function replicaCheckout(knowledgeRoot: string, codebase: CodebaseDocs, env: Record<string, string | undefined> = process.env): { checkout: string } | { problem: string } {
+  return Effect.runSync(replicaCheckoutEffect(knowledgeRoot, codebase, env));
+}
+
+/** `replicaCheckout` as an Effect; fails with `CodebaseWorkspaceError`. */
+export function replicaCheckoutEffect(
+  knowledgeRoot: string,
+  codebase: CodebaseDocs,
+  env: Record<string, string | undefined> = process.env,
+): Effect.Effect<{ checkout: string } | { problem: string }, CodebaseWorkspaceError> {
+  return codebaseWorkspaceEffect(knowledgeRoot, env).pipe(Effect.map((workspace) => replicaCheckoutIn(workspace, codebase)));
+}
+
+function replicaCheckoutIn(workspace: string, codebase: CodebaseDocs): { checkout: string } | { problem: string } {
   const repoPath = codebase.repoPath;
   if (!repoPath) return { problem: `Codebase ${codebase.id} names no repo path` };
   const parts = repoPath.replaceAll("\\", "/").split("/").filter((part) => part !== "" && part !== ".");
   if (isAbsolute(repoPath) || parts.length === 0 || parts.includes("..")) return { problem: `Codebase ${codebase.id} has a repo path outside the codebase workspace` };
-  const workspace = codebaseWorkspace(knowledgeRoot, env);
   let real: string;
   try {
     real = realpathSync(workspace);
@@ -227,15 +273,18 @@ export function replicaCheckout(knowledgeRoot: string, codebase: CodebaseDocs, e
 /** One branch tree of a replica: every file and folder path at that commit. */
 export type ReplicaTree = { checkout: string; branch: string; commit: string; paths: Set<string> };
 
-// TODO(port:A-FN): git: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
-async function git(checkout: string, args: string[]): Promise<{ ok: boolean; out: string }> {
-  try {
-    const proc = Bun.spawn(["git", "-C", checkout, ...args], { stdout: "pipe", stderr: "ignore", env: { ...process.env, GIT_OPTIONAL_LOCKS: "0" } });
-    const out = await new Response(proc.stdout).text();
-    return { ok: (await proc.exited) === 0, out };
-  } catch {
-    return { ok: false, out: "" };
-  }
+/** git could not be started or read; the caller sees `ok: false`. */
+class GitRunFailed extends Data.TaggedError("GitRunFailed")<{ readonly cause: unknown }> {}
+
+function git(checkout: string, args: string[]): Effect.Effect<{ ok: boolean; out: string }> {
+  return Effect.tryPromise({
+    try: async () => {
+      const proc = Bun.spawn(["git", "-C", checkout, ...args], { stdout: "pipe", stderr: "ignore", env: { ...process.env, GIT_OPTIONAL_LOCKS: "0" } });
+      const out = await new Response(proc.stdout).text();
+      return { ok: (await proc.exited) === 0, out };
+    },
+    catch: (cause) => new GitRunFailed({ cause }),
+  }).pipe(Effect.orElseSucceed(() => ({ ok: false, out: "" })));
 }
 
 /**
@@ -244,30 +293,34 @@ async function git(checkout: string, args: string[]): Promise<{ ok: boolean; out
  */
 export function createReplicaTrees() {
   const trees = new Map<string, ReplicaTree>();
-  // TODO(port:A-CALLBACK): tree: convertible: no await or throw in try, no runner in reach, no returned Promise
-  return {
-    /** The tree of `branch` in `checkout`, or the reason it cannot be read. The local branch first, then origin's. */
-    async tree(checkout: string, branch: string): Promise<{ tree: ReplicaTree } | { problem: string }> {
+  /** The tree of `branch` in `checkout`, or the reason it cannot be read. The local branch first, then origin's. */
+  const treeEffect = Effect.fn("ReplicaTrees.tree")(function* (checkout: string, branch: string) {
       let commit: string | null = null;
       let ref = branch;
       for (const candidate of [branch, `origin/${branch}`]) {
-        const parsed = await git(checkout, ["rev-parse", "--verify", "--quiet", `${candidate}^{commit}`]);
+        const parsed = yield* git(checkout, ["rev-parse", "--verify", "--quiet", `${candidate}^{commit}`]);
         if (parsed.ok && parsed.out.trim()) {
           commit = parsed.out.trim();
           ref = candidate;
           break;
         }
       }
-      if (!commit) return { problem: `The replica has no branch ${branch} (is it a git checkout?)` };
+      type TreeRead = { tree: ReplicaTree } | { problem: string };
+      if (!commit) return { problem: `The replica has no branch ${branch} (is it a git checkout?)` } satisfies TreeRead as TreeRead;
       const key = `${checkout}\0${branch}`;
       const cached = trees.get(key);
-      if (cached?.commit === commit) return { tree: cached };
-      const listed = await git(checkout, ["ls-tree", "-r", "-t", "--name-only", "-z", commit]);
-      if (!listed.ok) return { problem: `The replica cannot list ${ref}` };
+      if (cached?.commit === commit) return { tree: cached } satisfies TreeRead as TreeRead;
+      const listed = yield* git(checkout, ["ls-tree", "-r", "-t", "--name-only", "-z", commit]);
+      if (!listed.ok) return { problem: `The replica cannot list ${ref}` } satisfies TreeRead as TreeRead;
       const tree: ReplicaTree = { checkout, branch: ref, commit, paths: new Set(listed.out.split("\0").filter(Boolean)) };
       trees.set(key, tree);
-      return { tree };
-    },
+      return { tree } satisfies TreeRead as TreeRead;
+  });
+  return {
+    /** Promise facade of `treeEffect`. */
+    tree: (checkout: string, branch: string): Promise<{ tree: ReplicaTree } | { problem: string }> =>
+      Effect.runPromise(treeEffect(checkout, branch)),
+    treeEffect,
   };
 }
 // TODO(port:S-ALIAS) ReplicaTrees stays a TypeScript type: it uses the generic type `ReturnType<typeof createReplicaTrees>`.
@@ -316,7 +369,6 @@ export function leavesRepo(target: string): boolean {
 export const CodeLinkReport = Schema.Union([Schema.Struct({ codebase: Schema.mutableKey(Schema.String), checked: Schema.mutableKey(Schema.Literal(true)), replica: Schema.mutableKey(Schema.String), branch: Schema.mutableKey(Schema.String), commit: Schema.mutableKey(Schema.String), links: Schema.mutableKey(Schema.Number), missing: Schema.mutableKey(Schema.mutable(Schema.Array(MissingCodeLink))), outside: Schema.mutableKey(Schema.mutable(Schema.Array(CodeLink))) }), Schema.Struct({ codebase: Schema.mutableKey(Schema.String), checked: Schema.mutableKey(Schema.Literal(false)), reason: Schema.mutableKey(Schema.String), links: Schema.mutableKey(Schema.Number), missing: Schema.mutableKey(Schema.mutable(Schema.Tuple([]))), outside: Schema.mutableKey(Schema.mutable(Schema.Array(CodeLink))) })])
 export type CodeLinkReport = typeof CodeLinkReport.Type
 
-// TODO(port:A-FN): checkCodeLinks: it uses `tree` where the rule cannot yield an Effect, and a runner must not run inside an Effect
 /**
  * Checks the code links of the page at `pagePath` (knowledge-root-relative) against the replica of its Codebase's
  * repo on the default branch. undefined when `knowledgeRoot` is no knowledge root or the page is in no Codebase's
@@ -330,21 +382,34 @@ export async function checkCodeLinks(
   links: readonly CodeLink[],
   env: Record<string, string | undefined> = process.env,
 ): Promise<CodeLinkReport | undefined> {
-  if (!isKnowledgeRoot(knowledgeRoot)) return undefined;
+  return Effect.runPromise(checkCodeLinksEffect(index, trees, knowledgeRoot, pagePath, links, env));
+}
+
+/** `checkCodeLinks` as an Effect; fails with `CodebaseWorkspaceError` for a relative CODECAINE_DOCS_CODEBASE_WORKSPACE. */
+export const checkCodeLinksEffect = Effect.fn("checkCodeLinks")(function* (
+  index: CodebaseIndex,
+  trees: ReplicaTrees,
+  knowledgeRoot: string,
+  pagePath: string,
+  links: readonly CodeLink[],
+  env: Record<string, string | undefined> = process.env,
+) {
+  type Report = CodeLinkReport | undefined;
+  if (!isKnowledgeRoot(knowledgeRoot)) return undefined satisfies Report as Report;
   const codebase = index.forPage(knowledgeRoot, pagePath);
-  if (!codebase) return undefined;
+  if (!codebase) return undefined satisfies Report as Report;
   // Paths are relative to the codebase workspace in every reply: a remote client never sees the server's disk layout.
   const outside = links.filter((link) => leavesRepo(link.path));
   const inRepo = links.filter((link) => !leavesRepo(link.path));
-  const found = replicaCheckout(knowledgeRoot, codebase, env);
-  if ("problem" in found) return { codebase: codebase.id, checked: false, reason: `${found.problem}, so its code links are not checked on this machine.`, links: links.length, missing: [], outside };
+  const found = yield* replicaCheckoutEffect(knowledgeRoot, codebase, env);
+  if ("problem" in found) return { codebase: codebase.id, checked: false, reason: `${found.problem}, so its code links are not checked on this machine.`, links: links.length, missing: [], outside } satisfies Report as Report;
   const branch = codebase.defaultBranch ?? "main";
-  const read = await trees.tree(found.checkout, branch);
-  if ("problem" in read) return { codebase: codebase.id, checked: false, reason: `${read.problem}. Code links are not checked on this machine.`, links: links.length, missing: [], outside };
+  const read = yield* trees.treeEffect(found.checkout, branch);
+  if ("problem" in read) return { codebase: codebase.id, checked: false, reason: `${read.problem}. Code links are not checked on this machine.`, links: links.length, missing: [], outside } satisfies Report as Report;
   const { tree } = read;
   const replica = codebase.repoPath as string;
   const missing = inRepo
     .filter((link) => !treeHas(tree, link.path))
     .map((link) => ({ ...link, reason: `${link.path} is not on ${tree.branch} of the replica ${replica} (commit ${tree.commit.slice(0, 12)}).` }));
-  return { codebase: codebase.id, checked: true, replica, branch: tree.branch, commit: tree.commit, links: links.length, missing, outside };
-}
+  return { codebase: codebase.id, checked: true, replica, branch: tree.branch, commit: tree.commit, links: links.length, missing, outside } satisfies Report as Report;
+});
