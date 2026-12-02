@@ -29,6 +29,7 @@ test('with an upstream key file and the viewer off, only /health passes without 
   const { root, env } = await scratch();
   const child = Bun.spawn([process.execPath, SUPERVISOR], { env: { ...env, CODECAINE_DOCS_UPSTREAM_KEY_FILE: join(root, 'key'), CODECAINE_DOCS_VIEWER: '0' }, stdout: 'pipe', stderr: 'pipe' });
   children.push(child);
+  const stderr = new Response(child.stderr).text();
   let out = '';
   const reader = (child.stdout as ReadableStream<Uint8Array>).getReader();
   while (!out.includes('"ready":true')) { const part = await reader.read(); if (part.done) break; out += new TextDecoder().decode(part.value); }
@@ -39,7 +40,8 @@ test('with an upstream key file and the viewer off, only /health passes without 
   const bare = await (await fetch(`http://127.0.0.1:${port}/health`)).json();
   expect(bare).toEqual({ service: 'codecaine-docs', ready: true, viewer: false });
   expect(Object.keys(await (await get('/health')).json() as object).sort()).toEqual(['ready', 'service', 'viewer']);
-  expect(await (await get('/health', KEY)).json()).toMatchObject({ service: 'codecaine-docs', pid: child.pid });
+  const health = await (await get('/health', KEY)).json();
+  expect(health).toMatchObject({ service: 'codecaine-docs', pid: child.pid });
   // The remote client's health check passes with the small answer.
   const remoteStart = Bun.spawnSync([process.execPath, join(PACKAGE_ROOT, 'src/cli.ts'), 'start', '--workspace', join(root, 'ws')], { env: { ...env, CODECAINE_DOCS_STATE_DIR: join(root, 'client'), CODECAINE_DOCS_REMOTE_URL: `http://127.0.0.1:${port}` } });
   expect(JSON.parse(remoteStart.stdout.toString())).toMatchObject({ remote: true });
@@ -54,8 +56,10 @@ test('with an upstream key file and the viewer off, only /health passes without 
   expect(opened).toBe(false);
   const status = await (await get('/api/status', KEY)).json() as any;
   expect(status).toMatchObject({ ready: true, viewer: false });
-  child.kill('SIGKILL'); await child.exited;
-  const logs = await new Response(child.stderr as ReadableStream).text();
+  child.kill(); await child.exited;
+  const logs = await stderr;
+  expect(logs).not.toMatch(/ENOENT.*harfbuzz\.wasm/);
+  expect(health).toMatchObject({ textMeasure: { name: 'harfbuzz', exact: true } });
   expect(logs).toContain('Refused GET /tools');
   expect(logs).toContain('Refused GET /__viewer/');
   expect(logs).not.toContain(KEY);

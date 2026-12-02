@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { watch, existsSync } from 'node:fs';
-import { mkdir, readFile, writeFile, rename, copyFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile, rename, copyFile, rm } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { createRegistrySaver, localBrowserRequest, mergeDiscovery, projectRoute, readRegistry, replyDiscovery, writeRegistry } from './registry';
@@ -99,13 +100,37 @@ const buildRuntime = Effect.gen(function* () {
   const sourcePaths = ['authoring-guidance.ts', 'visual-component-guidance.ts', 'project-markdown.ts'].map(p => `packages/docs-model/src/${p}`);
   sourcePaths.push(...yield* attempt(() => Array.fromAsync(new Bun.Glob('packages/docs-model/src/components/*/manifest.ts').scan(config.sourceRoot))));
   const sourceHashes = Object.fromEntries(yield* Effect.forEach(sourcePaths, path => attempt(() => readFile(join(config.sourceRoot, path))).pipe(Effect.map(bytes => [path, createHash('sha256').update(bytes).digest('hex')] as const)), { concurrency: 'unbounded' }));
-  const result = yield* attempt(() => Bun.build({ entrypoints: [join(packageRoot, 'src/managed-runtime.ts')], target: 'bun', format: 'esm', packages: 'bundle', define: { __DOCS_RUNTIME_SOURCES__: JSON.stringify(sourceHashes) } }));
+  const entry = join(packageRoot, 'src/managed-runtime.ts');
+  const result = yield* attempt(() => Bun.build({ entrypoints: [entry], target: 'bun', format: 'esm', packages: 'bundle', define: { __DOCS_RUNTIME_SOURCES__: JSON.stringify(sourceHashes) } }));
   if (!result.success) return yield* new SupervisorError({ message: result.logs.map(String).join('\n') });
   const output = result.outputs[0];
   if (!output || result.outputs.length !== 1) return yield* new SupervisorError({ message: 'Managed runtime must produce one JavaScript artifact' });
   const bytes = yield* attempt(() => output.arrayBuffer());
   const hash = createHash('sha256').update(new Uint8Array(bytes)).digest('hex');
   const file = join(builds, `runtime-${hash}.mjs`);
+  // The bundle's import.meta.url is the base for HarfBuzz's WASM and text-measure's ../fonts/*.ttf.
+  yield* attempt(async () => {
+    const copyAsset = async (source: string, dest: string) => {
+      const asset = await readFile(source);
+      if (existsSync(dest) && asset.equals(await readFile(dest))) return;
+      const temporary = `${dest}.${randomBytes(8).toString('hex')}.tmp`;
+      try {
+        await writeFile(temporary, asset, { mode: 0o600, flag: 'wx' });
+        await rename(temporary, dest);
+      } finally {
+        await rm(temporary, { force: true });
+      }
+    };
+    const headless = createRequire(entry).resolve('@codecaine-ai/text-measure/headless');
+    const wasm = createRequire(headless).resolve('harfbuzzjs/dist/harfbuzz.wasm');
+    await copyAsset(wasm, join(builds, 'harfbuzz.wasm'));
+    const sourceFonts = resolve(dirname(headless), '../fonts');
+    const fonts = join(stateDir, 'fonts');
+    await mkdir(fonts, { recursive: true, mode: 0o700 });
+    for await (const name of new Bun.Glob('*.ttf').scan(sourceFonts)) {
+      await copyAsset(join(sourceFonts, name), join(fonts, name));
+    }
+  });
   if (!existsSync(file)) yield* attempt(() => Bun.write(file, bytes));
   return { hash, file };
 });
@@ -271,7 +296,7 @@ const handler = async (request: Request, host: Bun.Server<SocketData>): Promise<
     if (!authenticated) return new Response('Unauthorized', { status: 401 });
     if (url.pathname === '/health') {
       const runtimeHealth = active ? await (await runtimeFetch(active, '/health')).json() as any : {};
-      return Response.json({ ...status(), tasks: runtimeHealth.tasks ?? 0, drafts: runtimeHealth.drafts ?? 0, newestTaskUseMs: runtimeHealth.newestTaskUseMs ?? null, patches: runtimeHealth.patches ?? null, activeRequests });
+      return Response.json({ ...status(), tasks: runtimeHealth.tasks ?? 0, drafts: runtimeHealth.drafts ?? 0, newestTaskUseMs: runtimeHealth.newestTaskUseMs ?? null, patches: runtimeHealth.patches ?? null, textMeasure: runtimeHealth.textMeasure, activeRequests });
     }
     if (url.pathname === '/shutdown') return Response.json({ stopped: false, reason: 'Managed by the background service; use the background stop command.' }, { status: 409 });
     return proxyRuntime(request, url.pathname);
