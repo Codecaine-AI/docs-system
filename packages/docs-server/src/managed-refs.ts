@@ -1,6 +1,6 @@
 import { dirname, relative, resolve, sep } from "node:path";
 import { normalizeDocRefPath } from "@codecaine-ai/docs-index/ref-match";
-import { Schema } from "effect"
+import { Data, Effect, Schema } from "effect"
 
 /** A page's typed document data; doc.json files under an assets folder are attachments, not pages. */
 export const isDoc = (p: string) => p.endsWith("/doc.json") && !p.includes("/assets/");
@@ -82,22 +82,44 @@ export function extractManagedRefs(file: string, data: any, root: string): Manag
   return refs;
 }
 
+/** Both readings of an asset ref exist and differ while one of them, or the holding file, is moving. */
+export class AmbiguousAssetPath extends Data.TaggedError("AmbiguousAssetPath")<{
+  readonly file: string;
+  readonly raw: string;
+  readonly message: string;
+}> {}
+
 /**
  * The asset an asset ref points at in a file set: its relative reading when that file exists, else its rooted
  * reading; undefined when neither exists or the target is outside an assets folder. `relative` says which
- * reading won. Throws when both readings exist, differ, and either one or the holding file is moving.
+ * reading won. Fails with AmbiguousAssetPath when both readings exist, differ, and either one or the holding file
+ * is moving.
+ */
+export function resolveAssetTargetEffect(
+  ref: AssetRef,
+  hasFile: (path: string) => boolean,
+  isMoving: (path: string) => boolean,
+): Effect.Effect<{ target: string; relative: boolean } | undefined, AmbiguousAssetPath> {
+  const { rel, rooted, file } = ref;
+  const relativeExists = hasFile(rel), rootExists = hasFile(rooted);
+  if (relativeExists && rootExists && rel !== rooted && (isMoving(rel) || isMoving(rooted) || isMoving(file))) {
+    return Effect.fail(new AmbiguousAssetPath({ file, raw: ref.raw, message: `Ambiguous asset path in ${file}: ${ref.raw}` }));
+  }
+  const target = relativeExists ? rel : rootExists ? rooted : undefined;
+  if (!target || !target.includes("/assets/")) return Effect.succeed(undefined);
+  return Effect.succeed({ target, relative: relativeExists });
+}
+
+/**
+ * The asset an asset ref points at in a file set: its relative reading when that file exists, else its rooted
+ * reading; undefined when neither exists or the target is outside an assets folder. `relative` says which
+ * reading won. Throws AmbiguousAssetPath when both readings exist, differ, and either one or the holding file is
+ * moving.
  */
 export function resolveAssetTarget(
   ref: AssetRef,
   hasFile: (path: string) => boolean,
   isMoving: (path: string) => boolean,
 ): { target: string; relative: boolean } | undefined {
-  const { rel, rooted, file } = ref;
-  const relativeExists = hasFile(rel), rootExists = hasFile(rooted);
-  if (relativeExists && rootExists && rel !== rooted && (isMoving(rel) || isMoving(rooted) || isMoving(file))) {
-    throw Error(`Ambiguous asset path in ${file}: ${ref.raw}`);
-  }
-  const target = relativeExists ? rel : rootExists ? rooted : undefined;
-  if (!target || !target.includes("/assets/")) return undefined;
-  return { target, relative: relativeExists };
+  return Effect.runSync(resolveAssetTargetEffect(ref, hasFile, isMoving));
 }

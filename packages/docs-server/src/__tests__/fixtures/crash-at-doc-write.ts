@@ -24,7 +24,8 @@ let journalRenames = 0;
 fsp.rename = (async (from: Parameters<typeof rename>[0], to: Parameters<typeof rename>[1]) => {
   if (mode === "fail-journal" && String(to).endsWith(".journal.json")) {
     journalRenames += 1;
-    if (journalRenames === killAt) throw Object.assign(new Error("EIO: i/o error, rename"), { code: "EIO" });
+    // The fake of a failed disk: fs.rename rejects with EIO, as Node does.
+    if (journalRenames === killAt) return Promise.reject(Object.assign(new Error("EIO: i/o error, rename"), { code: "EIO" }));
   }
   if ((mode === "accept-after-rename" || mode === "recover-after-rename") && String(to).endsWith(arg)) {
     await rename(from, to);

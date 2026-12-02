@@ -12,12 +12,14 @@ import { withPathLock } from "../path-mutex";
 import {
   changeSetsDirectoryAbs,
   isValidChangeSetId,
-  readChangeSetRecord,
-  writeChangeSetRecord,
+  readChangeSetRecordEffect,
+  writeChangeSetRecordEffect,
   type DocChangeSet,
   type DocChangeSetResolvedBy,
 } from "./changesets-sidecar";
-import { Schema } from "effect"
+import { Cause, Console, Data, Effect, Schema } from "effect"
+
+import { attempt, attemptSync, messageOf, originalError, runFacade, type Unanswered } from "./promise-boundary";
 
 /**
  * The apply journal of one change-set accept: `.changesets/<id>.journal.json`.
@@ -111,18 +113,27 @@ export function isChangeSetJournalFileName(name: string): boolean {
   return name.endsWith(".journal.json");
 }
 
-// TODO(port:A-FN): writeChangeSetJournal: convertible: no await or throw in try, no runner in reach, no returned Promise
-export async function writeChangeSetJournal(docsRoot: string, journal: ChangeSetJournal): Promise<void> {
+/** A journal whose id is not a change-set id: it has no path, so it is never written. */
+export class InvalidChangeSetJournalId extends Data.TaggedError("InvalidChangeSetJournalId")<{ readonly id: string; readonly message: string }> {}
+
+export const writeChangeSetJournalEffect = Effect.fn("writeChangeSetJournal")(function* (docsRoot: string, journal: ChangeSetJournal) {
   const abs = changeSetJournalAbs(docsRoot, journal.id);
-  if (!abs) throw new Error(`Invalid change-set id: ${journal.id}`);
-  await docsFs(docsRoot).atomicWrite(abs, `${JSON.stringify(journal, null, 2)}\n`);
+  if (!abs) return yield* new InvalidChangeSetJournalId({ id: journal.id, message: `Invalid change-set id: ${journal.id}` });
+  yield* attempt(() => docsFs(docsRoot).atomicWrite(abs, `${JSON.stringify(journal, null, 2)}\n`));
+});
+
+export async function writeChangeSetJournal(docsRoot: string, journal: ChangeSetJournal): Promise<void> {
+  return runFacade(writeChangeSetJournalEffect(docsRoot, journal));
 }
 
-// TODO(port:A-FN): deleteChangeSetJournal: convertible: no await or throw in try, no runner in reach, no returned Promise
-export async function deleteChangeSetJournal(docsRoot: string, id: string): Promise<void> {
+export const deleteChangeSetJournalEffect = Effect.fn("deleteChangeSetJournal")(function* (docsRoot: string, id: string) {
   const abs = changeSetJournalAbs(docsRoot, id);
   if (!abs) return;
-  await docsFs(docsRoot).rm(abs, { force: true });
+  yield* attempt(() => docsFs(docsRoot).rm(abs, { force: true }));
+});
+
+export async function deleteChangeSetJournal(docsRoot: string, id: string): Promise<void> {
+  return runFacade(deleteChangeSetJournalEffect(docsRoot, id));
 }
 
 function isJournal(value: unknown): value is ChangeSetJournal {
@@ -142,7 +153,48 @@ export const ChangeSetRecovery = Schema.Struct({
 })
 export type ChangeSetRecovery = typeof ChangeSetRecovery.Type
 
-// TODO(port:A-FN): restorePage: it returns `withPathLock(jsonAbs, async () => { const fs ...`, which may be a Promise
+/** The validated document of `bytes`, or null when they are not a valid doc.json. */
+function validDocument(bytes: Buffer) {
+  try {
+    return validateDocDocument(JSON.parse(bytes.toString("utf8")));
+  } catch {
+    return null;
+  }
+}
+
+/** The locked part of restorePage: compare, then put the page back with its history first. */
+const restorePageLocked = Effect.fn("restorePage")(function* (
+  docsRoot: string,
+  id: string,
+  entry: ChangeSetJournalEntry,
+  jsonAbs: string,
+): Effect.fn.Return<string | undefined, Unanswered> {
+  const fs = docsFs(docsRoot);
+  const live = yield* attempt(() => fs.readFile(jsonAbs)).pipe(Effect.orElseSucceed((): Buffer | null => null));
+  const liveHash = live === null ? null : sha256Hex(live);
+  if (liveHash === entry.beforeHash) return undefined;
+  const pagePath = normalizeBundlePath(entry.docPath);
+  // The live bytes are this change-set's when this change-set recorded a version with them. Not "the newest
+  // version": a recovery stopped after it recorded the base bytes (as `recovered`) and before the page write
+  // must finish on the next start, so the check holds however often recovery runs.
+  const owned = (yield* attempt(() => listDocVersions(docsRoot, pagePath))).some(
+    (version) => version.writer === changeSetWriterName(id) && version.hash === liveHash,
+  );
+  if (!owned) {
+    return `${entry.docPath} changed after the interrupted apply; it was left as it is.`;
+  }
+  const beforeHash = entry.beforeHash;
+  if (beforeHash === null) return `${entry.docPath} did not exist before the apply; it was left as it is.`;
+  const before = yield* attempt(() => readDocVersionBytes(docsRoot, beforeHash));
+  if (!before) return `The history has no bytes for ${entry.docPath} at ${beforeHash}.`;
+  yield* attempt(() => recordDocVersion(docsRoot, pagePath, before, { writer: "recovered", ops: null, previous: live }));
+  yield* attempt(() => fs.atomicWrite(jsonAbs, before));
+  // The backlinks index read the applied page: it gets the put-back page before recovery reports done.
+  const validated = validDocument(before);
+  if (validated?.ok) yield* attempt(() => indexDocSourceBestEffort(docsRoot, `${pagePath}/doc.json`, validated.document));
+  return undefined;
+});
+
 /**
  * Puts one page back to its exact bytes before the apply (the history blob of `beforeHash`), when its live bytes are
  * this change-set's. A page already at those bytes is left alone, so a rerun is a no-op. Undefined on success, else
@@ -151,60 +203,27 @@ export type ChangeSetRecovery = typeof ChangeSetRecovery.Type
 export async function restorePage(docsRoot: string, id: string, entry: ChangeSetJournalEntry): Promise<string | undefined> {
   const jsonAbs = resolveDocBundleJsonPath(docsRoot, entry.docPath);
   if (!jsonAbs) return `Invalid docs path: ${entry.docPath}`;
-  // TODO(port:A-CALLBACK): withPathLock callback: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
-  return withPathLock(jsonAbs, async () => {
-    const fs = docsFs(docsRoot);
-    let live: Buffer | null;
-    try {
-      live = await fs.readFile(jsonAbs);
-    } catch {
-      live = null;
-    }
-    const liveHash = live === null ? null : sha256Hex(live);
-    if (liveHash === entry.beforeHash) return undefined;
-    const pagePath = normalizeBundlePath(entry.docPath);
-    // The live bytes are this change-set's when this change-set recorded a version with them. Not "the newest
-    // version": a recovery stopped after it recorded the base bytes (as `recovered`) and before the page write
-    // must finish on the next start, so the check holds however often recovery runs.
-    const owned = (await listDocVersions(docsRoot, pagePath)).some(
-      (version) => version.writer === changeSetWriterName(id) && version.hash === liveHash,
-    );
-    if (!owned) {
-      return `${entry.docPath} changed after the interrupted apply; it was left as it is.`;
-    }
-    if (entry.beforeHash === null) return `${entry.docPath} did not exist before the apply; it was left as it is.`;
-    const before = await readDocVersionBytes(docsRoot, entry.beforeHash);
-    if (!before) return `The history has no bytes for ${entry.docPath} at ${entry.beforeHash}.`;
-    await recordDocVersion(docsRoot, pagePath, before, { writer: "recovered", ops: null, previous: live });
-    await fs.atomicWrite(jsonAbs, before);
-    // The backlinks index read the applied page: it gets the put-back page before recovery reports done.
-    const validated = (() => {
-      try {
-        return validateDocDocument(JSON.parse(before.toString("utf8")));
-      } catch {
-        return null;
-      }
-    })();
-    if (validated?.ok) await indexDocSourceBestEffort(docsRoot, `${pagePath}/doc.json`, validated.document);
-    return undefined;
-  });
+  // The lock is the Promise path mutex: the facade runs the locked Effect once inside it.
+  return withPathLock(jsonAbs, () => runFacade(restorePageLocked(docsRoot, id, entry, jsonAbs)));
 }
 
-// TODO(port:A-FN): moveBack: convertible: no await or throw in try, no runner in reach, no returned Promise
+/** True when the docs root can read `abs`. */
+const readable = (docsRoot: string, abs: string): Effect.Effect<boolean> =>
+  attempt(() => docsFs(docsRoot).readFile(abs)).pipe(Effect.as(true), Effect.orElseSucceed(() => false));
+
 /** Moves a page an interrupted apply moved back to where it was. Undefined when it is back (or never moved). */
-async function moveBack(
+const moveBack = Effect.fn("moveBack")(function* (
   docsRoot: string,
   from: string,
   to: string,
   begunBefore: boolean,
-  markStarted: () => Promise<string | undefined>,
-): Promise<string | undefined> {
+  markStarted: Effect.Effect<string | undefined>,
+): Effect.fn.Return<string | undefined, Unanswered> {
   const fromJson = resolveDocBundleJsonPath(docsRoot, from);
   const toJson = resolveDocBundleJsonPath(docsRoot, to);
   if (!fromJson || !toJson) return `Invalid docs path in a page move: ${from} -> ${to}`;
-  const there = (abs: string) => docsFs(docsRoot).readFile(abs).then(() => true, () => false);
-  const atFrom = await there(fromJson);
-  const atTo = await there(toJson);
+  const atFrom = yield* readable(docsRoot, fromJson);
+  const atTo = yield* readable(docsRoot, toJson);
   if (atFrom && !atTo) {
     // Only at its source: never moved, or a move back an earlier recovery began. That one may have stopped between
     // the rename back and its link rewrites, which the journal cannot prove done: a person checks the links.
@@ -214,10 +233,12 @@ async function moveBack(
   }
   if (!atFrom && atTo) {
     // Marked before the rename back, so a stop inside the move back is seen at the next start.
-    const unmarked = await markStarted();
+    const unmarked = yield* markStarted;
     if (unmarked) return unmarked;
-    const { moveDocWithRewrites } = await import("../move-doc-with-rewrites");
-    const moved = await moveDocWithRewrites(docsRoot, to, from).catch((error: unknown) => ({ ok: false as const, detail: error instanceof Error ? error.message : String(error) }));
+    const { moveDocWithRewrites } = yield* attempt(() => import("../move-doc-with-rewrites"));
+    const moved = yield* attempt(() => moveDocWithRewrites(docsRoot, to, from)).pipe(
+      Effect.catchTag("Unanswered", (error) => Effect.succeed({ ok: false as const, detail: messageOf(error.cause) })),
+    );
     if (!moved.ok) return `${to} could not move back to ${from}: ${moved.detail}`;
     // The page is back, but a link rewrite that failed leaves a referrer pointing at the wrong place.
     if (moved.failures.length > 0) {
@@ -226,7 +247,7 @@ async function moveBack(
     return undefined;
   }
   return `The page move ${from} -> ${to} stopped part way; a person must check both paths.`;
-}
+});
 
 /** The start time of a running process as `ps -o lstart=` prints it, or null when no such process runs. */
 export function processStartStamp(pid: number): string | null {
@@ -252,90 +273,98 @@ function ownerAlive(owner: { pid: number; processStart?: string }): boolean {
   return processStartStamp(owner.pid) === owner.processStart;
 }
 
-// TODO(port:A-FN): appliedProven: convertible: no await or throw in try, no runner in reach, no returned Promise
 /**
  * Before recovery calls a journal applied: every entry this apply wrote holds bytes this change-set wrote with its
  * proposal accepted, and every page move is at its destination only. A failed final write followed by a rollback
  * leaves a journal with every step marked done and the pages put back; this check refuses to call that applied.
  */
-async function appliedProven(docsRoot: string, id: string, journal: ChangeSetJournal, record: DocChangeSet): Promise<boolean> {
+const appliedProven = Effect.fn("appliedProven")(function* (docsRoot: string, id: string, journal: ChangeSetJournal, record: DocChangeSet) {
   for (const entry of journal.entries) {
     if (entry.preAccepted) continue;
     const jsonAbs = resolveDocBundleJsonPath(docsRoot, entry.docPath);
     if (!jsonAbs) return false;
-    const live = await docsFs(docsRoot).readFile(jsonAbs).catch(() => null);
+    const live = yield* attempt(() => docsFs(docsRoot).readFile(jsonAbs)).pipe(Effect.orElseSucceed(() => null));
     if (!live) return false;
     const hash = sha256Hex(live);
-    const versions = await listDocVersions(docsRoot, normalizeBundlePath(entry.docPath)).catch(() => []);
+    const versions = yield* attempt(() => listDocVersions(docsRoot, normalizeBundlePath(entry.docPath))).pipe(Effect.orElseSucceed(() => []));
     if (!versions.some((version) => version.writer === changeSetWriterName(id) && version.hash === hash)) return false;
-    const listed = await getProposalStatus(docsRoot, entry.docPath, entry.proposalId);
+    const listed = yield* getProposalStatus(docsRoot, entry.docPath, entry.proposalId);
     if (listed !== "accepted") return false;
   }
   for (const op of record.treeOps) {
     if (op.kind !== "move-doc") continue;
-    // TODO(port:A-CALLBACK): there: it returns `abs ? docsFs(docsRoot).readFile(abs).then(() ...`, which may be a Promise
-    const there = async (path: string) => {
+    const there = (path: string): Effect.Effect<boolean> => {
       const abs = resolveDocBundleJsonPath(docsRoot, path);
-      return abs ? docsFs(docsRoot).readFile(abs).then(() => true, () => false) : false;
+      return abs ? readable(docsRoot, abs) : Effect.succeed(false);
     };
-    if ((await there(op.from)) || !(await there(op.to))) return false;
+    if ((yield* there(op.from)) || !(yield* there(op.to))) return false;
   }
   return true;
-}
+});
 
-// TODO(port:A-FN): getProposalStatus: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
-async function getProposalStatus(docsRoot: string, docPath: string, proposalId: string): Promise<string | null> {
+/** The status of one proposal in its sidecar, or null when the sidecar or the proposal cannot be read. */
+const getProposalStatus = (docsRoot: string, docPath: string, proposalId: string): Effect.Effect<string | null> => {
   const jsonAbs = resolveDocBundleJsonPath(docsRoot, docPath);
-  if (!jsonAbs) return null;
-  try {
-    const parsed = JSON.parse(await docsFs(docsRoot).readFile(join(jsonAbs, "..", "proposals.json"), "utf8")) as { proposals?: Array<{ id?: string; status?: string }> };
-    return parsed.proposals?.find((proposal) => proposal.id === proposalId)?.status ?? null;
-  } catch {
-    return null;
-  }
-}
+  if (!jsonAbs) return Effect.succeed(null);
+  return attempt(() => docsFs(docsRoot).readFile(join(jsonAbs, "..", "proposals.json"), "utf8")).pipe(
+    Effect.flatMap((text) => attemptSync(() => JSON.parse(text) as { proposals?: Array<{ id?: string; status?: string }> })),
+    Effect.flatMap((parsed) => attemptSync(() => parsed.proposals?.find((proposal) => proposal.id === proposalId)?.status ?? null)),
+    Effect.orElseSucceed(() => null),
+  );
+};
 
-// TODO(port:A-FN): reopenProposalFile: it returns `withPathLock(sidecarAbs, async () => { const ...`, which may be a Promise
+/** The locked part of reopenProposalFile. Every failure, a malformed sidecar included, is answered as why. */
+const reopenProposalLocked = (docsRoot: string, docPath: string, proposalId: string, sidecarAbs: string): Effect.Effect<string | undefined> => {
+  const fs = docsFs(docsRoot);
+  return Effect.gen(function* (): Effect.fn.Return<string | undefined, Unanswered> {
+    const text = yield* attempt(() => fs.readFile(sidecarAbs, "utf8"));
+    const parsed = (yield* attemptSync(() => JSON.parse(text))) as { proposals?: Array<Record<string, unknown>> };
+    if (!Array.isArray(parsed.proposals)) return `Proposals sidecar failed schema validation: ${docPath}`;
+    let changed = false;
+    const proposals = parsed.proposals.map((proposal) => {
+      if (proposal?.id !== proposalId || proposal.status !== "accepted") return proposal;
+      changed = true;
+      const reopened = { ...proposal, status: "staged" };
+      delete (reopened as Record<string, unknown>).resolvedAt;
+      return reopened;
+    });
+    if (changed) yield* attempt(() => fs.atomicWrite(sidecarAbs, `${JSON.stringify({ ...parsed, proposals }, null, 2)}\n`));
+    return undefined;
+  }).pipe(
+    Effect.catchCause((cause) =>
+      Effect.succeed(`Could not reopen proposal ${proposalId} of ${docPath}: ${messageOf(originalError(Cause.squash(cause)))}`)),
+  );
+};
+
 /** Sets one accepted proposal back to staged, so the next accept applies it again. */
-async function reopenProposalFile(docsRoot: string, docPath: string, proposalId: string): Promise<string | undefined> {
+function reopenProposalFile(docsRoot: string, docPath: string, proposalId: string): Effect.Effect<string | undefined, Unanswered> {
   const jsonAbs = resolveDocBundleJsonPath(docsRoot, docPath);
-  if (!jsonAbs) return `Invalid docs path: ${docPath}`;
+  if (!jsonAbs) return Effect.succeed(`Invalid docs path: ${docPath}`);
   const sidecarAbs = join(jsonAbs, "..", "proposals.json");
-  // TODO(port:A-CALLBACK): withPathLock callback: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
-  return withPathLock(sidecarAbs, async () => {
-    const fs = docsFs(docsRoot);
-    try {
-      const parsed = JSON.parse(await fs.readFile(sidecarAbs, "utf8")) as { proposals?: Array<Record<string, unknown>> };
-      if (!Array.isArray(parsed.proposals)) return `Proposals sidecar failed schema validation: ${docPath}`;
-      let changed = false;
-      const proposals = parsed.proposals.map((proposal) => {
-        if (proposal?.id !== proposalId || proposal.status !== "accepted") return proposal;
-        changed = true;
-        const reopened = { ...proposal, status: "staged" };
-        delete (reopened as Record<string, unknown>).resolvedAt;
-        return reopened;
-      });
-      if (changed) await fs.atomicWrite(sidecarAbs, `${JSON.stringify({ ...parsed, proposals }, null, 2)}\n`);
-      return undefined;
-    } catch (error) {
-      return `Could not reopen proposal ${proposalId} of ${docPath}: ${error instanceof Error ? error.message : String(error)}`;
-    }
-  });
+  return attempt(() => withSidecarLock(sidecarAbs, reopenProposalLocked(docsRoot, docPath, proposalId, sidecarAbs)));
 }
 
-// TODO(port:A-FN): recoverChangeSetJournal: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+/** Runs `locked` once under the Promise path mutex of `abs`. */
+function withSidecarLock<A>(abs: string, locked: Effect.Effect<A>): Promise<A> {
+  return withPathLock(abs, () => Effect.runPromise(locked));
+}
+
 /** Recovers one journal (see the module comment). */
-export async function recoverChangeSetJournal(docsRoot: string, id: string): Promise<ChangeSetRecovery> {
+export const recoverChangeSetJournalEffect = Effect.fn("recoverChangeSetJournal")(function* (
+  docsRoot: string,
+  id: string,
+): Effect.fn.Return<ChangeSetRecovery, Unanswered> {
   const abs = changeSetJournalAbs(docsRoot, id);
   if (!abs) return { id, outcome: "skipped", detail: "invalid id" };
-  let journal: unknown;
-  try {
-    journal = JSON.parse(await docsFs(docsRoot).readFile(abs, "utf8"));
-  } catch (error) {
-    return { id, outcome: "skipped", detail: `unreadable journal: ${error instanceof Error ? error.message : String(error)}` };
-  }
+  const read = yield* attempt(() => docsFs(docsRoot).readFile(abs, "utf8")).pipe(
+    Effect.flatMap((text) => attemptSync((): unknown => JSON.parse(text))),
+    Effect.map((journal) => ({ journal })),
+    Effect.catchTag("Unanswered", (error) => Effect.succeed({ unreadable: messageOf(error.cause) })),
+  );
+  if ("unreadable" in read) return { id, outcome: "skipped", detail: `unreadable journal: ${read.unreadable}` };
+  const journal = read.journal;
   if (!isJournal(journal) || journal.id !== id) return { id, outcome: "skipped", detail: "the journal failed schema validation" };
-  const loaded = await readChangeSetRecord(docsRoot, id);
+  const loaded = yield* readChangeSetRecordEffect(docsRoot, id);
   if (!loaded.ok) return { id, outcome: "skipped", detail: loaded.detail };
   const record = loaded.changeset;
   const now = new Date().toISOString();
@@ -345,12 +374,12 @@ export async function recoverChangeSetJournal(docsRoot: string, id: string): Pro
     return { id, outcome: "skipped", detail: `the apply of process ${journal.owner.pid} is still running` };
   }
   if (record.status === "applied") {
-    await deleteChangeSetJournal(docsRoot, id);
+    yield* deleteChangeSetJournalEffect(docsRoot, id);
     return { id, outcome: "applied" };
   }
   // A declined change-set stays declined: a person rejected it, and its conflict is already on record.
   if (record.status === "declined") {
-    await deleteChangeSetJournal(docsRoot, id);
+    yield* deleteChangeSetJournalEffect(docsRoot, id);
     return { id, outcome: "skipped", detail: "declined" };
   }
   // Every step, the annotation moves included: a stop after the last page write and before the moves is not done.
@@ -358,12 +387,12 @@ export async function recoverChangeSetJournal(docsRoot: string, id: string): Pro
     journal.treeOpsDone.length === record.treeOps.length &&
     (journal.migrationsDone === true || (record.annotationMigrations ?? []).length === 0);
   // A rollback that began is never an apply, and an all-done journal is applied only when the disk shows it.
-  if (allDone && journal.rollingBack !== true && (await appliedProven(docsRoot, id, journal, record))) {
+  if (allDone && journal.rollingBack !== true && (yield* appliedProven(docsRoot, id, journal, record))) {
     const applied: DocChangeSet = { ...record, status: "applied", resolvedAt: now, resolvedBy: journal.resolvedBy };
     delete applied.conflict;
-    const written = await writeChangeSetRecord(docsRoot, applied);
+    const written = yield* writeChangeSetRecordEffect(docsRoot, applied);
     if (!written.ok) return { id, outcome: "skipped", detail: written.detail };
-    await deleteChangeSetJournal(docsRoot, id);
+    yield* deleteChangeSetJournalEffect(docsRoot, id);
     return { id, outcome: "applied" };
   }
 
@@ -379,24 +408,22 @@ export async function recoverChangeSetJournal(docsRoot: string, id: string): Pro
       // A rollback that began may have stopped inside its own move back (after the rename, before the link
       // rewrites): a page only at its source then proves nothing, as after a recovery's own move back.
       const begunBefore = (journal.moveBackStarted ?? []).includes(index) || journal.rollingBack === true;
-      // TODO(port:A-CALLBACK): markStarted: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
-      const markStarted = async (): Promise<string | undefined> => {
-        if (begunBefore) return undefined;
+      const markStarted = Effect.suspend((): Effect.Effect<string | undefined> => {
+        if (begunBefore) return Effect.succeed(undefined);
         journal.moveBackStarted = [...(journal.moveBackStarted ?? []), index];
-        try {
-          await writeChangeSetJournal(docsRoot, journal);
-          return undefined;
-        } catch (error) {
-          return `The move back of ${op.to} could not be journaled: ${error instanceof Error ? error.message : String(error)}`;
-        }
-      };
-      const detail = await moveBack(docsRoot, op.from, op.to, begunBefore, markStarted);
+        return writeChangeSetJournalEffect(docsRoot, journal).pipe(
+          Effect.as(undefined),
+          Effect.catch((error) =>
+            Effect.succeed(`The move back of ${op.to} could not be journaled: ${messageOf(originalError(error))}`)),
+        );
+      });
+      const detail = yield* moveBack(docsRoot, op.from, op.to, begunBefore, markStarted);
       if (detail) {
         problems.push(detail);
       } else {
         // Done, links included: a later start after a stop elsewhere in this recovery skips it.
         journal.moveBackDone = [...(journal.moveBackDone ?? []), index];
-        await writeChangeSetJournal(docsRoot, journal).catch(() => undefined);
+        yield* writeChangeSetJournalEffect(docsRoot, journal).pipe(Effect.ignore);
       }
     } else {
       problems.push(`A ${op.kind} of ${op.docPath} ran before the stop; a person must check it.`);
@@ -407,12 +434,12 @@ export async function recoverChangeSetJournal(docsRoot: string, id: string): Pro
   }
   for (const entry of [...journal.entries].reverse()) {
     if (entry.preAccepted) continue;
-    const detail = await restorePage(docsRoot, id, entry);
+    const detail = yield* attempt(() => restorePage(docsRoot, id, entry));
     if (detail) {
       problems.push(detail);
       continue;
     }
-    const reopened = await reopenProposalFile(docsRoot, entry.docPath, entry.proposalId);
+    const reopened = yield* reopenProposalFile(docsRoot, entry.docPath, entry.proposalId);
     if (reopened) problems.push(reopened);
   }
   const kept: DocChangeSet = { ...record, status: "open" };
@@ -420,39 +447,47 @@ export async function recoverChangeSetJournal(docsRoot: string, id: string): Pro
     kept.conflict = {
       at: now,
       detail: `An apply stopped part way, and recovery could not put every page back: ${problems.join(" ")}`,
-      pages: journal.entries.filter((entry) => entry.baseHash !== null).map((entry) => ({
+      pages: journal.entries.flatMap((entry) => entry.baseHash === null ? [] : [{
         docPath: entry.docPath,
-        baseHash: entry.baseHash!,
+        baseHash: entry.baseHash,
         liveHash: null,
-      })),
+      }]),
     };
   }
-  const written = await writeChangeSetRecord(docsRoot, kept);
+  const written = yield* writeChangeSetRecordEffect(docsRoot, kept);
   if (!written.ok) return { id, outcome: "skipped", detail: written.detail };
   // The journal goes only once every page is back: a recovery that could not finish runs again at the next start.
-  if (problems.length === 0) await deleteChangeSetJournal(docsRoot, id);
+  if (problems.length === 0) yield* deleteChangeSetJournalEffect(docsRoot, id);
   return problems.length > 0 ? { id, outcome: "conflict", detail: problems.join(" ") } : { id, outcome: "restored" };
+});
+
+/** Recovers one journal (see the module comment). */
+export async function recoverChangeSetJournal(docsRoot: string, id: string): Promise<ChangeSetRecovery> {
+  return runFacade(recoverChangeSetJournalEffect(docsRoot, id));
 }
 
-// TODO(port:A-FN): recoverChangeSetJournals: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** Recovers every journal under `.changesets/`. Logs one line per journal. */
-export async function recoverChangeSetJournals(docsRoot: string): Promise<ChangeSetRecovery[]> {
-  let names: string[];
-  try {
-    names = (await docsFs(docsRoot).readdirEntries(changeSetsDirectoryAbs(docsRoot)))
+const recoverChangeSetJournalsEffect = Effect.fn("recoverChangeSetJournals")(function* (docsRoot: string) {
+  const listed = yield* attempt(() => docsFs(docsRoot).readdirEntries(changeSetsDirectoryAbs(docsRoot))).pipe(
+    Effect.map((entries) => entries
       .filter((entry) => entry.isFile() && isChangeSetJournalFileName(entry.name))
-      .map((entry) => entry.name);
-  } catch {
-    return [];
-  }
+      .map((entry) => entry.name)),
+    Effect.orElseSucceed(() => null),
+  );
+  if (listed === null) return [];
   const results: ChangeSetRecovery[] = [];
-  for (const name of names.sort()) {
+  for (const name of listed.sort()) {
     const id = name.slice(0, -".journal.json".length);
-    const result = await recoverChangeSetJournal(docsRoot, id);
-    console.error(`[docs-changesets] recovered the apply journal of ${id}: ${result.outcome}${result.detail ? ` (${result.detail})` : ""}`);
+    const result = yield* recoverChangeSetJournalEffect(docsRoot, id);
+    yield* Console.error(`[docs-changesets] recovered the apply journal of ${id}: ${result.outcome}${result.detail ? ` (${result.detail})` : ""}`);
     results.push(result);
   }
   return results;
+});
+
+/** Recovers every journal under `.changesets/`. Logs one line per journal. */
+export async function recoverChangeSetJournals(docsRoot: string): Promise<ChangeSetRecovery[]> {
+  return runFacade(recoverChangeSetJournalsEffect(docsRoot));
 }
 
 const recoveries = new Map<string, Promise<ChangeSetRecovery[]>>();
