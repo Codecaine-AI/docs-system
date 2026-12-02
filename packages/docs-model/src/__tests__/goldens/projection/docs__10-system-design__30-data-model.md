@@ -1,80 +1,63 @@
-The data model defines canonical document state, block identity, annotations, deterministic serialization, typed mutations, and multi-document change-sets. Every document bundle stores a normalized `doc.json` tree alongside optional `annotations.json` and component sidecars, independent of transport wiring.
+The data model defines canonical page state, component contracts, sidecar annotations, deterministic bytes, typed mutations, change sets, and undo history. Every bundle such as `docs/10-guides/20-retries` stores a normalized `doc.json` block tree alongside optional `annotations.json` and diagram sidecars.
 
-## Canonical Document Shape
+## Architecture Layers
 
-Every page parses into one `DocDocument` envelope whose flat `blocks` map and ordered `children` arrays form a single-parent acyclic tree.
-
-**DocDocument** — packages/docs-model/src/doc-schema.ts#DocDocument
+Three layers separate corpus files on disk from pure schema validation and serialized write authority. `@codecaine-ai/docs-server` calls `@codecaine-ai/docs-model` to validate and serialize, then writes confined bundle files through `@codecaine-ai/docs-index/safe-path`.
 
 ```
-schemaVersion: 1  # Format version checked by `validateDocDocument`. Must equal `1`.
-id: string  # Stable ASCII document identifier matching `^[A-Za-z0-9][A-Za-z0-9_.:-]{0,96}$`.
-title?: string  # Display title rendered as page chrome. Omit to derive the title from the bundle folder name.
-root: string  # Block ID of the single tree root. Must exist in `blocks` and never appear in any `children` array.
-blocks: Record<string, DocBlock>  # Flat map of every block in the page keyed by block ID. Every non-root block must be reachable from `root` once.
-  <blockId>: DocBlock  # One block entry whose `id` equals its map key.
-    id: string  # Stable ASCII anchor matching the enclosing map key.
-    type: DocBlockType  # Registered type string from `DOC_BLOCK_TYPES`. `quote` coerces to `paragraph`, and other unknown strings coerce to `callout`.
-    props: Record<string, unknown>  # Typed properties validated by the block's closed component schema.
-    text?: DeltaSpan[]  # Attributed inline text spans for block types where `carriesText` is true.
-    children: string[]  # Ordered child block IDs forming a single-parent acyclic tree.
-```
-
-```json
-{
-  "schemaVersion": 1,
-  "id": "demo-page",
-  "title": "Demo Page",
-  "root": "b-root",
-  "blocks": {
-    "b-root": {
-      "id": "b-root",
-      "type": "paragraph",
-      "props": {},
-      "children": [
-        "b-intro"
-      ]
-    },
-    "b-intro": {
-      "id": "b-intro",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Hello world."
-        }
-      ],
-      "children": []
-    }
-  }
-}
+Bundle & Corpus Storage [files] — docs/10-guides/20-retries/{doc.json,annotations.json} · docs/.changesets/
+── `resolveDocBundleJsonPath` and `checkDocsPath` confine every file read and write inside the docs root and reject paths matching project `exclude` globs. ──
+Pure Model (@codecaine-ai/docs-model) [stateless] — packages/docs-model/src/ · validateDocDocument, applyOps, serializeDocDocument
+── `@codecaine-ai/docs-model` imports no filesystem or HTTP modules. `validateDocDocument` and `assertComponentRegistry` reject invalid trees and open block schemas before persistence. ──
+Write Authority & Recovery (@codecaine-ai/docs-server) [stateful] — packages/docs-server/src/ · createDocsStore, applyDocOpsToBundle, withPathLock
 ```
 
 ## Child Contracts
 
-Six child contracts specify the document tree, component contract, sidecar annotations, hashing rules, single-document operations, and cross-document change-sets.
+Seven child pages define the stored formats, hash scopes, and write invariants for every data-model artifact.
 
 **Data model child contracts**
 
-| Contract | Artifact | Owns |
-| --- | --- | --- |
-| Document and Block Tree | `doc.json` | Envelope, flat ID-keyed block map, ordered children, and graph invariants |
-| Block Design | Component bundles | Per-type state schema, typed actions, human and agent renderers, themes, and adapters |
-| Annotations | `annotations.json` | Human-to-agent request channel, block and span anchors, receipts, and dangling checks |
-| Serialization and Hashing | Canonical UTF-8 bytes | Deterministic key ordering, markdown projection, and content hashes for write preconditions |
-| Mutation Model | Seven-op algebra | Typed block ops, inverses, undo and redo, copy and paste, and atomic refusal |
-| Multi-Document Change Sets | `docs/.changesets/` | Grouped cross-document proposals, tree ops, ordered accept with rollback, and compound undo |
+| Page | Owned Artifact | Hash Scope | Core Invariant |
+| --- | --- | --- | --- |
+| Document Tree | `doc.json` | Canonical doc.json UTF-8 bytes | Flat ID-keyed block map forms a single-parent acyclic tree from root |
+| Block Design | `ALL_COMPONENTS` | Page doc.json or target sidecar bytes | 23 block types partition across 14 families with closed TypeBox schemas |
+| Annotations | `annotations.json` | Raw annotations.json bytes or null | Review requests live outside doc.json so annotation churn never alters doc hashes |
+| Serialization | Canonical JSON and markdown | `createContentHash` SHA-256 hex | Identical trees serialize to identical UTF-8 bytes in depth-first block order |
+| Mutation Model | Seven-op DocOp algebra | `expected_hash` on doc.json | Every valid op batch applies atomically and returns exact inverse ops |
+| Proposals and Change Sets | `docs/.changesets/` | Per-page doc hashes and tree hash | Grouped proposals and tree ops accept with rollback or reject together |
+| Undo and History | Patch ledger and page versions | Target file hash before undo | Applied patches replay stored inverses while every save records a version |
 
-Follow each group into its child contract pages.
+Follow the two groups below to inspect each child contract page.
 
-- **Shapes and Storage**
+- **Stored Shapes and Encoding**
 
-  - Document and Block Tree, Block Design, Annotations, and Serialization define the on-disk shapes and deterministic bytes.
+  - Document Tree and Block Design define the single-page block graph, reference spans, and component registry.
 
-- **Mutations and Review Sets**
+  - Annotations and Serialization specify sidecar review requests, deterministic JSON ordering, and content hashes.
 
-  - Mutation Model and Multi-Document Change Sets define single-page operations and grouped cross-page review transactions.
+- **Mutations and Recovery**
 
-## Neighbors
+  - Mutation Model and Proposals and Change Sets define single-page op batches and grouped multi-page review transactions.
 
-The roster of 23 registered block types and their 14 component families lives in Block Vocabulary. Package structure and transport wiring live in Implementation.
+  - Undo and History covers patch-ledger inverse replay and persisted page version snapshots.
+
+## Ownership Boundaries
+
+Four adjacent system-design areas divide responsibilities so stored data contracts stay separate from transport and browser UX.
+
+- **Data Model**
+
+  - Owns stored shapes, graph invariants, SHA-256 hash scopes, and atomic server persistence.
+
+- **Translation Layer**
+
+  - Translation Layer owns dual-surface wire payloads and how human and agent views project one document state.
+
+- **Block Vocabulary**
+
+  - Block Vocabulary owns per-type `props` schemas and authoring examples across all 23 block types.
+
+- **Editor Design**
+
+  - Editor Design owns browser UX, clipboard rules in Copy and Paste, and theming in Style Rail.

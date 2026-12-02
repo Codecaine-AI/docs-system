@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "10-system-design-30-data-model-60-change-sets",
-  "title": "Multi-Document Change Sets",
+  "title": "Proposals and Change Sets",
   "root": "b-change-sets-root",
   "blocks": {
     "b-change-sets-root": {
@@ -9,263 +9,490 @@
       "type": "paragraph",
       "props": {},
       "children": [
-        "b-change-sets-intro",
-        "b-change-sets-structure",
-        "b-change-sets-record",
-        "b-change-sets-sidecar",
-        "b-change-sets-entry-state",
-        "b-change-sets-entry-state-lead",
-        "b-change-sets-entry-state-table",
-        "b-change-sets-accept",
-        "b-change-sets-accept-lead",
-        "b-change-sets-accept-lock",
-        "b-change-sets-accept-entries",
-        "b-change-sets-accept-failure",
-        "b-change-sets-accept-success",
-        "b-change-sets-accept-escape",
-        "b-change-sets-resolution",
-        "b-change-sets-reject",
-        "b-change-sets-undo",
-        "b-change-sets-retention",
-        "b-change-sets-primitives",
-        "b-change-sets-primitives-lead",
-        "b-change-sets-move-blocks",
-        "b-change-sets-merge",
-        "b-change-sets-split",
-        "b-change-sets-why",
-        "b-change-sets-why-content",
-        "b-change-sets-why-identity"
+        "b-cs-intro",
+        "b-cs-contract-card",
+        "b-cs-prop-h",
+        "b-cs-prop-lead",
+        "b-cs-prop-shape",
+        "b-cs-record-h",
+        "b-cs-record-lead",
+        "b-cs-record-shape",
+        "b-cs-journal-h",
+        "b-cs-journal-lead",
+        "b-cs-journal-shape",
+        "b-cs-flow-h",
+        "b-cs-flow-lead",
+        "b-cs-flow-outline",
+        "b-cs-pr-h",
+        "b-cs-pr-lead",
+        "b-cs-pr-table",
+        "b-cs-rules-lead",
+        "b-cs-rule-virtual",
+        "b-cs-rule-escape"
       ]
     },
-    "b-change-sets-intro": {
-      "id": "b-change-sets-intro",
+    "b-cs-intro": {
+      "id": "b-cs-intro",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "A change-set is the reviewable unit for one logical change spanning multiple documents. It groups ordinary per-document proposals with document-tree operations, then accepts, rejects, and undoes the group as one PR-like action. The model keeps the existing proposal mutation path intact, so each document keeps its own staged diff and hash precondition."
-        }
-      ],
-      "children": []
-    },
-    "b-change-sets-structure": {
-      "id": "b-change-sets-structure",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "Structure"
-        }
-      ],
-      "children": []
-    },
-    "b-change-sets-record": {
-      "id": "b-change-sets-record",
-      "type": "code",
-      "props": {
-        "language": "ts"
-      },
-      "text": [
-        {
-          "insert": "type DocChangeSet = {\n  id: string;\n  summary: string;\n  status: \"open\" | \"applied\" | \"declined\";\n  sessionId?: string;\n  annotationId?: string;\n  alias?: string;\n  entries: Array<{ docPath: string; proposalId: string }>;\n  treeOps: Array<\n    | { kind: \"create-doc\"; docPath: string; title: string }\n    | { kind: \"delete-doc\"; docPath: string }\n    | { kind: \"move-doc\"; from: string; to: string }\n  >;\n  createdAt: string;\n  resolvedAt?: string;\n};"
-        }
-      ],
-      "children": []
-    },
-    "b-change-sets-sidecar": {
-      "id": "b-change-sets-sidecar",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Each record is one file at "
+          "insert": "Proposals stage validated block edits beside each page, and change sets group proposals, tree ops, and annotation migrations for atomic review. Updating "
         },
         {
-          "insert": "docs/.changesets/<id>.json",
+          "insert": "b-limit",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": ". The corpus-level sidecar sits outside every bundle because its entries span bundles. Its absence means no change-sets, writes are atomic and path-mutex guarded, and the dot-directory is invisible to the document tree and corpus audit."
-        }
-      ],
-      "children": []
-    },
-    "b-change-sets-entry-state": {
-      "id": "b-change-sets-entry-state",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
+          "insert": " in "
+        },
         {
-          "insert": "Entry State and Review"
-        }
-      ],
-      "children": []
-    },
-    "b-change-sets-entry-state-lead": {
-      "id": "b-change-sets-entry-state-lead",
-      "type": "paragraph",
-      "props": {},
-      "text": [
+          "insert": "docs/10-guides/20-retries",
+          "attributes": {
+            "code": true
+          }
+        },
         {
-          "insert": "An entry points at the staged proposal in one document, while the change-set supplies the cross-document order and review state. The card derives state from those proposals instead of creating a second mutation representation."
+          "insert": " stages a "
+        },
+        {
+          "insert": "DocProposal",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " against canonical "
+        },
+        {
+          "insert": "docHash",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", bundles it in a "
+        },
+        {
+          "insert": "DocChangeSet",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and accepts it with crash recovery."
         }
       ],
       "children": []
     },
-    "b-change-sets-entry-state-table": {
-      "id": "b-change-sets-entry-state-table",
+    "b-cs-contract-card": {
+      "id": "b-cs-contract-card",
       "type": "structured-table",
       "props": {
         "columns": [
-          "derived state",
-          "source",
-          "review meaning"
+          "Contract",
+          "Source",
+          "Stored Path",
+          "Hash Scope",
+          "Write Path"
         ],
         "density": "compact",
         "rows": [
           [
-            "staleness",
-            "the entry proposal's base hash and current document",
-            "A changed document makes its entry stale before acceptance."
+            "Page proposal",
+            [
+              {
+                "insert": "server "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "proposal-ops.ts"
+              }
+            ],
+            [
+              {
+                "insert": "bundle "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "proposals.json"
+              }
+            ],
+            [
+              {
+                "insert": "Canonical "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docHash"
+              }
+            ],
+            [
+              {
+                "insert": "stage / accept "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "proposal-ops.ts"
+              }
+            ]
           ],
           [
-            "progress",
-            "entries already accepted through the ordinary proposal route",
-            "The card shows partial completion without hiding the remaining entries."
+            "Change set record",
+            [
+              {
+                "insert": "changesets "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "sidecar"
+              }
+            ],
+            [
+              {
+                "insert": "root "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": ".changesets/"
+              }
+            ],
+            [
+              {
+                "insert": "Entry "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "baseHash"
+              }
+            ],
+            [
+              {
+                "insert": "server "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "changeset-ops"
+              }
+            ]
           ],
           [
-            "adds and deletes",
-            "the staged ops for each proposal",
-            "Each row shows the document-local diff summary and navigates to that document's existing staged regions."
+            "Apply journal",
+            [
+              {
+                "insert": "changesets "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "journal"
+              }
+            ],
+            [
+              {
+                "insert": "journal "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": ".journal.json"
+              }
+            ],
+            [
+              {
+                "insert": "Raw "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "beforeHash"
+              }
+            ],
+            [
+              {
+                "insert": "server "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "acceptChangeSet"
+              }
+            ]
+          ],
+          [
+            "Delete staging",
+            [
+              {
+                "insert": "changesets "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "tree-ops.ts"
+              }
+            ],
+            [
+              {
+                "insert": "folder "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "tree-journal/"
+              }
+            ],
+            "File SHA-256",
+            [
+              {
+                "insert": "server "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "deleteDocBundle"
+              }
+            ]
+          ],
+          [
+            "Branch & PR binding",
+            [
+              {
+                "insert": "changesets "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "ops"
+              }
+            ],
+            [
+              {
+                "insert": "record "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "prUrl"
+              }
+            ],
+            "GitHub PR URL",
+            [
+              {
+                "insert": "server "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "changesetBind"
+              }
+            ]
           ]
         ],
-        "title": "Change-set entry state"
+        "title": "Proposals and Change Sets Contract Card"
       },
       "children": []
     },
-    "b-change-sets-accept": {
-      "id": "b-change-sets-accept",
+    "b-cs-prop-h": {
+      "id": "b-cs-prop-h",
       "type": "heading",
       "props": {
         "level": 2
       },
       "text": [
         {
-          "insert": "The Accept Protocol"
+          "insert": "Staged Proposals"
         }
       ],
       "children": []
     },
-    "b-change-sets-accept-lead": {
-      "id": "b-change-sets-accept-lead",
+    "b-cs-prop-lead": {
+      "id": "b-cs-prop-lead",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "Accept is one ordered action with rollback, not a second write authority. Every proposal still goes through the ordinary per-document accept path, which preserves its hash check, draft lock, ledger inverse, and change notification."
-        }
-      ],
-      "children": []
-    },
-    "b-change-sets-accept-lock": {
-      "id": "b-change-sets-accept-lock",
-      "type": "list-item",
-      "props": {},
-      "text": [
+          "insert": "Each bundle stores staged and resolved proposals in "
+        },
         {
-          "insert": "The coordinator acquires locks for every entry path and every tree-operation target in sorted path order, so overlapping change-sets cannot deadlock."
-        }
-      ],
-      "children": []
-    },
-    "b-change-sets-accept-entries": {
-      "id": "b-change-sets-accept-entries",
-      "type": "list-item",
-      "props": {},
-      "text": [
+          "insert": "proposals.json",
+          "attributes": {
+            "code": true
+          }
+        },
         {
-          "insert": "It accepts entries in recorded order, applying tree operations at their recorded positions through the document-tree operations."
-        }
-      ],
-      "children": []
-    },
-    "b-change-sets-accept-failure": {
-      "id": "b-change-sets-accept-failure",
-      "type": "list-item",
-      "props": {},
-      "text": [
+          "insert": " through "
+        },
         {
-          "insert": "A failed entry replays the already applied prefix's ledger inverses in reverse order. The record remains open and reports the stale or failed entry, so no partial merge is represented as applied."
-        }
-      ],
-      "children": []
-    },
-    "b-change-sets-accept-success": {
-      "id": "b-change-sets-accept-success",
-      "type": "list-item",
-      "props": {},
-      "text": [
+          "insert": "packages/docs-server/src/proposal-ops.ts",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-server/src/proposal-ops.ts"
+            }
+          }
+        },
         {
-          "insert": "A complete accept marks the record applied, attaches the agent run, and resolves its originating annotation. It records one compound ledger entry containing the member patch ids."
-        }
-      ],
-      "children": []
-    },
-    "b-change-sets-accept-escape": {
-      "id": "b-change-sets-accept-escape",
-      "type": "list-item",
-      "props": {},
-      "text": [
+          "insert": " without modifying live "
+        },
         {
-          "insert": "A reviewer may accept one entry through the ordinary proposal route. That resolves only that entry and updates change-set progress; the grouped Accept action remains the primary review path."
+          "insert": "doc.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " bytes."
         }
       ],
       "children": []
     },
-    "b-change-sets-resolution": {
-      "id": "b-change-sets-resolution",
+    "b-cs-prop-shape": {
+      "id": "b-cs-prop-shape",
+      "type": "state-shape",
+      "props": {
+        "description": "One staged or resolved batch of DocOps anchored to a canonical `docHash`. Listed views compute `stale` as `status === \"staged\"` with `baseHash !== loaded.docHash`.",
+        "example": "{\"id\":\"prop-retry-45s\",\"ops\":[{\"type\":\"updateBlock\",\"blockId\":\"b-limit\",\"text\":[{\"insert\":\"Wait 45 seconds before retrying. \"},{\"insert\":\"backoff\",\"attributes\":{\"reference\":{\"kind\":\"source\",\"path\":\"packages/client/retry.ts\",\"symbol\":\"backoff\"}}}]}],\"changedBlockIds\":[\"b-limit\"],\"summary\":\"Raise retry wait to 45 seconds\",\"baseHash\":\"9f86d081884c\",\"annotationId\":\"a-retry-limit-1\",\"sessionId\":\"sess-agent-1\",\"status\":\"staged\",\"createdAt\":\"2026-12-01T10:05:00.000Z\"}",
+        "fields": [
+          {
+            "description": "UUID minted at staging time by `stageBundleProposal` or `stageBundleProposalAgainstDocument`.",
+            "name": "id",
+            "type": "string"
+          },
+          {
+            "description": "Validated `DocOp` array dry-run against the base document before writing `proposals.json`.",
+            "name": "ops",
+            "type": "DocOp[]"
+          },
+          {
+            "description": "Statically named block ids touched by `ops` for UI diff highlights and annotation receipts.",
+            "name": "changedBlockIds",
+            "type": "string[]"
+          },
+          {
+            "description": "Short human-readable review description supplied when staging the proposal.",
+            "name": "summary",
+            "type": "string"
+          },
+          {
+            "description": "Canonical `docHash` of the live page (or virtual split destination) at staging time. Used to derive `stale`.",
+            "name": "baseHash",
+            "type": "string"
+          },
+          {
+            "description": "Optional originating annotation id in `annotations.json` that this proposal answers.",
+            "name": "annotationId",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "description": "Optional display label for the staging actor or workflow.",
+            "name": "alias",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "description": "Optional actor session id checked against `DraftLockStore` during staging and acceptance.",
+            "name": "sessionId",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "description": "Lifecycle state: `\"staged\"`, `\"accepted\"`, or `\"rejected\"`. Only `\"staged\"` proposals can be accepted or stale.",
+            "name": "status",
+            "type": "\"staged\" | \"accepted\" | \"rejected\""
+          },
+          {
+            "description": "ISO-8601 UTC timestamp when the proposal was appended to `proposals.json`.",
+            "name": "createdAt",
+            "type": "string"
+          },
+          {
+            "description": "ISO-8601 UTC timestamp set when accepted or rejected and cleared if undone or reopened.",
+            "name": "resolvedAt",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "description": "Draft-phase `LintReport` captured from the dry-run document at staging time.",
+            "name": "lint",
+            "required": false,
+            "type": "LintReport"
+          }
+        ],
+        "name": "DocProposal",
+        "source": {
+          "path": "packages/docs-server/src/proposal-ops.ts",
+          "symbol": "DocProposal"
+        }
+      },
+      "children": []
+    },
+    "b-cs-record-h": {
+      "id": "b-cs-record-h",
       "type": "heading",
       "props": {
         "level": 2
       },
       "text": [
         {
-          "insert": "Reject, Undo, and Retention"
+          "insert": "Change Set Records"
         }
       ],
       "children": []
     },
-    "b-change-sets-reject": {
-      "id": "b-change-sets-reject",
-      "type": "list-item",
+    "b-cs-record-lead": {
+      "id": "b-cs-record-lead",
+      "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "Reject drops every staged entry through the existing per-document reject behavior and marks the record declined. It never changes document content."
-        }
-      ],
-      "children": []
-    },
-    "b-change-sets-undo": {
-      "id": "b-change-sets-undo",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Undo consumes the successful compound ledger entry and replays the grouped work as one action. It restores the member patches through the same inverse mechanism used by "
+          "insert": "Corpus-level records live at "
         },
         {
-          "insert": "undo and redo",
+          "insert": ".changesets/<id>.json",
           "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and coordinate page entries, positioned tree ops, annotation migrations, and pull request metadata via "
+        },
+        {
+          "insert": "packages/docs-server/src/changesets/changesets-sidecar.ts",
+          "attributes": {
+            "code": true,
             "reference": {
-              "kind": "doc",
-              "path": "10-system-design/30-data-model/50-mutation-model/10-undo-redo"
+              "kind": "source",
+              "path": "packages/docs-server/src/changesets/changesets-sidecar.ts"
             }
           }
         },
@@ -275,207 +502,923 @@
       ],
       "children": []
     },
-    "b-change-sets-retention": {
-      "id": "b-change-sets-retention",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Applied and declined records remain in "
-        },
-        {
-          "insert": "docs/.changesets/",
-          "attributes": {
-            "code": true
+    "b-cs-record-shape": {
+      "id": "b-cs-record-shape",
+      "type": "state-shape",
+      "props": {
+        "description": "Multi-page review envelope uniting staged proposals, interleaved tree ops, annotation moves, and optional branch/PR binding.",
+        "example": "{\"id\":\"cs-retries-45s\",\"summary\":\"Update retry wait to 45s\",\"status\":\"open\",\"sessionId\":\"sess-agent-1\",\"branch\":\"feat/retry-45s\",\"prUrl\":\"https://github.com/org/repo/pull/42\",\"entries\":[{\"docPath\":\"10-guides/20-retries\",\"proposalId\":\"prop-retry-45s\"}],\"treeOps\":[],\"createdAt\":\"2026-12-01T10:06:00.000Z\"}",
+        "fields": [
+          {
+            "description": "Safe single-segment ASCII filename id matching `^[A-Za-z0-9-]+$`.",
+            "name": "id",
+            "type": "string"
+          },
+          {
+            "description": "Human review summary displayed in the change-set header and annotation receipts.",
+            "name": "summary",
+            "type": "string"
+          },
+          {
+            "description": "Lifecycle status: `\"open\"`, `\"applied\"`, or `\"declined\"`. Stays `\"open\"` when a `conflict` is recorded.",
+            "name": "status",
+            "type": "DocChangeSetStatus"
+          },
+          {
+            "description": "Optional Session id that staged the change set.",
+            "name": "sessionId",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "description": "Optional code branch name staged on a Session branch.",
+            "name": "branch",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "description": "Optional GitHub PR URL bound via `docs_changeset_bind` matching `https://github.com/<owner>/<repo>/pull/<n>`.",
+            "name": "prUrl",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "description": "Recorded refusal when an accept hits a stale base or incomplete recovery while `status` stays `\"open\"`. Cleared on a clean apply or decline.",
+            "fields": [
+              {
+                "description": "ISO-8601 UTC timestamp when the conflict was recorded.",
+                "name": "at",
+                "type": "string"
+              },
+              {
+                "description": "Human-readable summary naming the conflicting pages or recovery steps.",
+                "name": "detail",
+                "type": "string"
+              },
+              {
+                "description": "Array of `{ docPath, baseHash, liveHash }` entries naming each mismatched page.",
+                "name": "pages",
+                "type": "Array<{ docPath: string; baseHash: string; liveHash: string | null }>"
+              }
+            ],
+            "name": "conflict",
+            "required": false,
+            "type": "DocChangeSetConflict"
+          },
+          {
+            "description": "Closure actor: `\"person\"`, `\"pr-merged\"`, `\"pr-closed\"`, or `\"session-done\"`. Cleared by `undoChangeSet`.",
+            "name": "resolvedBy",
+            "required": false,
+            "type": "DocChangeSetResolvedBy"
+          },
+          {
+            "description": "Optional annotation id whose receipt receives `compoundPatchId` on accept.",
+            "name": "annotationId",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "description": "Optional bundle path holding `annotationId`.",
+            "name": "annotationDocPath",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "description": "Optional actor alias label for UI attribution.",
+            "name": "alias",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "description": "Ordered `{ docPath, proposalId }` references applied at slot index `0..entries.length - 1`.",
+            "name": "entries",
+            "type": "DocChangeSetEntry[]"
+          },
+          {
+            "description": "`create-doc`, `delete-doc`, or `move-doc` ops with integer `position` in `[0, entries.length]` running before the entry at that slot.",
+            "name": "treeOps",
+            "type": "PositionedDocChangeSetTreeOp[]"
+          },
+          {
+            "description": "Optional `{ fromDocPath, toDocPath, blockIds, remap? }` rules transferring annotations across moved or split blocks.",
+            "name": "annotationMigrations",
+            "required": false,
+            "type": "DocChangeSetAnnotationMigration[]"
+          },
+          {
+            "description": "ISO-8601 UTC creation timestamp used to sort listed records.",
+            "name": "createdAt",
+            "type": "string"
+          },
+          {
+            "description": "ISO-8601 UTC timestamp set on apply or decline and cleared on undo.",
+            "name": "resolvedAt",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "description": "Live compound patch id in `patch-ledger` enabling atomic `undoChangeSet` in the same process.",
+            "name": "compoundPatchId",
+            "required": false,
+            "type": "string"
           }
-        },
-        {
-          "insert": " as review history. Resolution changes status and records "
-        },
-        {
-          "insert": "resolvedAt",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "; it does not prune the record."
+        ],
+        "name": "DocChangeSet",
+        "source": {
+          "path": "packages/docs-server/src/changesets/changesets-sidecar.ts",
+          "symbol": "DocChangeSet"
         }
-      ],
+      },
       "children": []
     },
-    "b-change-sets-primitives": {
-      "id": "b-change-sets-primitives",
+    "b-cs-journal-h": {
+      "id": "b-cs-journal-h",
       "type": "heading",
       "props": {
         "level": 2
       },
       "text": [
         {
-          "insert": "Cross-Document Primitives"
+          "insert": "Apply Journal and Delete Staging"
         }
       ],
       "children": []
     },
-    "b-change-sets-primitives-lead": {
-      "id": "b-change-sets-primitives-lead",
+    "b-cs-journal-lead": {
+      "id": "b-cs-journal-lead",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "move_blocks is the primitive that turns a cross-document structural change into a generic change-set. Merge and split compose it, so content identity and sidecars follow the same rules in every document-level workflow."
-        }
-      ],
-      "children": []
-    },
-    "b-change-sets-move-blocks": {
-      "id": "b-change-sets-move-blocks",
-      "type": "list-item",
-      "props": {},
-      "text": [
+          "insert": "Before the first page write, "
+        },
         {
-          "insert": "move_blocks(sourceDocPath, blockIds[], destDocPath, destPosition)",
+          "insert": "acceptChangeSet",
           "attributes": {
             "code": true
           }
-        }
-      ],
-      "children": [
-        "b-change-sets-move-blocks-dest",
-        "b-change-sets-move-blocks-collision",
-        "b-change-sets-move-blocks-annotations",
-        "b-change-sets-move-blocks-links"
-      ]
-    },
-    "b-change-sets-move-blocks-dest": {
-      "id": "b-change-sets-move-blocks-dest",
-      "type": "list-item",
-      "props": {},
-      "text": [
+        },
         {
-          "insert": "The destination proposal inserts the selected blocks with their existing ids and content, while the source proposal deletes those ids."
-        }
-      ],
-      "children": []
-    },
-    "b-change-sets-move-blocks-collision": {
-      "id": "b-change-sets-move-blocks-collision",
-      "type": "list-item",
-      "props": {},
-      "text": [
+          "insert": " writes "
+        },
         {
-          "insert": "A destination id collision mints fresh ids and carries an id-remap map through the rest of the transaction."
-        }
-      ],
-      "children": []
-    },
-    "b-change-sets-move-blocks-annotations": {
-      "id": "b-change-sets-move-blocks-annotations",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "After both proposals apply, matching annotation sidecar entries move from source to destination. Block targets remain valid when ids persist, text-range offsets move verbatim, and collision fallback rewrites targets through the remap."
-        }
-      ],
-      "children": []
-    },
-    "b-change-sets-move-blocks-links": {
-      "id": "b-change-sets-move-blocks-links",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Inbound references found by the docs index retarget to the destination docPath as additional reviewable entries in the same change-set."
-        }
-      ],
-      "children": []
-    },
-    "b-change-sets-merge": {
-      "id": "b-change-sets-merge",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "merge_docs(a, b)",
+          "insert": ".changesets/<id>.journal.json",
           "attributes": {
             "code": true
           }
-        }
-      ],
-      "children": [
-        "b-change-sets-merge-detail"
-      ]
-    },
-    "b-change-sets-merge-detail": {
-      "id": "b-change-sets-merge-detail",
-      "type": "list-item",
-      "props": {},
-      "text": [
+        },
         {
-          "insert": "Moves every root child of a into b, deletes a, and retargets inbound links to a."
-        }
-      ],
-      "children": []
-    },
-    "b-change-sets-split": {
-      "id": "b-change-sets-split",
-      "type": "list-item",
-      "props": {},
-      "text": [
+          "insert": " via "
+        },
         {
-          "insert": "split_doc",
+          "insert": "packages/docs-server/src/changesets/changeset-journal.ts",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-server/src/changesets/changeset-journal.ts"
+            }
+          }
+        },
+        {
+          "insert": ", while "
+        },
+        {
+          "insert": "deleteDocBundle",
           "attributes": {
             "code": true
           }
-        }
-      ],
-      "children": [
-        "b-change-sets-split-detail"
-      ]
-    },
-    "b-change-sets-split-detail": {
-      "id": "b-change-sets-split-detail",
-      "type": "list-item",
-      "props": {},
-      "text": [
+        },
         {
-          "insert": "Creates the destination document, then delegates the selected block move to move_blocks."
+          "insert": " in "
+        },
+        {
+          "insert": "packages/docs-server/src/changesets/tree-ops.ts",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-server/src/changesets/tree-ops.ts"
+            }
+          }
+        },
+        {
+          "insert": " moves deleted folders to "
+        },
+        {
+          "insert": ".changesets/tree-journal/<id>/deleted",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []
     },
-    "b-change-sets-why": {
-      "id": "b-change-sets-why",
+    "b-cs-journal-shape": {
+      "id": "b-cs-journal-shape",
+      "type": "state-shape",
+      "props": {
+        "description": "Per-accept crash-recovery log tracking raw pre-write page hashes, step boundaries, rollback intent, and owner process identity.",
+        "example": "{\"id\":\"cs-retries-45s\",\"startedAt\":\"2026-12-01T10:07:00.000Z\",\"resolvedBy\":\"person\",\"entries\":[{\"docPath\":\"10-guides/20-retries\",\"proposalId\":\"prop-retry-45s\",\"baseHash\":\"9f86d081884c\",\"beforeHash\":\"4e07408562be\",\"done\":false}],\"treeOpsDone\":[],\"treeOpsStarted\":[],\"owner\":{\"pid\":4210,\"startedAt\":\"2026-12-01T10:07:00.000Z\",\"processStart\":\"Tue Dec 1 10:00:00 2026\"},\"migrationsDone\":false}",
+        "fields": [
+          {
+            "description": "Change-set id matching `<id>.journal.json` and `.changesets/<id>.json`.",
+            "name": "id",
+            "type": "string"
+          },
+          {
+            "description": "ISO-8601 UTC timestamp when `acceptChangeSet` created the journal.",
+            "name": "startedAt",
+            "type": "string"
+          },
+          {
+            "description": "Closure actor passed to `acceptChangeSet` (`\"person\"` or `\"pr-merged\"`).",
+            "name": "resolvedBy",
+            "type": "DocChangeSetResolvedBy"
+          },
+          {
+            "description": "One entry per proposal holding `docPath`, `proposalId`, canonical `baseHash`, raw-byte `beforeHash` (`null` if absent), `done`, and optional `preAccepted`.",
+            "name": "entries",
+            "type": "ChangeSetJournalEntry[]"
+          },
+          {
+            "description": "Indexes into `record.treeOps` that completed and recorded their inverse patch.",
+            "name": "treeOpsDone",
+            "type": "number[]"
+          },
+          {
+            "description": "Indexes into `record.treeOps` persisted before each tree op executes so crashes mid-op are visible.",
+            "name": "treeOpsStarted",
+            "required": false,
+            "type": "number[]"
+          },
+          {
+            "description": "Indexes of `move-doc` ops written before startup recovery renames a moved page back.",
+            "name": "moveBackStarted",
+            "required": false,
+            "type": "number[]"
+          },
+          {
+            "description": "Indexes of `move-doc` ops whose recovery rename and inbound link rewrites both completed.",
+            "name": "moveBackDone",
+            "required": false,
+            "type": "number[]"
+          },
+          {
+            "description": "Process identity checked with `ps -o lstart=` so another process skips a journal only while the exact owner still runs.",
+            "fields": [
+              {
+                "description": "OS process id writing the journal.",
+                "name": "pid",
+                "type": "number"
+              },
+              {
+                "description": "ISO-8601 UTC timestamp when this accept started.",
+                "name": "startedAt",
+                "type": "string"
+              },
+              {
+                "description": "Cached `ps -o lstart=` stamp guarding against PID reuse across restarts.",
+                "name": "processStart",
+                "required": false,
+                "type": "string"
+              }
+            ],
+            "name": "owner",
+            "required": false,
+            "type": "object"
+          },
+          {
+            "description": "Written `true` before in-process rollback begins so recovery never promotes an aborted apply to `\"applied\"`.",
+            "name": "rollingBack",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "description": "Written `true` before `applyAnnotationMigrations` runs so mid-migration crashes record a conflict.",
+            "name": "migrationsStarted",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "description": "Written `true` after `applyAnnotationMigrations` completes. Treated as `false` when absent.",
+            "name": "migrationsDone",
+            "required": false,
+            "type": "boolean"
+          }
+        ],
+        "name": "ChangeSetJournal",
+        "source": {
+          "path": "packages/docs-server/src/changesets/changeset-journal.ts",
+          "symbol": "ChangeSetJournal"
+        }
+      },
+      "children": []
+    },
+    "b-cs-flow-h": {
+      "id": "b-cs-flow-h",
       "type": "heading",
       "props": {
         "level": 2
       },
       "text": [
         {
-          "insert": "Why"
+          "insert": "Crash-Safe Accept, Rollback, and Recovery"
         }
       ],
       "children": []
     },
-    "b-change-sets-why-content": {
-      "id": "b-change-sets-why-content",
+    "b-cs-flow-lead": {
+      "id": "b-cs-flow-lead",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "A cross-document request is one review decision even when it produces several document diffs. Grouping the existing proposals preserves local visibility while the ordered protocol supplies the missing all-or-rollback boundary."
+          "insert": "acceptChangeSet",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "packages/docs-server/src/changesets/changeset-ops.ts",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-server/src/changesets/changeset-ops.ts"
+            }
+          }
+        },
+        {
+          "insert": " pairs the apply journal with raw blobs from "
+        },
+        {
+          "insert": "Undo and History",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/30-data-model/70-undo-and-history"
+            }
+          }
+        },
+        {
+          "insert": " so failed or crashed applies never leave silent partial writes."
         }
       ],
       "children": []
     },
-    "b-change-sets-why-identity": {
-      "id": "b-change-sets-why-identity",
+    "b-cs-flow-outline": {
+      "id": "b-cs-flow-outline",
+      "type": "process-outline",
+      "props": {
+        "steps": [
+          {
+            "steps": [
+              {
+                "steps": [
+                  {
+                    "text": "Run ensureChangeSetRecovery, lock the change-set record, acquire ordered sentinel locks, and enter withPatchBatch"
+                  },
+                  {
+                    "text": "Preflight non-tree-op entries against live canonical docHash and staged status"
+                  },
+                  {
+                    "steps": [
+                      {
+                        "text": "Persist conflict on the open record and return 409 before any disk write"
+                      }
+                    ],
+                    "text": "If any entry is stale or a recovery journal is still kept"
+                  },
+                  {
+                    "text": "Prepare annotation migrations and write .changesets/<id>.journal.json with raw beforeHash and owner stamp"
+                  }
+                ],
+                "text": "Preflight and Write Journal"
+              },
+              {
+                "steps": [
+                  {
+                    "steps": [
+                      {
+                        "text": "Execute treeOps at position, writing treeOpsStarted before and treeOpsDone after each op"
+                      },
+                      {
+                        "text": "Accept the entry at position, mark done in the journal, and collect its patchId"
+                      }
+                    ],
+                    "text": "For each slot position from 0 to entries.length"
+                  },
+                  {
+                    "text": "Run applyAnnotationMigrations with migrationsStarted and migrationsDone marks and attach any annotation receipt"
+                  },
+                  {
+                    "text": "Record compoundPatchId, write status applied to .changesets/<id>.json, and delete the journal"
+                  }
+                ],
+                "text": "Apply Entries and Tree Ops"
+              },
+              {
+                "steps": [
+                  {
+                    "text": "Mark rollingBack true in the journal before the first undo"
+                  },
+                  {
+                    "text": "Undo applied steps in reverse via undo_patch and roll back touched sidecars"
+                  },
+                  {
+                    "steps": [
+                      {
+                        "kind": "note",
+                        "text": "Clean rollback deletes the journal. Partial rollback keeps the journal for startup recovery."
+                      }
+                    ],
+                    "text": "Restore each written page to its exact beforeHash bytes from .doc-history/ via restorePage"
+                  }
+                ],
+                "text": "Rollback on Failure"
+              },
+              {
+                "steps": [
+                  {
+                    "text": "Skip any journal whose owner pid and ps start stamp still match a live process"
+                  },
+                  {
+                    "steps": [
+                      {
+                        "text": "Mark the record applied and delete the journal"
+                      }
+                    ],
+                    "text": "If all steps are done, rollingBack is false, and appliedProven confirms live bytes and accepted proposals"
+                  },
+                  {
+                    "steps": [
+                      {
+                        "text": "Move back completed move-doc ops, restore change-set-owned pages from .doc-history/, and reopen proposals"
+                      },
+                      {
+                        "steps": [
+                          {
+                            "text": "Keep the journal, write conflict on the open record, and return 409 on accept until resolved or rejected"
+                          }
+                        ],
+                        "text": "If any page drifted, a create or delete began, or migrations stopped mid-run"
+                      },
+                      {
+                        "steps": [
+                          {
+                            "text": "Keep status open and delete the journal so a later accept can run cleanly"
+                          }
+                        ],
+                        "text": "If every step restored cleanly"
+                      }
+                    ],
+                    "text": "If steps are incomplete or rollingBack is true"
+                  }
+                ],
+                "text": "Startup Crash Recovery"
+              }
+            ],
+            "text": "Change Set Accept and Recovery"
+          }
+        ]
+      },
+      "children": []
+    },
+    "b-cs-pr-h": {
+      "id": "b-cs-pr-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Branch and PR Binding Lifecycle"
+        }
+      ],
+      "children": []
+    },
+    "b-cs-pr-lead": {
+      "id": "b-cs-pr-lead",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "Stable block ids keep annotations and links anchored through a move. The collision remap and reviewable link-retarget entries make the exceptional case explicit instead of silently stranding references."
+          "insert": "A change set staged on a Session branch binds to its GitHub pull request and resolves automatically on merge or close."
+        }
+      ],
+      "children": []
+    },
+    "b-cs-pr-table": {
+      "id": "b-cs-pr-table",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Stage",
+          "Trigger or Tool",
+          "Record Status",
+          "Result"
+        ],
+        "rows": [
+          [
+            "Stage on branch",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_changeset_stage"
+              },
+              {
+                "insert": " with "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "session_id"
+              },
+              {
+                "insert": " and "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "branch"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "\"open\""
+              }
+            ],
+            "Stores branch and sessionId beside staged proposals"
+          ],
+          [
+            "Bind pull request",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_changeset_bind"
+              },
+              {
+                "insert": " with GitHub PR URL"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "\"open\""
+              }
+            ],
+            "Validates https GitHub pull URL and persists prUrl"
+          ],
+          [
+            "Merge (clean base)",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "acceptChangeSet"
+              },
+              {
+                "insert": " with "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "pr-merged"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "\"applied\""
+              }
+            ],
+            "Applies entries, sets resolvedBy and compoundPatchId, clears conflict"
+          ],
+          [
+            "Merge (stale base)",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "acceptChangeSet"
+              },
+              {
+                "insert": " detects hash drift"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "\"open\""
+              }
+            ],
+            "Persists conflict with baseHash and liveHash, writes no pages"
+          ],
+          [
+            "Close or end session",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "rejectChangeSet"
+              },
+              {
+                "insert": " ("
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "pr-closed"
+              },
+              {
+                "insert": " / "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "session-done"
+              },
+              {
+                "insert": ")"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "\"declined\""
+              }
+            ],
+            "Rejects staged proposals, deletes kept journal, clears conflict"
+          ],
+          [
+            "Undo applied set",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "undoChangeSet"
+              },
+              {
+                "insert": " using "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "compoundPatchId"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "\"open\""
+              }
+            ],
+            "Replays compound inverse, reopens batch proposals, clears resolvedAt"
+          ]
+        ],
+        "title": "Branch and PR Lifecycle Transitions"
+      },
+      "children": []
+    },
+    "b-cs-rules-lead": {
+      "id": "b-cs-rules-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Two staging rules keep splits and partial manual reviews compatible with whole-batch acceptance."
+        }
+      ],
+      "children": []
+    },
+    "b-cs-rule-virtual": {
+      "id": "b-cs-rule-virtual",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Virtual-Base Staging for Splits",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-cs-rule-virtual-1",
+        "b-cs-rule-virtual-2"
+      ]
+    },
+    "b-cs-rule-virtual-1": {
+      "id": "b-cs-rule-virtual-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "stageBundleProposalAgainstDocument",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " stages a "
+        },
+        {
+          "insert": "split-doc",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " destination proposal against "
+        },
+        {
+          "insert": "createEmptyDocDocument",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " before the target bundle exists on disk."
+        }
+      ],
+      "children": []
+    },
+    "b-cs-rule-virtual-2": {
+      "id": "b-cs-rule-virtual-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "After the leading "
+        },
+        {
+          "insert": "create-doc",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " tree op writes that minimal "
+        },
+        {
+          "insert": "doc.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", its canonical "
+        },
+        {
+          "insert": "docHash",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " matches "
+        },
+        {
+          "insert": "baseHash",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for normal acceptance."
+        }
+      ],
+      "children": []
+    },
+    "b-cs-rule-escape": {
+      "id": "b-cs-rule-escape",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Staleness and Per-Page Escape Hatch",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-cs-rule-escape-1",
+        "b-cs-rule-escape-2"
+      ]
+    },
+    "b-cs-rule-escape-1": {
+      "id": "b-cs-rule-escape-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "getBundleProposals",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " computes "
+        },
+        {
+          "insert": "stale",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " on read whenever a "
+        },
+        {
+          "insert": "staged",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " proposal carries a "
+        },
+        {
+          "insert": "baseHash",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " different from live "
+        },
+        {
+          "insert": "docHash",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "b-cs-rule-escape-2": {
+      "id": "b-cs-rule-escape-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Entries accepted individually before batch apply are flagged "
+        },
+        {
+          "insert": "preAccepted",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in the journal so rollback and "
+        },
+        {
+          "insert": "undoChangeSet",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " never reopen them."
         }
       ],
       "children": []

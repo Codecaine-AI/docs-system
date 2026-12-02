@@ -1,0 +1,1057 @@
+{
+  "schemaVersion": 1,
+  "id": "dm-mutation-10-undo-redo",
+  "title": "Undo and History",
+  "root": "b-ur-root",
+  "blocks": {
+    "b-ur-root": {
+      "id": "b-ur-root",
+      "type": "paragraph",
+      "props": {},
+      "children": [
+        "b-uh-intro",
+        "b-uh-contract-card",
+        "b-uh-compare-h",
+        "b-uh-compare-lead",
+        "b-uh-compare-table",
+        "b-uh-ledger-h",
+        "b-uh-ledger-lead",
+        "b-uh-patch-shape",
+        "b-uh-history-h",
+        "b-uh-history-lead",
+        "b-uh-version-shape",
+        "b-uh-flow-h",
+        "b-uh-flow-lead",
+        "b-uh-flow-outline",
+        "b-uh-example-h",
+        "b-uh-example-lead",
+        "b-uh-example-code",
+        "b-uh-rules-lead",
+        "b-uh-rule-evict",
+        "b-uh-rule-drop"
+      ]
+    },
+    "b-uh-intro": {
+      "id": "b-uh-intro",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Docs System separates fast single-use undo in memory from durable append-only page history on disk so every save remains recoverable. Accepting the "
+        },
+        {
+          "insert": "b-limit",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " edit in "
+        },
+        {
+          "insert": "docs/10-guides/20-retries",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " writes a raw-byte version to "
+        },
+        {
+          "insert": ".doc-history/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and records an ephemeral "
+        },
+        {
+          "insert": "patch-ledger",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " inverse for immediate undo."
+        }
+      ],
+      "children": []
+    },
+    "b-uh-contract-card": {
+      "id": "b-uh-contract-card",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Contract",
+          "Source",
+          "Stored Path",
+          "Hash Scope",
+          "Write Path"
+        ],
+        "density": "compact",
+        "rows": [
+          [
+            "Ephemeral undo ledger",
+            [
+              {
+                "insert": "server "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "patch-ledger.ts"
+              }
+            ],
+            "In-memory per root",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "hashAfterApply"
+              }
+            ],
+            [
+              {
+                "insert": "record "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "patch-ledger.ts"
+              }
+            ]
+          ],
+          [
+            "Durable page history",
+            [
+              {
+                "insert": "server "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "doc-history.ts"
+              }
+            ],
+            [
+              {
+                "insert": "root "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": ".doc-history/"
+              }
+            ],
+            [
+              {
+                "insert": "Raw "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "sha256Hex"
+              }
+            ],
+            [
+              {
+                "insert": "append "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "doc-history.ts"
+              }
+            ]
+          ],
+          [
+            "History restore",
+            [
+              {
+                "insert": "server "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "doc-history-ops"
+              }
+            ],
+            [
+              {
+                "insert": "bundle "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "doc.json"
+              }
+            ],
+            "Raw + docHash",
+            [
+              {
+                "insert": "restore "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "doc-history-ops"
+              }
+            ]
+          ],
+          [
+            "Patch undo replay",
+            [
+              {
+                "insert": "server "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "agent-tools.ts"
+              }
+            ],
+            "Doc, sidecar, tree",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "hashAfterApply"
+              }
+            ],
+            [
+              {
+                "insert": "replay "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "undo_patch"
+              }
+            ]
+          ]
+        ],
+        "title": "Undo and History Contract Card"
+      },
+      "children": []
+    },
+    "b-uh-compare-h": {
+      "id": "b-uh-compare-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Ephemeral Undo and Durable Page History"
+        }
+      ],
+      "children": []
+    },
+    "b-uh-compare-lead": {
+      "id": "b-uh-compare-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The two recovery stores differ in scope, persistence, and sidecar impact across every write."
+        }
+      ],
+      "children": []
+    },
+    "b-uh-compare-table": {
+      "id": "b-uh-compare-table",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Dimension",
+          "Ephemeral Undo (patch-ledger)",
+          "Durable Page History (.doc-history/)"
+        ],
+        "rows": [
+          [
+            "Identifier",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "patchId"
+              },
+              {
+                "insert": " (UUID minted per write)"
+              }
+            ],
+            [
+              {
+                "insert": "Raw-byte "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "hash"
+              },
+              {
+                "insert": " (64-char SHA-256 hex)"
+              }
+            ]
+          ],
+          [
+            "Scope",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "doc"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "canvas"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "sequence"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "tree"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "sidecars"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "compound"
+              }
+            ],
+            [
+              {
+                "insert": "Single page "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "doc.json"
+              },
+              {
+                "insert": " bytes only"
+              }
+            ]
+          ],
+          [
+            "Lifetime",
+            "In-memory per process, single-use, capped at 200 per root",
+            [
+              {
+                "insert": "Append-only fsynced disk blobs and "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "versions.jsonl"
+              }
+            ]
+          ],
+          [
+            "Effect",
+            [
+              {
+                "insert": "Consumes patch and replays exact inverse after checking "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "hashAfterApply"
+              }
+            ],
+            [
+              {
+                "insert": "Appends new "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "writer: \"restore\""
+              },
+              {
+                "insert": " version without touching sidecars"
+              }
+            ]
+          ]
+        ],
+        "title": "Comparison of Undo Ledger and Page History"
+      },
+      "children": []
+    },
+    "b-uh-ledger-h": {
+      "id": "b-uh-ledger-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "In-Memory Patch Ledger"
+        }
+      ],
+      "children": []
+    },
+    "b-uh-ledger-lead": {
+      "id": "b-uh-ledger-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The process-local ledger in "
+        },
+        {
+          "insert": "packages/docs-server/src/patch-ledger.ts",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-server/src/patch-ledger.ts"
+            }
+          }
+        },
+        {
+          "insert": " stores six root-scoped patch kinds and caps each canonical root at 200 entries."
+        }
+      ],
+      "children": []
+    },
+    "b-uh-patch-shape": {
+      "id": "b-uh-patch-shape",
+      "type": "state-shape",
+      "props": {
+        "description": "Discriminated union held in `patchesById` for single-use undo across all six mutation kinds.",
+        "example": "{\"docsRoot\":\"/corpus/docs\",\"kind\":\"doc\",\"path\":\"10-guides/20-retries\",\"filePath\":\"10-guides/20-retries/doc.json\",\"inverse\":[{\"type\":\"updateBlock\",\"blockId\":\"b-limit\",\"text\":[{\"insert\":\"Wait 30 seconds before retrying. \"},{\"insert\":\"backoff\",\"attributes\":{\"reference\":{\"kind\":\"source\",\"path\":\"packages/client/retry.ts\",\"symbol\":\"backoff\"}}}]}],\"hashAfterApply\":\"7b3d91a04c2e\",\"createdAt\":\"2026-12-01T10:07:05.000Z\"}",
+        "fields": [
+          {
+            "description": "Canonical corpus root from `canonicalDocsRoot`. `getStoredPatch` refuses cross-root lookups.",
+            "name": "docsRoot",
+            "type": "string"
+          },
+          {
+            "description": "Discriminant: `\"doc\"`, `\"canvas\"`, `\"sequence\"`, `\"tree\"`, `\"sidecars\"`, or `\"compound\"`.",
+            "name": "kind",
+            "type": "\"doc\" | \"canvas\" | \"sequence\" | \"tree\" | \"sidecars\" | \"compound\""
+          },
+          {
+            "description": "ISO-8601 UTC timestamp recorded when the patch entered the ledger.",
+            "name": "createdAt",
+            "type": "string"
+          },
+          {
+            "description": "Docs-root-relative target path present on `\"doc\"`, `\"canvas\"`, and `\"sequence\"` patches.",
+            "name": "path",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "description": "Exact docs-root-relative file path stored on `\"doc\"` patches to target flat or bundle `doc.json`.",
+            "name": "filePath",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "description": "Exact reverse-order `DocOp[]` on `\"doc\"` patches or `TreeOpInverse` descriptor on `\"tree\"` patches.",
+            "name": "inverse",
+            "required": false,
+            "type": "DocOp[] | TreeOpInverse"
+          },
+          {
+            "description": "Whole pre-write `InteractiveCanvasDocument` or `SequenceDocument` stored on `\"canvas\"` and `\"sequence\"` patches.",
+            "name": "priorSnapshot",
+            "required": false,
+            "type": "InteractiveCanvasDocument | SequenceDocument"
+          },
+          {
+            "description": "Post-write content hash verified before replaying `\"doc\"`, `\"canvas\"`, or `\"sequence\"` undo (409 on drift).",
+            "name": "hashAfterApply",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "description": "Array of `{ path, beforeContent, hashAfterApply }` snapshots stored on `\"sidecars\"` patches.",
+            "name": "files",
+            "required": false,
+            "type": "Array<{ path: string; beforeContent: string | null; hashAfterApply: string | null }>"
+          },
+          {
+            "description": "Ordered member patch ids on `\"compound\"` patches, undone in reverse and evicted atomically as one unit.",
+            "name": "patchIds",
+            "required": false,
+            "type": "string[]"
+          }
+        ],
+        "name": "StoredPatch",
+        "source": {
+          "path": "packages/docs-server/src/patch-ledger.ts",
+          "symbol": "StoredPatch"
+        }
+      },
+      "children": []
+    },
+    "b-uh-history-h": {
+      "id": "b-uh-history-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Durable Page History"
+        }
+      ],
+      "children": []
+    },
+    "b-uh-history-lead": {
+      "id": "b-uh-history-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Every page write appends a "
+        },
+        {
+          "insert": "DocVersion",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " line to "
+        },
+        {
+          "insert": ".doc-history/pages/<path>/versions.jsonl",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and stores raw bytes under "
+        },
+        {
+          "insert": ".doc-history/blobs/<hash[0..2]>/<hash>",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " via "
+        },
+        {
+          "insert": "packages/docs-server/src/doc-history.ts",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-server/src/doc-history.ts"
+            }
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "b-uh-version-shape": {
+      "id": "b-uh-version-shape",
+      "type": "state-shape",
+      "props": {
+        "description": "One newline-delimited JSON record in `versions.jsonl`, oldest first, referencing one content-addressed raw blob.",
+        "example": "{\"path\":\"10-guides/20-retries\",\"hash\":\"7b3d91a04c2e8f1a\",\"at\":\"2026-12-01T10:07:05.000Z\",\"writer\":\"changeset cs-retries-45s\",\"ops\":[{\"type\":\"updateBlock\",\"blockId\":\"b-limit\",\"text\":[{\"insert\":\"Wait 45 seconds before retrying.\"}]}],\"prevHash\":\"4e07408562be9d01\"}",
+        "fields": [
+          {
+            "description": "Page bundle path relative to the docs root, or `\"\"` for a root `doc.json`.",
+            "name": "path",
+            "type": "string"
+          },
+          {
+            "description": "64-character SHA-256 hex digest of the raw `doc.json` bytes saved under `.doc-history/blobs/`.",
+            "name": "hash",
+            "type": "string"
+          },
+          {
+            "description": "ISO-8601 UTC timestamp when `recordDocVersion` persisted the entry.",
+            "name": "at",
+            "type": "string"
+          },
+          {
+            "description": "Origin label such as `task <id>`, `session <id>`, `docs-server`, `seed`, `recovered`, `restore`, or `changeset <id>`.",
+            "name": "writer",
+            "type": "string"
+          },
+          {
+            "description": "Applied `DocOp` array (including any title cleanup ops), or `null` for whole-file writes, moves, recoveries, and restores.",
+            "name": "ops",
+            "type": "unknown[] | null"
+          },
+          {
+            "description": "Raw hash of the version this write replaced, or `null` for the first recorded version of the page.",
+            "name": "prevHash",
+            "type": "string | null"
+          }
+        ],
+        "name": "DocVersion",
+        "source": {
+          "path": "packages/docs-server/src/doc-history.ts",
+          "symbol": "DocVersion"
+        }
+      },
+      "children": []
+    },
+    "b-uh-flow-h": {
+      "id": "b-uh-flow-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "History-First Save, Drift Recovery, and Restore"
+        }
+      ],
+      "children": []
+    },
+    "b-uh-flow-lead": {
+      "id": "b-uh-flow-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Writing history before replacing "
+        },
+        {
+          "insert": "doc.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " guarantees no committed save from "
+        },
+        {
+          "insert": "Mutation Model",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/30-data-model/50-mutation-model"
+            }
+          }
+        },
+        {
+          "insert": " or "
+        },
+        {
+          "insert": "packages/docs-server/src/doc-history-ops.ts",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-server/src/doc-history-ops.ts"
+            }
+          }
+        },
+        {
+          "insert": " loses a prior version."
+        }
+      ],
+      "children": []
+    },
+    "b-uh-flow-outline": {
+      "id": "b-uh-flow-outline",
+      "type": "process-outline",
+      "props": {
+        "steps": [
+          {
+            "text": "Durable History and Restore",
+            "steps": [
+              {
+                "text": "History-First Save",
+                "steps": [
+                  {
+                    "text": "Acquire withPathLock on versions.jsonl and compare previous disk bytes to the last recorded hash"
+                  },
+                  {
+                    "text": "If previous disk bytes diverge from the last version hash",
+                    "steps": [
+                      {
+                        "text": "Write the live bytes as a blob and queue a writer \"recovered\" version so prevHash stays continuous"
+                      }
+                    ]
+                  },
+                  {
+                    "text": "Write the new raw blob via temp file, fsync, and rename into .doc-history/blobs/<hash[0..2]>/<hash>"
+                  },
+                  {
+                    "text": "Append and fsync the DocVersion line(s) to versions.jsonl, adding a leading newline after any torn crash line"
+                  },
+                  {
+                    "text": "Replace doc.json via atomicWrite only after history fsync succeeds",
+                    "steps": [
+                      {
+                        "text": "DocHistoryWriteError returns 500 before doc.json changes.",
+                        "kind": "note"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "text": "Drift and Move Tracking",
+                "steps": [
+                  {
+                    "text": "Before renaming a page or folder, call recordMovedPages to record each doc.json blob at its destination path"
+                  },
+                  {
+                    "text": "When parseVersions reads versions.jsonl, ignore any torn trailing line left by an interrupted append"
+                  }
+                ]
+              },
+              {
+                "text": "Non-Destructive Restore",
+                "steps": [
+                  {
+                    "text": "Call docs_history_restore (or POST /api/history/restore) with expected_hash for live canonical docHash and hash for the target raw DocVersion.hash"
+                  },
+                  {
+                    "text": "Lock doc.json, check expected_hash (409 stale, 428 missing) and DraftLock (423), then validate the target raw blob from versions.jsonl (422 if invalid)"
+                  },
+                  {
+                    "text": "Append a new DocVersion with writer \"restore\" and ops null, then atomically write restored bytes to doc.json",
+                    "steps": [
+                      {
+                        "text": "Every earlier version stays in versions.jsonl, and sidecars such as annotations.json stay unchanged.",
+                        "kind": "note"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "children": []
+    },
+    "b-uh-example-h": {
+      "id": "b-uh-example-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Exact Inverse Example"
+        }
+      ],
+      "children": []
+    },
+    "b-uh-example-lead": {
+      "id": "b-uh-example-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Updating "
+        },
+        {
+          "insert": "b-limit",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "docs/10-guides/20-retries",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " produces this exact forward and inverse pair, which "
+        },
+        {
+          "insert": "undo_patch",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " replays in "
+        },
+        {
+          "insert": "packages/docs-server/src/agent-tools.ts",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-server/src/agent-tools.ts"
+            }
+          }
+        },
+        {
+          "insert": " with "
+        },
+        {
+          "insert": "validateProps: false",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "normalize: false",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "b-uh-example-code": {
+      "id": "b-uh-example-code",
+      "type": "code",
+      "props": {
+        "annotations": [
+          {
+            "label": "Forward op",
+            "lines": "2-9",
+            "note": "Replaces b-limit text while preserving its blockId and backoff source reference."
+          },
+          {
+            "label": "Stored inverse",
+            "lines": "10-19",
+            "note": "Replayed by undo_patch only while live docHash still matches hashAfterApply."
+          }
+        ],
+        "language": "json"
+      },
+      "text": [
+        {
+          "insert": "{\n  \"forward\": {\n    \"type\": \"updateBlock\",\n    \"blockId\": \"b-limit\",\n    \"text\": [\n      { \"insert\": \"Wait 45 seconds before retrying. \" },\n      { \"insert\": \"backoff\", \"attributes\": { \"reference\": { \"kind\": \"source\", \"path\": \"packages/client/retry.ts\", \"symbol\": \"backoff\" } } }\n    ]\n  },\n  \"inverse\": [\n    {\n      \"type\": \"updateBlock\",\n      \"blockId\": \"b-limit\",\n      \"text\": [\n        { \"insert\": \"Wait 30 seconds before retrying. \" },\n        { \"insert\": \"backoff\", \"attributes\": { \"reference\": { \"kind\": \"source\", \"path\": \"packages/client/retry.ts\", \"symbol\": \"backoff\" } } }\n      ]\n    }\n  ]\n}"
+        }
+      ],
+      "children": []
+    },
+    "b-uh-rules-lead": {
+      "id": "b-uh-rules-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Two retention rules bound ledger memory without breaking multi-page rollbacks or diagnostics."
+        }
+      ],
+      "children": []
+    },
+    "b-uh-rule-evict": {
+      "id": "b-uh-rule-evict",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Atomic Compound Eviction and Batch Suspension",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-uh-rule-evict-1",
+        "b-uh-rule-evict-2"
+      ]
+    },
+    "b-uh-rule-evict-1": {
+      "id": "b-uh-rule-evict-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Each canonical docs root caps live patches at "
+        },
+        {
+          "insert": "MAX_PATCHES_PER_ROOT",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " (200) and evicts a "
+        },
+        {
+          "insert": "compound",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " patch together with all its live member patches."
+        }
+      ],
+      "children": []
+    },
+    "b-uh-rule-evict-2": {
+      "id": "b-uh-rule-evict-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "withPatchBatch",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " suspends eviction on a root during "
+        },
+        {
+          "insert": "acceptChangeSet",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and preserves the new compound unit when trimming resumes."
+        }
+      ],
+      "children": []
+    },
+    "b-uh-rule-drop": {
+      "id": "b-uh-rule-drop",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Dropped Patch Tracking and Single-Use Replay",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-uh-rule-drop-1",
+        "b-uh-rule-drop-2"
+      ]
+    },
+    "b-uh-rule-drop-1": {
+      "id": "b-uh-rule-drop-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "The ledger remembers up to "
+        },
+        {
+          "insert": "MAX_DROPPED_REMEMBERED",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " (2000) evicted ids so "
+        },
+        {
+          "insert": "patchWasDropped",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " distinguishes dropped patches from unknown ids."
+        }
+      ],
+      "children": []
+    },
+    "b-uh-rule-drop-2": {
+      "id": "b-uh-rule-drop-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "undo_patch",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " consumes a stored patch on success and returns 409 if the target drifted since "
+        },
+        {
+          "insert": "hashAfterApply",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", leaving recovery to "
+        },
+        {
+          "insert": "docs_history_restore",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    }
+  }
+}

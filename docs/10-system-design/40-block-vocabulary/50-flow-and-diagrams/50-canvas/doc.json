@@ -129,7 +129,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/30-data-model/20-block-design/60-agent-adapter"
+              "path": "10-system-design/30-data-model/20-block-design"
             }
           }
         },
@@ -1101,7 +1101,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/30-data-model/20-block-design/50-theming"
+              "path": "10-system-design/30-data-model/20-block-design"
             }
           }
         },
@@ -1279,7 +1279,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/30-data-model/20-block-design/60-agent-adapter"
+              "path": "10-system-design/30-data-model/20-block-design"
             }
           }
         },

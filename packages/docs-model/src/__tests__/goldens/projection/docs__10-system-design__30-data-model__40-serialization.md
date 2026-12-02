@@ -1,28 +1,73 @@
-The same document must always become identical bytes. Everything downstream leans on that: git diffs stay reviewable, goldens stay byte-exact, and a SHA-256 hash of the file is a usable identity. A document has three derived forms: canonical JSON on disk, a markdown render for agents, and a content hash for write preconditions. All three exist because serialization is deterministic.
+Each page bundle persists canonical JSON on disk so git diffs stay small and writes verify exact hash preconditions. In `docs/10-guides/20-retries`, canonical bytes produce one `docHash` for `retries-guide`, while raw-byte hashes guard history blobs, sidecars, and tree plans.
 
-## The Deterministic Serializer
+**Serialization Contract Card**
 
-`serializeDocDocument` fixes every degree of freedom JSON leaves open: a stable key order at every level, blocks emitted in depth-first document order, two-space indentation, and a trailing newline. In-memory key insertion order is irrelevant. The same document becomes identical bytes, every time. Because blocks are emitted in document order, a sibling reorder reads as a localized line move in the diff, not a file-wide shuffle.
+| Contract | Source | Stored Path | Hash Scope | Write Path |
+| --- | --- | --- | --- | --- |
+| Canonical doc tree | model `doc-schema.ts` | bundle `doc.json` | Canonical `docHash` | server `doc-ops.ts` |
+| Page history | server `doc-history.ts` | root `.doc-history/` | Raw `sha256Hex` | server `doc-history.ts` |
+| Bundle sidecars | server `bundle.ts` | bundle `*.json` | Raw UTF-8 text | safe-path `atomicWrite` |
+| Tree revision & plan | server `tree-etag.ts` | Corpus tree & read set | `treeEtag`, `tree_hash` | server `manage-files.ts` |
+| Markdown projection | model `project-markdown` | Computed at read time | None (derived) | Read-only |
 
-**Canonical key orders**
+## Persisted Corpus Layout
 
-| level | key order |
-| --- | --- |
-| document | schemaVersion, id, title, root, blocks |
-| block | id, type, props, text, children |
-| props | alphabetical |
-| span | insert, attributes |
-| attributes | bold, italic, strike, code, link, reference |
-| reference | kind, path, symbol, line, section, label |
+Blue marks the `retries-guide` page bundle, green marks durable page history, and orange marks corpus-level change sets and locks.
 
-> **Git-diff discipline** — Canonical bytes are a contract, not a convenience: every write path (server saves, migrations, authoring scripts) must round-trip through `validateDocDocument` and `serializeDocDocument` before bytes reach disk. A hand-edited doc.json that validates but is not canonical will re-serialize to different bytes on its next save, polluting that diff.
+```
+.changesets/  # Corpus-level change sets and journals
+├── tree-journal/  # Durable delete staging (<id>/deleted and manifest.json)
+├── .management-lock  # Corpus lock serializing manageFiles and restoreManagedFiles
+├── <id>.journal.json  # Crash-recovery apply journal for an in-flight accept
+└── <id>.json  # Persisted DocChangeSet record
+.doc-history/  # Durable raw-byte page history root
+├── blobs/  # Content-addressed doc.json copies (<hash[0..2]>/<hash>)
+└── pages/10-guides/20-retries/
+    └── versions.jsonl  # Append-only DocVersion log, oldest first
+10-guides/20-retries/  # Page bundle for retries-guide (root b-root)
+├── assets/
+│   ├── canvases/
+│   │   └── flow.canvas.json  # Embedded Canvas sidecar (./assets/canvases/...)
+│   └── sequences/
+│       └── retry.sequence.json  # Embedded Sequence sidecar (./assets/sequences/...)
+├── annotations.json  # Optional review annotations sidecar
+├── doc.json  # Canonical block tree with b-h1, b-limit, and b-tbl
+└── proposals.json  # Staged and resolved DocProposal records
+```
 
-One defensive edge: if the serializer is handed an invalid document with unreachable blocks, it appends them after the document-order walk, sorted by id. Even broken input serializes deterministically instead of depending on map iteration order.
+## Four Live Hash Scopes
 
-The second derived form is the runtime markdown render: pure, never written to disk, so it can never go stale against the source of truth. Its per-type mappings belong to each block's agent renderer, and the read contract to the agent surface.
+Four SHA-256 hash scopes separate logical document identity from raw disk bytes in `packages/docs-server/src/content-hash.ts`, `packages/docs-server/src/doc-history.ts`, and `packages/docs-server/src/tree-etag.ts`.
 
-## Content Hashes
+**Live Hash Scopes and Preconditions**
 
-The content hash is SHA-256 hex over the on-disk bytes. One hash definition is shared by every surface that hashes content: doc hashes, annotation-sidecar hashes, and canvas hashes all derive byte-identical values for identical content.
+| Hash Scope | Input Bytes | Read Field | Write Precondition |
+| --- | --- | --- | --- |
+| Canonical `docHash` | `serializeDocDocument` output after legacy coercion | `doc_hash` | `expected_hash`, `DocProposal.baseHash` |
+| Raw `doc.json` bytes | `sha256Hex` on exact disk bytes | `DocVersion.hash`, `liveHash` | `ChangeSetJournalEntry.beforeHash`, `createdDocSha256` |
+| Raw UTF-8 sidecar text | `createContentHash` on raw sidecar text | `annotations_hash` (or `null`), `content_hash` | `expected_hash`, `expected_component_hash` |
+| Tree revision hash | `treeEtag(tree)` or `manageFiles` plan entries | `ETag`, preview `tree_hash` | `If-None-Match`, `expected_tree_hash` |
 
-Hashes are the staleness precondition on writes: a mutation names the hash of the document it thinks it is editing, and the write authority rejects the op if the file has moved on. That only works because serialization is canonical — the hash changes when and only when the document actually changes. A successful write persists the validated, normalized document rather than the raw operation result, so the hash a save returns is exactly the hash the next load computes from disk. The refusal, locking, and atomicity behavior built on this precondition lives in the mutation model.
+## Canonicalization Rules
+
+The serializer in `packages/docs-model/src/doc-schema.ts` defines exact byte boundaries between canonical document identity and raw disk files.
+
+- **Fixed Key Order and DFS Blocks**
+
+  - `serializeDocDocument` writes 2-space JSON with a trailing newline, fixed top-level and block key order, and depth-first block order from `docBlockOrder`.
+
+  - Top-level keys of `block.props` sort alphabetically, but arbitrary nested prop objects keep their original key order without recursive sorting.
+
+- **Coercion and Raw-Byte Divergence**
+
+  - `validateDocDocument` coerces retired `quote` blocks to `paragraph` and unknown string types to `callout` before `docHash` is computed.
+
+  - On a hand-edited non-canonical file, `docHash` differs from raw `liveHash` until the next save writes canonical bytes.
+
+- **Sidecar and Tree Preconditions**
+
+  - Sidecar loaders in `packages/docs-server/src/bundle.ts` hash raw UTF-8 text and return `null` for `annotations_hash` when `annotations.json` is absent.
+
+  - Tree moves, deletes, and renames in `packages/docs-server/src/manage-files.ts` check `expected_tree_hash` against the reviewed preview plan before taking locks.
+
+> **INFO: Derived Projections & Bundle Paths** — `projectToMarkdown` computes Markdown at read time and never persists a mirror file. `canonicalBundleSrc` normalizes bare `assets/...` paths to `./assets/...` so bundle links resolve consistently.
