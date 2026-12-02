@@ -7,14 +7,14 @@
 import { inlineToDelta, wrapMarkdownMarks, type DeltaSpan, type DeltaSpanAttributes } from "@codecaine-ai/docs-model";
 import type { ProtectedToken } from "../types";
 
-// TODO(port:S-STRUCT) RewrittenBlock stays a TypeScript type: it uses the imported type DeltaSpan.
+// Port note (S-STRUCT): RewrittenBlock stays a TypeScript type: it uses the imported type DeltaSpan.
 /** One block of a rewrite: depth 0 is the lead, 1 is a bullet, 2 is a sub-bullet. */
 export interface RewrittenBlock {
   spans: DeltaSpan[];
   depth: number;
 }
 
-// TODO(port:S-ALIAS) Marks stays a TypeScript type: it uses the generic type `Pick<DeltaSpanAttributes, "bold" | "italic" | "strike">`.
+// Port note (S-ALIAS): Marks stays a TypeScript type: it uses the generic type `Pick<DeltaSpanAttributes, "bold" | "italic" | "strike">`.
 type Marks = Pick<DeltaSpanAttributes, "bold" | "italic" | "strike">;
 
 /** A token in model output. Stray spaces inside the brackets still count. */

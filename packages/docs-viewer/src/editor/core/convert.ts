@@ -64,7 +64,7 @@ export const PMMark = Schema.Struct({
 })
 export type PMMark = typeof PMMark.Type
 
-// TODO(port:S-STRUCT) PMNode stays a TypeScript type: it refers to itself, and a recursive Schema needs Schema.suspend.
+// Port note (S-STRUCT): PMNode stays a TypeScript type: it refers to itself, and a recursive Schema needs Schema.suspend.
 export type PMNode = {
   type: string;
   attrs?: Record<string, unknown>;
@@ -91,7 +91,7 @@ function marksForSpan(attrs: DeltaSpanAttributes | undefined): PMMark[] {
   return marks;
 }
 
-// TODO(port:S-ALIAS) ReferenceSpanMarks stays a TypeScript type: it uses the generic type `Omit<DeltaSpanAttributes, "reference">`.
+// Port note (S-ALIAS): ReferenceSpanMarks stays a TypeScript type: it uses the generic type `Omit<DeltaSpanAttributes, "reference">`.
 /** The non-reference span attributes a `docReference` node carries (bold/italic/strike/code/link). */
 export type ReferenceSpanMarks = Omit<DeltaSpanAttributes, "reference">;
 
@@ -614,7 +614,7 @@ function withoutLegacyLabel(ref: SpectreRef | undefined): Omit<SpectreRef, "labe
   return rest;
 }
 
-// TODO(port:S-STRUCT) ParentedBlock stays a TypeScript type: it uses the imported type DocBlock.
+// Port note (S-STRUCT): ParentedBlock stays a TypeScript type: it uses the imported type DocBlock.
 type ParentedBlock = { block: DocBlock; parentId: string; index: number };
 
 function indexByParent(doc: DocDocument): Map<string, ParentedBlock> {

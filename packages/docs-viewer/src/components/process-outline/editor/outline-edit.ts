@@ -39,7 +39,7 @@ export const OutlineAction = Schema.Struct({
 })
 export type OutlineAction = typeof OutlineAction.Type
 
-// TODO(port:S-ALIAS) OutlineActionsResult stays a TypeScript type: it uses the imported type DocValidationIssue.
+// Port note (S-ALIAS): OutlineActionsResult stays a TypeScript type: it uses the imported type DocValidationIssue.
 export type OutlineActionsResult =
   | { ok: true; props: Record<string, unknown> }
   | { ok: false; issues: DocValidationIssue[] };

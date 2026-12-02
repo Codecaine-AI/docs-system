@@ -9,24 +9,18 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { serializeDocDocument, validateDocDocument } from "../packages/docs-model/src/index.ts";
-import { Schema } from "effect"
 
 const PATH = "docs/10-system-design/40-block-vocabulary/doc.json";
 const VOCAB = "10-system-design/40-block-vocabulary";
 
-const Span = Schema.Struct({
-  insert: Schema.mutableKey(Schema.String),
-  attributes: Schema.mutableKey(Schema.optionalKey(Schema.Record(Schema.String, Schema.mutableKey(Schema.Unknown))))
-})
-type Span = typeof Span.Type
-const Block = Schema.Struct({
-  id: Schema.mutableKey(Schema.String),
-  type: Schema.mutableKey(Schema.String),
-  props: Schema.mutableKey(Schema.Record(Schema.String, Schema.mutableKey(Schema.Unknown))),
-  text: Schema.mutableKey(Schema.optionalKey(Schema.mutable(Schema.Array(Span)))),
-  children: Schema.mutableKey(Schema.mutable(Schema.Array(Schema.String)))
-})
-type Block = typeof Block.Type
+type Span = { insert: string; attributes?: Record<string, unknown> };
+type Block = {
+  id: string;
+  type: string;
+  props: Record<string, unknown>;
+  text?: Span[];
+  children: string[];
+};
 
 const blocks: Record<string, Block> = {};
 const rootChildren: string[] = [];

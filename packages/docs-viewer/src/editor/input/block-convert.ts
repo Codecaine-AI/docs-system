@@ -5,7 +5,7 @@ import type { EditorState } from "@tiptap/pm/state";
 import { TextSelection } from "@tiptap/pm/state";
 import type { Node as PMNode } from "@tiptap/pm/model";
 
-// TODO(port:S-STRUCT) TextPrefixContext stays a TypeScript type: it uses the imported type PMNode.
+// Port note (S-STRUCT): TextPrefixContext stays a TypeScript type: it uses the imported type PMNode.
 /**
  * Input-rule factories aware of the "docBlockText block*" schema shape
  * (editor/core/schema.ts).

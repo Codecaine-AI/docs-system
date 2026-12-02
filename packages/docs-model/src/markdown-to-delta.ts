@@ -58,7 +58,7 @@ export const InlineToDeltaOptions = Schema.Struct({
 })
 export type InlineToDeltaOptions = typeof InlineToDeltaOptions.Type
 
-// TODO(port:S-STRUCT) InlineToDeltaResult stays a TypeScript type: it uses the imported type DeltaSpan.
+// Port note (S-STRUCT): InlineToDeltaResult stays a TypeScript type: it uses the imported type DeltaSpan.
 export type InlineToDeltaResult = {
   spans: DeltaSpan[];
   warnings: string[];

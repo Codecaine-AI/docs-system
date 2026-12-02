@@ -7,7 +7,7 @@ import { subscribeToDocsChangeEvents } from "./docs-events";
 import { walkDocsDir, type DocsTreeNode } from "./docs-tree";
 import { treeEtag } from "./tree-etag";
 
-// TODO(port:S-ALIAS) TreeSnapshot stays a TypeScript type: it uses the generic type `Readonly<{ /** The whole tree, deep-frozen. A rebuild publishes a new snapshot; this one never changes. */ tree: DocsTreeNode[]; /** sha256 hex of the serialized tree. `GET /api/tree` answers with the ETag `"<revision>"`. */ revision: string; /** When the build finished (`Date.now()`). */ builtAt: number; }>`.
+// Port note (S-ALIAS): TreeSnapshot stays a TypeScript type: it uses the generic type `Readonly<{ /** The whole tree, deep-frozen. A rebuild publishes a new snapshot; this one never changes. */ tree: DocsTreeNode[]; /** sha256 hex of the serialized tree. `GET /api/tree` answers with the ETag `"<revision>"`. */ revision: string; /** When the build finished (`Date.now()`). */ builtAt: number; }>`.
 /**
  * The in-memory docs tree index: one immutable snapshot per registered docs
  * root, so `store.tree()` answers without a walk inside the request.
@@ -63,7 +63,7 @@ export type TreeIndexOptions = {
   retryMaxMs?: number;
 };
 
-// TODO(port:S-ALIAS) TreeIndexState stays a TypeScript type: it uses the generic type `Readonly<{ dirty: boolean; building: boolean; /** A read waits for the build an `invalidate` started. */ waiting: boolean; builds: number; failures: number; snapshot: TreeSnapshot | undefined; }>`.
+// Port note (S-ALIAS): TreeIndexState stays a TypeScript type: it uses the generic type `Readonly<{ dirty: boolean; building: boolean; /** A read waits for the build an `invalidate` started. */ waiting: boolean; builds: number; failures: number; snapshot: TreeSnapshot | undefined; }>`.
 /** What the index knows about one registered root (for tests and diagnostics). */
 export type TreeIndexState = Readonly<{
   dirty: boolean;

@@ -18,12 +18,12 @@ import { Cause, Effect, Schema } from "effect"
 
 import { attempt, errnoCode, messageOf, originalError, runFacade, withOrderedLocks, type Unanswered } from "./promise-boundary";
 
-// TODO(port:S-STRUCT) PreparedSource stays a TypeScript type: it uses the imported type DocChangeSetAnnotationMigration.
+// Port note (S-STRUCT): PreparedSource stays a TypeScript type: it uses the imported type DocChangeSetAnnotationMigration.
 type PreparedSource = {
   migration: DocChangeSetAnnotationMigration;
   sourceAnnotations: AnnotationsDocument;
 };
-// TODO(port:S-ALIAS) PreparedAnnotationMigrations stays a TypeScript type: it uses PreparedSource, which stays a TypeScript type.
+// Port note (S-ALIAS): PreparedAnnotationMigrations stays a TypeScript type: it uses PreparedSource, which stays a TypeScript type.
 export type PreparedAnnotationMigrations = PreparedSource[];
 export const AnnotationSidecarInverseFile = Schema.Struct({
   path: Schema.mutableKey(Schema.String),
@@ -31,7 +31,7 @@ export const AnnotationSidecarInverseFile = Schema.Struct({
   hashAfterApply: Schema.mutableKey(Schema.NullOr(Schema.String))
 })
 export type AnnotationSidecarInverseFile = typeof AnnotationSidecarInverseFile.Type
-// TODO(port:S-ALIAS) ApplyAnnotationMigrationsResult stays a TypeScript type: it uses the generic type `Map<string, string>`.
+// Port note (S-ALIAS): ApplyAnnotationMigrationsResult stays a TypeScript type: it uses the generic type `Map<string, string>`.
 export type ApplyAnnotationMigrationsResult =
   | { ok: true; files: AnnotationSidecarInverseFile[]; migratedAnnotationPaths: Map<string, string> }
   | { ok: false; status: number; detail: string };

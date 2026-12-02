@@ -16,7 +16,6 @@ import {
 const t = (text: string): DeltaSpan => ({ insert: text });
 const c = (text: string): DeltaSpan => ({ insert: text, attributes: { code: true } });
 
-// TODO(port:S-STRUCT) BlockInput stays a TypeScript type: it intersects `Omit<DocBlock, "id" | "children">`, which is not a struct of this file.
 type BlockInput = Omit<DocBlock, "id" | "children"> & { children?: string[] };
 
 function buildDoc(

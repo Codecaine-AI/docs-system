@@ -51,10 +51,10 @@ import {
   type DocDocument,
 } from "@codecaine-ai/docs-model";
 
-// TODO(port:S-ALIAS) AuditCheckId stays a TypeScript type: it uses `LintFinding["ruleId"]`, which has no exact Schema.
+// Port note (S-ALIAS): AuditCheckId stays a TypeScript type: it uses `LintFinding["ruleId"]`, which has no exact Schema.
 export type AuditCheckId = "E1" | "E2" | "E3" | "E4" | "E5" | "E6" | "W1" | "W2" | "W4" | LintFinding["ruleId"];
 
-// TODO(port:S-STRUCT) AuditFinding stays a TypeScript type: it uses AuditCheckId, which stays a TypeScript type.
+// Port note (S-STRUCT): AuditFinding stays a TypeScript type: it uses AuditCheckId, which stays a TypeScript type.
 export type AuditFinding = {
   severity: "error" | "warn";
   checkId: AuditCheckId;
@@ -67,7 +67,7 @@ export type AuditFinding = {
   suggestion?: string | undefined;
 };
 
-// TODO(port:S-STRUCT) AuditReport stays a TypeScript type: it uses AuditFinding, which stays a TypeScript type.
+// Port note (S-STRUCT): AuditReport stays a TypeScript type: it uses AuditFinding, which stays a TypeScript type.
 export type AuditReport = {
   findings: AuditFinding[];
   errorCount: number;

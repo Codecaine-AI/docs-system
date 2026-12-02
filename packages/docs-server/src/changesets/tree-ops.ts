@@ -22,14 +22,14 @@ import { Cause, Effect, Schema } from "effect"
 
 import { attempt, errnoCode, originalError, type Unanswered } from "./promise-boundary";
 
-// TODO(port:S-STRUCT) DeletedBundleFile stays a TypeScript type: it uses the type Uint8Array, which has no Schema here.
+// Port note (S-STRUCT): DeletedBundleFile stays a TypeScript type: it uses the type Uint8Array, which has no Schema here.
 /** One byte-for-byte file captured before a bundle deletion. */
 export type DeletedBundleFile = {
   relativePath: string;
   bytes: Uint8Array;
 };
 
-// TODO(port:S-ALIAS) TreeOpInverse stays a TypeScript type: it uses DeletedBundleFile, which stays a TypeScript type.
+// Port note (S-ALIAS): TreeOpInverse stays a TypeScript type: it uses DeletedBundleFile, which stays a TypeScript type.
 /**
  * Inverses are deliberately filesystem-level descriptors held in the
  * process-local patch ledger for change-set undo and rollback. Durable
@@ -73,7 +73,7 @@ export type TreeOpInverse =
       createdParentDirectories: string[];
     };
 
-// TODO(port:S-STRUCT) TreeOpError stays a TypeScript type: it uses the imported type MoveDocFailure.
+// Port note (S-STRUCT): TreeOpError stays a TypeScript type: it uses the imported type MoveDocFailure.
 type TreeOpError = {
   ok: false;
   status: number;
@@ -81,7 +81,7 @@ type TreeOpError = {
   failures?: MoveDocFailure[];
 };
 
-// TODO(port:S-ALIAS) CreateDocBundleResult stays a TypeScript type: it uses the imported type DocDocument.
+// Port note (S-ALIAS): CreateDocBundleResult stays a TypeScript type: it uses the imported type DocDocument.
 export type CreateDocBundleResult =
   | {
       ok: true;
@@ -91,7 +91,7 @@ export type CreateDocBundleResult =
     }
   | TreeOpError;
 
-// TODO(port:S-ALIAS) DeleteDocBundleResult stays a TypeScript type: it uses the generic type `Extract<TreeOpInverse, { kind: "restore-doc" }>`.
+// Port note (S-ALIAS): DeleteDocBundleResult stays a TypeScript type: it uses the generic type `Extract<TreeOpInverse, { kind: "restore-doc" }>`.
 export type DeleteDocBundleResult =
   | {
       ok: true;
@@ -100,7 +100,7 @@ export type DeleteDocBundleResult =
     }
   | TreeOpError;
 
-// TODO(port:S-ALIAS) MoveDocTreeBundleResult stays a TypeScript type: it uses the imported type MoveDocFailure.
+// Port note (S-ALIAS): MoveDocTreeBundleResult stays a TypeScript type: it uses the imported type MoveDocFailure.
 export type MoveDocTreeBundleResult =
   | {
       ok: true;
@@ -111,13 +111,13 @@ export type MoveDocTreeBundleResult =
     }
   | TreeOpError;
 
-// TODO(port:S-ALIAS) ExecuteTreeOpResult stays a TypeScript type: it uses CreateDocBundleResult, which stays a TypeScript type.
+// Port note (S-ALIAS): ExecuteTreeOpResult stays a TypeScript type: it uses CreateDocBundleResult, which stays a TypeScript type.
 export type ExecuteTreeOpResult =
   | CreateDocBundleResult
   | DeleteDocBundleResult
   | MoveDocTreeBundleResult;
 
-// TODO(port:S-ALIAS) ReplayTreeOpInverseResult stays a TypeScript type: it uses the imported type MoveDocFailure.
+// Port note (S-ALIAS): ReplayTreeOpInverseResult stays a TypeScript type: it uses the imported type MoveDocFailure.
 export type ReplayTreeOpInverseResult =
   | { ok: true; failures?: MoveDocFailure[] }
   | TreeOpError;
@@ -418,7 +418,7 @@ export async function createDocBundle(
   return Effect.runPromise(createDocBundleEffect(docsRoot, docPath, title));
 }
 
-// TODO(port:S-STRUCT) BundleSnapshot stays a TypeScript type: it uses DeletedBundleFile, which stays a TypeScript type.
+// Port note (S-STRUCT): BundleSnapshot stays a TypeScript type: it uses DeletedBundleFile, which stays a TypeScript type.
 type BundleSnapshot = {
   directories: string[];
   files: DeletedBundleFile[];

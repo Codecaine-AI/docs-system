@@ -16,7 +16,6 @@ import {
   validateDocDocument,
   type DeltaSpan,
 } from "../packages/docs-model/src/index.ts";
-import { Schema } from "effect"
 
 const t = (text: string): DeltaSpan => ({ insert: text });
 const b = (text: string): DeltaSpan => ({ insert: text, attributes: { bold: true } });
@@ -43,8 +42,7 @@ for (const id of KEEP) {
   }
 }
 
-const Def = Schema.mutable(Schema.Tuple([Schema.String, Schema.Record(Schema.String, Schema.mutableKey(Schema.Unknown))]))
-type Def = typeof Def.Type
+type Def = [string, Record<string, unknown>];
 const newDefs: Def[] = [
   ["title", { type: "heading", props: { level: 1 }, text: [t("Docs Define the Function")] }],
   [

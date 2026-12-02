@@ -3,7 +3,7 @@ import { docsFs } from "@codecaine-ai/docs-index/safe-path";
 import { withPathLock } from "./path-mutex";
 import { recordDocFileVersion } from "./doc-history";
 
-// TODO(port:S-STRUCT) SidecarWrite stays a TypeScript type: it uses the type Buffer, which has no Schema here.
+// Port note (S-STRUCT): SidecarWrite stays a TypeScript type: it uses the type Buffer, which has no Schema here.
 export type SidecarWrite = { path: string; before: Buffer; after: string };
 
 /** Restore only the bytes owned by this write, under the writer's mutex. */

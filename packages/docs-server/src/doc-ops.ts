@@ -43,7 +43,7 @@ import {
 import { FsError, runFsPromise, tryFs } from "./fs-effect";
 import { Data, Effect, Schema } from "effect"
 
-// TODO(port:S-ALIAS) ApplyDocOpsResult stays a TypeScript type: it uses the imported type DocDocument.
+// Port note (S-ALIAS): ApplyDocOpsResult stays a TypeScript type: it uses the imported type DocDocument.
 /**
  * The docs mutation core: apply typed DocOps to a bundle's doc.json, and
  * add/resolve annotations on its sidecar. Every mutation carries the full
@@ -275,7 +275,7 @@ function annotationsSidecarAbs(jsonAbs: string): string {
   return join(dirname(jsonAbs), ANNOTATIONS_SIDECAR_FILENAME);
 }
 
-// TODO(port:S-ALIAS) BundleAnnotationsReadResult stays a TypeScript type: it uses the imported type AnnotationsDocument.
+// Port note (S-ALIAS): BundleAnnotationsReadResult stays a TypeScript type: it uses the imported type AnnotationsDocument.
 export type BundleAnnotationsReadResult =
   | { ok: true; annotations: AnnotationsDocument; hash: string | null }
   | { ok: false; status: number; detail: string };
@@ -307,7 +307,7 @@ export const AddBundleAnnotationInput = Schema.Struct({
 })
 export type AddBundleAnnotationInput = typeof AddBundleAnnotationInput.Type
 
-// TODO(port:S-ALIAS) AddBundleAnnotationResult stays a TypeScript type: it uses the imported type DocAnnotation.
+// Port note (S-ALIAS): AddBundleAnnotationResult stays a TypeScript type: it uses the imported type DocAnnotation.
 export type AddBundleAnnotationResult =
   | { ok: true; annotation: DocAnnotation; annotations: AnnotationsDocument; hash: string }
   | {
@@ -406,7 +406,7 @@ export const AddBundleAnnotationReplyInput = Schema.Struct({
 })
 export type AddBundleAnnotationReplyInput = typeof AddBundleAnnotationReplyInput.Type
 
-// TODO(port:S-ALIAS) AddBundleAnnotationReplyResult stays a TypeScript type: it uses the imported type DocAnnotationReply.
+// Port note (S-ALIAS): AddBundleAnnotationReplyResult stays a TypeScript type: it uses the imported type DocAnnotationReply.
 export type AddBundleAnnotationReplyResult =
   | { ok: true; reply: DocAnnotationReply; annotations: AnnotationsDocument; hash: string }
   | {
@@ -493,7 +493,7 @@ export async function addBundleAnnotationReply(
   });
 }
 
-// TODO(port:S-ALIAS) ResolveBundleAnnotationResult stays a TypeScript type: it uses the imported type AnnotationsDocument.
+// Port note (S-ALIAS): ResolveBundleAnnotationResult stays a TypeScript type: it uses the imported type AnnotationsDocument.
 export type ResolveBundleAnnotationResult =
   | { ok: true; annotations: AnnotationsDocument; hash: string }
   | {
@@ -583,14 +583,14 @@ export async function resolveBundleAnnotation(
   });
 }
 
-// TODO(port:S-STRUCT) SetBundleAnnotationThreadInput stays a TypeScript type: it uses the imported type DocAnnotationThread.
+// Port note (S-STRUCT): SetBundleAnnotationThreadInput stays a TypeScript type: it uses the imported type DocAnnotationThread.
 export type SetBundleAnnotationThreadInput = {
   /** The thread to bind, or null to clear the binding. */
   thread: DocAnnotationThread | null;
   expectedHash?: string;
 };
 
-// TODO(port:S-ALIAS) SetBundleAnnotationThreadResult stays a TypeScript type: it uses the imported type DocAnnotation.
+// Port note (S-ALIAS): SetBundleAnnotationThreadResult stays a TypeScript type: it uses the imported type DocAnnotation.
 export type SetBundleAnnotationThreadResult =
   | { ok: true; annotation: DocAnnotation; annotations: AnnotationsDocument; hash: string }
   | {
@@ -681,7 +681,7 @@ export const AttachAgentRunInput = Schema.Struct({
 })
 export type AttachAgentRunInput = typeof AttachAgentRunInput.Type
 
-// TODO(port:S-ALIAS) AttachAgentRunResult stays a TypeScript type: it uses the imported type DocAnnotation.
+// Port note (S-ALIAS): AttachAgentRunResult stays a TypeScript type: it uses the imported type DocAnnotation.
 export type AttachAgentRunResult =
   | { ok: true; annotation: DocAnnotation; annotations: AnnotationsDocument; hash: string }
   | { ok: false; status: number; detail: string };

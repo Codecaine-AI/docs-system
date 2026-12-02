@@ -7,7 +7,7 @@ import type { DeltaSpan, DocBlock, DocBlockType, DocDocument, DocValidationIssue
 import { isDocBlockType } from "./doc-schema";
 import { invariant } from "./lib/invariant";
 
-// TODO(port:S-ALIAS) DocOp stays a TypeScript type: it uses the imported type DocBlockType.
+// Port note (S-ALIAS): DocOp stays a TypeScript type: it uses the imported type DocBlockType.
 /**
  * Typed block op vocabulary (M2 tracer, design record §4.5 + §8.3).
  *
@@ -92,7 +92,7 @@ export type DocOp =
       params: Record<string, unknown>;
     };
 
-// TODO(port:S-ALIAS) DocOpResult stays a TypeScript type: it uses the imported type DocDocument.
+// Port note (S-ALIAS): DocOpResult stays a TypeScript type: it uses the imported type DocDocument.
 export type DocOpResult =
   | { ok: true; doc: DocDocument; inverse: DocOp[] }
   | { ok: false; issues: DocValidationIssue[] };

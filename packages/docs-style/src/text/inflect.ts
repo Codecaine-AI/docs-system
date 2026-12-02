@@ -8,7 +8,7 @@ import { Schema } from "effect"
 
 export const WordForm = Schema.Literals(["infinitive", "present", "past", "participle", "gerund", "plural"])
 export type WordForm = typeof WordForm.Type
-// TODO(port:S-ALIAS) VerbForm stays a TypeScript type: it uses the generic type `Exclude<WordForm, "plural">`.
+// Port note (S-ALIAS): VerbForm stays a TypeScript type: it uses the generic type `Exclude<WordForm, "plural">`.
 type VerbForm = Exclude<WordForm, "plural">;
 
 const Conjugation = Schema.Struct({

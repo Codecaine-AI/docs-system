@@ -115,7 +115,7 @@ export async function styleCommand(argv: string[]): Promise<number> {
 // lint
 // ---------------------------------------------------------------------------------------------
 
-// TODO(port:S-STRUCT) RuleRow stays a TypeScript type: it uses `StyleFinding["source"]`, which has no exact Schema.
+// Port note (S-STRUCT): RuleRow stays a TypeScript type: it uses `StyleFinding["source"]`, which has no exact Schema.
 interface RuleRow {
   ruleId: string;
   source: StyleFinding["source"];
@@ -125,7 +125,7 @@ interface RuleRow {
   autofixable: number;
 }
 
-// TODO(port:S-STRUCT) LintSummary stays a TypeScript type: it uses RuleRow, which stays a TypeScript type.
+// Port note (S-STRUCT): LintSummary stays a TypeScript type: it uses RuleRow, which stays a TypeScript type.
 interface LintSummary {
   corpus?: string | undefined;
   totals: { pages: number; sentences: number; words: number; findings: number; structure: number; vocabulary: number; autofixable: number };

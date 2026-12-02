@@ -42,7 +42,7 @@ import {
 // Re-exported for existing consumers/tests of the serve app's surface.
 export { validateCanvasPayload };
 
-// TODO(port:S-STRUCT) DocsServeAppOptions stays a TypeScript type: it uses the imported type SharedDocsApiOptions.
+// Port note (S-STRUCT): DocsServeAppOptions stays a TypeScript type: it uses the imported type SharedDocsApiOptions.
 export interface DocsServeAppOptions {
   /** Route document API traffic through the shared authority; credentials stay server-side. */
   sharedApi?: SharedDocsApiOptions | undefined;
@@ -203,7 +203,7 @@ export function createDocsServeApp(options: DocsServeAppOptions) {
   return app;
 }
 
-// TODO(port:S-STRUCT) StartDocsServeOptions stays a TypeScript type: it uses DocsServeAppOptions, which stays a TypeScript type.
+// Port note (S-STRUCT): StartDocsServeOptions stays a TypeScript type: it uses DocsServeAppOptions, which stays a TypeScript type.
 export interface StartDocsServeOptions extends DocsServeAppOptions {
   port: number;
   /** Bind address. Defaults to loopback — the served docs tree may be private. */

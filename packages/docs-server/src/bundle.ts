@@ -41,7 +41,7 @@ export function normalizeBundlePath(path: string): string {
   return withForwardSlashes.replace(/\/+$/, "");
 }
 
-// TODO(port:S-STRUCT) DocBundleLoadResult stays a TypeScript type: it uses the type Buffer, which has no Schema here.
+// Port note (S-STRUCT): DocBundleLoadResult stays a TypeScript type: it uses the type Buffer, which has no Schema here.
 export type DocBundleLoadResult = {
   docsRoot: string;
   docsRootResolved: string;
@@ -213,7 +213,7 @@ export async function loadDocProjection(
 
 export const EMPTY_ANNOTATIONS_DOCUMENT: AnnotationsDocument = { schemaVersion: 1, annotations: [] };
 
-// TODO(port:S-ALIAS) AnnotationsSidecarReadResult stays a TypeScript type: it uses the imported type AnnotationsDocument.
+// Port note (S-ALIAS): AnnotationsSidecarReadResult stays a TypeScript type: it uses the imported type AnnotationsDocument.
 type AnnotationsSidecarReadResult =
   | { ok: true; annotations: AnnotationsDocument; hash: string; raw: Buffer }
   | { ok: true; annotations: AnnotationsDocument; hash: null; raw: null }

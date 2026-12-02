@@ -116,7 +116,7 @@ function clearsAsUndefined<Patch extends object>(patch: Patch): { [K in keyof Pa
 // doc_get
 // ---------------------------------------------------------------------------
 
-// TODO(port:S-ALIAS) DocGetResult stays a TypeScript type: it uses the imported type DocDocument.
+// Port note (S-ALIAS): DocGetResult stays a TypeScript type: it uses the imported type DocDocument.
 export type DocGetResult =
   | { ok: true; doc: DocDocument; hash: string; markdown: string; bundlePath: string }
   | { ok: false; status: number; detail: string };
@@ -144,7 +144,7 @@ export async function doc_get(docsRoot: string, docPath: string): Promise<DocGet
 // doc_update_blocks
 // ---------------------------------------------------------------------------
 
-// TODO(port:S-ALIAS) DocUpdateBlocksResult stays a TypeScript type: it uses the imported type ApplyDocOpsResult.
+// Port note (S-ALIAS): DocUpdateBlocksResult stays a TypeScript type: it uses the imported type ApplyDocOpsResult.
 export type DocUpdateBlocksResult = ApplyDocOpsResult;
 
 // Stays async: a thin Promise pass-through; the callee owns the work and its failures.
@@ -173,12 +173,12 @@ export async function doc_update_blocks(
 // canvas_get
 // ---------------------------------------------------------------------------
 
-// TODO(port:S-ALIAS) CanvasGetResult stays a TypeScript type: it uses the imported type InteractiveCanvasDocument.
+// Port note (S-ALIAS): CanvasGetResult stays a TypeScript type: it uses the imported type InteractiveCanvasDocument.
 export type CanvasGetResult =
   | { ok: true; canvas: InteractiveCanvasDocument; hash: string; canvasRelPath: string }
   | { ok: false; status: number; detail: string };
 
-// TODO(port:S-ALIAS) CanvasSidecarLoad stays a TypeScript type: it uses the imported type InteractiveCanvasDocument.
+// Port note (S-ALIAS): CanvasSidecarLoad stays a TypeScript type: it uses the imported type InteractiveCanvasDocument.
 type CanvasSidecarLoad =
   | { ok: true; canvas: InteractiveCanvasDocument; raw: string; hash: string }
   | { ok: false; status: number; detail: string };
@@ -490,7 +490,7 @@ function applyCanvasPatchOperation(
   }
 }
 
-// TODO(port:S-ALIAS) CanvasApplyPatchResult stays a TypeScript type: it uses the imported type InteractiveCanvasDocument.
+// Port note (S-ALIAS): CanvasApplyPatchResult stays a TypeScript type: it uses the imported type InteractiveCanvasDocument.
 export type CanvasApplyPatchResult =
   | { ok: true; canvas: InteractiveCanvasDocument; hash: string; patchId: string; changedIds: string[] }
   | {
@@ -592,13 +592,13 @@ export async function canvas_apply_patch(
 // sequence_get
 // ---------------------------------------------------------------------------
 
-// TODO(port:S-ALIAS) SequenceGetResult stays a TypeScript type: it uses the imported type SequenceDocument.
+// Port note (S-ALIAS): SequenceGetResult stays a TypeScript type: it uses the imported type SequenceDocument.
 /** issues: the schema diagnostics when the sidecar failed validation. */
 export type SequenceGetResult =
   | { ok: true; sequence: SequenceDocument; hash: string; sequenceRelPath: string }
   | { ok: false; status: number; detail: string; issues?: Array<{ path: string; message: string }> };
 
-// TODO(port:S-ALIAS) SequenceSidecarLoad stays a TypeScript type: it uses the imported type SequenceDocument.
+// Port note (S-ALIAS): SequenceSidecarLoad stays a TypeScript type: it uses the imported type SequenceDocument.
 type SequenceSidecarLoad =
   | { ok: true; sequence: SequenceDocument; raw: string; hash: string }
   | { ok: false; status: number; detail: string; issues?: Array<{ path: string; message: string }> };
@@ -672,7 +672,7 @@ export async function sequence_get(
 // only need to import from `agent-tools.ts`.
 export type { SequenceAgentPatchOperation };
 
-// TODO(port:S-ALIAS) SequenceApplyPatchResult stays a TypeScript type: it uses the imported type SequenceDocument.
+// Port note (S-ALIAS): SequenceApplyPatchResult stays a TypeScript type: it uses the imported type SequenceDocument.
 export type SequenceApplyPatchResult =
   | {
       ok: true;
@@ -789,7 +789,7 @@ export async function sequence_apply_patch(
 // undo_patch
 // ---------------------------------------------------------------------------
 
-// TODO(port:S-ALIAS) UndoPatchResult stays a TypeScript type: it uses the imported type DocDocument.
+// Port note (S-ALIAS): UndoPatchResult stays a TypeScript type: it uses the imported type DocDocument.
 export type UndoPatchResult =
   | { ok: true; kind: "doc"; doc: DocDocument; hash: string }
   | { ok: true; kind: "canvas"; canvas: InteractiveCanvasDocument; hash: string }
@@ -1125,7 +1125,7 @@ async function undoStoredPatch(docsRoot: string, patchId: string, stored: Stored
 // annotation_list / annotation_resolve
 // ---------------------------------------------------------------------------
 
-// TODO(port:S-ALIAS) AnnotationListResult stays a TypeScript type: it uses the imported type DocAnnotation.
+// Port note (S-ALIAS): AnnotationListResult stays a TypeScript type: it uses the imported type DocAnnotation.
 export type AnnotationListResult =
   | { ok: true; annotations: DocAnnotation[]; hash: string | null }
   | { ok: false; status: number; detail: string };
@@ -1141,7 +1141,7 @@ export async function annotation_list(
   return { ok: true, annotations: result.annotations.annotations, hash: result.hash };
 }
 
-// TODO(port:S-ALIAS) AnnotationResolveResult stays a TypeScript type: it uses the imported type AnnotationsDocument.
+// Port note (S-ALIAS): AnnotationResolveResult stays a TypeScript type: it uses the imported type AnnotationsDocument.
 export type AnnotationResolveResult =
   | { ok: true; annotations: AnnotationsDocument; hash: string }
   | { ok: false; status: number; detail: string; current_hash?: string; held_by?: DraftLockInfo };
@@ -1174,7 +1174,7 @@ export const ProposalStageMetadata = Schema.Struct({
 })
 export type ProposalStageMetadata = typeof ProposalStageMetadata.Type
 
-// TODO(port:S-ALIAS) ProposalStageResult stays a TypeScript type: it uses the imported type StageBundleProposalResult.
+// Port note (S-ALIAS): ProposalStageResult stays a TypeScript type: it uses the imported type StageBundleProposalResult.
 export type ProposalStageResult = StageBundleProposalResult;
 
 // Stays async: a thin Promise pass-through; the callee owns the work and its failures.
@@ -1208,7 +1208,7 @@ export async function proposal_stage(
   );
 }
 
-// TODO(port:S-ALIAS) ProposalListResult stays a TypeScript type: it uses the imported type GetBundleProposalsResult.
+// Port note (S-ALIAS): ProposalListResult stays a TypeScript type: it uses the imported type GetBundleProposalsResult.
 export type ProposalListResult = GetBundleProposalsResult;
 
 // Stays async: a thin Promise pass-through; the callee owns the work and its failures.
@@ -1224,7 +1224,7 @@ export async function proposal_list(
 // changeset_list / changeset_stage
 // ---------------------------------------------------------------------------
 
-// TODO(port:S-ALIAS) ChangeSetListResult stays a TypeScript type: it uses the imported type DocChangeSetView.
+// Port note (S-ALIAS): ChangeSetListResult stays a TypeScript type: it uses the imported type DocChangeSetView.
 export type ChangeSetListResult =
   | { ok: true; changesets: DocChangeSetView[] }
   | ChangeSetFailure;
@@ -1238,7 +1238,7 @@ export async function changeset_list(docsRoot: string): Promise<ChangeSetListRes
   return listChangeSets(docsRoot);
 }
 
-// TODO(port:S-ALIAS) ChangeSetStageResult stays a TypeScript type: it uses the imported type DocChangeSetView.
+// Port note (S-ALIAS): ChangeSetStageResult stays a TypeScript type: it uses the imported type DocChangeSetView.
 export type ChangeSetStageResult =
   | { ok: true; changeset: DocChangeSetView }
   | ChangeSetFailure;

@@ -17,7 +17,7 @@ import { normalizeBundlePath } from "./bundle";
 import { Data, Effect, Schema } from "effect"
 import { FsError, runFsPromise, tryFs, trySyncFs } from "./fs-effect";
 
-// TODO(port:S-ALIAS) UploadBytes stays a TypeScript type: it uses the type Uint8Array, which has no Schema here.
+// Port note (S-ALIAS): UploadBytes stays a TypeScript type: it uses the type Uint8Array, which has no Schema here.
 /**
  * Doc-bundle asset upload/serve core. Uploads route by content-type —
  * image/* under `<bundle>/assets/images/`, everything else (including

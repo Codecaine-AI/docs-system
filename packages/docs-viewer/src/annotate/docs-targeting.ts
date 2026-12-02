@@ -31,7 +31,7 @@ const SKIP_SELECTOR = [
   "[data-docs-target-ui]",
 ].join(",");
 
-// TODO(port:S-STRUCT) ResolvedDocsTarget stays a TypeScript type: it uses the type HTMLElement, which has no Schema here.
+// Port note (S-STRUCT): ResolvedDocsTarget stays a TypeScript type: it uses the type HTMLElement, which has no Schema here.
 export type ResolvedDocsTarget = {
   element: HTMLElement;
   anchor: DocsAnchor;

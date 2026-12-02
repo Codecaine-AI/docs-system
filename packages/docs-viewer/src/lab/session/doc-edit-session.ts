@@ -60,7 +60,7 @@ export const DocEditRequest = Schema.Struct({
 })
 export type DocEditRequest = typeof DocEditRequest.Type
 
-// TODO(port:S-STRUCT) DocEditProposal stays a TypeScript type: it uses the imported type DocOp.
+// Port note (S-STRUCT): DocEditProposal stays a TypeScript type: it uses the imported type DocOp.
 /**
  * A staged (not yet accepted) proposal. `ops` are applied locally by the
  * consumer with docs-model's pure `applyOps`; `changedBlockIds` identify the

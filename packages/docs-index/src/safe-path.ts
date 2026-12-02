@@ -101,7 +101,7 @@ export const DocsPathRefusal = Schema.Struct({
 })
 export type DocsPathRefusal = typeof DocsPathRefusal.Type
 
-// TODO(port:S-ALIAS) DocsPathCheck stays a TypeScript type: it uses `{ ok: true } & DocsPathTarget`, which has no exact Schema.
+// Port note (S-ALIAS): DocsPathCheck stays a TypeScript type: it uses `{ ok: true } & DocsPathTarget`, which has no exact Schema.
 export type DocsPathCheck = ({ ok: true } & DocsPathTarget) | DocsPathRefusal;
 
 /** The failure of the guarded operations; `status` is the HTTP status a caller should answer with. */
@@ -425,7 +425,7 @@ export function preflightDocsPaths(docsRoot: string, targets: readonly DocsPrefl
   };
 }
 
-// TODO(port:S-STRUCT) DocsDirEntry stays a TypeScript type: it uses the imported type Dirent.
+// Port note (S-STRUCT): DocsDirEntry stays a TypeScript type: it uses the imported type Dirent.
 /** A child entry of a guarded listing, with its exclusion verdict. */
 export type DocsDirEntry = {
   name: string;
@@ -439,7 +439,7 @@ export type DocsDirEntry = {
   excluded: boolean;
 };
 
-// TODO(port:S-STRUCT) DocsListedDir stays a TypeScript type: it uses the imported type Dirent.
+// Port note (S-STRUCT): DocsListedDir stays a TypeScript type: it uses the imported type Dirent.
 /** A folder a listing walk listed: where it is, and its lstat-typed entries with excluded entries omitted. */
 export type DocsListedDir = {
   /** Lexical root-relative path ("" for the root). */

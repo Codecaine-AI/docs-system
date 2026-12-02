@@ -9,7 +9,7 @@ import { ruleById } from "../rules";
 import { authoredProse, blockMarkdown } from "../text";
 import type { Judge, JudgeSpec, StyleFinding, StyleRule } from "../types";
 
-// TODO(port:S-STRUCT) JudgedPage stays a TypeScript type: it uses the imported type StyleFinding.
+// Port note (S-STRUCT): JudgedPage stays a TypeScript type: it uses the imported type StyleFinding.
 export interface JudgedPage {
   /** The Tier 1 findings, judged matches carrying their probability, then the Tier 2 findings. */
   findings: StyleFinding[];

@@ -4,7 +4,7 @@ import type { Static, TObject } from "@sinclair/typebox";
 import type { DeltaSpan, DocBlock, DocBlockType, DocValidationIssue } from "../doc-schema";
 import { Schema } from "effect"
 
-// TODO(port:S-STRUCT) ComponentManifest stays a TypeScript type: it uses the imported type DocBlockType.
+// Port note (S-STRUCT): ComponentManifest stays a TypeScript type: it uses the imported type DocBlockType.
 export type ComponentManifest = {
   /** Component name — folder name, discovery key, viewer mirror key. */
   name: string;
@@ -29,7 +29,7 @@ export type BlockStateDefinition = {
   check?(props: Record<string, unknown>, basePath: string): DocValidationIssue[];
 };
 
-// TODO(port:S-ALIAS) ComponentActionResult stays a TypeScript type: it uses the imported type DeltaSpan.
+// Port note (S-ALIAS): ComponentActionResult stays a TypeScript type: it uses the imported type DeltaSpan.
 export type ComponentActionResult =
   | {
       ok: true;

@@ -95,7 +95,7 @@ function bundlePathFromDocSource(sourcePath: string): string {
   return sourcePath.replace(/\/doc\.json$/i, "");
 }
 
-// TODO(port:S-STRUCT) MoveDocDeps stays a TypeScript type: it uses ApplyDocOpsFn, which stays a TypeScript type.
+// Port note (S-STRUCT): MoveDocDeps stays a TypeScript type: it uses ApplyDocOpsFn, which stays a TypeScript type.
 export type MoveDocDeps = {
   applyDocOps: ApplyDocOpsFn;
   loadDoc: LoadDocFn;

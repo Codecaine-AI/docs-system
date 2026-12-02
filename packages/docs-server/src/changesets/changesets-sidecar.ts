@@ -18,7 +18,7 @@ export type DocChangeSetStatus = typeof DocChangeSetStatus.Type
 export const DocChangeSetTreeOp = Schema.Union([Schema.Struct({ kind: Schema.mutableKey(Schema.Literal("create-doc")), docPath: Schema.mutableKey(Schema.String), title: Schema.mutableKey(Schema.String) }), Schema.Struct({ kind: Schema.mutableKey(Schema.Literal("delete-doc")), docPath: Schema.mutableKey(Schema.String) }), Schema.Struct({ kind: Schema.mutableKey(Schema.Literal("move-doc")), from: Schema.mutableKey(Schema.String), to: Schema.mutableKey(Schema.String) })])
 export type DocChangeSetTreeOp = typeof DocChangeSetTreeOp.Type
 
-// TODO(port:S-STRUCT) PositionedDocChangeSetTreeOp stays a TypeScript type: it intersects `DocChangeSetTreeOp`, which is not a struct of this file.
+// Port note (S-STRUCT): PositionedDocChangeSetTreeOp stays a TypeScript type: it intersects `DocChangeSetTreeOp`, which is not a struct of this file.
 export type PositionedDocChangeSetTreeOp = DocChangeSetTreeOp & { position: number };
 
 export const DocChangeSetEntry = Schema.Struct({
@@ -49,7 +49,7 @@ export const DocChangeSetConflict = Schema.Struct({
 })
 export type DocChangeSetConflict = typeof DocChangeSetConflict.Type
 
-// TODO(port:S-STRUCT) DocChangeSet stays a TypeScript type: it uses PositionedDocChangeSetTreeOp, which stays a TypeScript type.
+// Port note (S-STRUCT): DocChangeSet stays a TypeScript type: it uses PositionedDocChangeSetTreeOp, which stays a TypeScript type.
 export type DocChangeSet = {
   id: string;
   summary: string;
@@ -73,7 +73,7 @@ export type DocChangeSet = {
   compoundPatchId?: string;
 };
 
-// TODO(port:S-STRUCT) CreateDocChangeSetInput stays a TypeScript type: it uses PositionedDocChangeSetTreeOp, which stays a TypeScript type.
+// Port note (S-STRUCT): CreateDocChangeSetInput stays a TypeScript type: it uses PositionedDocChangeSetTreeOp, which stays a TypeScript type.
 export type CreateDocChangeSetInput = {
   summary: string;
   sessionId?: string | undefined;
@@ -93,19 +93,19 @@ export const ChangeSetSidecarFailure = Schema.Struct({
 })
 export type ChangeSetSidecarFailure = typeof ChangeSetSidecarFailure.Type
 
-// TODO(port:S-ALIAS) ReadChangeSetRecordResult stays a TypeScript type: it uses DocChangeSet, which stays a TypeScript type.
+// Port note (S-ALIAS): ReadChangeSetRecordResult stays a TypeScript type: it uses DocChangeSet, which stays a TypeScript type.
 export type ReadChangeSetRecordResult =
   | { ok: true; changeset: DocChangeSet }
   | ChangeSetSidecarFailure;
 
-// TODO(port:S-ALIAS) ListChangeSetRecordsResult stays a TypeScript type: it uses DocChangeSet, which stays a TypeScript type.
+// Port note (S-ALIAS): ListChangeSetRecordsResult stays a TypeScript type: it uses DocChangeSet, which stays a TypeScript type.
 export type ListChangeSetRecordsResult =
   | { ok: true; changesets: DocChangeSet[] }
   | ChangeSetSidecarFailure;
 
-// TODO(port:S-ALIAS) WriteChangeSetRecordResult stays a TypeScript type: it uses ReadChangeSetRecordResult, which stays a TypeScript type.
+// Port note (S-ALIAS): WriteChangeSetRecordResult stays a TypeScript type: it uses ReadChangeSetRecordResult, which stays a TypeScript type.
 export type WriteChangeSetRecordResult = ReadChangeSetRecordResult;
-// TODO(port:S-ALIAS) CreateChangeSetRecordResult stays a TypeScript type: it uses ReadChangeSetRecordResult, which stays a TypeScript type.
+// Port note (S-ALIAS): CreateChangeSetRecordResult stays a TypeScript type: it uses ReadChangeSetRecordResult, which stays a TypeScript type.
 export type CreateChangeSetRecordResult = ReadChangeSetRecordResult;
 
 const CHANGESET_ID_PATTERN = /^[A-Za-z0-9-]+$/;

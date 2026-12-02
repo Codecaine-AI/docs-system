@@ -19,7 +19,7 @@ export const DocChangeSetEntryView = Schema.Struct({
 })
 export type DocChangeSetEntryView = typeof DocChangeSetEntryView.Type
 
-// TODO(port:S-STRUCT) DocChangeSetView stays a TypeScript type: it uses `DocChangeSetTreeOp & { position: number }`, which has no exact Schema.
+// Port note (S-STRUCT): DocChangeSetView stays a TypeScript type: it uses `DocChangeSetTreeOp & { position: number }`, which has no exact Schema.
 export type DocChangeSetView = {
 	id: string;
 	summary: string;
@@ -36,7 +36,7 @@ export type DocChangeSetView = {
 	progress: { accepted: number; total: number };
 };
 
-// TODO(port:S-STRUCT) ChangeSetDocRow stays a TypeScript type: it intersects `Pick< DocChangeSetEntryView, "docPath" | "addCount" | "delCount" | "stale" | "status" | "proposalId" >`, which is not a struct of this file.
+// Port note (S-STRUCT): ChangeSetDocRow stays a TypeScript type: it intersects `Pick< DocChangeSetEntryView, "docPath" | "addCount" | "delCount" | "stale" | "status" | "proposalId" >`, which is not a struct of this file.
 export type ChangeSetDocRow = Pick<
 	DocChangeSetEntryView,
 	"docPath" | "addCount" | "delCount" | "stale" | "status" | "proposalId"

@@ -185,7 +185,7 @@ export function watchDocsRoot(
 
 // -- polling fallback ---------------------------------------------------------
 
-// TODO(port:S-ALIAS) Snapshot stays a TypeScript type: it uses the generic type `Map<string, string>`.
+// Port note (S-ALIAS): Snapshot stays a TypeScript type: it uses the generic type `Map<string, string>`.
 /** Each file as `mtime:size`, and each folder as `dir`: an empty folder that appears or goes changes the snapshot too. */
 type Snapshot = Map<string, string>;
 

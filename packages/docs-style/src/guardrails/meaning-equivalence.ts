@@ -8,7 +8,7 @@ import { meaningInline, meaningMarkdown } from "../text";
 import type { GuardrailResult, MeaningDifference, MeaningVerdict, Verifier, VerifyInput } from "../types";
 import { afterMeaningBlocks, excerpt } from "./prose";
 
-// TODO(port:S-ALIAS) MeaningInput stays a TypeScript type: it uses the generic type `Pick<VerifyInput, "beforeSpans" | "afterBlocks" | "afterDepths" | "blockType" | "heading">`.
+// Port note (S-ALIAS): MeaningInput stays a TypeScript type: it uses the generic type `Pick<VerifyInput, "beforeSpans" | "afterBlocks" | "afterDepths" | "blockType" | "heading">`.
 /** What the meaning check reads from VerifyInput. */
 export type MeaningInput = Pick<VerifyInput, "beforeSpans" | "afterBlocks" | "afterDepths" | "blockType" | "heading">;
 

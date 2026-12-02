@@ -17,7 +17,7 @@ import { renderSequenceSvgString, serializeSequenceProgram } from "@codecaine-ai
 import type { SequenceDocument } from "@codecaine-ai/sequence/schema";
 import { Schema } from "effect"
 
-// TODO(port:S-STRUCT) ComponentFinding stays a TypeScript type: it uses the imported type Severity.
+// Port note (S-STRUCT): ComponentFinding stays a TypeScript type: it uses the imported type Severity.
 /** One Canvas or Sequence finding as an edit result or `docs_check` reports it. */
 export interface ComponentFinding {
   rule: string;

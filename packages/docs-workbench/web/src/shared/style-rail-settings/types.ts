@@ -61,7 +61,7 @@ export const BlockLayoutWidth = Schema.Literals(["text", "code", "wide", "full"]
 export type BlockLayoutWidth = typeof BlockLayoutWidth.Type
 export const BlockLayoutJustify = Schema.Literals(["left", "center"])
 export type BlockLayoutJustify = typeof BlockLayoutJustify.Type
-// TODO(port:S-STRUCT) BlockLayoutOverride stays a TypeScript type: it uses ``${number}px``, which has no exact Schema.
+// Port note (S-STRUCT): BlockLayoutOverride stays a TypeScript type: it uses ``${number}px``, which has no exact Schema.
 export type BlockLayoutOverride = {
   width?: BlockLayoutWidth | `${number}px`;
   justify?: BlockLayoutJustify;
@@ -75,7 +75,7 @@ export type BlockLayoutOverride = {
   columnSplit?: number;
 };
 
-// TODO(port:S-STRUCT) StyleRailSettings stays a TypeScript type: it uses BlockLayoutOverride, which stays a TypeScript type.
+// Port note (S-STRUCT): StyleRailSettings stays a TypeScript type: it uses BlockLayoutOverride, which stays a TypeScript type.
 export type StyleRailSettings = {
   accent: AccentFamily;
   /** Explicit color overrides; null = follow the theme tokens. */

@@ -73,7 +73,7 @@ export const ChangeSetJournalEntry = Schema.Struct({
 })
 export type ChangeSetJournalEntry = typeof ChangeSetJournalEntry.Type
 
-// TODO(port:S-STRUCT) ChangeSetJournal stays a TypeScript type: it uses the imported type DocChangeSetResolvedBy.
+// Port note (S-STRUCT): ChangeSetJournal stays a TypeScript type: it uses the imported type DocChangeSetResolvedBy.
 export type ChangeSetJournal = {
   id: string;
   startedAt: string;

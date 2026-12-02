@@ -296,7 +296,7 @@ export async function readDocVersionBytes(docsRoot: string, hash: string): Promi
   return runHistory(readDocVersionBytesEffect(docsRoot, hash));
 }
 
-// TODO(port:S-STRUCT) RecordDocVersionMeta stays a TypeScript type: it uses the type Uint8Array, which has no Schema here.
+// Port note (S-STRUCT): RecordDocVersionMeta stays a TypeScript type: it uses the type Uint8Array, which has no Schema here.
 export type RecordDocVersionMeta = {
   /** Default: the current writer (withDocWriter), else "docs-server". */
   writer?: string | undefined;

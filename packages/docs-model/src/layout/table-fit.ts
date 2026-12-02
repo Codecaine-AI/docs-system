@@ -41,7 +41,7 @@ import { Schema } from "effect"
 export const TableCellRow = Schema.Union([Schema.Number, Schema.Literal("header")])
 export type TableCellRow = typeof TableCellRow.Type
 
-// TODO(port:S-STRUCT) TableCellWidth stays a TypeScript type: it uses the imported type MeasuredText.
+// Port note (S-STRUCT): TableCellWidth stays a TypeScript type: it uses the imported type MeasuredText.
 export interface TableCellWidth {
   row: TableCellRow;
   column: number;
@@ -52,7 +52,7 @@ export interface TableCellWidth {
   identifier: boolean;
 }
 
-// TODO(port:S-STRUCT) TableColumnWidth stays a TypeScript type: it uses the imported type TableColumnFit.
+// Port note (S-STRUCT): TableColumnWidth stays a TypeScript type: it uses the imported type TableColumnFit.
 export interface TableColumnWidth {
   /** The header text, plain. */
   name: string;
@@ -69,7 +69,7 @@ export interface TableColumnWidth {
   widest: TableCellWidth;
 }
 
-// TODO(port:S-STRUCT) TableWidths stays a TypeScript type: it uses TableColumnWidth, which stays a TypeScript type.
+// Port note (S-STRUCT): TableWidths stays a TypeScript type: it uses TableColumnWidth, which stays a TypeScript type.
 export interface TableWidths {
   columns: TableColumnWidth[];
   /** The narrowest the table frame gets on screen. */

@@ -132,7 +132,7 @@ const Split = Schema.Struct({
 })
 type Split = typeof Split.Type
 
-// TODO(port:S-STRUCT) Context stays a TypeScript type: it uses the generic type `ReadonlySet<string>`.
+// Port note (S-STRUCT): Context stays a TypeScript type: it uses the generic type `ReadonlySet<string>`.
 interface Context {
   after: readonly Sentence[];
   /** The identities ("ref:<target>") of the references in BEFORE that point at a docs page. */

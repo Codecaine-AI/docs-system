@@ -8,7 +8,7 @@ import { getSessionId } from "../session";
 // Staged proposals (serve only)
 // ---------------------------------------------------------------------------
 
-// TODO(port:S-STRUCT) DocProposal stays a TypeScript type: it uses the imported type DocOp.
+// Port note (S-STRUCT): DocProposal stays a TypeScript type: it uses the imported type DocOp.
 export type DocProposal = {
   id: string;
   ops: DocOp[];
@@ -23,23 +23,23 @@ export type DocProposal = {
   resolvedAt?: string;
 };
 
-// TODO(port:S-STRUCT) ListedDocProposal stays a TypeScript type: it intersects `DocProposal`, which is not a struct of this file.
+// Port note (S-STRUCT): ListedDocProposal stays a TypeScript type: it intersects `DocProposal`, which is not a struct of this file.
 export type ListedDocProposal = DocProposal & { stale: boolean };
 
-// TODO(port:S-STRUCT) ListProposalsResponse stays a TypeScript type: it uses ListedDocProposal, which stays a TypeScript type.
+// Port note (S-STRUCT): ListProposalsResponse stays a TypeScript type: it uses ListedDocProposal, which stays a TypeScript type.
 export type ListProposalsResponse = {
   proposals: ListedDocProposal[];
   hash: string;
 };
 
-// TODO(port:S-STRUCT) StageProposalResponse stays a TypeScript type: it uses DocProposal, which stays a TypeScript type.
+// Port note (S-STRUCT): StageProposalResponse stays a TypeScript type: it uses DocProposal, which stays a TypeScript type.
 export type StageProposalResponse = {
   proposal: DocProposal;
   proposals: DocProposal[];
   hash: string;
 };
 
-// TODO(port:S-STRUCT) AcceptProposalResponse stays a TypeScript type: it uses DocProposal, which stays a TypeScript type.
+// Port note (S-STRUCT): AcceptProposalResponse stays a TypeScript type: it uses DocProposal, which stays a TypeScript type.
 export type AcceptProposalResponse = {
   proposal: DocProposal;
   proposals: DocProposal[];
@@ -50,7 +50,7 @@ export type AcceptProposalResponse = {
   annotation?: DocAnnotation;
 };
 
-// TODO(port:S-STRUCT) RejectProposalResponse stays a TypeScript type: it uses DocProposal, which stays a TypeScript type.
+// Port note (S-STRUCT): RejectProposalResponse stays a TypeScript type: it uses DocProposal, which stays a TypeScript type.
 export type RejectProposalResponse = {
   proposal: DocProposal;
   proposals: DocProposal[];

@@ -50,7 +50,7 @@ const SIBLING_CHARS = 300;
 /** The most siblings a job lists, nearest first on each side. */
 const SIBLINGS = 40;
 
-// TODO(port:S-STRUCT) EditorJob stays a TypeScript type: it uses `ProtectedToken["kind"]`, which has no exact Schema.
+// Port note (S-STRUCT): EditorJob stays a TypeScript type: it uses `ProtectedToken["kind"]`, which has no exact Schema.
 /** One block for an editor to rewrite. */
 export interface EditorJob {
   /** "page#blockId", the key the answer, the sweep result, and the reviewers use. */
@@ -102,7 +102,7 @@ export function defaultJobRules(rules: readonly StyleRule[]): Set<string> {
   return ids;
 }
 
-// TODO(port:S-STRUCT) ExportOptions stays a TypeScript type: it uses the imported type SweepPage.
+// Port note (S-STRUCT): ExportOptions stays a TypeScript type: it uses the imported type SweepPage.
 export interface ExportOptions {
   pages: readonly SweepPage[];
   corpus?: string;
@@ -112,7 +112,7 @@ export interface ExportOptions {
   judge?: Judge | undefined;
 }
 
-// TODO(port:S-STRUCT) ExportResult stays a TypeScript type: it uses EditorJob, which stays a TypeScript type.
+// Port note (S-STRUCT): ExportResult stays a TypeScript type: it uses EditorJob, which stays a TypeScript type.
 export interface ExportResult {
   jobs: EditorJob[];
   /** Blocks with a finding that no job covers: held for a person, or in an exempt section. */
@@ -225,7 +225,7 @@ export interface ImportOptions {
   onAnswer?(key: string, status: BlockChange["status"]): void;
 }
 
-// TODO(port:S-STRUCT) ImportResult stays a TypeScript type: it uses the imported type SweepResult.
+// Port note (S-STRUCT): ImportResult stays a TypeScript type: it uses the imported type SweepResult.
 export interface ImportResult {
   result: SweepResult;
   /** Answers that could not be matched to a job or a page, in one line each. */
@@ -313,7 +313,7 @@ export async function importAnswers(options: ImportOptions): Promise<ImportResul
   };
 }
 
-// TODO(port:S-STRUCT) AnswerInput stays a TypeScript type: it uses EditorJob, which stays a TypeScript type.
+// Port note (S-STRUCT): AnswerInput stays a TypeScript type: it uses EditorJob, which stays a TypeScript type.
 interface AnswerInput {
   job: EditorJob;
   answer: EditorAnswer;

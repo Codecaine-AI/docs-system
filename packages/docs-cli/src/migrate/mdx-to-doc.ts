@@ -32,7 +32,7 @@ function present<T>(value: T | undefined, what: string): T {
   return value;
 }
 
-// TODO(port:S-STRUCT) MdxToDocResult stays a TypeScript type: it uses the imported type DocDocument.
+// Port note (S-STRUCT): MdxToDocResult stays a TypeScript type: it uses the imported type DocDocument.
 export type MdxToDocResult = {
   doc: DocDocument;
   warnings: string[];

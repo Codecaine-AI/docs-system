@@ -81,7 +81,7 @@ export const RuleRow = Schema.Struct({
 })
 export type RuleRow = typeof RuleRow.Type
 
-// TODO(port:S-STRUCT) ReviewPage stays a TypeScript type: it uses the imported type PageResult.
+// Port note (S-STRUCT): ReviewPage stays a TypeScript type: it uses the imported type PageResult.
 export interface ReviewPage {
   /** Position in SweepResult.pages; anchors use it. */
   index: number;

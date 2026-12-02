@@ -31,7 +31,7 @@ export type { LintContext };
 export const RuleLayer = Schema.Literals(["structure", "vocabulary"])
 export type RuleLayer = typeof RuleLayer.Type
 
-// TODO(port:S-STRUCT) StyleMatch stays a TypeScript type: it uses the imported type RuleMatch.
+// Port note (S-STRUCT): StyleMatch stays a TypeScript type: it uses the imported type RuleMatch.
 /** One problem a rule found. Extends the docs-model lint match so rules plug into the lint engine. */
 export interface StyleMatch extends RuleMatch {
   /**
@@ -269,7 +269,7 @@ export const Verdict = Schema.Struct({
 })
 export type Verdict = typeof Verdict.Type
 
-// TODO(port:S-STRUCT) VerifyInput stays a TypeScript type: it uses the imported type DeltaSpan.
+// Port note (S-STRUCT): VerifyInput stays a TypeScript type: it uses the imported type DeltaSpan.
 /** Everything the guardrails need to judge one rewrite of one block. */
 export interface VerifyInput {
   /** The original block text. */
@@ -307,14 +307,14 @@ export interface VerifyInput {
 // Sweep
 // ---------------------------------------------------------------------------------------------
 
-// TODO(port:S-STRUCT) SweepPage stays a TypeScript type: it uses the imported type DocDocument.
+// Port note (S-STRUCT): SweepPage stays a TypeScript type: it uses the imported type DocDocument.
 export interface SweepPage {
   /** Bundle path relative to the docs root, such as "10-system-design/30-data-model". */
   path: string;
   doc: DocDocument;
 }
 
-// TODO(port:S-ALIAS) SweepEvent stays a TypeScript type: it uses `BlockChange["status"]`, which has no exact Schema.
+// Port note (S-ALIAS): SweepEvent stays a TypeScript type: it uses `BlockChange["status"]`, which has no exact Schema.
 export type SweepEvent =
   | { type: "page-start"; path: string }
   | { type: "tier"; path: string; tier: 1 | 2 | 3; detail: string }
@@ -344,7 +344,7 @@ export interface SweepOptions {
   onEvent?(event: SweepEvent): void;
 }
 
-// TODO(port:S-STRUCT) BlockChange stays a TypeScript type: it uses the imported type DeltaSpan.
+// Port note (S-STRUCT): BlockChange stays a TypeScript type: it uses the imported type DeltaSpan.
 /** One change to one block: a Tier 1 autofix or a Tier 3 rewrite. */
 export interface BlockChange {
   blockId: string;
@@ -400,7 +400,7 @@ export interface BlockChange {
   ops: DocOp[];
 }
 
-// TODO(port:S-STRUCT) PageResult stays a TypeScript type: it uses BlockChange, which stays a TypeScript type.
+// Port note (S-STRUCT): PageResult stays a TypeScript type: it uses BlockChange, which stays a TypeScript type.
 export interface PageResult {
   path: string;
   /** The content hash of doc.json when the sweep read it. A stage step refuses a page whose hash changed. */
@@ -420,7 +420,7 @@ export interface PageResult {
   after: DocDocument;
 }
 
-// TODO(port:S-STRUCT) SweepResult stays a TypeScript type: it uses PageResult, which stays a TypeScript type.
+// Port note (S-STRUCT): SweepResult stays a TypeScript type: it uses PageResult, which stays a TypeScript type.
 export interface SweepResult {
   startedAt: string;
   finishedAt: string;

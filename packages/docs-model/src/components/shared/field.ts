@@ -2,7 +2,7 @@
 
 import { Type } from "@sinclair/typebox";
 
-// TODO(port:S-STRUCT) Field stays a TypeScript type: it refers to itself, and a recursive Schema needs Schema.suspend.
+// Port note (S-STRUCT): Field stays a TypeScript type: it refers to itself, and a recursive Schema needs Schema.suspend.
 /**
  * Shared recursive field node (state-shape fields AND interaction-surface
  * operation params): a named slot with an optional type, optionality flag,

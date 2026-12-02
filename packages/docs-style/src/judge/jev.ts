@@ -25,7 +25,7 @@ const RETRY_PAUSE_MAX_MS = 10_000;
 /** About the questions of two full corpus sweeps. Past this, the oldest answers go first. */
 const CACHE_LIMIT = 20_000;
 
-// TODO(port:S-STRUCT) JevJudgeOptions stays a TypeScript type: it uses `typeof fetch`, which has no exact Schema.
+// Port note (S-STRUCT): JevJudgeOptions stays a TypeScript type: it uses `typeof fetch`, which has no exact Schema.
 export interface JevJudgeOptions {
   /** Defaults to TYPESAFE_API_KEY, read at ask time from the process, else ~/.config/codecaine/env. */
   apiKey?: string;

@@ -142,7 +142,7 @@ const PlanEntry = Schema.Struct({
   output: Schema.mutableKey(Schema.NullOr(Schema.String))
 })
 type PlanEntry = typeof PlanEntry.Type
-// TODO(port:S-STRUCT) Plan stays a TypeScript type: it uses the generic type `Map<string,Buffer>`.
+// Port note (S-STRUCT): Plan stays a TypeScript type: it uses the generic type `Map<string,Buffer>`.
 type Plan = { ok:true; hash:string; entries:PlanEntry[]; moving:string[]; children:string[]; outputs:Map<string,Buffer>; affected:Set<string> };
 /** The newest previews' read sets by root and tree_hash, so an apply whose plan differs can name each path that changed. */
 const previews=new Map<string,PlanEntry[]>();

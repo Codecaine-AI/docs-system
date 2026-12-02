@@ -32,7 +32,7 @@ export const EDITOR_LABELS: Record<EditorId, string> = { cursor: "Cursor", vscod
 
 const EDITOR_APP_DIRS: Record<EditorId, string> = { cursor: "Cursor", vscode: "Code" };
 
-// TODO(port:S-STRUCT) EditorEnvironment stays a TypeScript type: it uses the type NodeJS.Platform, which has no Schema here.
+// Port note (S-STRUCT): EditorEnvironment stays a TypeScript type: it uses the type NodeJS.Platform, which has no Schema here.
 export type EditorEnvironment = {
   platform?: NodeJS.Platform;
   home?: string;
@@ -175,7 +175,7 @@ export async function readStateDbColorTheme(dbPath: string): Promise<VscodeTheme
   }
 }
 
-// TODO(port:S-STRUCT) EditorThemeSnapshot stays a TypeScript type: it uses the imported type VscodeThemeData.
+// Port note (S-STRUCT): EditorThemeSnapshot stays a TypeScript type: it uses the imported type VscodeThemeData.
 export type EditorThemeSnapshot = {
   editor: EditorId;
   dbPath: string;
