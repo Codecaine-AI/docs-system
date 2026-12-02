@@ -36,6 +36,8 @@
     "playwright": "^1.58.2"
   },
   "devDependencies": {
+    "@effect/ui-devtools": "file:../../.mirror/effect-ui-devtools-0.0.0-9a74c82.tgz",
+    "@effect/ui-kit": "file:../../.mirror/effect-ui-kit-0.0.0-9a74c82.tgz",
     "@playwright/test": "1.63.0",
     "@tailwindcss/typography": "^0.5.19",
     "@tailwindcss/vite": "^4",

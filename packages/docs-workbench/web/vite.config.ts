@@ -50,6 +50,8 @@ export default defineConfig({
   // Never put @effect/ui in manualChunks: lazy screens' framework modules
   // would move back into the entry.
   plugins: [tailwindcss()],
+  // EFFECT_UI_DEVTOOLS_SERVER reaches the dev build as import.meta.env (see src/main.ts).
+  envPrefix: ["VITE_", "EFFECT_UI_"],
   define: {
     __DOCS_STATIC__: JSON.stringify(isStatic),
     __CANVAS_STUDIO_URL__: JSON.stringify(
