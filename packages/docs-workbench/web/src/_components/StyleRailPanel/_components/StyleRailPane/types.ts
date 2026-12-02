@@ -1,30 +1,22 @@
 import type { StyleRailSettings } from "../../../../shared/style-rail-settings";
-import type { ThemePickerEntry } from "../../types";
 import type { CodeThemeControls } from "../../../../shared/useCodeTheme";
-import { getStyleRailPaneItem, type StyleRailPaneId } from "../../nav";
+import type { ThemePickerEntry } from "../../types";
+import type { getStyleRailPaneItem, StyleRailPaneId } from "../../nav";
 import type { createPanePatchers } from "./pane-patchers";
 
+/** What the detail pane draws from: the panel's props and its selection. */
 export type StyleRailPaneProps = {
   selectedId: StyleRailPaneId;
   activeThemeName: string;
   settings: StyleRailSettings;
-  onSettingsChange: (settings: StyleRailSettings) => void;
   dark: boolean;
-  onDarkChange: (dark: boolean) => void;
-  themes: ThemePickerEntry[];
+  themes: ReadonlyArray<ThemePickerEntry>;
   activeThemeId: string;
-  onSelectTheme: (id: string) => void;
-  onSaveTheme?: (name: string) => void;
-  /**
-   * The central code theme picker (theme/use-code-theme.ts). Absent on a
-   * static export or a theme-locked serve — the active code theme still
-   * applies there, it just cannot be changed.
-   */
-  codeTheme?: CodeThemeControls;
+  /** The central code theme picker (shared/useCodeTheme.ts). */
+  codeTheme: CodeThemeControls;
 };
 
-
-// Port note (S-STRUCT): PaneBodyProps stays a TypeScript type: it intersects `StyleRailPaneProps`, which is not a struct of this file.
+/** What each pane body draws from: the pane props plus the edits, the nav item and its override count. */
 export type PaneBodyProps = StyleRailPaneProps & {
   patchers: ReturnType<typeof createPanePatchers>;
   pane: ReturnType<typeof getStyleRailPaneItem>;

@@ -1,7 +1,7 @@
 import type { ApiError } from "../../data/api";
 import type { DocDocument } from "@codecaine-ai/docs-model/doc-schema";
 import type { AnnotationTarget } from "@codecaine-ai/docs-model/annotations-schema";
-import type { PlannotatorSelection } from "@codecaine-ai/docs-viewer/plannotator";
+import type { DocSelection } from "./types";
 import type { DocEditTarget } from "@codecaine-ai/docs-viewer/lab";
 import { resolveBundleCanvasSrc } from "@codecaine-ai/docs-viewer/bundle-src";
 
@@ -30,7 +30,7 @@ export function truncateLabelText(text: string, max = 42): string {
 }
 
 /** The pinned selection as the annotation target it submits. */
-export function selectionToTarget(selection: PlannotatorSelection): AnnotationTarget {
+export function selectionToTarget(selection: DocSelection): AnnotationTarget {
   if (selection.kind === "block") return { kind: "block", blockId: selection.blockId };
   if (selection.kind === "text-range") {
     return {
@@ -51,7 +51,7 @@ export function selectionToTarget(selection: PlannotatorSelection): AnnotationTa
 }
 
 export function selectionToDocEditTarget(
-  selection: PlannotatorSelection,
+  selection: DocSelection,
 ): DocEditTarget | null {
   if (selection.kind === "block") {
     return { kind: "block", blockId: selection.blockId };

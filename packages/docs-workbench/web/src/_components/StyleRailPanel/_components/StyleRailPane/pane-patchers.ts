@@ -1,37 +1,46 @@
 import { getStyleRailBaseline, type StyleRailSettings, type BlockLayoutOverride } from "../../../../shared/style-rail-settings";
 import { THEME_TOKEN_REGISTRY } from "../../../../theme/theme-folders";
 import { componentLeaf, isLeafOverridden } from "../../overrides";
+import { StyleRailPanelMessage } from "../../messages";
 
-export function createPanePatchers(settings: StyleRailSettings, onSettingsChange: (settings: StyleRailSettings) => void) {
+/** A lane edit: a field present with `undefined` clears it, a field absent stays as it is. */
+export type BlockLayoutPatch = { readonly [Key in keyof BlockLayoutOverride]?: BlockLayoutOverride[Key] | undefined };
+
+/**
+ * The rail's edits: each patcher returns the message that carries the
+ * settings with its patch applied. The panel's update emits them to the host.
+ */
+export function createPanePatchers(settings: StyleRailSettings) {
+  const editSettings = (next: StyleRailSettings) => StyleRailPanelMessage.EditedSettings({ settings: next });
   const { colors, typography, layout, grain } = settings;
   const patchColors = (patch: Partial<StyleRailSettings["colors"]>) =>
-    onSettingsChange({ ...settings, colors: { ...colors, ...patch } });
+    editSettings({ ...settings, colors: { ...colors, ...patch } });
   const patchTypography = (patch: Partial<StyleRailSettings["typography"]>) =>
-    onSettingsChange({ ...settings, typography: { ...typography, ...patch } });
+    editSettings({ ...settings, typography: { ...typography, ...patch } });
   const patchLayout = (patch: Partial<StyleRailSettings["layout"]>) =>
-    onSettingsChange({ ...settings, layout: { ...layout, ...patch } });
+    editSettings({ ...settings, layout: { ...layout, ...patch } });
   const patchSidebar = (patch: Partial<StyleRailSettings["sidebar"]>) =>
-    onSettingsChange({ ...settings, sidebar: { ...settings.sidebar, ...patch } });
+    editSettings({ ...settings, sidebar: { ...settings.sidebar, ...patch } });
   const patchGrain = (patch: Partial<StyleRailSettings["grain"]>) =>
-    onSettingsChange({ ...settings, grain: { ...grain, ...patch } });
+    editSettings({ ...settings, grain: { ...grain, ...patch } });
   const patchSoftening = (patch: Partial<StyleRailSettings["grain"]["softening"]>) =>
     patchGrain({ softening: { ...grain.softening, ...patch } });
   const patchHighlight = (patch: Partial<StyleRailSettings["highlight"]>) =>
-    onSettingsChange({ ...settings, highlight: { ...settings.highlight, ...patch } });
+    editSettings({ ...settings, highlight: { ...settings.highlight, ...patch } });
   const patchGrip = (patch: Partial<StyleRailSettings["grip"]>) =>
-    onSettingsChange({ ...settings, grip: { ...settings.grip, ...patch } });
+    editSettings({ ...settings, grip: { ...settings.grip, ...patch } });
   const patchScrollbar = (patch: Partial<StyleRailSettings["scrollbar"]>) =>
-    onSettingsChange({ ...settings, scrollbar: { ...settings.scrollbar, ...patch } });
+    editSettings({ ...settings, scrollbar: { ...settings.scrollbar, ...patch } });
   const patchDragSelect = (patch: Partial<StyleRailSettings["dragSelect"]>) =>
-    onSettingsChange({ ...settings, dragSelect: { ...settings.dragSelect, ...patch } });
+    editSettings({ ...settings, dragSelect: { ...settings.dragSelect, ...patch } });
   const patchList = (patch: Partial<StyleRailSettings["list"]>) =>
-    onSettingsChange({ ...settings, list: { ...settings.list, ...patch } });
+    editSettings({ ...settings, list: { ...settings.list, ...patch } });
   const patchPeek = (patch: Partial<StyleRailSettings["peek"]>) =>
-    onSettingsChange({ ...settings, peek: { ...settings.peek, ...patch } });
+    editSettings({ ...settings, peek: { ...settings.peek, ...patch } });
   const patchReference = (patch: Partial<StyleRailSettings["reference"]>) =>
-    onSettingsChange({ ...settings, reference: { ...settings.reference, ...patch } });
+    editSettings({ ...settings, reference: { ...settings.reference, ...patch } });
   const patchAnnotate = (patch: Partial<StyleRailSettings["annotate"]>) =>
-    onSettingsChange({ ...settings, annotate: { ...settings.annotate, ...patch } });
+    editSettings({ ...settings, annotate: { ...settings.annotate, ...patch } });
   const patchComponent = (file: string, key: string, value: string | null) => {
     const fileTokens = { ...(settings.components[file] ?? {}) };
     if (value === null) delete fileTokens[key];
@@ -39,7 +48,7 @@ export function createPanePatchers(settings: StyleRailSettings, onSettingsChange
     const components = { ...settings.components };
     if (Object.keys(fileTokens).length === 0) delete components[file];
     else components[file] = fileTokens;
-    onSettingsChange({ ...settings, components });
+    return editSettings({ ...settings, components });
   };
   /**
    * Patches one block type's lane override. The map is SPARSE by contract —
@@ -48,7 +57,7 @@ export function createPanePatchers(settings: StyleRailSettings, onSettingsChange
    * Keeping an empty object would read as an override in the UI and emit a
    * rule with no declarations.
    */
-  const patchBlockLayout = (file: string, patch: BlockLayoutOverride) => {
+  const patchBlockLayout = (file: string, patch: BlockLayoutPatch) => {
     const current = settings.blockLayout[file] ?? {};
     const next: BlockLayoutOverride = { ...current };
     // A key PRESENT in the patch with an `undefined` value means "clear this
@@ -75,7 +84,7 @@ export function createPanePatchers(settings: StyleRailSettings, onSettingsChange
     ) {
       delete blockLayout[file];
     } else blockLayout[file] = next;
-    onSettingsChange({ ...settings, blockLayout });
+    return editSettings({ ...settings, blockLayout });
   };
 
   const resetComponent = (file: string) => {
@@ -91,7 +100,7 @@ export function createPanePatchers(settings: StyleRailSettings, onSettingsChange
     const baselineBlockLayout = baseline.blockLayout[file];
     if (baselineBlockLayout) blockLayout[file] = { ...baselineBlockLayout };
     else delete blockLayout[file];
-    onSettingsChange({
+    return editSettings({
       ...settings,
       components,
       blockLayout,
@@ -106,5 +115,5 @@ export function createPanePatchers(settings: StyleRailSettings, onSettingsChange
       isLeafOverridden(settings, componentLeaf(file, key))
     );
 
-  return { patchColors, patchTypography, patchLayout, patchSidebar, patchGrain, patchSoftening, patchHighlight, patchGrip, patchScrollbar, patchDragSelect, patchList, patchPeek, patchReference, patchAnnotate, patchComponent, patchBlockLayout, resetComponent, hasComponentOverrides };
+  return { editSettings, patchColors, patchTypography, patchLayout, patchSidebar, patchGrain, patchSoftening, patchHighlight, patchGrip, patchScrollbar, patchDragSelect, patchList, patchPeek, patchReference, patchAnnotate, patchComponent, patchBlockLayout, resetComponent, hasComponentOverrides };
 }

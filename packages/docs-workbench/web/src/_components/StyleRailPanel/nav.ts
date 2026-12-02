@@ -1,34 +1,35 @@
-import type { LucideIcon } from "lucide-react";
 import {
-  Braces,
-  Code2,
-  CodeXml,
-  FileCode2,
-  FolderTree,
-  GitFork,
-  Heading,
-  Image,
-  Layers3,
-  Link,
-  List,
-  ListTree,
-  MessageSquareWarning,
-  Minus,
-  MousePointer2,
-  Palette,
-  PanelLeft,
-  PanelRightOpen,
-  PanelsTopLeft,
-  PenTool,
-  Pilcrow,
-  ScrollText,
-  SquareStack,
-  Sparkles,
-  Table2,
-  Type,
-  Video,
-  Workflow,
-} from "lucide-react";
+  BracesIcon,
+  CodeXmlIcon,
+  HeadingIcon,
+  ImageIcon,
+  ListIcon,
+  MinusIcon,
+  PanelsTopLeftIcon,
+  SparklesIcon,
+  TypeIcon,
+} from "../../../../../docs-viewer/src/effect-ui/icons";
+import type { LucideIcon } from "../../../../../docs-viewer/src/effect-ui/icon";
+import {
+  FileCode2Icon,
+  FolderTreeIcon,
+  GitForkIcon,
+  Layers3Icon,
+  LinkIcon,
+  ListTreeIcon,
+  MessageSquareWarningIcon,
+  MousePointer2Icon,
+  PaletteIcon,
+  PanelLeftIcon,
+  PanelRightOpenIcon,
+  PenToolIcon,
+  PilcrowIcon,
+  ScrollTextIcon,
+  SquareStackIcon,
+  Table2Icon,
+  VideoIcon,
+  WorkflowIcon,
+} from "./nav-icons";
 import { invariant } from "../../../../src/lib/invariant";
 
 const COMPONENT_PICKER_FILES = [
@@ -74,26 +75,29 @@ function componentLabel(file: ComponentPickerFile): string {
   return file.charAt(0).toUpperCase() + file.slice(1);
 }
 
-const COMPONENT_ICONS: Record<ComponentPickerFile, LucideIcon> = {
-  "inline-code": Code2,
-  paragraph: Pilcrow,
-  heading: Heading,
-  "list-item": List,
-  code: CodeXml,
-  callout: MessageSquareWarning,
-  divider: Minus,
-  image: Image,
-  video: Video,
-  "file-tree": FolderTree,
-  "structured-table": Table2,
-  "interaction-surface": MousePointer2,
-  "state-shape": Braces,
-  linking: Link,
-  "process-outline": GitFork,
-  sequence: Workflow,
-  canvas: PenTool,
-  "outline-rows": ListTree,
-  stack: SquareStack,
+/** A nav item's icon: a lucide icon view function. */
+type StyleRailIcon = ReturnType<typeof LucideIcon>;
+
+const COMPONENT_ICONS: Record<ComponentPickerFile, StyleRailIcon> = {
+  "inline-code": CodeXmlIcon,
+  paragraph: PilcrowIcon,
+  heading: HeadingIcon,
+  "list-item": ListIcon,
+  code: CodeXmlIcon,
+  callout: MessageSquareWarningIcon,
+  divider: MinusIcon,
+  image: ImageIcon,
+  video: VideoIcon,
+  "file-tree": FolderTreeIcon,
+  "structured-table": Table2Icon,
+  "interaction-surface": MousePointer2Icon,
+  "state-shape": BracesIcon,
+  linking: LinkIcon,
+  "process-outline": GitForkIcon,
+  sequence: WorkflowIcon,
+  canvas: PenToolIcon,
+  "outline-rows": ListTreeIcon,
+  stack: SquareStackIcon,
 };
 
 function componentItem(file: ComponentPickerFile): StyleRailNavItem {
@@ -124,7 +128,7 @@ export type StyleRailPaneId =
 export type StyleRailNavItem = {
   id: StyleRailPaneId;
   label: string;
-  icon: LucideIcon;
+  icon: StyleRailIcon;
 };
 
 // Port note (S-STRUCT): StyleRailNavGroup stays a TypeScript type: it uses StyleRailNavItem, which stays a TypeScript type.
@@ -139,23 +143,23 @@ export const STYLE_RAIL_GROUPS: readonly StyleRailNavGroup[] = [
     id: "theme",
     label: "Theme",
     items: [
-      { id: "theme.presets", label: "Presets", icon: PanelsTopLeft },
-      { id: "theme.colors", label: "Colors", icon: Palette },
-      { id: "theme.typography", label: "Typography", icon: Type },
-      { id: "theme.background", label: "Background", icon: Sparkles },
-      { id: "theme.surfaces", label: "Surfaces", icon: Layers3 },
-      { id: "theme.annotate", label: "Annotate", icon: PenTool },
+      { id: "theme.presets", label: "Presets", icon: PanelsTopLeftIcon },
+      { id: "theme.colors", label: "Colors", icon: PaletteIcon },
+      { id: "theme.typography", label: "Typography", icon: TypeIcon },
+      { id: "theme.background", label: "Background", icon: SparklesIcon },
+      { id: "theme.surfaces", label: "Surfaces", icon: Layers3Icon },
+      { id: "theme.annotate", label: "Annotate", icon: PenToolIcon },
     ],
   },
   {
     id: "layout",
     label: "Layout",
     items: [
-      { id: "layout.transitions", label: "Transitions", icon: Sparkles },
-      { id: "layout.sidebar", label: "Sidebar", icon: PanelLeft },
-      { id: "layout.editor", label: "Editor", icon: FileCode2 },
-      { id: "layout.side-peek", label: "Side peek", icon: PanelRightOpen },
-      { id: "layout.scrollbar", label: "Scrollbar", icon: ScrollText },
+      { id: "layout.transitions", label: "Transitions", icon: SparklesIcon },
+      { id: "layout.sidebar", label: "Sidebar", icon: PanelLeftIcon },
+      { id: "layout.editor", label: "Editor", icon: FileCode2Icon },
+      { id: "layout.side-peek", label: "Side peek", icon: PanelRightOpenIcon },
+      { id: "layout.scrollbar", label: "Scrollbar", icon: ScrollTextIcon },
     ],
   },
   {
@@ -169,7 +173,7 @@ export const STYLE_RAIL_GROUPS: readonly StyleRailNavGroup[] = [
       componentItem("divider"),
       componentItem("image"),
       componentItem("video"),
-      { id: "theme.references", label: "References", icon: Link },
+      { id: "theme.references", label: "References", icon: LinkIcon },
     ],
   },
   {

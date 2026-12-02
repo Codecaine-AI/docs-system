@@ -68,7 +68,7 @@ export function textOffsetInRoot(root: HTMLElement, container: Node, offset: num
  * The block element containing `node`, or null. Exported for the range
  * handler (start container → owning block).
  */
-export function closestBlockElement(node: Node): HTMLElement | null {
+function closestBlockElement(node: Node): HTMLElement | null {
   const element = node instanceof HTMLElement ? node : node.parentElement;
   return element?.closest<HTMLElement>("[data-block-id]") ?? null;
 }

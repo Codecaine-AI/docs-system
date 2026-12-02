@@ -2,7 +2,6 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import { defineConfig, searchForWorkspaceRoot } from "vite";
-import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { DEFAULT_DEV_UI_PORT } from "../src/dev-origins";
 
@@ -44,7 +43,13 @@ const isStatic = process.env.DOCS_STATIC === "1";
 export default defineConfig({
   root: here,
   base: "./",
-  plugins: [react(), tailwindcss()],
+  // No React plugin: the app is Effect UI. The one React island (the canvas
+  // embed's viewer, shared/_components/CanvasEmbed) is written with
+  // createElement. Vite keeps its default resolve conditions, so a build
+  // resolves @effect/ui's "production" imports (#dev -> devOff, #hot -> hotOff).
+  // Never put @effect/ui in manualChunks: lazy screens' framework modules
+  // would move back into the entry.
+  plugins: [tailwindcss()],
   define: {
     __DOCS_STATIC__: JSON.stringify(isStatic),
     __CANVAS_STUDIO_URL__: JSON.stringify(
@@ -56,7 +61,7 @@ export default defineConfig({
   },
   resolve: {
     // The canvas git submodule can carry its own node_modules; force a
-    // single React instance across the workspace boundary.
+    // single React instance (the canvas island) across the workspace boundary.
     dedupe: ["react", "react-dom"],
   },
   build: {

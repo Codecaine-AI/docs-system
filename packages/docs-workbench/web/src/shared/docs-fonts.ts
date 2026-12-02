@@ -7,11 +7,11 @@
  * bundled builds. `loadDocsFonts()` loads those declared faces and switches
  * text measurement from the approximate table backend to the browser's own
  * canvas, so widths measured in JS match what the page paints.
- * Layouts that measure text re-run when `useTextMeasureRevision()` changes.
+ * Layouts that measure text re-run on each backend switch (`onBackendChange`
+ * from @codecaine-ai/text-measure): the canvas embed's React island and
+ * sequence's `SequenceTextBackend` listen for it.
  */
-import { useSyncExternalStore } from "react";
 import {
-  onBackendChange,
   useBrowserFonts as loadBundledFonts,
   type BrowserFontsResult,
 } from "@codecaine-ai/text-measure/browser";
@@ -37,21 +37,4 @@ export function loadDocsFonts(): Promise<BrowserFontsResult> {
     return result;
   });
   return fontsLoad;
-}
-
-let revision = 0;
-// Registered at import, before any component subscribes, so the revision has
-// moved by the time subscribers read it.
-onBackendChange(() => {
-  revision += 1;
-});
-const subscribe = (notify: () => void) => onBackendChange(notify);
-const readRevision = () => revision;
-
-/**
- * Counts text-measure backend switches. Widths change when the bundled fonts
- * arrive, so a layout that measures text depends on this value.
- */
-export function useTextMeasureRevision(): number {
-  return useSyncExternalStore(subscribe, readRevision, readRevision);
 }

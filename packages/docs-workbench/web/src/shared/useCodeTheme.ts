@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
 import type { CodeTheme, CodeThemeListEntry } from "@codecaine-ai/docs-model/code-theme";
+import { Schema } from "effect";
 
 import {
   IS_STATIC,
@@ -12,22 +12,45 @@ import {
 /**
  * The machine's ACTIVE code theme plus the rail's picker state.
  *
- * Reads the active theme on mount and whenever the window regains focus (a
- * `docs code-theme use|import --use` from a terminal shows up on return).
- * Every failure is soft: `theme` stays null and code panes keep the
+ * App reads the active theme on mount and whenever the window regains focus
+ * (a `docs code-theme use|import --use` from a terminal shows up on return).
+ * Every failure is soft: the theme stays null and code panes keep the
  * stylesheets' built-in tokens — a static export never even asks.
+ *
+ * (The module keeps its old path, which the Style rail imports; it holds no
+ * React hook any more. App owns the state and runs the reads and writes as
+ * Commands over the functions below.)
  */
 
-export type CodeThemeStatus = { kind: "ok" | "error"; text: string };
+export const CodeThemeStatus = Schema.Struct({
+  kind: Schema.Literals(["ok", "error"]),
+  text: Schema.String,
+});
+export type CodeThemeStatus = typeof CodeThemeStatus.Type;
 
-export type CodeThemeControls = {
-  themes: CodeThemeListEntry[];
-  activeId: string | null;
-  busy: boolean;
-  status: CodeThemeStatus | null;
-  onSelect: (id: string) => void;
-  onImport: () => void;
-};
+/** A code theme list entry: JSON from the server, crossing as it is. */
+export const CodeThemeListData = Schema.declare(
+  (value: unknown): value is ReadonlyArray<CodeThemeListEntry> => Array.isArray(value),
+);
+
+/** An active code theme: JSON from the server, crossing as it is. */
+export const CodeThemeData = Schema.declare(
+  (value: unknown): value is CodeTheme => typeof value === "object" && value !== null,
+);
+
+/**
+ * What the code theme picker shows. A pick is the picker's
+ * `PickedCodeTheme({ id })` event and the import button its
+ * `RequestedCodeThemeImport()` event (they were the `onSelect` and `onImport`
+ * callbacks).
+ */
+export const CodeThemeControls = Schema.Struct({
+  themes: CodeThemeListData,
+  activeId: Schema.NullOr(Schema.String),
+  busy: Schema.Boolean,
+  status: Schema.NullOr(CodeThemeStatus),
+});
+export type CodeThemeControls = typeof CodeThemeControls.Type;
 
 const EDITOR_NAMES: Record<string, string> = { cursor: "Cursor", vscode: "VS Code", file: "file" };
 
@@ -41,70 +64,39 @@ export function codeThemeOptionLabel(entry: Pick<CodeThemeListEntry, "name" | "s
   return `${label} (${EDITOR_NAMES[source.editor] ?? source.editor})`;
 }
 
-function errorText(error: unknown): string {
+export function codeThemeErrorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-export function useCodeTheme(): { theme: CodeTheme | null; controls: CodeThemeControls } {
-  const [theme, setTheme] = useState<CodeTheme | null>(null);
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const [themes, setThemes] = useState<CodeThemeListEntry[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState<CodeThemeStatus | null>(null);
+export type ActiveCodeTheme = { id: string; codeTheme: CodeTheme };
 
-  const activeWriteVersion = useRef(0);
+/** The active theme and the catalogue, each null when its read failed. A static export reads nothing. */
+export async function readCodeThemes(): Promise<{
+  active: ActiveCodeTheme | null;
+  themes: ReadonlyArray<CodeThemeListEntry> | null;
+}> {
+  if (IS_STATIC) return { active: null, themes: null };
+  const [active, list] = await Promise.allSettled([getActiveCodeTheme(), getCodeThemes()]);
+  return {
+    active: active.status === "fulfilled" ? active.value : null,
+    themes: list.status === "fulfilled" ? list.value.codeThemes : null,
+  };
+}
 
-  const refresh = useCallback(async () => {
-    if (IS_STATIC) return;
-    const readVersion = activeWriteVersion.current;
-    const [active, list] = await Promise.allSettled([getActiveCodeTheme(), getCodeThemes()]);
-    // A read started before a successful write may still carry the old theme.
-    if (active.status === "fulfilled" && readVersion === activeWriteVersion.current) {
-      setTheme(active.value.codeTheme);
-      setActiveId(active.value.id);
-    }
-    if (list.status === "fulfilled") setThemes(list.value.codeThemes);
-  }, []);
+export const chooseCodeTheme = (id: string): Promise<ActiveCodeTheme> => setActiveCodeTheme(id);
 
-  useEffect(() => {
-    void refresh();
-    const onFocus = () => void refresh();
-    window.addEventListener("focus", onFocus);
-    return () => window.removeEventListener("focus", onFocus);
-  }, [refresh]);
-
-  const onSelect = useCallback((id: string) => {
-    setBusy(true);
-    setStatus(null);
-    void setActiveCodeTheme(id)
-      .then((active) => {
-        activeWriteVersion.current += 1;
-        setTheme(active.codeTheme);
-        setActiveId(active.id);
-      })
-      .catch((error) => setStatus({ kind: "error", text: errorText(error) }))
-      .finally(() => setBusy(false));
-  }, []);
-
-  const onImport = useCallback(() => {
-    setBusy(true);
-    setStatus(null);
-    void importCodeThemeFromEditor("auto")
-      .then(async ({ codeTheme, warnings }) => {
-        const active = await setActiveCodeTheme(codeTheme.id);
-        activeWriteVersion.current += 1;
-        setTheme(active.codeTheme);
-        setActiveId(active.id);
-        setStatus({
-          kind: "ok",
-          text: [`Imported ${codeThemeOptionLabel(codeTheme)}`, ...warnings].join(" — "),
-        });
-        const list = await getCodeThemes().catch(() => null);
-        if (list) setThemes(list.codeThemes);
-      })
-      .catch((error) => setStatus({ kind: "error", text: errorText(error) }))
-      .finally(() => setBusy(false));
-  }, []);
-
-  return { theme, controls: { themes, activeId, busy, status, onSelect, onImport } };
+/**
+ * Imports the editor's theme and makes it active. Resolves with the active
+ * theme, the status text and the refreshed catalogue (null when that read failed).
+ */
+export async function importCodeTheme(): Promise<{
+  active: ActiveCodeTheme;
+  text: string;
+  themes: ReadonlyArray<CodeThemeListEntry> | null;
+}> {
+  const { codeTheme, warnings } = await importCodeThemeFromEditor("auto");
+  const active = await setActiveCodeTheme(codeTheme.id);
+  const text = [`Imported ${codeThemeOptionLabel(codeTheme)}`, ...warnings].join(" — ");
+  const list = await getCodeThemes().catch(() => null);
+  return { active, text, themes: list ? list.codeThemes : null };
 }

@@ -1,35 +1,42 @@
+import { Schema } from "effect";
 import type { StyleRailSettings } from "../../shared/style-rail-settings";
-import type { CodeThemeControls } from "../../shared/useCodeTheme";
-import { Schema } from "effect"
+import { CodeThemeControls } from "../../shared/useCodeTheme";
 
 /** `global` = the host's shared theme, stored outside every repo. */
 export const ThemePickerEntry = Schema.Struct({
   id: Schema.mutableKey(Schema.String),
   name: Schema.mutableKey(Schema.String),
-  source: Schema.mutableKey(Schema.Literals(["builtin", "repo", "global"]))
-})
-export type ThemePickerEntry = typeof ThemePickerEntry.Type
+  source: Schema.mutableKey(Schema.Literals(["builtin", "repo", "global"])),
+});
+export type ThemePickerEntry = typeof ThemePickerEntry.Type;
 
-export type StyleRailPanelProps = {
-  settings: StyleRailSettings;
-  onSettingsChange: (settings: StyleRailSettings) => void;
-  dark: boolean;
-  onDarkChange: (dark: boolean) => void;
+/** The rail's settings: normalized JSON, crossing as it is. */
+export const StyleRailSettingsData = Schema.declare(
+  (value: unknown): value is StyleRailSettings => typeof value === "object" && value !== null,
+);
+
+export const StyleRailPanelProps = Schema.Struct({
+  settings: StyleRailSettingsData,
+  dark: Schema.Boolean,
   /** Theme catalogue: built-ins plus the repo's themes/ folders. */
-  themes: ThemePickerEntry[];
-  activeThemeId: string;
-  onSelectTheme: (id: string) => void;
-  /** Absent in static exports (no server to write the folder). */
-  onSaveTheme?: (name: string) => void;
+  themes: Schema.Array(ThemePickerEntry),
+  activeThemeId: Schema.String,
   /**
-   * Promotes the current knobs to the repo BASELINE by writing them into
-   * `themes/<id>/theme.json`. Absent whenever this host may not author the
-   * theme — a static export, or a serve that is (or might still be)
-   * `--theme-locked`; the server refuses such a write with 403 regardless.
+   * Shows the button that promotes the current knobs to the repo BASELINE by
+   * writing them into `themes/<id>/theme.json`. False whenever this host may
+   * not author the theme — a static export, or a serve that is (or might
+   * still be) `--theme-locked`; the server refuses such a write with 403
+   * regardless.
    */
-  onSaveStyleToRepo?: () => void;
-  /** Button text for onSaveStyleToRepo; the shared global theme is not a repo file. */
-  saveStyleLabel?: string;
-  /** Central code theme picker (Typography pane); absent when it cannot be changed. */
-  codeTheme?: CodeThemeControls;
-};
+  canSaveStyleToRepo: Schema.Boolean,
+  /** The save button's text; the shared global theme is not a repo file. */
+  saveStyleLabel: Schema.optionalKey(Schema.String),
+  /** The central code theme picker (Typography pane). */
+  codeTheme: CodeThemeControls,
+  /**
+   * Bumped when the repo baseline moves without the knobs moving. The
+   * override dots and counts read the baseline, so the rail draws again.
+   */
+  baselineVersion: Schema.Number,
+});
+export type StyleRailPanelProps = typeof StyleRailPanelProps.Type;
