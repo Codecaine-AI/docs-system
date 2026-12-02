@@ -408,7 +408,7 @@ describe("sweep", () => {
     const judge: Judge = {
       async ask(questions) {
         asks.push(questions);
-        throw new JudgeUnavailable("TYPESAFE_API_KEY is not set.");
+        throw new JudgeUnavailable({ message: "TYPESAFE_API_KEY is not set." });
       },
     };
     const { rewriter, calls } = recordingRewriter(() => ACTIVE);

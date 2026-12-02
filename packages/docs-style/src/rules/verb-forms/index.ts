@@ -26,7 +26,7 @@ export const verbFormsRule: StyleRule = {
           .filter(({ start }) => !isQuoted(sentence, start))
           .map(
             ({ tense, start, end }): StyleMatch => ({
-              blockId: field.blockId,
+              ...(field.blockId === undefined ? {} : { blockId: field.blockId }),
               field: field.field,
               message: `${tense === "progressive" ? "Progressive" : "Perfect"} tense: "${sentence.slice(start, end)}".`,
               evidence: sentence.slice(start, end),

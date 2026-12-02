@@ -9,13 +9,15 @@ import { randomBytes } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { lintRules } from "@codecaine-ai/docs-model/lint";
-import { loadCorpus } from "./sweep/corpus";
+import { Cause, Console, Data, Effect, Result } from "effect";
+import { loadCorpusEffect, type CorpusError } from "./sweep/corpus";
+import type { ApplyError } from "./sweep/apply";
 import { pickPilotPages } from "./sweep/pilot";
 import { coreRule } from "./sweep/core-rules";
 import { scopeFor, type Scope } from "./sweep/scope";
 import { lintPage, pageStats } from "./sweep/tier1";
 import type { ReviewOverlay } from "./report";
-import type { R1File, R2File } from "./sweep/review";
+import type { BatchWriteError, R1File, R2File } from "./sweep/review";
 import type { EditorAnswer, EditorJob } from "./sweep/editor";
 import type { Judge, Rewriter, RuleLayer, StyleFinding, SweepEvent, SweepPage, SweepResult, Verifier } from "./types";
 
@@ -79,30 +81,34 @@ const TOUCHED = path.join(".tmp", "ste-rollout", "touched.txt");
 /** Where apply backs up each page before it writes, in a new folder per run. */
 const BACKUPS = path.join(".tmp", "ste-rollout", "backups");
 
-// TODO(port:A-FN): styleCommand: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
-/** Runs `docs style <command>` and returns the exit code. */
-export async function styleCommand(argv: string[]): Promise<number> {
+/** A command that cannot finish. The message is what the user sees. */
+class CliError extends Data.TaggedError("CliError")<{ readonly message: string; readonly cause?: unknown }> {}
+
+/** A Promise call: a file read or write, a module load, or a pipeline step. A failure keeps its message. */
+const call = <A>(run: () => Promise<A>) => Effect.tryPromise({ try: run, catch: (cause) => new CliError({ message: messageOf(cause), cause }) });
+
+/** The command, with every failure printed as one line and exit code 1. */
+const styleProgram = (argv: string[]): Effect.Effect<number> => {
   const [command, ...args] = argv;
-  try {
-    if (command === "lint") return await lintCommand(args);
-    if (command === "sweep") return await sweepCommand(args);
-    if (command === "report") return await reportCommand(args);
-    if (command === "batches") return await batchesCommand(args);
-    if (command === "decide") return await decideCommand(args);
-    if (command === "apply") return await applyCommand(args);
-    if (command === "restore") return await restoreCommand(args);
-    if (command === "export-jobs") return await exportJobsCommand(args);
-    if (command === "import-answers") return await importAnswersCommand(args);
-    if (command === "stage") {
-      console.log("not implemented yet: stages accepted ops as proposals");
-      return 2;
-    }
-    console.error(USAGE);
-    return 2;
-  } catch (error) {
-    console.error(error instanceof Error ? error.message : String(error));
-    return 1;
-  }
+  const run = (): Effect.Effect<number, CliError | CorpusError | ApplyError | BatchWriteError> => {
+    if (command === "lint") return lintCommand(args);
+    if (command === "sweep") return sweepCommand(args);
+    if (command === "report") return reportCommand(args);
+    if (command === "batches") return batchesCommand(args);
+    if (command === "decide") return decideCommand(args);
+    if (command === "apply") return applyCommand(args);
+    if (command === "restore") return restoreCommand(args);
+    if (command === "export-jobs") return exportJobsCommand(args);
+    if (command === "import-answers") return importAnswersCommand(args);
+    if (command === "stage") return Console.log("not implemented yet: stages accepted ops as proposals").pipe(Effect.as(2));
+    return Console.error(USAGE).pipe(Effect.as(2));
+  };
+  return Effect.suspend(run).pipe(Effect.catchCause((cause) => Console.error(messageOf(Cause.squash(cause), false)).pipe(Effect.as(1))));
+};
+
+/** Runs `docs style <command>` and returns the exit code. The one runner of this CLI. */
+export async function styleCommand(argv: string[]): Promise<number> {
+  return Effect.runPromise(styleProgram(argv));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -121,23 +127,22 @@ interface RuleRow {
 
 // TODO(port:S-STRUCT) LintSummary stays a TypeScript type: it uses RuleRow, which stays a TypeScript type.
 interface LintSummary {
-  corpus?: string;
+  corpus?: string | undefined;
   totals: { pages: number; sentences: number; words: number; findings: number; structure: number; vocabulary: number; autofixable: number };
   rules: RuleRow[];
   worstPages: { path: string; structure: number; sentences: number; per100: number }[];
 }
 
-// TODO(port:A-FN): lintCommand: convertible: no await or throw in try, no runner in reach, no returned Promise
-async function lintCommand(args: string[]): Promise<number> {
-  const pages = await loadCorpus(rootOf(args));
+const lintCommand = Effect.fn("lintCommand")(function* (args: string[]) {
+  const pages = yield* loadCorpusEffect(rootOf(args));
   const scope = scopeFor(corpusOf(args));
   const summary = summarize(
     pages.map((page) => ({ path: page.path, findings: lintPage(page.path, page.doc, scope), ...pageStats(page.doc) })),
     scope,
   );
-  console.log(args.includes("--json") ? JSON.stringify(summary, null, 2) : formatSummary(summary));
+  yield* Console.log(args.includes("--json") ? JSON.stringify(summary, null, 2) : formatSummary(summary));
   return 0;
-}
+});
 
 function summarize(pages: { path: string; findings: StyleFinding[]; sentences: number; words: number }[], scope: Scope): LintSummary {
   // Every registered rule gets a row, so a rule that found nothing still shows that it ran.
@@ -208,61 +213,62 @@ function formatSummary(summary: LintSummary): string {
 // sweep
 // ---------------------------------------------------------------------------------------------
 
-// TODO(port:A-FN): sweepCommand: convertible: no await or throw in try, no runner in reach, no returned Promise
-async function sweepCommand(args: string[]): Promise<number> {
+const sweepCommand = Effect.fn("sweepCommand")(function* (args: string[]) {
   const corpus = corpusOf(args);
-  const loaded = await loadCorpus(rootOf(args));
-  const only = await onlyPages(args, loaded);
-  if ("error" in only) return usageError(only.error);
+  const loaded = yield* loadCorpusEffect(rootOf(args));
+  const only = yield* onlyPages(args, loaded);
+  if ("error" in only) return yield* usageError(only.error);
   const pages = only.pages;
   const selection = selectDeepPages(args, pages, scopeFor(corpus));
   if ("error" in selection) {
-    console.error(`${selection.error}\n\n${USAGE}`);
+    yield* Console.error(`${selection.error}\n\n${USAGE}`);
     return 2;
   }
   const concurrency = flagValue(args, "--concurrency");
   if (concurrency !== undefined && !(Number.isInteger(Number(concurrency)) && Number(concurrency) >= 1)) {
-    console.error(`--concurrency must be a whole number of at least 1, not "${concurrency}".`);
+    yield* Console.error(`--concurrency must be a whole number of at least 1, not "${concurrency}".`);
     return 2;
   }
   const deepCount = selection.deepPages?.size ?? pages.length;
-  log(`corpus: ${corpus}`);
-  log(`deep pages (${deepCount}, ${selection.label}): ${selection.deepPages ? [...selection.deepPages].join(", ") : "all"}`);
+  yield* Console.error(`corpus: ${corpus}`);
+  yield* Console.error(`deep pages (${deepCount}, ${selection.label}): ${selection.deepPages ? [...selection.deepPages].join(", ") : "all"}`);
 
-  // TODO(port:A-CALLBACK): adapter callback: it returns `(await import("./judge")).createJevJudge()`, which may be a Promise
-  const judge = args.includes("--no-judge") ? undefined : await adapter("judge", async () => (await import("./judge")).createJevJudge());
-  // TODO(port:A-CALLBACK): adapter callback: it returns `(await import("./rewrite")).createBamlRewriter()`, which may be a Promise
-  const rewriter = args.includes("--no-rewrite") ? undefined : await adapter("rewriter", async () => (await import("./rewrite")).createBamlRewriter());
-  // TODO(port:A-CALLBACK): adapter callback: it returns `(await import("./verify")).createBamlVerifier...`, which may be a Promise
-  const verifier = args.includes("--no-verify") ? undefined : await adapter("verifier", async () => (await import("./verify")).createBamlVerifier({ samples: VERIFIER_SAMPLES }));
+  const judge = args.includes("--no-judge") ? undefined : yield* adapter("judge", async () => (await import("./judge")).createJevJudge());
+  const rewriter = args.includes("--no-rewrite") ? undefined : yield* adapter("rewriter", async () => (await import("./rewrite")).createBamlRewriter());
+  const verifier = args.includes("--no-verify")
+    ? undefined
+    : yield* adapter("verifier", async () => (await import("./verify")).createBamlVerifier({ samples: VERIFIER_SAMPLES }));
   // Claim the output folder before the run, so two sweeps never write into one folder.
-  const out = await outputFolder(flagValue(args, "--out"));
+  const out = yield* outputFolder(flagValue(args, "--out"));
   const started = Date.now();
-  const { sweep } = await import("./sweep");
-  const result = await sweep({
-    pages,
-    corpus,
-    deepPages: selection.deepPages,
-    judge,
-    rewriter,
-    verifier,
-    concurrency: concurrency === undefined ? undefined : Number(concurrency),
-    onEvent: progress(pages.length, (pagePath) => !selection.deepPages || selection.deepPages.has(pagePath)),
-  });
+  const { sweep } = yield* call(() => import("./sweep"));
+  const result = yield* call(() =>
+    sweep({
+      pages,
+      corpus,
+      deepPages: selection.deepPages,
+      judge,
+      rewriter,
+      verifier,
+      concurrency: concurrency === undefined ? undefined : Number(concurrency),
+      onEvent: progress(pages.length, (pagePath) => !selection.deepPages || selection.deepPages.has(pagePath)),
+    }),
+  );
   const file = path.join(out, "sweep.json");
-  await writeFile(file, `${JSON.stringify(result, null, 2)}\n`);
-  console.log(formatSweep(result, Date.now() - started, file));
+  yield* call(() => writeFile(file, `${JSON.stringify(result, null, 2)}\n`));
+  yield* Console.log(formatSweep(result, Date.now() - started, file));
   return 0;
-}
+});
 
-// TODO(port:A-FN): onlyPages: convertible: no await or throw in try, no runner in reach, no returned Promise
 /** The pages --only-pages lists, or every page without it. */
-async function onlyPages(args: string[], pages: SweepPage[]): Promise<{ pages: SweepPage[] } | { error: string }> {
-  if (!args.includes("--only-pages")) return { pages };
+const onlyPages = Effect.fn("onlyPages")(function* (args: string[], pages: SweepPage[]) {
+  type Only = { pages: SweepPage[] } | { error: string };
+  const done = (value: Only) => value;
+  if (!args.includes("--only-pages")) return done({ pages });
   const file = flagValue(args, "--only-pages");
-  if (!file) return { error: "--only-pages needs a file with one page path per line." };
+  if (!file) return done({ error: "--only-pages needs a file with one page path per line." });
   const root = rootOf(args);
-  const wanted = (await readFile(file, "utf8"))
+  const wanted = (yield* call(() => readFile(file, "utf8")))
     .split("\n")
     .map((line) => line.trim())
     .filter((line) => line && !line.startsWith("#"))
@@ -270,10 +276,10 @@ async function onlyPages(args: string[], pages: SweepPage[]): Promise<{ pages: S
     .map((line) => normalizePagePath(path.isAbsolute(line) ? path.relative(root, line) : line));
   const known = new Set(pages.map((page) => page.path));
   const unknown = wanted.filter((pagePath) => !known.has(pagePath));
-  if (unknown.length) return { error: `Unknown pages in ${file}: ${unknown.join(", ")}` };
+  if (unknown.length) return done({ error: `Unknown pages in ${file}: ${unknown.join(", ")}` });
   const keep = new Set(wanted);
-  return { pages: pages.filter((page) => keep.has(page.path)) };
-}
+  return done({ pages: pages.filter((page) => keep.has(page.path)) });
+});
 
 /**
  * --all deepens every page, --pages names them, and --pilot (the default) picks them from Tier 1.
@@ -283,7 +289,7 @@ function selectDeepPages(
   args: string[],
   pages: readonly SweepPage[],
   scope: Scope,
-): { deepPages?: Set<string>; label: string } | { error: string } {
+): { deepPages?: Set<string> | undefined; label: string } | { error: string } {
   const named = flagValue(args, "--pages");
   const modes = [args.includes("--all"), args.includes("--pilot"), args.includes("--pages")].filter(Boolean).length;
   if (modes > 1) return { error: "Choose one of --pilot, --pages, or --all." };
@@ -305,16 +311,11 @@ function normalizePagePath(input: string): string {
   return input.trim().replace(/(^|\/)doc\.json$/, "").replace(/\/+$/, "").replace(/^\.\//, "").replace(/^docs\//, "");
 }
 
-// TODO(port:A-FN): adapter: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** Builds a service adapter, or reports why it cannot and lets the sweep run without that tier. */
-async function adapter<T extends Judge | Rewriter | Verifier>(name: string, create: () => Promise<T>): Promise<T | undefined> {
-  try {
-    return await create();
-  } catch (error) {
-    log(`no ${name}: ${error instanceof Error ? error.message : String(error)}. The sweep runs without it.`);
-    return undefined;
-  }
-}
+const adapter = <T extends Judge | Rewriter | Verifier>(name: string, create: () => Promise<T>): Effect.Effect<T | undefined> =>
+  call(create).pipe(
+    Effect.catch((error) => Console.error(`no ${name}: ${error.message}. The sweep runs without it.`).pipe(Effect.as(undefined))),
+  );
 
 /** Progress on stderr: one line per deep-page step and rewrite, one line when Tier 1 finishes. */
 function progress(pageCount: number, isDeep: (pagePath: string) => boolean): (event: SweepEvent) => void {
@@ -361,94 +362,92 @@ function formatSweep(result: SweepResult, ms: number, file: string): string {
 // report
 // ---------------------------------------------------------------------------------------------
 
-// TODO(port:A-FN): reportCommand: convertible: no await or throw in try, no runner in reach, no returned Promise
-async function reportCommand(args: string[]): Promise<number> {
+const reportCommand = Effect.fn("reportCommand")(function* (args: string[]) {
   const [input] = positionals(args);
   if (!input) {
-    console.error(`report needs a sweep.json path.\n\n${USAGE}`);
+    yield* Console.error(`report needs a sweep.json path.\n\n${USAGE}`);
     return 2;
   }
-  const result = JSON.parse(await readFile(input, "utf8")) as SweepResult;
-  const { renderReport } = await import("./report");
+  const result = yield* call(async () => JSON.parse(await readFile(input, "utf8")) as SweepResult);
+  const { renderReport } = yield* call(() => import("./report"));
   const out = flagValue(args, "--out") ?? path.join(path.dirname(input), "report.html");
   const reviewFiles = flagValue(args, "--review")?.split(",").filter(Boolean) ?? [];
-  const review = reviewFiles.length ? await readReviews(reviewFiles) : undefined;
-  await writeFile(out, renderReport(result, { review }));
-  console.log(`wrote ${out}`);
+  const review = reviewFiles.length ? yield* readReviews(reviewFiles) : undefined;
+  yield* call(() => writeFile(out, renderReport(result, { review })));
+  yield* Console.log(`wrote ${out}`);
   return 0;
-}
+});
 
-// TODO(port:A-FN): readReviews: convertible: no await or throw in try, no runner in reach, no returned Promise
 /**
  * Merges independent review files into one overlay. Each file holds { reviewer, summary, labels },
  * as the content reviewers write them. Later files win on a duplicate key.
  */
-async function readReviews(files: readonly string[]): Promise<ReviewOverlay> {
-  // TODO(port:A-CALLBACK): map callback: it sits inside a ported function, and a runner must not run inside an Effect
-  const parts = await Promise.all(
-    files.map(async (file) => JSON.parse(await readFile(file, "utf8")) as Partial<ReviewOverlay>),
-  );
-  return {
+const readReviews = Effect.fn("readReviews")(function* (files: readonly string[]) {
+  const parts = yield* Effect.forEach(files, (file) => call(async () => JSON.parse(await readFile(file, "utf8")) as Partial<ReviewOverlay>), {
+    concurrency: "unbounded",
+  });
+  const overlay: ReviewOverlay = {
     reviewer: parts.map((part) => part.reviewer).filter(Boolean).join(", "),
     summary: parts.map((part) => part.summary).filter(Boolean).join("\n\n"),
     labels: Object.assign({}, ...parts.map((part) => part.labels ?? {})),
   };
-}
+  return overlay;
+});
 
 // ---------------------------------------------------------------------------------------------
 // batches, decide, apply, restore
 // ---------------------------------------------------------------------------------------------
 
-// TODO(port:A-FN): batchesCommand: convertible: no await or throw in try, no runner in reach, no returned Promise
-async function batchesCommand(args: string[]): Promise<number> {
+const batchesCommand = Effect.fn("batchesCommand")(function* (args: string[]) {
   const [input] = positionals(args);
-  if (!input) return usageError("batches needs a sweep.json path.");
+  if (!input) return yield* usageError("batches needs a sweep.json path.");
   const size = Number(flagValue(args, "--size") ?? "60");
-  if (!Number.isInteger(size) || size < 1) return usageError(`--size must be a whole number of at least 1, not "${flagValue(args, "--size")}".`);
-  const result = await readSweep(input);
+  if (!Number.isInteger(size) || size < 1) return yield* usageError(`--size must be a whole number of at least 1, not "${flagValue(args, "--size")}".`);
+  const result = yield* readSweep(input);
   const out = path.resolve(flagValue(args, "--out") ?? path.join(path.dirname(input), "batches"));
-  const { writeBatches } = await import("./sweep/review");
-  const index = await writeBatches(result, out, size, path.resolve(input));
-  console.log(`Wrote ${count(index.total, "accepted change")} in ${count(index.batches.length, "batch")} of up to ${size} to ${displayPath(out)}.`);
-  for (const batch of index.batches) console.log(`  ${batch.file}: ${count(batch.count, "change")}, ${count(batch.pages.length, "page")}`);
+  const { writeBatchesEffect } = yield* call(() => import("./sweep/review"));
+  const index = yield* writeBatchesEffect(result, out, size, path.resolve(input));
+  yield* Console.log(`Wrote ${count(index.total, "accepted change")} in ${count(index.batches.length, "batch")} of up to ${size} to ${displayPath(out)}.`);
+  for (const batch of index.batches) yield* Console.log(`  ${batch.file}: ${count(batch.count, "change")}, ${count(batch.pages.length, "page")}`);
   return 0;
-}
+});
 
-// TODO(port:A-FN): decideCommand: convertible: no await or throw in try, no runner in reach, no returned Promise
-async function decideCommand(args: string[]): Promise<number> {
+const decideCommand = Effect.fn("decideCommand")(function* (args: string[]) {
   const r1 = flagValues(args, "--r1");
   const r2 = flagValues(args, "--r2");
   const out = flagValue(args, "--out");
-  if (!r1.length || !out) return usageError("decide needs --r1 files and --out. Without --r2 files, nothing is approved.");
-  const { decide, formatDecisions } = await import("./sweep/review");
-  const decisions = decide(await Promise.all(r1.map((file) => readJson<R1File>(file))), await Promise.all(r2.map((file) => readJson<R2File>(file))));
-  await mkdir(path.dirname(path.resolve(out)), { recursive: true });
-  await writeFile(out, `${JSON.stringify(decisions, null, 2)}\n`);
-  console.log(formatDecisions(decisions));
-  console.log(`wrote ${displayPath(path.resolve(out))}`);
+  if (!r1.length || !out) return yield* usageError("decide needs --r1 files and --out. Without --r2 files, nothing is approved.");
+  const { decide, formatDecisions } = yield* call(() => import("./sweep/review"));
+  const r1Files = yield* Effect.forEach(r1, (file) => readJson<R1File>(file), { concurrency: "unbounded" });
+  const r2Files = yield* Effect.forEach(r2, (file) => readJson<R2File>(file), { concurrency: "unbounded" });
+  const decisions = decide(r1Files, r2Files);
+  yield* call(() => mkdir(path.dirname(path.resolve(out)), { recursive: true }));
+  yield* call(() => writeFile(out, `${JSON.stringify(decisions, null, 2)}\n`));
+  yield* Console.log(formatDecisions(decisions));
+  yield* Console.log(`wrote ${displayPath(path.resolve(out))}`);
   return 0;
-}
+});
 
-// TODO(port:A-FN): applyCommand: convertible: no await or throw in try, no runner in reach, no returned Promise
-async function applyCommand(args: string[]): Promise<number> {
+const applyCommand = Effect.fn("applyCommand")(function* (args: string[]) {
   const [input] = positionals(args);
   const decisionsFile = flagValue(args, "--decisions");
-  if (!input || !decisionsFile) return usageError("apply needs a sweep.json path and --decisions.");
-  const result = await readSweep(input);
-  const approved = new Set((await readJson<{ approved?: string[] }>(decisionsFile)).approved ?? []);
+  if (!input || !decisionsFile) return yield* usageError("apply needs a sweep.json path and --decisions.");
+  const result = yield* readSweep(input);
+  const approved = new Set((yield* readJson<{ approved?: string[] }>(decisionsFile)).approved ?? []);
   const corpus = flagValue(args, "--corpus") ?? result.config.corpus ?? corpusOf(args);
   if (result.config.corpus && result.config.corpus !== corpus) {
-    return usageError(`The sweep is for ${result.config.corpus}, not ${corpus}.`);
+    return yield* usageError(`The sweep is for ${result.config.corpus}, not ${corpus}.`);
   }
   const dryRun = args.includes("--dry-run");
+  const explicitBackup = flagValue(args, "--backup-dir");
   // A dry run writes nothing, so it claims no backup folder.
-  const backupDir = flagValue(args, "--backup-dir")
-    ? path.resolve(flagValue(args, "--backup-dir")!)
+  const backupDir = explicitBackup
+    ? path.resolve(explicitBackup)
     : dryRun
       ? path.resolve(BACKUPS, corpus)
-      : await newRunFolder(path.resolve(BACKUPS, corpus));
-  const { applyApproved } = await import("./sweep/apply");
-  const report = await applyApproved({
+      : yield* newRunFolder(path.resolve(BACKUPS, corpus));
+  const { applyApprovedEffect } = yield* call(() => import("./sweep/apply"));
+  const report = yield* applyApprovedEffect({
     result,
     approved,
     docsRoot: rootOf(args),
@@ -458,7 +457,7 @@ async function applyCommand(args: string[]): Promise<number> {
     log,
   });
   const changes = (pages: readonly { keys: string[] }[]) => sum(pages.map((page) => page.keys.length));
-  console.log(
+  yield* Console.log(
     [
       dryRun
         ? `Dry run: would apply ${count(changes(report.wouldApply), "change")} to ${count(report.wouldApply.length, "page")} of ${corpus}.`
@@ -472,48 +471,47 @@ async function applyCommand(args: string[]): Promise<number> {
     ].join("\n"),
   );
   return 0;
-}
+});
 
-// TODO(port:A-FN): restoreCommand: convertible: no await or throw in try, no runner in reach, no returned Promise
-async function restoreCommand(args: string[]): Promise<number> {
+const restoreCommand = Effect.fn("restoreCommand")(function* (args: string[]) {
   const backupDir = flagValue(args, "--backup-dir");
-  if (!backupDir) return usageError("restore needs --backup-dir.");
-  const { restoreBackups } = await import("./sweep/apply");
-  const report = await restoreBackups(backupDir, log);
-  console.log(`Restored ${count(report.restored.length, "page")}. Conflicts: ${n(report.conflicts.length)}.`);
-  for (const conflict of report.conflicts) console.log(`  conflict ${conflict.page || "."}: ${conflict.reason}`);
+  if (!backupDir) return yield* usageError("restore needs --backup-dir.");
+  const { restoreBackupsEffect } = yield* call(() => import("./sweep/apply"));
+  const report = yield* restoreBackupsEffect(backupDir, log);
+  yield* Console.log(`Restored ${count(report.restored.length, "page")}. Conflicts: ${n(report.conflicts.length)}.`);
+  for (const conflict of report.conflicts) yield* Console.log(`  conflict ${conflict.page || "."}: ${conflict.reason}`);
   return report.conflicts.length ? 1 : 0;
-}
+});
 
 // ---------------------------------------------------------------------------------------------
 // export-jobs, import-answers
 // ---------------------------------------------------------------------------------------------
 
-// TODO(port:A-FN): exportJobsCommand: convertible: no await or throw in try, no runner in reach, no returned Promise
-async function exportJobsCommand(args: string[]): Promise<number> {
+const exportJobsCommand = Effect.fn("exportJobsCommand")(function* (args: string[]) {
   const out = flagValue(args, "--out");
-  if (!out) return usageError("export-jobs needs --out, a jobs.jsonl file or a folder.");
+  if (!out) return yield* usageError("export-jobs needs --out, a jobs.jsonl file or a folder.");
   const root = rootOf(args);
   const corpus = corpusOf(args);
-  const only = await onlyPages(args, await loadCorpus(root));
-  if ("error" in only) return usageError(only.error);
-  const { defaultJobRules, exportJobs } = await import("./sweep/editor");
+  const only = yield* onlyPages(args, yield* loadCorpusEffect(root));
+  if ("error" in only) return yield* usageError(only.error);
+  const { defaultJobRules, exportJobs } = yield* call(() => import("./sweep/editor"));
   const scope = scopeFor(corpus);
   const listed = flagValue(args, "--rules")?.split(",").map((id) => id.trim()).filter(Boolean);
   const known = new Set([...lintRules.map((rule) => rule.id), ...scope.rules.map((rule) => rule.id)]);
   const unknown = (listed ?? []).filter((id) => !known.has(id));
-  if (unknown.length) return usageError(`Unknown rules: ${unknown.join(", ")}`);
+  if (unknown.length) return yield* usageError(`Unknown rules: ${unknown.join(", ")}`);
   const rules = listed ? new Set(listed) : defaultJobRules(scope.rules);
-  // TODO(port:A-CALLBACK): adapter callback: it returns `(await import("./judge")).createJevJudge()`, which may be a Promise
-  const judge = args.includes("--no-judge") ? undefined : await adapter("judge", async () => (await import("./judge")).createJevJudge());
-  const { jobs, held, exempt } = await exportJobs({ pages: only.pages, corpus, rules, judge });
+  const judge = args.includes("--no-judge") ? undefined : yield* adapter("judge", async () => (await import("./judge")).createJevJudge());
+  const { jobs, held, exempt } = yield* call(() => exportJobs({ pages: only.pages, corpus, rules, judge }));
 
   const file = path.resolve(out.endsWith(".jsonl") ? out : path.join(out, `${corpus}.jsonl`));
-  await mkdir(path.dirname(file), { recursive: true });
-  await writeFile(file, jobs.map((job) => `${JSON.stringify(job)}\n`).join(""));
+  yield* call(() => mkdir(path.dirname(file), { recursive: true }));
+  yield* call(() => writeFile(file, jobs.map((job) => `${JSON.stringify(job)}\n`).join("")));
   // index.json lists one jobs file per corpus. A new export of a corpus replaces its entry.
   const indexFile = path.join(path.dirname(file), "index.json");
-  const index = await readJson<{ corpora: { corpus: string }[] }>(indexFile).catch(() => ({ corpora: [] }));
+  const index = yield* readJson<{ corpora: { corpus: string }[] }>(indexFile).pipe(
+    Effect.orElseSucceed((): { corpora: { corpus: string }[] } => ({ corpora: [] })),
+  );
   const entry = {
     corpus,
     file: path.basename(file),
@@ -526,8 +524,8 @@ async function exportJobsCommand(args: string[]): Promise<number> {
     createdAt: new Date().toISOString(),
   };
   index.corpora = [...index.corpora.filter((other) => other.corpus !== corpus), entry].sort((a, b) => compare(a.corpus, b.corpus));
-  await writeFile(indexFile, `${JSON.stringify(index, null, 2)}\n`);
-  console.log(
+  yield* call(() => writeFile(indexFile, `${JSON.stringify(index, null, 2)}\n`));
+  yield* Console.log(
     [
       `Wrote ${count(jobs.length, "job")} on ${count(entry.pages, "page")} of ${corpus} to ${displayPath(file)}.`,
       `  skipped: ${count(held, "held block")}, ${count(exempt, "exempt block")}`,
@@ -535,44 +533,43 @@ async function exportJobsCommand(args: string[]): Promise<number> {
     ].join("\n"),
   );
   return 0;
-}
+});
 
-// TODO(port:A-FN): importAnswersCommand: convertible: no await or throw in try, no runner in reach, no returned Promise
-async function importAnswersCommand(args: string[]): Promise<number> {
+const importAnswersCommand = Effect.fn("importAnswersCommand")(function* (args: string[]) {
   const jobsFile = flagValue(args, "--jobs");
   const answersFile = flagValue(args, "--answers");
   const out = flagValue(args, "--out");
-  if (!jobsFile || !answersFile || !out) return usageError("import-answers needs --jobs, --answers, and --out.");
+  if (!jobsFile || !answersFile || !out) return yield* usageError("import-answers needs --jobs, --answers, and --out.");
   const concurrency = flagValue(args, "--concurrency");
   if (concurrency !== undefined && !(Number.isInteger(Number(concurrency)) && Number(concurrency) >= 1)) {
-    return usageError(`--concurrency must be a whole number of at least 1, not "${concurrency}".`);
+    return yield* usageError(`--concurrency must be a whole number of at least 1, not "${concurrency}".`);
   }
-  const jobs = await readJsonl<EditorJob>(jobsFile);
-  const answers = await readJsonl<EditorAnswer>(answersFile);
+  const jobs = yield* readJsonl<EditorJob>(jobsFile);
+  const answers = yield* readJsonl<EditorAnswer>(answersFile);
   const corpus = flagValue(args, "--corpus") ?? jobs[0]?.corpus ?? corpusOf(args);
-  const pages = await loadCorpus(rootOf(args));
-  // TODO(port:A-CALLBACK): adapter callback: it returns `(await import("./judge")).createJevJudge()`, which may be a Promise
-  const judge = args.includes("--no-judge") ? undefined : await adapter("judge", async () => (await import("./judge")).createJevJudge());
+  const pages = yield* loadCorpusEffect(rootOf(args));
+  const judge = args.includes("--no-judge") ? undefined : yield* adapter("judge", async () => (await import("./judge")).createJevJudge());
   // Two independent answers per comparison: the change is "same" only when both find no difference.
-  // TODO(port:A-CALLBACK): adapter callback: it returns `(await import("./verify")).createBamlVerifier...`, which may be a Promise
-  const verifier = args.includes("--no-verify") ? undefined : await adapter("verifier", async () => (await import("./verify")).createBamlVerifier({ samples: 2 }));
-  const { importAnswers } = await import("./sweep/editor");
-  const { result, problems } = await importAnswers({
-    jobs,
-    answers,
-    pages,
-    corpus,
-    judge,
-    verifier,
-    concurrency: concurrency === undefined ? undefined : Number(concurrency),
-    onAnswer: (key, status) => log(`${key}: ${status}`),
-  });
+  const verifier = args.includes("--no-verify") ? undefined : yield* adapter("verifier", async () => (await import("./verify")).createBamlVerifier({ samples: 2 }));
+  const { importAnswers } = yield* call(() => import("./sweep/editor"));
+  const { result, problems } = yield* call(() =>
+    importAnswers({
+      jobs,
+      answers,
+      pages,
+      corpus,
+      judge,
+      verifier,
+      concurrency: concurrency === undefined ? undefined : Number(concurrency),
+      onAnswer: (key, status) => log(`${key}: ${status}`),
+    }),
+  );
   const file = path.resolve(out);
-  await mkdir(path.dirname(file), { recursive: true });
-  await writeFile(file, `${JSON.stringify(result, null, 2)}\n`);
+  yield* call(() => mkdir(path.dirname(file), { recursive: true }));
+  yield* call(() => writeFile(file, `${JSON.stringify(result, null, 2)}\n`));
   const changes = result.pages.flatMap((page) => page.changes);
   const status = (name: string) => changes.filter((change) => change.status === name).length;
-  console.log(
+  yield* Console.log(
     [
       `Checked ${count(changes.length, "answer")} for ${corpus}: ${n(status("accepted"))} accepted, ${n(status("rejected"))} rejected, ${n(status("unchanged"))} unchanged, ${n(status("error"))} errors.`,
       ...problems.map((problem) => `  ${problem}`),
@@ -581,40 +578,31 @@ async function importAnswersCommand(args: string[]): Promise<number> {
     ].join("\n"),
   );
   return 0;
-}
+});
 
-// TODO(port:A-FN): readJsonl: convertible: no await or throw in try, no runner in reach, no returned Promise
 /** One JSON value per line. A blank line is skipped, and a bad line names its number. */
-async function readJsonl<T>(file: string): Promise<T[]> {
-  const lines = (await readFile(file, "utf8")).split("\n");
-  return lines.flatMap((line, i) => {
-    if (!line.trim()) return [];
-    try {
-      return [JSON.parse(line) as T];
-    } catch (error) {
-      throw new Error(`${file}:${i + 1} is not JSON: ${error instanceof Error ? error.message : String(error)}`);
+const readJsonl = <T>(file: string) =>
+  Effect.gen(function* () {
+    const lines = (yield* call(() => readFile(file, "utf8"))).split("\n");
+    const values: T[] = [];
+    for (const [i, line] of lines.entries()) {
+      if (!line.trim()) continue;
+      const parsed = Result.try(() => JSON.parse(line) as T);
+      if (Result.isFailure(parsed)) return yield* new CliError({ message: `${file}:${i + 1} is not JSON: ${messageOf(parsed.failure, false)}` });
+      values.push(parsed.success);
     }
+    return values;
   });
-}
 
-// TODO(port:A-FN): readSweep: it returns `readJson<SweepResult>(file)`, which may be a Promise
-async function readSweep(file: string): Promise<SweepResult> {
-  return readJson<SweepResult>(file);
-}
+const readSweep = (file: string) => readJson<SweepResult>(file);
 
-// TODO(port:A-FN): readJson: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
-async function readJson<T>(file: string): Promise<T> {
-  try {
-    return JSON.parse(await readFile(file, "utf8")) as T;
-  } catch (error) {
-    throw new Error(`Could not read ${file}: ${error instanceof Error ? error.message : String(error)}`);
-  }
-}
+const readJson = <T>(file: string) =>
+  Effect.tryPromise({
+    try: async () => JSON.parse(await readFile(file, "utf8")) as T,
+    catch: (cause) => new CliError({ message: `Could not read ${file}: ${messageOf(cause, false)}`, cause }),
+  });
 
-function usageError(message: string): number {
-  console.error(`${message}\n\n${USAGE}`);
-  return 2;
-}
+const usageError = (message: string) => Console.error(`${message}\n\n${USAGE}`).pipe(Effect.as(2));
 
 // ---------------------------------------------------------------------------------------------
 // Helpers
@@ -644,34 +632,31 @@ function positionals(args: readonly string[]): string[] {
   return args.filter((arg, i) => !arg.startsWith("--") && !(i > 0 && VALUE_FLAGS.has(args[i - 1]!)));
 }
 
-// TODO(port:A-FN): outputFolder: it returns `newRunFolder(path.resolve(".tmp", "style-swee...`, which may be a Promise
 /**
  * The folder a sweep writes to. --out is used as given. The default is a new folder per run under
  * .tmp/style-sweep/, named by the time to the second plus a random suffix. The final mkdir is not
  * recursive, so it fails on a folder that already exists, and the run never shares a folder.
  */
-async function outputFolder(explicit: string | undefined): Promise<string> {
-  if (explicit) {
-    const dir = path.resolve(explicit);
-    await mkdir(dir, { recursive: true });
-    return dir;
-  }
-  return newRunFolder(path.resolve(".tmp", "style-sweep"));
-}
+const outputFolder = (explicit: string | undefined) => {
+  if (!explicit) return newRunFolder(path.resolve(".tmp", "style-sweep"));
+  const dir = path.resolve(explicit);
+  return call(() => mkdir(dir, { recursive: true })).pipe(Effect.as(dir));
+};
 
-// TODO(port:A-FN): newRunFolder: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** A new folder under `parent`, named by the time to the second plus a random suffix. */
-async function newRunFolder(parent: string): Promise<string> {
-  await mkdir(parent, { recursive: true });
+const newRunFolder = Effect.fn("newRunFolder")(function* (parent: string) {
+  yield* call(() => mkdir(parent, { recursive: true }));
   for (let attempt = 1; ; attempt += 1) {
     const dir = path.join(parent, `${stamp(new Date())}-${randomBytes(3).toString("hex")}`);
-    try {
-      await mkdir(dir);
-      return dir;
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "EEXIST" || attempt >= 5) throw error;
-    }
+    const made = yield* Effect.result(call(() => mkdir(dir)));
+    if (Result.isSuccess(made)) return dir;
+    if (errnoCode(made.failure.cause) !== "EEXIST" || attempt >= 5) return yield* made.failure;
   }
+});
+
+/** The code of a node system error, such as "EEXIST". */
+function errnoCode(cause: unknown): string | undefined {
+  return typeof cause === "object" && cause !== null && "code" in cause && typeof cause.code === "string" ? cause.code : undefined;
 }
 
 /** A folder-safe local timestamp: YYYY-MM-DDTHH-MM-SS. */
@@ -717,6 +702,12 @@ function round1(value: number): number {
 
 function sum(values: readonly number[]): number {
   return values.reduce((total, value) => total + value, 0);
+}
+
+/** An error's message. `flat` folds it onto one line. */
+function messageOf(error: unknown, flat = false): string {
+  const message = error instanceof Error ? error.message : String(error);
+  return flat ? message.replace(/\s+/g, " ").trim() : message;
 }
 
 function compare(a: string, b: string): number {

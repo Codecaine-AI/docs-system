@@ -8,9 +8,8 @@
  * transient failure is retried twice instead of once, and a request that still fails drops only
  * its own answer. Consolidate the two clients when the STE rules join docs_check.
  */
-import { readFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
+import { Config, ConfigProvider, Data, Effect, Option, Redacted, Result, Schema } from "effect";
+import { codecaineEnvEffect, codecaineSecretEffect, withProcessEnv } from "../rewrite/env";
 import { JudgeUnavailable, type Judge, type JudgeQuestion } from "../types";
 
 const JEV_ENDPOINT = "https://api.typesafe.ai/v1/systemone";
@@ -38,66 +37,19 @@ export interface JevJudgeOptions {
   /** Deadline for each request attempt, in milliseconds. Default 15 s. */
   timeoutMs?: number;
   fetch?: typeof fetch;
-}
-
-/**
- * Parse the shared Codecaine env file: KEY=value lines, with an optional `export` and optional
- * quotes. Same rules as docs-mcp/src/codecaine-env.ts.
- */
-function parseEnvFile(text: string): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const raw of text.split(/\r?\n/)) {
-    const line = raw.trim();
-    if (!line || line.startsWith("#")) continue;
-    const match = /^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/.exec(line);
-    if (!match) continue;
-    let value = match[2]!.trim();
-    if (value.length >= 2 && (value[0] === '"' || value[0] === "'") && value.at(-1) === value[0]) value = value.slice(1, -1);
-    if (value) out[match[1]!] = value;
-  }
-  return out;
-}
-
-/**
- * One variable from the process environment, else from the shared env file. Background services
- * do not inherit the user's shell, so keys live in that file. CODECAINE_ENV_FILE moves it.
- */
-function codecaineEnv(name: string): string | undefined {
-  if (process.env[name]) return process.env[name];
-  const path = process.env.CODECAINE_ENV_FILE || join(homedir(), ".config", "codecaine", "env");
-  try {
-    return parseEnvFile(readFileSync(path, "utf8"))[name];
-  } catch {
-    return undefined;
-  }
-}
-
-// TODO(port:A-FN): pool: convertible: no await or throw in try, no runner in reach, no returned Promise
-/** Run tasks with at most `limit` in flight. */
-async function pool<T>(tasks: (() => Promise<T>)[], limit: number): Promise<PromiseSettledResult<T>[]> {
-  const results: PromiseSettledResult<T>[] = new Array(tasks.length);
-  let next = 0;
-  // TODO(port:A-CALLBACK): worker: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
-  const worker = async () => {
-    while (next < tasks.length) {
-      const i = next++;
-      try {
-        results[i] = { status: "fulfilled", value: await tasks[i]!() };
-      } catch (reason) {
-        results[i] = { status: "rejected", reason };
-      }
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(limit, tasks.length) }, worker));
-  return results;
+  /** Where the env vars above come from. Default: the process env and the shared env file, read at ask time. */
+  configProvider?: ConfigProvider.ConfigProvider;
 }
 
 /** A failure worth another try. `pauseMs` is the server's retry-after, when it sent one. */
-class TransientFailure extends Error {
-  constructor(message: string, readonly pauseMs?: number) {
-    super(message);
-  }
-}
+class TransientFailure extends Data.TaggedError("JevTransientFailure")<{ readonly message: string; readonly pauseMs?: number | undefined }> {}
+
+/** A request that another try cannot fix: a 4xx other than 429, or a reply with no noul answer. */
+class JevRequestFailed extends Data.TaggedError("JevRequestFailed")<{ readonly message: string }> {}
+
+/** The one answer of a noul request. */
+const NoulReply = Schema.Struct({ answers: Schema.Struct({ q: Schema.Struct({ type: Schema.Literal("noul"), noul: Schema.Number }) }) });
+const decodeNoulReply = Schema.decodeUnknownOption(NoulReply);
 
 /** The retry-after header in milliseconds, capped. Undefined when absent or not a number of seconds. */
 function retryAfter(response: Response): number | undefined {
@@ -107,7 +59,6 @@ function retryAfter(response: Response): number | undefined {
 
 /** Exponential backoff with jitter, so the requests of one failed burst do not retry in step. */
 const backoff = (attempt: number) => BACKOFF_MS * 2 ** attempt * (0.5 + Math.random() / 2);
-const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 
 /**
@@ -123,7 +74,9 @@ const clamp = (n: number) => Math.min(1, Math.max(0, n));
  */
 export function createJevJudge(options: JevJudgeOptions = {}): Judge {
   const doFetch = options.fetch ?? fetch;
-  const model = options.model ?? codecaineEnv("CODECAINE_DOCS_JUDGMENT_MODEL") ?? JEV_MODEL;
+  const provideEnv = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+    options.configProvider ? Effect.provideService(effect, ConfigProvider.ConfigProvider, options.configProvider) : withProcessEnv(effect);
+  const model = options.model ?? Effect.runSync(provideEnv(codecaineEnvEffect("CODECAINE_DOCS_JUDGMENT_MODEL"))) ?? JEV_MODEL;
   const endpoint = options.endpoint ?? JEV_ENDPOINT;
   const concurrency = Math.max(1, options.concurrency ?? JEV_CONCURRENCY);
   const timeoutMs = options.timeoutMs ?? JEV_TIMEOUT_MS;
@@ -133,85 +86,94 @@ export function createJevJudge(options: JevJudgeOptions = {}): Judge {
     if (cache.size > CACHE_LIMIT) cache.delete(cache.keys().next().value!);
   };
 
-  // TODO(port:A-CALLBACK): post: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
-  /** One POST. Resolves to P(true). Throws TransientFailure when another try could succeed. */
-  async function post(key: string, question: JudgeQuestion): Promise<number> {
+  /** One POST. Succeeds with P(true). Fails with TransientFailure when another try could succeed. */
+  const post = Effect.fn("JevJudge.post")(function* (key: Redacted.Redacted<string>, question: JudgeQuestion) {
     const signal = AbortSignal.timeout(timeoutMs);
-    const timedOut = () => new TransientFailure(`Jev did not answer within ${timeoutMs} ms.`);
-    let response: Response;
-    try {
-      response = await doFetch(endpoint, {
-        method: "POST",
-        signal,
-        headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
-        body: JSON.stringify({
-          model,
-          state: question.state,
-          questions: { q: { type: "noul", instructions: question.question } },
+    const timedOut = () => new TransientFailure({ message: `Jev did not answer within ${timeoutMs} ms.` });
+    const response = yield* Effect.tryPromise({
+      try: () =>
+        doFetch(endpoint, {
+          method: "POST",
+          signal,
+          headers: { "content-type": "application/json", authorization: `Bearer ${Redacted.value(key)}` },
+          body: JSON.stringify({
+            model,
+            state: question.state,
+            questions: { q: { type: "noul", instructions: question.question } },
+          }),
         }),
-      });
-    } catch (error) {
-      if (signal.aborted) throw timedOut();
-      throw new TransientFailure(`Jev request failed: ${error instanceof Error ? error.message : String(error)}`);
-    }
+      catch: (error) =>
+        signal.aborted ? timedOut() : new TransientFailure({ message: `Jev request failed: ${error instanceof Error ? error.message : String(error)}` }),
+    });
     // Read the body even on an error status, so the connection is released.
-    const payload: any = await response.json().catch(() => undefined);
-    if (signal.aborted) throw timedOut();
-    if (response.status === 429 || response.status >= 500) throw new TransientFailure(`Jev returned HTTP ${response.status}.`, retryAfter(response));
-    if (!response.ok) throw new Error(`Jev returned HTTP ${response.status}.`);
-    const answer = payload?.answers?.q;
-    if (answer?.type !== "noul" || typeof answer.noul !== "number") throw new Error("Jev returned no noul answer.");
-    return clamp(answer.noul);
-  }
-
-  // TODO(port:A-CALLBACK): askOne: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
-  /** post(), retried twice on a transient failure, after the server's retry-after or a backoff. */
-  async function askOne(key: string, question: JudgeQuestion): Promise<number> {
-    for (let attempt = 0; ; attempt++) {
-      try {
-        return await post(key, question);
-      } catch (error) {
-        if (!(error instanceof TransientFailure) || attempt >= RETRIES) throw error;
-        await sleep(error.pauseMs ?? backoff(attempt));
-      }
+    const payload = yield* Effect.tryPromise((): Promise<unknown> => response.json()).pipe(Effect.orElseSucceed(() => undefined));
+    if (signal.aborted) return yield* timedOut();
+    if (response.status === 429 || response.status >= 500) {
+      return yield* new TransientFailure({ message: `Jev returned HTTP ${response.status}.`, pauseMs: retryAfter(response) });
     }
-  }
+    if (!response.ok) return yield* new JevRequestFailed({ message: `Jev returned HTTP ${response.status}.` });
+    const reply = decodeNoulReply(payload);
+    if (Option.isNone(reply)) return yield* new JevRequestFailed({ message: "Jev returned no noul answer." });
+    return clamp(reply.value.answers.q.noul);
+  });
 
-  // TODO(port:A-CALLBACK): ask: convertible: no await or throw in try, no runner in reach, no returned Promise
-  return {
-    async ask(questions) {
-      const answers = new Map<string, number>();
-      // Identical (question, state) pairs share one request.
-      const pending = new Map<string, JudgeQuestion[]>();
-      for (const question of questions) {
-        const cacheKey = `${model}\u0000${question.question}\u0000${JSON.stringify(question.state)}`;
-        const hit = cache.get(cacheKey);
-        const group = pending.get(cacheKey);
-        if (hit !== undefined) answers.set(question.key, hit);
-        else if (group) group.push(question);
-        else pending.set(cacheKey, [question]);
-      }
-      if (!pending.size) return answers;
-      if (process.env.NODE_ENV === "test" && !options.fetch) throw new JudgeUnavailable("Jev is off under bun test. Inject a fetch.");
-      const key = options.apiKey ?? codecaineEnv("TYPESAFE_API_KEY");
-      if (!key) throw new JudgeUnavailable("TYPESAFE_API_KEY is not set.");
+  /** post(), retried twice on a transient failure, after the server's retry-after or a backoff. */
+  const askOne = Effect.fn("JevJudge.askOne")(function* (key: Redacted.Redacted<string>, question: JudgeQuestion) {
+    for (let attempt = 0; ; attempt++) {
+      const result = yield* Effect.result(post(key, question));
+      if (Result.isSuccess(result)) return result.success;
+      const error = result.failure;
+      if (error._tag !== "JevTransientFailure" || attempt >= RETRIES) return yield* error;
+      yield* Effect.sleep(error.pauseMs ?? backoff(attempt));
+    }
+  });
 
-      const groups = [...pending];
-      // TODO(port:A-CALLBACK): callback: it sits inside a ported function, and a runner must not run inside an Effect
-      const settled = await pool(
-        groups.map(([cacheKey, group]) => async () => {
-          const p = await askOne(key, group[0]!);
-          remember(cacheKey, p);
-          for (const question of group) answers.set(question.key, p);
-        }),
-        concurrency,
-      );
-      const failed = settled.filter((result): result is PromiseRejectedResult => result.status === "rejected");
-      if (failed.length === groups.length) {
-        const reason = failed[0]!.reason instanceof Error ? failed[0]!.reason.message : String(failed[0]!.reason);
-        throw new JudgeUnavailable(`Jev answered none of ${groups.length} questions. ${reason}`);
-      }
-      return answers;
-    },
-  };
+  const ask = Effect.fn("JevJudge.ask")(function* (questions: readonly JudgeQuestion[]) {
+    const answers = new Map<string, number>();
+    // Identical (question, state) pairs share one request.
+    const pending = new Map<string, JudgeQuestion[]>();
+    for (const question of questions) {
+      const cacheKey = `${model}\u0000${question.question}\u0000${JSON.stringify(question.state)}`;
+      const hit = cache.get(cacheKey);
+      const group = pending.get(cacheKey);
+      if (hit !== undefined) answers.set(question.key, hit);
+      else if (group) group.push(question);
+      else pending.set(cacheKey, [question]);
+    }
+    if (!pending.size) return answers;
+    // The test guard reads the real process env, never an injected provider.
+    const nodeEnv = yield* withProcessEnv(Config.String("NODE_ENV").pipe(Config.option));
+    if (Option.getOrUndefined(nodeEnv) === "test" && !options.fetch) {
+      return yield* new JudgeUnavailable({ message: "Jev is off under bun test. Inject a fetch." });
+    }
+    const key = options.apiKey === undefined ? yield* provideEnv(codecaineSecretEffect("TYPESAFE_API_KEY")) : Redacted.make(options.apiKey);
+    if (!key || !Redacted.value(key)) return yield* new JudgeUnavailable({ message: "TYPESAFE_API_KEY is not set." });
+
+    const groups = [...pending];
+    // Run at most `concurrency` requests at once. A failed request drops only its own answers.
+    const settled = yield* Effect.forEach(
+      groups,
+      ([cacheKey, group]) =>
+        Effect.result(
+          askOne(key, group[0]!).pipe(
+            Effect.tap((p) =>
+              Effect.sync(() => {
+                remember(cacheKey, p);
+                for (const question of group) answers.set(question.key, p);
+              }),
+            ),
+          ),
+        ),
+      { concurrency },
+    );
+    const failed = settled.filter(Result.isFailure);
+    const first = failed[0];
+    if (first && failed.length === groups.length) {
+      return yield* new JudgeUnavailable({ message: `Jev answered none of ${groups.length} questions. ${first.failure.message}` });
+    }
+    return answers;
+  });
+
+  // Stays a Promise method: it implements the Judge seam that the sweep awaits.
+  return { ask: (questions) => Effect.runPromise(ask(questions)) };
 }

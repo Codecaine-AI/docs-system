@@ -8,7 +8,7 @@ import { checkAnswer } from "./answer";
 export function createFakeRewriter(
   fn: (request: RewriteRequest, strength: RewriteStrength) => string | Promise<string>,
 ): Rewriter {
-  // TODO(port:A-CALLBACK): rewrite: convertible: no await or throw in try, no runner in reach, no returned Promise
+  // Stays a Promise method: a test fake of the Promise-based Rewriter seam. checkAnswer throws its RewriteAnswerError.
   return {
     async rewrite(request, strength) {
       const started = performance.now();

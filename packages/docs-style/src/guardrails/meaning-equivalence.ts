@@ -22,7 +22,7 @@ function describe({ kind, before, after, why }: MeaningDifference): string {
   return `${label}${words}${why ? `: ${excerpt(why, 50)}` : ""}`;
 }
 
-// TODO(port:A-FN): checkMeaningEquivalence: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
+// Stays async: it awaits the Verifier seam. A failed compare becomes a failed check.
 /**
  * "meaning-equivalence": the Verifier says AFTER says exactly what BEFORE says. The check gates:
  * no Verifier, an error, or a malformed answer fails it, so the original block stays as it was. A

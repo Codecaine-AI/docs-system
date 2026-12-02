@@ -8,7 +8,7 @@ import path from "node:path";
 import { meaningMarkdown } from "../text";
 import type { BlockChange, SweepResult } from "../types";
 import { changeKey } from "./stage";
-import { Schema } from "effect"
+import { Data, Effect, Schema } from "effect"
 
 // TODO(port:S-STRUCT) BatchLine stays a TypeScript type: it uses `BlockChange["kind"]`, which has no exact Schema.
 /** One change as a reviewer reads it: both sides in the meaning view, plus the text around it. */
@@ -24,11 +24,11 @@ export interface BatchLine {
   before: string;
   /** The block after the change: a lead line plus "- " bullet lines for a structural rewrite. */
   after: string;
-  heading?: string;
-  previous?: string;
-  next?: string;
+  heading?: string | undefined;
+  previous?: string | undefined;
+  next?: string | undefined;
   /** The parent list item, for a nested list item. */
-  parent?: string;
+  parent?: string | undefined;
 }
 
 export const BatchIndex = Schema.Struct({
@@ -84,21 +84,31 @@ export function splitBatches(lines: readonly BatchLine[], size: number): BatchLi
   return batches;
 }
 
-// TODO(port:A-FN): writeBatches: convertible: no await or throw in try, no runner in reach, no returned Promise
+/** A batch file or index.json that could not be written. The message is the system's own. */
+export class BatchWriteError extends Data.TaggedError("BatchWriteError")<{ readonly message: string; readonly cause: unknown }> {}
+
+const write = (run: () => Promise<unknown>) =>
+  Effect.tryPromise({ try: run, catch: (cause) => new BatchWriteError({ message: cause instanceof Error ? cause.message : String(cause), cause }) });
+
 /** Writes batch-001.jsonl, batch-002.jsonl, and so on, plus index.json, into `out`. */
-export async function writeBatches(result: SweepResult, out: string, size: number, source?: string): Promise<BatchIndex> {
+export const writeBatchesEffect = Effect.fn("writeBatches")(function* (result: SweepResult, out: string, size: number, source?: string) {
   const lines = reviewLines(result);
   const batches = splitBatches(lines, size);
-  await mkdir(out, { recursive: true });
+  yield* write(() => mkdir(out, { recursive: true }));
   const width = Math.max(3, String(batches.length).length);
   const index: BatchIndex = { ...(source ? { source } : {}), size, total: lines.length, batches: [] };
   for (const [i, batch] of batches.entries()) {
     const file = `batch-${String(i + 1).padStart(width, "0")}.jsonl`;
-    await writeFile(path.join(out, file), batch.map((line) => JSON.stringify(line)).join("\n") + "\n");
+    yield* write(() => writeFile(path.join(out, file), batch.map((line) => JSON.stringify(line)).join("\n") + "\n"));
     index.batches.push({ file, count: batch.length, pages: [...new Set(batch.map((line) => line.page))] });
   }
-  await writeFile(path.join(out, "index.json"), `${JSON.stringify(index, null, 2)}\n`);
+  yield* write(() => writeFile(path.join(out, "index.json"), `${JSON.stringify(index, null, 2)}\n`));
   return index;
+});
+
+/** writeBatchesEffect as a Promise. Rejects with BatchWriteError. */
+export async function writeBatches(result: SweepResult, out: string, size: number, source?: string): Promise<BatchIndex> {
+  return Effect.runPromise(writeBatchesEffect(result, out, size, source));
 }
 
 // ---------------------------------------------------------------------------------------------

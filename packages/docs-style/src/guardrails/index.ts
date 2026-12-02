@@ -62,7 +62,7 @@ const passes = (check: GuardrailResult) => check.skipped === true || check.ok;
 
 const notRun = (id: GuardrailId): GuardrailResult => ({ id, ok: true, skipped: true, detail: "not run: an earlier check failed" });
 
-// TODO(port:A-FN): verifyRewrite: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: it awaits the Promise-based Judge and Verifier seams through its guardrails.
 /**
  * Judge one rewrite of one block. accepted is true when every check that ran is ok. The fact check
  * fails without a Judge and the meaning check fails without a Verifier, so a run without either

@@ -24,7 +24,7 @@ export interface ReportOptions {
   /** The page title. Default: "STE style sweep: A-B report". */
   title?: string;
   /** An independent reviewer's label for each accepted rewrite. Adds badges, a tally in A, and a filter in D. */
-  review?: ReviewOverlay;
+  review?: ReviewOverlay | undefined;
 }
 
 const FONTS =

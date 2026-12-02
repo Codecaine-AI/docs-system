@@ -76,7 +76,7 @@ export function applyAutofixes(
       before: blockMarkdown(block),
       after: blockMarkdown({ ...block, text }),
       ruleIds: [...new Set([...flagged, ...fixedBy])],
-      beforeSpans: block.text,
+      ...(block.text === undefined ? {} : { beforeSpans: block.text }),
       context: blockContext(doc, block.id),
     };
     const op: DocOp = { type: "updateBlock", blockId: block.id, text };

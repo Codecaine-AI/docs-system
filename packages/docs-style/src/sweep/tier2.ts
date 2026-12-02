@@ -33,7 +33,7 @@ export function withAnswer(finding: StyleFinding, probability: number | undefine
   return { ...finding, probability, overruled: threshold !== undefined && probability < threshold };
 }
 
-// TODO(port:A-FN): judgePage: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: it awaits the Promise-based Judge seam, and the sweep catches its JudgeUnavailable.
 /**
  * Asks Jev every question the page needs, never about an exempt block. Throws what the Judge
  * throws, JudgeUnavailable included.

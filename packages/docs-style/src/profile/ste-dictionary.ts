@@ -6,8 +6,9 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { withProcessEnv } from "../rewrite/env";
 import type { PartOfSpeech } from "./types";
-import { Schema } from "effect"
+import { Config, Data, Effect, Schema } from "effect"
 
 /** The dictionary's part-of-speech codes. "phrase" marks the two entries the spec prints without one. */
 export const StePartOfSpeech = Schema.Literals(["v", "n", "adj", "adv", "prep", "conj", "pron", "art", "phrase", "prefix"])
@@ -33,21 +34,32 @@ const DEFAULT_PATH = resolve(import.meta.dir, "../../../../proposals/ste-writing
 
 const CODES: Record<PartOfSpeech, StePartOfSpeech> = { verb: "v", noun: "n", adjective: "adj", adverb: "adv" };
 
+/** The dictionary file exists but cannot be read as a dictionary. */
+export class SteDictionaryError extends Data.TaggedError("SteDictionaryError")<{ readonly message: string }> {}
+
 /**
  * Loads the dictionary entries from `path`, else from $CODECAINE_STE_DICTIONARY, else from the
- * local research folder. Returns undefined when the file is missing, so callers can skip STE counts.
+ * local research folder. Succeeds with undefined when the file is missing, so callers can skip STE counts.
  */
-export function loadSteDictionary(path?: string): SteEntry[] | undefined {
-  const file = path ?? (process.env[STE_DICTIONARY_ENV] || DEFAULT_PATH);
+export const loadSteDictionaryEffect = Effect.fn("loadSteDictionary")(function* (path?: string) {
+  const file = path ?? (yield* Config.String(STE_DICTIONARY_ENV).pipe(Config.withDefault(DEFAULT_PATH)));
   if (!existsSync(file)) return undefined;
-  const data = JSON.parse(readFileSync(file, "utf8")) as { entries?: SteEntry[] };
-  if (!Array.isArray(data.entries)) throw new Error(`${file} has no "entries" array`);
+  const data = yield* Effect.try({
+    try: () => JSON.parse(readFileSync(file, "utf8")) as { entries?: SteEntry[] },
+    catch: (error) => new SteDictionaryError({ message: error instanceof Error ? error.message : String(error) }),
+  });
+  if (!Array.isArray(data.entries)) return yield* new SteDictionaryError({ message: `${file} has no "entries" array` });
   return data.entries.map(({ headword, part_of_speech, status, approved_forms }) => ({
     headword,
     part_of_speech,
     status,
     approved_forms: approved_forms ?? "",
   }));
+});
+
+/** loadSteDictionaryEffect against the process env as it is now. Throws SteDictionaryError. */
+export function loadSteDictionary(path?: string): SteEntry[] | undefined {
+  return Effect.runSync(withProcessEnv(loadSteDictionaryEffect(path)));
 }
 
 /**

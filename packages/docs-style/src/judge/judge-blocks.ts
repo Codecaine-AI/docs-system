@@ -16,7 +16,7 @@ function applies(spec: JudgeSpec, doc: DocDocument, blockId: string): boolean {
   return type !== undefined && spec.appliesTo.includes(type) && (spec.select?.(doc, blockId) ?? true);
 }
 
-// TODO(port:A-FN): judgeBlocks: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: it awaits the Promise-based Judge seam, and callers catch its JudgeUnavailable.
 /**
  * Tier 2 for one page: ask each rule's question about each target block it applies to, all in
  * one judge.ask() call, and return P(true) per (rule, block). Rules without a judge spec are

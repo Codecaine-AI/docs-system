@@ -19,7 +19,7 @@ export const brokenSentenceRule: StyleRule = {
       const listItem = block?.type === "list-item" && field.field === "text";
       return breaks(field.text, listItem).map(
         ({ start, end }): StyleMatch => ({
-          blockId: field.blockId,
+          ...(field.blockId === undefined ? {} : { blockId: field.blockId }),
           field: field.field,
           message: "Broken sentence: a period is followed by a lowercase word. A person must repair it.",
           evidence: field.text.slice(start, end),

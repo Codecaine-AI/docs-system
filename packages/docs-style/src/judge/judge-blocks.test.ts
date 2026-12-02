@@ -42,7 +42,7 @@ test("asks each rule about the target blocks it applies to, in one call, and ret
 test("does not call the judge when no target block applies", async () => {
   const judge: Judge = {
     async ask() {
-      throw new JudgeUnavailable("TYPESAFE_API_KEY is not set.");
+      throw new JudgeUnavailable({ message: "TYPESAFE_API_KEY is not set." });
     },
   };
   expect(await judgeBlocks({ doc, targets: [{ rule: judged, blockIds: ["h", "p2"] }], judge })).toEqual([]);

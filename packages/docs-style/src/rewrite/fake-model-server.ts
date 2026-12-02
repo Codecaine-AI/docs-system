@@ -39,10 +39,10 @@ export interface FakeModelServer {
 
 export const USAGE = { prompt_tokens: 812, completion_tokens: 37, total_tokens: 849 };
 
-// TODO(port:A-FN): startFakeModelServer: convertible: no await or throw in try, no runner in reach, no returned Promise
+// Stays async: a test HTTP server; node's listen and request stream are callback and stream APIs.
 export async function startFakeModelServer(answer: FakeModelServer["answer"]): Promise<FakeModelServer> {
   const state: Omit<FakeModelServer, "baseUrl" | "close"> = { probes: [], requests: [], answer };
-  // TODO(port:A-CALLBACK): createServer callback: it uses `for await`
+  // Stays async: a node request handler that reads the body stream with for await.
   const server = createServer(async (request, response) => {
     const path = request.url ?? "";
     if (request.method === "OPTIONS") return reply(response, 204);

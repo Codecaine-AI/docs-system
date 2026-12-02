@@ -26,7 +26,7 @@ export const sentenceLengthRule: StyleRule = {
         if (words <= limit) return [];
         return [
           {
-            blockId: field.blockId,
+            ...(field.blockId === undefined ? {} : { blockId: field.blockId }),
             field: field.field,
             message: `${instruction ? "Instruction" : "Sentence"} has ${words} words. The limit is ${limit}.`,
             evidence: sentence,

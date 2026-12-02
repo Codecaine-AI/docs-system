@@ -5,10 +5,10 @@
  * autofixes sit in one closed group because they need none.
  */
 import type { BlockChange } from "../types";
-import { CHECKS, renderCard } from "./cards";
+import { CHECKS, renderCard, type CardContext } from "./cards";
 import { esc, fmtInt, plural, relativeChange, signedPct } from "./html";
 import { isReviewable, lookFirst, needsReview, type ReviewPage, type RuleRow } from "./model";
-import { reviewFor, type ReviewOverlay } from "./review";
+import { reviewFor, type CardReview, type ReviewOverlay } from "./review";
 
 /** Gives each accepted rewrite a stable review key: page + block, with a suffix for repeats. */
 export function reviewKeys(pages: readonly ReviewPage[]): Map<BlockChange, string> {
@@ -28,6 +28,11 @@ export function reviewKeys(pages: readonly ReviewPage[]): Map<BlockChange, strin
 
 const ORDER: Record<string, number> = { accepted: 0, rejected: 1, error: 2, unchanged: 3 };
 
+/** The optional card keys, left out when absent. */
+function optionalCard(key: string | undefined, review: CardReview | undefined): Pick<CardContext, "key" | "review"> {
+  return { ...(key === undefined ? {} : { key }), ...(review === undefined ? {} : { review }) };
+}
+
 function pageSection(r: ReviewPage, keys: ReadonlyMap<BlockChange, string>, open: boolean, overlay: ReviewOverlay | undefined): string {
   const { page, counts } = r;
   const cardId = (change: BlockChange) => `c-${r.index}-${page.changes.indexOf(change)}`;
@@ -36,7 +41,7 @@ function pageSection(r: ReviewPage, keys: ReadonlyMap<BlockChange, string>, open
     .sort((a, b) => (ORDER[a.status] ?? 3) - (ORDER[b.status] ?? 3) || Number(needsReview(b)) - Number(needsReview(a)));
   const autofixes = page.changes.filter((c) => c.kind === "autofix");
   const cards = rewrites
-    .map((c) => renderCard(c, { id: cardId(c), path: page.path, key: keys.get(c), review: reviewFor(overlay, page.path, c) }))
+    .map((c) => renderCard(c, { id: cardId(c), path: page.path, ...optionalCard(keys.get(c), reviewFor(overlay, page.path, c)) }))
     .join("");
   const fixes = autofixes.length
     ? `<details class="autofixes"><summary>${plural(autofixes.length, "autofix", "autofixes")}, applied with no review</summary>${autofixes

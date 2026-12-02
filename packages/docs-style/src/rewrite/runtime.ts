@@ -7,8 +7,8 @@
  * resolves the env var of every client in a chain up front, so a missing OpenRouter key would
  * break calls that never needed it.
  */
-import { codecaineEnv, tokenGatewayKey, tokenGatewayUrl } from "./env";
-import { Schema } from "effect"
+import { Data, Effect, Redacted, Schema } from "effect";
+import { codecaineSecretEffect, processEnv, tokenGatewayKeyEffect, tokenGatewayUrlEffect, withProcessEnv } from "./env";
 
 export { TOKEN_GATEWAY_DEFAULT_URL } from "./env";
 export const OPENROUTER_URL = "https://openrouter.ai/api/v1";
@@ -44,36 +44,46 @@ export const Endpoint = Schema.Struct({
 })
 export type Endpoint = typeof Endpoint.Type
 
-// TODO(port:A-FN): chooseEndpoint: convertible: no await or throw in try, no runner in reach, no returned Promise
-/** The gateway when it answers (or when probe is false), else OpenRouter when a key exists. Throws otherwise. */
-export async function chooseEndpoint(options: RouteOptions, purpose: string): Promise<Endpoint> {
-  const gatewayUrl = (options.gatewayUrl ?? tokenGatewayUrl()).replace(/\/+$/, "");
-  const gatewayKey = options.gatewayKey ?? tokenGatewayKey();
-  if (gatewayKey && (options.probe === false || (await answers(gatewayUrl, gatewayKey)))) {
-    return { name: "token-gateway", baseUrl: gatewayUrl, apiKey: gatewayKey };
+/** Neither the gateway nor OpenRouter can serve a call. The message names what is missing. */
+export class NoModelRoute extends Data.TaggedError("NoModelRoute")<{ readonly message: string }> {}
+
+/** The gateway when it answers (or when probe is false), else OpenRouter when a key exists. Fails with NoModelRoute otherwise. */
+export const chooseEndpointEffect = Effect.fn("chooseEndpoint")(function* (options: RouteOptions, purpose: string) {
+  const gatewayUrl = (options.gatewayUrl ?? (yield* tokenGatewayUrlEffect())).replace(/\/+$/, "");
+  const gatewayKey = options.gatewayKey ?? (yield* tokenGatewayKeyEffect());
+  if (gatewayKey && (options.probe === false || (yield* answers(gatewayUrl, gatewayKey)))) {
+    const gateway: Endpoint = { name: "token-gateway", baseUrl: gatewayUrl, apiKey: gatewayKey };
+    return gateway;
   }
-  const openRouterKey = options.openRouterKey ?? codecaineEnv("OPENROUTER_API_KEY");
-  if (openRouterKey) return { name: "OpenRouter", baseUrl: OPENROUTER_URL, apiKey: openRouterKey };
+  const openRouterSecret = yield* codecaineSecretEffect("OPENROUTER_API_KEY");
+  const openRouterKey = options.openRouterKey ?? (openRouterSecret === undefined ? undefined : Redacted.value(openRouterSecret));
+  if (openRouterKey) {
+    const openRouter: Endpoint = { name: "OpenRouter", baseUrl: OPENROUTER_URL, apiKey: openRouterKey };
+    return openRouter;
+  }
   const gateway = gatewayKey
     ? `Token Gateway does not answer at ${gatewayUrl}`
     : "no Token Gateway key is set (TOKEN_GATEWAY_API_KEY, or ~/.config/token-gateway/mini-macbook-key or mini-key)";
-  throw new Error(`No ${purpose} route: ${gateway}, and OPENROUTER_API_KEY is not set in the process env or ~/.config/codecaine/env.`);
+  return yield* new NoModelRoute({
+    message: `No ${purpose} route: ${gateway}, and OPENROUTER_API_KEY is not set in the process env or ~/.config/codecaine/env.`,
+  });
+});
+
+/** chooseEndpointEffect against the process env as it is now. Rejects with NoModelRoute. */
+export async function chooseEndpoint(options: RouteOptions, purpose: string): Promise<Endpoint> {
+  return Effect.runPromise(withProcessEnv(chooseEndpointEffect(options, purpose)));
 }
 
-// TODO(port:A-FN): answers: it awaits or throws inside `try`, and a failed `yield*` never reaches `catch` or `finally`
 /** GET /models with the key and a short timeout. Any answer other than 2xx counts as down. */
-async function answers(gatewayUrl: string, key: string): Promise<boolean> {
-  try {
+const answers = (gatewayUrl: string, key: string) =>
+  Effect.tryPromise(async () => {
     const response = await fetch(`${gatewayUrl}/models`, {
       headers: { Authorization: `Bearer ${key}` },
       signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
     });
     await response.body?.cancel();
     return response.ok;
-  } catch {
-    return false;
-  }
-}
+  }).pipe(Effect.orElseSucceed(() => false));
 
 // TODO(port:S-STRUCT) Baml stays a TypeScript type: it uses `(typeof import("../../baml_client"))["b"]`, which has no exact Schema.
 export type Baml = {
@@ -90,8 +100,16 @@ let baml: Promise<Baml> | undefined;
  */
 export function loadBaml(): Promise<Baml> {
   baml ??= Promise.all([import("../../baml_client"), import("@boundaryml/baml")]).then(([client, runtime]) => {
-    if (!process.env.BAML_LOG) runtime.setLogLevel("warn");
+    if (!processEnv("BAML_LOG")) runtime.setLogLevel("warn");
     return { b: client.b, ClientRegistry: runtime.ClientRegistry, Collector: runtime.Collector };
   });
   return baml;
+}
+
+/** The collector's token counts, without keys for counts it does not know. */
+export function tokenCounts(usage: { inputTokens: number | null; outputTokens: number | null }): { inputTokens?: number; outputTokens?: number } {
+  return {
+    ...(usage.inputTokens === null ? {} : { inputTokens: usage.inputTokens }),
+    ...(usage.outputTokens === null ? {} : { outputTokens: usage.outputTokens }),
+  };
 }

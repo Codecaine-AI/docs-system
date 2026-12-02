@@ -3,24 +3,25 @@
  * turns a cut-off reply, a JSON array, or an escaped newline into a plain string, and none of those
  * may become doc text. Both adapters run this check, so tests with the fake see what runs do.
  */
+import { Data, Effect } from "effect";
 import type { RewriteRequest } from "../types";
 
 /** A model answer with a broken shape. The sweep records it as a failed attempt and retries. */
-export class RewriteAnswerError extends Error {
+export class RewriteAnswerError extends Data.TaggedError("RewriteAnswerError")<{
+  readonly message: string;
   /** Why the answer was rejected, in one short line. */
   readonly reason: string;
+}> {}
 
-  constructor(model: string, reason: string) {
-    super(`${model} answer rejected: ${reason}`);
-    this.name = "RewriteAnswerError";
-    this.reason = reason;
-  }
-}
+/** Fails with RewriteAnswerError when `answer` cannot be a rewrite of the request's block. */
+export const checkAnswerEffect = (request: RewriteRequest, answer: string, model: string): Effect.Effect<void, RewriteAnswerError> => {
+  const reason = answerProblem(request, answer);
+  return reason ? Effect.fail(new RewriteAnswerError({ message: `${model} answer rejected: ${reason}`, reason })) : Effect.void;
+};
 
 /** Throws RewriteAnswerError when `answer` cannot be a rewrite of the request's block. */
 export function checkAnswer(request: RewriteRequest, answer: string, model: string): void {
-  const reason = answerProblem(request, answer);
-  if (reason) throw new RewriteAnswerError(model, reason);
+  Effect.runSync(checkAnswerEffect(request, answer, model));
 }
 
 function answerProblem(request: RewriteRequest, answer: string): string | undefined {

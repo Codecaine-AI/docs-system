@@ -31,7 +31,7 @@ export const passiveVoiceRule: StyleRule = {
           .filter(({ byActor }) => byActor || instruction)
           .map(
             ({ start, end }): StyleMatch => ({
-              blockId: field.blockId,
+              ...(field.blockId === undefined ? {} : { blockId: field.blockId }),
               field: field.field,
               message: `Passive voice: "${sentence.slice(start, end)}".`,
               evidence: sentence.slice(start, end),

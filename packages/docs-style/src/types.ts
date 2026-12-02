@@ -14,7 +14,7 @@
  */
 import type { DeltaSpan, DocBlock, DocBlockType, DocDocument, DocOp } from "@codecaine-ai/docs-model";
 import type { LintContext, RuleMatch } from "@codecaine-ai/docs-model/lint";
-import { Schema } from "effect"
+import { Data, Schema } from "effect"
 
 export type { LintContext };
 
@@ -158,7 +158,8 @@ export interface Judge {
   ask(questions: readonly JudgeQuestion[]): Promise<Map<string, number>>;
 }
 
-export class JudgeUnavailable extends Error {}
+/** The judge service cannot answer: no key, the test guard, or every request of a call failed. */
+export class JudgeUnavailable extends Data.TaggedError("JudgeUnavailable")<{ readonly message: string }> {}
 
 /** fast = the cheap model (GPT-6 Luna). strong = the retry model (GPT-6.1 Sol). */
 export const RewriteStrength = Schema.Literals(["fast", "strong"])
@@ -186,11 +187,11 @@ export const RewriteRequest = Schema.Struct({
   markdown: Schema.mutableKey(Schema.String),
   tokens: Schema.mutableKey(Schema.Array(ProtectedToken)),
   /** Everything wrong with the block: structure findings first, then vocabulary hints. */
-  findings: Schema.mutableKey(Schema.Array(Schema.Struct({ ruleId: Schema.mutableKey(Schema.String), message: Schema.mutableKey(Schema.String), hint: Schema.mutableKey(Schema.String), evidence: Schema.mutableKey(Schema.String), sentence: Schema.mutableKey(Schema.optionalKey(Schema.String)) }))),
+  findings: Schema.mutableKey(Schema.Array(Schema.Struct({ ruleId: Schema.mutableKey(Schema.String), message: Schema.mutableKey(Schema.String), hint: Schema.mutableKey(Schema.String), evidence: Schema.mutableKey(Schema.String), sentence: Schema.mutableKey(Schema.optional(Schema.String)) }))),
   /** Sentences the model may change. Every other sentence must come back unchanged. */
   flaggedSentences: Schema.mutableKey(Schema.Array(Schema.String)),
   /** Nearby text, for meaning only. The model never edits it. */
-  context: Schema.mutableKey(Schema.Struct({ heading: Schema.mutableKey(Schema.optionalKey(Schema.String)), previous: Schema.mutableKey(Schema.optionalKey(Schema.String)), next: Schema.mutableKey(Schema.optionalKey(Schema.String)), parent: Schema.mutableKey(Schema.optionalKey(Schema.String)) })),
+  context: Schema.mutableKey(Schema.Struct({ heading: Schema.mutableKey(Schema.optional(Schema.String)), previous: Schema.mutableKey(Schema.optional(Schema.String)), next: Schema.mutableKey(Schema.optional(Schema.String)), parent: Schema.mutableKey(Schema.optional(Schema.String)) })),
   /** True when the model may answer with a lead sentence plus "- " bullets (a structural rewrite). */
   allowList: Schema.mutableKey(Schema.Boolean)
 })
@@ -242,7 +243,7 @@ export type MeaningVerdict = typeof MeaningVerdict.Type
  * lead line plus "- " lines, so hierarchy is visible. Throws when the model cannot answer.
  */
 export interface Verifier {
-  compare(input: { before: string; after: string; blockType: string; heading?: string }): Promise<MeaningVerdict>;
+  compare(input: { before: string; after: string; blockType: string; heading?: string | undefined }): Promise<MeaningVerdict>;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -293,7 +294,7 @@ export interface VerifyInput {
   /** The rewritten block's type, for the meaning verifier. Default "paragraph". */
   blockType?: string;
   /** The nearest heading above the block, for the meaning verifier. */
-  heading?: string;
+  heading?: string | undefined;
   /**
    * The depth of each block in afterBlocks, in the same order: 0 the lead, 1 a bullet, 2 a
    * sub-bullet. The renderer needs it so a sub-bullet does not read as a bullet. Default: 0 for
@@ -328,18 +329,18 @@ export interface SweepOptions {
    */
   corpus?: string;
   /** Pages that also get Tier 2 and Tier 3. Default: every page. Tier 1 always runs on every page. */
-  deepPages?: ReadonlySet<string>;
+  deepPages?: ReadonlySet<string> | undefined;
   /** Omit to skip Tier 2 and the fact-check guardrail. */
-  judge?: Judge;
+  judge?: Judge | undefined;
   /** Omit to skip Tier 3. */
-  rewriter?: Rewriter;
+  rewriter?: Rewriter | undefined;
   /**
    * The meaning verifier. Every change it checks must come back "same". Without it, Tier 3 is
    * skipped, as it is without a judge.
    */
-  verifier?: Verifier;
+  verifier?: Verifier | undefined;
   /** Rewrite calls in flight at once. Default 16. */
-  concurrency?: number;
+  concurrency?: number | undefined;
   onEvent?(event: SweepEvent): void;
 }
 
@@ -361,7 +362,7 @@ export interface BlockChange {
    * Guardrail results for the attempt that decided the status. An autofix has one check,
    * meaning-equivalence, when a Verifier compared it.
    */
-  verdict?: Verdict;
+  verdict?: Verdict | undefined;
   attempts?: {
     strength: RewriteStrength;
     model: string;
@@ -371,21 +372,21 @@ export interface BlockChange {
     failed: GuardrailId[];
   }[];
   /** Why the change errored or was rejected, in one line. */
-  reason?: string;
+  reason?: string | undefined;
   /**
    * The text of each block the change produces: the lead first, then any bullets with their depth.
    * This is the staging contract. A stage step recomputes ops from `produced` against the page as
    * it is then, for only the changes a person accepted, so rejecting one change never shifts
    * another. Set on accepted changes.
    */
-  produced?: { spans: DeltaSpan[]; depth: number }[];
+  produced?: { spans: DeltaSpan[]; depth: number }[] | undefined;
   /**
    * The block text the change starts from: the page's own text for an autofix, and the autofixed
    * text for a rewrite. With `produced`, it lets a review step render both sides in full.
    */
-  beforeSpans?: DeltaSpan[];
+  beforeSpans?: DeltaSpan[] | undefined;
   /** The text around the block when the change was made, for reviewers. Never edited. */
-  context?: { heading?: string; previous?: string; next?: string; parent?: string };
+  context?: { heading?: string | undefined; previous?: string | undefined; next?: string | undefined; parent?: string | undefined };
   /**
    * Set on a rewrite that copies an earlier one, as the earlier change's key ("page#blockId"): the
    * same block text, block type, and trigger findings got that outcome first, so this block gets
