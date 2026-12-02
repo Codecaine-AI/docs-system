@@ -17,6 +17,7 @@
     "external/sequence/packages/sequence"
   ],
   "scripts": {
+    "mirror": "gh release download effect-ui-9a74c82 -R Codecaine-AI/stack-port -D .mirror --skip-existing -p \"effect-ui-0.0.0-*\" && shasum -a 256 -c mirror.sha256",
     "docs": "bun packages/docs-cli/src/index.ts",
     "docs:canvas": "bun packages/docs-cli/src/index.ts serve --root ../canvas/docs --dev",
     "test": "bun scripts/test-packages.ts",

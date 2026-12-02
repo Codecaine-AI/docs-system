@@ -1,6 +1,5 @@
-import * as React from "react"
+import type { Html } from "@effect/ui/html"
 import { cva, type VariantProps } from "class-variance-authority"
-import { Slot } from "radix-ui"
 
 import { cn } from "./cn"
 
@@ -38,27 +37,20 @@ const buttonVariants = cva(
   }
 )
 
-function Button({
-  className,
-  variant = "default",
-  size = "default",
-  asChild = false,
-  ...props
-}: React.ComponentProps<"button"> &
-  VariantProps<typeof buttonVariants> & {
-    asChild?: boolean
-  }) {
-  const Comp = asChild ? Slot.Root : "button"
+type ButtonOptions = VariantProps<typeof buttonVariants> & { readonly class?: string | undefined }
 
-  return (
-    <Comp
-      data-slot="button"
-      data-variant={variant}
-      data-size={size}
-      className={cn(buttonVariants({ variant, size, className }))}
-      {...props}
-    />
-  )
+/**
+ * The button of the design system, as a builder: the caller chains its type,
+ * its handler and its children, as in
+ * `Button(h, { variant: "ghost", size: "sm" }).attr("type", "button").on("click", message).children("Save")`.
+ * `class` merges over the variant classes, as `className` did.
+ */
+function Button<M>(h: Html.H<M>, options: ButtonOptions = {}) {
+  const variant = options.variant ?? "default"
+  const size = options.size ?? "default"
+  return h.button
+    .attrs({ "data-slot": "button", "data-variant": variant, "data-size": size })
+    .class(cn(buttonVariants({ variant, size, className: options.class })))
 }
 
 export { Button, buttonVariants }

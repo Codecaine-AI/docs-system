@@ -1,9 +1,9 @@
-"use client";
-
-import type { ReactNode } from "react";
+import type { Html } from "@effect/ui/html";
+import type { DocView } from "../effect-ui/view";
 import type { DeltaSpan, DocBlock, DocBlockType } from "@codecaine-ai/docs-model/doc-schema";
 import { DOC_BLOCK_TYPES } from "@codecaine-ai/docs-model/doc-schema";
 import type { DocBlockLayout } from "./block-layout";
+import { invariant } from "../lib/invariant";
 import type { AppEmbedHost } from "../components/rich-text/app-embed-host";
 import { descriptors as canvasDescriptors } from "../components/canvas/descriptor";
 import { descriptors as codeDescriptors } from "../components/code/descriptor";
@@ -20,33 +20,51 @@ import { descriptors as componentTreeDescriptors } from "../components/component
 import { descriptors as pseudocodeDescriptors } from "../components/pseudocode/descriptor";
 import { descriptors as fileExplorerDescriptors } from "../components/file-explorer/descriptor";
 
-export type DocBlockRenderContext = {
-  /** Renders delta spans to inline React (bold/italic/strike/code/link/reference marks). */
-  renderText: (text: DeltaSpan[] | undefined) => ReactNode;
-  /** Renders the block's ordered children recursively. */
-  renderChildren: (block: DocBlock) => ReactNode;
-  /** Markdown string -> React; used by adapted MDX block implementations. */
-  renderMarkdown: (markdown: string) => ReactNode;
-  /** Canvas embed by id or legacy src (+ optional container view crop, D4/§4.4). */
-  renderCanvas?: (input: {
-    id: string;
-    canvasId?: string;
-    src?: string;
-    view?: string;
-    title?: string;
-  }) => ReactNode;
-  /** Sequence embed by id or sidecar src (mirrors `renderCanvas`). */
-  renderSequence?: (input: {
-    id: string;
-    sequenceId?: string;
-    src?: string;
-    title?: string;
-  }) => ReactNode;
-  /** Resolves a bundle-relative image/video src to a fetchable URL. */
-  resolveAssetSrc?: (src: string) => string;
-  /** Resolves `app-embed` references to URLs. Omit it and app embeds render their "App not available here" state. */
-  appEmbeds?: AppEmbedHost;
+/** What a `canvas` block hands `ctx.renderCanvas`. */
+export type DocCanvasEmbedInput = {
+  id: string;
+  canvasId?: string | undefined;
+  src?: string | undefined;
+  view?: string | undefined;
+  title?: string | undefined;
 };
+
+/** What a `sequence` block hands `ctx.renderSequence`. */
+export type DocSequenceEmbedInput = {
+  id: string;
+  sequenceId?: string | undefined;
+  src?: string | undefined;
+  title?: string | undefined;
+};
+
+/**
+ * What a block's `render` gets from the surface that draws it: the read
+ * renderer (DocBlockRenderer) or an editor node view. `M` is the message type
+ * of the component whose view is being built, and every function takes that
+ * view's `h` first, as an Effect UI view function does.
+ */
+export type DocBlockRenderContext<M = never> = {
+  /** Renders delta spans to inline nodes (bold/italic/strike/code/link/reference marks). */
+  renderText: (h: Html.H<M>, text: DeltaSpan[] | undefined) => DocView<M>;
+  /** Renders the block's ordered children recursively. */
+  renderChildren: (h: Html.H<M>, block: DocBlock) => DocView<M>;
+  /** Markdown string -> nodes; used by adapted MDX block implementations. */
+  renderMarkdown: (h: Html.H<M>, markdown: string) => DocView<M>;
+  /** Canvas embed by id or legacy src (+ optional container view crop, D4/§4.4). */
+  renderCanvas?: ((h: Html.H<M>, input: DocCanvasEmbedInput) => DocView<M>) | undefined;
+  /** Sequence embed by id or sidecar src (mirrors `renderCanvas`). */
+  renderSequence?: ((h: Html.H<M>, input: DocSequenceEmbedInput) => DocView<M>) | undefined;
+  /** Resolves a bundle-relative image/video src to a fetchable URL. */
+  resolveAssetSrc?: ((src: string) => string) | undefined;
+  /** Resolves `app-embed` references to URLs. Omit it and app embeds render their "App not available here" state. */
+  appEmbeds?: AppEmbedHost | undefined;
+};
+
+/**
+ * A block type's view: `(h, block, ctx) => nodes`. Key the block's own
+ * element with `block.id`, and key a component child with `block.id` too.
+ */
+export type DocBlockRender = <M>(h: Html.H<M>, block: DocBlock, ctx: DocBlockRenderContext<M>) => DocView<M>;
 
 export type { AppEmbedHost, AppEmbedRef } from "../components/rich-text/app-embed-host";
 
@@ -65,8 +83,8 @@ export type DocBlockDescriptor = {
    * NodeViews read this declaration; editable text nodes use the editor
    * host's shared text-lane fallback.
    */
-  layout?: DocBlockLayout;
-  render: (block: DocBlock, ctx: DocBlockRenderContext) => ReactNode;
+  layout?: DocBlockLayout | undefined;
+  render: DocBlockRender;
 };
 
 export { deltaToMarkdown, deltaToPlainText } from "./descriptor-helpers";
@@ -111,9 +129,7 @@ function buildRegistry(): Map<DocBlockType, DocBlockDescriptor> {
     duplicates.size ? `duplicate: ${[...duplicates].join(", ")}` : null,
   ].filter((issue): issue is string => issue !== null);
 
-  if (issues.length > 0) {
-    throw new Error(`Doc block registry drift — ${issues.join("; ")}`);
-  }
+  invariant(issues.length === 0, `Doc block registry drift — ${issues.join("; ")}`);
 
   return registry;
 }

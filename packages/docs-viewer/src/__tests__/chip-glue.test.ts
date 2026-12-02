@@ -1,10 +1,9 @@
 import { expect, test } from "bun:test";
-import { renderToStaticMarkup } from "react-dom/server";
-import { createElement, Fragment } from "react";
-import { renderDeltaSpans } from "../render/delta-spans";
+import { viewHtml } from "../effect-ui/testing/mount";
+import { DeltaSpans } from "../render/delta-spans";
 import { rehypeInlineCodeChips } from "../render/rehype-inline-code-chips";
 
-const html = (spans: Parameters<typeof renderDeltaSpans>[0]) => renderToStaticMarkup(createElement(Fragment, null, renderDeltaSpans(spans)));
+const html = (spans: Parameters<typeof DeltaSpans>[1]) => viewHtml((h) => DeltaSpans(h, spans));
 /** The text of each glue span, read to its matching close tag. */
 const glued = (markup: string) => {
   const out: string[] = [];
@@ -21,16 +20,16 @@ const glued = (markup: string) => {
   return out;
 };
 
-test("a chip and the punctuation after it render in one nowrap span, and the rest of the text follows", () => {
-  const markup = html([{ insert: "Call " }, { insert: "docs_read", attributes: { code: true } }, { insert: ", which returns the hash." }]);
+test("a chip and the punctuation after it render in one nowrap span, and the rest of the text follows", async () => {
+  const markup = await html([{ insert: "Call " }, { insert: "docs_read", attributes: { code: true } }, { insert: ", which returns the hash." }]);
   expect(glued(markup)).toEqual(["docs_read,"]);
   expect(markup).toContain("whitespace-nowrap");
   expect(markup.replace(/<[^>]+>/g, "")).toBe("Call docs_read, which returns the hash.");
 });
 
-test("a chip followed by a word or by nothing stays unglued", () => {
-  expect(glued(html([{ insert: "docs_read", attributes: { code: true } }, { insert: " returns the hash" }]))).toEqual([]);
-  expect(glued(html([{ insert: "Run " }, { insert: "docs_check", attributes: { code: true } }]))).toEqual([]);
+test("a chip followed by a word or by nothing stays unglued", async () => {
+  expect(glued(await html([{ insert: "docs_read", attributes: { code: true } }, { insert: " returns the hash" }]))).toEqual([]);
+  expect(glued(await html([{ insert: "Run " }, { insert: "docs_check", attributes: { code: true } }]))).toEqual([]);
 });
 
 test("markdown chips glue the punctuation of the text node after them", () => {
@@ -44,17 +43,17 @@ test("markdown chips glue the punctuation of the text node after them", () => {
   expect(glue.children.map((c) => c.tagName ?? c.value)).toEqual(["code", "."]);
 });
 
-test("an opening bracket before a chip joins it, and punctuation between two chips goes to one of them", () => {
-  const markup = html([{ insert: "the STE Profile page (" }, { insert: "docs/99-appendix/10-style-guide/30-ste-profile", attributes: { code: true } }, { insert: ")." }]);
+test("an opening bracket before a chip joins it, and punctuation between two chips goes to one of them", async () => {
+  const markup = await html([{ insert: "the STE Profile page (" }, { insert: "docs/99-appendix/10-style-guide/30-ste-profile", attributes: { code: true } }, { insert: ")." }]);
   expect(glued(markup)).toEqual(["(docs/99-appendix/10-style-guide/30-ste-profile)."]);
   // The glue span marks both sides, so the chip drops its padding next to the bracket and the period.
   expect(markup).toContain('data-chip-glue-before="true" data-chip-glue-after="true"');
-  const pair = html([{ insert: "a", attributes: { code: true } }, { insert: "(" }, { insert: "b", attributes: { code: true } }]);
+  const pair = await html([{ insert: "a", attributes: { code: true } }, { insert: "(" }, { insert: "b", attributes: { code: true } }]);
   expect(pair.replace(/<[^>]+>/g, "")).toBe("a(b");
 });
 
-test("a reference span next to a chip is never split, so its label prints once", () => {
-  const markup = html([{ insert: "(", attributes: { reference: { kind: "doc", path: "docs/settings", label: "Settings (" } } }, { insert: "x", attributes: { code: true } }]);
+test("a reference span next to a chip is never split, so its label prints once", async () => {
+  const markup = await html([{ insert: "(", attributes: { reference: { kind: "doc", path: "docs/settings", label: "Settings (" } } }, { insert: "x", attributes: { code: true } }]);
   expect(markup.replace(/<[^>]+>/g, "")).toBe("Settings (x");
   expect(glued(markup)).toEqual([]);
 });

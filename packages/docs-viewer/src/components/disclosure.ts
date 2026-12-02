@@ -1,4 +1,7 @@
-import { ChevronRight } from "lucide-react";
+import { Mount } from "@effect/ui";
+import type { Html } from "@effect/ui/html";
+import { Effect, Stream } from "effect";
+import { ChevronRightIcon } from "../effect-ui/icons";
 
 // Collapsible rows (each Interaction Surface operation) are native <details>
 // disclosures: the <summary> row is the operation line, everything below it
@@ -10,8 +13,8 @@ import { ChevronRight } from "lucide-react";
 // The summary is the row's one tab stop. This sheet removes the native
 // marker, turns the chevron, paints the hover wash and the focus ring (the
 // shared --docs-focus-ring, 2px, inside the row). Native summaries expose
-// their expanded state to assistive tech; in the live app the stable ref
-// callback below also mirrors it onto aria-expanded.
+// their expanded state to assistive tech; in the live app the
+// SyncDisclosureExpanded mount below also mirrors it onto aria-expanded.
 //
 // Opening and closing animate the body's height and opacity on the global
 // motion settings (the style rail's Transitions pane): open runs for
@@ -36,20 +39,29 @@ export const DISCLOSURE_STYLE = `
 `;
 
 /** The summary row's leading chevron; DISCLOSURE_STYLE turns it a quarter when the disclosure is open. */
-export function DisclosureChevron() {
-  return <ChevronRight aria-hidden="true" data-disclosure-chevron="true" />;
-}
+export const DisclosureChevron = <M>(h: Html.H<M>) => ChevronRightIcon(h, { "data-disclosure-chevron": "true" });
 
 /**
- * Ref callback for a disclosure's <details>: keeps its summary's
- * aria-expanded equal to `details.open` across native toggles. Pass it as is
- * (a stable function, so React attaches it once per mount); ref callbacks do
- * not run in static markup, where the native summary semantics stand alone.
+ * Mount for a disclosure's <details>: keeps its summary's aria-expanded equal
+ * to `details.open` across native toggles, as in
+ * `h.details.attr("data-disclosure", "true").onMount(SyncDisclosureExpanded())`.
+ * A mount does not run in static markup, where the native summary semantics
+ * stand alone.
  */
-export function syncDisclosureExpanded(details: HTMLDetailsElement | null): (() => void) | undefined {
-  if (!details) return undefined;
-  const sync = () => details.querySelector(":scope > summary")?.setAttribute("aria-expanded", details.open ? "true" : "false");
-  sync();
-  details.addEventListener("toggle", sync);
-  return () => details.removeEventListener("toggle", sync);
-}
+export const SyncDisclosureExpanded = Mount.makeStream(
+  "SyncDisclosureExpanded",
+  {},
+  (details: HTMLDetailsElement) =>
+    Stream.callback<never>(() =>
+      Effect.acquireRelease(
+        Effect.sync(() => {
+          const sync = () =>
+            details.querySelector(":scope > summary")?.setAttribute("aria-expanded", details.open ? "true" : "false");
+          sync();
+          details.addEventListener("toggle", sync);
+          return sync;
+        }),
+        (sync) => Effect.sync(() => details.removeEventListener("toggle", sync)),
+      )
+    ),
+);

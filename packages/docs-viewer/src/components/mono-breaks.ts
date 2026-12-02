@@ -1,4 +1,5 @@
-import { Fragment, type ReactNode } from "react";
+import type { Html } from "@effect/ui/html";
+import type { DocNode, DocView } from "../effect-ui/view";
 
 /**
  * Mono values (names, types, paths) never break mid-word. Their cells use
@@ -14,7 +15,7 @@ const MONO_BREAK_AFTER = /([/.\-|,])/;
 const MONO_NAME_BREAK_AFTER = /([/.\-_|,])/;
 const CAMEL_HUMP = /(?<=[a-z0-9])(?=[A-Z])/;
 
-export function monoBreaks(text: string, options?: { underscore?: boolean; camel?: boolean }): ReactNode {
+export const MonoBreaks = <M>(h: Html.H<M>, text: string, options?: { underscore?: boolean; camel?: boolean }): DocView<M> => {
   const pattern = options?.underscore ? MONO_NAME_BREAK_AFTER : MONO_BREAK_AFTER;
   // `camel` also breaks between camel humps (`Noncommercial|Topic`). Only for
   // a lone identifier (a type with no other break), where a hump break is
@@ -28,7 +29,13 @@ export function monoBreaks(text: string, options?: { underscore?: boolean; camel
     if (index % 2 === 1 && (index === parts.length - 1 || parts[index + 1] === "")) pieces.push("");
   });
   const kept = pieces.filter((piece, index) => piece !== "" || index === 0);
-  return kept.map((piece, index) => index < kept.length - 1 ? <Fragment key={index}>{piece}<wbr /></Fragment> : piece);
+  // Static text and breaks, matched by position.
+  const nodes: Array<DocNode<M>> = [];
+  for (const [index, piece] of kept.entries()) {
+    nodes.push(piece);
+    if (index < kept.length - 1) nodes.push(h.wbr);
+  }
+  return nodes;
 }
 
 /**
@@ -88,22 +95,21 @@ export function chipNeedsPieces(text: string): boolean {
   return chipPieces(text).length !== words.length;
 }
 
-const NOWRAP = { whiteSpace: "nowrap" } as const;
-
-/** `chipPieces` as React: nowrap pieces, a `<wbr>` between two adjacent words' pieces. */
-export function chipBreaks(text: string): ReactNode {
+/** `chipPieces` as view nodes: nowrap pieces, a `<wbr>` between two adjacent words' pieces. */
+export const ChipBreaks = <M>(h: Html.H<M>, text: string): DocView<M> => {
   if (!chipNeedsPieces(text)) return text;
   const pieces = chipPieces(text);
-  return pieces.map((piece, index) => {
-    if (/^\s+$/.test(piece)) return piece;
-    const breakBefore = index > 0 && !/^\s+$/.test(pieces[index - 1]);
-    return (
-      <Fragment key={index}>
-        {breakBefore && <wbr />}
-        <span data-chip-piece="" style={NOWRAP}>{piece}</span>
-      </Fragment>
-    );
-  });
+  const nodes: Array<DocNode<M>> = [];
+  for (const [index, piece] of pieces.entries()) {
+    if (/^\s+$/.test(piece)) {
+      nodes.push(piece);
+      continue;
+    }
+    const previous = pieces[index - 1];
+    if (previous !== undefined && !/^\s+$/.test(previous)) nodes.push(h.wbr);
+    nodes.push(h.span.attr("data-chip-piece", "").style({ whiteSpace: "nowrap" }).children(piece));
+  }
+  return nodes;
 }
 
 /**
@@ -123,22 +129,22 @@ export function listChipPieces(text: string): string[] {
  */
 export const WHOLE_CHIP_CLASSES = "whitespace-nowrap print:whitespace-normal";
 
-/** `listChipPieces` as React: nowrap pieces with a `<wbr>` between two pieces. Chromium breaks at a `<wbr>` even under nowrap. */
-export function listChipBreaks(text: string): ReactNode {
+/** `listChipPieces` as view nodes: nowrap pieces with a `<wbr>` between two pieces. Chromium breaks at a `<wbr>` even under nowrap. */
+export const ListChipBreaks = <M>(h: Html.H<M>, text: string): DocView<M> => {
   const pieces = listChipPieces(text);
   if (pieces.length === 1) return text;
-  return pieces.map((piece, index) => (
-    <Fragment key={index}>
-      {index > 0 && <wbr />}
-      <span data-chip-piece="" className={WHOLE_CHIP_CLASSES}>{piece}</span>
-    </Fragment>
-  ));
+  const nodes: Array<DocNode<M>> = [];
+  for (const [index, piece] of pieces.entries()) {
+    if (index > 0) nodes.push(h.wbr);
+    nodes.push(h.span.attr("data-chip-piece", "").class(WHOLE_CHIP_CLASSES).children(piece));
+  }
+  return nodes;
 }
 
 /**
  * Applies the whole-chip rule to every `<code>` already in `root` (DOM, not
- * React): a chip up to `maxChars` long gets WHOLE_CHIP_CLASSES and its list
- * pieces, as listChipBreaks renders it. The editor grid's idle cells use it,
+ * a view): a chip up to `maxChars` long gets WHOLE_CHIP_CLASSES and its list
+ * pieces, as ListChipBreaks renders it. The editor grid's idle cells use it,
  * so a table wraps its code the same in edit mode as in read mode.
  */
 export function applyWholeChips(root: ParentNode, maxChars: number): void {
@@ -148,13 +154,13 @@ export function applyWholeChips(root: ParentNode, maxChars: number): void {
     code.classList.add(...WHOLE_CHIP_CLASSES.split(" "));
     const pieces = listChipPieces(text);
     if (pieces.length === 1) continue;
-    const document = code.ownerDocument;
+    const owner = code.ownerDocument;
     code.replaceChildren(...pieces.flatMap((piece, index) => {
-      const span = document.createElement("span");
+      const span = owner.createElement("span");
       span.setAttribute("data-chip-piece", "");
       span.className = WHOLE_CHIP_CLASSES;
       span.textContent = piece;
-      return index > 0 ? [document.createElement("wbr"), span] : [span];
+      return index > 0 ? [owner.createElement("wbr"), span] : [span];
     }));
   }
 }

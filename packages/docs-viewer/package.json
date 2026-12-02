@@ -12,7 +12,7 @@
     "./page-transition": "./src/transitions/PageTransition.tsx",
     "./client": "./src/client.tsx",
     "./bundle-src": "./src/render/bundle-src.ts",
-    "./doc-block-renderer": "./src/render/DocBlockRenderer.tsx",
+    "./doc-block-renderer": "./src/render/DocBlockRenderer.react.tsx",
     "./doc-peek-panel": "./src/peek/DocPeekPanel.tsx",
     "./lab": "./src/lab/index.ts",
     "./plannotator": "./src/annotate/Plannotator.tsx",
@@ -28,6 +28,7 @@
   "dependencies": {
     "@codecaine-ai/annotations": "workspace:*",
     "@codecaine-ai/docs-model": "workspace:*",
+    "@effect/ui": "file:../../.mirror/effect-ui-0.0.0-9a74c82.tgz",
     "@floating-ui/react": "^0.27.19",
     "@tiptap/core": "^3.27.1",
     "@tiptap/extension-code": "^3.27.1",
@@ -40,12 +41,17 @@
     "clsx": "^2.1.1",
     "effect": "4.1.6",
     "highlight.js": "^11.11.1",
+    "html-url-attributes": "^3.0.0",
     "lucide-react": "^0.563.0",
+    "property-information": "^7.0.0",
     "radix-ui": "^1.4.3",
     "react-markdown": "^10.1.0",
     "rehype-highlight": "^7.0.2",
     "remark-gfm": "^4.0.1",
-    "tailwind-merge": "^3.4.0"
+    "remark-parse": "^11.0.0",
+    "remark-rehype": "^11.0.0",
+    "tailwind-merge": "^3.4.0",
+    "unified": "^11.0.0"
   },
   "devDependencies": {
     "@codecaine-ai/design-system": "workspace:*",
@@ -56,6 +62,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "happy-dom": "^20.9.0",
+    "playwright": "^1.58.2",
     "typescript": "7.0.2"
   }
 }

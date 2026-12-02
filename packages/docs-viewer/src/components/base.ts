@@ -1,6 +1,5 @@
-"use client";
-
-import type { ReactNode } from "react";
+import type { Html } from "@effect/ui/html";
+import type { DocView } from "../effect-ui/view";
 
 /**
  * Base shape of a docs-block component implementation. These originated in
@@ -10,8 +9,8 @@ import type { ReactNode } from "react";
  * `render`. The MDX parsing side (tag registry, attr/body parsers) is gone.
  */
 
-export type DocsMdxBlockRenderContext = {
-  renderMarkdown: (markdown: string) => ReactNode;
+export type DocsMdxBlockRenderContext<M = never> = {
+  renderMarkdown: (h: Html.H<M>, markdown: string) => DocView<M>;
 };
 
 export type DocsMdxParsedBlock<TData> = {
@@ -29,8 +28,10 @@ export abstract class DocsMdxBlock<TData> {
   abstract readonly label: string;
   abstract readonly agentDescription: string;
 
-  abstract render(
+  /** The block's view, built with the caller's `h`. A block with state of its own returns a component child keyed by `block.sourceId`. */
+  abstract render<M>(
+    h: Html.H<M>,
     block: DocsMdxParsedBlock<TData>,
-    ctx: DocsMdxBlockRenderContext,
-  ): ReactNode;
+    ctx: DocsMdxBlockRenderContext<M>,
+  ): DocView<M>;
 }

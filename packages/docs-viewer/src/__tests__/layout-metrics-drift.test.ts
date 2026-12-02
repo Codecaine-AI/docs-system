@@ -68,9 +68,10 @@ import { PROSE_FLOOR_CH, TEXT_COLUMN_SHARE, WHOLE_CHIP_MAX_CHARS, WRAP_THRESHOLD
 import { tableCellKinds } from "../components/structured-table/cell-kind";
 import { liftBacktickCode } from "../components/structured-table/cell-code";
 import { chipKind } from "../components/typed-chip";
-import { chipNeedsPieces, chipPieces, listChipPieces, monoBreaks } from "../components/mono-breaks";
+import { chipNeedsPieces, chipPieces, listChipPieces, MonoBreaks } from "../components/mono-breaks";
 import { INLINE_CODE_CLASSES } from "../render/block-classes";
-import { renderDeltaSpans } from "../render/delta-spans";
+import { viewHtml } from "../effect-ui/testing/mount";
+import { DeltaSpans } from "../render/delta-spans";
 import { StackBlock } from "../components/stack/StackDocsBlock";
 import { TREE_ROWS_CSS } from "../components/outline-rows/tree-rows";
 import { FILE_TREE_VARS } from "../components/file-tree/FileTreeDocsBlock";
@@ -302,10 +303,11 @@ describe("inline code chips (docs-model layout/chips.ts)", () => {
     expect(modelListChipPieces(text)).toEqual(listChipPieces(text));
   });
 
-  test.each(texts.filter((text) => text.trim()))("a chip of %p renders the pieces and breaks the lint measures", (text) => {
-    const html = renderToStaticMarkup(createElement(Fragment, null, renderDeltaSpans([{ insert: text, attributes: { code: true } }])));
+  test.each(texts.filter((text) => text.trim()))("a chip of %p renders the pieces and breaks the lint measures", async (text) => {
+    const html = await viewHtml((h) => DeltaSpans(h, [{ insert: text, attributes: { code: true } }]));
     const inner = /^<code[^>]*>([\s\S]*)<\/code>$/.exec(html)?.[1] ?? "";
-    const escape = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    // The HTML of DOM text: a quote stays as it is.
+    const escape = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     if (!modelChipNeedsPieces(text)) {
       expect(inner).toBe(escape(text));
       return;
@@ -318,7 +320,7 @@ describe("inline code chips (docs-model layout/chips.ts)", () => {
         expected += piece;
         previousWord = false;
       } else {
-        expected += `${previousWord ? "<wbr/>" : ""}<span data-chip-piece="" style="white-space:nowrap">${escape(piece)}</span>`;
+        expected += `${previousWord ? "<wbr>" : ""}<span data-chip-piece="" style="white-space:nowrap">${escape(piece)}</span>`;
         previousWord = true;
       }
     }
@@ -397,10 +399,10 @@ describe("mono break points (docs-model layout/chips.ts monoBreakPieces)", () =>
   test.each([
     "plain", "a/b", "a//b", `${"x".repeat(80)}/`, "-a", "a-", "@spectre/*", "apps/{frontend,backend,data-backend,tailer}/",
     "packages/docs-model/src/layout/metrics.ts", "one two/three", "a|b,c.d-e", "",
-  ])("monoBreaks(%p) puts a <wbr> exactly between the model's pieces", (text) => {
+  ])("MonoBreaks(%p) puts a <wbr> exactly between the model's pieces", async (text) => {
     const escape = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    const html = renderToStaticMarkup(createElement(Fragment, null, monoBreaks(text)));
-    expect(html).toBe(monoBreakPieces(text).map(escape).join("<wbr/>"));
+    const html = await viewHtml((h) => MonoBreaks(h, text));
+    expect(html).toBe(monoBreakPieces(text).map(escape).join("<wbr>"));
   });
 });
 

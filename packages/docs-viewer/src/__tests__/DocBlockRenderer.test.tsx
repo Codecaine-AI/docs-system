@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "bun:test";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import sampleDoc from "@codecaine-ai/docs-model/fixtures/sample.doc.json";
 import { validateDocDocument } from "@codecaine-ai/docs-model/doc-schema";
-import DocBlockRenderer from "../render/DocBlockRenderer";
+import DocBlockRenderer from "../render/DocBlockRenderer.react";
 import { DocsClientProvider, type CanvasEmbedProps } from "../client";
 
 /**

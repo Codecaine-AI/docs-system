@@ -19,10 +19,9 @@ export * from "./annotate/useTransientHighlights";
 
 export {
   default as DocBlockRenderer,
-  renderDeltaSpans,
   type DocBlockRendererProps,
   type DocBlockSaveResult,
-} from "./render/DocBlockRenderer";
+} from "./render/DocBlockRenderer.react";
 export {
   default as Plannotator,
   type PlannotatorProps,

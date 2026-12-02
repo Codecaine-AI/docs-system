@@ -1,6 +1,5 @@
-import type { HTMLAttributes, ReactNode } from "react";
-
-type DataAttributes = { [Key in `data-${string}`]?: string | number | boolean | undefined };
+import type { Html } from "@effect/ui/html";
+import type { DocView, ViewAttrs } from "../effect-ui/view";
 
 /**
  * A name with a hover / focus tooltip (restored from 4ca4e05, restyled for
@@ -15,12 +14,15 @@ type DataAttributes = { [Key in `data-${string}`]?: string | number | boolean | 
  * `children` follow the name inside the hover target (a field's `?` marker),
  * so in print the description lands after them, not between them.
  *
+ * `nameAttrs` and `tipAttrs` are DOM attribute bags (`class`, `data-*`); the
+ * helper owns `id`, `tabindex`, `aria-describedby` and `role`.
+ *
  * `focusable={false}` is for a name inside a control that already takes focus
  * (an operation's <summary>): the name gets no tab stop of its own and no
  * aria-describedby; the host shows the tooltip on the control's focus and
  * wires the description to the control.
  */
-export function DescribedName({
+export const DescribedName = <M>(h: Html.H<M>, {
   id,
   name,
   tip,
@@ -29,20 +31,23 @@ export function DescribedName({
   tipAttrs,
   focusable = true,
 }: {
-  id: string;
-  name: ReactNode;
-  tip: ReactNode;
-  children?: ReactNode;
-  nameAttrs?: Omit<HTMLAttributes<HTMLSpanElement>, "id" | "tabIndex" | "aria-describedby"> & DataAttributes;
-  tipAttrs?: Omit<HTMLAttributes<HTMLSpanElement>, "id" | "role"> & DataAttributes;
-  focusable?: boolean;
-}) {
-  return <span data-described="true">
-    <span {...nameAttrs} data-has-description="true" {...(focusable ? { tabIndex: 0, "aria-describedby": id } : {})}>{name}</span>
-    {children}
-    <span {...tipAttrs} role="tooltip" id={id} data-description-tip="true">{tip}</span>
-  </span>;
-}
+  readonly id: string;
+  readonly name: DocView<M>;
+  readonly tip: DocView<M>;
+  readonly children?: DocView<M>;
+  readonly nameAttrs?: ViewAttrs | undefined;
+  readonly tipAttrs?: ViewAttrs | undefined;
+  readonly focusable?: boolean | undefined;
+}) =>
+  h.span.attr("data-described", "true").children(
+    h.span
+      .attrs(nameAttrs ?? {})
+      .attr("data-has-description", "true")
+      .attrs(focusable ? { tabindex: "0", "aria-describedby": id } : {})
+      .children(name),
+    children,
+    h.span.attrs(tipAttrs ?? {}).attrs({ role: "tooltip", id, "data-description-tip": "true" }).children(tip),
+  );
 
 /**
  * Tooltip look. Every color is a panel role token, so inside a dark code
