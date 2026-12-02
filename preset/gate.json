@@ -1,0 +1,11 @@
+{
+  "lane": "effect",
+  "exclude": [
+    "external",
+    "packages/docs-mcp"
+  ],
+  "reason": {
+    "external": "Git submodules of the canvas, sequence and annotations repos. Each repo ports its own code.",
+    "packages/docs-mcp": "Batch 1.2 ports the MCP server on its own branch."
+  }
+}
