@@ -69,11 +69,11 @@ The workbench wires `StandaloneCanvasEmbed` into the slot as a read-only embed:
 
 - Inline surface
 
-  - An inert `InteractiveCanvasViewer` renders the real canvas. Drag, pan, and wheel zoom are not captured.
+  - An inert `CanvasViewer` renders the real canvas. Drag, pan, and wheel zoom are not captured.
 
   - `view` fits the viewport to the named container or section's bounds. An unknown id shows a View not found notice.
 
-  - A host that passes `onObjectSelect` keeps the inline viewer interactive instead, so canvas objects stay selectable for annotation targeting.
+  - When annotation targeting sets `selectable`, the inline viewer stays live instead of inert, so canvas objects stay selectable.
 
 - Overlay controls
 

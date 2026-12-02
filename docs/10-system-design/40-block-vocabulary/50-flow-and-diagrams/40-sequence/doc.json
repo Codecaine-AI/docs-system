@@ -1017,12 +1017,12 @@
           "insert": ", and renders the read-only "
         },
         {
-          "insert": "SequenceViewer",
+          "insert": "SequenceDiagram",
           "attributes": {
             "code": true,
             "reference": {
               "kind": "source",
-              "path": "external/sequence/packages/sequence/src/SequenceViewer.tsx"
+              "path": "external/sequence/packages/sequence/src/render/SequenceDiagram.ts"
             }
           }
         },
@@ -1298,25 +1298,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A host can pass its own measurer through the "
-        },
-        {
-          "insert": "measure",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " prop of "
-        },
-        {
-          "insert": "SequenceViewer",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " or the "
+          "insert": "A host can pass its own measurer as the "
         },
         {
           "insert": "measure",
@@ -1334,7 +1316,25 @@
           }
         },
         {
-          "insert": "."
+          "insert": " or "
+        },
+        {
+          "insert": "renderSequenceSvgString",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". "
+        },
+        {
+          "insert": "SequenceDiagram",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " takes no measurer and lays out with the default metrics."
         }
       ],
       "children": []

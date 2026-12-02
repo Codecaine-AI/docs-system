@@ -674,7 +674,7 @@
           "insert": "An inert "
         },
         {
-          "insert": "InteractiveCanvasViewer",
+          "insert": "CanvasViewer",
           "attributes": {
             "code": true
           }
@@ -712,16 +712,16 @@
       },
       "text": [
         {
-          "insert": "A host that passes "
+          "insert": "When annotation targeting sets "
         },
         {
-          "insert": "onObjectSelect",
+          "insert": "selectable",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " keeps the inline viewer interactive instead, so canvas objects stay selectable for annotation targeting."
+          "insert": ", the inline viewer stays live instead of inert, so canvas objects stay selectable."
         }
       ],
       "children": []
