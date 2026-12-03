@@ -118,15 +118,22 @@ jobs:
           bun-version: ${{ env.BUN_VERSION }}
 
       # Members flipped to Effect UI install @effect/ui from .mirror/ (gitignored).
-      # The tarballs are release assets of the private stack-port repo, so the
-      # download needs a token that can read them.
+      # The tarballs are public release assets of this repo (tag effect-ui-9a74c82),
+      # so the download needs no token. Each mirror.sha256 still checks every file.
       - name: Download the pinned @effect/ui tarballs
         working-directory: core
-        env:
-          GH_TOKEN: ${{ secrets.STACK_PORT_RELEASES_TOKEN }}
         run: |
-          for sums in */mirror.sha256; do
-            (cd "$(dirname "$sums")" && bun run mirror)
+          base=https://github.com/Codecaine-AI/docs-system/releases/download/effect-ui-9a74c82
+          for sums in mirror.sha256 */mirror.sha256; do
+            [ -f "$sums" ] || continue
+            (
+              cd "$(dirname "$sums")"
+              mkdir -p .mirror
+              while read -r _ path; do
+                [ -f "$path" ] || curl -fsSL --retry 3 -o "$path" "$base/$(basename "$path")"
+              done < mirror.sha256
+              shasum -a 256 -c mirror.sha256
+            )
           done
 
       # Not --frozen-lockfile: core's lock at CORE_SHA need not match the tree
@@ -199,15 +206,22 @@ jobs:
           bun-version: ${{ env.BUN_VERSION }}
 
       # Members flipped to Effect UI install @effect/ui from .mirror/ (gitignored).
-      # The tarballs are release assets of the private stack-port repo, so the
-      # download needs a token that can read them.
+      # The tarballs are public release assets of this repo (tag effect-ui-9a74c82),
+      # so the download needs no token. Each mirror.sha256 still checks every file.
       - name: Download the pinned @effect/ui tarballs
         working-directory: core
-        env:
-          GH_TOKEN: ${{ secrets.STACK_PORT_RELEASES_TOKEN }}
         run: |
-          for sums in */mirror.sha256; do
-            (cd "$(dirname "$sums")" && bun run mirror)
+          base=https://github.com/Codecaine-AI/docs-system/releases/download/effect-ui-9a74c82
+          for sums in mirror.sha256 */mirror.sha256; do
+            [ -f "$sums" ] || continue
+            (
+              cd "$(dirname "$sums")"
+              mkdir -p .mirror
+              while read -r _ path; do
+                [ -f "$path" ] || curl -fsSL --retry 3 -o "$path" "$base/$(basename "$path")"
+              done < mirror.sha256
+              shasum -a 256 -c mirror.sha256
+            )
           done
 
       - name: Install workspace dependencies
@@ -281,15 +295,22 @@ jobs:
           bun-version: ${{ env.BUN_VERSION }}
 
       # Members flipped to Effect UI install @effect/ui from .mirror/ (gitignored).
-      # The tarballs are release assets of the private stack-port repo, so the
-      # download needs a token that can read them.
+      # The tarballs are public release assets of this repo (tag effect-ui-9a74c82),
+      # so the download needs no token. Each mirror.sha256 still checks every file.
       - name: Download the pinned @effect/ui tarballs
         working-directory: core
-        env:
-          GH_TOKEN: ${{ secrets.STACK_PORT_RELEASES_TOKEN }}
         run: |
-          for sums in */mirror.sha256; do
-            (cd "$(dirname "$sums")" && bun run mirror)
+          base=https://github.com/Codecaine-AI/docs-system/releases/download/effect-ui-9a74c82
+          for sums in mirror.sha256 */mirror.sha256; do
+            [ -f "$sums" ] || continue
+            (
+              cd "$(dirname "$sums")"
+              mkdir -p .mirror
+              while read -r _ path; do
+                [ -f "$path" ] || curl -fsSL --retry 3 -o "$path" "$base/$(basename "$path")"
+              done < mirror.sha256
+              shasum -a 256 -c mirror.sha256
+            )
           done
 
       - name: Install workspace dependencies
