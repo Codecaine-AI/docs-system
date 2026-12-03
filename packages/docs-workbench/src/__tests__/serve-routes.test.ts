@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, onTestFinished, test } from "bun:test";
 import { mkdtemp, mkdir, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -537,7 +537,9 @@ describe("runExport public-site config", () => {
   });
 
   test("rejects a non-http(s) repo URL before writing anything", async () => {
-    const outDir = join(await mkdtemp(join(tmpdir(), "docs-export-site-bad-")), "out");
+    const temp = await mkdtemp(join(tmpdir(), "docs-export-site-bad-"));
+    onTestFinished(() => rm(temp, { recursive: true, force: true }));
+    const outDir = join(temp, "out");
     for (const bad of ["javascript:alert(1)", "github.com/a/b", "ftp://example.com/repo"]) {
       await expect(runExport({ docsRoot, outDir, repoUrl: bad })).rejects.toThrow(/--repo-url/);
     }

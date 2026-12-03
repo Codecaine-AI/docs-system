@@ -1,6 +1,6 @@
-import { expect, test } from "bun:test";
+import { expect, onTestFinished, test } from "bun:test";
 import { existsSync } from "node:fs";
-import { chmod, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { chmod, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { $ } from "bun";
@@ -10,6 +10,12 @@ import { BLOCK_GROUPS, type Brief } from "./schema";
 import { REPO, SOURCE_REF, SOURCE_ROOT, cleanEnv, docsMcpEnv, freezeSources, pagePath, parseTranscript, sourcePaths, sourceRepo, writtenPageDir } from "./write";
 
 const repoBriefs = briefs as Brief[];
+
+async function scratch(prefix: string): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), prefix));
+  onTestFinished(() => rm(dir, { recursive: true, force: true }));
+  return dir;
+}
 
 test("the repo holds briefs 1 to 5, 7, 8 and 10, with unique slugs and no path outside this repo", () => {
   expect(repoBriefs.map((b) => b.id)).toEqual([1, 2, 3, 4, 5, 7, 8, 10]);
@@ -39,7 +45,7 @@ test("a brief's repo sources resolve to the round 0 snapshot, not the worktree, 
 });
 
 test("writers that start at once on a fresh system root share one core layout", async () => {
-  const root = await mkdtemp(join(tmpdir(), "qc-system-"));
+  const root = await scratch("qc-system-");
   const envs = await Promise.all([1, 2, 3].map((n) => docsMcpEnv(join(root, `state-${n}`), root)));
   expect(new Set(envs.map((e) => e.CODECAINE_DOCS_PACKAGE_ROOT))).toEqual(new Set([join(root, ".tmp/quality-climb/core-layout/docs-system/packages/docs-mcp")]));
 });
@@ -57,7 +63,7 @@ test("the writer transcript yields tool calls, tokens and cost", () => {
 });
 
 test("a writer round writes each brief into <set>/<NN>-<slug> with metrics and page.json, and keeps a finished page", async () => {
-  const bin = await mkdtemp(join(tmpdir(), "qc-fake-claude-"));
+  const bin = await scratch("qc-fake-claude-");
   const calls = join(bin, "calls.log");
   // A stand-in for claude: it writes the page the prompt names into its working corpus and reports success.
   await writeFile(join(bin, "claude"), `#!/bin/sh
@@ -71,7 +77,7 @@ echo '{"type":"result","is_error":false,"num_turns":1,"duration_ms":5,"total_cos
   // The writer runs `claude` from the PATH of its own process, so the test runs the write command with the stand-in first on that PATH.
   const searchPath = Effect.runSync(Config.String("PATH"));
   const env = cleanEnv({ PATH: `${bin}:${searchPath}` });
-  const out = await mkdtemp(join(tmpdir(), "qc-write-all-"));
+  const out = await scratch("qc-write-all-");
   const two = [repoBriefs[0]!, { ...repoBriefs.find((b) => b.set === "held-out")!, local: true }];
   const write = async (briefsToWrite: unknown[], concurrency: number) => {
     const file = join(out, "briefs.json");
@@ -94,7 +100,7 @@ echo '{"type":"result","is_error":false,"num_turns":1,"duration_ms":5,"total_cos
 }, 60_000);
 
 test("the write command refuses a brief whose slug would leave its page folder, and deletes nothing", async () => {
-  const out = await mkdtemp(join(tmpdir(), "qc-write-cli-"));
+  const out = await scratch("qc-write-cli-");
   const keep = join(out, "climb", "01-finished");
   await $`mkdir -p ${keep}`;
   await writeFile(join(keep, "metrics.json"), "{}");
