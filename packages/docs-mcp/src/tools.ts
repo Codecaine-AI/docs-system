@@ -253,8 +253,9 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
     renderedImages?: ReadonlyMap<string, string>;
     sidecars?: ReadonlyMap<string, unknown>;
     loadSidecar?: (blockId: string) => Promise<unknown>;
-  }): Promise<{ blocking: Issue[]; advisory: Issue[] }> {
-    if (!judgeClient || judgeChecks.length === 0) return { blocking: [], advisory: [] };
+  }): Promise<{ blocking: Issue[]; advisory: Issue[]; completedChecks: Set<string> }> {
+    const completedChecks = new Set<string>();
+    if (!judgeClient || judgeChecks.length === 0) return { blocking: [], advisory: [], completedChecks };
     const uniqueBlockIds: string[] = [];
     const seen = new Set<string>();
     for (const blockId of params.blockIds) {
@@ -266,7 +267,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
         uniqueBlockIds.push(blockId);
       }
     }
-    if (uniqueBlockIds.length === 0) return { blocking: [], advisory: [] };
+    if (uniqueBlockIds.length === 0) return { blocking: [], advisory: [], completedChecks };
 
     const blocking: Issue[] = [];
     const advisory: Issue[] = [];
@@ -320,13 +321,14 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
         if (!input) continue;
         const verdicts = await raceDeadline(judgeClient.evaluateBlock(input, applicable));
         if (!verdicts) return;
+        for (const v of verdicts) completedChecks.add(`${blockId}\0${v.checkId}`);
         const issues = JudgeClient.toIssues(blockId, verdicts);
         blocking.push(...issues.blocking);
         advisory.push(...issues.advisory);
       }
     };
     await Promise.all(Array.from({ length: concurrency }, () => worker()));
-    return { blocking: dedupeIssues(blocking), advisory: dedupeIssues(advisory) };
+    return { blocking: dedupeIssues(blocking), advisory: dedupeIssues(advisory), completedChecks };
   }
   // Only patches emitted through this adapter can be undone here. In particular,
   // another project's opaque patch ID cannot select a root-relative ledger entry.
@@ -467,6 +469,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
 
       // Run block-level multimodal Decisions Judge on touched blocks (deferring part-built blocks like canvas per page).
       const touchedForTracker = new Set(touched);
+      let completedJudgeChecks = new Set<string>();
       if (judgeClient) {
         const scopeKey = pendingScopeKey(docWrite.ctx.taskId, pageKey);
         const readyToJudge: string[] = [];
@@ -495,10 +498,18 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
           },
         });
         rawBlocking.push(...judged.blocking);
+        completedJudgeChecks = judged.completedChecks;
       }
 
-      // Single TryTracker pass per write over all merged deterministic + Judge findings so counters never reset each other.
-      blocking = tryTracker.filterForWrite(docWrite.ctx.taskId, pageKey, touchedForTracker, dedupeIssues(rawBlocking));
+      // Single TryTracker pass per write over all merged deterministic + Judge findings.
+      // Preserve retry counters for judge.* checks when no verdict arrived (e.g. deadline timeout or fail-open).
+      blocking = tryTracker.filterForWrite(
+        docWrite.ctx.taskId,
+        pageKey,
+        touchedForTracker,
+        dedupeIssues(rawBlocking),
+        (block, check) => check.startsWith("judge.") && !completedJudgeChecks.has(`${block}\0${check}`),
+      );
     }
 
     const hash = String(result.hash ?? result.docHash ?? result.componentHash ?? "saved");
@@ -568,14 +579,32 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
     docHash: string,
     result: Record<string, any>,
     findings: ComponentFinding[],
-    options: { blocking?: boolean; images?: DocsToolContent[]; extraIssues?: readonly Issue[]; taskId?: string; project?: string } = {},
+    options: {
+      blocking?: boolean;
+      images?: DocsToolContent[];
+      extraIssues?: readonly Issue[];
+      extraTouchedBlocks?: readonly string[];
+      completedJudgeChecks?: ReadonlySet<string>;
+      taskId?: string;
+      project?: string;
+    } = {},
   ) {
     const rawIssues = [
       ...(options.blocking === false ? [] : blockingFindings(findings).map((f) => componentFindingToIssue(f, blockId))),
       ...(options.extraIssues ?? []),
     ];
     const pageKey = options.project ? baselineKey(options.project, path) : normalizeBundlePath(path);
-    const issues = options.taskId ? tryTracker.filterForWrite(options.taskId, pageKey, new Set([blockId]), dedupeIssues(rawIssues)) : dedupeIssues(rawIssues);
+    const touchedSet = new Set([blockId, ...(options.extraTouchedBlocks ?? [])]);
+    const completed = options.completedJudgeChecks ?? new Set<string>();
+    const issues = options.taskId
+      ? tryTracker.filterForWrite(
+          options.taskId,
+          pageKey,
+          touchedSet,
+          dedupeIssues(rawIssues),
+          (b, c) => c.startsWith("judge.") && !completed.has(`${b}\0${c}`),
+        )
+      : dedupeIssues(rawIssues);
     return applied(store, path, { ...result, hash: docHash, componentHash: result.componentHash ?? result.hash }, undefined, {
       issues,
       images: options.images,
@@ -1054,6 +1083,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
           if (read.type === "sequence") markSequenceTouched(ctx.taskId, args.project, read.src);
           const seqErrors = sequenceStructuralFindings(result.sequence, { includeAdvisory: false });
           let judgeBlocking: Issue[] = [];
+          let seqCompletedJudgeChecks: Set<string> | undefined;
           if (judgeClient) {
             const page = await store.docGet(args.path);
             if (page.ok) {
@@ -1067,12 +1097,14 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
                 sidecars: new Map([[args.blockId, result.sequence]]),
               });
               judgeBlocking = judged.blocking;
+              seqCompletedJudgeChecks = judged.completedChecks;
             }
           }
           return componentApplied(store, args.path, args.blockId, read.doc_hash, rest, seqErrors, {
             blocking: true,
             images,
             extraIssues: judgeBlocking,
+            completedJudgeChecks: seqCompletedJudgeChecks,
             taskId: ctx.taskId,
             project: args.project,
           });
@@ -1081,7 +1113,27 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
         if (!result.ok || read.type !== "canvas") return result;
         // Only a saved edit touches the board. docs_check then marks the board touched_by_task.
         if (ctx.taskId && canvasBaseline(ctx, args.project, read.src) === undefined) context.taskCanvasBaselines?.set(ctx.taskId, `${args.project}:${read.src}`, read.canvas);
-        pendingJudgeBlocks.recordTouch(pendingScopeKey(ctx.taskId, baselineKey(args.project, args.path)), args.blockId, "canvas");
+        const flushedCanvas = pendingJudgeBlocks.recordTouch(pendingScopeKey(ctx.taskId, baselineKey(args.project, args.path)), args.blockId, "canvas");
+        let flushedJudgeBlocking: Issue[] = [];
+        let flushedCompletedJudgeChecks: Set<string> | undefined;
+        if (flushedCanvas.length > 0 && judgeClient) {
+          const page = await store.docGet(args.path);
+          if (page.ok) {
+            const judged = await evaluateBlocksWithJudge({
+              doc: page.doc,
+              blockIds: flushedCanvas,
+              docsRoot: store.docsRoot,
+              bundlePath: normalizeBundlePath(args.path),
+              loadSidecar: async (flushedId) => {
+                const loaded = await component(store, { project: args.project, path: args.path, blockId: flushedId });
+                if (!loaded.ok) return undefined;
+                return loaded.type === "canvas" ? loaded.canvas : loaded.sequence;
+              },
+            });
+            flushedJudgeBlocking = judged.blocking;
+            flushedCompletedJudgeChecks = judged.completedChecks;
+          }
+        }
         const findings = canvasFindings(result.canvas);
         const canvasImage = await renderRegistry.renderBlock(
           { blockId: args.blockId, blockType: "canvas", sidecar: result.canvas },
@@ -1093,6 +1145,9 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
         return componentApplied(store, args.path, args.blockId, read.doc_hash, result, findings, {
           blocking: true,
           images: canvasImages,
+          extraIssues: flushedJudgeBlocking,
+          extraTouchedBlocks: flushedCanvas,
+          completedJudgeChecks: flushedCompletedJudgeChecks,
           taskId: ctx.taskId,
           project: args.project,
         });

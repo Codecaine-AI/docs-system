@@ -81,6 +81,7 @@ export class TryTracker {
     pageKey: string,
     touchedBlocks: ReadonlySet<string>,
     issues: readonly Issue[],
+    preserve?: (block: string, check: string) => boolean,
   ): Issue[] {
     if (!taskId) return [...issues];
     const activeKeys = new Set<string>();
@@ -95,14 +96,15 @@ export class TryTracker {
         kept.push(issue);
       }
     }
-    // Reset counters for issues on touched blocks that are now resolved.
+    // Reset counters for issues on touched blocks that are now resolved (unless preserved, e.g. incomplete Judge call).
     const prefix = `${taskId}\0${pageKey}\0`;
     for (const k of this.counts.keys()) {
       if (!k.startsWith(prefix) || activeKeys.has(k)) continue;
       const rest = k.slice(prefix.length);
       const sepIdx = rest.indexOf("\0");
       const block = sepIdx >= 0 ? rest.slice(0, sepIdx) : rest;
-      if (touchedBlocks.size === 0 || touchedBlocks.has(block)) {
+      const check = sepIdx >= 0 ? rest.slice(sepIdx + 1) : "";
+      if ((touchedBlocks.size === 0 || touchedBlocks.has(block)) && !preserve?.(block, check)) {
         this.counts.delete(k);
       }
     }

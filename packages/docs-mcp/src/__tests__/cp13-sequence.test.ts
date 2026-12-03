@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseSequenceProgram } from "@codecaine-ai/sequence/language";
 import { isAgentMutationEnvelope, isDocsCheckEnvelope } from "@codecaine-ai/docs-model";
-import { JUDGE_CHECKS, JudgeClient, type JudgeAdapter } from "@codecaine-ai/docs-server/judge";
+import { JUDGE_CHECKS, JudgeClient, resolveEvalCaseImage, type JudgeAdapter } from "@codecaine-ai/docs-server/judge";
 import { COMPONENT_MICRO_CARDS } from "../authoring-guide";
 import { createInteractionService } from "../service";
 
@@ -220,8 +220,9 @@ describe("cp13 · Sequence Checks, Trimmed Guidance, Visual Judge, and Card", ()
     expect(check.requiresImage).toBe(true);
     expect(check.evalCases.length).toBe(12);
     for (const c of check.evalCases) {
-      expect(typeof c.imageBase64).toBe("string");
-      const buf = Buffer.from(c.imageBase64!, "base64");
+      const img = resolveEvalCaseImage(c);
+      expect(typeof img).toBe("string");
+      const buf = Buffer.from(img!, "base64");
       expect(buf.subarray(1, 4).toString("latin1")).toBe("PNG");
     }
 
@@ -243,7 +244,7 @@ describe("cp13 · Sequence Checks, Trimmed Guidance, Visual Judge, and Card", ()
     expect(called).toBe(0);
 
     const withImg = await client.evaluateBlock(
-      { blockId: "s1", blockType: "sequence", contentHash: "h2", imageBase64: check.evalCases[0]!.imageBase64 },
+      { blockId: "s1", blockType: "sequence", contentHash: "h2", imageBase64: resolveEvalCaseImage(check.evalCases[0]!) },
       [check],
     );
     expect(called).toBe(1);
