@@ -1,6 +1,7 @@
 import type { DocDocument, Issue } from "@codecaine-ai/docs-model";
 import {
   codeExtraLintRules,
+  fileTreeLintRules,
   lintDocument,
   pageDensityRules,
   runLintRules,
@@ -26,6 +27,7 @@ const CP4_LINT_RULES = [
   ...structuredTableLintRules,
   ...codeExtraLintRules,
   ...stateShapeLintRules,
+  ...fileTreeLintRules,
 ];
 
 /** Tree rules a task that created a page answers for on its folder. */

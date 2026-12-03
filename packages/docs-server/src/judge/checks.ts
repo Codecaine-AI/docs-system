@@ -490,4 +490,207 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
       },
     ],
   },
+  {
+    id: "judge.file-tree-note-value",
+    version: 1,
+    model: "gpt-6-luna",
+    appliesTo: ["file-tree", "file-explorer"],
+    question: "Do any entry notes in this File Tree or File Explorer merely restate the file name, folder name, or change marker instead of stating what the file owns or does?",
+    problem: "One or more tree entry notes restate the filename or change marker instead of stating the file's role.",
+    mode: "advise",
+    threshold: 0.85,
+    clearBelow: 0.65,
+    minAgreement: 0.85,
+    evalCases: [
+      {
+        id: "ftnv-t1",
+        split: "tune",
+        label: true,
+        json: {
+          entries: [
+            { path: "src/index.ts", note: "The index file" },
+            { path: "src/utils.ts", note: "Utility functions" },
+          ],
+        },
+      },
+      {
+        id: "ftnv-t2",
+        split: "tune",
+        label: true,
+        json: {
+          title: "Auth migration",
+          entries: [
+            { path: "src/auth/login.ts", note: "Modified login file", change: "modified" },
+            { path: "src/auth/logout.ts", note: "Added logout file", change: "added" },
+          ],
+        },
+      },
+      {
+        id: "ftnv-t3",
+        split: "tune",
+        label: true,
+        json: {
+          entries: [
+            { path: "tests/gate.test.ts", note: "Tests for gate" },
+            { path: "tests/parser.test.ts", note: "Tests for parser" },
+          ],
+        },
+      },
+      {
+        id: "ftnv-t4",
+        split: "tune",
+        label: true,
+        json: {
+          entries: [
+            { path: "packages/docs-mcp/src/gate.ts", note: "Runs rules and enforces the 3-tries stop rule" },
+            { path: "packages/docs-mcp/src/remote.ts", note: "Routes MCP calls to local or central server" },
+            { path: "packages/docs-mcp/src/types.ts", note: "Type definitions" },
+          ],
+        },
+        note: "Hard mixed positive: 2 strong role notes + 1 generic restatement must trigger.",
+      },
+      {
+        id: "ftnv-t5",
+        split: "tune",
+        label: false,
+        json: {
+          entries: [
+            { path: "packages/docs-mcp/src/gate.ts", note: "Runs rules on touched blocks and enforces the 3-tries cap" },
+            { path: "packages/docs-mcp/src/envelope.ts", note: "Builds AgentMutationEnvelope replies and inline images" },
+          ],
+        },
+      },
+      {
+        id: "ftnv-t6",
+        split: "tune",
+        label: false,
+        json: {
+          entries: [
+            { path: "src/backlinks.ts", note: "SQLite FTS5 backlinks index" },
+            { path: "src/cli.ts", note: "CLI argument parser" },
+          ],
+        },
+        note: "Hard negative: concise 3-4 word concrete role notes must pass.",
+      },
+      {
+        id: "ftnv-t7",
+        split: "tune",
+        label: false,
+        json: {
+          title: "Lock lease refactor",
+          entries: [
+            { path: "src/lease.ts", note: "Enforces 60-second TTL with atomic rename", change: "modified" },
+            { path: "src/lease-sweep.ts", note: "Deletes expired lock files on startup", change: "added" },
+          ],
+        },
+      },
+      {
+        id: "ftnv-t8",
+        split: "tune",
+        label: false,
+        json: {
+          entries: [
+            { path: "docs/10-overview/doc.json" },
+            { path: "docs/20-api/doc.json" },
+          ],
+        },
+        note: "Hard negative: entries without notes are clean (not parroting).",
+      },
+      {
+        id: "ftnv-h1",
+        split: "held-out",
+        label: true,
+        json: {
+          entries: [
+            { path: "apps/web/routes.ts", note: "Routes file for web app" },
+            { path: "apps/web/config.ts", note: "Configuration file" },
+          ],
+        },
+      },
+      {
+        id: "ftnv-h2",
+        split: "held-out",
+        label: true,
+        json: {
+          title: "Billing cleanup",
+          entries: [
+            { path: "services/billing/stripe.ts", note: "Renamed from payments.ts", change: "renamed", from: "services/billing/payments.ts" },
+            { path: "services/billing/old-hook.ts", note: "Removed old hook", change: "removed" },
+          ],
+        },
+      },
+      {
+        id: "ftnv-h3",
+        split: "held-out",
+        label: true,
+        json: {
+          entries: [
+            { path: "scripts/deploy.sh", note: "Deploy script" },
+            { path: "scripts/build.sh", note: "Build script" },
+          ],
+        },
+      },
+      {
+        id: "ftnv-h4",
+        split: "held-out",
+        label: true,
+        json: {
+          title: "PDF exporter",
+          entries: [
+            { path: "src/export/chrome.ts", note: "Prints pages via headless Chromium at 688 px width", change: "modified" },
+            { path: "src/export/zip.ts", note: "Bundles selected PDFs into one archive", change: "added" },
+            { path: "src/export/helpers.ts", note: "Helper functions", change: "added" },
+          ],
+        },
+        note: "Hard mixed positive with file-explorer props: one restating note among two concrete notes must trigger.",
+      },
+      {
+        id: "ftnv-h5",
+        split: "held-out",
+        label: false,
+        json: {
+          entries: [
+            { path: "services/billing/stripe.ts", note: "Verifies webhook HMAC signatures and records invoice state" },
+            { path: "services/billing/ledger.ts", note: "Appends immutable integer-cent journal entries" },
+          ],
+        },
+      },
+      {
+        id: "ftnv-h6",
+        split: "held-out",
+        label: false,
+        json: {
+          entries: [
+            { path: "src/diff.ts", note: "Myers line diff engine" },
+            { path: "src/hash.ts", note: "Canonical JSON SHA-256" },
+          ],
+        },
+        note: "Hard negative: terse 3-4 word factual notes must pass.",
+      },
+      {
+        id: "ftnv-h7",
+        split: "held-out",
+        label: false,
+        json: {
+          title: "Renderer split",
+          entries: [
+            { path: "src/render/svg.ts", note: "Rasterizes Canvas and Sequence SVGs via resvg", change: "added" },
+            { path: "src/render/browser.ts", note: "Lazy Chromium pool with 60 s idle close", change: "added" },
+          ],
+        },
+      },
+      {
+        id: "ftnv-h8",
+        split: "held-out",
+        label: false,
+        json: {
+          entries: [
+            { path: "packages/ui/src/Button.tsx" },
+            { path: "packages/ui/src/Dialog.tsx", note: "Focus-trapped modal shell with Escape close" },
+          ],
+        },
+        note: "Hard negative: partial notes where the present note is factual must pass.",
+      },
+    ],
+  },
 ];

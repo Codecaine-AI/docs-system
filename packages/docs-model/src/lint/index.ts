@@ -48,6 +48,16 @@ export {
   stateShapeNameRule,
   stateShapeSourceRule,
 } from "../components/state-shape/lint";
+export {
+  MAX_FILE_TREE_NOTE_WORDS,
+  fileTreeDuplicatePathRule,
+  fileTreeEmptyEntriesRule,
+  fileTreeLintRules,
+  fileTreeNoteLengthRule,
+  fileTreePathFormatRule,
+  fileTreeRenameFromRule,
+  isValidListedPath,
+} from "../components/file-tree/lint";
 export const lintRules = [
   ...pageStructureRules,
   ...writingRules,
