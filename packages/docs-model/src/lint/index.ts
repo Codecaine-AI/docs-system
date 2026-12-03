@@ -89,6 +89,16 @@ export {
   sequenceExtraLintRules,
   sequenceSrcMissingRule,
 } from "../components/sequence/lint";
+export {
+  MAX_PSEUDOCODE_CODE_CHARS,
+  MAX_PSEUDOCODE_LINES,
+  pseudocodeDiffNoChangesRule,
+  pseudocodeEmptyRule,
+  pseudocodeExtraLintRules,
+  pseudocodeFencedBodyRule,
+  pseudocodeLengthRule,
+  pseudocodeLineWidthRule,
+} from "../components/pseudocode/lint";
 export const lintRules = [
   ...pageStructureRules,
   ...writingRules,

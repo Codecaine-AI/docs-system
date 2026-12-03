@@ -7,6 +7,7 @@ import {
   lintDocument,
   pageDensityRules,
   processOutlineExtraLintRules,
+  pseudocodeExtraLintRules,
   runLintRules,
   sequenceExtraLintRules,
   stateShapeLintRules,
@@ -36,6 +37,7 @@ const CP4_LINT_RULES = [
   ...processOutlineExtraLintRules,
   ...interactionSurfaceExtraLintRules,
   ...sequenceExtraLintRules,
+  ...pseudocodeExtraLintRules,
 ];
 
 /** Tree rules a task that created a page answers for on its folder. */
