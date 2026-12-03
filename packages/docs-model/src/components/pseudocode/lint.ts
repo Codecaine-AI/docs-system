@@ -24,7 +24,7 @@ function pseudocodeCodePart(line: string): string {
     const char = line[index]!;
     if (char === '"') { inString = !inString; out += " "; continue; }
     if (inString) { out += " "; continue; }
-    if (char === "/" && line[index + 1] === "/") break;
+    if (char === "/" && line[index + 1] === "/" && line[index - 1] !== ":") break;
     out += char;
   }
   return out;
@@ -109,23 +109,26 @@ export const pseudocodeFencedBodyRule: LintRule = {
   severity: "warning",
   enforcement: [],
   applicability: "Every Pseudocode block in a document.",
-  exclusions: [],
-  suggestion: "Remove outer triple-backtick markdown fences from the pseudocode block body.",
+  exclusions: ["Lines that merely mention backticks as algorithm content (such as a markdown parser step)"],
+  suggestion: "Remove outer markdown code fences (``` or ~~~) from the pseudocode block body.",
   check({ blocks }) {
     const matches: RuleMatch[] = [];
     for (const block of blocks) {
       if (block.type !== "pseudocode") continue;
       const lines = readPseudocodeLines(block);
       const nonEmpty = lines.map((l) => l.text.trim()).filter((t) => t.length > 0);
-      if (nonEmpty.length === 0) continue;
-      const first = nonEmpty[0]!;
-      const last = nonEmpty[nonEmpty.length - 1]!;
-      if (/^```/.test(first) || /^```+$/.test(last)) {
+      if (nonEmpty.length < 2) continue;
+      const openMatch = /^(```+|~~~+)[\w+-]*$/.exec(nonEmpty[0]!);
+      if (!openMatch) continue;
+      const fenceChar = openMatch[1]![0]!;
+      const fenceLen = openMatch[1]!.length;
+      const closeRe = new RegExp(`^\\${fenceChar}{${fenceLen},}$`);
+      if (closeRe.test(nonEmpty[nonEmpty.length - 1]!)) {
         matches.push({
           blockId: block.id,
           field: "text",
           evidence: "fenced",
-          message: "Pseudocode block body contains markdown ``` fences. Store plain pseudocode lines without fences.",
+          message: "Pseudocode block body is wrapped in outer markdown fences. Store plain pseudocode lines without fences.",
         });
       }
     }
@@ -153,31 +156,13 @@ export const pseudocodeDiffNoChangesRule: LintRule = {
           blockId: block.id,
           field: "props.diff",
           evidence: "diff-no-changes",
-          message: "Pseudocode block sets diff: true but marks no lines with + or -. Mark added/removed lines or set diff to false.",
+          message: "Pseudocode block sets diff: true but marks no lines with + or -. Mark added or removed lines, or set diff to false.",
         });
       }
     }
     return matches;
   },
 };
-
-/** Extract the code portion of one line before any trailing `//` comment outside double-quoted strings. */
-function codeWidthBeforeComment(line: string): number {
-  let inString = false;
-  let commentAt = line.length;
-  for (let i = 0; i < line.length; i += 1) {
-    const ch = line[i]!;
-    if (ch === '"') {
-      inString = !inString;
-      continue;
-    }
-    if (!inString && ch === "/" && line[i + 1] === "/") {
-      commentAt = i;
-      break;
-    }
-  }
-  return line.slice(0, commentAt).trimEnd().length;
-}
 
 export const pseudocodeLineWidthRule: LintRule = {
   id: "pseudocode.line-width",
@@ -192,7 +177,7 @@ export const pseudocodeLineWidthRule: LintRule = {
     for (const block of blocks) {
       if (block.type !== "pseudocode") continue;
       readPseudocodeLines(block).forEach(({ text: line }, index) => {
-        const width = codeWidthBeforeComment(line);
+        const width = pseudocodeCodePart(line).trimEnd().length;
         if (width > MAX_PSEUDOCODE_CODE_CHARS) {
           matches.push({
             blockId: block.id,
@@ -212,20 +197,20 @@ export const pseudocodeLengthRule: LintRule = {
   docsPath: PSEUDOCODE_DOCS_PATH,
   severity: "warning",
   enforcement: [],
-  applicability: "Advisory length check on Pseudocode blocks.",
-  exclusions: [],
-  suggestion: `Keep a pseudocode block to ${MAX_PSEUDOCODE_LINES} lines or fewer, or split long algorithms into focused phases.`,
+  applicability: "Advisory length check on non-empty lines of Pseudocode blocks.",
+  exclusions: ["Blank spacer lines"],
+  suggestion: `Keep a pseudocode block to ${MAX_PSEUDOCODE_LINES} non-empty lines or fewer, or split long algorithms into focused phases.`,
   check({ blocks }) {
     const matches: RuleMatch[] = [];
     for (const block of blocks) {
       if (block.type !== "pseudocode") continue;
-      const lines = readPseudocodeLines(block);
-      if (lines.length > MAX_PSEUDOCODE_LINES) {
+      const nonEmptyCount = readPseudocodeLines(block).filter((l) => l.text.trim().length > 0).length;
+      if (nonEmptyCount > MAX_PSEUDOCODE_LINES) {
         matches.push({
           blockId: block.id,
           field: "text",
-          evidence: `lines ${lines.length}`,
-          message: `Pseudocode block has ${lines.length} lines (recommended max ${MAX_PSEUDOCODE_LINES}). Consider splitting into smaller steps.`,
+          evidence: `lines ${nonEmptyCount}`,
+          message: `Pseudocode block has ${nonEmptyCount} non-empty lines (recommended max ${MAX_PSEUDOCODE_LINES}). Split the block into phases.`,
         });
       }
     }

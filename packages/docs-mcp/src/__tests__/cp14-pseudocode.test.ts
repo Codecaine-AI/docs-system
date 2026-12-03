@@ -100,9 +100,10 @@ describe("cp14 · Pseudocode Gate and Card", () => {
       ).toBe(false);
       hash = String(emptyUpdate.structuredContent!.hash);
 
-      // 3) Fix all gated issues while keeping one >80-char code line (advisory only): write passes (ok: true).
+      // 3) Fix all gated issues while keeping >80-char line + >45 lines (both advisory only): write passes (ok: true).
       const longCleanLine =
         "+  read current hash from doc.json and verify expectedHash matches the stored revision value before writing";
+      const extraSteps = Array.from({ length: 44 }, (_, i) => `   record step ${i + 1}`);
       const fixed = await service.call(workspace, "docs_write_text", {
         project: projectId,
         path: "10-pseudo",
@@ -112,6 +113,7 @@ describe("cp14 · Pseudocode Gate and Card", () => {
           " saveDocument(path, expectedHash)       // store.ts:142",
           "-  write updated doc.json directly",
           longCleanLine,
+          ...extraSteps,
         ].join("\n"),
         task_id: taskId,
       });
@@ -127,6 +129,7 @@ describe("cp14 · Pseudocode Gate and Card", () => {
       expect(checked.structuredContent?.ok).toBe(true);
       const advisoryChecks = (checked.structuredContent?.advisory as Array<{ check: string }>).map((i) => i.check);
       expect(advisoryChecks).toContain("pseudocode.line-width");
+      expect(advisoryChecks).toContain("pseudocode.length");
     } finally {
       await service.close();
       rmSync(workspace, { recursive: true, force: true });

@@ -50,20 +50,38 @@ describe("pseudocode cp14 lint rules", () => {
       "pseudocode.fenced-body",
     ]);
 
+    const tildeFenced = docWithPseudocode("~~~py\nread config\n~~~");
+    expect(runLintRules(tildeFenced, { phase: "complete" }, pseudocodeExtraLintRules).findings.map((f) => f.ruleId)).toEqual([
+      "pseudocode.fenced-body",
+    ]);
+
+    // Parser-style line mentioning backticks must NOT trigger pseudocode.fenced-body.
+    const parserStep = docWithPseudocode("``` opens a fence -> push fence state\nread next line");
+    expect(runLintRules(parserStep, { phase: "complete" }, pseudocodeExtraLintRules).findings).toEqual([]);
+
     const diffNoChanges = docWithPseudocode(" read config\n write output", { diff: true });
     expect(runLintRules(diffNoChanges, { phase: "complete" }, pseudocodeExtraLintRules).findings.map((f) => f.ruleId)).toEqual([
       "pseudocode.diff-no-changes",
     ]);
 
-    // Line under 80 chars before // with a long comment must pass; line over 80 chars before // must flag.
+    // Line under 80 chars before // with a long comment must pass; URLs like https:// are not comments.
     const longCommentOnly = docWithPseudocode(
       `  set result to load(path)                                   // ${"x".repeat(60)}`,
     );
     expect(runLintRules(longCommentOnly, { phase: "complete" }, pseudocodeExtraLintRules).findings).toEqual([]);
 
+    const longUrlLine = `  fetch https://docs.example.com/${"segment/".repeat(10)}doc.json`;
+    expect(runLintRules(docWithPseudocode(longUrlLine), { phase: "complete" }, pseudocodeExtraLintRules).findings.map((f) => f.ruleId)).toEqual([
+      "pseudocode.line-width",
+    ]);
+
     const longCodeLine = "  " + "a".repeat(MAX_PSEUDOCODE_CODE_CHARS);
     const widthFindings = runLintRules(docWithPseudocode(longCodeLine), { phase: "complete" }, pseudocodeExtraLintRules).findings;
     expect(widthFindings.map((f) => f.ruleId)).toEqual(["pseudocode.line-width"]);
+
+    // Blank spacer lines do not push a 44-step block over the 45-line cap.
+    const spacedUnderCap = Array.from({ length: MAX_PSEUDOCODE_LINES - 1 }, (_, i) => `step ${i + 1}`).join("\n") + "\n\n\n";
+    expect(runLintRules(docWithPseudocode(spacedUnderCap), { phase: "complete" }, pseudocodeExtraLintRules).findings).toEqual([]);
 
     const manyLines = Array.from({ length: MAX_PSEUDOCODE_LINES + 2 }, (_, i) => `step ${i + 1}`).join("\n");
     const lenFindings = runLintRules(docWithPseudocode(manyLines), { phase: "complete" }, pseudocodeExtraLintRules).findings;
@@ -72,17 +90,31 @@ describe("pseudocode cp14 lint rules", () => {
     ]);
   });
 
-  test("stable baseline keeps legacy findings non-blocking while flagging newly grown length", () => {
-    const baseLines = Array.from({ length: MAX_PSEUDOCODE_LINES + 1 }, (_, i) => `step ${i + 1}`).join("\n");
-    const baseline = docWithPseudocode(baseLines);
-    const same = docWithPseudocode(baseLines);
-    const sameRes = runLintRules(same, { phase: "complete", baseline }, pseudocodeExtraLintRules).findings;
-    expect(sameRes).toHaveLength(1);
-    expect(sameRes[0]!.introduced).toBe(false);
+  test("stable baseline keeps untouched legacy gated findings non-blocking while flagging newly added violations", () => {
+    const baseline = docWithPseudocode(" read config\n write output", { diff: true });
+    const untouched: DocDocument = {
+      ...baseline,
+      blocks: {
+        ...baseline.blocks,
+        root: { id: "root", type: "paragraph", props: {}, children: ["note", "ps"] },
+        note: { id: "note", type: "paragraph", props: {}, text: [{ insert: "Added note." }], children: [] },
+      },
+    };
+    const legacy = runLintRules(untouched, { phase: "complete", baseline }, pseudocodeExtraLintRules).findings;
+    expect(legacy).toHaveLength(1);
+    expect(legacy[0]!.ruleId).toBe("pseudocode.diff-no-changes");
+    expect(legacy[0]!.introduced).toBe(false);
 
-    const grown = docWithPseudocode(baseLines + "\nstep extra");
-    const grownRes = runLintRules(grown, { phase: "complete", baseline }, pseudocodeExtraLintRules).findings;
-    expect(grownRes).toHaveLength(1);
-    expect(grownRes[0]!.introduced).toBe(true);
+    const addedEmpty: DocDocument = {
+      ...untouched,
+      blocks: {
+        ...untouched.blocks,
+        root: { id: "root", type: "paragraph", props: {}, children: ["note", "ps", "ps2"] },
+        ps2: { id: "ps2", type: "pseudocode", props: {}, text: [], children: [] },
+      },
+    };
+    const next = runLintRules(addedEmpty, { phase: "complete", baseline }, pseudocodeExtraLintRules).findings;
+    expect(next.find((f) => f.blockId === "ps")!.introduced).toBe(false);
+    expect(next.find((f) => f.blockId === "ps2")!.introduced).toBe(true);
   });
 });
