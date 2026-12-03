@@ -1,5 +1,6 @@
 import { realpathSync, statSync } from "node:fs";
 import { resolve, sep } from "node:path";
+import { isAllowedAssetRelativePath } from "@codecaine-ai/docs-server/confine";
 import type { DocDocument, Issue } from "@codecaine-ai/docs-model";
 import { isBareBundleSrc } from "@codecaine-ai/docs-model/bundle-src";
 import {
@@ -321,9 +322,9 @@ function extractBundleMediaRefs(doc: DocDocument): MediaAssetRef[] {
 
 /**
  * Checks bundle-relative (`./...` and bare `assets/...`) media assets on disk against `docsRoot` + `bundlePath`.
- * Verifies regular file status via `statSync().isFile()` and symlink confinement via `realpathSync`.
- * Scoped strictly to assets newly introduced or changed relative to `taskBaseline` so
- * pre-existing missing files on a legacy page never block unrelated edits.
+ * Reuses `isAllowedAssetRelativePath` (matching the HTTP asset serving policy), verifies regular file status
+ * via `statSync().isFile()` and symlink confinement via `realpathSync`, and matches unchanged block references
+ * by exact `(blockId, blockType, field, src)` before any fallback match across block IDs.
  */
 export function checkMediaAssetsOnDisk(
   doc: DocDocument,
@@ -336,25 +337,28 @@ export function checkMediaAssetsOnDisk(
   try { rootReal = realpathSync(rootAbs); } catch { /* non-existent root handled below */ }
   const bundleDir = bundlePath ? resolve(rootAbs, bundlePath) : rootAbs;
 
-  const baselineCounts = new Map<string, number>();
+  const exactBaselineCounts = new Map<string, number>();
+  const fallbackBaselineCounts = new Map<string, number>();
   if (taskBaseline) {
     for (const ref of extractBundleMediaRefs(taskBaseline)) {
-      const k = `${ref.blockType}\0${ref.src}`;
-      baselineCounts.set(k, (baselineCounts.get(k) ?? 0) + 1);
+      const exactKey = `${ref.blockId}\0${ref.blockType}\0${ref.field}\0${ref.src}`;
+      const fallbackKey = `${ref.blockType}\0${ref.src}`;
+      exactBaselineCounts.set(exactKey, (exactBaselineCounts.get(exactKey) ?? 0) + 1);
+      fallbackBaselineCounts.set(fallbackKey, (fallbackBaselineCounts.get(fallbackKey) ?? 0) + 1);
     }
   }
 
-  const blocking: Issue[] = [];
-  const advisory: Issue[] = [];
+  const broken: Array<{ ref: MediaAssetRef; problem: string }> = [];
   for (const ref of extractBundleMediaRefs(doc)) {
     // Do not strip ? or # query/hash suffixes: the asset route encodes the full path verbatim,
     // so ./a.png?v=2 404s on the viewer and must fail here too.
     const rel = ref.src.startsWith("./") ? ref.src.slice(2) : ref.src;
     const targetAbs = resolve(bundleDir, rel);
     const lexConfined = targetAbs === rootAbs || targetAbs.startsWith(`${rootAbs}${sep}`);
+    const allowedPolicy = isAllowedAssetRelativePath(ref.src);
     let validFile = false;
     let escapedSymlink = false;
-    if (lexConfined) {
+    if (lexConfined && allowedPolicy) {
       try {
         const targetReal = realpathSync(targetAbs);
         if (targetReal === rootReal || targetReal.startsWith(`${rootReal}${sep}`)) {
@@ -368,20 +372,53 @@ export function checkMediaAssetsOnDisk(
     }
     if (validFile) continue;
 
-    const k = `${ref.blockType}\0${ref.src}`;
-    const prevCount = baselineCounts.get(k) ?? 0;
-    const isLegacy = taskBaseline !== undefined && taskBaseline !== null && prevCount > 0;
-    if (isLegacy) baselineCounts.set(k, prevCount - 1);
+    const problem =
+      !lexConfined || escapedSymlink
+        ? `Media asset "${ref.src}" (${ref.field}) escapes the docs root.`
+        : !allowedPolicy
+          ? `Media asset "${ref.src}" (${ref.field}) is outside the served assets folders (assets/images/, assets/videos/, or assets/attachments/). Upload it with docs_asset_upload.`
+          : `Media asset "${ref.src}" (${ref.field}) does not exist as a file on disk. Upload it with docs_asset_upload before referencing it.`;
+    broken.push({ ref, problem });
+  }
 
+  // Pass 1: claim exact (blockId, blockType, field, src) matches so untouched legacy blocks keep their own baseline credit.
+  const matchedLegacy = new Array<boolean>(broken.length).fill(false);
+  if (taskBaseline !== undefined && taskBaseline !== null) {
+    for (let i = 0; i < broken.length; i++) {
+      const { ref } = broken[i]!;
+      const exactKey = `${ref.blockId}\0${ref.blockType}\0${ref.field}\0${ref.src}`;
+      const exactCount = exactBaselineCounts.get(exactKey) ?? 0;
+      if (exactCount > 0) {
+        matchedLegacy[i] = true;
+        exactBaselineCounts.set(exactKey, exactCount - 1);
+        const fallbackKey = `${ref.blockType}\0${ref.src}`;
+        const fbCount = fallbackBaselineCounts.get(fallbackKey) ?? 0;
+        if (fbCount > 0) fallbackBaselineCounts.set(fallbackKey, fbCount - 1);
+      }
+    }
+    // Pass 2: fallback match across regenerated block IDs using only unclaimed baseline credits.
+    for (let i = 0; i < broken.length; i++) {
+      if (matchedLegacy[i]) continue;
+      const { ref } = broken[i]!;
+      const fallbackKey = `${ref.blockType}\0${ref.src}`;
+      const fbCount = fallbackBaselineCounts.get(fallbackKey) ?? 0;
+      if (fbCount > 0) {
+        matchedLegacy[i] = true;
+        fallbackBaselineCounts.set(fallbackKey, fbCount - 1);
+      }
+    }
+  }
+
+  const blocking: Issue[] = [];
+  const advisory: Issue[] = [];
+  for (let i = 0; i < broken.length; i++) {
+    const { ref, problem } = broken[i]!;
     const issue: Issue = {
       check: "media.asset-missing",
       block: ref.blockId,
-      problem:
-        !lexConfined || escapedSymlink
-          ? `Media asset "${ref.src}" (${ref.field}) escapes the docs root.`
-          : `Media asset "${ref.src}" (${ref.field}) does not exist as a file on disk. Upload it with docs_asset_upload before referencing it.`,
+      problem,
     };
-    if (taskBaseline !== undefined && !isLegacy) {
+    if (taskBaseline !== undefined && !matchedLegacy[i]) {
       blocking.push(issue);
     } else {
       advisory.push(issue);

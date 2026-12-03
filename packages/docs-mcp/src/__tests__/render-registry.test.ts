@@ -34,6 +34,19 @@ describe("RenderRegistry (cp2)", () => {
     );
     expect(slowResult).toBeNull();
     expect(logs.some((m) => m.includes("b2") && m.includes("budget exceeded"))).toBe(true);
+
+    // Synchronous CPU-bound overrun must also return null and log overrun under a tight budget.
+    registry.register("sync-slow", async () => {
+      const end = performance.now() + 40;
+      while (performance.now() < end) { /* busy wait */ }
+      return { data: "abc", mimeType: "image/png", width: 10, height: 10 };
+    });
+    const syncOverrun = await registry.renderBlock(
+      { blockId: "b3", blockType: "sync-slow" },
+      { budgetMs: 5, logger: (m) => logs.push(m) },
+    );
+    expect(syncOverrun).toBeNull();
+    expect(logs.some((m) => m.includes("b3") && m.includes("budget exceeded"))).toBe(true);
   });
 
   test("renders sequence, canvas, html, and overflowing table to PNGs; skips normal text", async () => {

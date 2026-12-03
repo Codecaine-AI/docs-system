@@ -22,6 +22,8 @@ export interface BlockRenderInput {
   doc?: DocDocument;
   sidecar?: unknown;
   issues?: readonly Issue[];
+  /** Per-call render budget in milliseconds, passed down to cancellable renderers. */
+  budgetMs?: number;
 }
 
 export type BlockRenderer = (input: BlockRenderInput) => Promise<RenderedImage | null>;
@@ -48,15 +50,13 @@ function loadResvg(): Promise<typeof ResvgClass> {
   return resvgPromise;
 }
 
-/** Rasterize an SVG string to a bounded PNG using resvg. */
-export async function rasterizeSvgToPng(
-  svg: string,
-  options: { maxEdge?: number; maxBytes?: number } = {},
+/** Rasterize an SVG string in-process using resvg. */
+async function rasterizeSvgInProcess(
+  resolved: string,
+  maxEdge: number,
+  maxBytes: number,
 ): Promise<RenderedImage> {
-  const maxEdge = options.maxEdge ?? RENDER_IMAGE_MAX_EDGE;
-  const maxBytes = options.maxBytes ?? RENDER_IMAGE_MAX_BYTES;
   const Resvg = await loadResvg();
-  const resolved = resolveCssVariables(svg);
   const resvgOptions = {
     font: { loadSystemFonts: true, defaultFontFamily: "Helvetica", sansSerifFamily: "Helvetica" },
   };
@@ -80,17 +80,79 @@ export async function rasterizeSvgToPng(
   }
 }
 
+let workerRequestId = 0;
+
+/**
+ * Rasterize an SVG string to a bounded PNG using resvg inside a cancellable Worker
+ * when a budget is supplied, so CPU-bound rasterization can be terminated on budget overrun.
+ */
+export async function rasterizeSvgToPng(
+  svg: string,
+  options: { maxEdge?: number; maxBytes?: number; budgetMs?: number } = {},
+): Promise<RenderedImage> {
+  const maxEdge = options.maxEdge ?? RENDER_IMAGE_MAX_EDGE;
+  const maxBytes = options.maxBytes ?? RENDER_IMAGE_MAX_BYTES;
+  const resolved = resolveCssVariables(svg);
+  const budgetMs = options.budgetMs;
+
+  if (budgetMs === undefined || typeof Worker === "undefined") {
+    return rasterizeSvgInProcess(resolved, maxEdge, maxBytes);
+  }
+
+  const workerUrl = new URL("./resvg-worker.ts", import.meta.url).href;
+  const id = ++workerRequestId;
+  return new Promise<RenderedImage>((resolvePromise, rejectPromise) => {
+    let settled = false;
+    let worker: Worker;
+    try {
+      worker = new Worker(workerUrl);
+    } catch {
+      // Fallback to in-process if Worker creation is unavailable in a bundled host.
+      void rasterizeSvgInProcess(resolved, maxEdge, maxBytes).then(resolvePromise, rejectPromise);
+      return;
+    }
+    const finish = (fn: () => void) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try { worker.terminate(); } catch { /* ignore */ }
+      fn();
+    };
+    const timer = setTimeout(() => {
+      finish(() => rejectPromise(new Error(`render budget exceeded (${budgetMs}ms)`)));
+    }, budgetMs);
+    worker.onmessage = (event: MessageEvent<{ id: number; ok: boolean; image?: RenderedImage; error?: string }>) => {
+      if (event.data.id !== id) return;
+      if (event.data.ok && event.data.image) {
+        finish(() => resolvePromise(event.data.image!));
+      } else {
+        finish(() => rejectPromise(new Error(event.data.error ?? "resvg worker failed")));
+      }
+    };
+    worker.onerror = (err) => {
+      finish(() => rejectPromise(new Error(err.message || "resvg worker error")));
+    };
+    worker.postMessage({ id, svg: resolved, maxEdge, maxBytes });
+  });
+}
+
 /** Render a Sequence document to PNG via resvg. */
-export async function renderSequenceBlockPng(sequence: SequenceDocument): Promise<RenderedImage> {
-  return rasterizeSvgToPng(renderSequenceSvgString(sequence));
+export async function renderSequenceBlockPng(
+  sequence: SequenceDocument,
+  options: { budgetMs?: number } = {},
+): Promise<RenderedImage> {
+  return rasterizeSvgToPng(renderSequenceSvgString(sequence), options);
 }
 
 type CanvasDocumentInput = Parameters<typeof renderDocumentToSvg>[0];
 
 /** Render a Canvas document to PNG via its static SVG renderer and resvg. */
-export async function renderCanvasBlockPng(canvas: CanvasDocumentInput): Promise<RenderedImage> {
+export async function renderCanvasBlockPng(
+  canvas: CanvasDocumentInput,
+  options: { budgetMs?: number } = {},
+): Promise<RenderedImage> {
   const { svg } = renderDocumentToSvg(canvas);
-  return rasterizeSvgToPng(svg);
+  return rasterizeSvgToPng(svg, options);
 }
 
 /**
@@ -115,14 +177,21 @@ export class RenderRegistry {
   ): Promise<RenderedImage | null> {
     const renderer = this.renderers.get(input.blockType);
     if (!renderer) return null;
-    const budgetMs = options.budgetMs ?? DEFAULT_RENDER_BUDGET_MS;
+    const budgetMs = options.budgetMs ?? input.budgetMs ?? DEFAULT_RENDER_BUDGET_MS;
     const log = options.logger ?? ((msg: string) => console.error(msg));
     let timer: ReturnType<typeof setTimeout> | undefined;
+    const started = performance.now();
     try {
       const timeout = new Promise<never>((_, reject) => {
         timer = setTimeout(() => reject(new Error(`render budget exceeded (${budgetMs}ms)`)), budgetMs);
       });
-      return await Promise.race([renderer(input), timeout]);
+      const result = await Promise.race([renderer({ ...input, budgetMs }), timeout]);
+      const elapsed = performance.now() - started;
+      if (elapsed > budgetMs) {
+        log(`render-registry: skipped ${input.blockType} block ${input.blockId}: render budget exceeded (${budgetMs}ms, took ${Math.round(elapsed)}ms)`);
+        return null;
+      }
+      return result;
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
       log(`render-registry: skipped ${input.blockType} block ${input.blockId}: ${reason}`);
@@ -150,11 +219,11 @@ export function createDefaultRenderRegistry(): RenderRegistry {
   const registry = new RenderRegistry();
   registry.register("sequence", async (input) => {
     if (!input.sidecar) return null;
-    return renderSequenceBlockPng(input.sidecar as SequenceDocument);
+    return renderSequenceBlockPng(input.sidecar as SequenceDocument, { budgetMs: input.budgetMs });
   });
   registry.register("canvas", async (input) => {
     if (!input.sidecar) return null;
-    return renderCanvasBlockPng(input.sidecar as CanvasDocumentInput);
+    return renderCanvasBlockPng(input.sidecar as CanvasDocumentInput, { budgetMs: input.budgetMs });
   });
   return registry;
 }

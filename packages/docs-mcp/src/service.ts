@@ -15,8 +15,10 @@ import { microCardFor, renderCoreAuthoringGuideXml } from './authoring-guide';
 import manifest from '../package.json';
 import { implementationFingerprint } from './lifecycle';
 import { textMeasureBackend, textMeasureReady, watchDocsRoot } from '@codecaine-ai/docs-server';
-import { defaultJudgmentEngine } from './jev-engine';
+import { defaultJudgmentEngine, judgmentEnabled } from './jev-engine';
 import type { JudgmentEngine } from './lint-feedback';
+import { JudgeClient, OpenAIJudgeAdapter, type JudgeCheck } from '@codecaine-ai/docs-server/judge';
+import { codecaineEnv } from './codecaine-env';
 import { openBacklinksDb, rescanAll } from '@codecaine-ai/docs-index/backlinks';
 import { hasBacklinksDb, primeBacklinksDb } from '@codecaine-ai/docs-server';
 import { ROOT_MARKER, requiredRoots, rootAccess, writeRefusal } from './root-marker';
@@ -105,7 +107,7 @@ async function recordCallTiming(line:Record<string,unknown>,env?:Env){
 /** registryFile: the supervisor's projects.json. A rewrite that no longer lists a cached workspace's projects unchanged, or lists a project under it that its discovery lacks, drops that workspace's discovery (see the discovery cache rule). */
 /** Tasks expire after taskIdleMs without a call naming them (CODECAINE_DOCS_TASK_IDLE_MS, default 30 min) or taskMaxAgeMs after docs_begin (CODECAINE_DOCS_TASK_MAX_AGE_MS, default 12 h); a task inside a call never expires. now, maxTasks and maxRetired (tombstones kept, default 5,000) are for tests. */
 /** env: the settings the service reads (task limits, build id, call-timings file, root marker settings). Defaults to the process environment, then the env file. */
-export function createInteractionService(options: { env?: Env; managed?: boolean; projectIds?: Map<string, string>; registryFile?: string; watchFs?: boolean; globalThemesRoot?: string; codeThemesRoot?: string; judgmentEngine?: JudgmentEngine | null; now?: () => number; taskIdleMs?: number; taskMaxAgeMs?: number; maxTasks?: number; maxRetired?: number } = {}) {
+export function createInteractionService(options: { env?: Env; managed?: boolean; projectIds?: Map<string, string>; registryFile?: string; watchFs?: boolean; globalThemesRoot?: string; codeThemesRoot?: string; judgmentEngine?: JudgmentEngine | null; judgeClient?: JudgeClient | null; judgeChecks?: readonly JudgeCheck[]; now?: () => number; taskIdleMs?: number; taskMaxAgeMs?: number; maxTasks?: number; maxRetired?: number } = {}) {
  // Each write through docsFs checks the root again at the write itself: with listed roots no write reaches a lost or
  // changed root (503), and no write lands once a write fence appears, even one that passed the entry check before it.
  const env=options.env;
@@ -183,12 +185,17 @@ export function createInteractionService(options: { env?: Env; managed?: boolean
  const replicaTrees=createReplicaTrees();
  const projectById=(id:string)=>{const project=projects.get(id);return project?Effect.succeed(project):Effect.fail(refuse('Unknown project. Call docs_capabilities for the active workspace first.'));};
  const judgmentEngine=options.judgmentEngine===null?undefined:options.judgmentEngine??defaultJudgmentEngine();
+ const judgeDisabled=options.judgeClient===null||(options.judgeClient===undefined&&options.judgmentEngine===null);
+ const defaultJudgeKey=!judgeDisabled&&judgmentEnabled(env)&&process.env.NODE_ENV!=='test'?codecaineEnv('OPENAI_API_KEY',env):undefined;
+ const judgeClient=judgeDisabled?undefined:options.judgeClient??(defaultJudgeKey?new JudgeClient({adapter:new OpenAIJudgeAdapter({apiKey:defaultJudgeKey})}):undefined);
  const tools=createDocsTools({resolveProject:(id)=>Effect.runPromise(projectById(id)),
  // First-touch documents per task, freed when the task expires. undefined: not captured yet. null: the doc did not exist at first touch.
  taskBaselines:{get:(taskId:string,key:string)=>tasks.get(taskId)?.baselines.get(key),set:(taskId:string,key:string,doc:DocDocument|null)=>{tasks.get(taskId)?.baselines.set(key,doc);}},
  // First-touch Canvas sidecars per task, freed with the task: docs_check marks these boards touched_by_task.
  taskCanvasBaselines:{get:(taskId:string,key:string)=>tasks.get(taskId)?.canvasBaselines.get(key),set:(taskId:string,key:string,board:TaskCanvasBaseline)=>{tasks.get(taskId)?.canvasBaselines.set(key,board);}},
  ...(judgmentEngine?{judgmentEngine}:{}),
+ ...(judgeClient?{judgeClient}:{}),
+ ...(options.judgeChecks?{judgeChecks:options.judgeChecks}:{}),
  // A page in a Codebase's docs folder: its code links resolve against the replica of the Codebase's repo.
  codeLinks:(docsRoot,pagePath,links)=>checkCodeLinks(codebases,replicaTrees,docsRoot,pagePath,links)});
  /**

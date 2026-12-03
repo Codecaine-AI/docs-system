@@ -301,6 +301,39 @@ describe("cp15 · Media Block Checks (image, image-grid, video, app-embed) and A
       expect(checked.structuredContent?.ok).toBe(true);
       const advisory = (checked.structuredContent?.advisory as Array<{ check: string; block: string }>) ?? [];
       expect(advisory.some((a) => a.check === "media.asset-missing" && a.block === "img1")).toBe(true);
+
+      // Adding a new image block with the SAME missing src as untouched legacy img1 must blame the new block, not img1.
+      const dupMissing = await service.call(workspace, "docs_insert", {
+        project: projectId,
+        path: "10-legacy",
+        expected_hash: String(edit.structuredContent!.hash),
+        parentId: "root",
+        index: 0,
+        type: "image",
+        props: { src: "./assets/images/never-uploaded.png", alt: "Duplicate reference to missing file." },
+        task_id: taskId,
+      });
+      const newBlockId = String(dupMissing.structuredContent!.blockId);
+      expect(dupMissing.structuredContent?.ok).toBe(false);
+      const dupIssues = (dupMissing.structuredContent?.issues as Array<{ check: string; block: string }>) ?? [];
+      expect(dupIssues).toContainEqual(expect.objectContaining({ check: "media.asset-missing", block: newBlockId }));
+      expect(dupIssues.some((i) => i.block === "img1")).toBe(false);
+
+      // Referencing ./doc.json (outside served assets/ folders) must fail media.asset-missing even though doc.json exists on disk.
+      const docJsonRef = await service.call(workspace, "docs_insert", {
+        project: projectId,
+        path: "10-legacy",
+        expected_hash: String(dupMissing.structuredContent!.hash),
+        parentId: "root",
+        index: 0,
+        type: "image",
+        props: { src: "./doc.json", alt: "Attempting to load doc.json as an image." },
+        task_id: taskId,
+      });
+      const docJsonBlockId = String(docJsonRef.structuredContent!.blockId);
+      expect(docJsonRef.structuredContent?.ok).toBe(false);
+      const docJsonIssues = (docJsonRef.structuredContent?.issues as Array<{ check: string; block: string }>) ?? [];
+      expect(docJsonIssues).toContainEqual(expect.objectContaining({ check: "media.asset-missing", block: docJsonBlockId }));
     } finally {
       await service.close();
       rmSync(workspace, { recursive: true, force: true });

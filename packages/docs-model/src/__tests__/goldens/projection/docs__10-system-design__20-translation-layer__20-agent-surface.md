@@ -191,62 +191,53 @@ lint: LintReport  # Current complete-phase authoring lint report for the page.
 }
 ```
 
-**DocWriteFeedback** — packages/docs-mcp/src/tools.ts
+**AgentMutationEnvelope** — packages/docs-model/src/envelope.ts#AgentMutationEnvelopeSchema
 
 ```
-ok: boolean  # True when the mutation committed atomically to disk.
-expected_hash: string  # New revision hash required by any subsequent write in the same task.
-style_findings?: StyleFeedback  # Up to 5 style findings on touched blocks from this write.
-tree_health?: TreeHealthReport  # Live folder structure findings returned by docs_create and docs_move.
-next: string  # Actionable directive telling the agent what remains open before completion.
-doc_omitted_blocks?: number  # Count of untouched blocks pruned from the echoed doc to keep responses compact.
+ok: boolean  # True when the write saved with zero blocking issues. False when the write saved and issues lists what failed.
+hash: string  # Latest page revision hash after the write. Pass it as expected_hash on the next edit.
+issues?: Issue[]  # Present only when ok is false. Lists every failed blocking check on touched blocks.
+  check: string  # Stable check ID with domain prefix such as ste, canvas, media, or judge.
+  block: string  # Block ID, or page path for document-level and tree-level findings.
+  problem: string  # One-sentence statement of what failed. The authoring agent decides how to fix it.
+tokens?: ContinuationTokens  # Minimal continuation tokens declared per tool: patch_id, component_hash, blockId, src, creation_id, tree_hash, or tree_change_id.
 ```
 
 ```json
 {
-  "ok": true,
-  "expected_hash": "H3",
-  "style_findings": {
-    "shown": [],
-    "omitted": 0
-  },
-  "tree_health": {
-    "ok": true,
-    "findings": []
-  },
-  "next": "Changes are saved. Run docs_check with task_id before reporting completion.",
-  "doc_omitted_blocks": 18
+  "ok": false,
+  "hash": "e9d4de18...",
+  "patch_id": "p-12",
+  "issues": [
+    {
+      "check": "ste.sentence-length",
+      "block": "p-1",
+      "problem": "Sentence has 29 words (limit is 25 for descriptions)."
+    }
+  ]
 }
 ```
 
-**DocCheckResult** — packages/docs-mcp/src/tools.ts
+**DocsCheckEnvelope** — packages/docs-model/src/envelope.ts#DocsCheckEnvelopeSchema
 
 ```
-ok: boolean  # True only when schema, blocking lints, touched components, style_gate, and tree_gate all pass.
-structurally_valid: boolean  # Schema validation status of the persisted bundle.
-hash: string  # Current revision hash of the checked page.
-lint: LintReport  # Complete-phase deterministic authoring lint findings.
-components: ComponentCheck[]  # Per-block lint status for Canvas and Sequence sidecars. touched_by_task gates failures.
-style_gate?: StyleFinding[]  # Task-introduced style violations that fail ok when task_id is supplied.
-tree_health: TreeHealthReport  # Live folder structure findings for the page parent and own children. Newly introduced cap, dense, or depth issues populate tree_gate.
+ok: boolean  # True when zero blocking issues remain on the page or task.
+hash: string  # Current page revision hash.
+issues?: Issue[]  # Blocking issues that fail the completion gate, omitted when ok is true.
+advisory?: Issue[]  # Non-blocking findings, pre-existing legacy debt, suppressed retries, and advisory judge checks.
 ```
 
 ```json
 {
   "ok": true,
-  "structurally_valid": true,
-  "hash": "H3",
-  "lint": {
-    "phase": "complete",
-    "findings": [],
-    "blocking": []
-  },
-  "components": [],
-  "style_gate": [],
-  "tree_health": {
-    "ok": true,
-    "findings": []
-  }
+  "hash": "e9d4de18...",
+  "advisory": [
+    {
+      "check": "judge.shape-in-prose",
+      "block": "p-3",
+      "problem": "This prose describes a schema shape that fits a state-shape block."
+    }
+  ]
 }
 ```
 
@@ -313,11 +304,11 @@ Page reads return deterministic markdown paired with exact block IDs, revision h
 
   - `docs_read` returns the normalized block tree alongside rendered markdown so agents target exact block IDs and carry the current revision hash.
 
-- **Honest Visual Feedback (Shipped vs. Proposed)**
+- **Inline Visual Feedback on Visual Writes**
 
-  - Sequence edits (`docs_sequence_*`) return an inline rendered PNG alongside lint diagnostics today. Canvas edits (`docs_canvas_*`) return structured lint findings without an inline PNG yet.
+  - Edits to Canvas, Sequence, and HTML blocks return a rendered PNG as an MCP image content item paired with a "block: <id>" text label.
 
-  - Sandboxed `html` blocks project their title and fenced source paired with required prose claims. Generalizing inline visual previews to Canvas, `html`, and future charts is proposed in Agent Mutation Feedback Envelope.
+  - Text and table writes return no image unless a layout check such as table-fit fires on a touched block, in which case the reply attaches its PNG.
 
 ```bash
 docs-cli render 10-system-design/10-doc-standards/10-structure
@@ -340,12 +331,12 @@ Agents never patch markdown text or edit `doc.json` directly on disk. Every edit
 
 - **Pinned Guidance and Prose Style Gate**
 
-  - `docs_begin` pins the active guidance snapshot and refuses content writes until the task reads `docs_guidance` topic `style`.
+  - `docs_begin` pins the guidance snapshot and returns the inline XML core authoring guide, so content writes start immediately while specialized block micro-cards push once on first use.
 
-  - Every write returns immediate `style_findings` for touched blocks, and `docs_check` with `task_id` blocks completion on introduced style violations or failing components.
+  - Every write runs deterministic Rules and the multimodal Decisions Judge on touched blocks, returning blocking issues immediately and stopping after three failed tries on the same rule.
 
 - **Standardized Mutation Feedback Envelope**
 
-  - Today, write tools return `ok`, `expected_hash`, `style_findings`, `component_findings`, `tree_health`, `next`, and inline rendered PNGs on Sequence mutations.
+  - Every page-mutating tool returns one compact AgentMutationEnvelope with ok, hash, optional issues, and only its declared continuation tokens.
 
-  - Agent Mutation Feedback Envelope proposes generalizing this same cross-block feedback contract across every visual block type.
+  - Agent Mutation Feedback Envelope records the resolved design decisions and "Lints and Checks" defines the full completion gate.

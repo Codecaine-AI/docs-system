@@ -39,15 +39,39 @@ export const ContinuationTokenProperties = {
 
 export type ContinuationTokenKey = keyof typeof ContinuationTokenProperties;
 
-/** Build an exact outputSchema for a mutating tool with only its allowed continuation tokens. */
+/** Structured tool refusal returned with isError: true (stale hash, validation, or policy refusal). */
+export const RefusalEnvelopeSchema = Type.Object(
+  {
+    ok: Type.Literal(false),
+    detail: nonEmpty,
+    status: Type.Optional(Type.Number()),
+    issues: Type.Optional(Type.Array(Type.Record(Type.String(), Type.Unknown()))),
+    call_id: Type.Optional(nonEmpty),
+  },
+  { additionalProperties: true },
+);
+
+/**
+ * Wrap a strict envelope schema with the refusal branch inside a top-level `type: "object"` schema
+ * so MCP SDK clients that call `listTools()` and validate `structuredContent` on `isError: true`
+ * refusals accept structured refusals without throwing `-32602`.
+ */
+function withRefusalOutputBranch(envelope: TObject): TSchema {
+  return {
+    type: "object",
+    anyOf: [envelope, RefusalEnvelopeSchema],
+  } as unknown as TSchema;
+}
+
+/** Build an exact outputSchema for a mutating tool with its allowed continuation tokens plus structured refusals. */
 export function mutationEnvelopeSchema(
   tokens: readonly ContinuationTokenKey[] = [],
-): TObject {
+): TSchema {
   const properties: Record<string, TSchema> = { ...AgentMutationEnvelopeBaseProperties };
   for (const key of tokens) {
     properties[key] = ContinuationTokenProperties[key];
   }
-  return Type.Object(properties, { additionalProperties: false });
+  return withRefusalOutputBranch(Type.Object(properties, { additionalProperties: false }));
 }
 
 /** Full union envelope schema covering all allowed continuation tokens. */
@@ -69,6 +93,11 @@ export const DocsCheckEnvelopeSchema = Type.Object(
   },
   { additionalProperties: false },
 );
+
+/** Output schema advertised by docs_check (strict check envelope plus structured refusals). */
+export function docsCheckOutputSchema(): TSchema {
+  return withRefusalOutputBranch(DocsCheckEnvelopeSchema);
+}
 
 export type DocsCheckEnvelope = Static<typeof DocsCheckEnvelopeSchema>;
 

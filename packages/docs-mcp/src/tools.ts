@@ -3,11 +3,12 @@
 import { Data, Effect } from "effect";
 import { mutateTree } from "./tree-tools";
 import { createHash, randomUUID } from "node:crypto";
+import { readFileSync, realpathSync, statSync } from "node:fs";
 import { dirname, relative, resolve, sep } from "node:path";
 import { Type, type TObject, type TSchema } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
 import {
-  ACTION_REGISTRY, ALL_COMPONENTS, DOC_BLOCK_TYPES, DocsCheckEnvelopeSchema, emptyStateFor, mutationEnvelopeSchema, stateFor, valueErrorMessage,
+  ACTION_REGISTRY, ALL_COMPONENTS, DOC_BLOCK_TYPES, docsCheckOutputSchema, emptyStateFor, mutationEnvelopeSchema, stateFor, valueErrorMessage,
   type DocDocument, type DocOp, type ComponentAction, type Issue,
 } from "@codecaine-ai/docs-model";
 import { inlineToDelta } from "@codecaine-ai/docs-model/markdown-to-delta";
@@ -27,7 +28,7 @@ import { extractDocRefs } from "@codecaine-ai/docs-index/backlinks";
 import type { CodeLink, CodeLinkReport } from "@codecaine-ai/docs-index/codebase-docs";
 import { checkDocsPath, docsFs, isDocsPathRefusal, realDocsRootPath } from "@codecaine-ai/docs-index/safe-path";
 import { normalizeBundlePath } from "@codecaine-ai/docs-server/bundle";
-import { isUploadTempName } from "@codecaine-ai/docs-server/confine";
+import { isAllowedAssetRelativePath, isUploadTempName } from "@codecaine-ai/docs-server/confine";
 import { checkTreeHealth, parentBundlePath, treeHealthForPaths, type TreeHealthFinding } from "@codecaine-ai/docs-server/tree-health";
 import { createDocsStore, type DocsStore } from "@codecaine-ai/docs-server/store";
 import { withDocWriter } from "@codecaine-ai/docs-server/doc-history";
@@ -39,7 +40,10 @@ import {
   blockingFindings, canvasFindings, installedSequenceLinter, sequenceFindings, sequenceLintFindings,
   sequenceStructuralFindings, type ComponentFinding, type SequenceLinter,
 } from "@codecaine-ai/docs-server/component-lints";
-import { createDefaultRenderRegistry, type RenderRegistry } from "@codecaine-ai/docs-server/render-registry";
+import { RENDER_IMAGE_MAX_BYTES, createDefaultRenderRegistry, type RenderRegistry } from "@codecaine-ai/docs-server/render-registry";
+import {
+  JUDGE_CHECKS, JudgeClient, PendingBlockTracker, buildJudgeBlockInput, type JudgeCheck,
+} from "@codecaine-ai/docs-server/judge";
 import { LazyChromiumRenderer } from "./chromium-renderer";
 
 export type DocsToolContent = { type: "text"; text: string } | { type: "image"; data: string; mimeType: string };
@@ -80,6 +84,10 @@ export interface DocsToolContext {
   renderRegistry?: RenderRegistry;
   /** Per-block render timeout budget in ms (default 2000). */
   renderBudgetMs?: number;
+  /** Multimodal block-level Decisions Judge client (optional; fails open when absent or unavailable). */
+  judgeClient?: JudgeClient;
+  /** Block-level Judge check catalog (defaults to JUDGE_CHECKS). */
+  judgeChecks?: readonly JudgeCheck[];
 }
 
 const str = Type.String({ minLength: 1 });
@@ -143,7 +151,7 @@ export function componentSidecarPath(
 }
 
 /** Keep provider schemas JSON-only, resolving the registry's recursive local refs through $defs. */
-function jsonSchema(schema: TObject): Record<string, unknown> {
+function jsonSchema(schema: TSchema | Record<string, unknown>): Record<string, unknown> {
   const copy = JSON.parse(JSON.stringify(schema)) as Record<string, unknown>;
   const definitions: Record<string, unknown> = {};
   const visit = (value: unknown): void => {
@@ -202,6 +210,78 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
     return reg;
   })();
   const renderOpts = context.renderBudgetMs !== undefined ? { budgetMs: context.renderBudgetMs } : {};
+  const judgeClient = context.judgeClient;
+  const judgeChecks = context.judgeChecks ?? JUDGE_CHECKS;
+  const pendingJudgeBlocks = new PendingBlockTracker();
+
+  /** Read a bundle-local image asset (under assets/images/ etc.) as base64 for multimodal judge checks. */
+  function readLocalImageBase64(docsRoot: string, bundlePath: string, src: unknown): string | undefined {
+    if (typeof src !== "string") return undefined;
+    const trimmed = src.trim();
+    if (!isAllowedAssetRelativePath(trimmed)) return undefined;
+    const rel = trimmed.startsWith("./") ? trimmed.slice(2) : trimmed;
+    const rootAbs = resolve(docsRoot);
+    const bundleDir = bundlePath ? resolve(rootAbs, bundlePath) : rootAbs;
+    const targetAbs = resolve(bundleDir, rel);
+    if (targetAbs !== rootAbs && !targetAbs.startsWith(`${rootAbs}${sep}`)) return undefined;
+    try {
+      const rootReal = realpathSync(rootAbs);
+      const targetReal = realpathSync(targetAbs);
+      if (targetReal !== rootReal && !targetReal.startsWith(`${rootReal}${sep}`)) return undefined;
+      const st = statSync(targetReal);
+      if (!st.isFile() || st.size > RENDER_IMAGE_MAX_BYTES) return undefined;
+      return readFileSync(targetReal).toString("base64");
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** Run the multimodal Decisions Judge over a set of blocks, supplying rendered PNGs where required. */
+  async function evaluateBlocksWithJudge(params: {
+    doc: DocDocument;
+    blockIds: Iterable<string>;
+    docsRoot: string;
+    bundlePath: string;
+    renderedImages?: ReadonlyMap<string, string>;
+    sidecars?: ReadonlyMap<string, unknown>;
+  }): Promise<{ blocking: Issue[]; advisory: Issue[] }> {
+    if (!judgeClient || judgeChecks.length === 0) return { blocking: [], advisory: [] };
+    const blocking: Issue[] = [];
+    const advisory: Issue[] = [];
+    const seen = new Set<string>();
+    for (const blockId of params.blockIds) {
+      if (seen.has(blockId)) continue;
+      seen.add(blockId);
+      const block = params.doc.blocks[blockId];
+      if (!block) continue;
+      const applicable = judgeChecks.filter((c) => c.appliesTo.includes(block.type));
+      if (applicable.length === 0) continue;
+
+      let imageBase64 = params.renderedImages?.get(blockId);
+      if (!imageBase64 && applicable.some((c) => c.requiresImage)) {
+        if (block.type === "html") {
+          const rendered = await renderRegistry.renderBlock({ blockId, blockType: "html", doc: params.doc }, renderOpts);
+          imageBase64 = rendered?.data;
+        } else if (block.type === "sequence" || block.type === "canvas") {
+          const sidecar = params.sidecars?.get(blockId);
+          if (sidecar !== undefined) {
+            const rendered = await renderRegistry.renderBlock({ blockId, blockType: block.type, sidecar }, renderOpts);
+            imageBase64 = rendered?.data;
+          }
+        } else if (block.type === "image") {
+          imageBase64 = readLocalImageBase64(params.docsRoot, params.bundlePath, block.props.src);
+        }
+      }
+
+      const input = buildJudgeBlockInput(params.doc, blockId, imageBase64 ? { imageBase64 } : undefined);
+      if (!input) continue;
+      const verdicts = await judgeClient.evaluateBlock(input, applicable);
+      const issues = JudgeClient.toIssues(blockId, verdicts);
+      blocking.push(...issues.blocking);
+      advisory.push(...issues.advisory);
+    }
+    return { blocking: dedupeIssues(blocking), advisory: dedupeIssues(advisory) };
+  }
   // Only patches emitted through this adapter can be undone here. In particular,
   // another project's opaque patch ID cannot select a root-relative ledger entry.
   const patches = new Map<string, { root: string; path: string; files: string[] }>();
@@ -250,7 +330,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
       name,
       description,
       inputSchema: jsonSchema(schema),
-      ...(options.outputSchema ? { outputSchema: jsonSchema(options.outputSchema as TObject) } : {}),
+      ...(options.outputSchema ? { outputSchema: jsonSchema(options.outputSchema) } : {}),
       ...(options.mutating ? { mutating: true } : {}),
       execute: (args, ctx = {}) => Effect.runPromise(execute(args, ctx)),
     };
@@ -321,6 +401,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
           .findings.filter((f) => f.ruleId.startsWith("layout.") && f.blockId && touched.has(f.blockId))
           .map((f) => ruleMatchToIssue(f, pageKey)),
       ];
+      const renderedByBlock = new Map<string, string>();
       for (const blockId of touched) {
         const block = result.doc.blocks[blockId];
         if (!block) continue;
@@ -330,11 +411,37 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
             renderOpts,
           );
           if (rendered) {
+            renderedByBlock.set(blockId, rendered.data);
             images.push(
               { type: "text", text: `block: ${blockId}` },
               { type: "image", data: rendered.data, mimeType: rendered.mimeType },
             );
           }
+        }
+      }
+
+      // Run block-level multimodal Decisions Judge on touched blocks (deferring part-built blocks like canvas).
+      if (judgeClient) {
+        const readyToJudge: string[] = [];
+        for (const blockId of touched) {
+          const block = result.doc.blocks[blockId];
+          if (!block) continue;
+          const flushed = pendingJudgeBlocks.recordTouch(docWrite.ctx.taskId, blockId, block.type);
+          readyToJudge.push(...flushed);
+          if (!pendingJudgeBlocks.isPending(docWrite.ctx.taskId, blockId)) {
+            readyToJudge.push(blockId);
+          }
+        }
+        const judged = await evaluateBlocksWithJudge({
+          doc: result.doc,
+          blockIds: readyToJudge,
+          docsRoot: store.docsRoot,
+          bundlePath: normalizeBundlePath(path),
+          renderedImages: renderedByBlock,
+        });
+        if (judged.blocking.length > 0) {
+          const filtered = tryTracker.filterForWrite(docWrite.ctx.taskId, pageKey, touched, judged.blocking);
+          blocking = dedupeIssues([...blocking, ...filtered]);
         }
       }
     }
@@ -406,9 +513,12 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
     docHash: string,
     result: Record<string, any>,
     findings: ComponentFinding[],
-    options: { blocking?: boolean; images?: DocsToolContent[]; taskId?: string; project?: string } = {},
+    options: { blocking?: boolean; images?: DocsToolContent[]; extraIssues?: readonly Issue[]; taskId?: string; project?: string } = {},
   ) {
-    const rawIssues = options.blocking === false ? [] : blockingFindings(findings).map((f) => componentFindingToIssue(f, blockId));
+    const rawIssues = [
+      ...(options.blocking === false ? [] : blockingFindings(findings).map((f) => componentFindingToIssue(f, blockId))),
+      ...(options.extraIssues ?? []),
+    ];
     const pageKey = options.project ? baselineKey(options.project, path) : normalizeBundlePath(path);
     const issues = options.taskId ? tryTracker.filterForWrite(options.taskId, pageKey, new Set([blockId]), dedupeIssues(rawIssues)) : dedupeIssues(rawIssues);
     return applied(store, path, { ...result, hash: docHash, componentHash: result.componentHash ?? result.hash }, undefined, {
@@ -506,6 +616,8 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
       }
 
       // Component lints (Canvas and Sequence sidecars).
+      const loadedSidecars = new Map<string, unknown>();
+      const touchedComponentBlocks: string[] = [];
       for (const block of Object.values(result.doc.blocks)) {
         if (block.type === "canvas" || block.type === "sequence") {
           // Sequence blocks with no string `src` are owned by `sequence.src-missing` (with baseline scoping)
@@ -516,6 +628,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
             blocking.push({ check: `${block.type}.unreadable`, block: block.id, problem: checked.detail ?? "Unreadable component sidecar." });
             continue;
           }
+          loadedSidecars.set(block.id, checked.type === "canvas" ? checked.canvas : checked.sequence);
           const findings = checked.type === "canvas"
             ? canvasFindings(checked.canvas, { finishing: true })
             : [
@@ -530,6 +643,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
                 ? canvasBaseline(ctx, args.project, checked.src) !== undefined
                 : isSequenceTouched(ctx.taskId, args.project, checked.src))
             : true;
+          if (touched) touchedComponentBlocks.push(block.id);
           const blockingSet = new Set(blockingComp);
           for (const finding of findings) {
             const issue = componentFindingToIssue(finding, block.id);
@@ -544,6 +658,29 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
             }
           }
         }
+      }
+
+      // Multimodal Decisions Judge on touched blocks (and all blocks in audit mode without a task_id).
+      if (judgeClient) {
+        const flushed = pendingJudgeBlocks.flushAll(ctx.taskId);
+        const targetBlocks = ctx.taskId && baseline !== undefined
+          ? touchedBlockIds(baseline ?? null, result.doc, [...flushed, ...touchedComponentBlocks])
+          : Object.keys(result.doc.blocks);
+        const judged = await evaluateBlocksWithJudge({
+          doc: result.doc,
+          blockIds: targetBlocks,
+          docsRoot: store.docsRoot,
+          bundlePath: normalizeBundlePath(args.path),
+          sidecars: loadedSidecars,
+        });
+        for (const issue of judged.blocking) {
+          if (tryTracker.isSuppressed(ctx.taskId, pageKey, issue.block, issue.check)) {
+            advisory.push(issue);
+          } else {
+            blocking.push(issue);
+          }
+        }
+        advisory.push(...judged.advisory);
       }
 
       // Code links on a Codebase's docs folder.
@@ -574,7 +711,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
         issues: dedupeIssues(blocking),
         advisory: dedupeIssues(advisory),
       });
-    }, { outputSchema: DocsCheckEnvelopeSchema }),
+    }, { outputSchema: docsCheckOutputSchema() }),
     tool("docs_create", "Create a new blank documentation bundle through the existing tree service. Refuses an existing destination. Write the whole page in one docs_apply_ops batch, then run docs_check.", obj({ ...target, title: str, expected_absent: Type.Literal(true) }), async (args, store, ctx) => {
       await confined(store.docsRoot, resolve(store.docsRoot, ".changesets"));
       const staged = await store.changesetStage({ summary: `Create ${args.title}`, entries: [], treeOps: [{ kind: "create-doc", docPath: args.path, title: args.title, position: 0 }] });
@@ -861,9 +998,26 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
             : undefined;
           if (read.type === "sequence") markSequenceTouched(ctx.taskId, args.project, read.src);
           const seqErrors = sequenceStructuralFindings(result.sequence, { includeAdvisory: false });
+          let judgeBlocking: Issue[] = [];
+          if (judgeClient) {
+            const page = await store.docGet(args.path);
+            if (page.ok) {
+              const renderedMap = image ? new Map([[args.blockId, image.data]]) : undefined;
+              const judged = await evaluateBlocksWithJudge({
+                doc: page.doc,
+                blockIds: [args.blockId],
+                docsRoot: store.docsRoot,
+                bundlePath: normalizeBundlePath(args.path),
+                renderedImages: renderedMap,
+                sidecars: new Map([[args.blockId, result.sequence]]),
+              });
+              judgeBlocking = judged.blocking;
+            }
+          }
           return componentApplied(store, args.path, args.blockId, read.doc_hash, rest, seqErrors, {
             blocking: true,
             images,
+            extraIssues: judgeBlocking,
             taskId: ctx.taskId,
             project: args.project,
           });
@@ -872,6 +1026,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
         if (!result.ok || read.type !== "canvas") return result;
         // Only a saved edit touches the board. docs_check then marks the board touched_by_task.
         if (ctx.taskId && canvasBaseline(ctx, args.project, read.src) === undefined) context.taskCanvasBaselines?.set(ctx.taskId, `${args.project}:${read.src}`, read.canvas);
+        pendingJudgeBlocks.recordTouch(ctx.taskId, args.blockId, "canvas");
         const findings = canvasFindings(result.canvas);
         const canvasImage = await renderRegistry.renderBlock(
           { blockId: args.blockId, blockType: "canvas", sidecar: result.canvas },

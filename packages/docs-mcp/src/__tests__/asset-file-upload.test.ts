@@ -80,13 +80,20 @@ test('the docs CLI uploads a laptop video by absolute file_path into the page vi
 test.each([
   ['no task_id header on a raw body', async () => ({}), 'Call docs_begin in this workspace before editing, then include task_id.'],
   ['an unknown task_id', async () => ({ 'x-docs-task-id': 'no-such-task' }), 'Unknown or ended task_id for this workspace.'],
-  ['a task that has not read topic style', async () => ({ 'x-docs-task-id': await task(false) }), 'Read the style guide before your first edit'],
 ])('the hub refuses an agent upload with %s and writes nothing', async (_case, headers, refusal) => {
   const before = await assetsOf('images');
   const response = await rawUpload(await headers(), png, 'refused.png');
   expect(response.status).toBe(400);
   expect((await response.json() as any).detail).toContain(refusal);
   expect(await assetsOf('images')).toEqual(before);
+});
+
+test('the hub accepts an agent upload immediately after docs_begin without a separate style read', async () => {
+  const id = await task(false);
+  const response = await rawUpload({ 'x-docs-task-id': id }, png, 'direct-after-begin.png');
+  expect(response.status).toBe(201);
+  expect((await response.json() as any).src).toBe('./assets/images/direct-after-begin.png');
+  expect(new Uint8Array(await readFile(join(serverWs, 'page', 'assets', 'images', 'direct-after-begin.png')))).toEqual(png);
 });
 
 test('a Docs Workbench multipart upload with no task still lands', async () => {

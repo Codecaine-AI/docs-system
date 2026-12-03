@@ -1,12 +1,18 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { Server } from "@modelcontextprotocol/sdk/server/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import {
   isAgentMutationEnvelope,
   isDocsCheckEnvelope,
   type DocDocument,
 } from "@codecaine-ai/docs-model";
+import { JUDGE_CHECKS, JudgeClient, type JudgeAdapter, type JudgeBlockInput, type JudgeCheck } from "@codecaine-ai/docs-server/judge";
+import { RenderRegistry } from "@codecaine-ai/docs-server/render-registry";
 import { createDocsTools, type TaskBaselines } from "../tools";
 import { createInteractionService } from "../service";
 
@@ -141,6 +147,171 @@ describe("AgentMutationEnvelope contract", () => {
       expect(checked.structuredContent?.ok).toBe(true);
       const advisory = checked.structuredContent?.advisory as Array<{ check: string; block: string }> | undefined;
       expect(advisory?.some((i) => i.check === "writing.semicolon" && i.block === blockId)).toBe(true);
+    } finally {
+      rmSync(docsRoot, { recursive: true, force: true });
+    }
+  });
+
+  test("MCP client that calls listTools() accepts structured refusals on stale writes without -32602", async () => {
+    const workspace = mkdtempSync(join(tmpdir(), "docs-mcp-schema-refusal-"));
+    const docsDir = join(workspace, "docs");
+    mkdirSync(join(docsDir, "page"), { recursive: true });
+    writeFileSync(join(docsDir, "codecaine.docs.json"), JSON.stringify({ name: "RefusalCheck" }));
+    writeFileSync(
+      join(docsDir, "doc.json"),
+      JSON.stringify({ schemaVersion: 1, id: "root", title: "RefusalCheck", root: "root", blocks: { root: { id: "root", type: "paragraph", props: {}, children: [] } } }),
+    );
+    writeFileSync(
+      join(docsDir, "page/doc.json"),
+      JSON.stringify({
+        schemaVersion: 1,
+        id: "page",
+        title: "Page",
+        root: "root",
+        blocks: {
+          root: { id: "root", type: "paragraph", props: {}, children: ["p"] },
+          p: { id: "p", type: "paragraph", props: {}, children: [], text: [{ insert: "Initial." }] },
+        },
+      }),
+    );
+
+    const service = createInteractionService({
+      watchFs: false,
+      judgmentEngine: null,
+      judgeClient: null,
+      managed: true,
+      env: { CODECAINE_DOCS_BUILD: "test" },
+    });
+    const server = new Server({ name: "docs-test", version: "1.0.0" }, { capabilities: { tools: {} } });
+    server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: service.listTools() as any }));
+    server.setRequestHandler(CallToolRequestSchema, async (req) => service.call(workspace, req.params.name, (req.params.arguments ?? {}) as Record<string, unknown>) as any);
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    const client = new Client({ name: "schema-qa", version: "1.0.0" });
+    try {
+      await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
+      // Populate client outputSchema validator cache.
+      const listed = await client.listTools();
+      expect(listed.tools.some((t) => t.name === "docs_write_text" && t.outputSchema)).toBe(true);
+
+      const caps = (await client.callTool({ name: "docs_capabilities", arguments: {} })).structuredContent as any;
+      const project = caps.projects[0].id as string;
+      const begun = (await client.callTool({ name: "docs_begin", arguments: {} })).structuredContent as any;
+
+      // Stale hash refusal must return isError: true with structuredContent, NOT throw MCP -32602.
+      const stale = await client.callTool({
+        name: "docs_write_text",
+        arguments: {
+          task_id: begun.task_id,
+          project,
+          path: "page",
+          blockId: "p",
+          expected_hash: "stale-hash-value",
+          markdown: "Should refuse.",
+        },
+      });
+      expect(stale.isError).toBe(true);
+      expect((stale.structuredContent as any)?.ok).toBe(false);
+      expect(typeof (stale.structuredContent as any)?.detail).toBe("string");
+
+      // Missing-task refusal on docs_check must also validate cleanly.
+      const badCheck = await client.callTool({
+        name: "docs_check",
+        arguments: { project, path: "page", task_id: "unknown-task" },
+      });
+      expect(badCheck.isError).toBe(true);
+      expect((badCheck.structuredContent as any)?.ok).toBe(false);
+    } finally {
+      await client.close();
+      await server.close();
+      service.close();
+      rmSync(workspace, { recursive: true, force: true });
+    }
+  });
+
+  test("JudgeClient runs on writes and docs_check with rendered PNGs for visual checks and shape-in-prose", async () => {
+    const docsRoot = mkdtempSync(join(tmpdir(), "docs-judge-wiring-"));
+    try {
+      const seenCalls: Array<{ blockId: string; blockType: string; checks: string[]; hasImage: boolean }> = [];
+      const fakeAdapter: JudgeAdapter = {
+        name: "fake",
+        model: "fake-judge",
+        async evaluate(input: { block: JudgeBlockInput; checks: readonly JudgeCheck[] }) {
+          seenCalls.push({
+            blockId: input.block.blockId,
+            blockType: input.block.blockType,
+            checks: input.checks.map((c) => c.id),
+            hasImage: Boolean(input.block.imageBase64),
+          });
+          const out = new Map<string, number>();
+          for (const c of input.checks) out.set(c.id, 0.92);
+          return out;
+        },
+      };
+      const fakeRenderRegistry = new RenderRegistry();
+      fakeRenderRegistry.register("html", async () => ({
+        data: Buffer.from("fake-png-bytes").toString("base64"),
+        mimeType: "image/png",
+        width: 100,
+        height: 50,
+      }));
+      const gatedShapeCheck: JudgeCheck = {
+        ...JUDGE_CHECKS.find((c) => c.id === "judge.shape-in-prose")!,
+        mode: "gate",
+      };
+      const htmlVisualCheck = JUDGE_CHECKS.find((c) => c.id === "judge.html-visual-quality")!;
+      const baselines = memoryBaselines();
+      const tools = createDocsTools({
+        resolveProject: async () => ({ id: "p", docsRoot }),
+        taskBaselines: baselines,
+        renderRegistry: fakeRenderRegistry,
+        judgeClient: new JudgeClient({ adapter: fakeAdapter }),
+        judgeChecks: [gatedShapeCheck, htmlVisualCheck],
+      });
+      const byName = new Map(tools.map((t) => [t.name, t]));
+      const ctx = { taskId: "task-judge" };
+
+      const created = await byName.get("docs_create")!.execute(
+        { project: "p", path: "10-judged", title: "Judged", expected_absent: true },
+        ctx,
+      );
+      let hash = String(created.structuredContent!.hash);
+
+      // 1. Insert prose block: gated shape-in-prose raises blocking issue on write.
+      const proseWrite = await byName.get("docs_insert")!.execute(
+        {
+          project: "p",
+          path: "10-judged",
+          expected_hash: hash,
+          parentId: "root",
+          index: 0,
+          type: "paragraph",
+          markdown: "Step one calls the parser, step two checks rules, and step three writes the file.",
+        },
+        ctx,
+      );
+      expect(proseWrite.structuredContent?.ok).toBe(false);
+      expect((proseWrite.structuredContent?.issues as Array<{ check: string }>).some((i) => i.check === "judge.shape-in-prose")).toBe(true);
+      hash = String(proseWrite.structuredContent!.hash);
+
+      // 2. Insert HTML block: rendered PNG is passed to judge.html-visual-quality, reported in docs_check advisory.
+      const htmlWrite = await byName.get("docs_insert")!.execute(
+        {
+          project: "p",
+          path: "10-judged",
+          expected_hash: hash,
+          parentId: "root",
+          index: 1,
+          type: "html",
+          props: { html: "<div>Preview</div>" },
+        },
+        ctx,
+      );
+      const htmlBlockId = String(htmlWrite.structuredContent!.blockId);
+      expect(seenCalls.some((c) => c.blockId === htmlBlockId && c.checks.includes("judge.html-visual-quality") && c.hasImage)).toBe(true);
+
+      const checked = await byName.get("docs_check")!.execute({ project: "p", path: "10-judged" }, ctx);
+      const advisory = (checked.structuredContent?.advisory as Array<{ check: string; block: string }>) ?? [];
+      expect(advisory.some((a) => a.check === "judge.html-visual-quality" && a.block === htmlBlockId)).toBe(true);
     } finally {
       rmSync(docsRoot, { recursive: true, force: true });
     }
