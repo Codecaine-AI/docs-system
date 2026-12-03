@@ -5,9 +5,9 @@ sweeps `external/` and other trees that are not suites. Use the commands below.
 
 ## Worktree setup
 
-In a fresh git worktree, run `make link` once before you build or test. A
-worktree has no installed dependencies, and no `bun install` can run in it:
-the only lockfile is core's.
+In a Core worktree, run `make link` once before you build or test. Core's
+lockfile owns that workspace. A standalone checkout uses the submodule and
+frozen-install steps in the README.
 
 - `make link` links this tree's `@codecaine-ai/docs-*` packages and their
   bins (`docs-cli`, `codecaine-docs`) into this tree's `node_modules`.

@@ -100,6 +100,22 @@ make serve      # cached static SPA on :4802
 make dev-web    # Vite HMR on :4803
 ```
 
+### Install outside Codecaine Core
+
+In a standalone checkout, install from this repository's lockfile.
+
+```bash
+git submodule update --init
+bun run mirror
+for member in annotations canvas prompt-kit sequence; do
+  (cd "external/$member" && bun run mirror)
+done
+bun install --frozen-lockfile
+bun run docs serve --standalone --root ./docs --port 4800
+```
+
+The flat submodule setup avoids the nested Docs System copy in Canvas.
+
 ### Adopt in another repository
 
 1. Add `docs-system` (or configure your workspace) and install dependencies inside the mount.

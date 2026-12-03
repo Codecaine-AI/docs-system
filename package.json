@@ -9,13 +9,22 @@
     "packages/docs-style",
     "packages/docs-index",
     "packages/docs-cli",
+    "packages/docs-mcp",
+    "packages/docs-publish",
     "packages/docs-server",
     "packages/docs-viewer",
     "packages/docs-workbench",
     "external/annotations",
+    "external/annotations/packages/action-log",
     "external/canvas/packages/canvas",
+    "external/canvas/packages/text-measure",
+    "external/design-system",
+    "external/prompt-kit/packages/prompt-kit",
     "external/sequence/packages/sequence"
   ],
+  "overrides": {
+    "@effect/ui": "file:.mirror/effect-ui-0.0.0-9a74c82.tgz"
+  },
   "scripts": {
     "mirror": "gh release download effect-ui-9a74c82 -R Codecaine-AI/stack-port -D .mirror --skip-existing && shasum -a 256 -c mirror.sha256",
     "docs": "bun packages/docs-cli/src/index.ts",
