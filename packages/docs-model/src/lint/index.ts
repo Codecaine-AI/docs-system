@@ -114,6 +114,43 @@ export {
   mediaVideoTitleMissingRule,
   mediaVideoUrlSchemeRule,
 } from "../components/rich-text/media-lint";
+export {
+  STACK_BOUNDARY_MIN_WORDS,
+  STACK_DETAIL_MAX_CHARS,
+  isStackBadgeFilePath,
+  stackBadgeFilePathRule,
+  stackDetailLengthRule,
+  stackEmptyNodesRule,
+  stackExtraLintRules,
+  stackVagueBoundaryRule,
+} from "../components/stack/lint";
+export {
+  callStackBranchEmptyRule,
+  callStackBranchPrefixRule,
+  callStackCommentLengthRule,
+  callStackEmptyFramesRule,
+  callStackLintRules,
+  callStackSourceFormatRule,
+} from "../components/call-stack/lint";
+export {
+  componentTreeBranchEmptyRule,
+  componentTreeBranchPrefixRule,
+  componentTreeCommentLengthRule,
+  componentTreeEmptyNodesRule,
+  componentTreeExtraLintRules,
+  componentTreeMemoHookRule,
+  componentTreeSourceFormatRule,
+} from "../components/component-tree/lint";
+export {
+  fileExplorerLintRules,
+  fileExplorerTitleIsPathRule,
+  isFileExplorerPathTitle,
+} from "../components/file-explorer/lint";
+export {
+  OUTLINE_COMMENT_MAX_WORDS,
+  hasBranchQuestionPrefix,
+  isValidOutlineSource,
+} from "../components/shared/outline-lint";
 export const lintRules = [
   ...pageStructureRules,
   ...writingRules,

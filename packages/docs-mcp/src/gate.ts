@@ -3,7 +3,10 @@ import { resolve, sep } from "node:path";
 import type { DocDocument, Issue } from "@codecaine-ai/docs-model";
 import { isBareBundleSrc } from "@codecaine-ai/docs-model/bundle-src";
 import {
+  callStackLintRules,
   codeExtraLintRules,
+  componentTreeExtraLintRules,
+  fileExplorerLintRules,
   fileTreeLintRules,
   htmlLintRules,
   interactionSurfaceExtraLintRules,
@@ -14,6 +17,7 @@ import {
   pseudocodeExtraLintRules,
   runLintRules,
   sequenceExtraLintRules,
+  stackExtraLintRules,
   stateShapeLintRules,
   structuredTableLintRules,
   type LintFinding,
@@ -37,12 +41,16 @@ const CP4_LINT_RULES = [
   ...codeExtraLintRules,
   ...stateShapeLintRules,
   ...fileTreeLintRules,
+  ...fileExplorerLintRules,
   ...htmlLintRules,
   ...processOutlineExtraLintRules,
   ...interactionSurfaceExtraLintRules,
   ...sequenceExtraLintRules,
   ...pseudocodeExtraLintRules,
   ...mediaLintRules,
+  ...stackExtraLintRules,
+  ...callStackLintRules,
+  ...componentTreeExtraLintRules,
 ];
 
 /** Tree rules a task that created a page answers for on its folder. */

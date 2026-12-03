@@ -33,6 +33,8 @@ const STYLE_RULE_POLICY: Record<string, { gate: boolean }> = {
   "pseudocode.code-syntax": { gate: true },
   "interaction-surface.example-missing": { gate: true },
   "interaction-surface.field-shape": { gate: true },
+  "stack.badge-repeats-name": { gate: true },
+  "component-tree.bare-ellipsis": { gate: true },
   "writing.sentence-length": { gate: false },
   "writing.filler": { gate: false },
 };

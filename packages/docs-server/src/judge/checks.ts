@@ -1772,4 +1772,268 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
       },
     ],
   },
+  {
+    id: "judge.stack-boundary-and-detail",
+    version: 1,
+    model: "gpt-6-luna",
+    appliesTo: ["stack"],
+    question: "In this stack block, does any boundary rule describe a layer's output or generic action instead of stating a restriction or required interface (excluding 1 to 2 word stub labels), OR does any node detail merely restate its node name without adding a concrete fact such as a file path, export, or runtime role?",
+    problem: "A stack boundary rule states a layer output instead of a restriction or required interface, or a node detail merely restates its name.",
+    mode: "advise",
+    threshold: 0.85,
+    clearBelow: 0.65,
+    minAgreement: 0.85,
+    evalCases: [
+      {
+        id: "sbd-t1",
+        split: "tune",
+        label: true,
+        json: {
+          nodes: [
+            { name: "Parser", detail: "packages/model/parse.ts · parseDoc", uses: true },
+            { name: "Renderer", detail: "packages/viewer/render.tsx · renderDoc" },
+          ],
+          boundaries: [
+            { after: "Parser", rule: "Outputs a parsed document tree and emits timing metrics to the logger." },
+          ],
+        },
+        note: "Boundary describes what the upper layer outputs instead of a restriction or required interface.",
+      },
+      {
+        id: "sbd-t2",
+        split: "tune",
+        label: true,
+        json: {
+          nodes: [
+            { name: "Auth Service", detail: "The service responsible for authentication", uses: true },
+            { name: "Session Store", detail: "SQLite table storing active bearer tokens" },
+          ],
+          boundaries: [
+            { after: "Auth Service", rule: "Callers validate tokens only through verifySession and never query SQLite directly." },
+          ],
+        },
+        note: "Node detail merely restates the node name 'Auth Service' with zero new facts.",
+      },
+      {
+        id: "sbd-t3",
+        split: "tune",
+        label: true,
+        json: {
+          nodes: [
+            { name: "CLI", detail: "bin/docs · serve, export, check", uses: true },
+            { name: "Workbench", detail: "Workbench layer for the app", uses: true },
+            { name: "Core Model", detail: "packages/docs-model · schema, lint" },
+          ],
+          boundaries: [
+            { after: "Workbench", rule: "Core Model imports no React or DOM APIs." },
+          ],
+        },
+        note: "Mixed positive: two concrete nodes and one good boundary, but Workbench detail restates its name.",
+      },
+      {
+        id: "sbd-t4",
+        split: "tune",
+        label: true,
+        json: {
+          nodes: [
+            { name: "Indexer", detail: "packages/docs-index · buildIndex", uses: true },
+            { name: "Search UI", detail: "packages/docs-workbench · SearchModal" },
+          ],
+          boundaries: [
+            { after: "Indexer", rule: "Walks markdown files on disk and writes JSON entries into the cache folder." },
+          ],
+        },
+        note: "Boundary narrates layer workflow activity instead of stating a restriction or interface contract.",
+      },
+      {
+        id: "sbd-t5",
+        split: "tune",
+        label: false,
+        json: {
+          nodes: [
+            { name: "Host apps", detail: "outside the framework", uses: true, children: [{ name: "Spectre", badge: "host", detail: "apps/frontend · mounts DocsViewer" }] },
+            { name: "Docs framework", detail: "packages/docs-viewer · DocBlockRenderer" },
+          ],
+          boundaries: [
+            { after: "Host apps", rule: "Framework code never imports host-app modules." },
+          ],
+        },
+        note: "Clean architectural stack with real restriction boundary and concrete node details.",
+      },
+      {
+        id: "sbd-t6",
+        split: "tune",
+        label: false,
+        json: {
+          nodes: [
+            { name: "Vision box", detail: "Linux, RTX 5090 GPU", uses: "gaze rays" },
+            { name: "Mac", detail: "M2 Max, macOS · AX tree snapper" },
+          ],
+          boundaries: [
+            { after: "Vision box", rule: "Camera frames never leave the box." },
+          ],
+        },
+        note: "Hard negative: terse 6-word boundary rule that still states a clear hardware restriction.",
+      },
+      {
+        id: "sbd-t7",
+        split: "tune",
+        label: false,
+        json: {
+          nodes: [
+            {
+              name: "Clients",
+              columns: 2,
+              uses: "one endpoint",
+              children: [
+                { name: "Claude Code", detail: "CLI and Desktop" },
+                { name: "T3 Code", detail: "Agent SDK client" },
+              ],
+            },
+            { name: "Wrapper", detail: "Token Gateway, one Bun process" },
+          ],
+          boundaries: [
+            { after: "Clients", rule: "Clients reach CPA only through the wrapper, which holds every instance key." },
+          ],
+        },
+        note: "Hard negative: container node omits detail (valid) and boundary states a required interface.",
+      },
+      {
+        id: "sbd-t8",
+        split: "tune",
+        label: false,
+        json: {
+          nodes: [
+            { name: "Write Tool", detail: "packages/docs-mcp/src/tools.ts · apply", uses: true },
+            { name: "Docs Store", detail: "packages/docs-server/src/store.ts · applyDocOps" },
+          ],
+          boundaries: [
+            { after: "Write Tool", rule: "Lexical checks" },
+          ],
+        },
+        note: "Overlap hard negative: 2-word stub boundary is owned by stack.vague-boundary-rule, not this judge.",
+      },
+      {
+        id: "sbd-h1",
+        split: "held-out",
+        label: true,
+        json: {
+          nodes: [
+            { name: "API Gateway", detail: "routes /v1/* over HTTPS", uses: true },
+            { name: "Worker Pool", detail: "Bun workers running batch jobs" },
+          ],
+          boundaries: [
+            { after: "API Gateway", rule: "Returns HTTP 200 JSON responses with request IDs to the client." },
+          ],
+        },
+        note: "Boundary describes response output format instead of a boundary restriction or required interface.",
+      },
+      {
+        id: "sbd-h2",
+        split: "held-out",
+        label: true,
+        json: {
+          nodes: [
+            { name: "Cache Layer", detail: "Handles caching for the cache layer", uses: true },
+            { name: "Origin DB", detail: "Postgres primary in us-west" },
+          ],
+          boundaries: [
+            { after: "Cache Layer", rule: "Origin DB accepts reads only from Cache Layer on miss." },
+          ],
+        },
+        note: "Tautological detail on Cache Layer adds no file, export, or runtime fact.",
+      },
+      {
+        id: "sbd-h3",
+        split: "held-out",
+        label: true,
+        json: {
+          nodes: [
+            { name: "00-foundation", detail: "Core system intent and invariants", uses: "anchors" },
+            { name: "10-system-design", detail: "System design documents", uses: "governs" },
+            { name: "30-implementation", detail: "Code mappings to packages/docs-*" },
+          ],
+          boundaries: [
+            { after: "10-system-design", rule: "Never links down to implementation files or embeds code snippets." },
+          ],
+        },
+        note: "Mixed positive: 10-system-design detail merely repeats its heading name.",
+      },
+      {
+        id: "sbd-h4",
+        split: "held-out",
+        label: true,
+        json: {
+          nodes: [
+            { name: "Telemetry Collector", detail: "packages/telemetry · ingestSpan", uses: true },
+            { name: "Parquet Sink", detail: "writes hourly files to S3" },
+          ],
+          boundaries: [
+            { after: "Telemetry Collector", rule: "Batches spans every five seconds and compresses them with zstd." },
+          ],
+        },
+        note: "Boundary describes internal batching output behavior rather than a cross-layer restriction.",
+      },
+      {
+        id: "sbd-h5",
+        split: "held-out",
+        label: false,
+        json: {
+          nodes: [
+            { name: "Surfaces", detail: "Workbench, MCP tools, and CLI over one state", uses: true },
+            { name: "Write Authority", detail: "packages/docs-server · atomic writes and recovery" },
+          ],
+          boundaries: [
+            { after: "Surfaces", rule: "Surfaces never edit raw JSON on disk. Every write passes through a typed op." },
+          ],
+        },
+        note: "Clean stack with strict write-authority restriction and concrete details.",
+      },
+      {
+        id: "sbd-h6",
+        split: "held-out",
+        label: false,
+        json: {
+          nodes: [
+            { name: "Plan mode", badge: "read-only", detail: "research and edit plans only", uses: true },
+            { name: "Default mode", badge: "rw", detail: "workspace edits and shell commands" },
+          ],
+          boundaries: [
+            { after: "Plan mode", rule: "Plan never escalates to default without user approval." },
+          ],
+        },
+        note: "Hard negative: concise real mode-boundary rule with concrete details.",
+      },
+      {
+        id: "sbd-h7",
+        split: "held-out",
+        label: false,
+        json: {
+          nodes: [
+            { name: "Pure Model", badge: "stateless", detail: "@codecaine-ai/docs-model · schema, lint, diff", uses: true },
+            { name: "Runtime Store", badge: "stateful", detail: "@codecaine-ai/docs-server · bundle IO, locks" },
+          ],
+          boundaries: [
+            { after: "Pure Model", rule: "Data enters the store only through validated DocOp batches." },
+          ],
+        },
+        note: "Hard negative: required-interface phrasing ('enters only through...') is a valid boundary rule.",
+      },
+      {
+        id: "sbd-h8",
+        split: "held-out",
+        label: false,
+        json: {
+          nodes: [
+            { name: "MCP Handler", detail: "packages/docs-mcp/src/tools.ts · registerTools", uses: true },
+            { name: "Gate Engine", detail: "packages/docs-mcp/src/gate.ts · runWriteGate" },
+          ],
+          boundaries: [
+            { after: "MCP Handler", rule: "Auth gate" },
+          ],
+        },
+        note: "Overlap hard negative: 2-word boundary stub belongs to stack.vague-boundary-rule.",
+      },
+    ],
+  },
 ];
