@@ -7,7 +7,7 @@ import type { DocBlockDescriptor } from "../../render/block-registry";
 import { STRUCTURAL_OPS, blockAttrs, stringProp } from "../../render/descriptor-helpers";
 import { WIDE_LEFT_BLOCK_LAYOUT } from "../../render/block-layout";
 import { atomBlockNode } from "../../editor/core/node-helpers";
-import { ImageExpandTrigger, ImageViewerDialog, imageLabel } from "./image-viewer";
+import { ImageExpandTrigger, ImageViewerOverlay, imageLabel } from "./image-viewer";
 import {
   MEDIA_FOCUS_RING,
   MEDIA_GHOST_BUTTON,
@@ -106,10 +106,11 @@ const ImagePanel = Html.component({
           hint: false,
           onOpen: ImagePanelMessage.ClickedImage(),
         }),
-        openedFrom === null ? null : ImageViewerDialog(h, {
-          props: { src, alt, title: label, returnFocus: openedFrom === "header" ? "header" : "source" },
-          onEmit: { Closed: () => ImagePanelMessage.ClosedViewer() },
-        }),
+        openedFrom === null ? null : ImageViewerOverlay(
+          h,
+          { src, alt, title: label, returnFocus: openedFrom === "header" ? "header" : "source" },
+          ImagePanelMessage.ClosedViewer(),
+        ),
       ),
     ] } });
   },

@@ -1,4 +1,4 @@
-import { Command, Component, UiSchema } from "@effect/ui";
+import { UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { isCallFormName, type Field } from "@codecaine-ai/docs-model";
 import { Schema } from "effect";
@@ -9,12 +9,12 @@ import { DescribedName } from "../described-name";
 import { MonoBreaks } from "../mono-breaks";
 import { DISCLOSURE_STYLE, DisclosureChevron, SyncDisclosureExpanded } from "../disclosure";
 import {
-  DescriptionsSwitch,
   DescriptionsSwitchButton,
   FIELD_LEDGER_STYLE,
   FieldLedger,
   flattenFieldRows,
   hasDescribedRows,
+  ToggleDescriptionsSwitch,
   watchDescriptionsSwitch,
   type FieldLedgerRow,
   type LedgerLive,
@@ -420,12 +420,6 @@ export const InteractionSurfaceBlockMessage = UiSchema.TaggedEnum({
   ClickedFold: { operation: Schema.String, fold: Schema.Number },
 });
 
-export const WriteDescriptionsSwitch = Command.make("WriteDescriptionsSwitch", { args: { on: Schema.Boolean } }, ({ on }) =>
-  DescriptionsSwitch.useSync((store) => {
-    store.write(on);
-    return Component.noop;
-  }));
-
 const toggled = (list: ReadonlyArray<string>, item: string): ReadonlyArray<string> =>
   list.includes(item) ? list.filter((entry) => entry !== item) : [...list, item];
 
@@ -445,7 +439,7 @@ export const InteractionSurfaceBlock = InteractionSurfaceBlockDef.make({
   init: () => ({ live: false, showAll: false, openRows: [], openFolds: [] }),
   update: {
     ChangedDescriptionsSwitch: ($, { on }) => $.evolve({ live: true, showAll: on }),
-    ClickedDescriptionsSwitch: ($) => $.run(WriteDescriptionsSwitch.make({ on: !$.model.showAll })),
+    ClickedDescriptionsSwitch: ($) => $.run(ToggleDescriptionsSwitch.make({})),
     ClickedFieldRow: ($, { ledger, path }) => ($.model.showAll ? $.model : $.evolve({ openRows: (rows) => toggled(rows, `${ledger}\n${path}`) })),
     ClickedFold: ($, { operation, fold }) => $.evolve({ openFolds: (folds) => toggled(folds, `${operation}\n${fold}`) }),
   },

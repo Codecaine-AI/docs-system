@@ -12,7 +12,10 @@ let check: BrowserCheck
 beforeAll(async () => {
   // The viewer's own stylesheet: the dialog fills the window and the viewport takes the rest.
   const css = readFileSync(join(import.meta.dir, "../../styles/image-viewer.css"), "utf8")
-  check = await openBrowserCheck({ page: join(import.meta.dir, "__browser__/blocks.page.ts"), css })
+  check = await openBrowserCheck({
+    page: join(import.meta.dir, "__browser__/blocks.page.ts"),
+    css: css + "#root { width: 640px; height: 720px; transform: translateZ(0); }",
+  })
 }, 60_000)
 afterAll(() => check?.close())
 
@@ -32,6 +35,10 @@ test("the viewer opens, pans and zooms, closes back to its trigger, and leaves n
   await eventually(() => viewer.count(), (count) => count === 1)
   expect(await viewer.evaluate((element) => (element as HTMLDialogElement).open)).toBe(true)
   expect(await viewer.getAttribute("aria-label")).toBe("Blue box image viewer")
+  // A host transform must not limit the full-screen viewer to the host's bounds.
+  const size = page.viewportSize()!
+  await eventually(() => viewer.boundingBox(), (bounds) =>
+    bounds?.x === 0 && bounds.y === 0 && bounds.width === size.width && bounds.height === size.height)
   await eventually(() => image.evaluate((element) => (element as HTMLElement).style.width), (width) => width === "800px")
   expect(await level.textContent()).toBe("100%")
   expect(await call<{ bodyOverflow: string }>("counts").then((counts) => counts.bodyOverflow)).toBe("hidden")

@@ -89,12 +89,15 @@ const ElementProp = Schema.declare((value: unknown): value is HTMLElement =>
 /** Whose focus the viewer returns on close: the preview it grew from, or the panel head's Expand button. */
 const ReturnFocus = Schema.Literals(["source", "header"]);
 
-const ImageViewerDialogProps = Schema.Struct({
+const ImageViewerOverlayProps = Schema.Struct({
   src: Schema.String,
   alt: Schema.String,
   title: Schema.String,
   returnFocus: ReturnFocus,
-  /** The preview the viewer grows from and shrinks back to. Omitted: the trigger just before the dialog. */
+});
+const ImageViewerDialogProps = Schema.Struct({
+  ...ImageViewerOverlayProps.fields,
+  /** The preview the viewer grows from and shrinks back to. */
   expansionSource: Schema.optional(ElementProp),
 });
 type ImageViewerDialogProps = typeof ImageViewerDialogProps.Type;
@@ -142,16 +145,16 @@ const RunImageViewer = Mount.makeStream(
   { args: { closing: Schema.Boolean, returnFocus: ReturnFocus, expansionSource: Schema.optional(ElementProp) } },
   (dialog: HTMLDialogElement, args, changes) =>
     Stream.callback<ImageViewerDialogMessage>(Effect.fnUntraced(function*(queue) {
-      const source = args.expansionSource ?? (dialog.previousElementSibling instanceof HTMLElement ? dialog.previousElementSibling : null);
+      const source = args.expansionSource;
       const returnTo = args.returnFocus === "header"
-        ? dialog.closest("figure")?.querySelector<HTMLElement>("[data-media-head] [data-docs-image-expand]") ?? source
+        ? source?.closest("figure")?.querySelector<HTMLElement>("[data-media-head] [data-docs-image-expand]") ?? source
         : source;
       const motion = makeViewerMotion();
       yield* Effect.acquireRelease(
         Effect.sync(() => {
           const previousOverflow = document.body.style.overflow;
           dialog.show();
-          motion.captureOrigin(source);
+          motion.captureOrigin(source ?? null);
           motion.animateOpen(dialog);
           document.body.style.overflow = "hidden";
           const preview = source?.querySelector("img");
@@ -170,7 +173,7 @@ const RunImageViewer = Mount.makeStream(
         Effect.sync(() => {
           if (!closing) return;
           // The full-size image lands on the inline image, and the header and page fade around it.
-          motion.animateClose(dialog, source, () => Queue.offerUnsafe(queue, Msg.FinishedClose()), {
+          motion.animateClose(dialog, source ?? null, () => Queue.offerUnsafe(queue, Msg.FinishedClose()), {
             content: dialog.querySelector<HTMLElement>(".docs-image-expanded"),
             target: source?.querySelector("img") ?? source,
           });
@@ -419,6 +422,38 @@ export const ImageViewerDialog = Html.component({
   },
 });
 
+/** The full-screen viewer must escape containing blocks and stacking contexts in a host document. */
+const mountImageViewer = (props: ImageViewerDialogProps, onClosed: () => void) =>
+  Effect.gen(function*() {
+    const doc = props.expansionSource?.ownerDocument ?? document;
+    const holder = yield* Effect.acquireRelease(
+      Effect.sync(() => doc.body.appendChild(doc.createElement("div"))),
+      (element) => Effect.sync(() => element.remove()),
+    );
+    yield* BrowserHost.mountEffect(ImageViewerDialog, props, holder, { head: false, onEmit: onClosed });
+  });
+
+const OpenImageViewer = Mount.makeStream(
+  "OpenImageViewer",
+  { args: ImageViewerOverlayProps },
+  (anchor: HTMLElement, props) =>
+    Stream.callback<void>((queue) => {
+      const source = anchor.previousElementSibling;
+      return source instanceof HTMLElement
+        ? mountImageViewer({ ...props, expansionSource: source }, () => void Queue.offerUnsafe(queue, undefined))
+        : Effect.void;
+    }),
+);
+
+export const ImageViewerOverlay = <M>(
+  h: Html.H<M>,
+  props: typeof ImageViewerOverlayProps.Type,
+  closed: M,
+) =>
+  h.span
+    .attr("hidden", "")
+    .onMount(OpenImageViewer(props).pipe(Mount.map(() => closed)));
+
 // ---------------------------------------------------------------------------
 // The inline image with its own viewer
 // ---------------------------------------------------------------------------
@@ -468,10 +503,7 @@ export const ExpandableImage = Html.component({
         onOpen: ExpandableImageMessage.ClickedPreview(),
       }),
       open
-        ? ImageViewerDialog(h, {
-          props: { src, alt, title: label, returnFocus: "source" },
-          onEmit: { Closed: () => ExpandableImageMessage.ClosedViewer() },
-        })
+        ? ImageViewerOverlay(h, { src, alt, title: label, returnFocus: "source" }, ExpandableImageMessage.ClosedViewer())
         : null,
     ] } });
   },
@@ -485,18 +517,9 @@ export const ExpandableImage = Html.component({
  */
 export const openImageViewer = (expansionSource: HTMLElement): void => {
   const { src = "", alt = "", title = "Image" } = expansionSource.dataset;
-  const holder = document.createElement("div");
-  document.body.append(holder);
   const scope = Scope.makeUnsafe("sequential");
-  const close = () => {
-    Effect.runFork(Scope.close(scope, Exit.void)).addObserver(() => holder.remove());
-  };
+  const close = () => Effect.runFork(Scope.close(scope, Exit.void));
   Effect.runFork(
-    BrowserHost.mountEffect(
-      ImageViewerDialog,
-      { src, alt, title, returnFocus: "source", expansionSource },
-      holder,
-      { head: false, onEmit: () => queueMicrotask(close) },
-    ).pipe(Effect.asVoid, Scope.provide(scope)),
+    mountImageViewer({ src, alt, title, returnFocus: "source", expansionSource }, () => queueMicrotask(close)).pipe(Scope.provide(scope)),
   );
 };

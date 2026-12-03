@@ -2,7 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { Component } from "@effect/ui";
 import { Story } from "@effect/ui/testing";
 import { Effect, type Scope } from "effect";
-import { InteractionSurfaceBlock, InteractionSurfaceBlockMessage, WriteDescriptionsSwitch } from "./InteractionSurfaceDocsBlock";
+import { InteractionSurfaceBlock, InteractionSurfaceBlockMessage } from "./InteractionSurfaceDocsBlock";
+import { ToggleDescriptionsSwitch } from "../state-shape/field-ledger";
 
 const run = <A>(effect: Effect.Effect<A, never, Scope.Scope>) => Effect.runPromise(Effect.scoped(effect));
 
@@ -43,12 +44,12 @@ describe("InteractionSurfaceBlock", () => {
       expect(s.model.openFolds).toEqual([]);
     })));
 
-  test("story: the switch button writes the page-wide switch, flipped", () =>
+  test("story: the switch button toggles the page-wide switch", () =>
     run(Effect.gen(function*() {
       const s = yield* Story.make(InteractionSurfaceBlock, props);
       s.send(InteractionSurfaceBlockMessage.ChangedDescriptionsSwitch({ on: true }));
       s.send(InteractionSurfaceBlockMessage.ClickedDescriptionsSwitch())
-        .expectExact(WriteDescriptionsSwitch.make({ on: false }))
-        .resolve(WriteDescriptionsSwitch, Component.noop);
+        .expectExact(ToggleDescriptionsSwitch.make({}))
+        .resolve(ToggleDescriptionsSwitch, Component.noop);
     })));
 });
