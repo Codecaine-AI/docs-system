@@ -105,6 +105,86 @@ export const stateShapeExampleMissingRule: LintRule = {
   },
 };
 
+export interface ExampleFieldMismatch {
+  evidence: string;
+  message: string;
+}
+
+/** Shared recursive JSON-example-vs-Field[] checker used by State Shape and Interaction Surface returnShape. */
+export function validateExampleObjectAgainstFields(
+  obj: Record<string, unknown>,
+  fields: readonly Field[],
+): ExampleFieldMismatch[] {
+  const out: ExampleFieldMismatch[] = [];
+  const seen = new Set<string>();
+
+  function pushUnique(evidence: string, message: string): void {
+    if (seen.has(evidence)) return;
+    seen.add(evidence);
+    out.push({ evidence, message });
+  }
+
+  function checkObject(
+    current: Record<string, unknown>,
+    currentFields: readonly Field[],
+    dotPrefix: string,
+  ): void {
+    const hasMapKey = currentFields.some((f) => isMapPlaceholder(f.name));
+    const byName = new Map(currentFields.map((f) => [f.name, f]));
+
+    for (const field of currentFields) {
+      if (isMapPlaceholder(field.name)) continue;
+      const dotPath = dotPrefix ? `${dotPrefix}.${field.name}` : field.name;
+      if (field.required !== false && !Object.hasOwn(current, field.name)) {
+        pushUnique(
+          `missing:${dotPath}`,
+          `Example JSON omits required field "${dotPath}". Add a concrete value or mark the field optional.`,
+        );
+      }
+    }
+
+    if (!hasMapKey) {
+      for (const key of Object.keys(current)) {
+        if (!byName.has(key)) {
+          const dotPath = dotPrefix ? `${dotPrefix}.${key}` : key;
+          pushUnique(
+            `unknown:${dotPath}`,
+            `Example JSON includes key "${dotPath}" not declared in fields. Add the field or remove the extra key.`,
+          );
+        }
+      }
+    }
+
+    const mapField = hasMapKey ? currentFields.find((f) => isMapPlaceholder(f.name)) : undefined;
+    for (const [key, value] of Object.entries(current)) {
+      const field = byName.get(key) ?? mapField;
+      if (!field?.fields || field.fields.length === 0) continue;
+      const nextPrefix = dotPrefix ? `${dotPrefix}.${field.name}` : field.name;
+      if (Array.isArray(value)) {
+        for (const item of value) {
+          if (item && typeof item === "object" && !Array.isArray(item)) {
+            checkObject(item as Record<string, unknown>, field.fields, `${nextPrefix}[]`);
+          }
+        }
+      } else if (value && typeof value === "object") {
+        const childrenHavePlaceholder = field.fields.some((f) => isMapPlaceholder(f.name));
+        if (isMapType(field.type) && !childrenHavePlaceholder) {
+          for (const entryValue of Object.values(value as Record<string, unknown>)) {
+            if (entryValue && typeof entryValue === "object" && !Array.isArray(entryValue)) {
+              checkObject(entryValue as Record<string, unknown>, field.fields, `${nextPrefix}.*`);
+            }
+          }
+        } else {
+          checkObject(value as Record<string, unknown>, field.fields, nextPrefix);
+        }
+      }
+    }
+  }
+
+  checkObject(obj, fields, "");
+  return out;
+}
+
 export const stateShapeExampleConsistencyRule: LintRule = {
   id: "state-shape.example-consistency",
   docsPath: DOCS_PATH,
@@ -115,89 +195,20 @@ export const stateShapeExampleConsistencyRule: LintRule = {
   suggestion: "Include every required field in props.example and remove keys not declared in props.fields.",
   check({ blocks }) {
     const matches: RuleMatch[] = [];
-
-    function pushUnique(
-      seen: Set<string>,
-      blockId: string,
-      evidence: string,
-      message: string,
-    ): void {
-      if (seen.has(evidence)) return;
-      seen.add(evidence);
-      matches.push({ blockId, field: "props.example", evidence, message });
-    }
-
-    function checkObject(
-      seen: Set<string>,
-      blockId: string,
-      obj: Record<string, unknown>,
-      fields: readonly Field[],
-      dotPrefix: string,
-    ): void {
-      const hasMapKey = fields.some((f) => isMapPlaceholder(f.name));
-      const byName = new Map(fields.map((f) => [f.name, f]));
-
-      for (const field of fields) {
-        if (isMapPlaceholder(field.name)) continue;
-        const dotPath = dotPrefix ? `${dotPrefix}.${field.name}` : field.name;
-        if (field.required !== false && !Object.hasOwn(obj, field.name)) {
-          pushUnique(
-            seen,
-            blockId,
-            `missing:${dotPath}`,
-            `Example JSON omits required field "${dotPath}". Add a concrete value or mark the field optional.`,
-          );
-        }
-      }
-
-      if (!hasMapKey) {
-        for (const key of Object.keys(obj)) {
-          if (!byName.has(key)) {
-            const dotPath = dotPrefix ? `${dotPrefix}.${key}` : key;
-            pushUnique(
-              seen,
-              blockId,
-              `unknown:${dotPath}`,
-              `Example JSON includes key "${dotPath}" not declared in props.fields. Add the field or remove the extra key.`,
-            );
-          }
-        }
-      }
-
-      const mapField = hasMapKey ? fields.find((f) => isMapPlaceholder(f.name)) : undefined;
-      for (const [key, value] of Object.entries(obj)) {
-        const field = byName.get(key) ?? mapField;
-        if (!field?.fields || field.fields.length === 0) continue;
-        const nextPrefix = dotPrefix ? `${dotPrefix}.${field.name}` : field.name;
-        if (Array.isArray(value)) {
-          for (const item of value) {
-            if (item && typeof item === "object" && !Array.isArray(item)) {
-              checkObject(seen, blockId, item as Record<string, unknown>, field.fields, `${nextPrefix}[]`);
-            }
-          }
-        } else if (value && typeof value === "object") {
-          const childrenHavePlaceholder = field.fields.some((f) => isMapPlaceholder(f.name));
-          if (isMapType(field.type) && !childrenHavePlaceholder) {
-            // Map typed as Record<K, V> / Map<K, V> with direct value fields: validate each map entry's value.
-            for (const entryValue of Object.values(value as Record<string, unknown>)) {
-              if (entryValue && typeof entryValue === "object" && !Array.isArray(entryValue)) {
-                checkObject(seen, blockId, entryValue as Record<string, unknown>, field.fields, `${nextPrefix}.*`);
-              }
-            }
-          } else {
-            checkObject(seen, blockId, value as Record<string, unknown>, field.fields, nextPrefix);
-          }
-        }
-      }
-    }
-
     for (const block of stateShapeBlocks(blocks)) {
       const fields = readStateShapeFields(block);
       const rawExample = readStateShapeExample(block);
       if (fields.length === 0 || !rawExample) continue;
       const parsed: unknown = JSON.parse(rawExample);
       if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-        checkObject(new Set<string>(), block.id, parsed as Record<string, unknown>, fields, "");
+        for (const mismatch of validateExampleObjectAgainstFields(parsed as Record<string, unknown>, fields)) {
+          matches.push({
+            blockId: block.id,
+            field: "props.example",
+            evidence: mismatch.evidence,
+            message: mismatch.message,
+          });
+        }
       }
     }
     return matches;

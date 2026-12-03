@@ -77,6 +77,14 @@ export {
   processOutlineNotationPrefixRule,
   processOutlineStepLengthRule,
 } from "../components/process-outline/lint";
+export {
+  interactionSurfaceDuplicateOperationRule,
+  interactionSurfaceEmptyOperationsRule,
+  interactionSurfaceExtraLintRules,
+  interactionSurfaceOperationDescriptionRule,
+  interactionSurfaceParamDescriptionRule,
+  interactionSurfaceReturnExampleJsonRule,
+} from "../components/interaction-surface/lint";
 export const lintRules = [
   ...pageStructureRules,
   ...writingRules,

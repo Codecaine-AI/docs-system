@@ -1112,4 +1112,194 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
       },
     ],
   },
+  {
+    id: "judge.interaction-surface-kind-and-examples",
+    version: 1,
+    model: "gpt-6-luna",
+    appliesTo: ["interaction-surface"],
+    question: "Does any operation in this Interaction Surface mislabel its kind (marking a mutating operation as query or a pure read as action) or use placeholder/undefined variables in exampleCall instead of concrete literals?",
+    problem: "One or more Interaction Surface operations have a mismatched kind or placeholder exampleCall arguments.",
+    mode: "advise",
+    threshold: 0.85,
+    clearBelow: 0.65,
+    minAgreement: 0.85,
+    evalCases: [
+      {
+        id: "iske-t1",
+        split: "tune",
+        label: true,
+        json: {
+          operations: [
+            { name: "DraftLock.acquire", kind: "query", description: "Creates or renews a lock lease on disk.", exampleCall: 'DraftLock.acquire({ page: "10-intro", ttlMs: 30000 })' },
+          ],
+        },
+        note: "Mutating acquire marked as query.",
+      },
+      {
+        id: "iske-t2",
+        split: "tune",
+        label: true,
+        json: {
+          operations: [
+            { name: "DocsStore.save", kind: "action", description: "Saves doc.json when expectedHash matches.", exampleCall: "DocsStore.save(path, doc, expectedHash)" },
+          ],
+        },
+        note: "Undefined placeholder identifiers instead of concrete literals.",
+      },
+      {
+        id: "iske-t3",
+        split: "tune",
+        label: true,
+        json: {
+          operations: [
+            { name: "Table.rowCount", kind: "action", description: "Returns the number of rows without mutating state.", exampleCall: "Table.rowCount()" },
+          ],
+        },
+        note: "Pure read marked as action.",
+      },
+      {
+        id: "iske-t4",
+        split: "tune",
+        label: true,
+        json: {
+          operations: [
+            { name: "Cache.get", kind: "query", description: "Looks up a cached score by content hash.", exampleCall: 'Cache.get("sha256:a1b2")' },
+            { name: "Cache.evict", kind: "action", description: "Removes all entries older than maxAgeMs.", exampleCall: "Cache.evict({ maxAgeMs: ... })" },
+          ],
+        },
+        note: "Mixed positive: one valid operation + one placeholder ellipsis call.",
+      },
+      {
+        id: "iske-t5",
+        split: "tune",
+        label: false,
+        json: {
+          operations: [
+            { name: "DraftLock.acquire", kind: "action", description: "Creates or renews a lock lease on disk.", exampleCall: 'DraftLock.acquire({ page: "10-intro", ttlMs: 30000 })' },
+            { name: "DraftLock.owner", kind: "query", description: "Returns the current holder or null without mutating.", exampleCall: 'DraftLock.owner("10-intro")' },
+          ],
+        },
+      },
+      {
+        id: "iske-t6",
+        split: "tune",
+        label: false,
+        json: {
+          operations: [
+            { name: 'docPeekReducer(state, { type: "open" })', kind: "query", description: "Pure reducer transition returning the next peek state.", exampleCall: 'docPeekReducer(closedState, { type: "open", path: "10-intro" })' },
+          ],
+        },
+        note: "Hard negative: pure reducer marked query with call-form name must pass.",
+      },
+      {
+        id: "iske-t7",
+        split: "tune",
+        label: false,
+        json: {
+          operations: [
+            { name: "onDocChange", kind: "event", description: "Fires after doc.json writes commit to disk.", exampleCall: 'store.onDocChange((ev) => console.log(ev.path))' },
+          ],
+        },
+        note: "Hard negative: event callback binding must pass.",
+      },
+      {
+        id: "iske-t8",
+        split: "tune",
+        label: false,
+        json: {
+          operations: [
+            { name: "FileTree.addEntry", kind: "action", description: "Appends one path entry and validates format.", exampleCall: 'FileTree.addEntry({ path: "src/gate.ts", note: "Runs rules" })' },
+          ],
+        },
+      },
+      {
+        id: "iske-h1",
+        split: "held-out",
+        label: true,
+        json: {
+          operations: [
+            { name: "Queue.pruneExpired", kind: "query", description: "Deletes expired jobs from the SQLite queue.", exampleCall: "Queue.pruneExpired({ beforeEpochMs: 1796200000000 })" },
+          ],
+        },
+        note: "Mutating prune marked as query.",
+      },
+      {
+        id: "iske-h2",
+        split: "held-out",
+        label: true,
+        json: {
+          operations: [
+            { name: "Webhook.register", kind: "action", description: "Stores a new webhook endpoint and signing key.", exampleCall: "Webhook.register(config)" },
+          ],
+        },
+        note: "Bare placeholder variable config instead of literal object.",
+      },
+      {
+        id: "iske-h3",
+        split: "held-out",
+        label: true,
+        json: {
+          operations: [
+            { name: "Index.search", kind: "action", description: "Runs a read-only FTS5 query and returns matching paths.", exampleCall: 'Index.search({ q: "envelope", limit: 10 })' },
+          ],
+        },
+        note: "Read-only search marked as action.",
+      },
+      {
+        id: "iske-h4",
+        split: "held-out",
+        label: true,
+        json: {
+          operations: [
+            { name: "Theme.list", kind: "query", description: "Lists installed theme IDs.", exampleCall: "Theme.list()" },
+            { name: "Theme.apply", kind: "query", description: "Writes the active theme ID to config.json.", exampleCall: 'Theme.apply("midnight")' },
+          ],
+        },
+        note: "Mixed positive: valid query paired with a mutating write mislabelled as query.",
+      },
+      {
+        id: "iske-h5",
+        split: "held-out",
+        label: false,
+        json: {
+          operations: [
+            { name: "Theme.list", kind: "query", description: "Lists installed theme IDs without writing.", exampleCall: "Theme.list()" },
+            { name: "Theme.apply", kind: "action", description: "Writes the active theme ID to config.json.", exampleCall: 'Theme.apply("midnight")' },
+          ],
+        },
+      },
+      {
+        id: "iske-h6",
+        split: "held-out",
+        label: false,
+        json: {
+          operations: [
+            { name: 'filterReducer(prev, { type: "clear" })', kind: "query", description: "Pure state transition resetting all active filters.", exampleCall: 'filterReducer(activeFilters, { type: "clear" })' },
+          ],
+        },
+        note: "Hard negative: pure reducer call-form must pass.",
+      },
+      {
+        id: "iske-h7",
+        split: "held-out",
+        label: false,
+        json: {
+          operations: [
+            { name: "onSessionExpired", kind: "event", description: "Emits when a task exceeds its 12-hour TTL.", exampleCall: 'sessions.onSessionExpired((id) => cleanup(id))' },
+          ],
+        },
+        note: "Hard negative: event listener example must pass.",
+      },
+      {
+        id: "iske-h8",
+        split: "held-out",
+        label: false,
+        json: {
+          operations: [
+            { name: "Backlinks.count", kind: "query", description: "Returns inbound link count for a doc path.", exampleCall: 'Backlinks.count("10-system-design/80-hub-and-clients")' },
+          ],
+        },
+      },
+    ],
+  },
 ];
