@@ -104,6 +104,7 @@ export {
   mediaAppEmbedParamsPrefixRule,
   mediaAppEmbedTitleMissingRule,
   mediaImageAltGenericRule,
+  mediaImageGridBundleSrcRule,
   mediaImageGridDuplicateSrcRule,
   mediaImageGridLabelMissingRule,
   mediaImageGridMinItemsRule,

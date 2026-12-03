@@ -1,3 +1,4 @@
+import { isBareBundleSrc } from "@codecaine-ai/docs-model/bundle-src";
 import type { LintRule, RuleMatch } from "../../lint/types";
 
 const IMAGE_DOCS_PATH = "10-system-design/40-block-vocabulary/10-rich-text/16-image";
@@ -92,13 +93,41 @@ export const mediaImageGridMinItemsRule: LintRule = {
         matches.push({
           blockId: block.id,
           field: "props.images",
-          evidence: `count:${images.length}`,
+          evidence: "too-few",
           message:
             images.length === 0
               ? "Image grid has zero images. Add 2 or more images or remove the block."
               : "Image grid has only 1 image. Use an image block for a single illustration or add a comparison image.",
         });
       }
+    }
+    return matches;
+  },
+};
+
+export const mediaImageGridBundleSrcRule: LintRule = {
+  id: "media.image-grid-bundle-src",
+  docsPath: IMAGE_DOCS_PATH,
+  severity: "warning",
+  enforcement: [],
+  applicability: "Bundle asset paths inside image-grid props.images[].src.",
+  exclusions: ["Root-relative bundle paths and external http(s) URLs"],
+  suggestion: "Prefix bundle image paths with ./ (such as ./assets/images/...) so every media block follows one convention.",
+  check({ blocks }) {
+    const matches: RuleMatch[] = [];
+    for (const block of blocks) {
+      if (block.type !== "image-grid" || !Array.isArray(block.props.images)) continue;
+      block.props.images.forEach((raw: unknown, index: number) => {
+        if (!raw || typeof raw !== "object") return;
+        const src = typeof (raw as { src?: unknown }).src === "string" ? (raw as { src: string }).src.trim() : "";
+        if (!src || !isBareBundleSrc(src)) return;
+        matches.push({
+          blockId: block.id,
+          field: `props.images[${index}].src`,
+          evidence: src,
+          message: `Image grid src "${src}" must be prefixed with ./ (such as ./assets/images/...) for consistent bundle resolution.`,
+        });
+      });
     }
     return matches;
   },
@@ -350,6 +379,7 @@ export const mediaLintRules: readonly LintRule[] = [
   mediaImageSrcMissingRule,
   mediaImageAltGenericRule,
   mediaImageGridMinItemsRule,
+  mediaImageGridBundleSrcRule,
   mediaImageGridDuplicateSrcRule,
   mediaImageGridLabelMissingRule,
   mediaVideoSourceMissingRule,

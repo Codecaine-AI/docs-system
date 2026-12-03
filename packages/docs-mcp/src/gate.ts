@@ -1,6 +1,7 @@
-import { existsSync } from "node:fs";
+import { realpathSync, statSync } from "node:fs";
 import { resolve, sep } from "node:path";
 import type { DocDocument, Issue } from "@codecaine-ai/docs-model";
+import { isBareBundleSrc } from "@codecaine-ai/docs-model/bundle-src";
 import {
   codeExtraLintRules,
   fileTreeLintRules,
@@ -167,6 +168,8 @@ export interface WriteGateInput {
   /** undefined when task expired or no taskId (fail-open: no gating). null when task created the page. */
   taskBaseline: DocDocument | null | undefined;
   touchedBlocks: ReadonlySet<string>;
+  docsRoot?: string;
+  bundlePath?: string;
   codeLinks?: CodeLinkReport;
   treeFindings?: readonly TreeHealthFinding[];
   judgmentEngine?: JudgmentEngine;
@@ -178,7 +181,7 @@ export interface WriteGateInput {
  * Fail-open when taskBaseline is undefined (expired task or untasked call).
  */
 export async function runWriteGate(input: WriteGateInput): Promise<{ blocking: Issue[] }> {
-  const { doc, pageKey, taskId, taskBaseline, touchedBlocks, codeLinks, treeFindings, judgmentEngine, tryTracker } = input;
+  const { doc, pageKey, taskId, taskBaseline, touchedBlocks, docsRoot, bundlePath, codeLinks, treeFindings, judgmentEngine, tryTracker } = input;
   const rawBlocking: Issue[] = [];
 
   // Fail-open with no gating when a task expires (taskBaseline === undefined).
@@ -209,6 +212,14 @@ export async function runWriteGate(input: WriteGateInput): Promise<{ blocking: I
       const issue = ruleMatchToIssue(match, pageKey);
       if (touchedBlocks.size === 0 || !match.blockId || touchedBlocks.has(match.blockId)) {
         rawBlocking.push(issue);
+      }
+    }
+    if (docsRoot !== undefined) {
+      const mediaDisk = checkMediaAssetsOnDisk(doc, docsRoot, bundlePath ?? "", taskBaseline);
+      for (const issue of mediaDisk.blocking) {
+        if (touchedBlocks.size === 0 || touchedBlocks.has(issue.block)) {
+          rawBlocking.push(issue);
+        }
       }
     }
     if (judgmentEngine) {
@@ -272,23 +283,27 @@ export function runCp4CheckRules(
 
 type MediaAssetRef = { blockId: string; blockType: string; field: string; src: string };
 
+function isLocalBundleMediaPath(src: string): boolean {
+  return src.startsWith("./") || isBareBundleSrc(src);
+}
+
 function extractBundleMediaRefs(doc: DocDocument): MediaAssetRef[] {
   const refs: MediaAssetRef[] = [];
   for (const block of Object.values(doc.blocks)) {
     if (block.type === "image" || block.type === "video") {
       const src = typeof block.props.src === "string" ? block.props.src.trim() : "";
-      if (src.startsWith("./")) refs.push({ blockId: block.id, blockType: block.type, field: "props.src", src });
+      if (isLocalBundleMediaPath(src)) refs.push({ blockId: block.id, blockType: block.type, field: "props.src", src });
     } else if (block.type === "image-grid" && Array.isArray(block.props.images)) {
       block.props.images.forEach((raw: unknown, index: number) => {
         if (!raw || typeof raw !== "object") return;
         const src = typeof (raw as { src?: unknown }).src === "string" ? (raw as { src: string }).src.trim() : "";
-        if (src.startsWith("./")) {
+        if (isLocalBundleMediaPath(src)) {
           refs.push({ blockId: block.id, blockType: "image-grid", field: `props.images[${index}].src`, src });
         }
       });
     } else if (block.type === "app-embed") {
       const poster = typeof block.props.poster === "string" ? block.props.poster.trim() : "";
-      if (poster.startsWith("./")) {
+      if (isLocalBundleMediaPath(poster)) {
         refs.push({ blockId: block.id, blockType: "app-embed", field: "props.poster", src: poster });
       }
     }
@@ -297,7 +312,8 @@ function extractBundleMediaRefs(doc: DocDocument): MediaAssetRef[] {
 }
 
 /**
- * Checks bundle-relative (`./...`) media assets on disk against `docsRoot` + `bundlePath`.
+ * Checks bundle-relative (`./...` and bare `assets/...`) media assets on disk against `docsRoot` + `bundlePath`.
+ * Verifies regular file status via `statSync().isFile()` and symlink confinement via `realpathSync`.
  * Scoped strictly to assets newly introduced or changed relative to `taskBaseline` so
  * pre-existing missing files on a legacy page never block unrelated edits.
  */
@@ -308,7 +324,10 @@ export function checkMediaAssetsOnDisk(
   taskBaseline: DocDocument | null | undefined,
 ): { blocking: Issue[]; advisory: Issue[] } {
   const rootAbs = resolve(docsRoot);
+  let rootReal = rootAbs;
+  try { rootReal = realpathSync(rootAbs); } catch { /* non-existent root handled below */ }
   const bundleDir = bundlePath ? resolve(rootAbs, bundlePath) : rootAbs;
+
   const baselineCounts = new Map<string, number>();
   if (taskBaseline) {
     for (const ref of extractBundleMediaRefs(taskBaseline)) {
@@ -320,10 +339,26 @@ export function checkMediaAssetsOnDisk(
   const blocking: Issue[] = [];
   const advisory: Issue[] = [];
   for (const ref of extractBundleMediaRefs(doc)) {
-    const cleanRel = ref.src.slice(2).split(/[?#]/)[0]!;
-    const targetAbs = resolve(bundleDir, cleanRel);
-    const confined = targetAbs === rootAbs || targetAbs.startsWith(`${rootAbs}${sep}`);
-    if (confined && existsSync(targetAbs)) continue;
+    // Do not strip ? or # query/hash suffixes: the asset route encodes the full path verbatim,
+    // so ./a.png?v=2 404s on the viewer and must fail here too.
+    const rel = ref.src.startsWith("./") ? ref.src.slice(2) : ref.src;
+    const targetAbs = resolve(bundleDir, rel);
+    const lexConfined = targetAbs === rootAbs || targetAbs.startsWith(`${rootAbs}${sep}`);
+    let validFile = false;
+    let escapedSymlink = false;
+    if (lexConfined) {
+      try {
+        const targetReal = realpathSync(targetAbs);
+        if (targetReal === rootReal || targetReal.startsWith(`${rootReal}${sep}`)) {
+          validFile = statSync(targetReal).isFile();
+        } else {
+          escapedSymlink = true;
+        }
+      } catch {
+        validFile = false;
+      }
+    }
+    if (validFile) continue;
 
     const k = `${ref.blockType}\0${ref.src}`;
     const prevCount = baselineCounts.get(k) ?? 0;
@@ -333,9 +368,10 @@ export function checkMediaAssetsOnDisk(
     const issue: Issue = {
       check: "media.asset-missing",
       block: ref.blockId,
-      problem: confined
-        ? `Media asset "${ref.src}" (${ref.field}) does not exist on disk. Upload it with docs_asset_upload before referencing it.`
-        : `Media asset "${ref.src}" (${ref.field}) escapes the docs root.`,
+      problem:
+        !lexConfined || escapedSymlink
+          ? `Media asset "${ref.src}" (${ref.field}) escapes the docs root.`
+          : `Media asset "${ref.src}" (${ref.field}) does not exist as a file on disk. Upload it with docs_asset_upload before referencing it.`,
     };
     if (taskBaseline !== undefined && !isLegacy) {
       blocking.push(issue);

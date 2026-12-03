@@ -1740,8 +1740,8 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
         id: "iaq-h5",
         split: "held-out",
         label: false,
-        json: { src: "./assets/images/console.png", alt: "Terminal window running bun test with 15 passing green checks." },
-        note: "Clean concrete screenshot description.",
+        json: { src: "./assets/images/editor.png", alt: "README.md open in VS Code beside the integrated terminal running bun test." },
+        note: "Hard negative: mentions a filename on screen inside a concrete visual description.",
       },
       {
         id: "iaq-h6",

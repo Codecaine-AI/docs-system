@@ -305,16 +305,14 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
         taskId: docWrite.ctx.taskId,
         taskBaseline,
         touchedBlocks: touched,
+        docsRoot: store.docsRoot,
+        bundlePath: normalizeBundlePath(path),
         codeLinks,
         treeFindings: extra.treeFindings,
         judgmentEngine: context.judgmentEngine,
         tryTracker,
       });
-      const mediaDisk = checkMediaAssetsOnDisk(result.doc, store.docsRoot, normalizeBundlePath(path), taskBaseline);
-      const mediaBlocking = docWrite.ctx.taskId
-        ? tryTracker.filterForWrite(docWrite.ctx.taskId, pageKey, touched, mediaDisk.blocking)
-        : mediaDisk.blocking;
-      blocking = dedupeIssues([...blocking, ...gated.blocking, ...mediaBlocking]);
+      blocking = dedupeIssues([...blocking, ...gated.blocking]);
 
       // Render touched html blocks, and touched text/table blocks with a layout issue (including advisory layout.table-fit).
       const layoutIssues: Issue[] = [

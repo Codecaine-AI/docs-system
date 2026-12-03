@@ -131,9 +131,9 @@ describe("media cp15 lint rules (image, image-grid, video, app-embed)", () => {
     expect(rules).toContain("gridOne:media.image-grid-min-items");
     expect(rules).toContain("gridOne:media.image-grid-label-missing");
     expect(rules).toContain("gridOne:media.image-alt-generic");
-    expect(rules).toContain("gridOne:bundle-relative-src");
+    expect(rules).toContain("gridOne:media.image-grid-bundle-src");
     expect(rules).toContain("gridDup:media.image-grid-duplicate-src");
-    expect(rules).toContain("gridDup:bundle-relative-src");
+    expect(rules).toContain("gridDup:media.image-grid-bundle-src");
     expect(rules).toContain("vidEmpty:media.video-source-missing");
     expect(rules).toContain("vidEmpty:media.video-title-missing");
     expect(rules).toContain("vidBothBadUrl:media.video-source-missing");

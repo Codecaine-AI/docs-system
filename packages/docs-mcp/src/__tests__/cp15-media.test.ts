@@ -93,7 +93,7 @@ describe("cp15 · Media Block Checks (image, image-grid, video, app-embed) and A
       expect(goodImg.content.some((c) => c.type === "text" && c.text.includes("<image_card>"))).toBe(false);
       hash = String(goodImg.structuredContent!.hash);
 
-      // 2) Image-grid with 1 bare-src item gates on media.image-grid-min-items + bundle-relative-src and pushes <image_grid_card>.
+      // 2) Image-grid with 1 bare-src item gates on media.image-grid-min-items + media.image-grid-bundle-src and pushes <image_grid_card>.
       const badGrid = await service.call(workspace, "docs_insert", {
         project: projectId,
         path: "10-media",
@@ -107,10 +107,36 @@ describe("cp15 · Media Block Checks (image, image-grid, video, app-embed) and A
       expect(badGrid.structuredContent?.ok).toBe(false);
       const gridIssues = (badGrid.structuredContent?.issues as Array<{ check: string }>).map((i) => i.check);
       expect(gridIssues).toContain("media.image-grid-min-items");
-      expect(gridIssues).toContain("bundle-relative-src");
+      expect(gridIssues).toContain("media.image-grid-bundle-src");
       expect(badGrid.content.some((c) => c.type === "text" && c.text.includes("<image_grid_card>"))).toBe(true);
       const gridBlockId = String(badGrid.structuredContent!.blockId);
       hash = String(badGrid.structuredContent!.hash);
+
+      // Query string suffix (?v=2) and directory path (./assets/images) must fail media.asset-missing.
+      const badQueryAndDir = await service.call(workspace, "docs_apply_ops", {
+        project: projectId,
+        path: "10-media",
+        expected_hash: hash,
+        task_id: taskId,
+        ops: [
+          {
+            type: "updateBlock",
+            blockId: gridBlockId,
+            props: {
+              columns: 2,
+              images: [
+                { src: "./assets/images/ok-1.png?v=2", alt: "Before layout." },
+                { src: "./assets/images", alt: "After layout." },
+              ],
+            },
+          },
+        ],
+      });
+      expect(badQueryAndDir.structuredContent?.ok).toBe(false);
+      expect((badQueryAndDir.structuredContent?.issues as Array<{ check: string }>).map((i) => i.check)).toContain(
+        "media.asset-missing",
+      );
+      hash = String(badQueryAndDir.structuredContent!.hash);
 
       const goodGrid = await service.call(workspace, "docs_apply_ops", {
         project: projectId,
