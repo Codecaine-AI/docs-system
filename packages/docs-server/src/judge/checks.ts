@@ -953,15 +953,16 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
         json: {
           steps: [
             {
-              text: "Cold Boot",
+              text: "Webhook Ingest",
               steps: [
-                { text: "Load Config", steps: [{ text: "Read codecaine.docs.json from root" }] },
-                { text: "Index Corpus", steps: [{ text: "Scan doc.json files into SQLite FTS5" }] },
-                { text: "Listen on 127.0.0.1:4820" },
+                { text: "HMAC check over raw body" },
+                { text: "Atomic journal append" },
+                { text: "HTTP 202 response" },
               ],
             },
           ],
         },
+        note: "Hard negative: ordered concrete workflow with concise noun-phrase steps must pass.",
       },
       {
         id: "poq-h1",
@@ -989,7 +990,7 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
             {
               text: "Billing Lifecycle",
               steps: [
-                { text: "Subscription stuff" },
+                { text: "Subscription management" },
                 { text: "Payment processing layer" },
                 { text: "Accounting integration" },
               ],

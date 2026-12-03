@@ -149,26 +149,23 @@ export const processOutlineEmptyStepRule: LintRule = {
   },
 };
 
-/** Rejects manual flow arrows (->, =>, >) or manual numbering (1., 2)) pasted into step text. */
+/** Rejects manual flow arrows (->, =>, →, > text) or manual numbering (1., 2)) pasted into step text. */
 export const processOutlineNotationPrefixRule: LintRule = {
   id: 'process-outline.notation-prefix',
   docsPath: DOCS_PATH,
   severity: 'warning',
   enforcement: [],
   applicability: 'Step and note text in Process Outline blocks.',
-  exclusions: [],
-  suggestion: 'Remove leading arrows (->, =>, >) or manual step numbers (1., 2)). The block renders structure and flow markers automatically.',
+  exclusions: ['Numeric comparisons such as "> 5 retries" and 4-digit years such as "2024. Year end"'],
+  suggestion: 'Remove leading arrows (->, =>, →, >) or manual step numbers (1., 2)). The block renders structure and flow markers automatically.',
   check({ blocks }) {
     const matches: RuleMatch[] = [];
     for (const block of blocks) {
       if (block.type !== 'process-outline') continue;
-      const seen = new Set<string>();
       for (const step of walkSteps(block.props.steps)) {
         const trimmed = step.text.trim();
         if (!trimmed) continue;
-        if (!/^(?:(?:->|=>|→|>)\s+|\d+[.)]\s+)/.test(trimmed)) continue;
-        if (seen.has(trimmed)) continue;
-        seen.add(trimmed);
+        if (!/^(?:(?:->|=>|→)\s+|>\s+(?!\d)|\d{1,2}[.)]\s+)/.test(trimmed)) continue;
         matches.push({
           blockId: block.id,
           field: step.field,
@@ -200,7 +197,7 @@ export const processOutlineDepthCapRule: LintRule = {
         matches.push({
           blockId: block.id,
           field: 'props.steps',
-          evidence: 'over cap',
+          evidence: `depth ${maxDepth}`,
           message: `Process Outline reaches depth ${maxDepth} (max ${MAX_PROCESS_OUTLINE_DEPTH} levels below root). Flatten or split deeper subflows.`,
         });
       }
@@ -222,13 +219,10 @@ export const processOutlineStepLengthRule: LintRule = {
     const matches: RuleMatch[] = [];
     for (const block of blocks) {
       if (block.type !== 'process-outline') continue;
-      const seen = new Set<string>();
       for (const step of walkSteps(block.props.steps)) {
         const trimmed = step.text.trim();
         const words = wordCount(trimmed);
         if (words <= MAX_PROCESS_OUTLINE_STEP_WORDS) continue;
-        if (seen.has(trimmed)) continue;
-        seen.add(trimmed);
         matches.push({
           blockId: block.id,
           field: step.field,

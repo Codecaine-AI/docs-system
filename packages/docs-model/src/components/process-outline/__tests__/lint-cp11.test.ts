@@ -31,12 +31,13 @@ describe("process-outline cp11 lint rules", () => {
                 steps: [
                   {
                     text: "Return 409 conflict",
-                    steps: [{ text: "Leave doc.json untouched", kind: "note" }],
+                    steps: [{ text: "> 5 failures trips the breaker", kind: "note" }],
                   },
                 ],
               },
             ],
           },
+          { text: "2024. Year end archival note", kind: "note" },
           { text: "Write canonical JSON atomically" },
         ],
       },
@@ -83,7 +84,7 @@ describe("process-outline cp11 lint rules", () => {
     expect(findings.filter((f) => f.ruleId === "process-outline.step-length")).toHaveLength(1);
   });
 
-  test("stable baseline keys keep legacy outline issues non-blocking across unrelated edits", () => {
+  test("stable baseline keys keep legacy outline issues non-blocking while catching regressions", () => {
     const baseline = docWithOutline([
       {
         text: "Legacy Flow",
@@ -91,12 +92,12 @@ describe("process-outline cp11 lint rules", () => {
           { text: "-> Legacy arrow step" },
           {
             text: "L1",
-            steps: [{ text: "L2", steps: [{ text: "L3", steps: [{ text: "L4", steps: [{ text: "L5", steps: [{ text: "L6" }] }] }] }] }],
+            steps: [{ text: "L2", steps: [{ text: "L3", steps: [{ text: "L4", steps: [{ text: "L5" }] }] }] }],
           },
         ],
       },
     ]);
-    // Insert a clean step at index 0 and reduce depth 6 -> 5 (still over cap 4).
+    // Insert a clean step at index 0 while leaving legacy depth 5 and legacy arrow step unchanged.
     const edited = docWithOutline([
       {
         text: "Legacy Flow",
@@ -113,5 +114,26 @@ describe("process-outline cp11 lint rules", () => {
     const findings = runLintRules(edited, { phase: "complete", baseline }, processOutlineExtraLintRules).findings;
     expect(findings.length).toBe(2);
     expect(findings.every((f) => f.introduced === false)).toBe(true);
+
+    // Adding a duplicate bad arrow step and growing depth 5 -> 6 both flag as introduced: true.
+    const regressed = docWithOutline([
+      {
+        text: "Legacy Flow",
+        steps: [
+          { text: "-> Legacy arrow step" },
+          { text: "-> Legacy arrow step" },
+          {
+            text: "L1",
+            steps: [{ text: "L2", steps: [{ text: "L3", steps: [{ text: "L4", steps: [{ text: "L5", steps: [{ text: "L6" }] }] }] }] }],
+          },
+        ],
+      },
+    ]);
+    const introduced = runLintRules(regressed, { phase: "complete", baseline }, processOutlineExtraLintRules)
+      .findings.filter((f) => f.introduced);
+    expect(introduced.map((f) => f.ruleId)).toEqual([
+      "process-outline.notation-prefix",
+      "process-outline.depth-cap",
+    ]);
   });
 });
