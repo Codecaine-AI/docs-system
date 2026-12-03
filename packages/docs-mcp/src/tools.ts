@@ -15,7 +15,7 @@ import { lintDocument } from "@codecaine-ai/docs-model/lint";
 import { judgedStyleGate, styleGate, touchedBlockIds, type JudgmentEngine } from "./lint-feedback";
 import { buildCheckEnvelope, buildMutationEnvelope, formatToolResponse, type ContinuationTokens } from "./envelope";
 import {
-  GATED_TREE_RULES, TryTracker, codeLinkReportToIssues, componentFindingToIssue, dedupeIssues,
+  GATED_TREE_RULES, TryTracker, checkMediaAssetsOnDisk, codeLinkReportToIssues, componentFindingToIssue, dedupeIssues,
   ruleMatchToIssue, runCp4CheckRules, runWriteGate, styleFindingToIssue, treeHealthFindingToIssue,
 } from "./gate";
 import { SUPERSEDED_MODEL_RULES } from "./authoring-guide";
@@ -310,7 +310,11 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
         judgmentEngine: context.judgmentEngine,
         tryTracker,
       });
-      blocking = dedupeIssues([...blocking, ...gated.blocking]);
+      const mediaDisk = checkMediaAssetsOnDisk(result.doc, store.docsRoot, normalizeBundlePath(path), taskBaseline);
+      const mediaBlocking = docWrite.ctx.taskId
+        ? tryTracker.filterForWrite(docWrite.ctx.taskId, pageKey, touched, mediaDisk.blocking)
+        : mediaDisk.blocking;
+      blocking = dedupeIssues([...blocking, ...gated.blocking, ...mediaBlocking]);
 
       // Render touched html blocks, and touched text/table blocks with a layout issue (including advisory layout.table-fit).
       const layoutIssues: Issue[] = [
@@ -464,6 +468,19 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
         }
       }
       for (const issue of cp4.advisory) {
+        advisory.push(issue);
+      }
+      // Filesystem-backed media asset existence check (scoped strictly to task-introduced assets).
+      const mediaDisk = checkMediaAssetsOnDisk(result.doc, store.docsRoot, normalizeBundlePath(args.path), baseline);
+      for (const issue of mediaDisk.blocking) {
+        gatedKeys.add(`${issue.check}\0${issue.block}`);
+        if (tryTracker.isSuppressed(ctx.taskId, pageKey, issue.block, issue.check)) {
+          advisory.push(issue);
+        } else {
+          blocking.push(issue);
+        }
+      }
+      for (const issue of mediaDisk.advisory) {
         advisory.push(issue);
       }
       // All other lint findings (pre-existing debt, ungated rules) go to advisory.

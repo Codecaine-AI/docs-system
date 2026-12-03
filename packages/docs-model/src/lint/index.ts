@@ -99,6 +99,20 @@ export {
   pseudocodeLengthRule,
   pseudocodeLineWidthRule,
 } from "../components/pseudocode/lint";
+export {
+  mediaAppEmbedAppMissingRule,
+  mediaAppEmbedParamsPrefixRule,
+  mediaAppEmbedTitleMissingRule,
+  mediaImageAltGenericRule,
+  mediaImageGridDuplicateSrcRule,
+  mediaImageGridLabelMissingRule,
+  mediaImageGridMinItemsRule,
+  mediaImageSrcMissingRule,
+  mediaLintRules,
+  mediaVideoSourceMissingRule,
+  mediaVideoTitleMissingRule,
+  mediaVideoUrlSchemeRule,
+} from "../components/rich-text/media-lint";
 export const lintRules = [
   ...pageStructureRules,
   ...writingRules,

@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { resolve, sep } from "node:path";
 import type { DocDocument, Issue } from "@codecaine-ai/docs-model";
 import {
   codeExtraLintRules,
@@ -5,6 +7,7 @@ import {
   htmlLintRules,
   interactionSurfaceExtraLintRules,
   lintDocument,
+  mediaLintRules,
   pageDensityRules,
   processOutlineExtraLintRules,
   pseudocodeExtraLintRules,
@@ -38,6 +41,7 @@ const CP4_LINT_RULES = [
   ...interactionSurfaceExtraLintRules,
   ...sequenceExtraLintRules,
   ...pseudocodeExtraLintRules,
+  ...mediaLintRules,
 ];
 
 /** Tree rules a task that created a page answers for on its folder. */
@@ -258,6 +262,82 @@ export function runCp4CheckRules(
   for (const match of report.findings) {
     const issue = ruleMatchToIssue(match, pageKey);
     if (taskBaseline !== undefined && GATED_CP4_RULE_IDS.has(match.ruleId) && match.introduced) {
+      blocking.push(issue);
+    } else {
+      advisory.push(issue);
+    }
+  }
+  return { blocking: dedupeIssues(blocking), advisory: dedupeIssues(advisory) };
+}
+
+type MediaAssetRef = { blockId: string; blockType: string; field: string; src: string };
+
+function extractBundleMediaRefs(doc: DocDocument): MediaAssetRef[] {
+  const refs: MediaAssetRef[] = [];
+  for (const block of Object.values(doc.blocks)) {
+    if (block.type === "image" || block.type === "video") {
+      const src = typeof block.props.src === "string" ? block.props.src.trim() : "";
+      if (src.startsWith("./")) refs.push({ blockId: block.id, blockType: block.type, field: "props.src", src });
+    } else if (block.type === "image-grid" && Array.isArray(block.props.images)) {
+      block.props.images.forEach((raw: unknown, index: number) => {
+        if (!raw || typeof raw !== "object") return;
+        const src = typeof (raw as { src?: unknown }).src === "string" ? (raw as { src: string }).src.trim() : "";
+        if (src.startsWith("./")) {
+          refs.push({ blockId: block.id, blockType: "image-grid", field: `props.images[${index}].src`, src });
+        }
+      });
+    } else if (block.type === "app-embed") {
+      const poster = typeof block.props.poster === "string" ? block.props.poster.trim() : "";
+      if (poster.startsWith("./")) {
+        refs.push({ blockId: block.id, blockType: "app-embed", field: "props.poster", src: poster });
+      }
+    }
+  }
+  return refs;
+}
+
+/**
+ * Checks bundle-relative (`./...`) media assets on disk against `docsRoot` + `bundlePath`.
+ * Scoped strictly to assets newly introduced or changed relative to `taskBaseline` so
+ * pre-existing missing files on a legacy page never block unrelated edits.
+ */
+export function checkMediaAssetsOnDisk(
+  doc: DocDocument,
+  docsRoot: string,
+  bundlePath: string,
+  taskBaseline: DocDocument | null | undefined,
+): { blocking: Issue[]; advisory: Issue[] } {
+  const rootAbs = resolve(docsRoot);
+  const bundleDir = bundlePath ? resolve(rootAbs, bundlePath) : rootAbs;
+  const baselineCounts = new Map<string, number>();
+  if (taskBaseline) {
+    for (const ref of extractBundleMediaRefs(taskBaseline)) {
+      const k = `${ref.blockType}\0${ref.src}`;
+      baselineCounts.set(k, (baselineCounts.get(k) ?? 0) + 1);
+    }
+  }
+
+  const blocking: Issue[] = [];
+  const advisory: Issue[] = [];
+  for (const ref of extractBundleMediaRefs(doc)) {
+    const cleanRel = ref.src.slice(2).split(/[?#]/)[0]!;
+    const targetAbs = resolve(bundleDir, cleanRel);
+    const confined = targetAbs === rootAbs || targetAbs.startsWith(`${rootAbs}${sep}`);
+    if (confined && existsSync(targetAbs)) continue;
+
+    const k = `${ref.blockType}\0${ref.src}`;
+    const prevCount = baselineCounts.get(k) ?? 0;
+    const isLegacy = taskBaseline !== undefined && taskBaseline !== null && prevCount > 0;
+    if (isLegacy) baselineCounts.set(k, prevCount - 1);
+
+    const issue: Issue = {
+      check: "media.asset-missing",
+      block: ref.blockId,
+      problem: confined
+        ? `Media asset "${ref.src}" (${ref.field}) does not exist on disk. Upload it with docs_asset_upload before referencing it.`
+        : `Media asset "${ref.src}" (${ref.field}) escapes the docs root.`,
+    };
+    if (taskBaseline !== undefined && !isLegacy) {
       blocking.push(issue);
     } else {
       advisory.push(issue);
