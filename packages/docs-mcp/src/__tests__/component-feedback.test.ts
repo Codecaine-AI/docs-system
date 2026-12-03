@@ -244,7 +244,7 @@ describe("component feedback", () => {
     expect(touched.issues).toContainEqual(expect.objectContaining({ check: "covered-content", block: "board" }));
   });
 
-  test("through the service, a task's canvas edit marks the board touched in docs_check and the style read gate still refuses writes", async () => {
+  test("through the service, a task's canvas edit requires docs_begin and marks the board touched in docs_check", async () => {
     const workspace = join(temp, "workspace");
     await mkdir(join(workspace, "alpha/docs"), { recursive: true });
     await writeFile(join(workspace, "members.json"), JSON.stringify([{ dir: "alpha" }]));
@@ -254,12 +254,11 @@ describe("component feedback", () => {
       const invoke = async (name: string, args: Record<string, unknown> = {}) =>
         (await service.call(workspace, name, args)).structuredContent as Record<string, any>;
       const project = (await invoke("docs_capabilities")).projects[0].id;
-      const { task_id } = await invoke("docs_begin");
       const read = await invoke("docs_component_read", { project, path: "page", blockId: "board" });
-      const args = { task_id, project, path: "page", blockId: "board", expected_hash: read.doc_hash, expected_component_hash: read.hash, params: { object: GATEWAY } };
-      expect((await invoke("docs_canvas_add_object", args)).detail).toContain('topic "style"');
-      expect((await invoke("docs_guidance", { task_id, topic: "style" })).ok).toBe(true);
-      expect((await invoke("docs_canvas_add_object", args)).ok).toBe(true);
+      const baseArgs = { project, path: "page", blockId: "board", expected_hash: read.doc_hash, expected_component_hash: read.hash, params: { object: GATEWAY } };
+      expect((await invoke("docs_canvas_add_object", baseArgs)).detail).toContain("docs_begin");
+      const { task_id } = await invoke("docs_begin");
+      expect((await invoke("docs_canvas_add_object", { task_id, ...baseArgs })).ok).toBe(true);
       expect((await invoke("docs_check", { project, path: "page", task_id })).ok).toBe(true);
       expect((await invoke("docs_check", { project, path: "page" })).ok).toBe(true);
     } finally { service.close(); }

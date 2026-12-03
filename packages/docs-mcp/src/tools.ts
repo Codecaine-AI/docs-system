@@ -42,7 +42,7 @@ import {
 import { createDefaultRenderRegistry, type RenderRegistry } from "@codecaine-ai/docs-server/render-registry";
 import { LazyChromiumRenderer } from "./chromium-renderer";
 
-type DocsToolContent = { type: "text"; text: string } | { type: "image"; data: string; mimeType: string };
+export type DocsToolContent = { type: "text"; text: string } | { type: "image"; data: string; mimeType: string };
 export interface DocsToolResult {
   content: DocsToolContent[];
   structuredContent?: Record<string, unknown>;
@@ -58,7 +58,7 @@ export interface DocsTool {
   execute(args: unknown, ctx?: DocsToolCallContext): Promise<DocsToolResult>;
 }
 /** Each task's first-touch documents, keyed `${project}:${bundle path}`. */
-interface TaskBaselines<T = DocDocument | null> {
+export interface TaskBaselines<T = DocDocument | null> {
   /** undefined: not captured yet. null: the doc did not exist at first touch. */
   get(taskId: string, key: string): T | undefined;
   set(taskId: string, key: string, doc: T): void;

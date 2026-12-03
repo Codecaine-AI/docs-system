@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -38,8 +38,6 @@ describe("RenderRegistry (cp2)", () => {
 
   test("renders sequence, canvas, html, and overflowing table to PNGs; skips normal text", async () => {
     const docsRoot = mkdtempSync(join(tmpdir(), "docs-render-registry-"));
-    const sampleDir = process.env.CP2_SAMPLE_DIR;
-    if (sampleDir) mkdirSync(sampleDir, { recursive: true });
     const chromium = new LazyChromiumRenderer({ idleMs: 5_000 });
     try {
       const registry = createDefaultRenderRegistry();
@@ -107,9 +105,6 @@ describe("RenderRegistry (cp2)", () => {
       expect(htmlImg).toBeDefined();
       expect(htmlRes.content.some((c) => c.type === "text" && c.text.startsWith("block: "))).toBe(true);
       expect(JSON.stringify(htmlRes.structuredContent)).not.toContain("iVBOR");
-      if (sampleDir && htmlImg && htmlImg.type === "image") {
-        writeFileSync(join(sampleDir, "html-block.png"), Buffer.from(htmlImg.data, "base64"));
-      }
       hash = String(htmlRes.structuredContent!.hash);
 
       // 3. Overflowing structured-table: triggers layout.table-fit and returns PNG
@@ -139,9 +134,6 @@ describe("RenderRegistry (cp2)", () => {
       );
       const tableImg = tableRes.content.find((c) => c.type === "image");
       expect(tableImg).toBeDefined();
-      if (sampleDir && tableImg && tableImg.type === "image") {
-        writeFileSync(join(sampleDir, "overflow-table.png"), Buffer.from(tableImg.data, "base64"));
-      }
       hash = String(tableRes.structuredContent!.hash);
 
       // 4. Canvas sidecar + edit: returns PNG via static SVG + resvg
@@ -202,9 +194,6 @@ describe("RenderRegistry (cp2)", () => {
       );
       const canvasImg = canvasEdit.content.find((c) => c.type === "image");
       expect(canvasImg).toBeDefined();
-      if (sampleDir && canvasImg && canvasImg.type === "image") {
-        writeFileSync(join(sampleDir, "canvas-block.png"), Buffer.from(canvasImg.data, "base64"));
-      }
 
       // 5. Sequence sidecar + edit: returns PNG via resvg
       const seqCreate = await byName.get("docs_component_create")!.execute(
@@ -263,9 +252,6 @@ describe("RenderRegistry (cp2)", () => {
       );
       const seqImg = seqEdit.content.find((c) => c.type === "image");
       expect(seqImg).toBeDefined();
-      if (sampleDir && seqImg && seqImg.type === "image") {
-        writeFileSync(join(sampleDir, "sequence-block.png"), Buffer.from(seqImg.data, "base64"));
-      }
     } finally {
       await chromium.close();
       rmSync(docsRoot, { recursive: true, force: true });

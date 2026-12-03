@@ -111,8 +111,14 @@ test("focused guidance returns the canonical component chapter from the task sna
   expect((await invoke("docs_guidance", { task_id: task.task_id, component: "unknown" })).ok).toBe(false);
 });
 
-test("docs_begin returns task state only", async () => {
-  expect(await invoke("docs_begin")).toEqual({ ok: true, task_id: expect.any(String), snapshot_id: (await loadGuidance()).snapshotId, topics_read: [] });
+test("docs_begin returns task state and the inline core authoring guide", async () => {
+  expect(await invoke("docs_begin")).toEqual({
+    ok: true,
+    task_id: expect.any(String),
+    snapshot_id: (await loadGuidance()).snapshotId,
+    topics_read: ["style"],
+    authoring_guide: expect.stringContaining("<docs_authoring_guide>"),
+  });
 });
 
 test("docs_guidance lists topics by default and serves each topic from the task snapshot", async () => {
@@ -127,8 +133,8 @@ test("docs_guidance lists topics by default and serves each topic from the task 
     const read = result.structuredContent as Record<string, any>;
     expect([entry.topic, read.snapshot_id, read.guidance.length]).toEqual([entry.topic, task.snapshot_id, entry.chars]);
     // Each topic stays small enough for a client to show inline. Only the unsplit text is larger.
-    // The required style topic carries three pages (writing style, structure, STE profile), so it gets a wider cap.
-    const cap = entry.topic === "style" ? 35_000 : 20_000;
+    // style carries three pages (writing style, structure, STE profile); components carries the block-choice map and catalog.
+    const cap = entry.topic === "style" ? 35_000 : entry.topic === "components" ? 30_000 : 20_000;
     if (entry.topic !== "all") expect([entry.topic, Buffer.byteLength((result.content[0] as { text: string }).text) < cap]).toEqual([entry.topic, true]);
   }
   expect((await invoke("docs_guidance", { task_id: task.task_id, topic: "style" })).guidance).toContain("<docs_style_guide");
@@ -141,35 +147,30 @@ test("docs_guidance lists topics by default and serves each topic from the task 
   expect((await invoke("docs_guidance", { topic: "style", component: "state-shape" })).ok).toBe(false);
 });
 
-test("content writes wait until the task reads the style guide", async () => {
-  const task = await invoke("docs_begin");
+test("content writes succeed after docs_begin delivers the inline style guide and still require task_id", async () => {
   const read = await invoke("docs_read", { project: ids.alpha, path: "page" });
-  const write = { task_id: task.task_id, project: ids.alpha, path: "page", blockId: "body", expected_hash: read.hash, markdown: "Gated." };
-  expect(await invoke("docs_write_text", write)).toEqual({ ok: false, detail: STYLE_GATE });
-  await invoke("docs_guidance", { task_id: task.task_id, topic: "components" });
-  await invoke("docs_guidance", { topic: "style" });
-  expect((await invoke("docs_write_text", write)).detail).toBe(STYLE_GATE);
+  const missingTask = await invoke("docs_write_text", { project: ids.alpha, path: "page", blockId: "body", expected_hash: read.hash, markdown: "No task." });
+  expect(missingTask).toEqual({ ok: false, detail: "Call docs_begin in this workspace before editing, then include task_id." });
   expect((await invoke("docs_read", { project: ids.alpha, path: "page" })).hash).toBe(read.hash);
-  expect((await invoke("docs_guidance", { task_id: task.task_id, topic: "style" })).ok).toBe(true);
-  const saved = await invoke("docs_write_text", write);
+
+  const task = await invoke("docs_begin");
+  expect(task.topics_read).toEqual(["style"]);
+  const saved = await invoke("docs_write_text", { task_id: task.task_id, project: ids.alpha, path: "page", blockId: "body", expected_hash: read.hash, markdown: "Written directly after docs_begin." });
   expect(saved.ok).toBe(true);
-  // The read is per task. Topic "all" also contains the style guide.
+
   const next = await invoke("docs_begin");
-  const again = { ...write, task_id: next.task_id, expected_hash: saved.hash, markdown: "Second task." };
-  expect((await invoke("docs_write_text", again)).detail).toBe(STYLE_GATE);
-  await invoke("docs_guidance", { task_id: next.task_id, topic: "all" });
-  expect((await invoke("docs_write_text", again)).ok).toBe(true);
+  const second = await invoke("docs_write_text", { task_id: next.task_id, project: ids.alpha, path: "page", blockId: "body", expected_hash: saved.hash, markdown: "Second task." });
+  expect(second.ok).toBe(true);
 });
 
-test("tree, annotation, review, undo, and restore tools skip the style gate", async () => {
+test("tree, annotation, review, undo, and restore tools reach argument validation with a task_id", async () => {
   const task = await invoke("docs_begin");
   const minimal = { task_id: task.task_id, project: ids.alpha, path: "page" };
-  // An exempt tool reaches its own argument validation. A gated tool is refused before it.
   for (const name of ["docs_create", "docs_move", "docs_set_title", "docs_annotation_write", "docs_proposal_decide", "docs_changeset_decide", "docs_undo", "docs_management_restore"]) {
     expect([name, (await invoke(name, minimal)).issues?.length > 0]).toEqual([name, true]);
   }
   for (const name of ["docs_write_text", "docs_apply_ops", "docs_insert", "docs_proposal_stage", "docs_component_create", "docs_state_shape_add_field", "docs_asset_upload"]) {
-    expect([name, (await invoke(name, minimal)).detail]).toEqual([name, STYLE_GATE]);
+    expect([name, (await invoke(name, minimal)).issues?.length > 0]).toEqual([name, true]);
   }
 });
 
@@ -177,7 +178,6 @@ test("each mode of a merged tool keeps the gates of the tool it replaced", async
   const project = ids.alpha;
   const page = await invoke("docs_read", { project, path: "page" });
   const setup = await invoke("docs_begin");
-  await invoke("docs_guidance", { task_id: setup.task_id, topic: "style" });
   const uploaded = await invoke("docs_asset_upload", { task_id: setup.task_id, project, path: "page", filename: "note.txt", content_type: "text/plain", base64: Buffer.from("hello").toString("base64") });
   const asset = uploaded.response.path as string;
   // The single-asset read was a read tool: an asset path in docs_assets still needs no task.
@@ -198,14 +198,13 @@ test("each mode of a merged tool keeps the gates of the tool it replaced", async
     ["docs_delete", { path: "page", expected_hash: page.hash }],
     ["docs_delete", { path: asset, expected_hash: read.hash }],
   ];
-  // Each replaced write needed a task, and each skipped the style gate: a task that has not read topic style reaches the tool.
+  // Each replaced write requires a task_id from docs_begin and reaches its tool once one is supplied.
   const fresh = await invoke("docs_begin");
   for (const [name, args] of modes) {
     expect([name, args, (await invoke(name, { project, ...args })).detail]).toEqual([name, args, "Call docs_begin in this workspace before editing, then include task_id."]);
     expect([name, args, (await invoke(name, { project, task_id: fresh.task_id, ...args })).detail]).not.toEqual([name, args, STYLE_GATE]);
   }
-  // A content write in the same task is still gated.
-  expect((await invoke("docs_write_text", { project, task_id: fresh.task_id, path: "page", blockId: "body", expected_hash: page.hash, markdown: "Gated." })).detail).toBe(STYLE_GATE);
+  expect((await invoke("docs_write_text", { project, task_id: fresh.task_id, path: "page", blockId: "body", expected_hash: page.hash, markdown: "Updated." })).ok).toBe(true);
 });
 
 test("docs_check takes an optional task_id and rejects a task this workspace does not own", async () => {
