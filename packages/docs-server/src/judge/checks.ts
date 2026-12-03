@@ -316,6 +316,20 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
       {
         id: "ssdv-t4",
         split: "tune",
+        label: true,
+        json: {
+          name: "IndexJob",
+          fields: [
+            { name: "rootDir", type: "string", description: "Absolute path to the corpus root on disk." },
+            { name: "concurrency", type: "number", description: "Worker cap, clamped to [1, 8]." },
+            { name: "jobId", type: "string", description: "The job ID." },
+          ],
+        },
+        note: "Hard mixed positive: 2 strong factual fields + 1 restating field must still trigger.",
+      },
+      {
+        id: "ssdv-t5",
+        split: "tune",
         label: false,
         json: {
           name: "RetryPolicy",
@@ -326,7 +340,7 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
         },
       },
       {
-        id: "ssdv-t5",
+        id: "ssdv-t6",
         split: "tune",
         label: false,
         json: {
@@ -339,7 +353,7 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
         note: "Hard negative: concise 3-4 word factual descriptions (format + authority) must pass.",
       },
       {
-        id: "ssdv-t6",
+        id: "ssdv-t7",
         split: "tune",
         label: false,
         json: {
@@ -352,16 +366,33 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
         note: "Hard negative: terse boundary-rule description must pass.",
       },
       {
+        id: "ssdv-t8",
+        split: "tune",
+        label: false,
+        json: {
+          name: "AuditFilter",
+          source: { path: "packages/docs-server/src/audit.ts", symbol: "AuditFilter" },
+          fields: [
+            { name: "since", type: "string", required: false, description: "Inclusive UTC ISO-8601 lower bound." },
+            { name: "actor", type: "string", required: false, description: "Matches the task_id or username recorded on save." },
+          ],
+          example: "{\"since\":\"2026-12-01T00:00:00Z\",\"actor\":\"task_9a\"}",
+        },
+      },
+      {
         id: "ssdv-h1",
         split: "held-out",
         label: true,
         json: {
           name: "WebhookTarget",
+          source: { path: "packages/hooks/src/types.ts", symbol: "WebhookTarget" },
           fields: [
             { name: "url", type: "string", description: "The URL for the webhook." },
             { name: "secret", type: "string", description: "The secret string." },
           ],
+          example: "{\"url\":\"https://hooks.example.com/events\",\"secret\":\"whsec_91f0\"}",
         },
+        note: "Full props with example and source: rich example must not mask restating descriptions.",
       },
       {
         id: "ssdv-h2",
@@ -390,17 +421,35 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
       {
         id: "ssdv-h4",
         split: "held-out",
+        label: true,
+        json: {
+          name: "SnapshotMeta",
+          source: { path: "packages/docs-server/src/snapshot.ts", symbol: "SnapshotMeta" },
+          fields: [
+            { name: "digest", type: "string", description: "Lowercase SHA-256 hex of the canonical JSON bytes." },
+            { name: "schemaVersion", type: "number", description: "Currently 1. Readers refuse higher versions." },
+            { name: "label", type: "string", required: false, description: "The label string." },
+          ],
+          example: "{\"digest\":\"a1b2c3d4\",\"schemaVersion\":1,\"label\":\"pre-release\"}",
+        },
+        note: "Hard mixed positive with full props: one restating field among two factual fields must trigger.",
+      },
+      {
+        id: "ssdv-h5",
+        split: "held-out",
         label: false,
         json: {
           name: "WebhookTarget",
+          source: { path: "packages/hooks/src/types.ts", symbol: "WebhookTarget" },
           fields: [
             { name: "url", type: "string", description: "HTTPS endpoint; private IP ranges are refused on save." },
             { name: "secret", type: "string", description: "32-byte hex key used to sign X-Signature-256." },
           ],
+          example: "{\"url\":\"https://hooks.example.com/events\",\"secret\":\"whsec_91f0\"}",
         },
       },
       {
-        id: "ssdv-h5",
+        id: "ssdv-h6",
         split: "held-out",
         label: false,
         json: {
@@ -413,7 +462,7 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
         note: "Hard negative: short enum + constraint descriptions must pass.",
       },
       {
-        id: "ssdv-h6",
+        id: "ssdv-h7",
         split: "held-out",
         label: false,
         json: {
@@ -424,6 +473,20 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
           ],
         },
         note: "Hard negative: 3-word null-meaning description must pass.",
+      },
+      {
+        id: "ssdv-h8",
+        split: "held-out",
+        label: false,
+        json: {
+          name: "MirrorMarker",
+          source: { path: "packages/docs-server/src/mirror.ts", symbol: "MirrorMarker" },
+          fields: [
+            { name: "role", type: "\"primary\" | \"mirror\"", description: "A mirror marker switches the local server to read-only." },
+            { name: "syncedAt", type: "string", description: "UTC timestamp written by Syncthing after the last pull." },
+          ],
+          example: "{\"role\":\"mirror\",\"syncedAt\":\"2026-12-02T18:00:00Z\"}",
+        },
       },
     ],
   },

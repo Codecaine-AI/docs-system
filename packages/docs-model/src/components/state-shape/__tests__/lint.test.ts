@@ -136,4 +136,75 @@ describe("state-shape lint rules (cp8)", () => {
       ["state-shape.field-description", "newUndescribed"],
     ]);
   });
+
+  test("handles Record<K, V> with direct child fields, discriminated unions, and deduplicated array-item findings", () => {
+    // 1. Record<string, Meta> with direct child fields (no <key> wrapper) passes cleanly.
+    const recordDirect = docWithShape({
+      name: "BlockMap",
+      source: { path: "src/map.ts", symbol: "BlockMap" },
+      fields: [
+        {
+          name: "blocks",
+          type: "Record<string, Meta>",
+          description: "Keyed by stable block ID.",
+          fields: [
+            { name: "tries", type: "number", description: "Consecutive write count, max 3." },
+          ],
+        },
+      ],
+      example: JSON.stringify({ blocks: { b1: { tries: 1 }, b2: { tries: 2 } } }),
+    });
+    expect(runLintRules(recordDirect, { phase: "complete" }, stateShapeLintRules).findings).toEqual([]);
+
+    // Missing required child inside a Record value still flags once.
+    const recordMissing = docWithShape({
+      name: "BlockMap",
+      source: { path: "src/map.ts", symbol: "BlockMap" },
+      fields: [
+        {
+          name: "blocks",
+          type: "Record<string, Meta>",
+          description: "Keyed by stable block ID.",
+          fields: [
+            { name: "tries", type: "number", description: "Consecutive write count, max 3." },
+          ],
+        },
+      ],
+      example: JSON.stringify({ blocks: { b1: {}, b2: {} } }),
+    });
+    expect(
+      runLintRules(recordMissing, { phase: "complete" }, stateShapeLintRules).findings.map((f) => f.evidence),
+    ).toEqual(["missing:blocks.*.tries"]);
+
+    // 2. Discriminated union with variant-only fields marked required: false passes cleanly.
+    const unionDoc = docWithShape({
+      name: "WriteResult",
+      source: { path: "src/result.ts", symbol: "WriteResult" },
+      fields: [
+        { name: "ok", type: "true | false", description: "True when the write passed every gate." },
+        { name: "hash", type: "string", required: false, description: "Only when ok is true. SHA-256 of saved bytes." },
+        { name: "error", type: "string", required: false, description: "Only when ok is false. Refusal reason." },
+      ],
+      example: JSON.stringify({ ok: true, hash: "h_1234" }),
+    });
+    expect(runLintRules(unionDoc, { phase: "complete" }, stateShapeLintRules).findings).toEqual([]);
+
+    // 3. Multiple array items missing the same required field produce ONE deduplicated finding.
+    const dupArray = docWithShape({
+      name: "Batch",
+      source: { path: "src/batch.ts", symbol: "Batch" },
+      fields: [
+        {
+          name: "items",
+          type: "Item[]",
+          description: "Queued operations in execution order.",
+          fields: [{ name: "id", type: "string", description: "Unique operation ID." }],
+        },
+      ],
+      example: JSON.stringify({ items: [{}, {}, {}] }),
+    });
+    expect(
+      runLintRules(dupArray, { phase: "complete" }, stateShapeLintRules).findings.map((f) => f.evidence),
+    ).toEqual(["missing:items[].id"]);
+  });
 });

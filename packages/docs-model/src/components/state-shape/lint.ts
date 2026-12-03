@@ -14,6 +14,12 @@ function isMapPlaceholder(name: string): boolean {
   return (trimmed.startsWith("<") && trimmed.endsWith(">")) || (trimmed.startsWith("[") && trimmed.endsWith("]"));
 }
 
+function isMapType(type: string | undefined): boolean {
+  if (!type) return false;
+  const trimmed = type.trim();
+  return /^(?:readonly\s+)?(?:Record|Map)\s*</i.test(trimmed) || /\{\s*\[[^\]]+\]\s*:/.test(trimmed);
+}
+
 export const stateShapeNameRule: LintRule = {
   id: "state-shape.name",
   docsPath: DOCS_PATH,
@@ -110,7 +116,19 @@ export const stateShapeExampleConsistencyRule: LintRule = {
   check({ blocks }) {
     const matches: RuleMatch[] = [];
 
+    function pushUnique(
+      seen: Set<string>,
+      blockId: string,
+      evidence: string,
+      message: string,
+    ): void {
+      if (seen.has(evidence)) return;
+      seen.add(evidence);
+      matches.push({ blockId, field: "props.example", evidence, message });
+    }
+
     function checkObject(
+      seen: Set<string>,
       blockId: string,
       obj: Record<string, unknown>,
       fields: readonly Field[],
@@ -123,12 +141,12 @@ export const stateShapeExampleConsistencyRule: LintRule = {
         if (isMapPlaceholder(field.name)) continue;
         const dotPath = dotPrefix ? `${dotPrefix}.${field.name}` : field.name;
         if (field.required !== false && !Object.hasOwn(obj, field.name)) {
-          matches.push({
+          pushUnique(
+            seen,
             blockId,
-            field: "props.example",
-            evidence: `missing:${dotPath}`,
-            message: `Example JSON omits required field "${dotPath}". Add a concrete value or mark the field optional.`,
-          });
+            `missing:${dotPath}`,
+            `Example JSON omits required field "${dotPath}". Add a concrete value or mark the field optional.`,
+          );
         }
       }
 
@@ -136,12 +154,12 @@ export const stateShapeExampleConsistencyRule: LintRule = {
         for (const key of Object.keys(obj)) {
           if (!byName.has(key)) {
             const dotPath = dotPrefix ? `${dotPrefix}.${key}` : key;
-            matches.push({
+            pushUnique(
+              seen,
               blockId,
-              field: "props.example",
-              evidence: `unknown:${dotPath}`,
-              message: `Example JSON includes key "${dotPath}" not declared in props.fields. Add the field or remove the extra key.`,
-            });
+              `unknown:${dotPath}`,
+              `Example JSON includes key "${dotPath}" not declared in props.fields. Add the field or remove the extra key.`,
+            );
           }
         }
       }
@@ -154,11 +172,21 @@ export const stateShapeExampleConsistencyRule: LintRule = {
         if (Array.isArray(value)) {
           for (const item of value) {
             if (item && typeof item === "object" && !Array.isArray(item)) {
-              checkObject(blockId, item as Record<string, unknown>, field.fields, `${nextPrefix}[]`);
+              checkObject(seen, blockId, item as Record<string, unknown>, field.fields, `${nextPrefix}[]`);
             }
           }
         } else if (value && typeof value === "object") {
-          checkObject(blockId, value as Record<string, unknown>, field.fields, nextPrefix);
+          const childrenHavePlaceholder = field.fields.some((f) => isMapPlaceholder(f.name));
+          if (isMapType(field.type) && !childrenHavePlaceholder) {
+            // Map typed as Record<K, V> / Map<K, V> with direct value fields: validate each map entry's value.
+            for (const entryValue of Object.values(value as Record<string, unknown>)) {
+              if (entryValue && typeof entryValue === "object" && !Array.isArray(entryValue)) {
+                checkObject(seen, blockId, entryValue as Record<string, unknown>, field.fields, `${nextPrefix}.*`);
+              }
+            }
+          } else {
+            checkObject(seen, blockId, value as Record<string, unknown>, field.fields, nextPrefix);
+          }
         }
       }
     }
@@ -169,7 +197,7 @@ export const stateShapeExampleConsistencyRule: LintRule = {
       if (fields.length === 0 || !rawExample) continue;
       const parsed: unknown = JSON.parse(rawExample);
       if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-        checkObject(block.id, parsed as Record<string, unknown>, fields, "");
+        checkObject(new Set<string>(), block.id, parsed as Record<string, unknown>, fields, "");
       }
     }
     return matches;
