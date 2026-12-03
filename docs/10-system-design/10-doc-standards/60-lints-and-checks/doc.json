@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "10-system-design-10-doc-standards-80-authoring-lints",
-  "title": "Authoring Lints",
+  "title": "Lints and Checks",
   "root": "b-80-authoring-lints-root-46",
   "blocks": {
     "b-80-authoring-lints-root-46": {
@@ -45,7 +45,11 @@
         "al-judgment-killswitch",
         "b-80-authoring-lints-why-44",
         "al-why-1",
-        "al-why-2"
+        "al-why-2",
+        "h-subdocs",
+        "p-subdocs",
+        "li-sub-style",
+        "li-sub-writing"
       ]
     },
     "b-80-authoring-lints-authoring-lints-report-w-1": {
@@ -1340,7 +1344,7 @@
       },
       "text": [
         {
-          "insert": "Component and Asset Rules"
+          "insert": "Cross-Block Asset Rules and Block Vocabulary Lints"
         }
       ],
       "children": []
@@ -1351,7 +1355,19 @@
       "props": {},
       "text": [
         {
-          "insert": "Eleven rules check component-specific contracts and asset paths across Process Outline, Interaction Surface, Code, Pseudocode, Component Tree, Stack, and media blocks."
+          "insert": "Cross-block asset rules run on every media or sidecar block. Block-specific lints and Judge checks live on each block's own page under "
+        },
+        {
+          "insert": "Block Vocabulary",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/40-block-vocabulary"
+            }
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []
@@ -1368,189 +1384,16 @@
         ],
         "rows": [
           [
-            "process-outline.single-parent",
-            "Requires one named, non-note root with at least one action child",
-            "Error",
-            "Complete phase"
-          ],
-          [
-            "process-outline.phase-title-case",
-            "Flags Process Outline root titles or phases breaking Title Case while keeping substeps sentence case",
-            "Warning",
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "docs_check"
-              }
-            ]
-          ],
-          [
-            "interaction-surface.returns-prose",
-            [
-              {
-                "insert": "Flags prose sentences or conditions inside an operation's "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "returns"
-              },
-              {
-                "insert": " type string"
-              }
-            ],
-            "Warning",
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "docs_check"
-              }
-            ]
-          ],
-          [
-            "code.language",
-            [
-              {
-                "insert": "Flags code blocks missing "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "props.language"
-              }
-            ],
-            "Warning",
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "docs_check"
-              }
-            ]
-          ],
-          [
-            "code.annotation-range",
-            [
-              {
-                "insert": "Flags code annotation "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "lines"
-              },
-              {
-                "insert": " keys that do not parse, cover no line, or pass the listing end"
-              }
-            ],
-            "Warning",
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "docs_check"
-              }
-            ]
-          ],
-          [
-            "pseudocode.code-syntax",
-            "Flags raw code operators, object literals, or index brackets outside strings and comments",
-            "Warning",
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "docs_check"
-              }
-            ]
-          ],
-          [
-            "component-tree.bare-ellipsis",
-            "Flags bare ellipses outside braces or quotes in component or hook rows",
-            "Warning",
-            "Advisory"
-          ],
-          [
-            "interaction-surface.example-missing",
-            [
-              {
-                "insert": "Flags operations missing "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "exampleCall"
-              },
-              {
-                "insert": " or field "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "returnShape"
-              },
-              {
-                "insert": " missing "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "example"
-              }
-            ],
-            "Warning",
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "docs_check"
-              }
-            ]
-          ],
-          [
-            "interaction-surface.field-shape",
-            "Flags unquoted spaces or colons in field names, or fields nested under primitive types",
-            "Warning",
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "docs_check"
-              }
-            ]
-          ],
-          [
-            "stack.badge-repeats-name",
-            "Flags stack badges repeating only words already in the node name",
-            "Warning",
-            "Advisory"
-          ],
-          [
             "bundle-relative-src",
             [
               {
                 "insert": "Rejects bare "
               },
               {
+                "insert": "assets/...",
                 "attributes": {
                   "code": true
-                },
-                "insert": "assets/..."
+                }
               },
               {
                 "insert": " paths on canvas, sequence, image, video, and app-embed poster props"
@@ -1558,9 +1401,35 @@
             ],
             "Error",
             "Complete phase"
+          ],
+          [
+            "media.asset-missing",
+            [
+              {
+                "insert": "Checks that every local "
+              },
+              {
+                "insert": "./assets/...",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " media or poster file exists inside the bundle"
+              }
+            ],
+            "Warning",
+            [
+              {
+                "insert": "docs_check",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
           ]
         ],
-        "title": "Component and asset lint rules"
+        "title": "Cross-block asset lint rules"
       },
       "children": []
     },
@@ -1831,6 +1700,70 @@
       "text": [
         {
           "insert": "Filler, sentence length, and layout checks stay advisory. A phrase match, a word count, or a custom theme never overrules a verbatim quotation, a precise term, or a valid source listing."
+        }
+      ],
+      "children": []
+    },
+    "h-subdocs": {
+      "id": "h-subdocs",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "In This Section"
+        }
+      ],
+      "children": []
+    },
+    "p-subdocs": {
+      "id": "p-subdocs",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Two sub-documents cover prose style enforcement and the engineering guide for writing new lints and checks."
+        }
+      ],
+      "children": []
+    },
+    "li-sub-style": {
+      "id": "li-sub-style",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Style Enforcement",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks/10-style-enforcement"
+            }
+          }
+        },
+        {
+          "insert": " defines the STE writing-style checks, rewrite guardrails, and exemption rules across the corpus."
+        }
+      ],
+      "children": []
+    },
+    "li-sub-writing": {
+      "id": "li-sub-writing",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Writing Lints and Checks",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks/20-writing-lints"
+            }
+          }
+        },
+        {
+          "insert": " records Rules-first design patterns, eval thresholds, and the playbook for adding new block checks."
         }
       ],
       "children": []

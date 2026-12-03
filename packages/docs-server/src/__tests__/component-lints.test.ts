@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import type { SequenceDocument } from "@codecaine-ai/sequence/schema";
 import * as sequencePackage from "@codecaine-ai/sequence";
-import { renderSequencePng, renderSequenceSvgFile, SEQUENCE_IMAGE_MAX_BYTES, SEQUENCE_IMAGE_MAX_EDGE, sequenceLintFindings, sequenceLinter } from "../component-lints";
+import { renderSequencePng, renderSequenceSvgFile, SEQUENCE_IMAGE_MAX_BYTES, SEQUENCE_IMAGE_MAX_EDGE, sequenceLintFindings, sequenceLinter, sequenceStructuralFindings } from "../component-lints";
 
 const participants = [{ id: "client", name: "client", kind: "actor" }, { id: "service", name: "service", kind: "participant" }];
 const message = (n: number) => ({ kind: "message", id: `m${n}`, from: "client", to: "service", line: "sync", text: `request ${n}` });
@@ -86,5 +86,62 @@ describe("sequenceLintFindings", () => {
       { rule: "other", severity: "warning", problem: "no target" },
     ]);
     expect(sequenceLintFindings(small, () => { throw new Error("lint bug"); })).toEqual([]);
+  });
+});
+
+describe("sequenceStructuralFindings", () => {
+  test("clean small sequence passes with zero structural findings", () => {
+    expect(sequenceStructuralFindings(small)).toEqual([]);
+  });
+
+  test("participant anchored only by a note is treated as used", () => {
+    const withNoteOnly: SequenceDocument = {
+      version: 1,
+      id: "note-anchor",
+      title: "Note anchor",
+      style: {},
+      participants: [
+        { id: "p1", name: "client", kind: "actor" },
+        { id: "p2", name: "server", kind: "participant" },
+        { id: "p3", name: "audit", kind: "participant" },
+      ],
+      items: [
+        { kind: "message", id: "m1", from: "p1", to: "p2", line: "sync", text: "save" },
+        { kind: "note", id: "n1", placement: "right", anchor: "p3", text: "Writes later" },
+      ],
+    };
+    expect(sequenceStructuralFindings(withNoteOnly)).toEqual([]);
+  });
+
+  test("flags empty participants, empty items, and per-diagram style overrides as errors", () => {
+    const empty: SequenceDocument = { version: 1, id: "empty", title: "Empty", style: {}, participants: [], items: [] };
+    const findings = sequenceStructuralFindings(empty);
+    expect(findings.map((f) => [f.rule, f.severity])).toEqual([
+      ["sequence.empty-participants", "error"],
+      ["sequence.empty-items", "error"],
+    ]);
+
+    const styled: SequenceDocument = { ...small, style: { accent: "#ff0000" } };
+    expect(sequenceStructuralFindings(styled).map((f) => [f.rule, f.severity])).toEqual([
+      ["sequence.style-override", "error"],
+    ]);
+  });
+
+  test("flags unused participants, >6 participants, and >20 messages as advisory warnings", () => {
+    const participants = Array.from({ length: 7 }, (_, i) => ({ id: `p${i + 1}`, name: `svc${i + 1}`, kind: "participant" as const }));
+    const items = Array.from({ length: 21 }, (_, i) => ({
+      kind: "message" as const,
+      id: `m${i + 1}`,
+      from: `p${(i % 5) + 1}`,
+      to: `p${((i + 1) % 5) + 1}`,
+      line: "sync" as const,
+      text: `call${i + 1}()`,
+    }));
+    const doc: SequenceDocument = { version: 1, id: "big", title: "Big", style: {}, participants, items };
+    const findings = sequenceStructuralFindings(doc);
+    expect(findings.filter((f) => f.rule === "sequence.unused-participant").map((f) => f.at)).toEqual([["p6"], ["p7"]]);
+    expect(findings.some((f) => f.rule === "sequence.participant-cap" && f.severity === "warning")).toBe(true);
+    expect(findings.some((f) => f.rule === "sequence.message-cap" && f.severity === "warning")).toBe(true);
+    expect(sequenceStructuralFindings(doc, { includeAdvisory: false })).toEqual([]);
   });
 });

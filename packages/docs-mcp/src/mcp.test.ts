@@ -29,7 +29,7 @@ test('two MCP clients share one authority; typed edits, UI visibility, stale rej
   const tools=await a.listTools();expect(tools.tools.length).toBeGreaterThan(40);
   const found=await invoke(a,'docs_capabilities');expect(found.projects.length).toBe(2);const project=found.projects.find((p:any)=>p.name==='a').id;
   expect(a.getInstructions()).toBe(INSTRUCTIONS);
-  const begun=await invoke(a,'docs_begin');expect(Object.keys(begun).sort()).toEqual(['call_id','ok','snapshot_id','task_id','topics_read']);
+  const begun=await invoke(a,'docs_begin');expect(Object.keys(begun).sort()).toEqual(['authoring_guide','call_id','ok','snapshot_id','task_id','topics_read']);
   expect((await invoke(a,'docs_guidance',{task_id:begun.task_id,topic:'style'})).guidance).toContain('docs_style_guide');
   const before=await invoke(a,'docs_read',{project,path:'page'});
   const saved=await invoke(a,'docs_write_text',{task_id:begun.task_id,project,path:'page',expected_hash:before.hash,blockId:'p',markdown:'Updated through MCP.'});expect(saved.ok).toBe(true);
@@ -38,7 +38,7 @@ test('two MCP clients share one authority; typed edits, UI visibility, stale rej
   const daemon=JSON.parse(await readFile(join(state,'daemon.json'),'utf8'));
   const ui=await Bun.fetch(`${daemon.url}/projects/${project}/api/bundle?path=page`,{headers:{Authorization:`Bearer ${daemon.token}`}});expect(ui.status).toBe(200);expect(JSON.stringify(await ui.json())).toContain('Updated through MCP.');
   const denied=await Bun.fetch(`${daemon.url}/tools`);expect(denied.status).toBe(401);
-  const undo=await invoke(b,'docs_undo',{task_id:begun.task_id,project,patch_id:saved.patchId});expect(undo.ok).toBe(true);
+  const undo=await invoke(b,'docs_undo',{task_id:begun.task_id,project,patch_id:saved.patch_id});expect(undo.ok).toBe(true);
   expect((await invoke(a,'docs_read',{project,path:'page'})).markdown).toContain('Original.');
   for (const name of ['docs_create','docs_move','docs_delete']) expect(tools.tools.some(t=>t.name===name)).toBe(true);
   const treeArgs={project,task_id:begun.task_id};

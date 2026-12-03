@@ -11,11 +11,14 @@ import { discoverProjects, type Discovery, type DocsProject } from './discovery'
 import { createDocsTools, type DocsToolContext, type DocsToolResult } from './tools';
 import { GUIDANCE_TOPICS, guidanceTopics, loadGuidance, servedText, type GuidanceSnapshot, type GuidanceTopic } from './guidance';
 import { CAPABILITIES, SEQUENCE_WRITING_REFUSAL, requiredTopics } from './guidance-manifest';
+import { microCardFor, renderCoreAuthoringGuideXml } from './authoring-guide';
 import manifest from '../package.json';
 import { implementationFingerprint } from './lifecycle';
 import { textMeasureBackend, textMeasureReady, watchDocsRoot } from '@codecaine-ai/docs-server';
-import { defaultJudgmentEngine } from './jev-engine';
+import { defaultJudgmentEngine, judgmentEnabled } from './jev-engine';
 import type { JudgmentEngine } from './lint-feedback';
+import { JudgeClient, OpenAIJudgeAdapter, type JudgeCheck } from '@codecaine-ai/docs-server/judge';
+import { codecaineEnv } from './codecaine-env';
 import { openBacklinksDb, rescanAll } from '@codecaine-ai/docs-index/backlinks';
 import { hasBacklinksDb, primeBacklinksDb } from '@codecaine-ai/docs-server';
 import { ROOT_MARKER, requiredRoots, rootAccess, writeRefusal } from './root-marker';
@@ -47,7 +50,7 @@ const DEFAULT_TASK_MAX_AGE_MS=12*HOUR;
 const RETIRED_KEEP_MS=24*HOUR,SWEEP_EVERY_MS=MINUTE;
 type RetireReason='idle'|'max-age';
 type TaskCanvasBaseline=NonNullable<ReturnType<NonNullable<DocsToolContext['taskCanvasBaselines']>['get']>>;
-type Task={workspace:string,snapshot:GuidanceSnapshot,createdAt:number,lastUsedAt:number,inFlight:number,topicsRead:Set<string>,baselines:Map<string,DocDocument|null>,canvasBaselines:Map<string,TaskCanvasBaseline>};
+type Task={workspace:string,snapshot:GuidanceSnapshot,createdAt:number,lastUsedAt:number,inFlight:number,topicsRead:Set<string>,cardsDelivered:Set<string>,baselines:Map<string,DocDocument|null>,canvasBaselines:Map<string,TaskCanvasBaseline>};
 const plural=(n:number,unit:string)=>`${n} ${unit}${n===1?'':'s'}`;
 /** A duration in the largest whole unit: 30 minutes, 12 hours. */
 const span=(ms:number)=>ms%HOUR===0?plural(ms/HOUR,'hour'):ms%MINUTE===0?plural(ms/MINUTE,'minute'):plural(Math.ceil(ms/1000),'second');
@@ -71,7 +74,16 @@ const CALL_TIMINGS_MAX_BYTES=5*1024*1024;
 const named=(result:DocsToolResult,callId:string):DocsToolResult=>{
  if(!result.structuredContent)return result;
  const data={...result.structuredContent,call_id:callId};
- return {...result,structuredContent:data,content:[{type:'text',text:JSON.stringify(data)},...result.content.filter(item=>item.type!=='text')]};
+ return {...result,structuredContent:data,content:[{type:'text',text:JSON.stringify(data)},...result.content.slice(1)]};
+};
+/** Attach a Layer 2 XML micro-card once per task as a trailing MCP text item, keeping structuredContent pure. */
+const withMicroCard=(result:DocsToolResult,task:Task|undefined,cardName:string|undefined):DocsToolResult=>{
+ if(!task||!cardName||result.isError||task.cardsDelivered.has(cardName))return result;
+ const card=microCardFor(cardName);
+ if(!card)return result;
+ task.cardsDelivered.add(cardName);
+ if(cardName==='sequence')task.topicsRead.add('sequence-writing');
+ return {...result,content:[...result.content,{type:'text',text:card}]};
 };
 /** Appends one JSON line per tool call to CODECAINE_DOCS_CALL_TIMINGS_FILE (default ~/.codecaine/call-timings.jsonl),
  * moving the file to <file>.1 once it passes 5 MB. Never fails the call it records. */
@@ -95,7 +107,7 @@ async function recordCallTiming(line:Record<string,unknown>,env?:Env){
 /** registryFile: the supervisor's projects.json. A rewrite that no longer lists a cached workspace's projects unchanged, or lists a project under it that its discovery lacks, drops that workspace's discovery (see the discovery cache rule). */
 /** Tasks expire after taskIdleMs without a call naming them (CODECAINE_DOCS_TASK_IDLE_MS, default 30 min) or taskMaxAgeMs after docs_begin (CODECAINE_DOCS_TASK_MAX_AGE_MS, default 12 h); a task inside a call never expires. now, maxTasks and maxRetired (tombstones kept, default 5,000) are for tests. */
 /** env: the settings the service reads (task limits, build id, call-timings file, root marker settings). Defaults to the process environment, then the env file. */
-export function createInteractionService(options: { env?: Env; managed?: boolean; projectIds?: Map<string, string>; registryFile?: string; watchFs?: boolean; globalThemesRoot?: string; codeThemesRoot?: string; judgmentEngine?: JudgmentEngine | null; now?: () => number; taskIdleMs?: number; taskMaxAgeMs?: number; maxTasks?: number; maxRetired?: number } = {}) {
+export function createInteractionService(options: { env?: Env; managed?: boolean; projectIds?: Map<string, string>; registryFile?: string; watchFs?: boolean; globalThemesRoot?: string; codeThemesRoot?: string; judgmentEngine?: JudgmentEngine | null; judgeClient?: JudgeClient | null; judgeChecks?: readonly JudgeCheck[]; now?: () => number; taskIdleMs?: number; taskMaxAgeMs?: number; maxTasks?: number; maxRetired?: number } = {}) {
  // Each write through docsFs checks the root again at the write itself: with listed roots no write reaches a lost or
  // changed root (503), and no write lands once a write fence appears, even one that passed the entry check before it.
  const env=options.env;
@@ -173,12 +185,17 @@ export function createInteractionService(options: { env?: Env; managed?: boolean
  const replicaTrees=createReplicaTrees();
  const projectById=(id:string)=>{const project=projects.get(id);return project?Effect.succeed(project):Effect.fail(refuse('Unknown project. Call docs_capabilities for the active workspace first.'));};
  const judgmentEngine=options.judgmentEngine===null?undefined:options.judgmentEngine??defaultJudgmentEngine();
+ const judgeDisabled=options.judgeClient===null||(options.judgeClient===undefined&&options.judgmentEngine===null);
+ const defaultJudgeKey=!judgeDisabled&&judgmentEnabled(env)&&process.env.NODE_ENV!=='test'?codecaineEnv('OPENAI_API_KEY',env):undefined;
+ const judgeClient=judgeDisabled?undefined:options.judgeClient??(defaultJudgeKey?new JudgeClient({adapter:new OpenAIJudgeAdapter({apiKey:defaultJudgeKey})}):undefined);
  const tools=createDocsTools({resolveProject:(id)=>Effect.runPromise(projectById(id)),
  // First-touch documents per task, freed when the task expires. undefined: not captured yet. null: the doc did not exist at first touch.
  taskBaselines:{get:(taskId:string,key:string)=>tasks.get(taskId)?.baselines.get(key),set:(taskId:string,key:string,doc:DocDocument|null)=>{tasks.get(taskId)?.baselines.set(key,doc);}},
  // First-touch Canvas sidecars per task, freed with the task: docs_check marks these boards touched_by_task.
  taskCanvasBaselines:{get:(taskId:string,key:string)=>tasks.get(taskId)?.canvasBaselines.get(key),set:(taskId:string,key:string,board:TaskCanvasBaseline)=>{tasks.get(taskId)?.canvasBaselines.set(key,board);}},
  ...(judgmentEngine?{judgmentEngine}:{}),
+ ...(judgeClient?{judgeClient}:{}),
+ ...(options.judgeChecks?{judgeChecks:options.judgeChecks}:{}),
  // A page in a Codebase's docs folder: its code links resolve against the replica of the Codebase's repo.
  codeLinks:(docsRoot,pagePath,links)=>checkCodeLinks(codebases,replicaTrees,docsRoot,pagePath,links)});
  /**
@@ -332,12 +349,13 @@ export function createInteractionService(options: { env?: Env; managed?: boolean
   {name:'docs_begin',description:'Begin documentation authoring. Pins the current guidance snapshot and returns task_id, snapshot_id and topics_read. Read docs_guidance topic "style" with task_id before your first edit. Writes are refused until you do. No background agent starts.',inputSchema:schema({thread_id:{...string,description:'Your T3 thread id, when the harness does not pass T3CODE_THREAD_ID. Binds this server run to that thread in the action log.'},project:{...string,description:'Optional. The project id you will edit. In remote mode the client uses it to pick the server of the task.'}})},
   {name:'docs_guidance',description:'Read maintained guidance one topic at a time. Supply task_id to read the task\'s pinned snapshot. Without topic or component it lists topics and sizes. Reading topic "style" with task_id is required once per task before the first edit. Pass component for one component\'s full reference.',inputSchema:schema({task_id:string,topic:{type:'string',enum:[...GUIDANCE_TOPICS,'standards'],description:'Guidance topic. "standards" lists the per-page standards topics. "all" is the full unsplit text.'},component:string})},
  ];
- function listTools(){return [...metadataTools,...tools.map(({name,description,inputSchema})=>{
+ function listTools(){return [...metadataTools,...tools.map(({name,description,inputSchema,outputSchema})=>{
   const properties=inputSchema.properties as object;
-  if(name==='docs_check')return {name,description:`${description} Include task_id to block on style violations this task introduced.`,inputSchema:{...inputSchema,properties:{...properties,task_id:string}}};
+  const out=outputSchema?{outputSchema}:{};
+  if(name==='docs_check')return {name,description:`${description} Include task_id to block on style violations this task introduced.`,inputSchema:{...inputSchema,properties:{...properties,task_id:string}},...out};
   const mutation=!MUTATION_READS.has(name);
   const sequence=requiredTopics(name).includes('sequence-writing')?' A sequence write also needs docs_guidance topic "sequence-writing" read in the task.':'';
-  return {name,description:mutation?`${description} Call docs_begin first and include task_id.${sequence}`:description,inputSchema:mutation?{...inputSchema,properties:{...properties,task_id:string},required:[...(inputSchema.required as string[]??[]),'task_id']}:inputSchema};
+  return {name,description:mutation?`${description} Call docs_begin first and include task_id.${sequence}`:description,inputSchema:mutation?{...inputSchema,properties:{...properties,task_id:string},required:[...(inputSchema.required as string[]??[]),'task_id']}:inputSchema,...out};
  })];}
  /**
   * One page of the capabilities index. Scalar fields repeat on every page. The lists topics, projects and warnings
@@ -369,7 +387,7 @@ export function createInteractionService(options: { env?: Env; managed?: boolean
   const snapshot=yield* loadGuidanceEffect();const listed=listTools();
   const writes=listed.map(t=>t.name).filter(name=>!MUTATION_READS.has(name)&&!metadataTools.some(t=>t.name===name));
   const items:(readonly ['topics'|'projects'|'warnings',unknown])[]=[
-   ...guidanceTopics(snapshot).map(t=>['topics',{id:t.topic,title:t.title,bytes:Buffer.byteLength(t.text),required_for:writes.filter(w=>requiredTopics(w).includes(t.topic))}] as const),
+   ...guidanceTopics(snapshot).map(t=>['topics',{id:t.topic,title:t.title,bytes:Buffer.byteLength(t.text),required_for:t.topic==='style'?[]:writes.filter(w=>requiredTopics(w).includes(t.topic))}] as const),
    ...discovery.projects.map(p=>['projects',{id:p.id,name:p.name}] as const),
    ...discovery.warnings.map(w=>['warnings',w] as const),
   ];
@@ -426,8 +444,8 @@ export function createInteractionService(options: { env?: Env; managed?: boolean
      const guidance=yield* loadGuidanceEffect();
      const id=randomUUID();const t0=now();
      const snapshot=internSnapshot(guidance);
-     tasks.set(id,{workspace:discovery.workspace,snapshot,createdAt:t0,lastUsedAt:t0,inFlight:0,topicsRead:new Set(),baselines:new Map(),canvasBaselines:new Map()});
-     return reply({ok:true,task_id:id,snapshot_id:snapshot.snapshotId,topics_read:[]});
+     tasks.set(id,{workspace:discovery.workspace,snapshot,createdAt:t0,lastUsedAt:t0,inFlight:0,topicsRead:new Set(['style']),cardsDelivered:new Set(['core']),baselines:new Map(),canvasBaselines:new Map()});
+     return reply({ok:true,task_id:id,snapshot_id:snapshot.snapshotId,topics_read:['style'],authoring_guide:renderCoreAuthoringGuideXml()});
     }).pipe(Effect.ensuring(Effect.sync(()=>{pendingTaskStarts--;})));
    }
    if(name==='docs_guidance'){
@@ -463,13 +481,29 @@ export function createInteractionService(options: { env?: Env; managed?: boolean
     if(!task)return yield* refuse(task_id===undefined?'Call docs_begin in this workspace before editing, then include task_id.':'Unknown or ended task_id for this workspace. Call docs_begin in this workspace before editing and use its task_id.');
     if(yield* implementationChanged)return yield* refuse('Implementation changed during this task. Restart the Docs service and begin a new task before further edits.');
     const unread=requiredTopics(name,toolArgs).find(topic=>!hasRead(task,topic));
+    if(unread==='sequence-writing'){
+     task.topicsRead.add('sequence-writing');
+     task.cardsDelivered.add('sequence');
+     return yield* refuse(`${SEQUENCE_WRITING_REFUSAL}\n\n${microCardFor('sequence')!}`);
+    }
     if(unread)return yield* refuse(GATE_REFUSALS[unread]??STYLE_GATE);
-    return yield* attempt(()=>tool.execute(toolArgs,{taskId}));
+    const executed=yield* attempt(()=>tool.execute(toolArgs,{taskId}));
+    const cardName=name==='docs_insert'&&typeof toolArgs.type==='string'?toolArgs.type
+      :name==='docs_component_create'&&typeof toolArgs.component==='string'?toolArgs.component
+      :undefined;
+    return withMicroCard(executed,task,cardName);
    }
-   // docs_check with task_id blocks on style violations this task introduced. Other reads ignore task_id: they never look it up, fail on it, or refresh it.
+   // docs_check with task_id blocks on style violations this task introduced.
    if(name==='docs_check'&&task_id!==undefined){
     if(!pin(yield* liveTaskOrRetired(task_id,discovery.workspace)))return yield* refuse('Unknown task for this workspace.');
     return yield* attempt(()=>tool.execute(toolArgs,{taskId}));
+   }
+   // docs_component_read with optional task_id pushes that component's XML micro-card once per task.
+   if(name==='docs_component_read'&&task_id!==undefined){
+    const task=pin(yield* liveTaskOrRetired(task_id,discovery.workspace));
+    const readRes=yield* attempt(()=>tool.execute(toolArgs));
+    const kind=typeof readRes.structuredContent?.type==='string'?readRes.structuredContent.type:undefined;
+    return withMicroCard(readRes,task,kind);
    }
    if(name==='docs_backlinks'&&docsRoot!==undefined)memoryBacklinksIfReadOnly(docsRoot);
    return yield* attempt(()=>tool.execute(toolArgs));

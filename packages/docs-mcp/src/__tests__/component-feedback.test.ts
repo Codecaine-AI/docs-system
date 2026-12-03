@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { cp, mkdtemp, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { cp, mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { serializeDocDocument, type DocDocument } from "@codecaine-ai/docs-model";
@@ -46,7 +46,6 @@ async function hashes(blockId: string) {
   expect(read.ok).toBe(true);
   return { blockId, expected_hash: read.doc_hash, expected_component_hash: read.hash };
 }
-const component = (checked: Record<string, any>, blockId: string) => checked.components.find((entry: any) => entry.blockId === blockId);
 
 beforeEach(async () => {
   temp = await mkdtemp(join(tmpdir(), "docs-mcp-components-"));
@@ -95,26 +94,26 @@ describe("root bundle selectors", () => {
 });
 
 describe("component feedback", () => {
-  test("a sequence program edit returns the saved program, an SVG file and findings", async () => {
+  test("a sequence program edit returns the compact envelope and saves the program", async () => {
     const saved = await call("docs_sequence_set_program", { ...await hashes("flow"), params: { program: PROGRAM } }, task);
     expect(saved.ok).toBe(true);
-    // The program as saved: setProgram keeps the title the program left out.
-    expect(saved.program).toBe(`title "Flow"\n${PROGRAM.trimEnd()}`);
-    expect(saved.component_findings).toEqual({ shown: [], omitted: 0 });
-    // Feedback and the render lead, so a client that shows only the start of a result still sees them.
-    expect(Object.keys(saved).slice(0, 6)).toEqual(["ok", "component_findings", "svg_path", "program", "image", "next"]);
-    expect((await stat(saved.svg_path)).isFile()).toBe(true);
-    const svg = await readFile(saved.svg_path, "utf8");
-    expect(svg).toStartWith("<svg");
-    expect(svg).toContain("response");
-    // The render lives in the server's cache, never in the docs root as a corpus asset.
-    expect(saved.svg_path.startsWith(temp)).toBe(false);
-    await rm(saved.svg_path);
+    expect(saved.hash).toBeString();
+    expect(saved.patch_id).toBeString();
+    expect("issues" in saved).toBe(false);
+    expect("component_findings" in saved).toBe(false);
+    expect("svg_path" in saved).toBe(false);
+    expect("program" in saved).toBe(false);
+    expect("next" in saved).toBe(false);
+    // setProgram keeps the title the program left out.
+    const read = await call("docs_component_read", { blockId: "flow" });
+    expect(read.sequence.title).toBe("Flow");
+    expect(read.sequence.items).toHaveLength(2);
   });
 
   test("a sequence edit carries the diagram as PNG image content that names no server file", async () => {
     const tool = tools.find((entry) => entry.name === "docs_sequence_set_program")!;
     const result = await tool.execute({ project: "a", path: "page", ...await hashes("flow"), params: { program: PROGRAM } }, task);
+    expect(result.content[1]).toEqual({ type: "text", text: "block: flow" });
     const images = result.content.filter((item) => item.type === "image");
     expect(images).toHaveLength(1);
     const image = images[0] as { data: string; mimeType: string };
@@ -124,18 +123,13 @@ describe("component feedback", () => {
     expect([...png.subarray(1, 4)].map((byte) => String.fromCharCode(byte)).join("")).toBe("PNG");
     const [width, height] = [png.readUInt32BE(16), png.readUInt32BE(20)];
     expect(Math.max(width, height)).toBeLessThanOrEqual(1568);
-    expect(result.structuredContent?.image).toEqual({ mimeType: "image/png", width, height });
     // The bytes travel only as image content, never inside the JSON text.
     expect(result.content[0]!.type === "text" && result.content[0]!.text.includes(image.data)).toBe(false);
-    await rm(result.structuredContent?.svg_path as string);
   });
 
   test("a sequence program the sequence diagnostics flag is refused with its findings, and a flagged sidecar shows in docs_check", async () => {
     const refused = await call("docs_sequence_set_program", { ...await hashes("flow"), params: { program: "participant 1 text=client\n\nseq\n  1 > 3 text=request\n" } }, task);
     expect(refused.ok).toBe(false);
-    expect(refused.component_findings.shown.length).toBeGreaterThan(0);
-    expect(refused.component_findings.shown[0]).toMatchObject({ rule: "sequence-program", severity: "error" });
-    expect(refused.component_findings.shown[0].problem).toMatch(/^Line 4: /);
     expect(JSON.parse(await readFile(join(temp, "page/assets/sequences/flow.sequence.json"), "utf8"))).toEqual(flow);
 
     // The same defect seeded in the sidecar: a message to a participant the program never declared.
@@ -143,29 +137,33 @@ describe("component feedback", () => {
     await writeFile(join(temp, "page/assets/sequences/flow.sequence.json"), JSON.stringify(seeded));
     const checked = await call("docs_check", {});
     expect(checked.ok).toBe(false);
-    expect(component(checked, "flow")).toMatchObject({ type: "sequence", ok: false, findings: { shown: [{ rule: "sequence-schema", severity: "error", problem: '/items/0/to: unknown participant id "ghost"' }], omitted: 0 } });
+    expect(checked.issues).toContainEqual({
+      check: "sequence.unreadable",
+      block: "flow",
+      problem: expect.stringContaining('unknown participant id "ghost"'),
+    });
   });
 
-  test("a sequence lint finding is a warning on the edit and in docs_check, and never blocks either", async () => {
+  test("a sequence lint finding is advisory in docs_check, and never blocks either", async () => {
     tools = createDocsTools({ ...context, sequenceLinter: crossedColumns });
     const saved = await call("docs_sequence_set_program", { ...await hashes("flow"), params: { program: CROSSING_PROGRAM } }, task);
     expect(saved.ok).toBe(true);
-    const warnings = saved.component_findings.shown;
-    expect(warnings).toHaveLength(2);
-    expect(warnings[0]).toMatchObject({ rule: "crossed-columns", severity: "warning", problem: '"request" crosses 2 other columns.' });
-    expect(saved.next).toContain("never block");
+    expect("issues" in saved).toBe(false);
     // The write applied: the sidecar holds the four participants.
     const sidecar = JSON.parse(await readFile(join(temp, "page/assets/sequences/flow.sequence.json"), "utf8"));
     expect(sidecar.participants).toHaveLength(4);
-    expect(warnings[0].at).toEqual([sidecar.items[0].id]);
-    await rm(saved.svg_path);
 
     const checked = await call("docs_check", {}, task);
-    expect(component(checked, "flow")).toMatchObject({ type: "sequence", ok: true, findings: { shown: warnings, omitted: 0 } });
     expect(checked.ok).toBe(true);
+    expect("issues" in checked).toBe(false);
+    expect(checked.advisory).toContainEqual({
+      check: "crossed-columns",
+      block: "flow",
+      problem: expect.stringContaining('"request" crosses 2 other columns.'),
+    });
   });
 
-  test("creating a sequence sidecar the lints flag returns their warnings, saves it, and docs_check still passes", async () => {
+  test("creating a sequence sidecar the lints flag saves it, and docs_check still passes", async () => {
     tools = createDocsTools({ ...context, sequenceLinter: crossedColumns });
     const participants = ["client", "gateway", "cache", "service"].map((name) => ({ id: name, name, kind: "participant" }));
     const document = { version: 1, id: "wide", title: "Wide", style: {}, participants,
@@ -173,8 +171,7 @@ describe("component feedback", () => {
     const read = await call("docs_read", {});
     const created = await call("docs_component_create", { expected_hash: read.hash, component: "sequence", src: "./assets/sequences/wide.sequence.json", document }, task);
     expect(created.ok).toBe(true);
-    expect(created.component_findings).toEqual({ shown: [{ rule: "crossed-columns", severity: "warning", at: ["m1"], problem: '"request" crosses 2 other columns.' }], omitted: 0 });
-    expect(created.next).toContain("never block");
+    expect("issues" in created).toBe(false);
     expect(JSON.parse(await readFile(join(temp, "page/assets/sequences/wide.sequence.json"), "utf8")).participants).toHaveLength(4);
     expect((await call("docs_check", {}, task)).ok).toBe(true);
   });
@@ -183,43 +180,40 @@ describe("component feedback", () => {
     tools = createDocsTools({ ...context, sequenceLinter: null });
     const saved = await call("docs_sequence_set_program", { ...await hashes("flow"), params: { program: CROSSING_PROGRAM } }, task);
     expect(saved.ok).toBe(true);
-    expect(saved.component_findings).toEqual({ shown: [], omitted: 0 });
-    await rm(saved.svg_path);
+    expect("issues" in saved).toBe(false);
     const checked = await call("docs_check", {}, task);
-    expect(component(checked, "flow")).toEqual({ blockId: "flow", type: "sequence", ok: true, touched_by_task: false });
     expect(checked.ok).toBe(true);
+    expect("issues" in checked).toBe(false);
+    expect("advisory" in checked).toBe(false);
   });
 
   test("a canvas edit that puts a box on another box reports it on the edit and in docs_check for the task", async () => {
     const first = await call("docs_canvas_add_object", { ...await hashes("board"), params: { object: GATEWAY } }, task);
-    expect(first.component_findings).toEqual({ shown: [], omitted: 0 });
+    expect(first.ok).toBe(true);
+    expect("issues" in first).toBe(false);
     const edited = await call("docs_canvas_add_object", { ...await hashes("board"), params: { object: CACHE_ON_GATEWAY } }, task);
-    expect(edited.ok).toBe(true);
-    expect(edited.component_findings.shown).toContainEqual(expect.objectContaining({ rule: "covered-content", severity: "error", at: expect.arrayContaining(["cache"]) }));
-    expect(edited.next).toBe("Changes are saved. Fix component_findings, then run docs_check with task_id.");
+    expect(edited.ok).toBe(false);
+    expect(edited.issues).toContainEqual(expect.objectContaining({ check: "covered-content", block: "board" }));
 
     const checked = await call("docs_check", {}, task);
     expect(checked.ok).toBe(false);
-    const entry = component(checked, "board");
-    expect(entry).toMatchObject({ ok: false, touched_by_task: true });
-    expect(entry.findings.shown).toContainEqual(expect.objectContaining({ rule: "covered-content", at: expect.arrayContaining(["cache"]) }));
+    expect(checked.issues).toContainEqual(expect.objectContaining({ check: "covered-content", block: "board" }));
 
     // Moving the box clear of the other one clears the finding.
     const moved = await call("docs_canvas_update_object", { ...await hashes("board"), params: { objectId: "cache", patch: { geometry: { x: 480, y: 96, width: 288, height: 96 } } } }, task);
     expect(moved.ok).toBe(true);
-    expect(moved.component_findings).toEqual({ shown: [], omitted: 0 });
+    expect("issues" in moved).toBe(false);
     expect((await call("docs_check", {}, task)).ok).toBe(true);
   });
 
   test("without a task, docs_check reports a board's overlap and blocks on it", async () => {
     await writeFile(join(temp, "page/assets/canvases/board.canvas.json"), JSON.stringify({ ...board, objects: [GATEWAY, CACHE_ON_GATEWAY] }));
     const checked = await call("docs_check", {});
-    expect(component(checked, "board").ok).toBe(false);
-    expect(component(checked, "board").findings.shown.map((finding: any) => finding.rule)).toContain("covered-content");
     expect(checked.ok).toBe(false);
+    expect(checked.issues).toContainEqual(expect.objectContaining({ check: "covered-content", block: "board" }));
   });
 
-  test("under a task, a board's pre-existing finding is reported but blocks docs_check only once the task touches the board", async () => {
+  test("under a task, a board's pre-existing finding is advisory and blocks docs_check only once the task touches the board", async () => {
     const object = { ...GATEWAY, id: "other", geometry: { x: 96, y: 480, width: 288, height: 96 } };
     await writeFile(join(temp, "page/assets/canvases/board.canvas.json"), JSON.stringify({ ...board, objects: [GATEWAY, CACHE_ON_GATEWAY] }));
     const read = await call("docs_read", {});
@@ -227,10 +221,9 @@ describe("component feedback", () => {
     expect(prose.ok).toBe(true);
 
     const untouched = await call("docs_check", {}, task);
-    expect(untouched.style_gate).toEqual([]);
-    expect(component(untouched, "board")).toMatchObject({ ok: false, touched_by_task: false });
-    expect(component(untouched, "board").findings.shown).toContainEqual(expect.objectContaining({ rule: "covered-content", at: expect.arrayContaining(["cache"]) }));
     expect(untouched.ok).toBe(true);
+    expect("issues" in untouched).toBe(false);
+    expect(untouched.advisory).toContainEqual(expect.objectContaining({ check: "covered-content", block: "board" }));
 
     // A refused edit leaves the board untouched.
     const stale = await call("docs_canvas_add_object", { ...await hashes("board"), expected_component_hash: "stale", params: { object } }, task);
@@ -240,18 +233,18 @@ describe("component feedback", () => {
     // An unreadable block fails the check although the task never touched it.
     await rm(join(temp, "page/assets/sequences/flow.sequence.json"));
     const missing = await call("docs_check", {}, task);
-    expect(component(missing, "flow")).toMatchObject({ ok: false, touched_by_task: false });
     expect(missing.ok).toBe(false);
+    expect(missing.issues).toContainEqual(expect.objectContaining({ block: "flow" }));
     await writeFile(join(temp, "page/assets/sequences/flow.sequence.json"), JSON.stringify(flow));
 
-    expect((await call("docs_canvas_add_object", { ...await hashes("board"), params: { object } }, task)).ok).toBe(true);
+    const touchedEdit = await call("docs_canvas_add_object", { ...await hashes("board"), params: { object } }, task);
+    expect(touchedEdit.ok).toBe(false);
     const touched = await call("docs_check", {}, task);
-    expect(component(touched, "board")).toMatchObject({ ok: false, touched_by_task: true });
-    expect(component(touched, "board").findings.shown).toContainEqual(expect.objectContaining({ at: expect.arrayContaining(["cache"]) }));
     expect(touched.ok).toBe(false);
+    expect(touched.issues).toContainEqual(expect.objectContaining({ check: "covered-content", block: "board" }));
   });
 
-  test("through the service, a task's canvas edit marks the board touched in docs_check and the style read gate still refuses writes", async () => {
+  test("through the service, a task's canvas edit requires docs_begin and marks the board touched in docs_check", async () => {
     const workspace = join(temp, "workspace");
     await mkdir(join(workspace, "alpha/docs"), { recursive: true });
     await writeFile(join(workspace, "members.json"), JSON.stringify([{ dir: "alpha" }]));
@@ -261,16 +254,13 @@ describe("component feedback", () => {
       const invoke = async (name: string, args: Record<string, unknown> = {}) =>
         (await service.call(workspace, name, args)).structuredContent as Record<string, any>;
       const project = (await invoke("docs_capabilities")).projects[0].id;
-      const { task_id } = await invoke("docs_begin");
       const read = await invoke("docs_component_read", { project, path: "page", blockId: "board" });
-      const args = { task_id, project, path: "page", blockId: "board", expected_hash: read.doc_hash, expected_component_hash: read.hash, params: { object: GATEWAY } };
-      expect((await invoke("docs_canvas_add_object", args)).detail).toContain('topic "style"');
-      expect((await invoke("docs_guidance", { task_id, topic: "style" })).ok).toBe(true);
-      expect((await invoke("docs_canvas_add_object", args)).ok).toBe(true);
-      const checkBoard = async (extra: Record<string, unknown>) => component(await invoke("docs_check", { project, path: "page", ...extra }), "board");
-      expect(await checkBoard({ task_id })).toMatchObject({ ok: true, touched_by_task: true });
-      // Without the task, docs_check marks no board as touched.
-      expect(await checkBoard({})).not.toHaveProperty("touched_by_task");
+      const baseArgs = { project, path: "page", blockId: "board", expected_hash: read.doc_hash, expected_component_hash: read.hash, params: { object: GATEWAY } };
+      expect((await invoke("docs_canvas_add_object", baseArgs)).detail).toContain("docs_begin");
+      const { task_id } = await invoke("docs_begin");
+      expect((await invoke("docs_canvas_add_object", { task_id, ...baseArgs })).ok).toBe(true);
+      expect((await invoke("docs_check", { project, path: "page", task_id })).ok).toBe(true);
+      expect((await invoke("docs_check", { project, path: "page" })).ok).toBe(true);
     } finally { service.close(); }
   });
 });

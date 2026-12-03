@@ -1,4 +1,9 @@
-import type { LintRule } from "../../lint/types";
+import type { DocBlock } from "../../doc-schema";
+import type { LintRule, RuleMatch } from "../../lint/types";
+import { readFields } from "../shared/field";
+import type { Field } from "../shared/field";
+import { validateExampleObjectAgainstFields } from "../state-shape/lint";
+import { readInteractionSurfaceOperations } from "./state";
 
 /** TypeScript words that make a lowercase run inside a type, such as `keyof typeof x` or `value is string`. */
 const TYPE_KEYWORDS = /\b(?:keyof|typeof|readonly|unique|infer|extends|is|asserts|new|in|as|const)\b/g;
@@ -112,7 +117,7 @@ export const interactionSurfaceFieldShapeRule: LintRule = {
   enforcement: [],
   applicability: "Each param and returned field of an Interaction Surface operation, at every depth.",
   exclusions: ["A quoted key, such as \"content-type\""],
-  suggestion: "Name each field by its real key and nest fields only under an object type. For a result with more than one shape, keep its fields flat, type the key field with its literal values, and start each branch-only field description with its branch, such as Only when ok is true.",
+  suggestion: "Name each field by its real key and nest fields only under an object type. For a result with more than one shape, keep its fields flat, type the key field with its literal values, mark variant-only fields required: false, and start each branch-only field description with its branch, such as Only when ok is true.",
   check({ blocks }) {
     type RawField = { name?: unknown; type?: unknown; fields?: unknown };
     const walk = (fields: unknown, path: string): { field: string; evidence: string; message: string }[] => {
@@ -143,3 +148,270 @@ export const interactionSurfaceFieldShapeRule: LintRule = {
     });
   },
 };
+
+const IS_DOCS_PATH = "10-system-design/40-block-vocabulary/40-structured-reference/20-interaction-surface";
+
+type IndexedRawOperation = {
+  index: number;
+  name: string;
+  description: string;
+  params: Field[];
+  returnShape?: { fields: Field[]; example?: string };
+};
+
+/**
+ * Iterates raw `props.operations` while preserving original array indices so issue paths
+ * (`props.operations[i]`) match the stored array even if an earlier entry has an empty name.
+ */
+function iterRawOperations(block: DocBlock): IndexedRawOperation[] {
+  const raw = block.props.operations;
+  if (!Array.isArray(raw)) return [];
+  const out: IndexedRawOperation[] = [];
+  raw.forEach((item, index) => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return;
+    const rec = item as Record<string, unknown>;
+    const name = typeof rec.name === "string" ? rec.name : "";
+    const description = typeof rec.description === "string" ? rec.description : "";
+    const params = Array.isArray(rec.params) ? readFields(rec.params) : [];
+    let returnShape: { fields: Field[]; example?: string } | undefined;
+    if (rec.returnShape && typeof rec.returnShape === "object" && !Array.isArray(rec.returnShape)) {
+      const rs = rec.returnShape as Record<string, unknown>;
+      if (Array.isArray(rs.fields)) {
+        returnShape = {
+          fields: readFields(rs.fields),
+          example: typeof rs.example === "string" ? rs.example : undefined,
+        };
+      }
+    }
+    out.push({ index, name, description, params, returnShape });
+  });
+  return out;
+}
+
+/** Position-independent evidence label for an operation (safe across array reorders). */
+function operationEvidenceLabel(name: string): string {
+  const trimmed = name.trim();
+  return trimmed.length > 0 ? trimmed : "(unnamed operation)";
+}
+
+export const interactionSurfaceEmptyOperationsRule: LintRule = {
+  id: "interaction-surface.empty-operations",
+  docsPath: IS_DOCS_PATH,
+  severity: "warning",
+  enforcement: [],
+  applicability: "Interaction Surface blocks with zero operations.",
+  exclusions: [],
+  suggestion: "Add at least one operation or remove the empty Interaction Surface block.",
+  check({ blocks }) {
+    const matches: RuleMatch[] = [];
+    for (const block of blocks) {
+      if (block.type !== "interaction-surface") continue;
+      if (readInteractionSurfaceOperations(block).length === 0) {
+        matches.push({
+          blockId: block.id,
+          field: "props.operations",
+          evidence: "empty",
+          message: "Interaction Surface lists no operations. Add at least one operation or remove the block.",
+        });
+      }
+    }
+    return matches;
+  },
+};
+
+export const interactionSurfaceDuplicateOperationRule: LintRule = {
+  id: "interaction-surface.duplicate-operation",
+  docsPath: IS_DOCS_PATH,
+  severity: "warning",
+  enforcement: [],
+  applicability: "Duplicate operation names within one Interaction Surface block.",
+  exclusions: [],
+  suggestion: "Give every operation in an Interaction Surface a unique name.",
+  check({ blocks }) {
+    const matches: RuleMatch[] = [];
+    for (const block of blocks) {
+      if (block.type !== "interaction-surface") continue;
+      const seen = new Set<string>();
+      for (const op of iterRawOperations(block)) {
+        const key = op.name.trim();
+        if (!key) continue;
+        if (seen.has(key)) {
+          matches.push({
+            blockId: block.id,
+            field: `props.operations[${op.index}].name`,
+            evidence: key,
+            message: `Operation "${key}" appears more than once in this Interaction Surface. Make each operation name unique.`,
+          });
+          continue;
+        }
+        seen.add(key);
+      }
+    }
+    return matches;
+  },
+};
+
+export const interactionSurfaceOperationDescriptionRule: LintRule = {
+  id: "interaction-surface.operation-description",
+  docsPath: IS_DOCS_PATH,
+  severity: "warning",
+  enforcement: [],
+  applicability: "Every operation in an Interaction Surface block.",
+  exclusions: [],
+  suggestion: "State what the operation does, its limits, refusals, and side effects in description.",
+  check({ blocks }) {
+    const matches: RuleMatch[] = [];
+    for (const block of blocks) {
+      if (block.type !== "interaction-surface") continue;
+      for (const op of iterRawOperations(block)) {
+        if (op.description.trim().length > 0) continue;
+        const label = operationEvidenceLabel(op.name);
+        matches.push({
+          blockId: block.id,
+          field: `props.operations[${op.index}].description`,
+          evidence: label,
+          message: `Operation "${label}" has no description. State what it does, its refusal conditions, and side effects.`,
+        });
+      }
+    }
+    return matches;
+  },
+};
+
+export const interactionSurfaceReturnExampleJsonRule: LintRule = {
+  id: "interaction-surface.return-example-json",
+  docsPath: IS_DOCS_PATH,
+  severity: "warning",
+  enforcement: [],
+  applicability: "Interaction Surface returnShape.example against declared returnShape.fields.",
+  exclusions: ["Operations with no returnShape fields or no returnShape.example (covered by example-missing)", "Null return examples for nullable return shapes"],
+  suggestion: "Make returnShape.example valid JSON matching the declared returnShape.fields (an object or array of objects containing every required field and no undeclared keys).",
+  check({ blocks }) {
+    const matches: RuleMatch[] = [];
+    for (const block of blocks) {
+      if (block.type !== "interaction-surface") continue;
+      for (const op of iterRawOperations(block)) {
+        const shape = op.returnShape;
+        if (!shape || shape.fields.length === 0 || !shape.example || !shape.example.trim()) continue;
+        const opName = operationEvidenceLabel(op.name);
+        let parsed: unknown;
+        try {
+          parsed = JSON.parse(shape.example);
+        } catch {
+          matches.push({
+            blockId: block.id,
+            field: `props.operations[${op.index}].returnShape.example`,
+            evidence: `${opName}:invalid-json`,
+            message: `Return example for "${opName}" does not parse as valid JSON.`,
+          });
+          continue;
+        }
+        if (parsed === null) continue;
+        if (Array.isArray(parsed)) {
+          const seenEvidence = new Set<string>();
+          for (const item of parsed) {
+            if (item === null) continue;
+            if (typeof item !== "object" || Array.isArray(item)) {
+              const ev = `${opName}:type-mismatch:[]`;
+              if (!seenEvidence.has(ev)) {
+                seenEvidence.add(ev);
+                matches.push({
+                  blockId: block.id,
+                  field: `props.operations[${op.index}].returnShape.example`,
+                  evidence: ev,
+                  message: `${opName}: return example array contains a non-object item, but returnShape declares object fields.`,
+                });
+              }
+              continue;
+            }
+            for (const mismatch of validateExampleObjectAgainstFields(item as Record<string, unknown>, shape.fields)) {
+              const ev = `${opName}:${mismatch.evidence}`;
+              if (seenEvidence.has(ev)) continue;
+              seenEvidence.add(ev);
+              matches.push({
+                blockId: block.id,
+                field: `props.operations[${op.index}].returnShape.example`,
+                evidence: ev,
+                message: `${opName}: ${mismatch.message}`,
+              });
+            }
+          }
+          continue;
+        }
+        if (typeof parsed !== "object") {
+          matches.push({
+            blockId: block.id,
+            field: `props.operations[${op.index}].returnShape.example`,
+            evidence: `${opName}:type-mismatch`,
+            message: `${opName}: return example is a scalar (${typeof parsed}), but returnShape declares object fields.`,
+          });
+          continue;
+        }
+        for (const mismatch of validateExampleObjectAgainstFields(parsed as Record<string, unknown>, shape.fields)) {
+          matches.push({
+            blockId: block.id,
+            field: `props.operations[${op.index}].returnShape.example`,
+            evidence: `${opName}:${mismatch.evidence}`,
+            message: `${opName}: ${mismatch.message}`,
+          });
+        }
+      }
+    }
+    return matches;
+  },
+};
+
+export const interactionSurfaceParamDescriptionRule: LintRule = {
+  id: "interaction-surface.param-description",
+  docsPath: IS_DOCS_PATH,
+  severity: "warning",
+  enforcement: [],
+  applicability: "Advisory check for undescribed parameter or returnShape fields in Interaction Surface operations.",
+  exclusions: [],
+  suggestion: "Add a short factual description to non-obvious parameters and returned fields.",
+  check({ blocks }) {
+    const matches: RuleMatch[] = [];
+    function visit(
+      blockId: string,
+      opName: string,
+      fields: readonly Field[] | undefined,
+      pathPrefix: string,
+      dotPrefix: string,
+    ): void {
+      if (!fields) return;
+      fields.forEach((field, index) => {
+        const dotPath = dotPrefix ? `${dotPrefix}.${field.name}` : field.name;
+        const propPath = `${pathPrefix}[${index}]`;
+        if (!field.description || !field.description.trim()) {
+          matches.push({
+            blockId,
+            field: `${propPath}.description`,
+            evidence: `${opName}:${dotPath}`,
+            message: `Field "${dotPath}" on "${opName}" has no description.`,
+          });
+        }
+        if (field.fields && field.fields.length > 0) {
+          visit(blockId, opName, field.fields, `${propPath}.fields`, dotPath);
+        }
+      });
+    }
+    for (const block of blocks) {
+      if (block.type !== "interaction-surface") continue;
+      for (const op of iterRawOperations(block)) {
+        const opName = operationEvidenceLabel(op.name);
+        visit(block.id, opName, op.params, `props.operations[${op.index}].params`, "params");
+        visit(block.id, opName, op.returnShape?.fields, `props.operations[${op.index}].returnShape.fields`, "return");
+      }
+    }
+    return matches;
+  },
+};
+
+/** Additional cp12 Interaction Surface rules gated or advised through docs-mcp. */
+export const interactionSurfaceExtraLintRules: readonly LintRule[] = [
+  interactionSurfaceEmptyOperationsRule,
+  interactionSurfaceDuplicateOperationRule,
+  interactionSurfaceOperationDescriptionRule,
+  interactionSurfaceReturnExampleJsonRule,
+  interactionSurfaceParamDescriptionRule,
+];

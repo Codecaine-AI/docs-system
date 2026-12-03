@@ -89,3 +89,127 @@ const codeAnnotationRangeRule: LintRule = {
 };
 
 export const codeLintRules: LintRule[] = [codeLanguageRule, codeAnnotationRangeRule];
+
+/** Calibrated from 50 real corpus code blocks: p50=3, p90=16, p95=18, max=50 lines. */
+export const MAX_CODE_LINES = 60;
+
+const FENCE_ALLOWED_LANGUAGES = new Set(["markdown", "md", "mdx", "gfm"]);
+
+/** An empty code block renders a blank code frame with nothing for the reader to inspect. */
+export const codeEmptyRule: LintRule = {
+  id: "code.empty",
+  docsPath: DOCS_PATH,
+  severity: "warning",
+  enforcement: [],
+  applicability: "Each code block's body text.",
+  exclusions: [],
+  suggestion: "Add the code listing or remove the empty code block.",
+  check({ blocks }) {
+    return blocks.flatMap((block) => {
+      if (block.type !== "code") return [];
+      const raw = deltaToPlainTextInline(block.text);
+      if (raw.trim().length > 0) return [];
+      return [{
+        blockId: block.id,
+        field: "text",
+        evidence: "empty",
+        message: "Code block is empty. Add the code listing or remove the block.",
+      }];
+    });
+  },
+};
+
+/**
+ * Wrapping a code block's body in literal triple-backtick fences paints stray backticks inside
+ * the rendered code panel instead of syntax-highlighted code.
+ */
+export const codeFencedBodyRule: LintRule = {
+  id: "code.fenced-body",
+  docsPath: DOCS_PATH,
+  severity: "warning",
+  enforcement: [],
+  applicability: "Non-markdown code blocks whose body starts and ends with triple-backtick fences.",
+  exclusions: ["Code blocks whose language is markdown, md, or mdx"],
+  suggestion: "Remove the outer ``` fences from the code block body and put the language in props.language.",
+  check({ blocks }) {
+    return blocks.flatMap((block) => {
+      if (block.type !== "code") return [];
+      const language = typeof block.props.language === "string" ? block.props.language.trim().toLowerCase() : "";
+      if (FENCE_ALLOWED_LANGUAGES.has(language)) return [];
+      const lines = deltaToPlainTextInline(block.text)
+        .split("\n")
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0);
+      if (lines.length < 2) return [];
+      const first = lines[0]!;
+      const last = lines[lines.length - 1]!;
+      if (!first.startsWith("```") || !/^```+$/.test(last)) return [];
+      return [{
+        blockId: block.id,
+        field: "text",
+        evidence: "fenced",
+        message: "Code block body is wrapped in literal ``` fences. Remove the fences and set props.language instead.",
+      }];
+    });
+  },
+};
+
+/** A code annotation with an empty note draws a bracket with no explanation beside the listing. */
+export const codeAnnotationNoteRule: LintRule = {
+  id: "code.annotation-note",
+  docsPath: DOCS_PATH,
+  severity: "warning",
+  enforcement: [],
+  applicability: "The note text of each annotation on a code block.",
+  exclusions: [],
+  suggestion: "Write a concise note explaining why the annotated lines matter, or remove the annotation.",
+  check({ blocks }) {
+    return blocks.flatMap((block) => {
+      if (block.type !== "code") return [];
+      return readCodeAnnotations(block).flatMap((annotation, index) => {
+        if (annotation.note.trim().length > 0) return [];
+        return [{
+          blockId: block.id,
+          field: `props.annotations[${index}].note`,
+          evidence: annotation.lines.trim() || "blank",
+          message: `The annotation on lines "${annotation.lines}" has an empty note. Add an explanation or remove it.`,
+        }];
+      });
+    });
+  },
+};
+
+/** Advisory check for oversized code listings that bury the relevant lines. */
+export const codeLengthRule: LintRule = {
+  id: "code.length",
+  docsPath: DOCS_PATH,
+  severity: "warning",
+  enforcement: [],
+  applicability: "Code blocks longer than 60 rendered lines.",
+  exclusions: [],
+  suggestion: "Trim the listing to the relevant lines and mark omitted sections with a comment such as // ...",
+  check({ blocks }) {
+    return blocks.flatMap((block) => {
+      if (block.type !== "code") return [];
+      const raw = deltaToPlainTextInline(block.text);
+      if (!raw.trim()) return [];
+      const language = typeof block.props.language === "string" ? block.props.language : undefined;
+      const lineCount = codeDisplayText(raw, language).split("\n").length;
+      if (lineCount <= MAX_CODE_LINES) return [];
+      return [{
+        blockId: block.id,
+        field: "text",
+        evidence: "over cap",
+        message: `Code block has ${lineCount} lines (advisory max ${MAX_CODE_LINES}). Trim to the key lines and mark omissions with // ...`,
+      }];
+    });
+  },
+};
+
+/** Additional cp7 code block rules gated or advised through docs-mcp. */
+export const codeExtraLintRules: readonly LintRule[] = [
+  codeEmptyRule,
+  codeFencedBodyRule,
+  codeAnnotationNoteRule,
+  codeLengthRule,
+];

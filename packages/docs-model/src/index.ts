@@ -17,3 +17,5 @@ export * from "./project-markdown";
 export * from "./markdown-to-delta";
 export * from "./spectre-ref";
 export * from "./bundle-src";
+export * from "./envelope";
+export * from "./block-choice";

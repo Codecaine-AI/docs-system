@@ -38,7 +38,10 @@
         "ct-h-agent",
         "ct-agent-lead",
         "ct-agent-1",
-        "ct-agent-2"
+        "ct-agent-2",
+        "h-lints-and-checks",
+        "p-lints-and-checks",
+        "tbl-lints-and-checks"
       ]
     },
     "ct-intro": {
@@ -1459,6 +1462,149 @@
           "insert": " or a blank. A tree with no changes carries no column."
         }
       ],
+      "children": []
+    },
+    "h-lints-and-checks": {
+      "id": "h-lints-and-checks",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Lints and Checks"
+        }
+      ],
+      "children": []
+    },
+    "p-lints-and-checks": {
+      "id": "p-lints-and-checks",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "These block-specific checks run under "
+        },
+        {
+          "insert": "Lints and Checks",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks"
+            }
+          }
+        },
+        {
+          "insert": " when an agent writes or checks this block."
+        }
+      ],
+      "children": []
+    },
+    "tbl-lints-and-checks": {
+      "id": "tbl-lints-and-checks",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Rule ID",
+          "Engine",
+          "Policy",
+          "What It Checks"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "insert": "component-tree.bare-ellipsis",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Avoid bare ellipses in component-tree opening JSX tags. Drop unneeded props with no marker"
+          ],
+          [
+            [
+              {
+                "insert": "component-tree.branch-empty",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Give every component-tree branch row at least one nested child node"
+          ],
+          [
+            [
+              {
+                "insert": "component-tree.branch-prefix",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Omit any leading '? ' from component-tree branch row text because the renderer adds"
+          ],
+          [
+            [
+              {
+                "insert": "component-tree.empty-nodes",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Include at least one node row in every component-tree block"
+          ],
+          [
+            [
+              {
+                "insert": "component-tree.memo-hook",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Do not add useMemo or useCallback rows to a component-tree. Mention memoization in prose"
+          ],
+          [
+            [
+              {
+                "insert": "component-tree.source-format",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Format component-tree source fields as repo-relative path:line (or path:start-end) references"
+          ],
+          [
+            [
+              {
+                "insert": "component-tree.comment-length",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Advise",
+            "Keep aligned component-tree row comments to 18 words or fewer"
+          ]
+        ],
+        "title": "Block Lints and Checks"
+      },
       "children": []
     }
   }

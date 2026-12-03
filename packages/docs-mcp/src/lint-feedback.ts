@@ -10,9 +10,8 @@ import { blockMarkdown, listRun, nearestHeading, nextSibling, parentOf, previous
  * Ungated rules are editorial review only: write results report them and docs_check does not
  * block on them. Unlisted rule IDs are ungated. Error rules block through lint.blocking instead.
  */
-const STYLE_RULE_POLICY: Record<string, { gate: boolean }> = {
+export const STYLE_RULE_POLICY: Record<string, { gate: boolean }> = {
   "writing.semicolon": { gate: true },
-  "writing.dense-paragraph": { gate: true },
   "structure.list-length": { gate: true },
   "structure.list-item-sentences": { gate: true },
   "structure.heading-title-case": { gate: true },
@@ -34,11 +33,13 @@ const STYLE_RULE_POLICY: Record<string, { gate: boolean }> = {
   "pseudocode.code-syntax": { gate: true },
   "interaction-surface.example-missing": { gate: true },
   "interaction-surface.field-shape": { gate: true },
+  "stack.badge-repeats-name": { gate: true },
+  "component-tree.bare-ellipsis": { gate: true },
   "writing.sentence-length": { gate: false },
   "writing.filler": { gate: false },
 };
 
-function isGatedStyleRule(ruleId: string): boolean {
+export function isGatedStyleRule(ruleId: string): boolean {
   return Object.hasOwn(STYLE_RULE_POLICY, ruleId) && STYLE_RULE_POLICY[ruleId]!.gate;
 }
 

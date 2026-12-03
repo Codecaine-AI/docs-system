@@ -267,7 +267,7 @@
             ]
           ],
           [
-            "Authoring Lints",
+            "Lints and Checks",
             "Universal",
             [
               {
@@ -282,19 +282,14 @@
             ]
           ],
           [
-            "Style Enforcement",
+            "Lints and Checks / Style Enforcement",
             "Universal",
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "docs style"
-              },
-              {
-                "insert": " pipeline (proposed)"
-              }
-            ]
+            "STE rules and rewrite guardrails"
+          ],
+          [
+            "Lints and Checks / Writing Lints and Checks",
+            "Universal",
+            "block-choice and corpus-contract CI tests"
           ]
         ],
         "title": "Doc standards scope and enforcement"
@@ -457,17 +452,18 @@
       "props": {},
       "text": [
         {
-          "insert": "Authoring Lints",
+          "insert": "Lints and Checks",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/10-doc-standards/80-authoring-lints"
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks"
             }
           }
         }
       ],
       "children": [
-        "standards-b-standards-rule-ownership-draft-an-4"
+        "standards-b-standards-rule-ownership-draft-an-4",
+        "li-ds-writing-lints"
       ]
     },
     "standards-b-standards-rule-ownership-draft-an-4": {
@@ -477,6 +473,26 @@
       "text": [
         {
           "insert": "Shared rule ownership, draft and completion gates, and required versus warning findings."
+        }
+      ],
+      "children": []
+    },
+    "li-ds-writing-lints": {
+      "id": "li-ds-writing-lints",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Writing Lints and Checks",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks/20-writing-lints"
+            }
+          }
+        },
+        {
+          "insert": " covers Rules-first design, eval thresholds, and the playbook for adding new block checks."
         }
       ],
       "children": []
@@ -491,7 +507,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/10-doc-standards/85-style-enforcement"
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks/10-style-enforcement"
             }
           }
         }

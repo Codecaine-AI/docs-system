@@ -81,3 +81,164 @@ export const processOutlinePhaseTitleCaseRule: LintRule = {
     });
   },
 };
+
+const DOCS_PATH = '10-system-design/40-block-vocabulary/50-flow-and-diagrams/10-process-outline';
+
+/** Calibrated from 16 real corpus outlines (245 steps): p50=2, p90=4, max=4. */
+export const MAX_PROCESS_OUTLINE_DEPTH = 4;
+/** Calibrated from 245 real corpus steps: p50=7, p90=14, p95=17, max=23 words. */
+export const MAX_PROCESS_OUTLINE_STEP_WORDS = 22;
+
+interface WalkedStep {
+  field: string;
+  depth: number;
+  kind: 'step' | 'note';
+  text: string;
+}
+
+function walkSteps(steps: unknown, pathPrefix = 'props.steps', depth = 0): WalkedStep[] {
+  if (!Array.isArray(steps)) return [];
+  const out: WalkedStep[] = [];
+  steps.forEach((item, index) => {
+    if (!isStep(item)) return;
+    const field = `${pathPrefix}[${index}].text`;
+    out.push({
+      field,
+      depth,
+      kind: item.kind === 'note' ? 'note' : 'step',
+      text: item.text as string,
+    });
+    if (Array.isArray(item.steps)) {
+      out.push(...walkSteps(item.steps, `${pathPrefix}[${index}].steps`, depth + 1));
+    }
+  });
+  return out;
+}
+
+function wordCount(text: string): number {
+  const trimmed = text.trim();
+  if (!trimmed) return 0;
+  return trimmed.split(/\s+/).length;
+}
+
+/** Rejects blank or whitespace-only steps and notes inside a Process Outline. */
+export const processOutlineEmptyStepRule: LintRule = {
+  id: 'process-outline.empty-step',
+  docsPath: DOCS_PATH,
+  severity: 'warning',
+  enforcement: [],
+  applicability: 'Every step and note inside a Process Outline block.',
+  exclusions: [],
+  suggestion: 'Write a short action or note text, or remove the empty step.',
+  check({ blocks }) {
+    const matches: RuleMatch[] = [];
+    for (const block of blocks) {
+      if (block.type !== 'process-outline') continue;
+      for (const step of walkSteps(block.props.steps)) {
+        if (step.text.trim().length === 0) {
+          matches.push({
+            blockId: block.id,
+            field: step.field,
+            evidence: 'empty step',
+            message: 'Process Outline contains an empty step or note. Fill in the text or remove it.',
+          });
+        }
+      }
+    }
+    return matches;
+  },
+};
+
+/** Rejects manual flow arrows (->, =>, →, > text) or manual numbering (1., 2)) pasted into step text. */
+export const processOutlineNotationPrefixRule: LintRule = {
+  id: 'process-outline.notation-prefix',
+  docsPath: DOCS_PATH,
+  severity: 'warning',
+  enforcement: [],
+  applicability: 'Step and note text in Process Outline blocks.',
+  exclusions: ['Numeric comparisons such as "> 5 retries" and 4-digit years such as "2024. Year end"'],
+  suggestion: 'Remove leading arrows (->, =>, →, >) or manual step numbers (1., 2)). The block renders structure and flow markers automatically.',
+  check({ blocks }) {
+    const matches: RuleMatch[] = [];
+    for (const block of blocks) {
+      if (block.type !== 'process-outline') continue;
+      for (const step of walkSteps(block.props.steps)) {
+        const trimmed = step.text.trim();
+        if (!trimmed) continue;
+        if (!/^(?:(?:->|=>|→)\s+|>\s+(?!\d)|\d{1,2}[.)]\s+)/.test(trimmed)) continue;
+        matches.push({
+          blockId: block.id,
+          field: step.field,
+          evidence: trimmed,
+          message: `Step "${trimmed.slice(0, 60)}" starts with manual notation or numbering. Write plain step text without leading arrows or numbers.`,
+        });
+      }
+    }
+    return matches;
+  },
+};
+
+/** Caps Process Outline nesting depth at 4 levels below the root. */
+export const processOutlineDepthCapRule: LintRule = {
+  id: 'process-outline.depth-cap',
+  docsPath: DOCS_PATH,
+  severity: 'warning',
+  enforcement: [],
+  applicability: 'Process Outline nesting depth beyond 4 levels below the root.',
+  exclusions: [],
+  suggestion: `Keep Process Outline nesting within ${MAX_PROCESS_OUTLINE_DEPTH} levels below the root. Split deeper subflows into a separate outline or pseudocode block.`,
+  check({ blocks }) {
+    const matches: RuleMatch[] = [];
+    for (const block of blocks) {
+      if (block.type !== 'process-outline') continue;
+      const walked = walkSteps(block.props.steps);
+      const maxDepth = walked.reduce((acc, s) => Math.max(acc, s.depth), 0);
+      if (maxDepth > MAX_PROCESS_OUTLINE_DEPTH) {
+        matches.push({
+          blockId: block.id,
+          field: 'props.steps',
+          evidence: `depth ${maxDepth}`,
+          message: `Process Outline reaches depth ${maxDepth} (max ${MAX_PROCESS_OUTLINE_DEPTH} levels below root). Flatten or split deeper subflows.`,
+        });
+      }
+    }
+    return matches;
+  },
+};
+
+/** Advisory check for overly long step or note lines (>22 words). */
+export const processOutlineStepLengthRule: LintRule = {
+  id: 'process-outline.step-length',
+  docsPath: DOCS_PATH,
+  severity: 'warning',
+  enforcement: [],
+  applicability: 'Advisory check for Process Outline steps and notes longer than 22 words.',
+  exclusions: [],
+  suggestion: `Keep each Process Outline step to ${MAX_PROCESS_OUTLINE_STEP_WORDS} words or fewer. Split multi-action steps or move detail to a note.`,
+  check({ blocks }) {
+    const matches: RuleMatch[] = [];
+    for (const block of blocks) {
+      if (block.type !== 'process-outline') continue;
+      for (const step of walkSteps(block.props.steps)) {
+        const trimmed = step.text.trim();
+        const words = wordCount(trimmed);
+        if (words <= MAX_PROCESS_OUTLINE_STEP_WORDS) continue;
+        matches.push({
+          blockId: block.id,
+          field: step.field,
+          evidence: trimmed,
+          message: `Process Outline step has ${words} words (advisory max ${MAX_PROCESS_OUTLINE_STEP_WORDS}). Shorten or split into substeps.`,
+        });
+      }
+    }
+    return matches;
+  },
+};
+
+/** Additional cp11 Process Outline rules gated or advised through docs-mcp. */
+export const processOutlineExtraLintRules: readonly LintRule[] = [
+  processOutlineEmptyStepRule,
+  processOutlineNotationPrefixRule,
+  processOutlineDepthCapRule,
+  processOutlineStepLengthRule,
+];

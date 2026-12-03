@@ -38,6 +38,7 @@ export type GuidanceSnapshot = {
 const hashGuidanceContent = (content: string): string => createHash("sha256").update(content).digest("hex");
 const runtimeFiles = [
   "packages/docs-model/src/authoring-guidance.ts",
+  "packages/docs-model/src/block-choice.ts",
   "packages/docs-model/src/visual-component-guidance.ts",
   "packages/docs-model/src/project-markdown.ts",
   ...componentGuidance().map(component => `packages/docs-model/src/components/${component.name}/manifest.ts`),
@@ -46,7 +47,63 @@ const runtimeFiles = [
 declare const __DOCS_RUNTIME_SOURCES__: Record<string, string> | undefined;
 /** The sequence package's WRITING_GUIDE, served as topic `sequence-writing`. */
 export const SEQUENCE_WRITING_SOURCE = "@codecaine-ai/sequence/language#WRITING_GUIDE";
-const sequenceWritingSection = (guide: string): string => `<sequence_writing source="${SEQUENCE_WRITING_SOURCE}">\n${guide.trimEnd()}\n</sequence_writing>`;
+
+function replaceRequired(text: string, target: string, replacement: string, label: string): string {
+  if (!text.includes(target)) {
+    throw new Error(`trimLintedSequenceWritingGuide drift: expected "${label}" in sequence WRITING_GUIDE.`);
+  }
+  return text.replace(target, replacement);
+}
+
+/**
+ * Trim reader rules from the external sequence package's WRITING_GUIDE that are fully
+ * enforced by deterministic sequence lints (`long-label`, `long-guard`, `sequence.participant-cap`,
+ * `sequence.message-cap`) and the unified envelope. Keeps every non-linted or partially-linted
+ * reader rule (including "Draw one arrow for each call"). Fails loud if upstream wording drifts.
+ */
+export function trimLintedSequenceWritingGuide(guide: string): string {
+  let out = guide;
+  out = replaceRequired(
+    out,
+    "These rules keep a program readable and faithful to its brief. The lints of `docs_sequence_set_program` check four of them.",
+    "These rules keep a program readable and faithful to its brief.",
+    "reader intro lint note",
+  );
+  out = replaceRequired(
+    out,
+    "  - Keep a plain-words label to 40 characters or fewer and a code call to 56. Keep each argument the brief names and drop the others.\n",
+    "  - Keep each argument the brief names and drop the others.\n",
+    "long-label length limit",
+  );
+  out = replaceRequired(
+    out,
+    "  - Keep a guard to 60 characters or fewer by cutting filler words, never a condition. A note cannot restrict a branch, so a condition never moves to a note.\n",
+    "  - A note cannot restrict a branch, so a condition never moves to a note.\n",
+    "long-guard length limit",
+  );
+  out = replaceRequired(
+    out,
+    "- **Size, Notes and Findings**\n",
+    "- **Notes**\n",
+    "size/notes/findings heading",
+  );
+  out = replaceRequired(
+    out,
+    "  - Keep a diagram to about 5 participants and 20 messages, and split a larger flow into two blocks.\n",
+    "",
+    "participant/message size cap",
+  );
+  out = replaceRequired(
+    out,
+    "  - Fix each `long-label`, `long-guard`, `joined-calls` or `leftward-call` finding in a `docs_sequence_set_program` result.\n",
+    "",
+    "manual findings reminder",
+  );
+  return out;
+}
+
+const sequenceWritingSection = (guide: string): string =>
+  `<sequence_writing source="${SEQUENCE_WRITING_SOURCE}">\n${trimLintedSequenceWritingGuide(guide).trimEnd()}\n</sequence_writing>`;
 
 /** Guidance could not be read: a file is missing or not a valid doc, a section is missing, or the runtime changed. */
 class GuidanceInvalid extends Data.TaggedError("GuidanceInvalid")<{ readonly message: string }> {}
@@ -101,7 +158,8 @@ export const loadGuidanceEffect = Effect.fn("guidance.load")(function* (options:
     if (current !== initial.hash && !managed) return yield* new GuidanceInvalid({ message: `Authoring runtime changed: ${initial.path}. Restart the Docs System service before beginning a new task.` });
     sources.push({ path: initial.path, sha256: initial.hash, kind: initial.path.endsWith("manifest.ts") ? "component-manifest" : "renderer" });
   }
-  sources.push({ path: SEQUENCE_WRITING_SOURCE, sha256: hashGuidanceContent(WRITING_GUIDE), kind: "sequence-writing" });
+  const trimmedSequenceGuide = trimLintedSequenceWritingGuide(WRITING_GUIDE);
+  sources.push({ path: SEQUENCE_WRITING_SOURCE, sha256: hashGuidanceContent(trimmedSequenceGuide), kind: "sequence-writing" });
   const text = `${assembleAuthoringGuidance(docsRoot, inputs)}\n${sequenceWritingSection(WRITING_GUIDE)}`;
   // Include the projection itself so a changed projection dependency cannot keep the old identity.
   const problem = splitTopics({ text }).problem;

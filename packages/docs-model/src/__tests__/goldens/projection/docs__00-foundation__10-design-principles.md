@@ -32,7 +32,7 @@ Every mutation checks block schemas, optimistic content hashes, active draft loc
 
 ### Feedback and Quality at the Gate
 
-Structural, style, tree-health, and visual checks run as automated gates during editing and before completion rather than living as passive advice. Authoring Lints and the proposed Agent Mutation Feedback Envelope define how every edit reports what is wrong before work continues.
+Structural, style, tree-health, and visual checks run as automated gates during editing and before completion rather than living as passive advice. Lints and Checks and the proposed Agent Mutation Feedback Envelope define how every edit reports what is wrong before work continues.
 
 - Automated lints, tree-health checks, and visual previews catch broken layout, crowded folders, and prose walls immediately.
 

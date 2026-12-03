@@ -194,3 +194,16 @@ Each type has its own theme file, see the Theme section on every type page, and 
 The family uses the default adapter: no agent of its own. Edits arrive as generic ops over blocks and delta text; nothing forwards to an external authority. The contract is Agent adapter.
 
 - Image Grid groups labeled image comparisons in responsive columns.
+
+## Lints and Checks
+
+These block-specific checks run under Lints and Checks when an agent writes or checks this block.
+
+**Block Lints and Checks**
+
+| Rule ID | Engine | Policy | What It Checks |
+| --- | --- | --- | --- |
+| `media.app-embed-app-missing` | Rules | Gate | Set props.app on every app-embed to a declared codebase app ID or viewer path, |
+| `media.app-embed-params-prefix` | Rules | Gate | Omit the leading ? from app-embed props.params |
+| `media.asset-missing` | Rules | Gate | Upload every bundle-relative ./assets/... image, video, or poster with docs_asset_upload before referencing it |
+| `media.app-embed-title-missing` | Rules | Advise | Set props.title on every app-embed so readers know what starts when they press Start |

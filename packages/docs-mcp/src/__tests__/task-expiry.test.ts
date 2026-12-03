@@ -203,8 +203,8 @@ describe("in-flight pinning", () => {
     expect(service.stats()).toMatchObject({ tasks: 1, newestTaskUseMs: 0 });
     release();
     const written = await pending;
-    expect(written.ok).toBe(true);
-    expect(written.style_gate_open).toBe(1);
+    expect(written.ok).toBe(false);
+    expect(written.issues?.length).toBeGreaterThan(0);
     // Expiry counts from the end of the call; the 12-hour ceiling still applies on the next sweep after it.
     expect(service.stats().tasks).toBe(0);
     expect(await invoke("docs_check", { project, path: "page", task_id: id })).toEqual({ ok: false, detail: maxAgeMessage(id) });

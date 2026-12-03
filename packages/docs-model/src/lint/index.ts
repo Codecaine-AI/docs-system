@@ -12,7 +12,145 @@ import { bundleRelativeSrcRule } from "./bundle-relative-src";
 import { layoutRules } from "../layout/rules";
 import type { LintOptions, LintReport } from "./types";
 export * from "./types";
-export { formatLintReport, validateLintRules } from "./engine";
+export { formatLintReport, runLintRules, validateLintRules } from "./engine";
+export {
+  MAX_CONSECUTIVE_PROSE_PARAGRAPHS,
+  MAX_PAGE_PROSE_WORDS,
+  MAX_SECTION_PROSE_WORDS,
+  pageDensityRules,
+  sectionProseRule,
+  totalProseRule,
+  wallOfTextRule,
+} from "../page-structure/page-density";
+export {
+  MAX_TABLE_CELL_WORDS,
+  MAX_TABLE_COLUMNS,
+  structuredTableCellDensityRule,
+  structuredTableColumnCapRule,
+  structuredTableEmptyRowsRule,
+  structuredTableHeaderNamesRule,
+  structuredTableLintRules,
+  structuredTableSingleRowRule,
+} from "../components/structured-table/lint";
+export {
+  MAX_CODE_LINES,
+  codeAnnotationNoteRule,
+  codeEmptyRule,
+  codeExtraLintRules,
+  codeFencedBodyRule,
+  codeLengthRule,
+} from "../components/code/lint";
+export {
+  stateShapeExampleConsistencyRule,
+  stateShapeExampleMissingRule,
+  stateShapeFieldDescriptionRule,
+  stateShapeLintRules,
+  stateShapeNameRule,
+  stateShapeSourceRule,
+} from "../components/state-shape/lint";
+export {
+  MAX_FILE_TREE_NOTE_WORDS,
+  fileTreeDuplicatePathRule,
+  fileTreeEmptyEntriesRule,
+  fileTreeLintRules,
+  fileTreeNoteLengthRule,
+  fileTreePathFormatRule,
+  fileTreeRenameFromRule,
+  isValidListedPath,
+} from "../components/file-tree/lint";
+export {
+  MAX_HTML_VISIBLE_WORDS,
+  findExternalSubresources,
+  htmlEmptyRule,
+  htmlExternalResourceRule,
+  htmlLintRules,
+  htmlScriptFlagRule,
+  htmlTextHeavyRule,
+  visibleHtmlWordCount,
+} from "../components/rich-text/html-lint";
+export {
+  MAX_PROCESS_OUTLINE_DEPTH,
+  MAX_PROCESS_OUTLINE_STEP_WORDS,
+  processOutlineDepthCapRule,
+  processOutlineEmptyStepRule,
+  processOutlineExtraLintRules,
+  processOutlineNotationPrefixRule,
+  processOutlineStepLengthRule,
+} from "../components/process-outline/lint";
+export {
+  interactionSurfaceDuplicateOperationRule,
+  interactionSurfaceEmptyOperationsRule,
+  interactionSurfaceExtraLintRules,
+  interactionSurfaceOperationDescriptionRule,
+  interactionSurfaceParamDescriptionRule,
+  interactionSurfaceReturnExampleJsonRule,
+} from "../components/interaction-surface/lint";
+export {
+  sequenceExtraLintRules,
+  sequenceSrcMissingRule,
+} from "../components/sequence/lint";
+export {
+  MAX_PSEUDOCODE_CODE_CHARS,
+  MAX_PSEUDOCODE_LINES,
+  pseudocodeDiffNoChangesRule,
+  pseudocodeEmptyRule,
+  pseudocodeExtraLintRules,
+  pseudocodeFencedBodyRule,
+  pseudocodeLengthRule,
+  pseudocodeLineWidthRule,
+} from "../components/pseudocode/lint";
+export {
+  mediaAppEmbedAppMissingRule,
+  mediaAppEmbedParamsPrefixRule,
+  mediaAppEmbedTitleMissingRule,
+  mediaImageAltGenericRule,
+  mediaImageGridBundleSrcRule,
+  mediaImageGridDuplicateSrcRule,
+  mediaImageGridLabelMissingRule,
+  mediaImageGridMinItemsRule,
+  mediaImageSrcMissingRule,
+  mediaLintRules,
+  mediaVideoSourceMissingRule,
+  mediaVideoTitleMissingRule,
+  mediaVideoUrlSchemeRule,
+} from "../components/rich-text/media-lint";
+export {
+  STACK_BOUNDARY_MIN_WORDS,
+  STACK_DETAIL_MAX_CHARS,
+  isStackBadgeFilePath,
+  stackBadgeFilePathRule,
+  stackDetailLengthRule,
+  stackEmptyNodesRule,
+  stackExtraLintRules,
+  stackVagueBoundaryRule,
+} from "../components/stack/lint";
+export {
+  callStackBranchEmptyRule,
+  callStackBranchPrefixRule,
+  callStackCommentLengthRule,
+  callStackEmptyFramesRule,
+  callStackLintRules,
+  callStackSourceFormatRule,
+} from "../components/call-stack/lint";
+export {
+  componentTreeBranchEmptyRule,
+  componentTreeBranchPrefixRule,
+  componentTreeCommentLengthRule,
+  componentTreeEmptyNodesRule,
+  componentTreeExtraLintRules,
+  componentTreeMemoHookRule,
+  componentTreeSourceFormatRule,
+} from "../components/component-tree/lint";
+export {
+  fileExplorerLintRules,
+  fileExplorerTitleIsPathRule,
+  isFileExplorerPathTitle,
+} from "../components/file-explorer/lint";
+export {
+  OUTLINE_COMMENT_MAX_WORDS,
+  hasBranchQuestionPrefix,
+  isValidOutlineSource,
+} from "../components/shared/outline-lint";
 export const lintRules = [
   ...pageStructureRules,
   ...writingRules,

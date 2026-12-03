@@ -41,7 +41,10 @@
         "stack-h-theme",
         "stack-theme",
         "stack-h-adapter",
-        "stack-adapter"
+        "stack-adapter",
+        "h-lints-and-checks",
+        "p-lints-and-checks",
+        "tbl-lints-and-checks"
       ]
     },
     "stack-intro": {
@@ -974,11 +977,11 @@
           "insert": " warning flags a leaf detail line that needs a second line at stock theme settings. A body-face line wraps at 60ch of 13.5px Inter, 506.25px, and each path line wraps at 60ch of 13px IBM Plex Mono, 468px. Inside two-column containers a card can be narrower than that cap, and then the card's width counts. Like every layout rule in "
         },
         {
-          "insert": "Authoring Lints",
+          "insert": "Lints and Checks",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/10-doc-standards/80-authoring-lints"
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks"
             }
           }
         },
@@ -1235,6 +1238,149 @@
           "insert": " types, so a session can replace the tree through the same validated props write."
         }
       ],
+      "children": []
+    },
+    "h-lints-and-checks": {
+      "id": "h-lints-and-checks",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Lints and Checks"
+        }
+      ],
+      "children": []
+    },
+    "p-lints-and-checks": {
+      "id": "p-lints-and-checks",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "These block-specific checks run under "
+        },
+        {
+          "insert": "Lints and Checks",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks"
+            }
+          }
+        },
+        {
+          "insert": " when an agent writes or checks this block."
+        }
+      ],
+      "children": []
+    },
+    "tbl-lints-and-checks": {
+      "id": "tbl-lints-and-checks",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Rule ID",
+          "Engine",
+          "Policy",
+          "What It Checks"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "insert": "stack.badge-file-path",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Put file paths in stack node.detail, never in node.badge"
+          ],
+          [
+            [
+              {
+                "insert": "stack.badge-repeats-name",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Set each stack node badge to a role word not already in the node"
+          ],
+          [
+            [
+              {
+                "insert": "stack.empty-nodes",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Include at least one named layer node in every stack block"
+          ],
+          [
+            [
+              {
+                "insert": "stack.vague-boundary-rule",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Write each stack boundary rule as a concrete restriction or required interface (at least"
+          ],
+          [
+            [
+              {
+                "insert": "layout.stack-detail-fit",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Advise",
+            "Shorten the detail so it fits on one line, or split a path detail"
+          ],
+          [
+            [
+              {
+                "insert": "stack.detail-length",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Advise",
+            "Keep each stack node detail within 110 characters so it stays on one scannable"
+          ],
+          [
+            [
+              {
+                "insert": "judge.stack-boundary-and-detail",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Judge",
+            "Advise",
+            "Ensure stack boundary rules state restrictions or required interfaces (not layer outputs) and node"
+          ]
+        ],
+        "title": "Block Lints and Checks"
+      },
       "children": []
     }
   }

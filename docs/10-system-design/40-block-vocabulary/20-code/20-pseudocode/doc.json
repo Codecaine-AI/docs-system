@@ -38,7 +38,10 @@
         "pseudo-doc-3",
         "pseudo-doc-4",
         "pseudo-h-agent",
-        "pseudo-agent"
+        "pseudo-agent",
+        "h-lints-and-checks",
+        "p-lints-and-checks",
+        "tbl-lints-and-checks"
       ]
     },
     "pseudo-intro": {
@@ -1335,6 +1338,149 @@
           "insert": " is set."
         }
       ],
+      "children": []
+    },
+    "h-lints-and-checks": {
+      "id": "h-lints-and-checks",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Lints and Checks"
+        }
+      ],
+      "children": []
+    },
+    "p-lints-and-checks": {
+      "id": "p-lints-and-checks",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "These block-specific checks run under "
+        },
+        {
+          "insert": "Lints and Checks",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks"
+            }
+          }
+        },
+        {
+          "insert": " when an agent writes or checks this block."
+        }
+      ],
+      "children": []
+    },
+    "tbl-lints-and-checks": {
+      "id": "tbl-lints-and-checks",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Rule ID",
+          "Engine",
+          "Policy",
+          "What It Checks"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "insert": "pseudocode.code-syntax",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Write pseudocode steps in plain words, never source-language punctuation"
+          ],
+          [
+            [
+              {
+                "insert": "pseudocode.diff-no-changes",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "When props.diff is true, mark added or removed lines with + or - instead"
+          ],
+          [
+            [
+              {
+                "insert": "pseudocode.empty",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Include at least one non-empty algorithm step in every pseudocode block"
+          ],
+          [
+            [
+              {
+                "insert": "pseudocode.fenced-body",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Never wrap pseudocode block text in triple-backtick markdown fences"
+          ],
+          [
+            [
+              {
+                "insert": "pseudocode.length",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Advise",
+            "Keep each pseudocode block to 45 lines or fewer, or split long algorithms into"
+          ],
+          [
+            [
+              {
+                "insert": "pseudocode.line-width",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Advise",
+            "Keep the code portion of each pseudocode line (before trailing // comment) to 80"
+          ],
+          [
+            [
+              {
+                "insert": "judge.pseudocode-fidelity-and-clarity",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Judge",
+            "Advise",
+            "Condense logic into structured algorithm steps instead of pasting verbatim source boilerplate (use code)"
+          ]
+        ],
+        "title": "Block Lints and Checks"
+      },
       "children": []
     }
   }

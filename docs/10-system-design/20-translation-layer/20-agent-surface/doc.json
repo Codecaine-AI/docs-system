@@ -174,45 +174,57 @@
       "id": "as-write-shape",
       "type": "state-shape",
       "props": {
-        "example": "{\n  \"ok\": true,\n  \"expected_hash\": \"H3\",\n  \"style_findings\": { \"shown\": [], \"omitted\": 0 },\n  \"tree_health\": { \"ok\": true, \"findings\": [] },\n  \"next\": \"Changes are saved. Run docs_check with task_id before reporting completion.\",\n  \"doc_omitted_blocks\": 18\n}",
+        "example": "{\n  \"ok\": false,\n  \"hash\": \"e9d4de18...\",\n  \"patch_id\": \"p-12\",\n  \"issues\": [\n    {\n      \"check\": \"ste.sentence-length\",\n      \"block\": \"p-1\",\n      \"problem\": \"Sentence has 29 words (limit is 25 for descriptions).\"\n    }\n  ]\n}",
         "fields": [
           {
-            "description": "True when the mutation committed atomically to disk.",
+            "description": "True when the write saved with zero blocking issues. False when the write saved and issues lists what failed.",
             "name": "ok",
+            "required": true,
             "type": "boolean"
           },
           {
-            "description": "New revision hash required by any subsequent write in the same task.",
-            "name": "expected_hash",
+            "description": "Latest page revision hash after the write. Pass it as expected_hash on the next edit.",
+            "name": "hash",
+            "required": true,
             "type": "string"
           },
           {
-            "description": "Up to 5 style findings on touched blocks from this write.",
-            "name": "style_findings",
+            "description": "Present only when ok is false. Lists every failed blocking check on touched blocks.",
+            "fields": [
+              {
+                "description": "Stable check ID with domain prefix such as ste, canvas, media, or judge.",
+                "name": "check",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "description": "Block ID, or page path for document-level and tree-level findings.",
+                "name": "block",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "description": "One-sentence statement of what failed. The authoring agent decides how to fix it.",
+                "name": "problem",
+                "required": true,
+                "type": "string"
+              }
+            ],
+            "name": "issues",
             "required": false,
-            "type": "StyleFeedback"
+            "type": "Issue[]"
           },
           {
-            "description": "Live folder structure findings returned by docs_create and docs_move.",
-            "name": "tree_health",
+            "description": "Minimal continuation tokens declared per tool: patch_id, component_hash, blockId, src, creation_id, tree_hash, or tree_change_id.",
+            "name": "tokens",
             "required": false,
-            "type": "TreeHealthReport"
-          },
-          {
-            "description": "Actionable directive telling the agent what remains open before completion.",
-            "name": "next",
-            "type": "string"
-          },
-          {
-            "description": "Count of untouched blocks pruned from the echoed doc to keep responses compact.",
-            "name": "doc_omitted_blocks",
-            "required": false,
-            "type": "number"
+            "type": "ContinuationTokens"
           }
         ],
-        "name": "DocWriteFeedback",
+        "name": "AgentMutationEnvelope",
         "source": {
-          "path": "packages/docs-mcp/src/tools.ts"
+          "path": "packages/docs-model/src/envelope.ts",
+          "symbol": "AgentMutationEnvelopeSchema"
         }
       },
       "children": []
@@ -221,48 +233,37 @@
       "id": "as-check-shape",
       "type": "state-shape",
       "props": {
-        "example": "{\n  \"ok\": true,\n  \"structurally_valid\": true,\n  \"hash\": \"H3\",\n  \"lint\": { \"phase\": \"complete\", \"findings\": [], \"blocking\": [] },\n  \"components\": [],\n  \"style_gate\": [],\n  \"tree_health\": { \"ok\": true, \"findings\": [] }\n}",
+        "example": "{\n  \"ok\": true,\n  \"hash\": \"e9d4de18...\",\n  \"advisory\": [\n    {\n      \"check\": \"judge.shape-in-prose\",\n      \"block\": \"p-3\",\n      \"problem\": \"This prose describes a schema shape that fits a state-shape block.\"\n    }\n  ]\n}",
         "fields": [
           {
-            "description": "True only when schema, blocking lints, touched components, style_gate, and tree_gate all pass.",
+            "description": "True when zero blocking issues remain on the page or task.",
             "name": "ok",
+            "required": true,
             "type": "boolean"
           },
           {
-            "description": "Schema validation status of the persisted bundle.",
-            "name": "structurally_valid",
-            "type": "boolean"
-          },
-          {
-            "description": "Current revision hash of the checked page.",
+            "description": "Current page revision hash.",
             "name": "hash",
+            "required": true,
             "type": "string"
           },
           {
-            "description": "Complete-phase deterministic authoring lint findings.",
-            "name": "lint",
-            "type": "LintReport"
-          },
-          {
-            "description": "Per-block lint status for Canvas and Sequence sidecars. touched_by_task gates failures.",
-            "name": "components",
-            "type": "ComponentCheck[]"
-          },
-          {
-            "description": "Task-introduced style violations that fail ok when task_id is supplied.",
-            "name": "style_gate",
+            "description": "Blocking issues that fail the completion gate, omitted when ok is true.",
+            "name": "issues",
             "required": false,
-            "type": "StyleFinding[]"
+            "type": "Issue[]"
           },
           {
-            "description": "Live folder structure findings for the page parent and own children. Newly introduced cap, dense, or depth issues populate tree_gate.",
-            "name": "tree_health",
-            "type": "TreeHealthReport"
+            "description": "Non-blocking findings, pre-existing legacy debt, suppressed retries, and advisory judge checks.",
+            "name": "advisory",
+            "required": false,
+            "type": "Issue[]"
           }
         ],
-        "name": "DocCheckResult",
+        "name": "DocsCheckEnvelope",
         "source": {
-          "path": "packages/docs-mcp/src/tools.ts"
+          "path": "packages/docs-model/src/envelope.ts",
+          "symbol": "DocsCheckEnvelopeSchema"
         }
       },
       "children": []
@@ -671,7 +672,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Honest Visual Feedback (Shipped vs. Proposed)",
+          "insert": "Inline Visual Feedback on Visual Writes",
           "attributes": {
             "bold": true
           }
@@ -688,25 +689,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Sequence edits ("
-        },
-        {
-          "insert": "docs_sequence_*",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ") return an inline rendered PNG alongside lint diagnostics today. Canvas edits ("
-        },
-        {
-          "insert": "docs_canvas_*",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ") return structured lint findings without an inline PNG yet."
+          "insert": "Edits to Canvas, Sequence, and HTML blocks return a rendered PNG as an MCP image content item paired with a \"block: <id>\" text label."
         }
       ],
       "children": []
@@ -719,38 +702,7 @@
       },
       "text": [
         {
-          "insert": "Sandboxed "
-        },
-        {
-          "insert": "html",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " blocks project their title and fenced source paired with required prose claims. Generalizing inline visual previews to Canvas, "
-        },
-        {
-          "insert": "html",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", and future charts is proposed in "
-        },
-        {
-          "insert": "Agent Mutation Feedback Envelope",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "90-specs/50-agent-feedback-envelope",
-              "label": "Agent Mutation Feedback Envelope"
-            }
-          }
-        },
-        {
-          "insert": "."
+          "insert": "Text and table writes return no image unless a layout check such as table-fit fires on a touched block, in which case the reply attaches its PNG."
         }
       ],
       "children": []
@@ -931,25 +883,7 @@
           }
         },
         {
-          "insert": " pins the active guidance snapshot and refuses content writes until the task reads "
-        },
-        {
-          "insert": "docs_guidance",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " topic "
-        },
-        {
-          "insert": "style",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
+          "insert": " pins the guidance snapshot and returns the inline XML core authoring guide, so content writes start immediately while specialized block micro-cards push once on first use."
         }
       ],
       "children": []
@@ -962,34 +896,7 @@
       },
       "text": [
         {
-          "insert": "Every write returns immediate "
-        },
-        {
-          "insert": "style_findings",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " for touched blocks, and "
-        },
-        {
-          "insert": "docs_check",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " with "
-        },
-        {
-          "insert": "task_id",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " blocks completion on introduced style violations or failing components."
+          "insert": "Every write runs deterministic Rules and the multimodal Decisions Judge on touched blocks, returning blocking issues immediately and stopping after three failed tries on the same rule."
         }
       ],
       "children": []
@@ -1019,61 +926,7 @@
       },
       "text": [
         {
-          "insert": "Today, write tools return "
-        },
-        {
-          "insert": "ok",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "expected_hash",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "style_findings",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "component_findings",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "tree_health",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "next",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", and inline rendered PNGs on Sequence mutations."
+          "insert": "Every page-mutating tool returns one compact AgentMutationEnvelope with ok, hash, optional issues, and only its declared continuation tokens."
         }
       ],
       "children": []
@@ -1095,7 +948,7 @@
           }
         },
         {
-          "insert": " proposes generalizing this same cross-block feedback contract across every visual block type."
+          "insert": " records the resolved design decisions and \"Lints and Checks\" defines the full completion gate."
         }
       ],
       "children": []

@@ -27,7 +27,9 @@
     "./writing/prose": "./src/writing/prose.ts",
     "./visual-component-guidance": "./src/visual-component-guidance.ts",
     "./authoring-guidance": "./src/authoring-guidance.ts",
+    "./block-choice": "./src/block-choice.ts",
     "./bundle-src": "./src/bundle-src.ts",
+    "./envelope": "./src/envelope.ts",
     "./bundle-src-fixtures": "./src/bundle-src.fixtures.ts",
     "./code-theme": "./src/code-theme/index.ts",
     "./fixtures/cursor-dark-plus.colorThemeData.json": "./src/__fixtures__/code-theme/cursor-dark-plus.colorThemeData.json"

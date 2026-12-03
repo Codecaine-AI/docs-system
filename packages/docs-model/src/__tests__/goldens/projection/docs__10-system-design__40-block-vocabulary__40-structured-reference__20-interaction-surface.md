@@ -493,3 +493,21 @@ Approved in Variator on 2026-09-15 from Tapered Tree List, revision 13c3f549-e55
 Description tooltips on parameter and returned-field names were approved on 2026-09-24 as a ledger decision shared with State Shape. On 2026-10-02 the operation purpose and kind badge moved into a tooltip on the operation name. On 2026-11-06 the kind came back to the closed row as a chip, because a reader of a static page could not tell an action from a query.
 
 Reuse the State Shape field ledger, typography, and thin separators. Closed rows with a kind chip, the purpose tooltip, and separate Parameters and Returns cards with list and code side by side are Interaction Surface decisions.
+
+## Lints and Checks
+
+These block-specific checks run under Lints and Checks when an agent writes or checks this block.
+
+**Block Lints and Checks**
+
+| Rule ID | Engine | Policy | What It Checks |
+| --- | --- | --- | --- |
+| `interaction-surface.duplicate-operation` | Rules | Gate | Keep every operation name unique within an Interaction Surface block |
+| `interaction-surface.empty-operations` | Rules | Gate | Include at least one operation in every Interaction Surface block |
+| `interaction-surface.example-missing` | Rules | Gate | Give every Interaction Surface operation a concrete exampleCall |
+| `interaction-surface.field-shape` | Rules | Gate | Name each Interaction Surface param and return field by its real key and nest |
+| `interaction-surface.operation-description` | Rules | Gate | Give every Interaction Surface operation a non-empty description stating its behavior, refusals, and side |
+| `interaction-surface.return-example-json` | Rules | Gate | Make returnShape.example valid JSON containing every required return field and no undeclared keys |
+| `interaction-surface.returns-prose` | Rules | Gate | Keep Interaction Surface returns to a type name or primitive, never prose conditions |
+| `interaction-surface.param-description` | Rules | Advise | Add a short factual description to non-obvious parameters and returned fields |
+| `judge.interaction-surface-kind-and-examples` | Judge | Advise | Set kind accurately (query only when read-only, action when mutating, event for listeners) and |

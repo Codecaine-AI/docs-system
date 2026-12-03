@@ -60,15 +60,15 @@ afterEach(async () => { await rm(root, { recursive: true, force: true }); });
 
 async function movePage() {
   const moved = await manage("docs_move", { path: "page", to: "section/moved", expected_hash: await hashOf("page") });
-  expect(moved).toMatchObject({ ok: true, applied: true });
-  expect(moved.rewritten_sources).toContain("overview/doc.json");
+  expect(moved).toMatchObject({ ok: true });
+  expect(await readFile(join(root, "overview/doc.json"), "utf8")).toContain("section/moved");
   return moved.tree_change_id as string;
 }
 
 test("restoring a moved page with its own assets and child pages puts every byte back", async () => {
   const before = await tree();
   const restored = await manage("docs_management_restore", { tree_change_id: await movePage() });
-  expect(restored).toMatchObject({ ok: true, restored: true, path: "page" });
+  expect(restored).toMatchObject({ ok: true });
   expect(await tree()).toEqual(before);
 });
 
@@ -76,15 +76,15 @@ test.each([
   ["restoring a title change succeeds while other pages still link to the page", async () => {
     const before = await tree();
     const titled = await manage("docs_set_title", { path: "page/child", title: "New title", expected_hash: await hashOf("page/child") });
-    expect(titled).toMatchObject({ ok: true, applied: true });
-    expect(await manage("docs_management_restore", { tree_change_id: titled.tree_change_id })).toMatchObject({ ok: true, restored: true });
+    expect(titled).toMatchObject({ ok: true });
+    expect(await manage("docs_management_restore", { tree_change_id: titled.tree_change_id })).toMatchObject({ ok: true });
     expect(await tree()).toEqual(before);
   }],
   ["restoring a title change succeeds on a page that holds a child page and an asset", async () => {
     const before = await tree();
     const titled = await manage("docs_set_title", { path: "page", title: "New title", expected_hash: await hashOf("page") });
-    expect(titled).toMatchObject({ ok: true, applied: true });
-    expect(await manage("docs_management_restore", { tree_change_id: titled.tree_change_id })).toMatchObject({ ok: true, restored: true });
+    expect(titled).toMatchObject({ ok: true });
+    expect(await manage("docs_management_restore", { tree_change_id: titled.tree_change_id })).toMatchObject({ ok: true });
     expect(await tree()).toEqual(before);
   }],
 ])("%s", (_title: string, run: () => void | Promise<void>) => run());

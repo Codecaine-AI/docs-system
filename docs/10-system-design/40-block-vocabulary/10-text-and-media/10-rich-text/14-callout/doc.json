@@ -46,7 +46,10 @@
         "b-15-callout-agent-2-14",
         "b-15-callout-theming-heading",
         "b-15-callout-theming-para",
-        "b-15-callout-theming-table"
+        "b-15-callout-theming-table",
+        "h-lints-and-checks",
+        "p-lints-and-checks",
+        "tbl-lints-and-checks"
       ]
     },
     "b-15-callout-lead-2": {
@@ -1022,6 +1025,84 @@
             "Space above and below the callout, 20px by default"
           ]
         ]
+      },
+      "children": []
+    },
+    "h-lints-and-checks": {
+      "id": "h-lints-and-checks",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Lints and Checks"
+        }
+      ],
+      "children": []
+    },
+    "p-lints-and-checks": {
+      "id": "p-lints-and-checks",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "These block-specific checks run under "
+        },
+        {
+          "insert": "Lints and Checks",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks"
+            }
+          }
+        },
+        {
+          "insert": " when an agent writes or checks this block."
+        }
+      ],
+      "children": []
+    },
+    "tbl-lints-and-checks": {
+      "id": "tbl-lints-and-checks",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Rule ID",
+          "Engine",
+          "Policy",
+          "What It Checks"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "insert": "structure.callout-focus",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Keep each callout focused on one fact in 1 or 2 sentences, titled only"
+          ],
+          [
+            [
+              {
+                "insert": "judgment.callout-message",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Judge",
+            "Gate",
+            "Ensure every callout states one clear takeaway that stands out from normal body prose"
+          ]
+        ],
+        "title": "Block Lints and Checks"
       },
       "children": []
     }

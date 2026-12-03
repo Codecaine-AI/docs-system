@@ -202,3 +202,18 @@ The registry carries exactly these two keys for `file-tree`, both colors. The di
 ## Agent Adapter
 
 The family uses the default adapter: no agent of its own, no forwarding to an external authority. All three actions declare `apply`, so agent edits ride the generic op stream as `componentAction` ops (`{ type: "componentAction", blockId, action: "file-tree.addEntry", params }`), which resolve the action from the registry, validate params, and land as an `updateBlock` props patch with the usual inverse. The contract is Agent adapter.
+
+## Lints and Checks
+
+These block-specific checks run under Lints and Checks when an agent writes or checks this block.
+
+**Block Lints and Checks**
+
+| Rule ID | Engine | Policy | What It Checks |
+| --- | --- | --- | --- |
+| `file-tree.duplicate-path` | Rules | Gate | Keep every path unique inside a File Tree or File Explorer block |
+| `file-tree.empty-entries` | Rules | Gate | Include at least one listed path entry in every File Tree or File Explorer |
+| `file-tree.path-format` | Rules | Gate | Use clean repo-relative /-separated paths with no leading ./ or /, and no //, |
+| `file-tree.rename-from` | Rules | Gate | Set a valid repo-relative from path when change is renamed, and omit from otherwise |
+| `file-tree.note-length` | Rules | Advise | Keep each tree entry note to 18 words or fewer (aim for about 10 |
+| `judge.file-tree-note-value` | Judge | Advise | Write entry notes that state what the file owns or does instead of restating |

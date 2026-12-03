@@ -45,9 +45,8 @@ describe("direct Docs MCP tools", () => {
     expect(before.markdown).toContain("Initial text.");
     const saved = await call("docs_write_text", { path: "page", blockId: "p", expected_hash: before.hash, markdown: "A **revised** paragraph." });
     expect(saved.ok).toBe(true);
-    expect(saved.lint.phase).toBe("draft");
     expect(saved.hash).not.toBe(before.hash);
-    expect(saved.patchId).toBeString();
+    expect(saved.patch_id).toBeString();
     const uiRead = await createDocsStore(roots.a).docGet("page");
     expect(uiRead.ok && uiRead.markdown).toContain("**revised**");
     expect((await read()).doc.blocks.p.id).toBe("p");
@@ -88,16 +87,16 @@ describe("direct Docs MCP tools", () => {
     expect(inserted.ok).toBe(true);
     expect(inserted.blockId).toBeString();
     const checked = await call("docs_check", { path: "page" });
-    expect(checked.structurally_valid).toBe(true);
-    expect(checked.lint.phase).toBe("complete");
+    expect(checked.ok).toBe(true);
+    expect("issues" in checked).toBe(false);
     expect(checked.hash).toBe(inserted.hash);
   });
 
   test("undo cannot use another project's patch", async () => {
     const before = await read();
     const changed = await call("docs_write_text", { path: "page", expected_hash: before.hash, blockId: "p", markdown: "Changed." });
-    expect((await call("docs_undo", { project: "b", patch_id: changed.patchId })).ok).toBe(false);
-    expect((await call("docs_undo", { patch_id: changed.patchId })).ok).toBe(true);
+    expect((await call("docs_undo", { project: "b", patch_id: changed.patch_id })).ok).toBe(false);
+    expect((await call("docs_undo", { patch_id: changed.patch_id })).ok).toBe(true);
     expect((await read()).hash).toBe(before.hash);
   });
 
@@ -133,8 +132,9 @@ describe("direct Docs MCP tools", () => {
     expect(JSON.parse(await readFile(path, "utf8")).title).toBe("Updated Flow");
     expect((await call("docs_sequence_set_title", { ...args, params: { title: "Stale" } })).status).toBe(409);
     const checked = await call("docs_check", { path: "page" });
-    expect(checked.components).toEqual([{ blockId: inserted.blockId, type: "sequence", ok: true }]);
-    expect((await call("docs_undo", { patch_id: changed.patchId })).ok).toBe(true);
+    expect(checked.ok).toBe(true);
+    expect("issues" in checked).toBe(false);
+    expect((await call("docs_undo", { patch_id: changed.patch_id })).ok).toBe(true);
     expect(JSON.parse(await readFile(path, "utf8")).title).toBe("Flow");
   });
 });
@@ -273,7 +273,6 @@ const canvasDocument = {schemaVersion:1,id:'x',mode:'diagram',objects:[],connect
 test('normalizes a bare component-create src in both its result and written path',async()=>{
  const created=await call('docs_component_create',{path:'page',component:'canvas',src:'assets/canvases/x.canvas.json',document:canvasDocument,expected_hash:(await read()).hash});
  expect(created.ok).toBe(true);expect(created.src).toBe('./assets/canvases/x.canvas.json');
- expect(created.response.canvas_path).toBe('page/assets/canvases/x.canvas.json');
  expect(JSON.parse(await readFile(join(roots.a,'page/assets/canvases/x.canvas.json'),'utf8')).id).toBe('x');
 });
 
@@ -294,15 +293,15 @@ test('docs_check reports the blocking lint for a bare bundle-relative component 
  const doc=structuredClone(fixture);doc.blocks.canvas={id:'canvas',type:'canvas',props:{src:'assets/canvases/x.canvas.json'},children:[]};doc.blocks.root!.children.push('canvas');
  await writeFile(join(roots.a,'page/doc.json'),serializeDocDocument(doc));await mkdir(join(roots.a,'page/assets/canvases'),{recursive:true});await writeFile(join(roots.a,'page/assets/canvases/x.canvas.json'),JSON.stringify(canvasDocument));
  const checked=await call('docs_check',{path:'page'});
- expect(checked.ok).toBe(false);expect(checked.components).toEqual([{blockId:'canvas',type:'canvas',ok:true}]);
- expect(checked.lint.blocking.some((finding:any)=>finding.ruleId==='bundle-relative-src')).toBe(true);
+ expect(checked.ok).toBe(false);
+ expect(checked.issues).toContainEqual(expect.objectContaining({check:'bundle-relative-src',block:'canvas'}));
 });
 
 test('docs_check loads a docs-root-relative component without rejoining the bundle path',async()=>{
  const doc=structuredClone(fixture);doc.blocks.canvas={id:'canvas',type:'canvas',props:{src:'page/assets/canvases/x.canvas.json'},children:[]};doc.blocks.root!.children.push('canvas');
  await writeFile(join(roots.a,'page/doc.json'),serializeDocDocument(doc));await mkdir(join(roots.a,'page/assets/canvases'),{recursive:true});await writeFile(join(roots.a,'page/assets/canvases/x.canvas.json'),JSON.stringify(canvasDocument));
  const checked=await call('docs_check',{path:'page'});
- expect(checked.components).toEqual([{blockId:'canvas',type:'canvas',ok:true}]);expect(checked.ok).toBe(true);
+ expect(checked.ok).toBe(true);expect('issues' in checked).toBe(false);
 });
 test('stages and accepts reviewed edits and can restore deletion without overwriting later edits',async()=>{
  const staged=await call('docs_proposal_stage',{path:'page',expected_hash:(await read()).hash,summary:'Clarify',ops:[{type:'updateBlock',blockId:'p',text:[{insert:'Reviewed text.'}]}]});expect(staged.ok).toBe(true);
@@ -351,7 +350,7 @@ test("docs_check reports a legacy opening H1 that repeats the title, and the nex
   await writeFile(join(roots.a, "page/doc.json"), serializeDocDocument(legacy));
   const checked = await call("docs_check", { path: "page" });
   expect(checked.ok).toBe(false);
-  expect(checked.lint.findings.map((finding: any) => finding.ruleId)).toContain("structure.title-heading");
+  expect(checked.issues).toContainEqual(expect.objectContaining({ check: "structure.title-heading" }));
   const added = await read();
   const saved = await call("docs_apply_ops", { path: "page", expected_hash: added.hash, ops: [{ type: "updateBlock", blockId: "p", text: [{ insert: "Saved." }] }] });
   expect(saved.ok).toBe(true);
@@ -364,10 +363,10 @@ test('Process Outline remains draft-editable but completion rejects disconnected
   const steps=[{text:'Capture source'},{text:'Review the result'}];
   const draft=await call('docs_apply_ops',{path:'page',expected_hash:before.hash,ops:[{type:'insertBlock',blockId:'process',parentId:'root',index:2,blockType:'process-outline',props:{steps}}]});
   expect(draft.ok).toBe(true);
-  expect(draft.lint.blocking).toEqual([]);
+  expect('issues' in draft).toBe(false);
   const failed=await call('docs_check',{path:'page'});
   expect(failed.ok).toBe(false);
-  expect(failed.lint.blocking.some((f:any)=>f.ruleId==='process-outline.single-parent')).toBe(true);
+  expect(failed.issues).toContainEqual(expect.objectContaining({check:'process-outline.single-parent',block:'process'}));
   const repaired=await call('docs_apply_ops',{path:'page',expected_hash:draft.hash,ops:[{type:'componentAction',blockId:'process',action:'process-outline.setSteps',params:{steps:[{text:'Explore a component',steps}]}}]});
   expect(repaired.ok).toBe(true);
   expect((await call('docs_check',{path:'page'})).ok).toBe(true);
@@ -446,7 +445,7 @@ describe("codecaine.docs.json exclude, read from disk", () => {
 });
 
 test.each([
-  ["a write result keeps the parent of a block it deletes, with the parent's new children", async () => {
+  ["deleting a block updates its parent's children without echoing doc", async () => {
     const listed = await call("docs_apply_ops", { path: "page", expected_hash: (await read()).hash, ops: [
       { type: "insertBlock", blockId: "li", parentId: "root", index: 1, blockType: "list-item", props: {}, text: [{ insert: "Parent item." }] },
       { type: "insertBlock", blockId: "li-a", parentId: "li", index: 0, blockType: "list-item", props: {}, text: [{ insert: "First child." }] },
@@ -455,10 +454,10 @@ test.each([
     expect(listed.ok).toBe(true);
     const deleted = await call("docs_apply_ops", { path: "page", expected_hash: listed.hash, ops: [{ type: "deleteBlock", blockId: "li-b" }] });
     expect(deleted.ok).toBe(true);
-    expect(deleted.doc.blocks.li?.children).toEqual(["li-a"]);
+    expect("doc" in deleted).toBe(false);
+    expect((await read()).doc.blocks.li?.children).toEqual(["li-a"]);
   }],
-  ["a write result keeps every ancestor of a parent whose children changed", async () => {
-    // The section comes before its list item in block order, so one pass would miss it.
+  ["deleting a nested block updates its ancestors without echoing doc", async () => {
     const nested = await call("docs_apply_ops", { path: "page", expected_hash: (await read()).hash, ops: [
       { type: "insertBlock", blockId: "sec", parentId: "root", index: 1, blockType: "list-item", props: {}, text: [{ insert: "Section." }] },
       { type: "insertBlock", blockId: "sec-item", parentId: "sec", index: 0, blockType: "list-item", props: {}, text: [{ insert: "Item." }] },
@@ -467,7 +466,10 @@ test.each([
     ] });
     expect(nested.ok).toBe(true);
     const deleted = await call("docs_apply_ops", { path: "page", expected_hash: nested.hash, ops: [{ type: "deleteBlock", blockId: "sec-b" }] });
-    expect(deleted.doc.blocks["sec-item"]?.children).toEqual(["sec-a"]);
-    expect(deleted.doc.blocks.sec?.children).toEqual(["sec-item"]);
+    expect(deleted.ok).toBe(true);
+    expect("doc" in deleted).toBe(false);
+    const after = await read();
+    expect(after.doc.blocks["sec-item"]?.children).toEqual(["sec-a"]);
+    expect(after.doc.blocks.sec?.children).toEqual(["sec-item"]);
   }],
 ])("%s", (_title: string, run: () => void | Promise<void>) => run());

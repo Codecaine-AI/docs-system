@@ -68,3 +68,17 @@ Use docs_insert with type image-grid and typed props, or update the images array
 ## Theme
 
 The shared image-grid.css stylesheet supplies spacing, responsive columns, and proportional sizing. Caption color uses the muted text token, `--docs-muted`, and follows the host light or dark palette. The column preference is stored on the block and travels with the document.
+
+## Lints and Checks
+
+These block-specific checks run under Lints and Checks when an agent writes or checks this block.
+
+**Block Lints and Checks**
+
+| Rule ID | Engine | Policy | What It Checks |
+| --- | --- | --- | --- |
+| `media.asset-missing` | Rules | Gate | Upload every bundle-relative ./assets/... image, video, or poster with docs_asset_upload before referencing it |
+| `media.image-grid-bundle-src` | Rules | Gate | Prefix bundle asset paths inside image-grid props.images[].src with ./assets/.. |
+| `media.image-grid-min-items` | Rules | Gate | Include 2 or more images in an image-grid, or use a single image block |
+| `media.image-grid-duplicate-src` | Rules | Advise | Show distinct image paths in each slot of an image-grid instead of duplicating src |
+| `media.image-grid-label-missing` | Rules | Advise | Add a short heading or caption on each image-grid entry so readers can tell |

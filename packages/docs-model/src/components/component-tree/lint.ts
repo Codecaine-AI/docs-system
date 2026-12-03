@@ -1,6 +1,10 @@
-import type { LintRule } from "../../lint/types";
+import type { LintRule, RuleMatch } from "../../lint/types";
+import { createOutlineLintRules, flattenOutlineRows } from "../shared/outline-lint";
 import type { OutlineRow } from "../shared/outline-rows";
 import { readComponentTree } from "./state";
+
+const COMPONENT_TREE_DOCS_PATH = "10-system-design/40-block-vocabulary/30-trees-and-paths/40-component-tree";
+const MEMO_HOOK_RE = /\b(?:useMemo|useCallback)\s*(?:<[^>]*>)?\s*\(/;
 
 /**
  * True when a row's opening tag holds an ellipsis outside braces, parentheses, brackets and quotes, such as
@@ -35,7 +39,7 @@ const walk = (rows: readonly OutlineRow[], path: number[], out: { row: OutlineRo
  */
 export const componentTreeBareEllipsisRule: LintRule = {
   id: "component-tree.bare-ellipsis",
-  docsPath: "10-system-design/40-block-vocabulary/30-trees-and-paths/40-component-tree",
+  docsPath: COMPONENT_TREE_DOCS_PATH,
   severity: "warning",
   enforcement: [],
   applicability: "The text of each component and hook row in a Component Tree block.",
@@ -56,3 +60,56 @@ export const componentTreeBareEllipsisRule: LintRule = {
     });
   },
 };
+
+const outlineRules = createOutlineLintRules({
+  blockType: "component-tree",
+  childKey: "nodes",
+  emptyRuleId: "component-tree.empty-nodes",
+  emptyEvidence: "empty-nodes",
+  emptyNoun: "node",
+  docsPath: COMPONENT_TREE_DOCS_PATH,
+  readRows: readComponentTree,
+});
+
+export const componentTreeEmptyNodesRule: LintRule = outlineRules.emptyRule;
+export const componentTreeBranchEmptyRule: LintRule = outlineRules.branchEmptyRule;
+export const componentTreeBranchPrefixRule: LintRule = outlineRules.branchPrefixRule;
+export const componentTreeSourceFormatRule: LintRule = outlineRules.sourceFormatRule;
+export const componentTreeCommentLengthRule: LintRule = outlineRules.commentLengthRule;
+
+export const componentTreeMemoHookRule: LintRule = {
+  id: "component-tree.memo-hook",
+  docsPath: COMPONENT_TREE_DOCS_PATH,
+  severity: "warning",
+  enforcement: [],
+  applicability: "Non-branch rows in a Component Tree block.",
+  exclusions: ["Branch rows"],
+  suggestion: "Remove useMemo and useCallback rows from the component tree. Describe memoization in prose or pseudocode instead.",
+  check({ blocks }) {
+    const matches: RuleMatch[] = [];
+    for (const block of blocks) {
+      if (block.type !== "component-tree") continue;
+      for (const { row, field } of flattenOutlineRows(readComponentTree(block), "nodes", "props.nodes")) {
+        if (row.kind === "branch") continue;
+        if (MEMO_HOOK_RE.test(row.text)) {
+          matches.push({
+            blockId: block.id,
+            field: `${field}.text`,
+            evidence: row.text,
+            message: `Component tree row "${row.text}" includes useMemo or useCallback. Describe memoization in prose or pseudocode instead.`,
+          });
+        }
+      }
+    }
+    return matches;
+  },
+};
+
+export const componentTreeExtraLintRules: readonly LintRule[] = [
+  componentTreeEmptyNodesRule,
+  componentTreeBranchEmptyRule,
+  componentTreeBranchPrefixRule,
+  componentTreeMemoHookRule,
+  componentTreeSourceFormatRule,
+  componentTreeCommentLengthRule,
+];

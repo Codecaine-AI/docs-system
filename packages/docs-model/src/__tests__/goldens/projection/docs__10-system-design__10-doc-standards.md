@@ -27,8 +27,9 @@ This table lists each standard under Doc standards in tree order, its scope, and
 | Cross-doc linking | Universal | `docs links check` and move rewrite |
 | Layout Patterns | Universal | Manual review |
 | Code Mapping | Optional (code-bound corpora) | `docs links check` and `code_links` |
-| Authoring Lints | Universal | `docs_check` and lint engine |
-| Style Enforcement | Universal | `docs style` pipeline (proposed) |
+| Lints and Checks | Universal | `docs_check` and lint engine |
+| Lints and Checks / Style Enforcement | Universal | STE rules and rewrite guardrails |
+| Lints and Checks / Writing Lints and Checks | Universal | block-choice and corpus-contract CI tests |
 
 ## The Standards
 
@@ -50,9 +51,11 @@ Each standard owns one concern. Every page shows the structure, states the rule,
 
 - **Universal Quality and Style**
 
-  - Authoring Lints
+  - Lints and Checks
 
     - Shared rule ownership, draft and completion gates, and required versus warning findings.
+
+    - Writing Lints and Checks covers Rules-first design, eval thresholds, and the playbook for adding new block checks.
 
   - Style Enforcement
 

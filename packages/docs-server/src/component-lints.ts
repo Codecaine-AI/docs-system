@@ -14,7 +14,7 @@ import type { InteractiveCanvasDocument } from "@codecaine-ai/canvas/schema";
 import { atomicWriteFile } from "./atomic-write";
 import * as sequencePackage from "@codecaine-ai/sequence";
 import { renderSequenceSvgString, serializeSequenceProgram } from "@codecaine-ai/sequence";
-import type { SequenceDocument } from "@codecaine-ai/sequence/schema";
+import type { SequenceDocument, SequenceItem } from "@codecaine-ai/sequence/schema";
 import { Schema } from "effect"
 
 // Port note (S-STRUCT): ComponentFinding stays a TypeScript type: it uses the imported type Severity.
@@ -81,6 +81,115 @@ export function sequenceLintFindings(sequence: SequenceDocument, lint: SequenceL
   let results: readonly SequenceLintResult[];
   try { results = lint(sequence); } catch { return []; }
   return results.map(({ rule, message, target }) => ({ rule, severity: "warning", ...(target ? { at: [target] } : {}), problem: message }));
+}
+
+/** Advisory participant cap before recommending splitting the diagram. */
+export const SEQUENCE_PARTICIPANT_CAP = 6;
+/** Advisory message count cap across top-level items and nested fragment operands. */
+export const SEQUENCE_MESSAGE_CAP = 20;
+
+function collectSequenceStats(items: readonly SequenceItem[]): { messageCount: number; usedParticipants: Set<string> } {
+  let messageCount = 0;
+  const usedParticipants = new Set<string>();
+  const walk = (list: readonly SequenceItem[]): void => {
+    for (const item of list) {
+      if (item.kind === "message") {
+        messageCount += 1;
+        usedParticipants.add(item.from);
+        usedParticipants.add(item.to);
+      } else if (item.kind === "note") {
+        if (typeof item.anchor === "string" && item.anchor.length > 0) {
+          usedParticipants.add(item.anchor);
+        }
+      } else if (item.kind === "fragment") {
+        for (const operand of item.operands) walk(operand.items);
+      }
+    }
+  };
+  walk(items);
+  return { messageCount, usedParticipants };
+}
+
+/**
+ * Structural and size checks for a saved sequence sidecar.
+ * - `sequence.empty-participants` (error): zero participants declared.
+ * - `sequence.empty-items` (error): zero items in the sequence body.
+ * - `sequence.style-override` (error): per-diagram style overrides set instead of inheriting the locked Docs theme.
+ * - `sequence.unused-participant` (warning): a declared participant never appears in any message or note.
+ * - `sequence.participant-cap` (warning): more than SEQUENCE_PARTICIPANT_CAP participants.
+ * - `sequence.message-cap` (warning): more than SEQUENCE_MESSAGE_CAP messages.
+ */
+export function sequenceStructuralFindings(
+  sequence: SequenceDocument,
+  options: { includeAdvisory?: boolean } = {},
+): ComponentFinding[] {
+  const includeAdvisory = options.includeAdvisory ?? true;
+  const findings: ComponentFinding[] = [];
+  const participants = Array.isArray(sequence.participants) ? sequence.participants : [];
+  const items = Array.isArray(sequence.items) ? sequence.items : [];
+
+  if (participants.length === 0) {
+    findings.push({
+      rule: "sequence.empty-participants",
+      severity: "error",
+      problem: "Sequence diagram declares zero participants.",
+      fix: "Write a complete sequence program with docs_sequence_set_program declaring every participant.",
+    });
+  }
+  if (items.length === 0) {
+    findings.push({
+      rule: "sequence.empty-items",
+      severity: "error",
+      problem: "Sequence diagram has zero messages, fragments, or notes.",
+      fix: "Add the ordered messages and returns inside seq with docs_sequence_set_program.",
+    });
+  }
+  const styleKeys =
+    sequence.style && typeof sequence.style === "object" && !Array.isArray(sequence.style)
+      ? Object.keys(sequence.style as Record<string, unknown>)
+      : [];
+  if (styleKeys.length > 0) {
+    findings.push({
+      rule: "sequence.style-override",
+      severity: "error",
+      problem: `Sequence sets per-diagram style overrides (${styleKeys.join(", ")}), which breaks the locked Docs theme.`,
+      fix: "Leave sequence style empty ({}) so every diagram inherits the locked Docs theme.",
+    });
+  }
+  if (!includeAdvisory) return findings;
+
+  const { messageCount, usedParticipants } = collectSequenceStats(items);
+  if (participants.length > 0 && items.length > 0) {
+    for (const participant of participants) {
+      if (!usedParticipants.has(participant.id)) {
+        const label = participant.label ?? participant.name;
+        findings.push({
+          rule: "sequence.unused-participant",
+          severity: "warning",
+          at: [participant.id],
+          problem: `Participant "${label}" appears in no message or note.`,
+          fix: "Remove unused participants or connect them with the messages they send or receive.",
+        });
+      }
+    }
+  }
+  if (participants.length > SEQUENCE_PARTICIPANT_CAP) {
+    findings.push({
+      rule: "sequence.participant-cap",
+      severity: "warning",
+      problem: `Sequence has ${participants.length} participants (recommended max ${SEQUENCE_PARTICIPANT_CAP}).`,
+      fix: "Split a wide interaction into two focused sequence blocks or omit passive intermediaries.",
+    });
+  }
+  if (messageCount > SEQUENCE_MESSAGE_CAP) {
+    findings.push({
+      rule: "sequence.message-cap",
+      severity: "warning",
+      problem: `Sequence has ${messageCount} messages (recommended max ${SEQUENCE_MESSAGE_CAP}).`,
+      fix: "Split a long flow into two bounded sequence blocks.",
+    });
+  }
+  return findings;
 }
 
 /** Findings that fail a check: errors and warnings. Notes never block. */

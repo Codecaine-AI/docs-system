@@ -29,7 +29,7 @@ describe("summarizeStyleFindings", () => {
       finding("g1", "structure.heading-order"),
       finding("e1", "writing.no-em-dash", { severity: "error" }),
       finding("w2", "writing.sentence-length"),
-      finding("g2", "writing.dense-paragraph"),
+      finding("g2", "writing.semicolon"),
       finding("e2", "writing.no-em-dash", { severity: "error" }),
       finding("g3", "structure.image-alt"),
     ), []);

@@ -799,11 +799,11 @@
           "insert": "The layout rules in "
         },
         {
-          "insert": "Authoring Lints",
+          "insert": "Lints and Checks",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/10-doc-standards/80-authoring-lints"
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks"
             }
           }
         },

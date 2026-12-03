@@ -329,7 +329,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/10-doc-standards/85-style-enforcement"
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks/10-style-enforcement"
             }
           }
         },
@@ -564,11 +564,11 @@
           "insert": " that STE does not state. "
         },
         {
-          "insert": "Authoring Lints",
+          "insert": "Lints and Checks",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/10-doc-standards/80-authoring-lints"
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks"
             }
           }
         },
@@ -788,7 +788,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/10-doc-standards/85-style-enforcement"
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks/10-style-enforcement"
             }
           }
         },

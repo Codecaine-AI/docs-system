@@ -18,7 +18,7 @@ Every page lives in a `doc.json` bundle whose normalized block tree follows the 
 
   - Schema checks, optimistic content hashes, and draft locks guard every write before disk changes.
 
-  - Prose checks report draft findings and enforce gates by write path and phase, as defined in Authoring Lints.
+  - Prose checks report draft findings and enforce gates by write path and phase, as defined in Lints and Checks.
 
 ## Live Cross-Surface Round Trip
 

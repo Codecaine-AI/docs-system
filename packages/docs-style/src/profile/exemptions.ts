@@ -18,7 +18,7 @@ export const exemptSections: readonly ExemptSection[] = [
   },
   {
     corpus: "docs-system",
-    page: "10-system-design/10-doc-standards/85-style-enforcement",
+    page: "10-system-design/10-doc-standards/60-lints-and-checks/10-style-enforcement",
     heading: "*",
     reason: "The design of this sweep: it names and quotes the patterns the rules flag.",
   },

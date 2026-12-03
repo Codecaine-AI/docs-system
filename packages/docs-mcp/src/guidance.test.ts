@@ -3,7 +3,7 @@ import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promi
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { WRITING_GUIDE } from "@codecaine-ai/sequence/language";
-import { SEQUENCE_WRITING_SOURCE, loadGuidance, guidanceTopics } from "./guidance";
+import { SEQUENCE_WRITING_SOURCE, loadGuidance, guidanceTopics, trimLintedSequenceWritingGuide } from "./guidance";
 import { ALL_COMPONENTS } from "../../docs-model/src/components";
 import { AUTHORING_BUNDLES, STANDARDS_BUNDLES, STYLE_GUIDE_BUNDLES, WORKFLOW_BUNDLES, assembleAuthoringGuidance, componentGuidance } from "../../docs-model/src/authoring-guidance";
 
@@ -20,8 +20,20 @@ test("external guidance uses the shared renderer and covers every registered com
     const path = join(corpus, bundle, "doc.json");
     return { path, status: "ok", content: await readFile(path, "utf8") };
   })));
-  // The sequence package's WRITING_GUIDE follows the corpus guidance, whole.
-  expect(snapshot.text).toBe(`${assembled}\n<sequence_writing source="${SEQUENCE_WRITING_SOURCE}">\n${WRITING_GUIDE.trimEnd()}\n</sequence_writing>`);
+  // The trimmed sequence package WRITING_GUIDE follows the corpus guidance (lint-covered reader rules removed).
+  const trimmedSequence = trimLintedSequenceWritingGuide(WRITING_GUIDE);
+  expect(snapshot.text).toBe(`${assembled}\n<sequence_writing source="${SEQUENCE_WRITING_SOURCE}">\n${trimmedSequence.trimEnd()}\n</sequence_writing>`);
+  expect(trimmedSequence).not.toContain("Keep a plain-words label to 40 characters or fewer");
+  expect(trimmedSequence).not.toContain("Keep a guard to 60 characters or fewer");
+  expect(trimmedSequence).not.toContain("Keep a diagram to about 5 participants and 20 messages");
+  expect(trimmedSequence).not.toContain("Fix each `long-label`");
+  expect(trimmedSequence).not.toContain("**Size, Notes and Findings**");
+  expect(trimmedSequence).toContain("- **Notes**");
+  // Non-linted and partially-linted reader rules stay intact.
+  expect(trimmedSequence).toContain("Draw one arrow for each call.");
+  expect(trimmedSequence).toContain("Keep each argument the brief names and drop the others.");
+  expect(trimmedSequence).toContain("A note cannot restrict a branch, so a condition never moves to a note.");
+  expect(() => trimLintedSequenceWritingGuide("drifted guide")).toThrow("trimLintedSequenceWritingGuide drift");
   expect(snapshot.text).toContain("State Shape");
   expect(snapshot.text).toContain("Interaction Surface");
   for (const component of snapshot.components) {

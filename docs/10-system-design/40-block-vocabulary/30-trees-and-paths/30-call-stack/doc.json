@@ -38,7 +38,10 @@
         "cs-agent-lead",
         "cs-agent-1",
         "cs-agent-2",
-        "cs-agent-3"
+        "cs-agent-3",
+        "h-lints-and-checks",
+        "p-lints-and-checks",
+        "tbl-lints-and-checks"
       ]
     },
     "cs-intro": {
@@ -1695,6 +1698,123 @@
           "insert": ", or a blank ahead of the indent. A stack with no changes has no column."
         }
       ],
+      "children": []
+    },
+    "h-lints-and-checks": {
+      "id": "h-lints-and-checks",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Lints and Checks"
+        }
+      ],
+      "children": []
+    },
+    "p-lints-and-checks": {
+      "id": "p-lints-and-checks",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "These block-specific checks run under "
+        },
+        {
+          "insert": "Lints and Checks",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks"
+            }
+          }
+        },
+        {
+          "insert": " when an agent writes or checks this block."
+        }
+      ],
+      "children": []
+    },
+    "tbl-lints-and-checks": {
+      "id": "tbl-lints-and-checks",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Rule ID",
+          "Engine",
+          "Policy",
+          "What It Checks"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "insert": "call-stack.branch-empty",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Give every call-stack branch row at least one nested child frame"
+          ],
+          [
+            [
+              {
+                "insert": "call-stack.branch-prefix",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Omit any leading '? ' from call-stack branch row text because the renderer adds"
+          ],
+          [
+            [
+              {
+                "insert": "call-stack.empty-frames",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Include at least one frame row in every call-stack block"
+          ],
+          [
+            [
+              {
+                "insert": "call-stack.source-format",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Format call-stack source fields as repo-relative path:line (or path:start-end) references"
+          ],
+          [
+            [
+              {
+                "insert": "call-stack.comment-length",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Advise",
+            "Keep aligned call-stack row comments to 18 words or fewer"
+          ]
+        ],
+        "title": "Block Lints and Checks"
+      },
       "children": []
     }
   }

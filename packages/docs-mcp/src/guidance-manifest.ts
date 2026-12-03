@@ -32,7 +32,11 @@ type UnitKind = "metadata" | "rule" | "step" | "link";
  * maintains the skill folder itself, which goes away with the folder, and it has no anchors. A keep stays in the skill
  * remainder, and is allowed only for a T3 Code thread step of the knowledge-session skill.
  */
-type Destination = { topic: string } | { drop: "instruments" | "skill-folder"; reason: string } | { keep: string; reason: string };
+type Destination =
+  | { topic: string }
+  | { drop: "instruments" | "skill-folder"; reason: string }
+  | { drop: "lint"; lintRules: readonly string[]; reason: string }
+  | { keep: string; reason: string };
 /** Recorded behavior gets a structured assertion: each tool is in tools/list, and the service refuses with this exact text. */
 type Behavior = { tools?: readonly string[]; refusal?: string };
 export type ManifestUnit = {
@@ -109,12 +113,12 @@ const DOCS_UNITS: readonly UnitSpec[] = [
     id: "skill.style.gate", kind: "rule", file: "SKILL.md", lines: [25, 25], scenario: "edit-page", destination: workflow,
     text: "- Read `docs_guidance` with `task_id` and topic `style` before the first edit. The service refuses content writes until you do, once per task.",
     anchors: ["The service refuses content writes until the task reads topic `style`", "One read in each task is enough", "Read `docs_guidance` with that `task_id` and topic `style`"],
-    behavior: { tools: ["docs_guidance"], refusal: "Read the style guide before your first edit: call docs_guidance with task_id and topic \"style\". Required once per task." },
+    behavior: { tools: ["docs_guidance"] },
   },
   {
     id: "skill.style.findings", kind: "rule", file: "SKILL.md", lines: [26, 26], scenario: "edit-page", destination: workflow,
-    text: "- Write results include `style_findings` for the blocks you changed. Fix them before moving on.",
-    anchors: ["Write results carry `style_findings` for the blocks you changed", "Fix them before you move on"],
+    text: "- Write results include `issues` (with `ok: false` and the new `hash`) for the blocks you changed. Fix them before moving on.",
+    anchors: ["Write results carry `issues` for the blocks you changed, with `ok: false` and the new `hash`", "Fix them before you move on"],
   },
   {
     id: "skill.style.check", kind: "rule", file: "SKILL.md", lines: [27, 27], scenario: "edit-page", destination: workflow,
@@ -152,8 +156,8 @@ const DOCS_UNITS: readonly UnitSpec[] = [
   },
   {
     id: "skill.workflow.findings", kind: "step", file: "SKILL.md", lines: [38, 38], scenario: "choose-block", destination: workflow,
-    text: "   - Fix the `style_findings` and `component_findings` in each result before the next edit. A Sequence edit also returns the saved `program` and an `svg_path` to open as an image.",
-    anchors: ["`component_findings` in each result before the next edit", "A Sequence edit also returns the saved `program` and an `svg_path` to open as an image"],
+    text: "   - Fix the `issues` in each result before the next edit. A Sequence edit also returns the saved `program` and an `svg_path` to open as an image.",
+    anchors: ["Fix the `issues` in each result before the next edit", "A Sequence edit also returns the saved `program` and an `svg_path` to open as an image"],
   },
   {
     id: "skill.workflow.refused", kind: "step", file: "SKILL.md", lines: [39, 39], scenario: "edit-page", destination: workflow,
@@ -162,8 +166,8 @@ const DOCS_UNITS: readonly UnitSpec[] = [
   },
   {
     id: "skill.workflow.check", kind: "step", file: "SKILL.md", lines: [40, 41], scenario: "edit-page", destination: workflow,
-    text: "4. Run `docs_check` with `task_id` on each changed page. Fix its `lint` and `style_gate` findings and each failing component.\n   - Leave a block alone when its entry has `touched_by_task: false`. Report its findings instead.",
-    anchors: ["Fix its `lint` and `style_gate` findings and each failing component", "Leave a block alone when its entry has `touched_by_task: false`", "Report its findings instead"],
+    text: "4. Run `docs_check` with `task_id` on each changed page. Fix its blocking `issues`.\n   - Leave a block alone when its finding is in `advisory`. Report its findings instead.",
+    anchors: ["Fix its blocking `issues`", "Leave a block alone when its finding is in `advisory`", "Report its findings instead"],
     behavior: { tools: ["docs_check"] },
   },
   {
@@ -428,7 +432,7 @@ const SEQUENCE_UNITS: readonly UnitSpec[] = [
   {
     id: "sequence.reader.labels", kind: "rule", file: "SKILL.md", lines: [90, 92], scenario: "draw-sequence", destination: sequenceWriting,
     text: "- Write a message label as the call or event the reader knows, such as `fetch(user)` or `200 OK`.\n  - Keep a plain-words label to 40 characters or fewer, and a code call to 56. Keep each argument the brief names, and drop the others.\n  - Use one label style in a diagram: a code call for a tool or API call, plain words for an event. Never add a prefix such as `publish:`.",
-    anchors: ["Write a message label as the call or event the reader knows, such as `fetch(user)` or `200 OK`", "Keep a plain-words label to 40 characters or fewer and a code call to 56", "Keep each argument the brief names and drop the others", "Use one label style in a diagram, a code call for a tool or API call and plain words for an event", "Never add a prefix such as `publish:`"],
+    anchors: ["Write a message label as the call or event the reader knows, such as `fetch(user)` or `200 OK`", "Keep each argument the brief names and drop the others", "Use one label style in a diagram, a code call for a tool or API call and plain words for an event", "Never add a prefix such as `publish:`"],
   },
   {
     id: "sequence.reader.brief", kind: "rule", file: "SKILL.md", lines: [93, 99], scenario: "draw-sequence", destination: sequenceWriting,
@@ -453,12 +457,13 @@ const SEQUENCE_UNITS: readonly UnitSpec[] = [
   {
     id: "sequence.reader.guards", kind: "rule", file: "SKILL.md", lines: [107, 107], scenario: "draw-sequence", destination: sequenceWriting,
     text: "- Keep a guard to 60 characters or fewer by cutting filler words, never a condition. A note cannot restrict a branch, so a condition never moves to a note. Keep a reason the brief gives with `because` in the guard, in a few words, such as `after a replan`.",
-    anchors: ["Keep a guard to 60 characters or fewer by cutting filler words, never a condition", "A note cannot restrict a branch, so a condition never moves to a note", "Keep a reason the brief gives with `because` in the guard, in a few words, such as `after a replan`"],
+    anchors: ["A note cannot restrict a branch, so a condition never moves to a note", "Keep a reason the brief gives with `because` in the guard, in a few words, such as `after a replan`"],
   },
   {
-    id: "sequence.reader.size", kind: "rule", file: "SKILL.md", lines: [108, 108], scenario: "draw-sequence", destination: sequenceWriting,
+    id: "sequence.reader.size", kind: "rule", file: "SKILL.md", lines: [108, 108], scenario: "draw-sequence",
+    destination: { drop: "lint", lintRules: ["sequence.participant-cap", "sequence.message-cap"], reason: "Enforced by sequence.participant-cap (max 6 participants) and sequence.message-cap (max 20 messages)." },
     text: "- Keep a diagram to about 5 participants and 20 messages. Split a larger flow into two blocks.",
-    anchors: ["Keep a diagram to about 5 participants and 20 messages, and split a larger flow into two blocks"],
+    anchors: [],
   },
   {
     id: "sequence.reader.notes", kind: "rule", file: "SKILL.md", lines: [109, 111], scenario: "draw-sequence", destination: sequenceWriting,
@@ -466,10 +471,10 @@ const SEQUENCE_UNITS: readonly UnitSpec[] = [
     anchors: ["Use a note only where the brief lists one, for one fact a message cannot carry", "Keep each condition the brief gives for that fact", "Start every note with a capital letter and every prose label with a lowercase letter"],
   },
   {
-    id: "sequence.reader.findings", kind: "rule", file: "SKILL.md", lines: [112, 112], scenario: "draw-sequence", destination: sequenceWriting,
+    id: "sequence.reader.findings", kind: "rule", file: "SKILL.md", lines: [112, 112], scenario: "draw-sequence",
+    destination: { drop: "lint", lintRules: ["long-label", "long-guard", "joined-calls", "leftward-call"], reason: "Reported directly by sequence lints in docs_check." },
     text: "- When a `docs_sequence_set_program` result lists a `long-label`, `long-guard`, `joined-calls` or `leftward-call` finding, fix it.",
-    anchors: ["Fix each `long-label`, `long-guard`, `joined-calls` or `leftward-call` finding in a `docs_sequence_set_program` result", "The lints of `docs_sequence_set_program` check four of them"],
-    behavior: { tools: ["docs_sequence_set_program"] },
+    anchors: [],
   },
   {
     id: "sequence.references", kind: "link", file: "SKILL.md", lines: [114, 117], scenario: "draw-sequence", destination: sequenceWriting,

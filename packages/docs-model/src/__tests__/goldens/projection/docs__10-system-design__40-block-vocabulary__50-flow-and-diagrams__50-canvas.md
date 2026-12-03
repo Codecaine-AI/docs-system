@@ -150,3 +150,9 @@ How agents edit canvas content: the vocabulary's flagship non-default instance o
 - The processing agent
 
   - Canvas declares an annotation-processing agent of its own, with a context loader and a router. The context loader assembles the canvas file, and the router discovers the agent from the registry.
+
+## Lints and Checks
+
+These block-specific checks run under Lints and Checks when an agent writes or checks this block.
+
+- `judge.diagram-readable` (Judge, Advise) checks that flags overlapping labels, clipped text, or illegible layout on rendered PNG.

@@ -88,7 +88,10 @@
         "b-codefam-adapter-p",
         "b-codefam-adapter-1",
         "b-codefam-adapter-2",
-        "b-codefam-adapter-3"
+        "b-codefam-adapter-3",
+        "h-lints-and-checks",
+        "p-lints-and-checks",
+        "tbl-lints-and-checks"
       ]
     },
     "b-14-code-lead-2": {
@@ -1587,11 +1590,11 @@
           "insert": " warning flags such a line. PDF export wraps code too. Like every layout rule in "
         },
         {
-          "insert": "Authoring Lints",
+          "insert": "Lints and Checks",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/10-doc-standards/80-authoring-lints"
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks"
             }
           }
         },
@@ -2819,6 +2822,162 @@
           "insert": " preserves the block id, so annotation and backlink targets survive every annotation edit."
         }
       ],
+      "children": []
+    },
+    "h-lints-and-checks": {
+      "id": "h-lints-and-checks",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Lints and Checks"
+        }
+      ],
+      "children": []
+    },
+    "p-lints-and-checks": {
+      "id": "p-lints-and-checks",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "These block-specific checks run under "
+        },
+        {
+          "insert": "Lints and Checks",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks"
+            }
+          }
+        },
+        {
+          "insert": " when an agent writes or checks this block."
+        }
+      ],
+      "children": []
+    },
+    "tbl-lints-and-checks": {
+      "id": "tbl-lints-and-checks",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Rule ID",
+          "Engine",
+          "Policy",
+          "What It Checks"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "insert": "code.annotation-note",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Give every code annotation a non-empty note explaining why those lines matter"
+          ],
+          [
+            [
+              {
+                "insert": "code.annotation-range",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Keep every code annotation range within the block's line count"
+          ],
+          [
+            [
+              {
+                "insert": "code.empty",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Keep every code block non-empty"
+          ],
+          [
+            [
+              {
+                "insert": "code.fenced-body",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Omit outer triple-backtick fences inside code block bodies except when language is markdown, md,"
+          ],
+          [
+            [
+              {
+                "insert": "code.language",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Set language on every code block"
+          ],
+          [
+            [
+              {
+                "insert": "code.length",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Advise",
+            "Keep code listings to 60 lines or fewer and mark omitted lines with a"
+          ],
+          [
+            [
+              {
+                "insert": "layout.code-line-width",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Advise",
+            "Keep code lines within 118 columns so lines do not wrap awkwardly in the"
+          ],
+          [
+            [
+              {
+                "insert": "judge.code-wrong-block",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Judge",
+            "Advise",
+            "Use file-tree for directory layouts, pseudocode for plain-word algorithms, and state-shape for JSON schema"
+          ]
+        ],
+        "title": "Block Lints and Checks"
+      },
       "children": []
     }
   }

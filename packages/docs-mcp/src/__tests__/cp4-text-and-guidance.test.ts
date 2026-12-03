@@ -1,0 +1,186 @@
+import { describe, expect, test } from "bun:test";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { isAgentMutationEnvelope, type DocDocument } from "@codecaine-ai/docs-model";
+import {
+  COMPONENT_MICRO_CARDS,
+  CORE_RULE_REGISTRY,
+  renderCoreAuthoringGuideXml,
+} from "../authoring-guide";
+import { STYLE_RULE_POLICY, judgmentRules } from "../lint-feedback";
+import { createDocsTools, type TaskBaselines } from "../tools";
+import { createInteractionService } from "../service";
+import { INSTRUCTIONS } from "../instructions";
+
+function memoryBaselines<T = DocDocument | null>(): TaskBaselines<T> {
+  const map = new Map<string, T>();
+  return {
+    get: (taskId, key) => map.get(`${taskId}::${key}`),
+    set: (taskId, key, doc) => { map.set(`${taskId}::${key}`, doc); },
+  };
+}
+
+describe("cp4 · Text, Page Checks, and 4-Layer XML Guidance", () => {
+  test("every gated rule in STYLE_RULE_POLICY, judgmentRules, and CORE_RULE_REGISTRY is documented and XML cards follow their own rules", () => {
+    const xml = renderCoreAuthoringGuideXml();
+    expect(xml).toContain("<docs_authoring_guide>");
+    expect(xml).toContain("Simplified Technical English (ASD-STE100)");
+    expect(xml).toContain("<how_it_works>");
+    expect(xml).toContain("<block_selection>");
+    // Self-dogfood: guide and all 14 cards must have zero em dashes and zero semicolons
+    expect(xml).not.toContain("—");
+    expect(xml).not.toContain(";");
+    const registryIds = new Set(CORE_RULE_REGISTRY.map((r) => r.id));
+    for (const [id, policy] of Object.entries(STYLE_RULE_POLICY)) {
+      if (policy.gate) expect(registryIds.has(id)).toBe(true);
+    }
+    for (const rule of judgmentRules) {
+      if (rule.gate) expect(registryIds.has(rule.id)).toBe(true);
+    }
+    for (const rule of CORE_RULE_REGISTRY) {
+      if (rule.card === "core" && rule.mode === "gate") {
+        expect(xml).toContain(rule.promptRule);
+      }
+    }
+    for (const [name, card] of Object.entries(COMPONENT_MICRO_CARDS)) {
+      expect(card.trim().startsWith("<")).toBe(true);
+      expect(card.trim().endsWith(">")).toBe(true);
+      expect(card).not.toContain("—");
+      expect(card).not.toContain(";");
+      expect(name.length).toBeGreaterThan(0);
+    }
+    // Always-on prompt stays under 800 bytes and 12 lines (mcp.test.ts invariant)
+    expect(INSTRUCTIONS.split("\n").length).toBeLessThanOrEqual(12);
+    expect(Buffer.byteLength(INSTRUCTIONS, "utf8")).toBeLessThanOrEqual(800);
+  });
+
+  test("gate runs STE rules + page density rules with one owner per rule", async () => {
+    const docsRoot = mkdtempSync(join(tmpdir(), "docs-cp4-gate-"));
+    try {
+      const baselines = memoryBaselines();
+      const tools = createDocsTools({
+        resolveProject: async () => ({ id: "p", docsRoot }),
+        taskBaselines: baselines,
+        judgmentEngine: undefined,
+      });
+      const byName = new Map(tools.map((t) => [t.name, t]));
+      const ctx = { taskId: "task-cp4" };
+
+      const created = await byName.get("docs_create")!.execute(
+        { project: "p", path: "10-text", title: "Text Checks", expected_absent: true },
+        ctx,
+      );
+      let hash = String(created.structuredContent!.hash);
+
+      // 1. Long sentence (>25 words) triggers ste.sentence-length and NOT duplicate writing.sentence-length
+      const longSentence = await byName.get("docs_insert")!.execute(
+        {
+          project: "p",
+          path: "10-text",
+          expected_hash: hash,
+          parentId: "root",
+          index: 0,
+          type: "paragraph",
+          markdown: "This single descriptive sentence intentionally keeps adding extra words one after another until it clearly exceeds the twenty five word limit enforced by the automated style gate.",
+        },
+        ctx,
+      );
+      expect(longSentence.isError).toBeUndefined();
+      expect(longSentence.structuredContent?.ok).toBe(false);
+      const issues1 = longSentence.structuredContent?.issues as Array<{ check: string }>;
+      expect(issues1.some((i) => i.check === "ste.sentence-length")).toBe(true);
+      expect(issues1.some((i) => i.check === "writing.sentence-length")).toBe(false);
+      hash = String(longSentence.structuredContent!.hash);
+
+      // 2. Stack 3 prose paragraphs in a row -> triggers page.wall-of-text
+      const p2 = await byName.get("docs_insert")!.execute(
+        { project: "p", path: "10-text", expected_hash: hash, parentId: "root", index: 1, type: "paragraph", markdown: "Second short paragraph." },
+        ctx,
+      );
+      hash = String(p2.structuredContent!.hash);
+      const p3 = await byName.get("docs_insert")!.execute(
+        { project: "p", path: "10-text", expected_hash: hash, parentId: "root", index: 2, type: "paragraph", markdown: "Third short paragraph." },
+        ctx,
+      );
+      expect(p3.isError).toBeUndefined();
+      expect(p3.structuredContent?.ok).toBe(false);
+      const issues3 = p3.structuredContent?.issues as Array<{ check: string }>;
+      expect(issues3.some((i) => i.check === "page.wall-of-text")).toBe(true);
+    } finally {
+      rmSync(docsRoot, { recursive: true, force: true });
+    }
+  });
+
+  test("docs_begin pushes XML authoring guide inline and docs_insert pushes component micro-card once per task", async () => {
+    const workspace = mkdtempSync(join(tmpdir(), "docs-cp4-service-"));
+    const docsDir = join(workspace, "docs");
+    mkdirSync(docsDir, { recursive: true });
+    writeFileSync(join(docsDir, "codecaine.docs.json"), JSON.stringify({ name: "Demo" }));
+    writeFileSync(join(docsDir, "doc.json"), JSON.stringify({ schemaVersion: 1, id: "root-doc", title: "Demo", root: "root", blocks: { root: { id: "root", type: "paragraph", props: {}, children: [] } } }));
+    const service = createInteractionService({
+      watchFs: false,
+      judgmentEngine: null,
+      managed: true,
+      env: { CODECAINE_DOCS_BUILD: "test" },
+    });
+    try {
+      const caps = await service.call(workspace, "docs_capabilities", {});
+      const topics = caps.structuredContent?.topics as Array<{ id: string; required_for: string[] }>;
+      const styleEntry = topics.find((t) => t.id === "style");
+      expect(styleEntry?.required_for).toEqual([]);
+      const projectId = (caps.structuredContent?.projects as Array<{ id: string }>)[0]!.id;
+
+      // docs_begin returns XML authoring guide inline and unlocks editing immediately
+      const begin = await service.call(workspace, "docs_begin", {});
+      expect(begin.isError).toBeUndefined();
+      const taskId = String(begin.structuredContent!.task_id);
+      expect(String(begin.structuredContent!.authoring_guide)).toContain("<docs_authoring_guide>");
+
+      // Create and insert a code block WITHOUT calling docs_guidance(style) first
+      const created = await service.call(workspace, "docs_create", {
+        project: projectId,
+        path: "10-sample",
+        title: "Sample",
+        expected_absent: true,
+        task_id: taskId,
+      });
+      expect(created.isError).toBeUndefined();
+      let hash = String(created.structuredContent!.hash);
+
+      // First docs_insert(type: "code") delivers <code_card> out-of-band while keeping envelope JSON pure
+      const firstCode = await service.call(workspace, "docs_insert", {
+        project: projectId,
+        path: "10-sample",
+        expected_hash: hash,
+        parentId: "root",
+        index: 0,
+        type: "code",
+        props: { language: "ts" },
+        markdown: "const x = 1;",
+        task_id: taskId,
+      });
+      expect(firstCode.isError).toBeUndefined();
+      expect(isAgentMutationEnvelope(firstCode.structuredContent)).toBe(true);
+      expect(firstCode.content.some((c) => c.type === "text" && c.text.includes("<code_card>"))).toBe(true);
+      hash = String(firstCode.structuredContent!.hash);
+
+      // Second docs_insert(type: "code") does NOT re-send <code_card>
+      const secondCode = await service.call(workspace, "docs_insert", {
+        project: projectId,
+        path: "10-sample",
+        expected_hash: hash,
+        parentId: "root",
+        index: 1,
+        type: "code",
+        props: { language: "ts" },
+        markdown: "const y = 2;",
+        task_id: taskId,
+      });
+      expect(secondCode.content.some((c) => c.type === "text" && c.text.includes("<code_card>"))).toBe(false);
+    } finally {
+      await service.close();
+      rmSync(workspace, { recursive: true, force: true });
+    }
+  });
+});

@@ -22,6 +22,8 @@
     "./changesets": "./src/changesets/index.ts",
     "./confine": "./src/confine.ts",
     "./component-lints": "./src/component-lints.ts",
+    "./render-registry": "./src/render-registry.ts",
+    "./judge": "./src/judge/index.ts",
     "./docs-tree": "./src/docs-tree.ts",
     "./tree-health": "./src/tree-health.ts",
     "./code-themes": "./src/code-themes.ts",

@@ -60,7 +60,10 @@
         "b-seqfam-adapter-step-4",
         "b-seqfam-adapter-li-undo",
         "b-seqfam-adapter-li-authority",
-        "b-seqfam-adapter-li-agent"
+        "b-seqfam-adapter-li-agent",
+        "h-lints-and-checks",
+        "p-lints-and-checks",
+        "tbl-lints-and-checks"
       ]
     },
     "b-23-sequence-lead-2": {
@@ -224,7 +227,7 @@
       "id": "b-23-sequence-embed-8",
       "type": "sequence",
       "props": {
-        "src": "assets/sequences/login-flow.sequence.json",
+        "src": "/assets/sequences/login-flow.sequence.json",
         "title": "Login flow"
       },
       "children": []
@@ -2122,6 +2125,240 @@
           "insert": "A sequence-specialist processing agent handles the type's annotations. Its context loader assembles the sequence source instead of the doc render alone, and its writeback path is the forwarding above."
         }
       ],
+      "children": []
+    },
+    "h-lints-and-checks": {
+      "id": "h-lints-and-checks",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Lints and Checks"
+        }
+      ],
+      "children": []
+    },
+    "p-lints-and-checks": {
+      "id": "p-lints-and-checks",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "These block-specific checks run under "
+        },
+        {
+          "insert": "Lints and Checks",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks"
+            }
+          }
+        },
+        {
+          "insert": " when an agent writes or checks this block."
+        }
+      ],
+      "children": []
+    },
+    "tbl-lints-and-checks": {
+      "id": "tbl-lints-and-checks",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Rule ID",
+          "Engine",
+          "Policy",
+          "What It Checks"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "insert": "sequence.empty-items",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Include at least one message, fragment, or note inside seq"
+          ],
+          [
+            [
+              {
+                "insert": "sequence.empty-participants",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Declare at least one participant in every sequence sidecar"
+          ],
+          [
+            [
+              {
+                "insert": "sequence.src-missing",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Set props.src on every sequence block to a bundle-relative ./assets/sequences/<name>.sequence.json sidecar created via docs_component_create"
+          ],
+          [
+            [
+              {
+                "insert": "sequence.style-override",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Leave sidecar style empty ({}) so sequence diagrams inherit the locked Docs theme"
+          ],
+          [
+            [
+              {
+                "insert": "sequence.unreadable",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Ensure the referenced sequence sidecar file exists on disk and parses as a valid"
+          ],
+          [
+            [
+              {
+                "insert": "crossed-columns",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Advise",
+            "Order busy participants next to each other so arrows do not cross 2 or"
+          ],
+          [
+            [
+              {
+                "insert": "joined-calls",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Advise",
+            "Draw one arrow per call instead of joining two calls on one arrow with"
+          ],
+          [
+            [
+              {
+                "insert": "leftward-call",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Advise",
+            "Place the first caller in column 1 and each callee to the right of"
+          ],
+          [
+            [
+              {
+                "insert": "long-guard",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Advise",
+            "Keep fragment guards to 60 characters or fewer by trimming filler words without dropping"
+          ],
+          [
+            [
+              {
+                "insert": "long-label",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Advise",
+            "Keep plain-word message labels to 40 characters or fewer and code calls to 56"
+          ],
+          [
+            [
+              {
+                "insert": "sequence.message-cap",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Advise",
+            "Keep a sequence diagram to 20 messages or fewer and split longer flows into"
+          ],
+          [
+            [
+              {
+                "insert": "sequence.participant-cap",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Advise",
+            "Keep a sequence diagram to 6 participants or fewer and split wider flows into"
+          ],
+          [
+            [
+              {
+                "insert": "sequence.unused-participant",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Advise",
+            "Remove declared participants that appear in no message or note"
+          ],
+          [
+            [
+              {
+                "insert": "judge.sequence-visual-quality",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Judge",
+            "Advise",
+            "Inspect the rendered sequence PNG for accurate arrow semantics, branch replies, participant clarity, and"
+          ]
+        ],
+        "title": "Block Lints and Checks"
+      },
       "children": []
     }
   }

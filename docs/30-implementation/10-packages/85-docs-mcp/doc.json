@@ -551,11 +551,11 @@
           "insert": ". Repair them or state what remains unresolved. "
         },
         {
-          "insert": "Authoring Lints",
+          "insert": "Lints and Checks",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/10-doc-standards/80-authoring-lints"
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks"
             }
           }
         },
@@ -589,7 +589,7 @@
           }
         },
         {
-          "insert": ", which Authoring Lints describes. jev-engine.ts answers those rules."
+          "insert": ", which Lints and Checks describes. jev-engine.ts answers those rules."
         }
       ],
       "children": []
@@ -1959,6 +1959,326 @@
       ],
       "children": []
     },
+    "mcp-asset-path": {
+      "id": "mcp-asset-path",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "docs_asset_upload",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " takes exactly one of "
+        },
+        {
+          "insert": "file_path",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " or "
+        },
+        {
+          "insert": "base64",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". With "
+        },
+        {
+          "insert": "file_path",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", the client reads a file on its own machine, so an agent on a laptop can add a screenshot to a page on the central server."
+        }
+      ],
+      "children": []
+    },
+    "mcp-asset-client": {
+      "id": "mcp-asset-client",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Client"
+        }
+      ],
+      "children": [
+        "mcp-asset-client-1",
+        "mcp-asset-client-2",
+        "mcp-asset-client-3"
+      ]
+    },
+    "mcp-asset-client-1": {
+      "id": "mcp-asset-client-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "uploadAssetFile",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "asset-upload.ts",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " serves the MCP bridge in "
+        },
+        {
+          "insert": "mcp.ts",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and the "
+        },
+        {
+          "insert": "call",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " command in "
+        },
+        {
+          "insert": "cli.ts",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", in remote and local mode."
+        }
+      ],
+      "children": []
+    },
+    "mcp-asset-client-2": {
+      "id": "mcp-asset-client-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "It streams the file, not base64, to "
+        },
+        {
+          "insert": "/projects/<id>/api/assets",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", or "
+        },
+        {
+          "insert": "/api/assets/video",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for a video type, on the server of the call's route, with that route's bearer token."
+        }
+      ],
+      "children": []
+    },
+    "mcp-asset-client-3": {
+      "id": "mcp-asset-client-3",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "A relative "
+        },
+        {
+          "insert": "file_path",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " resolves against the client workspace. "
+        },
+        {
+          "insert": "filename",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " defaults to the file's name, and "
+        },
+        {
+          "insert": "content_type",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to the type of its extension."
+        }
+      ],
+      "children": []
+    },
+    "mcp-asset-server": {
+      "id": "mcp-asset-server",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Server"
+        }
+      ],
+      "children": [
+        "mcp-asset-server-1",
+        "mcp-asset-server-2",
+        "mcp-asset-server-3",
+        "mcp-asset-server-4",
+        "mcp-asset-server-6",
+        "mcp-asset-server-5"
+      ]
+    },
+    "mcp-asset-server-1": {
+      "id": "mcp-asset-server-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "The body is the raw file, with "
+        },
+        {
+          "insert": "bundlePath",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "filename",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in the query and the task ID in the "
+        },
+        {
+          "insert": "x-docs-task-id",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " header."
+        }
+      ],
+      "children": []
+    },
+    "mcp-asset-server-2": {
+      "id": "mcp-asset-server-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "uiRequest",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "service.ts",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " gives such an upload the gates of a tool write: a live task whose workspace holds the project, and topic style read. Each refusal is the tool write's refusal."
+        }
+      ],
+      "children": []
+    },
+    "mcp-asset-server-3": {
+      "id": "mcp-asset-server-3",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "A Docs Workbench upload is multipart with no task header, and it passes as before."
+        }
+      ],
+      "children": []
+    },
+    "mcp-asset-server-4": {
+      "id": "mcp-asset-server-4",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "The caps stay 20 MiB for an image or attachment and 64 MiB for an mp4, webm, mov, or m4v video."
+        }
+      ],
+      "children": []
+    },
+    "mcp-asset-server-6": {
+      "id": "mcp-asset-server-6",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "writeUploadedAsset",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " streams to a temp file in the target folder and renames it into place, and a failed or over-cap write removes the temp file."
+        }
+      ],
+      "children": []
+    },
+    "mcp-asset-server-5": {
+      "id": "mcp-asset-server-5",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "The server tool refuses "
+        },
+        {
+          "insert": "file_path",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", so a server never reads a path that a client sent."
+        }
+      ],
+      "children": []
+    },
     "mcp-guide-8": {
       "id": "mcp-guide-8",
       "type": "heading",
@@ -2610,326 +2930,6 @@
         },
         {
           "insert": " builds the app before replacement, signs the native runtimes with the pinned certificate, and registers launchd. JavaScript artifacts live outside the signed bundle so source changes preserve the executable identity. The LaunchAgent uses interactive scheduling for responsive local requests while remaining a background application."
-        }
-      ],
-      "children": []
-    },
-    "mcp-asset-path": {
-      "id": "mcp-asset-path",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "docs_asset_upload",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " takes exactly one of "
-        },
-        {
-          "insert": "file_path",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " or "
-        },
-        {
-          "insert": "base64",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". With "
-        },
-        {
-          "insert": "file_path",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", the client reads a file on its own machine, so an agent on a laptop can add a screenshot to a page on the central server."
-        }
-      ],
-      "children": []
-    },
-    "mcp-asset-client": {
-      "id": "mcp-asset-client",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Client"
-        }
-      ],
-      "children": [
-        "mcp-asset-client-1",
-        "mcp-asset-client-2",
-        "mcp-asset-client-3"
-      ]
-    },
-    "mcp-asset-server": {
-      "id": "mcp-asset-server",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Server"
-        }
-      ],
-      "children": [
-        "mcp-asset-server-1",
-        "mcp-asset-server-2",
-        "mcp-asset-server-3",
-        "mcp-asset-server-4",
-        "mcp-asset-server-6",
-        "mcp-asset-server-5"
-      ]
-    },
-    "mcp-asset-client-1": {
-      "id": "mcp-asset-client-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "uploadAssetFile",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " in "
-        },
-        {
-          "insert": "asset-upload.ts",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " serves the MCP bridge in "
-        },
-        {
-          "insert": "mcp.ts",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " and the "
-        },
-        {
-          "insert": "call",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " command in "
-        },
-        {
-          "insert": "cli.ts",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", in remote and local mode."
-        }
-      ],
-      "children": []
-    },
-    "mcp-asset-client-2": {
-      "id": "mcp-asset-client-2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "It streams the file, not base64, to "
-        },
-        {
-          "insert": "/projects/<id>/api/assets",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", or "
-        },
-        {
-          "insert": "/api/assets/video",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " for a video type, on the server of the call's route, with that route's bearer token."
-        }
-      ],
-      "children": []
-    },
-    "mcp-asset-client-3": {
-      "id": "mcp-asset-client-3",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A relative "
-        },
-        {
-          "insert": "file_path",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " resolves against the client workspace. "
-        },
-        {
-          "insert": "filename",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " defaults to the file's name, and "
-        },
-        {
-          "insert": "content_type",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " to the type of its extension."
-        }
-      ],
-      "children": []
-    },
-    "mcp-asset-server-1": {
-      "id": "mcp-asset-server-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The body is the raw file, with "
-        },
-        {
-          "insert": "bundlePath",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " and "
-        },
-        {
-          "insert": "filename",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " in the query and the task ID in the "
-        },
-        {
-          "insert": "x-docs-task-id",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " header."
-        }
-      ],
-      "children": []
-    },
-    "mcp-asset-server-2": {
-      "id": "mcp-asset-server-2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "uiRequest",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " in "
-        },
-        {
-          "insert": "service.ts",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " gives such an upload the gates of a tool write: a live task whose workspace holds the project, and topic style read. Each refusal is the tool write's refusal."
-        }
-      ],
-      "children": []
-    },
-    "mcp-asset-server-3": {
-      "id": "mcp-asset-server-3",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A Docs Workbench upload is multipart with no task header, and it passes as before."
-        }
-      ],
-      "children": []
-    },
-    "mcp-asset-server-4": {
-      "id": "mcp-asset-server-4",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The caps stay 20 MiB for an image or attachment and 64 MiB for an mp4, webm, mov, or m4v video."
-        }
-      ],
-      "children": []
-    },
-    "mcp-asset-server-5": {
-      "id": "mcp-asset-server-5",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The server tool refuses "
-        },
-        {
-          "insert": "file_path",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", so a server never reads a path that a client sent."
-        }
-      ],
-      "children": []
-    },
-    "mcp-asset-server-6": {
-      "id": "mcp-asset-server-6",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "writeUploadedAsset",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " streams to a temp file in the target folder and renames it into place, and a failed or over-cap write removes the temp file."
         }
       ],
       "children": []

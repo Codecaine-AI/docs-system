@@ -2,15 +2,15 @@ import { newRunId, openActionLog, type ActionLog } from '@codecaine-ai/action-lo
 
 type RpcBody = { name: string; arguments?: Record<string, unknown>; identity?: { runId?: string; threadId?: string | null; agent?: string | null } };
 
-/** "<n> findings", "ok" or "refused": a write's style_findings {shown, omitted} plus a read or check's lint.findings. A failed check still counts its findings. Error detail stays out, because validation text can echo the page's content. */
+/** "<n> issues", "<n> findings", "ok" or "refused": distinguishes refused calls (isError: true) from saved-with-issues (ok: false without isError). Error detail stays out, because validation text can echo the page's content. */
 export function summarize(result: any): string {
  const data = result?.structuredContent ?? {};
- const style = data.style_findings;
- const styleCount = Array.isArray(style?.shown) ? style.shown.length + (Number(style.omitted) || 0) : 0;
+ if (result?.isError === true) return 'refused';
+ const issueCount = Array.isArray(data.issues) ? data.issues.length : 0;
+ if (issueCount) return `${issueCount} issues`;
  const lintCount = Array.isArray(data.lint?.findings) ? data.lint.findings.length : 0;
- const count = styleCount + lintCount;
- if (count) return `${count} findings`;
- return result?.isError || data.ok === false ? 'refused' : 'ok';
+ if (lintCount) return `${lintCount} findings`;
+ return data.ok === false ? 'refused' : 'ok';
 }
 
 /**
@@ -32,7 +32,7 @@ export function createRpcRecorder(options: { logPath?: string } = {}) {
    const runId = identity.runId || daemonRunId;
    const args = body.arguments ?? {};
    const data = result?.structuredContent ?? {};
-   const refused = result?.isError === true || data.ok === false;
+   const refused = result?.isError === true;
    if (body.name === 'docs_begin' && !refused && typeof args.thread_id === 'string' && args.thread_id) log.bindThread(runId, args.thread_id);
    if (body.name === 'docs_begin' && !refused && typeof data.task_id === 'string' && typeof data.snapshot_id === 'string') taskSnapshots.set(data.task_id, data.snapshot_id);
    const snapshotId = typeof data.snapshot_id === 'string' ? data.snapshot_id : (typeof args.task_id === 'string' ? taskSnapshots.get(args.task_id) : undefined) ?? null;

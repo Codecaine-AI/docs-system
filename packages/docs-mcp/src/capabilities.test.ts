@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { serializeDocDocument, type DocDocument } from "@codecaine-ai/docs-model";
 import { GUIDANCE_TOPICS, loadGuidance, setServedTextHook } from "./guidance";
+import { CORE_RULE_REGISTRY } from "./authoring-guide";
 import { SCENARIOS, guidanceManifest, type ManifestUnit } from "./guidance-manifest";
 import { createInteractionService } from "./service";
 import pkg from "../package.json";
@@ -19,21 +20,22 @@ describe("coverage", () => {
       const keys = Object.keys(destination).sort().join(",");
       if (keys === "topic") return GUIDANCE_TOPICS.includes(destination.topic as string) ? [] : [`${unit.id}: unknown topic ${destination.topic}`];
       if (keys === "drop,reason") return ["instruments", "skill-folder"].includes(destination.drop as string) && String(destination.reason).trim() !== "" ? [] : [`${unit.id}: a drop names instruments or skill-folder and a reason`];
+      if (keys === "drop,lintRules,reason") return destination.drop === "lint" && Array.isArray(destination.lintRules) && destination.lintRules.length > 0 && String(destination.reason).trim() !== "" ? [] : [`${unit.id}: a lint drop names drop:"lint", lintRules, and a reason`];
       if (keys === "keep,reason") return String(destination.keep).trim() !== "" && String(destination.reason).trim() !== "" ? [] : [`${unit.id}: a keep names its place and a reason`];
       return [`${unit.id}: destination ${JSON.stringify(destination)} is not a topic, a drop or a keep`];
     });
     expect(findings).toEqual([]);
     expect(new Set(manifest.map(unit => unit.id)).size).toBe(manifest.length);
     expect(manifest.filter(unit => !(unit.scenario in SCENARIOS)).map(unit => unit.id)).toEqual([]);
-    // Each unit is proved by its anchors, except a skill-folder drop, which nothing serves.
-    const unanchored = (unit: ManifestUnit) => "drop" in unit.destination && unit.destination.drop === "skill-folder";
+    // Each unit is proved by its anchors, except a skill-folder or lint drop (checked by lintRules in CORE_RULE_REGISTRY).
+    const unanchored = (unit: ManifestUnit) => "drop" in unit.destination && (unit.destination.drop === "skill-folder" || unit.destination.drop === "lint");
     expect(manifest.filter(unit => unanchored(unit) !== (unit.anchors.length === 0)).map(unit => unit.id)).toEqual([]);
   });
 });
 
 // In process, never through the daemon: ensureDaemon reuses a running daemon without a code check.
 test("lists 88 tools, built from createDocsTools plus the metadata tools", () => {
-  const service = createInteractionService({ judgmentEngine: null });
+  const service = createInteractionService({ judgmentEngine: null, managed: true, env: { CODECAINE_DOCS_BUILD: "test" } });
   try {
     const tools = service.listTools();
     const names = tools.map(tool => tool.name);
@@ -69,7 +71,7 @@ const INDEX_FIELDS = ["ok", "protocol_version", "server_version", "tool_contract
 describe("docs_capabilities", () => {
   let service: ReturnType<typeof createInteractionService>;
   let workspace: string;
-  beforeAll(async () => { service = createInteractionService({ judgmentEngine: null }); workspace = await workspaceWith(["alpha", "beta"]); });
+  beforeAll(async () => { service = createInteractionService({ judgmentEngine: null, managed: true, env: { CODECAINE_DOCS_BUILD: "test" } }); workspace = await workspaceWith(["alpha", "beta"]); });
   afterAll(async () => { await Bun.sleep(30); service.close(); await rm(workspace, { recursive: true, force: true }); });
   const call = async (name: string, args: Record<string, unknown> = {}, cwd = workspace) => (await service.call(cwd, name, args)).structuredContent as Record<string, any>;
 
@@ -95,52 +97,54 @@ describe("docs_capabilities", () => {
     const style = index.topics[0];
     expect(style.bytes).toBe(Buffer.byteLength((await call("docs_guidance", { topic: "style" })).guidance));
     const gates = Object.fromEntries(index.topics.filter((topic: any) => topic.required_for.length > 0).map((topic: any) => [topic.id, topic.required_for]));
-    expect(Object.keys(gates)).toEqual(["style", "sequence-writing"]);
-    expect(style.required_for).toEqual(expect.arrayContaining(["docs_write_text", "docs_apply_ops", "docs_insert"]));
+    expect(Object.keys(gates)).toEqual(["sequence-writing"]);
+    expect(style.required_for).toEqual([]);
     expect(gates["sequence-writing"]).toEqual(["docs_component_create", "docs_sequence_set_program"]);
   });
 
-  test("required_for lists exactly the writes the service refuses until the task reads the topic", async () => {
+  test("required_for lists exactly the writes the service refuses until the task receives the card", async () => {
     const { topics, projects } = await call("docs_capabilities");
-    const { task_id } = await call("docs_begin");
-    const gated: string[] = [];
-    for (const { name } of service.listTools()) {
-      if (["docs_capabilities", "docs_begin", "docs_guidance"].includes(name)) continue;
-      if ((await call(name, { task_id, project: projects[0].id, path: "page" })).detail === STYLE_GATE) gated.push(name);
-    }
-    expect(gated.sort()).toEqual([...topics[0].required_for].sort());
-    // A task that read style is refused only the sequence writes, and only for a sequence.
-    await call("docs_guidance", { task_id, topic: "style" });
+    // docs_begin pushes the core XML authoring guide inline, so style has no extra gate.
+    expect(topics[0].required_for).toEqual([]);
     const sequence: string[] = [];
     for (const { name } of service.listTools()) {
       if (["docs_capabilities", "docs_begin", "docs_guidance"].includes(name)) continue;
-      if ((await call(name, { task_id, project: projects[0].id, path: "page", component: "sequence" })).detail === SEQUENCE_GATE) sequence.push(name);
+      const { task_id } = await call("docs_begin");
+      const res = await call(name, { task_id, project: projects[0].id, path: "page", component: "sequence" });
+      if (typeof res.detail === "string" && res.detail.includes(SEQUENCE_GATE)) sequence.push(name);
     }
     expect(sequence).toEqual(topics.find((topic: any) => topic.id === "sequence-writing").required_for);
-    expect((await call("docs_component_create", { task_id, project: projects[0].id, path: "page", component: "canvas" })).detail).not.toBe(SEQUENCE_GATE);
+    const { task_id } = await call("docs_begin");
+    expect(String((await call("docs_component_create", { task_id, project: projects[0].id, path: "page", component: "canvas" })).detail ?? "")).not.toContain(SEQUENCE_GATE);
   });
 
-  test("a sequence write is refused until the task reads topic sequence-writing, and succeeds after the read", async () => {
+  test("a sequence write is refused once with <sequence_card> inline, then succeeds on retry", async () => {
     const own = await workspaceWith(["gamma"]);
     try {
       const at = (name: string, args: Record<string, unknown> = {}) => call(name, args, own);
       const project = (await at("docs_capabilities")).projects[0].id;
-      const styled = async () => { const { task_id } = await at("docs_begin"); await at("docs_guidance", { task_id, topic: "style" }); return task_id as string; };
+      const styled = async () => String((await at("docs_begin")).task_id);
       const src = "./assets/sequences/gate.sequence.json";
       const create = async (task_id: string) => at("docs_component_create", { task_id, project, path: "page", expected_hash: (await at("docs_read", { project, path: "page" })).hash, component: "sequence", src, document: { version: 1, id: "gate", participants: [], items: [], style: {} } });
       const first = await styled();
-      expect(await create(first)).toMatchObject({ ok: false, detail: SEQUENCE_GATE });
-      expect((await at("docs_guidance", { task_id: first, topic: "sequence-writing" })).guidance).toContain("## Writing for the Reader");
+      const firstRefusal = await create(first);
+      expect(firstRefusal.ok).toBe(false);
+      expect(String(firstRefusal.detail)).toContain(SEQUENCE_GATE);
+      expect(String(firstRefusal.detail)).toContain("<sequence_card>");
+      // Refusal already delivered <sequence_card> and unlocked the task (1 retry, 0 extra lookup calls).
       expect((await create(first)).ok).toBe(true);
       const { blockId } = await at("docs_insert", { task_id: first, project, path: "page", expected_hash: (await at("docs_read", { project, path: "page" })).hash, parentId: "root", index: 1, type: "sequence", props: { src } });
-      // The read is per task: a new task that read only style is refused the program write.
+      // The card is per task: a new task is refused once with <sequence_card> inline, then succeeds on retry.
       const second = await styled();
       const read = await at("docs_component_read", { project, path: "page", blockId });
       const write = { task_id: second, project, path: "page", blockId, expected_hash: read.doc_hash, expected_component_hash: read.hash, params: { program: "participant 1 text=client kind=actor\nparticipant 2 text=service\n\nseq\n  1 > 2 text=request\n" } };
-      expect(await at("docs_sequence_set_program", write)).toMatchObject({ ok: false, detail: SEQUENCE_GATE });
+      const secondRefusal = await at("docs_sequence_set_program", write);
+      expect(secondRefusal.ok).toBe(false);
+      expect(String(secondRefusal.detail)).toContain(SEQUENCE_GATE);
+      expect(String(secondRefusal.detail)).toContain("<sequence_card>");
       expect((await at("docs_component_read", { project, path: "page", blockId })).hash).toBe(read.hash);
-      await at("docs_guidance", { task_id: second, topic: "sequence-writing" });
-      expect(await at("docs_sequence_set_program", write)).toMatchObject({ ok: true, program: expect.stringContaining("1 > 2 text=request") });
+      expect(await at("docs_sequence_set_program", write)).toMatchObject({ ok: true, hash: expect.any(String), patch_id: expect.any(String) });
+      expect((await at("docs_component_read", { project, path: "page", blockId })).hash).not.toBe(read.hash);
     } finally { await Bun.sleep(30); await rm(own, { recursive: true, force: true }); }
   });
 
@@ -187,7 +191,7 @@ function contractFindings(unit: ManifestUnit, served: string, observed: Observed
     if (!observed.tools.has(tool)) findings.push(`${unit.id}: ${tool} is not in tools/list`);
     if (!served.includes(tool)) findings.push(`${unit.id}: the served text does not name ${tool}`);
   }
-  if (unit.behavior?.refusal !== undefined && !observed.refusals.includes(unit.behavior.refusal)) findings.push(`${unit.id}: the service refuses with ${JSON.stringify(observed.refusals)}`);
+  if (unit.behavior?.refusal !== undefined && !observed.refusals.some((r) => typeof r === "string" && r.includes(unit.behavior!.refusal!))) findings.push(`${unit.id}: the service refuses with ${JSON.stringify(observed.refusals)}`);
   return findings;
 }
 
@@ -211,7 +215,7 @@ describe("manifest contract", () => {
     return "topic" in destination ? (await call("docs_guidance", { task_id, topic: destination.topic })).guidance : undefined;
   }
   beforeAll(async () => {
-    service = createInteractionService({ judgmentEngine: null });
+    service = createInteractionService({ judgmentEngine: null, managed: true, env: { CODECAINE_DOCS_BUILD: "test" } });
     workspace = await workspaceWith(["alpha"]);
     const { projects } = await call("docs_capabilities");
     ({ task_id } = await call("docs_begin"));
@@ -246,5 +250,18 @@ describe("manifest contract", () => {
     expect(survivors).toEqual([]);
     expect(JSON.stringify(manifest)).toBe(before);
     expect(JSON.stringify(await guidanceManifest())).toBe(before);
+  });
+
+  test("every manifest unit dropped to lint names real rules registered in CORE_RULE_REGISTRY", () => {
+    const knownRules = new Set(CORE_RULE_REGISTRY.map((r) => r.id));
+    const lintDrops = manifest.filter((u) => "drop" in u.destination && u.destination.drop === "lint");
+    expect(lintDrops.length).toBeGreaterThan(0);
+    for (const unit of lintDrops) {
+      const dest = unit.destination as { drop: "lint"; lintRules: readonly string[] };
+      expect(dest.lintRules.length).toBeGreaterThan(0);
+      for (const ruleId of dest.lintRules) {
+        expect(knownRules.has(ruleId)).toBe(true);
+      }
+    }
   });
 });
