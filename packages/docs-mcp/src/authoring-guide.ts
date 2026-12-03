@@ -9,6 +9,8 @@
  * and no label-colon bullet openers. Enforced by cp4-text-and-guidance.test.ts.
  */
 
+import { renderBlockSelectionXml } from "@codecaine-ai/docs-model/block-choice";
+
 export type GuidanceCardTarget =
   | "core"
   | "sequence"
@@ -1149,6 +1151,15 @@ export const CORE_RULE_REGISTRY: readonly AuthoringRuleSpec[] = [
     mode: "gate",
     promptRule: "Set file-explorer props.title to what the files are, never a raw folder or repo path.",
   },
+  // --- cp17 cross-block routing check ---
+  {
+    id: "judge.shape-in-prose",
+    card: "core",
+    section: "page_shape",
+    engine: "judge",
+    mode: "advise",
+    promptRule: "Move any structured shape in prose into its matching typed block from the block-choice map (state-shape, structured-table, interaction-surface, sequence, stack, process-outline, file-tree, file-explorer, call-stack, component-tree, code, pseudocode, or image-grid).",
+  },
 ];
 
 /** IDs of cp4+ rules (docs-style STE, page-density, and block lints) that gate directly inside runWriteGate. */
@@ -1238,31 +1249,7 @@ export function renderCoreAuthoringGuideXml(): string {
     `    </skim_path>`,
     `  </page_shape>`,
     ``,
-    `  <block_selection>`,
-    `    <visual_and_diagrams>`,
-    `      - Use sequence for a bounded interaction over time (calls, returns, waits, retries, and failures between participants).`,
-    `      - Use canvas for system architecture, ownership boundaries, spatial layout, dependencies, or free-form graphs.`,
-    `      - Use stack for vertical layering and the exact rule enforced at each boundary line between layers.`,
-    `      - Use html for a self-contained HTML and CSS UI mockup, wireframe, annotated layout, or interactive diagram.`,
-    `      - Use image, image-grid, video, or app-embed for visual evidence, side-by-side comparisons, or live app views.`,
-    `    </visual_and_diagrams>`,
-    `    <structured_engineering>`,
-    `      - Use state-shape for persisted or in-memory state schemas, nested typed fields, optionality, and a real JSON example.`,
-    `      - Use interaction-surface for actions, queries, and events on a state or system with parameters, return shapes, and example calls.`,
-    `      - Use structured-table for a side-by-side comparison, index, or matrix sharing the same columns across rows.`,
-    `      - Use process-outline for an expected execution workflow with nested Title Case phases and actor-action substeps.`,
-    `      - Use code for verbatim annotated source listings as implementation evidence.`,
-    `      - Use pseudocode for an algorithm or logic diff in plain words without source-language syntax noise.`,
-    `      - Use call-stack for an exact function-to-function call path with file and line numbers plus branch or change markers.`,
-    `      - Use component-tree for a React or UI render hierarchy showing which component renders which.`,
-    `      - Use file-tree for a directory layout explaining what each folder or file owns.`,
-    `      - Use file-explorer for a changed-files sidebar view with +, -, ~, and > diff gutter markers.`,
-    `    </structured_engineering>`,
-    `    <dynamic_cards>`,
-    `      - First use of a block (via docs_insert, docs_component_create, or docs_component_read) pushes that block's full XML card automatically once per task.`,
-    `      - Call docs_guidance with component set to the block name anytime you want its deep corpus chapter.`,
-    `    </dynamic_cards>`,
-    `  </block_selection>`,
+    renderBlockSelectionXml(),
     ``,
     `  <feedback>`,
     `    - Every page-mutating tool returns AgentMutationEnvelope with ok, hash, optional issues, and continuation tokens.`,

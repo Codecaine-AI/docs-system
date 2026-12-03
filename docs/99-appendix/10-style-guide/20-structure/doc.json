@@ -510,62 +510,7 @@
         ],
         "rows": [
           [
-            "Data fields and an example instance",
-            [
-              {
-                "insert": "state-shape",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ]
-          ],
-          [
-            "Files and folders",
-            [
-              {
-                "insert": "file-tree",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ]
-          ],
-          [
-            "Expected execution path of a system",
-            [
-              {
-                "insert": "process-outline",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ]
-          ],
-          [
-            "Operations on a state",
-            [
-              {
-                "insert": "interaction-surface",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ]
-          ],
-          [
-            "Layers and the rule at each line",
-            [
-              {
-                "insert": "stack",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ]
-          ],
-          [
-            "Connections, ownership, or a pipeline",
+            "System map, ownership boundaries, or free-form graph",
             [
               {
                 "insert": "canvas",
@@ -576,7 +521,7 @@
             ]
           ],
           [
-            "Calls and returns between participants",
+            "Time-ordered calls, returns, waits, retries, and branches",
             [
               {
                 "insert": "sequence",
@@ -587,10 +532,10 @@
             ]
           ],
           [
-            "Rows that compare the same fields",
+            "Vertical architectural layers and boundary rules",
             [
               {
-                "insert": "structured-table",
+                "insert": "stack",
                 "attributes": {
                   "code": true
                 }
@@ -598,7 +543,7 @@
             ]
           ],
           [
-            "A screen or a physical layout",
+            "UI mockup, wireframe, physical layout, or interactive model",
             [
               {
                 "insert": "html",
@@ -609,10 +554,153 @@
             ]
           ],
           [
-            "Two or more images of one thing from different angles or stages",
+            "Side-by-side comparison, matrix, or index",
+            [
+              {
+                "insert": "structured-table",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            "Persisted or in-memory data schema and example",
+            [
+              {
+                "insert": "state-shape",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            "Actions, queries, commands, or events on a system",
+            [
+              {
+                "insert": "interaction-surface",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            "Verbatim source snippet with line annotations",
+            [
+              {
+                "insert": "code",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            "Algorithm or logic diff in plain words",
+            [
+              {
+                "insert": "pseudocode",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            "Expected execution workflow with phases and actor-action steps",
+            [
+              {
+                "insert": "process-outline",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            "Exact function-to-function call path with file:line sources",
+            [
+              {
+                "insert": "call-stack",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            "React or UI component render hierarchy",
+            [
+              {
+                "insert": "component-tree",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            "Static directory and file layout",
+            [
+              {
+                "insert": "file-tree",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            "Changed-files editor sidebar with +, -, ~, > markers",
+            [
+              {
+                "insert": "file-explorer",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            "One standalone illustration, photo, or screenshot",
+            [
+              {
+                "insert": "image",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            "Two or more related images side by side",
             [
               {
                 "insert": "image-grid",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            "Motion walkthrough, demo recording, or external clip",
+            [
+              {
+                "insert": "video",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            "Live interactive app view inside the page",
+            [
+              {
+                "insert": "app-embed",
                 "attributes": {
                   "code": true
                 }

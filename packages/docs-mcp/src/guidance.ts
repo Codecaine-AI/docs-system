@@ -38,6 +38,7 @@ export type GuidanceSnapshot = {
 const hashGuidanceContent = (content: string): string => createHash("sha256").update(content).digest("hex");
 const runtimeFiles = [
   "packages/docs-model/src/authoring-guidance.ts",
+  "packages/docs-model/src/block-choice.ts",
   "packages/docs-model/src/visual-component-guidance.ts",
   "packages/docs-model/src/project-markdown.ts",
   ...componentGuidance().map(component => `packages/docs-model/src/components/${component.name}/manifest.ts`),

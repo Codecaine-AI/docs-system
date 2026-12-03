@@ -27,6 +27,7 @@
     "./writing/prose": "./src/writing/prose.ts",
     "./visual-component-guidance": "./src/visual-component-guidance.ts",
     "./authoring-guidance": "./src/authoring-guidance.ts",
+    "./block-choice": "./src/block-choice.ts",
     "./bundle-src": "./src/bundle-src.ts",
     "./envelope": "./src/envelope.ts",
     "./bundle-src-fixtures": "./src/bundle-src.fixtures.ts",

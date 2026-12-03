@@ -76,16 +76,24 @@ Typed blocks are the main value of this docs system. A typed block shows a shape
 
 | Shape in the section | Typed block |
 | --- | --- |
-| Data fields and an example instance | `state-shape` |
-| Files and folders | `file-tree` |
-| Expected execution path of a system | `process-outline` |
-| Operations on a state | `interaction-surface` |
-| Layers and the rule at each line | `stack` |
-| Connections, ownership, or a pipeline | `canvas` |
-| Calls and returns between participants | `sequence` |
-| Rows that compare the same fields | `structured-table` |
-| A screen or a physical layout | `html` |
-| Two or more images of one thing from different angles or stages | `image-grid` |
+| System map, ownership boundaries, or free-form graph | `canvas` |
+| Time-ordered calls, returns, waits, retries, and branches | `sequence` |
+| Vertical architectural layers and boundary rules | `stack` |
+| UI mockup, wireframe, physical layout, or interactive model | `html` |
+| Side-by-side comparison, matrix, or index | `structured-table` |
+| Persisted or in-memory data schema and example | `state-shape` |
+| Actions, queries, commands, or events on a system | `interaction-surface` |
+| Verbatim source snippet with line annotations | `code` |
+| Algorithm or logic diff in plain words | `pseudocode` |
+| Expected execution workflow with phases and actor-action steps | `process-outline` |
+| Exact function-to-function call path with file:line sources | `call-stack` |
+| React or UI component render hierarchy | `component-tree` |
+| Static directory and file layout | `file-tree` |
+| Changed-files editor sidebar with +, -, ~, > markers | `file-explorer` |
+| One standalone illustration, photo, or screenshot | `image` |
+| Two or more related images side by side | `image-grid` |
+| Motion walkthrough, demo recording, or external clip | `video` |
+| Live interactive app view inside the page | `app-embed` |
 
 - **Use the Typed Block When the Shape Is There**
 

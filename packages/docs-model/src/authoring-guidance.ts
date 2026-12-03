@@ -2,6 +2,7 @@
 import { projectToMarkdown } from "./project-markdown";
 import { validateDocDocument } from "./doc-schema";
 import { visualComponentGuidance } from "./visual-component-guidance";
+import { renderBlockChoiceBullets, renderBlockChoiceTable } from "./block-choice";
 import type { ComponentManifest } from "./components/types";
 import { ALL_COMPONENTS } from "./components";
 import { Schema } from "effect"
@@ -91,13 +92,23 @@ export function componentGuidance(manifests = AUTHORING_COMPONENT_MANIFESTS): Co
 }
 
 export function renderComponentCatalog(components = componentGuidance()): string {
-  return components.map(component => [
+  const blockChoiceSection = [
+    "## Block Choice Map",
+    "Scan the categories below to pick the closed typed block for each shape. First use of any block pushes its focused XML card automatically, and docs_guidance(component) opens its full chapter.",
+    renderBlockChoiceBullets(),
+    "### Shape-to-Block Lookup Table",
+    renderBlockChoiceTable(),
+  ].join("\n\n");
+
+  const componentChapters = components.map(component => [
     `### ${component.name}`,
     `Block types: ${component.ownedTypes.join(", ")}`,
     component.whenToUse,
     `Example: ${component.example}`,
     `Details: ${component.docsPath}`,
   ].join("\n\n")).join("\n\n");
+
+  return [blockChoiceSection, "## Component Summaries", componentChapters].join("\n\n");
 }
 
 export const AUTHORING_BUNDLES = [
