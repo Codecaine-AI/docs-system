@@ -1,0 +1,60 @@
+{
+  "name": "@codecaine-ai/docs-viewer",
+  "version": "0.0.2",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./viewer-motion": "./src/transitions/useViewerMotion.ts",
+    "./pan-zoom": "./src/transitions/usePanZoom.ts",
+    "./page-transition": "./src/transitions/PageTransition.tsx",
+    "./client": "./src/client.tsx",
+    "./bundle-src": "./src/render/bundle-src.ts",
+    "./doc-block-renderer": "./src/render/DocBlockRenderer.tsx",
+    "./doc-peek-panel": "./src/peek/DocPeekPanel.tsx",
+    "./lab": "./src/lab/index.ts",
+    "./plannotator": "./src/annotate/Plannotator.tsx",
+    "./doc-targeting-layer": "./src/annotate/doc-targeting-layer.tsx",
+    "./use-transient-highlights": "./src/annotate/useTransientHighlights.ts",
+    "./editor/doc-editor": "./src/editor/DocEditor.tsx",
+    "./ui/cn": "./src/ui/cn.ts"
+  },
+  "peerDependencies": {
+    "react": "^19",
+    "react-dom": "^19"
+  },
+  "dependencies": {
+    "@codecaine-ai/annotations": "workspace:*",
+    "@codecaine-ai/docs-model": "workspace:*",
+    "@floating-ui/react": "^0.27.19",
+    "@tiptap/core": "^3.27.1",
+    "@tiptap/extension-code": "^3.27.1",
+    "@tiptap/extension-italic": "^3.27.1",
+    "@tiptap/extension-strike": "^3.27.1",
+    "@tiptap/pm": "^3.27.1",
+    "@tiptap/react": "^3.27.1",
+    "@tiptap/starter-kit": "^3.27.1",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "highlight.js": "^11.11.1",
+    "lucide-react": "^0.563.0",
+    "radix-ui": "^1.4.3",
+    "react-markdown": "^10.1.0",
+    "rehype-highlight": "^7.0.2",
+    "remark-gfm": "^4.0.1",
+    "tailwind-merge": "^3.4.0"
+  },
+  "devDependencies": {
+    "@codecaine-ai/design-system": "workspace:*",
+    "@happy-dom/global-registrator": "^20.9.0",
+    "@testing-library/dom": "^10.4.1",
+    "@testing-library/react": "^16.3.2",
+    "@types/bun": "latest",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "happy-dom": "^20.9.0",
+    "typescript": "^5"
+  }
+}
