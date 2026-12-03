@@ -28,8 +28,8 @@ concurrency:
 
 env:
   BUN_VERSION: 1.4.2 # the version dev-01 runs
-  # Codecaine Core, pinned. Its package.json holds the bun workspace list.
-  CORE_SHA: 63814980fd6e81ac56312def454838c0de2386d4
+  # Core's workspace list and lockfile pin the Effect UI mirrors and Docs Publish build dependencies.
+  CORE_SHA: 42c1ca025d1a3763178690d1aa99649d5a0996af
 
 jobs:
   areas:
@@ -81,19 +81,19 @@ jobs:
       - name: Check out Core members
         working-directory: core
         run: |
-          while read -r dir sha; do
+          while read -r dir sha _; do
             git init -q "$dir"
             git -C "$dir" fetch -q --depth 1 "https://github.com/Codecaine-AI/$dir.git" "$sha"
             git -C "$dir" checkout -q --detach FETCH_HEAD
             echo "$dir $(git -C "$dir" rev-parse HEAD)"
           done <<'EOF'
-          annotations 66262dc2f2c49d788cbfcd256c10c4300a6e4742
-          prompt-kit 7c8e71b77324f51208764c8d548a478d224a6500
-          canvas 477fb758ee919eb2aa1ea19515fc2e9434747e41
-          sequence 3d261d8c8a1f73f6bd14633b2beb8aee7adadd25
-          agent-kernel 0f3c9e0bfae7d85110c5d639884fce266e8328a8
-          observatory 6e2ba736e82866951e5b6530ddd8c7ba9cccd222
-          design-system 7a921251aa6718b5917f2b8f3c6a6e698ca2dd80
+          annotations 831c89b3e697732e8d886f7becd4ec31ee423ffa # Exports the Effect UI panel used by Plannotator.
+          prompt-kit 94af24bb636951e417bafab577ec1d0e20bf27c9 # Uses the Core lockfile for the prompt packages.
+          canvas 03923f63c5d54b47492d62753c7f5ebac0075ff4 # Uses the Core lockfile and provides CanvasViewer.
+          sequence 38e6d40c67bd1a0dbfc4275ebe283178cf6d0f7a # Uses the Core lockfile and provides SequenceDiagram.
+          agent-kernel da62360f797c863859b2c4457c3e8f3a79479202 # Uses the Core lockfile for packages and examples.
+          observatory 6897b5e38b0abdedc710dd751d8ef0ac47a83ea3 # Matches the Core member's Effect UI DevTools setup.
+          design-system 0f6fe2ea7aa910ba7fe42f47578b1350e0d11965 # Matches the Core lockfile's axe-core dependency.
           EOF
 
       # trace-viewer is private and docs-system never imports it, but an
@@ -118,15 +118,22 @@ jobs:
           bun-version: ${{ env.BUN_VERSION }}
 
       # Members flipped to Effect UI install @effect/ui from .mirror/ (gitignored).
-      # The tarballs are release assets of the private stack-port repo, so the
-      # download needs a token that can read them.
+      # The tarballs are public release assets of this repo (tag effect-ui-9a74c82),
+      # so the download needs no token. Each mirror.sha256 still checks every file.
       - name: Download the pinned @effect/ui tarballs
         working-directory: core
-        env:
-          GH_TOKEN: ${{ secrets.STACK_PORT_RELEASES_TOKEN }}
         run: |
-          for sums in */mirror.sha256; do
-            (cd "$(dirname "$sums")" && bun run mirror)
+          base=https://github.com/Codecaine-AI/docs-system/releases/download/effect-ui-9a74c82
+          for sums in mirror.sha256 */mirror.sha256; do
+            [ -f "$sums" ] || continue
+            (
+              cd "$(dirname "$sums")"
+              mkdir -p .mirror
+              while read -r _ path; do
+                [ -f "$path" ] || curl -fsSL --retry 3 -o "$path" "$base/$(basename "$path")"
+              done < mirror.sha256
+              shasum -a 256 -c mirror.sha256
+            )
           done
 
       # Not --frozen-lockfile: core's lock at CORE_SHA need not match the tree
@@ -138,6 +145,14 @@ jobs:
       - name: Link packages and print where they resolve
         working-directory: core/docs-system
         run: make link
+
+      - name: Install Chromium for Bun browser checks
+        if: contains(fromJSON('["docs-viewer", "docs-workbench", "docs-publish"]'), matrix.area)
+        working-directory: core/docs-system/packages/docs-viewer
+        # browser-check.ts imports playwright, which can differ from the e2e runner's @playwright/test.
+        run: |
+          manifest=$(bun -p 'require.resolve("playwright/package.json")')
+          bun "${manifest%/*}/cli.js" install --with-deps chromium
 
       - name: make test-${{ matrix.area }}
         working-directory: core/docs-system
@@ -166,19 +181,19 @@ jobs:
       - name: Check out Core members
         working-directory: core
         run: |
-          while read -r dir sha; do
+          while read -r dir sha _; do
             git init -q "$dir"
             git -C "$dir" fetch -q --depth 1 "https://github.com/Codecaine-AI/$dir.git" "$sha"
             git -C "$dir" checkout -q --detach FETCH_HEAD
             echo "$dir $(git -C "$dir" rev-parse HEAD)"
           done <<'EOF'
-          annotations 66262dc2f2c49d788cbfcd256c10c4300a6e4742
-          prompt-kit 7c8e71b77324f51208764c8d548a478d224a6500
-          canvas 477fb758ee919eb2aa1ea19515fc2e9434747e41
-          sequence 3d261d8c8a1f73f6bd14633b2beb8aee7adadd25
-          agent-kernel 0f3c9e0bfae7d85110c5d639884fce266e8328a8
-          observatory 6e2ba736e82866951e5b6530ddd8c7ba9cccd222
-          design-system 7a921251aa6718b5917f2b8f3c6a6e698ca2dd80
+          annotations 831c89b3e697732e8d886f7becd4ec31ee423ffa # Exports the Effect UI panel used by Plannotator.
+          prompt-kit 94af24bb636951e417bafab577ec1d0e20bf27c9 # Uses the Core lockfile for the prompt packages.
+          canvas 03923f63c5d54b47492d62753c7f5ebac0075ff4 # Uses the Core lockfile and provides CanvasViewer.
+          sequence 38e6d40c67bd1a0dbfc4275ebe283178cf6d0f7a # Uses the Core lockfile and provides SequenceDiagram.
+          agent-kernel da62360f797c863859b2c4457c3e8f3a79479202 # Uses the Core lockfile for packages and examples.
+          observatory 6897b5e38b0abdedc710dd751d8ef0ac47a83ea3 # Matches the Core member's Effect UI DevTools setup.
+          design-system 0f6fe2ea7aa910ba7fe42f47578b1350e0d11965 # Matches the Core lockfile's axe-core dependency.
           EOF
 
       - name: Stub trace-viewer workspace packages
@@ -199,15 +214,22 @@ jobs:
           bun-version: ${{ env.BUN_VERSION }}
 
       # Members flipped to Effect UI install @effect/ui from .mirror/ (gitignored).
-      # The tarballs are release assets of the private stack-port repo, so the
-      # download needs a token that can read them.
+      # The tarballs are public release assets of this repo (tag effect-ui-9a74c82),
+      # so the download needs no token. Each mirror.sha256 still checks every file.
       - name: Download the pinned @effect/ui tarballs
         working-directory: core
-        env:
-          GH_TOKEN: ${{ secrets.STACK_PORT_RELEASES_TOKEN }}
         run: |
-          for sums in */mirror.sha256; do
-            (cd "$(dirname "$sums")" && bun run mirror)
+          base=https://github.com/Codecaine-AI/docs-system/releases/download/effect-ui-9a74c82
+          for sums in mirror.sha256 */mirror.sha256; do
+            [ -f "$sums" ] || continue
+            (
+              cd "$(dirname "$sums")"
+              mkdir -p .mirror
+              while read -r _ path; do
+                [ -f "$path" ] || curl -fsSL --retry 3 -o "$path" "$base/$(basename "$path")"
+              done < mirror.sha256
+              shasum -a 256 -c mirror.sha256
+            )
           done
 
       - name: Install workspace dependencies
@@ -248,19 +270,19 @@ jobs:
       - name: Check out Core members
         working-directory: core
         run: |
-          while read -r dir sha; do
+          while read -r dir sha _; do
             git init -q "$dir"
             git -C "$dir" fetch -q --depth 1 "https://github.com/Codecaine-AI/$dir.git" "$sha"
             git -C "$dir" checkout -q --detach FETCH_HEAD
             echo "$dir $(git -C "$dir" rev-parse HEAD)"
           done <<'EOF'
-          annotations 66262dc2f2c49d788cbfcd256c10c4300a6e4742
-          prompt-kit 7c8e71b77324f51208764c8d548a478d224a6500
-          canvas 477fb758ee919eb2aa1ea19515fc2e9434747e41
-          sequence 3d261d8c8a1f73f6bd14633b2beb8aee7adadd25
-          agent-kernel 0f3c9e0bfae7d85110c5d639884fce266e8328a8
-          observatory 6e2ba736e82866951e5b6530ddd8c7ba9cccd222
-          design-system 7a921251aa6718b5917f2b8f3c6a6e698ca2dd80
+          annotations 831c89b3e697732e8d886f7becd4ec31ee423ffa # Exports the Effect UI panel used by Plannotator.
+          prompt-kit 94af24bb636951e417bafab577ec1d0e20bf27c9 # Uses the Core lockfile for the prompt packages.
+          canvas 03923f63c5d54b47492d62753c7f5ebac0075ff4 # Uses the Core lockfile and provides CanvasViewer.
+          sequence 38e6d40c67bd1a0dbfc4275ebe283178cf6d0f7a # Uses the Core lockfile and provides SequenceDiagram.
+          agent-kernel da62360f797c863859b2c4457c3e8f3a79479202 # Uses the Core lockfile for packages and examples.
+          observatory 6897b5e38b0abdedc710dd751d8ef0ac47a83ea3 # Matches the Core member's Effect UI DevTools setup.
+          design-system 0f6fe2ea7aa910ba7fe42f47578b1350e0d11965 # Matches the Core lockfile's axe-core dependency.
           EOF
 
       - name: Stub trace-viewer workspace packages
@@ -281,15 +303,22 @@ jobs:
           bun-version: ${{ env.BUN_VERSION }}
 
       # Members flipped to Effect UI install @effect/ui from .mirror/ (gitignored).
-      # The tarballs are release assets of the private stack-port repo, so the
-      # download needs a token that can read them.
+      # The tarballs are public release assets of this repo (tag effect-ui-9a74c82),
+      # so the download needs no token. Each mirror.sha256 still checks every file.
       - name: Download the pinned @effect/ui tarballs
         working-directory: core
-        env:
-          GH_TOKEN: ${{ secrets.STACK_PORT_RELEASES_TOKEN }}
         run: |
-          for sums in */mirror.sha256; do
-            (cd "$(dirname "$sums")" && bun run mirror)
+          base=https://github.com/Codecaine-AI/docs-system/releases/download/effect-ui-9a74c82
+          for sums in mirror.sha256 */mirror.sha256; do
+            [ -f "$sums" ] || continue
+            (
+              cd "$(dirname "$sums")"
+              mkdir -p .mirror
+              while read -r _ path; do
+                [ -f "$path" ] || curl -fsSL --retry 3 -o "$path" "$base/$(basename "$path")"
+              done < mirror.sha256
+              shasum -a 256 -c mirror.sha256
+            )
           done
 
       - name: Install workspace dependencies

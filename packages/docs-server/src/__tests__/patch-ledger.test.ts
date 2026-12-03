@@ -145,7 +145,7 @@ test("undo of a compound whose members fill the root restores every member and c
   expect(JSON.parse(await readFile(join(docsRoot, "guide", "doc.json"), "utf8")).blocks.root.children).toEqual(["h1"]);
   expect(getStoredPatch("full-root-compound", docsRoot)).toBeUndefined();
   expect(memberIds.some((id) => getStoredPatch(id, docsRoot))).toBe(false);
-});
+}, 30_000); // A full ledger takes 199 saves and 199 undos, with fsyncs on each.
 
 test("the ledger drops a compound with its members as one unit, and undo of it says so before touching any file", async () => {
   const member = await insertParagraph("unit-member");
