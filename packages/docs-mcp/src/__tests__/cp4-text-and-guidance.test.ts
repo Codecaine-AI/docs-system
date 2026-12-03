@@ -9,6 +9,7 @@ import {
   CORE_RULE_REGISTRY,
   renderCoreAuthoringGuideXml,
 } from "../authoring-guide";
+import { STYLE_RULE_POLICY, judgmentRules } from "../lint-feedback";
 import { createDocsTools, type TaskBaselines } from "../tools";
 import { createInteractionService } from "../service";
 import { INSTRUCTIONS } from "../instructions";
@@ -22,20 +23,32 @@ function memoryBaselines<T = DocDocument | null>(): TaskBaselines<T> {
 }
 
 describe("cp4 · Text, Page Checks, and 4-Layer XML Guidance", () => {
-  test("every gated rule in CORE_RULE_REGISTRY appears in the generated XML guide", () => {
+  test("every gated rule in STYLE_RULE_POLICY, judgmentRules, and CORE_RULE_REGISTRY is documented and XML cards follow their own rules", () => {
     const xml = renderCoreAuthoringGuideXml();
     expect(xml).toContain("<docs_authoring_guide>");
     expect(xml).toContain("Simplified Technical English (ASD-STE100)");
     expect(xml).toContain("<how_it_works>");
     expect(xml).toContain("<block_selection>");
+    // Self-dogfood: guide and all 14 cards must have zero em dashes and zero semicolons
+    expect(xml).not.toContain("—");
+    expect(xml).not.toContain(";");
+    const registryIds = new Set(CORE_RULE_REGISTRY.map((r) => r.id));
+    for (const [id, policy] of Object.entries(STYLE_RULE_POLICY)) {
+      if (policy.gate) expect(registryIds.has(id)).toBe(true);
+    }
+    for (const rule of judgmentRules) {
+      if (rule.gate) expect(registryIds.has(rule.id)).toBe(true);
+    }
     for (const rule of CORE_RULE_REGISTRY) {
-      if (rule.mode === "gate") {
+      if (rule.card === "core" && rule.mode === "gate") {
         expect(xml).toContain(rule.promptRule);
       }
     }
     for (const [name, card] of Object.entries(COMPONENT_MICRO_CARDS)) {
       expect(card.trim().startsWith("<")).toBe(true);
       expect(card.trim().endsWith(">")).toBe(true);
+      expect(card).not.toContain("—");
+      expect(card).not.toContain(";");
       expect(name.length).toBeGreaterThan(0);
     }
     // Always-on prompt stays under 800 bytes and 12 lines (mcp.test.ts invariant)

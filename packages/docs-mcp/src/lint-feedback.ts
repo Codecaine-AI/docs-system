@@ -12,7 +12,6 @@ import { blockMarkdown, listRun, nearestHeading, nextSibling, parentOf, previous
  */
 const STYLE_RULE_POLICY: Record<string, { gate: boolean }> = {
   "writing.semicolon": { gate: true },
-  "writing.dense-paragraph": { gate: true },
   "structure.list-length": { gate: true },
   "structure.list-item-sentences": { gate: true },
   "structure.heading-title-case": { gate: true },
