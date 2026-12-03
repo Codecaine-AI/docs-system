@@ -8,7 +8,7 @@ const SOURCE = "c201e729d614d5a83f4f1557981cc2750fad65f2"
 const CLOCK = "2026-12-03T00:00:00.000Z"
 const TIME_ZONE = "UTC"
 const [checkout, output] = Bun.argv.slice(2)
-if (!checkout || !output || process.env.TZ !== TIME_ZONE) {
+if (!checkout || !output || Intl.DateTimeFormat().resolvedOptions().timeZone !== TIME_ZONE) {
   throw new Error("Usage: TZ=UTC bun record-counter-parity.ts <baseline docs-system> <output.json>")
 }
 
