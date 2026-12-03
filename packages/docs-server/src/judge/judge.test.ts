@@ -172,4 +172,33 @@ describe("Decisions Judge and Eval Harness (cp3)", () => {
     expect(inputA.json).toEqual({ columns: ["Status", "Meaning"], rows: [["200", "OK"], ["409", "Conflict"]] });
     expect(inputA.contentHash).not.toBe(inputB.contentHash);
   });
+
+  test("requiresImage checks skip when imageBase64 is absent and run when imageBase64 is provided", async () => {
+    let calls = 0;
+    const adapter: JudgeAdapter = {
+      name: "mock",
+      model: "gpt-6-luna",
+      async evaluate({ checks }) {
+        calls++;
+        return new Map(checks.map((c) => [c.id, 0.91]));
+      },
+    };
+    const client = new JudgeClient({ adapter });
+    const htmlChecks = JUDGE_CHECKS.filter((c) => c.id === "judge.html-visual-quality");
+
+    const withoutImg = await client.evaluateBlock(
+      { blockId: "h1", blockType: "html", contentHash: "no-img", json: { title: "Mock" } },
+      htmlChecks,
+    );
+    expect(withoutImg).toEqual([]);
+    expect(calls).toBe(0);
+
+    const withImg = await client.evaluateBlock(
+      { blockId: "h1", blockType: "html", contentHash: "with-img", imageBase64: "iVBORw0KGgo=", json: { title: "Mock" } },
+      htmlChecks,
+    );
+    expect(withImg).toHaveLength(1);
+    expect(withImg[0]!.raised).toBe(true);
+    expect(calls).toBe(1);
+  });
 });

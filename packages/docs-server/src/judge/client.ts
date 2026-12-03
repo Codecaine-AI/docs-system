@@ -172,7 +172,9 @@ export class JudgeClient {
     block: JudgeBlockInput,
     checks: readonly JudgeCheck[],
   ): Promise<JudgeVerdict[]> {
-    const applicable = checks.filter((c) => c.appliesTo.includes(block.blockType));
+    const applicable = checks.filter(
+      (c) => c.appliesTo.includes(block.blockType) && (!c.requiresImage || Boolean(block.imageBase64)),
+    );
     if (applicable.length === 0) return [];
 
     const uncached: JudgeCheck[] = [];

@@ -25,6 +25,8 @@ export interface JudgeCheck {
   clearBelow: number;
   /** Minimum held-out agreement; below this, drift-demotion forces mode to "advise". */
   minAgreement?: number;
+  /** When true, evaluateBlock skips this check unless block.imageBase64 is present. */
+  requiresImage?: boolean;
   evalCases: readonly JudgeEvalCase[];
 }
 

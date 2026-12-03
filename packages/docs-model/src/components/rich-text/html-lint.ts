@@ -10,40 +10,90 @@ function htmlBlocks(blocks: readonly DocBlock[]): DocBlock[] {
   return blocks.filter((b) => b.type === "html");
 }
 
+function stripHtmlComments(html: string): string {
+  return html.replace(/<!--[\s\S]*?-->/g, "");
+}
+
+function isAllowedInlineAssetUrl(url: string): boolean {
+  const clean = url.trim();
+  if (!clean) return true;
+  return /^(?:data:|#)/i.test(clean);
+}
+
 /**
- * Find external subresource URLs that the viewer sandbox and headless Chromium abort:
- * remote src/href on media/script/stylesheet tags and CSS url()/@import fetches.
- * Anchor links (<a href="https://...">) are intentionally allowed.
+ * Find remote or relative subresource URLs that the viewer CSP sandbox and headless Chromium abort:
+ * src/href/poster on subresource tags, and CSS url() / @import inside <style> or style="" only.
+ * Anchor links (<a href="...">), data: URIs, fragment #refs, and HTML comments are allowed.
  */
 export function findExternalSubresources(html: string): string[] {
+  const cleanHtml = stripHtmlComments(html);
   const found: string[] = [];
   const seen = new Set<string>();
   const record = (url: string) => {
-    const clean = url.trim();
-    if (!clean || seen.has(clean)) return;
-    seen.add(clean);
-    found.push(clean);
+    const trimmed = url.trim();
+    if (!trimmed || isAllowedInlineAssetUrl(trimmed) || seen.has(trimmed)) return;
+    seen.add(trimmed);
+    found.push(trimmed);
   };
 
-  // Subresource tags with src= or href= (never <a>).
-  const tagAttrRe =
-    /<(img|script|link|iframe|video|audio|source|embed|object)\b[^>]*\b(?:src|href)\s*=\s*(?:"((?:https?:)?\/\/[^"]+)"|'((?:https?:)?\/\/[^']+)')/gi;
-  for (const match of html.matchAll(tagAttrRe)) {
-    const url = match[2] ?? match[3];
-    if (url) record(url);
+  // Subresource tags with src=, href=, or poster= (never <a>, never data-src=).
+  const tagRe = /<(img|script|link|iframe|video|audio|source|embed|object)\b([^>]*)>/gi;
+  const attrRe = /(?:^|\s)(?:src|href|poster)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>"']+))/gi;
+  for (const tagMatch of cleanHtml.matchAll(tagRe)) {
+    const attrs = tagMatch[2] ?? "";
+    for (const attrMatch of attrs.matchAll(attrRe)) {
+      const url = attrMatch[1] ?? attrMatch[2] ?? attrMatch[3];
+      if (url) record(url);
+    }
   }
 
-  // CSS @import "https://..." or url("https://...")
-  const cssUrlRe = /url\(\s*["']?((?:https?:)?\/\/[^"')]+)["']?\s*\)/gi;
-  for (const match of html.matchAll(cssUrlRe)) {
-    if (match[1]) record(match[1]);
+  // CSS url(...) and @import inside <style> blocks and inline style="..." attributes only.
+  const cssSnippets: string[] = [];
+  for (const styleBlock of cleanHtml.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) {
+    if (styleBlock[1]) cssSnippets.push(styleBlock[1]);
   }
-  const cssImportRe = /@import\s+["']((?:https?:)?\/\/[^"']+)["']/gi;
-  for (const match of html.matchAll(cssImportRe)) {
-    if (match[1]) record(match[1]);
+  for (const inlineStyle of cleanHtml.matchAll(/(?:^|\s)style\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)) {
+    const val = inlineStyle[1] ?? inlineStyle[2];
+    if (val) cssSnippets.push(val);
+  }
+
+  const cssUrlRe = /url\(\s*(?:"([^"]+)"|'([^']+)'|([^)"'\s]+))\s*\)/gi;
+  const cssImportRe = /@import\s+(?:"([^"]+)"|'([^']+)')/gi;
+  for (const css of cssSnippets) {
+    for (const match of css.matchAll(cssUrlRe)) {
+      const url = match[1] ?? match[2] ?? match[3];
+      if (url) record(url);
+    }
+    for (const match of css.matchAll(cssImportRe)) {
+      const url = match[1] ?? match[2];
+      if (url) record(url);
+    }
   }
 
   return found;
+}
+
+const NON_EXECUTABLE_SCRIPT_TYPES = new Set([
+  "application/json",
+  "application/ld+json",
+  "text/template",
+  "text/plain",
+]);
+
+function hasExecutableScriptTag(cleanHtml: string): boolean {
+  const scriptRe = /<script\b([^>]*)>/gi;
+  for (const match of cleanHtml.matchAll(scriptRe)) {
+    const attrs = match[1] ?? "";
+    const typeMatch = attrs.match(/(?:^|\s)type\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>"']+))/i);
+    const scriptType = (typeMatch?.[1] ?? typeMatch?.[2] ?? typeMatch?.[3] ?? "").trim().toLowerCase();
+    if (scriptType && NON_EXECUTABLE_SCRIPT_TYPES.has(scriptType)) continue;
+    return true;
+  }
+  return false;
+}
+
+function hasInlineEventHandler(cleanHtml: string): boolean {
+  return /<[a-z][a-z0-9-]*\b[^>]*\s+on[a-z]+\s*=/i.test(cleanHtml);
 }
 
 export function visibleHtmlWordCount(html: string): number {
@@ -98,9 +148,9 @@ export const htmlExternalResourceRule: LintRule = {
   docsPath: DOCS_PATH,
   severity: "warning",
   enforcement: [],
-  applicability: "Remote subresource URLs inside props.html.",
-  exclusions: ["Regular anchor hyperlinks (<a href=\"https://...\">)"],
-  suggestion: "Inline styles, SVGs, and scripts or use data URIs. Remote subresources are aborted by the sandbox.",
+  applicability: "Remote or relative subresource URLs inside props.html.",
+  exclusions: ["Regular anchor hyperlinks (<a href=\"...\">), data: URIs, and fragment #refs"],
+  suggestion: "Inline styles, SVGs, and scripts or use data URIs. Remote and relative subresources are blocked by the sandbox.",
   check({ blocks }) {
     const matches: RuleMatch[] = [];
     for (const block of htmlBlocks(blocks)) {
@@ -110,7 +160,7 @@ export const htmlExternalResourceRule: LintRule = {
           blockId: block.id,
           field: "props.html",
           evidence: url,
-          message: `HTML block loads external subresource "${url}". The sandbox blocks network requests, so inline the asset instead.`,
+          message: `HTML block references subresource "${url}". The sandbox blocks remote and relative fetches, so inline the asset or use a data URI.`,
         });
       }
     }
@@ -123,20 +173,29 @@ export const htmlScriptFlagRule: LintRule = {
   docsPath: DOCS_PATH,
   severity: "warning",
   enforcement: [],
-  applicability: "HTML blocks containing <script> tags without allowScripts: true.",
-  exclusions: [],
-  suggestion: "Set props.allowScripts to true when script execution is required, or remove the <script> tag.",
+  applicability: "HTML blocks containing executable <script> tags or inline event handlers without allowScripts: true.",
+  exclusions: ["Non-executable data scripts such as type=\"application/json\""],
+  suggestion: "Set props.allowScripts to true when script execution is required, or remove the script or inline handler.",
   check({ blocks }) {
     const matches: RuleMatch[] = [];
     for (const block of htmlBlocks(blocks)) {
+      if (block.props.allowScripts === true) continue;
       const html = typeof block.props.html === "string" ? block.props.html : "";
-      const hasScript = /<script(?:\s[^>]*)?>/i.test(html);
-      if (hasScript && block.props.allowScripts !== true) {
+      const cleanHtml = stripHtmlComments(html);
+      if (hasExecutableScriptTag(cleanHtml)) {
         matches.push({
           blockId: block.id,
           field: "props.allowScripts",
           evidence: "script-without-allowScripts",
-          message: "HTML block includes a <script> tag without allowScripts: true, so the viewer blocks the script. Set allowScripts: true or remove the script.",
+          message: "HTML block includes a <script> tag without allowScripts: true, so the viewer blocks it. Set allowScripts: true or remove the script.",
+        });
+      }
+      if (hasInlineEventHandler(cleanHtml)) {
+        matches.push({
+          blockId: block.id,
+          field: "props.allowScripts",
+          evidence: "inline-handler-without-allowScripts",
+          message: "HTML block uses an inline event handler (such as onclick) without allowScripts: true, so the sandbox blocks it. Set allowScripts: true or remove the handler.",
         });
       }
     }
