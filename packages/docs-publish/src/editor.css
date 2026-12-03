@@ -10,12 +10,12 @@
    workbench sequence-embed.css reads --ds-* vars, so this sheet defines them
    itself instead of depending on docs.css loading first. */
 @import "../../docs-workbench/web/src/theme/tokens.css";
-@import "../../docs-workbench/node_modules/tailwindcss/theme.css" layer(theme) theme(inline);
+@import "tailwindcss/theme.css" layer(theme) theme(inline);
 /* The same design-system Tailwind wiring as styles.css, with the same temporary bridge (decision 67). */
 @import "@codecaine-ai/design-system/tailwind-strict.css";
 @import "@codecaine-ai/design-system/tailwind.css";
 @import "./tailwind-bridge.css";
-@import "../../docs-workbench/node_modules/tailwindcss/utilities.css" layer(utilities) source(none);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
 @import "../../docs-workbench/web/src/shared/_components/SequenceEmbed/styles.css";
 @source "./editor.ts";
 @source "./DraftEditorHost.ts";
