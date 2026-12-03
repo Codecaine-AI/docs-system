@@ -230,4 +230,72 @@ describe("cp13 · Sequence Checks, Trimmed Guidance, Visual Judge, and Card", ()
     expect(withImg).toHaveLength(1);
     expect(withImg[0]!.raised).toBe(true);
   });
+
+  test("legacy page with missing-src or sequenceId-only sequence block does not block unrelated prose edits in docs_check", async () => {
+    const workspace = mkdtempSync(join(tmpdir(), "docs-cp13-legacy-"));
+    const docsDir = join(workspace, "docs");
+    mkdirSync(join(docsDir, "10-legacy"), { recursive: true });
+    writeFileSync(join(docsDir, "codecaine.docs.json"), JSON.stringify({ name: "LegacySeq" }));
+    writeFileSync(
+      join(docsDir, "doc.json"),
+      JSON.stringify({
+        schemaVersion: 1,
+        id: "root-doc",
+        title: "LegacySeq",
+        root: "root",
+        blocks: { root: { id: "root", type: "paragraph", props: {}, children: [] } },
+      }),
+    );
+    writeFileSync(
+      join(docsDir, "10-legacy/doc.json"),
+      JSON.stringify({
+        schemaVersion: 1,
+        id: "legacy-doc",
+        title: "Legacy Sequence Page",
+        root: "root",
+        blocks: {
+          root: { id: "root", type: "paragraph", props: {}, children: ["p1", "seq-missing", "seq-legacy-id"] },
+          p1: { id: "p1", type: "paragraph", props: {}, text: [{ insert: "Original prose." }], children: [] },
+          "seq-missing": { id: "seq-missing", type: "sequence", props: { title: "No src" }, children: [] },
+          "seq-legacy-id": { id: "seq-legacy-id", type: "sequence", props: { sequenceId: "central-seq-1" }, children: [] },
+        },
+      }),
+    );
+
+    const service = createInteractionService({
+      watchFs: false,
+      judgmentEngine: null,
+      managed: true,
+      env: { CODECAINE_DOCS_BUILD: "test" },
+    });
+    try {
+      const caps = await service.call(workspace, "docs_capabilities", {});
+      const projectId = (caps.structuredContent?.projects as Array<{ id: string }>)[0]!.id;
+      const begin = await service.call(workspace, "docs_begin", {});
+      const taskId = String(begin.structuredContent!.task_id);
+      const read = await service.call(workspace, "docs_read", { project: projectId, path: "10-legacy" });
+      const edit = await service.call(workspace, "docs_write_text", {
+        project: projectId,
+        path: "10-legacy",
+        blockId: "p1",
+        expected_hash: String(read.structuredContent!.hash),
+        markdown: "Updated prose on the legacy page.",
+        task_id: taskId,
+      });
+      expect(edit.structuredContent?.ok).toBe(true);
+
+      const checked = await service.call(workspace, "docs_check", {
+        project: projectId,
+        path: "10-legacy",
+        task_id: taskId,
+      });
+      expect(checked.structuredContent?.ok).toBe(true);
+      const advisory = (checked.structuredContent?.advisory as Array<{ check: string; block: string }>) ?? [];
+      expect(advisory.some((a) => a.check === "sequence.src-missing" && a.block === "seq-missing")).toBe(true);
+      expect(advisory.some((a) => a.check === "sequence.unreadable")).toBe(false);
+    } finally {
+      await service.close();
+      rmSync(workspace, { recursive: true, force: true });
+    }
+  });
 });

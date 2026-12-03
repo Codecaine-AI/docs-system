@@ -98,12 +98,8 @@ function collectSequenceStats(items: readonly SequenceItem[]): { messageCount: n
         usedParticipants.add(item.from);
         usedParticipants.add(item.to);
       } else if (item.kind === "note") {
-        const rec = item as unknown as { participant?: string; participants?: readonly string[] };
-        if (typeof rec.participant === "string") usedParticipants.add(rec.participant);
-        if (Array.isArray(rec.participants)) {
-          for (const pid of rec.participants) {
-            if (typeof pid === "string") usedParticipants.add(pid);
-          }
+        if (typeof item.anchor === "string" && item.anchor.length > 0) {
+          usedParticipants.add(item.anchor);
         }
       } else if (item.kind === "fragment") {
         for (const operand of item.operands) walk(operand.items);

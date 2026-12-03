@@ -440,10 +440,9 @@ const SEQUENCE_UNITS: readonly UnitSpec[] = [
     anchors: ["Copy each detail the brief lists, and never rename, merge or drop one", "Copy each argument it names into the call label, such as `getOrder(orderId, userId)`, and write the required parameters by name", "Never abbreviate a name the brief uses, such as `baseRevision` to `baseRev`", "Shorten plain words first, never write an ellipsis, and never move a dropped argument into a note", "A guessed argument, such as `read(childThreadId)` for a tool that takes `requestId`, misstates the tool", "Write a guard in the brief's words, with no code operator such as `!=`", "Keep every condition and remark the brief puts in the guard, such as `(this part is proposed)`", "Draw each return the brief lists as its own arrow, in the brief's order", "keep the place the brief gives for a value, such as `ids in body.meta`"],
   },
   {
-    id: "sequence.reader.one-arrow", kind: "rule", file: "SKILL.md", lines: [100, 100], scenario: "draw-sequence",
-    destination: { drop: "lint", lintRules: ["joined-calls"], reason: "Enforced directly by the sequence joined-calls lint." },
+    id: "sequence.reader.one-arrow", kind: "rule", file: "SKILL.md", lines: [100, 100], scenario: "draw-sequence", destination: sequenceWriting,
     text: "- Draw one arrow for each call. Never join two calls in one label with \"then\", because a reply then seems to answer both.",
-    anchors: [],
+    anchors: ["Draw one arrow for each call", "Never join two calls in one label with \"then\", because a reply then seems to answer both"],
   },
   {
     id: "sequence.reader.returns", kind: "rule", file: "SKILL.md", lines: [101, 103], scenario: "draw-sequence", destination: sequenceWriting,
@@ -462,7 +461,7 @@ const SEQUENCE_UNITS: readonly UnitSpec[] = [
   },
   {
     id: "sequence.reader.size", kind: "rule", file: "SKILL.md", lines: [108, 108], scenario: "draw-sequence",
-    destination: { drop: "lint", lintRules: ["sequence.participant-cap", "sequence.message-cap"], reason: "Enforced directly by sequence.participant-cap and sequence.message-cap." },
+    destination: { drop: "lint", lintRules: ["sequence.participant-cap", "sequence.message-cap"], reason: "Enforced by sequence.participant-cap (max 6 participants) and sequence.message-cap (max 20 messages)." },
     text: "- Keep a diagram to about 5 participants and 20 messages. Split a larger flow into two blocks.",
     anchors: [],
   },
@@ -473,10 +472,9 @@ const SEQUENCE_UNITS: readonly UnitSpec[] = [
   },
   {
     id: "sequence.reader.findings", kind: "rule", file: "SKILL.md", lines: [112, 112], scenario: "draw-sequence",
-    destination: { drop: "lint", lintRules: ["long-label", "long-guard", "joined-calls", "leftward-call"], reason: "Reported directly by the sequence lints in docs_check." },
+    destination: { drop: "lint", lintRules: ["long-label", "long-guard", "joined-calls", "leftward-call"], reason: "Reported directly by sequence lints in docs_check." },
     text: "- When a `docs_sequence_set_program` result lists a `long-label`, `long-guard`, `joined-calls` or `leftward-call` finding, fix it.",
     anchors: [],
-    behavior: { tools: ["docs_sequence_set_program"] },
   },
   {
     id: "sequence.references", kind: "link", file: "SKILL.md", lines: [114, 117], scenario: "draw-sequence", destination: sequenceWriting,

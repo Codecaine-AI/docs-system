@@ -94,6 +94,25 @@ describe("sequenceStructuralFindings", () => {
     expect(sequenceStructuralFindings(small)).toEqual([]);
   });
 
+  test("participant anchored only by a note is treated as used", () => {
+    const withNoteOnly: SequenceDocument = {
+      version: 1,
+      id: "note-anchor",
+      title: "Note anchor",
+      style: {},
+      participants: [
+        { id: "p1", name: "client", kind: "actor" },
+        { id: "p2", name: "server", kind: "participant" },
+        { id: "p3", name: "audit", kind: "participant" },
+      ],
+      items: [
+        { kind: "message", id: "m1", from: "p1", to: "p2", line: "sync", text: "save" },
+        { kind: "note", id: "n1", placement: "right", anchor: "p3", text: "Writes later" },
+      ],
+    };
+    expect(sequenceStructuralFindings(withNoteOnly)).toEqual([]);
+  });
+
   test("flags empty participants and empty items as errors", () => {
     const empty: SequenceDocument = { version: 1, id: "empty", title: "Empty", style: {}, participants: [], items: [] };
     const findings = sequenceStructuralFindings(empty);

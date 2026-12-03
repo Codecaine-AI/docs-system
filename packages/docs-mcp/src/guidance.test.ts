@@ -24,11 +24,16 @@ test("external guidance uses the shared renderer and covers every registered com
   const trimmedSequence = trimLintedSequenceWritingGuide(WRITING_GUIDE);
   expect(snapshot.text).toBe(`${assembled}\n<sequence_writing source="${SEQUENCE_WRITING_SOURCE}">\n${trimmedSequence.trimEnd()}\n</sequence_writing>`);
   expect(trimmedSequence).not.toContain("Keep a plain-words label to 40 characters or fewer");
-  expect(trimmedSequence).not.toContain("Never join two calls in one label with \"then\"");
   expect(trimmedSequence).not.toContain("Keep a guard to 60 characters or fewer");
   expect(trimmedSequence).not.toContain("Keep a diagram to about 5 participants and 20 messages");
+  expect(trimmedSequence).not.toContain("Fix each `long-label`");
+  expect(trimmedSequence).not.toContain("**Size, Notes and Findings**");
+  expect(trimmedSequence).toContain("- **Notes**");
+  // Non-linted and partially-linted reader rules stay intact.
+  expect(trimmedSequence).toContain("Draw one arrow for each call.");
   expect(trimmedSequence).toContain("Keep each argument the brief names and drop the others.");
   expect(trimmedSequence).toContain("A note cannot restrict a branch, so a condition never moves to a note.");
+  expect(() => trimLintedSequenceWritingGuide("drifted guide")).toThrow("trimLintedSequenceWritingGuide drift");
   expect(snapshot.text).toContain("State Shape");
   expect(snapshot.text).toContain("Interaction Surface");
   for (const component of snapshot.components) {

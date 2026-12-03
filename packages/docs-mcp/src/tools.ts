@@ -493,6 +493,9 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
       // Component lints (Canvas and Sequence sidecars).
       for (const block of Object.values(result.doc.blocks)) {
         if (block.type === "canvas" || block.type === "sequence") {
+          // Sequence blocks with no string `src` are owned by `sequence.src-missing` (with baseline scoping)
+          // or legacy `sequenceId` references; avoid double-reporting them as unscoped `sequence.unreadable`.
+          if (block.type === "sequence" && typeof block.props.src !== "string") continue;
           const checked = await component(store, { ...args, blockId: block.id });
           if (!checked.ok) {
             blocking.push({ check: `${block.type}.unreadable`, block: block.id, problem: checked.detail ?? "Unreadable component sidecar." });
