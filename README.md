@@ -182,3 +182,22 @@ Two files are vendored, labeled, non-verbatim ports from [BlockSuite](https://gi
 - `external/canvas/packages/canvas/src/vendor/blocksuite/NOTICE` (inside the `canvas` submodule)
 
 Do not modify the vendored/ported files without updating their `NOTICE` and file-header provenance comments accordingly.
+
+### Editor compatibility baseline
+
+The shared editor browser test compares the visible counter text, document
+writes, and adjacent paragraph editing with a recording from Docs System
+`c201e729d614d5a83f4f1557981cc2750fad65f2`. It also checks live editor
+teardown. The recording uses a fixed clock and UTC. To reproduce it, check out
+that revision in an installed Core layout and run this command from the
+current Docs System checkout:
+
+```sh
+TZ=UTC bun packages/docs-viewer/src/editor/views/__browser__/record-counter-parity.ts \
+  /path/to/archived/core/docs-system /path/to/counter-parity.json
+```
+
+The opt-in production and development 100-node timing cases were retired
+because React is no longer a Docs System performance target. Both cases
+and their fixtures are available at the recorded revision. The regular
+100-node Effect UI runtime check still runs in the Viewer suite.

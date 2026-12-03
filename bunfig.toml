@@ -1,3 +1,3 @@
 [test]
 # The action-log temp path loads first, so no test writes ~/.codecaine/action-log.sqlite.
-preload = ["./action-log-preload.ts", "./happydom.ts", "./react-dedup.ts", "./text-measure.ts"]
+preload = ["./action-log-preload.ts", "./happydom.ts", "./text-measure.ts"]

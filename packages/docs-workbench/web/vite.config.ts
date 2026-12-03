@@ -43,10 +43,7 @@ const isStatic = process.env.DOCS_STATIC === "1";
 export default defineConfig({
   root: here,
   base: "./",
-  // No React plugin: the app is Effect UI. The one React island (the canvas
-  // embed's viewer, shared/_components/CanvasEmbed) is written with
-  // createElement. Vite keeps its default resolve conditions, so a build
-  // resolves @effect/ui's "production" imports (#dev -> devOff, #hot -> hotOff).
+  // Vite's production conditions select @effect/ui's devOff and hotOff modules.
   // Never put @effect/ui in manualChunks: lazy screens' framework modules
   // would move back into the entry.
   plugins: [tailwindcss()],

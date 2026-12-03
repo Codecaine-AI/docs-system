@@ -40,8 +40,6 @@ export interface BrowserCheckOptions {
   readonly body?: string | undefined
   /** CSS for the page. */
   readonly css?: string | undefined
-  /** Builds as a production bundle: React and Effect UI without their development checks. */
-  readonly production?: boolean | undefined
 }
 
 export interface BrowserCheck {
@@ -89,13 +87,11 @@ export const openBrowserCheck = async (options: BrowserCheckOptions): Promise<Br
     join(work, "entry.ts"),
     `import ${JSON.stringify(join(here, "probes.ts"))};\nimport ${JSON.stringify(options.page)};\n`,
   )
-  const mode = options.production === true ? "production" : "development"
   const built = await Bun.build({
     entrypoints: [join(work, "entry.ts")],
     outdir: join(work, "dist"),
     target: "browser",
-    define: { "process.env.NODE_ENV": JSON.stringify(mode) },
-    conditions: options.production === true ? ["production"] : [],
+    define: { "process.env.NODE_ENV": '"development"' },
   })
   if (!built.success) {
     return failed(`the browser check page ${name} did not build:\n${built.logs.map(String).join("\n")}`)
