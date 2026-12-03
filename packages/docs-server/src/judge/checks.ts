@@ -566,23 +566,24 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
         label: false,
         json: {
           entries: [
+            { path: "src/parser.ts", note: "Parses YAML front matter into DocMeta" },
             { path: "src/backlinks.ts", note: "SQLite FTS5 backlinks index" },
-            { path: "src/cli.ts", note: "CLI argument parser" },
           ],
         },
-        note: "Hard negative: concise 3-4 word concrete role notes must pass.",
+        note: "Hard negative: stem overlap with concrete role + terse factual note must pass.",
       },
       {
         id: "ftnv-t7",
         split: "tune",
         label: false,
         json: {
-          title: "Lock lease refactor",
+          title: "Rate-limit handling",
           entries: [
-            { path: "src/lease.ts", note: "Enforces 60-second TTL with atomic rename", change: "modified" },
+            { path: "src/retry.ts", note: "Adds exponential backoff on 429 responses", change: "modified" },
             { path: "src/lease-sweep.ts", note: "Deletes expired lock files on startup", change: "added" },
           ],
         },
+        note: "Hard negative: file-explorer change note stating concrete behavioral reason must pass.",
       },
       {
         id: "ftnv-t8",
@@ -661,23 +662,24 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
         label: false,
         json: {
           entries: [
-            { path: "src/diff.ts", note: "Myers line diff engine" },
+            { path: "src/scheduler.ts", note: "Schedules cron triggers with jitter across workers" },
             { path: "src/hash.ts", note: "Canonical JSON SHA-256" },
           ],
         },
-        note: "Hard negative: terse 3-4 word factual notes must pass.",
+        note: "Hard negative: stem overlap with concrete role + terse factual note must pass.",
       },
       {
         id: "ftnv-h7",
         split: "held-out",
         label: false,
         json: {
-          title: "Renderer split",
+          title: "Lock cleanup fix",
           entries: [
-            { path: "src/render/svg.ts", note: "Rasterizes Canvas and Sequence SVGs via resvg", change: "added" },
+            { path: "src/lock.ts", note: "Switches stale lock cleanup from polling to atomic rename", change: "modified" },
             { path: "src/render/browser.ts", note: "Lazy Chromium pool with 60 s idle close", change: "added" },
           ],
         },
+        note: "Hard negative: file-explorer change note explaining why the change was made must pass.",
       },
       {
         id: "ftnv-h8",

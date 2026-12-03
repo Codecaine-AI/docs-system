@@ -36,13 +36,19 @@ function rawEntries(block: DocBlock): RawEntry[] {
 
 export function isValidListedPath(path: string): boolean {
   if (!path || path.trim().length === 0 || path !== path.trim()) return false;
-  if (path.startsWith("./") || path.startsWith("/") || path.includes("//") || path.includes("\\")) {
+  if (
+    path.startsWith("./") ||
+    path.startsWith("/") ||
+    /^[A-Za-z]:/.test(path) ||
+    path.includes("//") ||
+    path.includes("\\")
+  ) {
     return false;
   }
   const withoutTrailing = path.endsWith("/") ? path.slice(0, -1) : path;
   if (!withoutTrailing) return false;
   const segments = withoutTrailing.split("/");
-  return segments.every((seg) => seg.length > 0 && seg !== "." && seg !== "..");
+  return segments.every((seg) => seg.length > 0 && seg === seg.trim() && seg !== "." && seg !== "..");
 }
 
 function wordCount(text: string): number {
@@ -118,7 +124,7 @@ export const fileTreeDuplicatePathRule: LintRule = {
       const seen = new Set<string>();
       const reported = new Set<string>();
       rawEntries(block).forEach((entry, index) => {
-        const key = entry.path.trim();
+        const key = entry.path.trim().replace(/\/+$/, "");
         if (!key) return;
         if (seen.has(key)) {
           if (reported.has(key)) return;
@@ -127,7 +133,7 @@ export const fileTreeDuplicatePathRule: LintRule = {
             blockId: block.id,
             field: `props.entries[${index}].path`,
             evidence: key,
-            message: `Path "${key}" appears more than once in this tree. Remove the duplicate entry.`,
+            message: `Path "${entry.path}" collides with another entry for "${key}". Remove the duplicate entry.`,
           });
           return;
         }
@@ -164,7 +170,7 @@ export const fileTreeRenameFromRule: LintRule = {
             message: `Renamed entry "${entry.path}" is missing its previous path in from.`,
           });
         } else if (isRenamed && hasFrom && !isValidListedPath(entry.from!)) {
-          const ev = `bad-from:${entry.path}`;
+          const ev = `bad-from:${entry.path}<-${entry.from}`;
           if (seen.has(ev)) return;
           seen.add(ev);
           matches.push({

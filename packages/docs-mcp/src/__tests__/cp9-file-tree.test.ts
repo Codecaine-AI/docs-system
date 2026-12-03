@@ -118,6 +118,26 @@ describe("cp9 · File Tree and File Explorer Gate and Cards", () => {
       expect(checked.structuredContent?.ok).toBe(true);
       const advisoryChecks = (checked.structuredContent?.advisory as Array<{ check: string }>).map((i) => i.check);
       expect(advisoryChecks).toContain("file-tree.note-length");
+
+      // Failing file-explorer write pushes <file_explorer_card> out-of-band.
+      const badExplorer = await service.call(workspace, "docs_insert", {
+        project: projectId,
+        path: "10-tree",
+        expected_hash: String(fixed.structuredContent!.hash),
+        parentId: "root",
+        index: 2,
+        type: "file-explorer",
+        props: { title: "Bad Explorer", entries: [{ path: "src/dir" }, { path: "src/dir/" }] },
+        task_id: taskId,
+      });
+      expect(badExplorer.isError).toBeUndefined();
+      expect(badExplorer.structuredContent?.ok).toBe(false);
+      expect((badExplorer.structuredContent?.issues as Array<{ check: string }>).map((i) => i.check)).toContain(
+        "file-tree.duplicate-path",
+      );
+      expect(
+        badExplorer.content.some((c) => c.type === "text" && c.text.includes("<file_explorer_card>")),
+      ).toBe(true);
     } finally {
       await service.close();
       rmSync(workspace, { recursive: true, force: true });
