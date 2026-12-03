@@ -58,6 +58,16 @@ export {
   fileTreeRenameFromRule,
   isValidListedPath,
 } from "../components/file-tree/lint";
+export {
+  MAX_HTML_VISIBLE_WORDS,
+  findExternalSubresources,
+  htmlEmptyRule,
+  htmlExternalResourceRule,
+  htmlLintRules,
+  htmlScriptFlagRule,
+  htmlTextHeavyRule,
+  visibleHtmlWordCount,
+} from "../components/rich-text/html-lint";
 export const lintRules = [
   ...pageStructureRules,
   ...writingRules,

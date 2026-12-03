@@ -578,6 +578,47 @@ export const CORE_RULE_REGISTRY: readonly AuthoringRuleSpec[] = [
     mode: "advise",
     promptRule: "Write entry notes that state what the file owns or does instead of restating the filename or change marker.",
   },
+  // HTML Block rules (cp10)
+  {
+    id: "html.empty",
+    card: "html",
+    section: "component",
+    engine: "code",
+    mode: "gate",
+    promptRule: "Provide both a non-empty props.title and non-empty self-contained props.html.",
+  },
+  {
+    id: "html.external-resource",
+    card: "html",
+    section: "component",
+    engine: "code",
+    mode: "gate",
+    promptRule: "Inline all styles, scripts, SVGs, and images. Never reference remote http or https subresources.",
+  },
+  {
+    id: "html.script-flag",
+    card: "html",
+    section: "component",
+    engine: "code",
+    mode: "gate",
+    promptRule: "Set allowScripts: true whenever props.html contains a <script> tag, or remove the script.",
+  },
+  {
+    id: "html.text-heavy",
+    card: "html",
+    section: "component",
+    engine: "code",
+    mode: "advise",
+    promptRule: "Keep HTML blocks focused on visual structure (advisory max 350 visible words) and put explanatory prose in doc paragraphs.",
+  },
+  {
+    id: "judge.html-visual-quality",
+    card: "html",
+    section: "component",
+    engine: "judge",
+    mode: "advise",
+    promptRule: "Inspect the returned Chromium PNG for clipped or overlapping text, low contrast, broken renders, or excess prose copy.",
+  },
 ];
 
 /** IDs of cp4+ rules (docs-style STE, page-density, and block lints) that gate directly inside runWriteGate. */
@@ -590,7 +631,8 @@ export const GATED_CP4_RULE_IDS = new Set<string>(
         r.id.startsWith("structured-table.") ||
         r.id.startsWith("code.") ||
         r.id.startsWith("state-shape.") ||
-        r.id.startsWith("file-tree.")),
+        r.id.startsWith("file-tree.") ||
+        r.id.startsWith("html.")),
   ).map((r) => r.id),
 );
 
@@ -760,19 +802,24 @@ export const COMPONENT_MICRO_CARDS: Readonly<Record<Exclude<GuidanceCardTarget, 
   html: [
     `<html_card>`,
     `  <when_to_use>`,
-    `    - Use for realistic UI mockups, wireframes, layout comparisons, annotated screens, or physical sketches.`,
+    `    - Use for realistic UI mockups, wireframes, layout comparisons, interactive diagrams, annotated screens, or physical sketches.`,
     `    - Use canvas for boxes-and-arrows architecture and sequence for message timelines.`,
     `  </when_to_use>`,
-    `  <structure>`,
-    `    - Supply props { title, html } and set allowScripts to true only when interactive JavaScript is necessary.`,
+    `  <authoring_rules>`,
     `    - Keep everything self-contained in one HTML snippet with inline style tags and inline SVG or data URIs.`,
     `    - Scripts run in an opaque-origin sandbox with fetch and external network subresources blocked.`,
-    `  </structure>`,
-    `  <rules>`,
     `    - Design cleanly for dark and light surfaces using crisp borders, readable contrast, and concise labels.`,
-    `    - Avoid external fonts, CDN scripts, or remote images because headless Chromium aborts all network requests.`,
-    `    - Inspect the inline Chromium PNG returned after writing the html block to catch clipping or overflow.`,
-    `  </rules>`,
+    `    - Every write returns an inline headless Chromium PNG so you can inspect the real rendered graphic.`,
+    `  </authoring_rules>`,
+    `  <gated_rules>`,
+    `    - Supply both a non-empty props.title and non-empty props.html (html.empty).`,
+    `    - Inline all styles, scripts, and images instead of external http or https subresources (html.external-resource). Regular anchor links are allowed.`,
+    `    - Set allowScripts: true whenever props.html includes a script tag, or remove the script (html.script-flag).`,
+    `  </gated_rules>`,
+    `  <advisory_rules>`,
+    `    - Keep HTML blocks focused on visual structure (advisory max 350 visible words) and move long copy into document paragraphs (html.text-heavy).`,
+    `    - Check the inline Chromium PNG for clipped or overlapping text, low contrast, broken renders, or excess prose copy (judge.html-visual-quality).`,
+    `  </advisory_rules>`,
     `</html_card>`,
   ].join("\n"),
 
