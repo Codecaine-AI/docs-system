@@ -37,7 +37,7 @@ export const structuredTableEmptyRowsRule: LintRule = {
         matches.push({
           blockId: block.id,
           field: "props.rows",
-          evidence: "0 rows",
+          evidence: "empty",
           message: "Structured table has no data rows. Add at least one row or remove the table.",
         });
       }
@@ -65,7 +65,7 @@ export const structuredTableHeaderNamesRule: LintRule = {
           matches.push({
             blockId: block.id,
             field: `props.columns[${i}]`,
-            evidence: `column ${i + 1} empty`,
+            evidence: "empty header",
             message: `Column ${i + 1} has an empty header. Give every column a short header.`,
           });
           continue;
@@ -75,7 +75,7 @@ export const structuredTableHeaderNamesRule: LintRule = {
           matches.push({
             blockId: block.id,
             field: `props.columns[${i}]`,
-            evidence: `duplicate header "${trimmed}"`,
+            evidence: `duplicate header "${key}"`,
             message: `Column header "${trimmed}" repeats an earlier column. Make every column header unique.`,
           });
         }
@@ -102,7 +102,7 @@ export const structuredTableColumnCapRule: LintRule = {
         matches.push({
           blockId: block.id,
           field: "props.columns",
-          evidence: `${headers.length} columns`,
+          evidence: "over cap",
           message: `Structured table has ${headers.length} columns (max ${MAX_TABLE_COLUMNS}). Split or drop secondary columns.`,
         });
       }
@@ -131,7 +131,7 @@ export const structuredTableCellDensityRule: LintRule = {
             matches.push({
               blockId: block.id,
               field: `props.rows[${r}][${c}]`,
-              evidence: `row ${r + 1} col ${c + 1}: ${words} words`,
+              evidence: cells[c]!.trim(),
               message: `Table cell at row ${r + 1}, column ${c + 1} has ${words} words (max ${MAX_TABLE_CELL_WORDS}). Shorten the cell.`,
             });
           }
@@ -149,7 +149,7 @@ export const structuredTableSingleRowRule: LintRule = {
   enforcement: [],
   applicability: "Advisory check for single-row tables.",
   exclusions: [],
-  suggestion: "A 1-row table may read better as a sentence, callout, or State Shape.",
+  suggestion: "Use a sentence, callout, or State Shape for one item unless comparing multiple items.",
   check: ({ blocks }) => {
     const matches: RuleMatch[] = [];
     for (const block of tableBlocks(blocks)) {
@@ -158,8 +158,8 @@ export const structuredTableSingleRowRule: LintRule = {
         matches.push({
           blockId: block.id,
           field: "props.rows",
-          evidence: "1 row",
-          message: "Structured table has only 1 row. Consider a sentence, callout, or State Shape unless comparing multiple items.",
+          evidence: "single row",
+          message: "Structured table has only 1 row. Use a sentence, callout, or State Shape for one item unless comparing multiple items.",
         });
       }
     }

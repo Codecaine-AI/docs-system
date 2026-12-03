@@ -121,4 +121,83 @@ describe("cp6 · Structured Table Gate and Card", () => {
       rmSync(workspace, { recursive: true, force: true });
     }
   });
+
+  test("editing an existing legacy over-cap and dense table with a clean row does not block", async () => {
+    const workspace = mkdtempSync(join(tmpdir(), "docs-cp6-legacy-"));
+    const docsDir = join(workspace, "docs");
+    const pageDir = join(docsDir, "10-legacy");
+    mkdirSync(pageDir, { recursive: true });
+    writeFileSync(join(docsDir, "codecaine.docs.json"), JSON.stringify({ name: "LegacyTable" }));
+    writeFileSync(
+      join(docsDir, "doc.json"),
+      JSON.stringify({
+        schemaVersion: 1,
+        id: "root-doc",
+        title: "LegacyTable",
+        root: "root",
+        blocks: { root: { id: "root", type: "paragraph", props: {}, children: [] } },
+      }),
+    );
+    const legacyDense = Array(45).fill("legacyword").join(" ");
+    writeFileSync(
+      join(pageDir, "doc.json"),
+      JSON.stringify({
+        schemaVersion: 1,
+        id: "legacy-doc",
+        title: "Legacy Tables",
+        root: "root",
+        blocks: {
+          root: { id: "root", type: "paragraph", props: {}, children: ["p1", "tbl1"] },
+          p1: { id: "p1", type: "paragraph", text: [{ insert: "Legacy table page." }], props: {}, children: [] },
+          tbl1: {
+            id: "tbl1",
+            type: "structured-table",
+            props: {
+              columns: ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8"],
+              rows: [
+                ["r1", legacyDense, "a", "b", "c", "d", "e", "f"],
+                ["r2", "ok", "a", "b", "c", "d", "e", "f"],
+              ],
+            },
+            children: [],
+          },
+        },
+      }),
+    );
+
+    const service = createInteractionService({
+      watchFs: false,
+      judgmentEngine: null,
+      managed: true,
+      env: { CODECAINE_DOCS_BUILD: "test" },
+    });
+
+    try {
+      const caps = await service.call(workspace, "docs_capabilities", {});
+      const projectId = (caps.structuredContent?.projects as Array<{ id: string }>)[0]!.id;
+      const begin = await service.call(workspace, "docs_begin", {});
+      const taskId = String(begin.structuredContent!.task_id);
+
+      const read = await service.call(workspace, "docs_read", { project: projectId, path: "10-legacy" });
+      const hash = String(read.structuredContent!.hash);
+
+      // Insert a clean row at index 0, shifting the legacy dense cell to row 2.
+      const added = await service.call(workspace, "docs_structured_table_add_row", {
+        project: projectId,
+        path: "10-legacy",
+        blockId: "tbl1",
+        params: {
+          index: 0,
+          cells: ["r0", "short", "a", "b", "c", "d", "e", "f"],
+        },
+        expected_hash: hash,
+        task_id: taskId,
+      });
+      expect(added.isError).toBeUndefined();
+      expect(added.structuredContent?.ok).toBe(true);
+    } finally {
+      await service.close();
+      rmSync(workspace, { recursive: true, force: true });
+    }
+  });
 });

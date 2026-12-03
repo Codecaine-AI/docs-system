@@ -1,5 +1,80 @@
-import type { DocBlockType, Issue } from "@codecaine-ai/docs-model";
+import { createHash } from "node:crypto";
+import type { DocBlock, DocBlockType, DocDocument, Issue } from "@codecaine-ai/docs-model";
 import type { JudgeAdapter, JudgeBlockInput, JudgeCheck, JudgeVerdict } from "./types";
+
+/** Block types whose judge checks inspect adjacent sibling prose (included in text + contentHash). */
+export const CONTEXT_SENSITIVE_BLOCK_TYPES = new Set<DocBlockType>(["structured-table"]);
+
+function blockPlainText(block: DocBlock | undefined): string {
+  if (!block?.text) return "";
+  return block.text.map((span) => span.insert).join("").trim();
+}
+
+function isProseSibling(block: DocBlock | undefined): boolean {
+  return block?.type === "paragraph" || block?.type === "list-item";
+}
+
+function collectSiblingProse(doc: DocDocument, blockId: string): string | undefined {
+  for (const parent of Object.values(doc.blocks)) {
+    const idx = parent.children.indexOf(blockId);
+    if (idx === -1) continue;
+    const parts: string[] = [];
+    // Collect contiguous prose run immediately before the block (up to 6 blocks).
+    const before: string[] = [];
+    for (let i = idx - 1; i >= 0 && before.length < 6; i--) {
+      const sib = doc.blocks[parent.children[i]!];
+      if (!isProseSibling(sib)) break;
+      const t = blockPlainText(sib);
+      if (t) before.unshift(t);
+    }
+    if (before.length > 0) parts.push(`Before:\n${before.join("\n")}`);
+    // Collect contiguous prose run immediately after the block (up to 6 blocks).
+    const after: string[] = [];
+    for (let i = idx + 1; i < parent.children.length && after.length < 6; i++) {
+      const sib = doc.blocks[parent.children[i]!];
+      if (!isProseSibling(sib)) break;
+      const t = blockPlainText(sib);
+      if (t) after.push(t);
+    }
+    if (after.length > 0) parts.push(`After:\n${after.join("\n")}`);
+    return parts.length > 0 ? parts.join("\n\n") : undefined;
+  }
+  return undefined;
+}
+
+/**
+ * Build a JudgeBlockInput for a document block, automatically attaching adjacent sibling prose
+ * for context-sensitive blocks (such as structured-table) and hashing all inputs into `contentHash`
+ * so editing a neighboring paragraph invalidates the cache key.
+ */
+export function buildJudgeBlockInput(
+  doc: DocDocument,
+  blockId: string,
+  options?: { imageBase64?: string },
+): JudgeBlockInput | undefined {
+  const block = doc.blocks[blockId];
+  if (!block) return undefined;
+  const ownText = blockPlainText(block) || undefined;
+  const surroundingText = CONTEXT_SENSITIVE_BLOCK_TYPES.has(block.type)
+    ? collectSiblingProse(doc, blockId)
+    : undefined;
+  const text = ownText && surroundingText
+    ? `${ownText}\n\n${surroundingText}`
+    : (ownText ?? surroundingText);
+  const json = Object.keys(block.props ?? {}).length > 0 ? block.props : undefined;
+  const imageBase64 = options?.imageBase64;
+  const contentHash = createHash("sha256")
+    .update(JSON.stringify({ type: block.type, text: text ?? null, json: json ?? null, imageBase64: imageBase64 ?? null }))
+    .digest("hex");
+  return {
+    blockId: block.id,
+    blockType: block.type,
+    contentHash,
+    ...(text !== undefined ? { text } : {}),
+    ...(json !== undefined ? { json } : {}),
+    ...(imageBase64 !== undefined ? { imageBase64 } : {}),
+  };
+}
 
 /** Default judge deadline in ms (overridden once p95 on 50 real blocks is measured). */
 export const DEFAULT_JUDGE_DEADLINE_MS = 4000;

@@ -1,9 +1,11 @@
 import { describe, expect, test } from "bun:test";
+import type { DocDocument } from "@codecaine-ai/docs-model";
 import {
   JUDGE_CHECKS,
   JudgeClient,
   OpenAIJudgeAdapter,
   PendingBlockTracker,
+  buildJudgeBlockInput,
   evaluateCheck,
   type JudgeAdapter,
   type JudgeCheck,
@@ -141,5 +143,33 @@ describe("Decisions Judge and Eval Harness (cp3)", () => {
     expect(report.tuneAgreement).toBe(1);
     expect(report.heldOutAgreement).toBe(1);
     expect(report.meetsBar).toBe(true);
+  });
+
+  test("buildJudgeBlockInput attaches surrounding sibling prose to structured-table and invalidates contentHash on prose edits", () => {
+    const makeDoc = (beforeText: string): DocDocument => ({
+      schemaVersion: 1,
+      id: "d1",
+      title: "Table Context",
+      root: "root",
+      blocks: {
+        root: { id: "root", type: "paragraph", props: {}, children: ["p1", "tbl", "p2"] },
+        p1: { id: "p1", type: "paragraph", text: [{ insert: beforeText }], props: {}, children: [] },
+        tbl: {
+          id: "tbl",
+          type: "structured-table",
+          props: { columns: ["Status", "Meaning"], rows: [["200", "OK"], ["409", "Conflict"]] },
+          children: [],
+        },
+        p2: { id: "p2", type: "paragraph", text: [{ insert: "Follow-up summary." }], props: {}, children: [] },
+      },
+    });
+
+    const inputA = buildJudgeBlockInput(makeDoc("Status 200 means OK and 409 means Conflict."), "tbl")!;
+    const inputB = buildJudgeBlockInput(makeDoc("Each response returns one HTTP status."), "tbl")!;
+
+    expect(inputA.text).toContain("Status 200 means OK");
+    expect(inputA.text).toContain("Follow-up summary.");
+    expect(inputA.json).toEqual({ columns: ["Status", "Meaning"], rows: [["200", "OK"], ["409", "Conflict"]] });
+    expect(inputA.contentHash).not.toBe(inputB.contentHash);
   });
 });
