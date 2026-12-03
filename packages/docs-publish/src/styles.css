@@ -2,14 +2,14 @@
 /* The design-system faces (Inter, IBM Plex Mono) load first; Vite emits their woff2 files next to
    docs.css (build.ts). The tokens arrive with the workbench theme below. */
 @import "@codecaine-ai/design-system/fonts.css";
-@import "../../docs-workbench/node_modules/tailwindcss/theme.css";
+@import "tailwindcss/theme.css";
 /* Tailwind's own scales off, the design-system utilities on (design-system guide/consume.md).
    The bridge maps the default-scale keys that unconverted @sources still use (decision 67). */
 @import "@codecaine-ai/design-system/tailwind-strict.css";
 @import "@codecaine-ai/design-system/tailwind.css";
 @import "./tailwind-bridge.css";
-@import "../../docs-workbench/node_modules/tailwindcss/utilities.css" source(none);
-@plugin "../../docs-workbench/node_modules/@tailwindcss/typography";
+@import "tailwindcss/utilities.css" source(none);
+@plugin "@tailwindcss/typography";
 
 /* The workbench read look: the token layer (Notion palette + semantic
    tokens, light and dark, on :root / [data-theme] / .dark and the dark code
