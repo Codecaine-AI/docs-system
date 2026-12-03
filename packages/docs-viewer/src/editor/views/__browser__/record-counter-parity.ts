@@ -1,4 +1,4 @@
-// Run from an installed Core layout with the archived Docs System checkout:
+// Run this command with the archived Docs System checkout in an installed Core layout.
 // TZ=UTC bun path/to/record-counter-parity.ts <baseline docs-system> <output.json>
 import { resolve } from "node:path"
 import { observeCounterParity } from "./counter-parity"

@@ -190,7 +190,7 @@ writes, and adjacent paragraph editing with a recording from Docs System
 `c201e729d614d5a83f4f1557981cc2750fad65f2`. It also checks live editor
 teardown. The recording uses a fixed clock and UTC. To reproduce it, check out
 that revision in an installed Core layout and run this command from the
-current Docs System checkout:
+current Docs System checkout.
 
 ```sh
 TZ=UTC bun packages/docs-viewer/src/editor/views/__browser__/record-counter-parity.ts \

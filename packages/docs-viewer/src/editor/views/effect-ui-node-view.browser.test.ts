@@ -1,11 +1,10 @@
 // The browser check of EffectUiNodeView (effect-ui-node-view.ts): an Effect UI component
 // inside a ProseMirror node view, in Chromium.
 //
-// It proves: mount, update without remount, and unmount with no DOM node, listener, Scope or
-// fiber left; selections and outside transactions pass through; clicks reach Effect handlers;
-// attrs write back in one transaction with undo and redo; bad attrs show a fallback; a node
-// with editable content keeps its body in ProseMirror; one runtime per editor; the defaults
-// match the prior node views; and two node views in one editor match the recorded behavior.
+// The check covers mounts, updates without remounting, and teardown of DOM nodes, listeners,
+// scopes, and fibers. It exercises selections, external transactions, clicks, and undo and redo.
+// It also checks invalid attributes, editable content, the one runtime per editor, and parity
+// between the current editor and the recorded behavior.
 import { afterAll, beforeAll, beforeEach, afterEach, describe, expect, test } from "bun:test"
 import { join } from "node:path"
 import type { Locator, Page } from "playwright"
