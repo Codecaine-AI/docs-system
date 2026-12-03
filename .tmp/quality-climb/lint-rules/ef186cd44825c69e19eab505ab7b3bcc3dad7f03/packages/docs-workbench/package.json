@@ -1,0 +1,54 @@
+{
+  "name": "@codecaine-ai/docs-workbench",
+  "version": "0.0.2",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./server": "./src/server.ts",
+    "./export": "./src/export.ts",
+    "./pdf-export": "./src/pdf-export.ts"
+  },
+  "scripts": {
+    "app": "electron electron/main.cjs",
+    "app:dev": "electron electron/main.cjs --dev",
+    "build:web": "vite build web",
+    "build:web:static": "DOCS_STATIC=1 vite build web",
+    "test": "bun test src web/src"
+  },
+  "dependencies": {
+    "@codecaine-ai/annotations": "workspace:*",
+    "@codecaine-ai/canvas": "workspace:*",
+    "@codecaine-ai/design-system": "workspace:*",
+    "@codecaine-ai/docs-index": "workspace:*",
+    "@codecaine-ai/docs-model": "workspace:*",
+    "@codecaine-ai/docs-server": "workspace:*",
+    "@codecaine-ai/docs-viewer": "workspace:*",
+    "@codecaine-ai/sequence": "workspace:*",
+    "elysia": "^1.2.0",
+    "lucide-react": "^0.563.0",
+    "react": "^19",
+    "react-dom": "^19",
+    "playwright": "^1.58.2",
+    "fflate": "^0.8.2",
+    "pdf-lib": "^1.17.1",
+    "@codecaine-ai/text-measure": "workspace:*"
+  },
+  "devDependencies": {
+    "@tailwindcss/typography": "^0.5.19",
+    "@tailwindcss/vite": "^4",
+    "@testing-library/dom": "^10.4.1",
+    "@testing-library/react": "^16.3.2",
+    "@tiptap/react": "^3.27.1",
+    "@types/bun": "latest",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^5.1.2",
+    "electron": "^37",
+    "tailwindcss": "^4",
+    "typescript": "^5",
+    "vite": "^7.3.0"
+  }
+}
