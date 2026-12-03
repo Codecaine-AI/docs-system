@@ -1,0 +1,195 @@
+{
+  "sourceSha": "c201e729d614d5a83f4f1557981cc2750fad65f2",
+  "clock": "2026-12-03T00:00:00.000Z",
+  "timeZone": "UTC",
+  "behavior": {
+    "inserted": {
+      "primary": {
+        "label": "left",
+        "increment": "Count: 0",
+        "rename": "Rename"
+      },
+      "secondary": {
+        "label": "right",
+        "increment": "Count: 0",
+        "rename": "Rename"
+      },
+      "document": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "before"
+              }
+            ]
+          },
+          {
+            "type": "primary",
+            "attrs": {
+              "label": "left"
+            }
+          },
+          {
+            "type": "secondary",
+            "attrs": {
+              "label": "right"
+            }
+          },
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "after"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "clicked": {
+      "primary": {
+        "label": "left!",
+        "increment": "Count: 2",
+        "rename": "Rename"
+      },
+      "secondary": {
+        "label": "right!",
+        "increment": "Count: 1",
+        "rename": "Rename"
+      },
+      "document": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "before"
+              }
+            ]
+          },
+          {
+            "type": "primary",
+            "attrs": {
+              "label": "left!"
+            }
+          },
+          {
+            "type": "secondary",
+            "attrs": {
+              "label": "right!"
+            }
+          },
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "after"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "updated": {
+      "primary": {
+        "label": "outside left",
+        "increment": "Count: 2",
+        "rename": "Rename"
+      },
+      "secondary": {
+        "label": "outside right",
+        "increment": "Count: 1",
+        "rename": "Rename"
+      },
+      "document": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "before"
+              }
+            ]
+          },
+          {
+            "type": "primary",
+            "attrs": {
+              "label": "outside left"
+            }
+          },
+          {
+            "type": "secondary",
+            "attrs": {
+              "label": "outside right"
+            }
+          },
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "after"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "typed": {
+      "primary": {
+        "label": "outside left",
+        "increment": "Count: 2",
+        "rename": "Rename"
+      },
+      "secondary": {
+        "label": "outside right",
+        "increment": "Count: 1",
+        "rename": "Rename"
+      },
+      "document": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "before typed"
+              }
+            ]
+          },
+          {
+            "type": "primary",
+            "attrs": {
+              "label": "outside left"
+            }
+          },
+          {
+            "type": "secondary",
+            "attrs": {
+              "label": "outside right"
+            }
+          },
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "after"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

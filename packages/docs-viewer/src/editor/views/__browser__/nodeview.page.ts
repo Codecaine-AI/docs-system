@@ -49,6 +49,16 @@ const api = {
     const nodes = Array.from({ length: count }, (_, i) => nodeType(name).create({ label: `n${i}` }))
     editor.view.dispatch(editor.state.tr.insert(pos, nodes))
   },
+  updateCounterLabels: () => {
+    const transaction = editor.state.tr
+    let index = 0
+    editor.state.doc.forEach((node, pos) => {
+      if (node.type.name === "effectCounter") {
+        transaction.setNodeAttribute(pos, "label", `updated ${index++}`)
+      }
+    })
+    editor.view.dispatch(transaction)
+  },
   insertCallout: (tone: unknown = "info", text = "body") => {
     const pos = editor.state.doc.child(0).nodeSize
     const schema = editor.schema

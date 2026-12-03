@@ -80,7 +80,9 @@ const cachedChromium = (): string | undefined => {
 /** Builds the page, serves it on a port from 4860 to 4869 and opens it in Chromium. */
 export const openBrowserCheck = async (options: BrowserCheckOptions): Promise<BrowserCheck> => {
   const name = basename(options.page).replace(/\.[a-z]+$/, "")
-  const work = join(workRoot, name)
+  const mode = options.production === true ? "production" : "development"
+  // One build folder per page and mode, so a development check never deletes a production build.
+  const work = join(workRoot, `${name}-${mode}`)
   rmSync(work, { recursive: true, force: true })
   mkdirSync(work, { recursive: true })
   // Its own package.json: a package's "sideEffects": false would drop the probes import.
@@ -89,7 +91,6 @@ export const openBrowserCheck = async (options: BrowserCheckOptions): Promise<Br
     join(work, "entry.ts"),
     `import ${JSON.stringify(join(here, "probes.ts"))};\nimport ${JSON.stringify(options.page)};\n`,
   )
-  const mode = options.production === true ? "production" : "development"
   const built = await Bun.build({
     entrypoints: [join(work, "entry.ts")],
     outdir: join(work, "dist"),

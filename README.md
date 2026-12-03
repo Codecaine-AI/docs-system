@@ -100,6 +100,22 @@ make serve      # cached static SPA on :4802
 make dev-web    # Vite HMR on :4803
 ```
 
+### Install outside Codecaine Core
+
+In a standalone checkout, install from this repository's lockfile.
+
+```bash
+git submodule update --init
+bun run mirror
+for member in annotations canvas prompt-kit sequence; do
+  (cd "external/$member" && bun run mirror)
+done
+bun install --frozen-lockfile
+bun run docs serve --standalone --root ./docs --port 4800
+```
+
+The flat submodule setup avoids the nested Docs System copy in Canvas.
+
 ### Adopt in another repository
 
 1. Add `docs-system` (or configure your workspace) and install dependencies inside the mount.
@@ -124,6 +140,8 @@ make dev-web    # Vite HMR on :4803
 ---
 
 ## Development and Testing
+
+These targets need the Codecaine Core workspace: install with `cd .. && bun install` from a Core checkout. A standalone checkout supports `bun install`, `docs serve` and the CLI only.
 
 Run all commands from the `docs-system` root. Never run a bare `bun test` (it sweeps `external/` and non-suite trees); use the `Makefile` targets instead.
 
@@ -182,3 +200,22 @@ Two files are vendored, labeled, non-verbatim ports from [BlockSuite](https://gi
 - `external/canvas/packages/canvas/src/vendor/blocksuite/NOTICE` (inside the `canvas` submodule)
 
 Do not modify the vendored/ported files without updating their `NOTICE` and file-header provenance comments accordingly.
+
+### Editor compatibility baseline
+
+The shared editor browser test compares the visible counter text, the full
+ProseMirror document tree, and adjacent paragraph editing with a recording from Docs System
+`c201e729d614d5a83f4f1557981cc2750fad65f2`. It also checks live editor
+teardown. The recording uses a fixed clock and UTC. To reproduce it, check out
+that revision in an installed Core layout and run this command from the
+current Docs System checkout.
+
+```sh
+bun packages/docs-viewer/src/editor/views/__browser__/record-counter-parity.ts \
+  /path/to/archived/core/docs-system /path/to/counter-parity.json
+```
+
+The opt-in production and development 100-node timing cases were retired
+because React is no longer a Docs System performance target. Both cases
+and their fixtures are available at the recorded revision. The regular
+100-node Effect UI runtime check still runs in the Viewer suite.

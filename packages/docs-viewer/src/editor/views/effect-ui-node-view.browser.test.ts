@@ -1,16 +1,17 @@
 // The browser check of EffectUiNodeView (effect-ui-node-view.ts): an Effect UI component
 // inside a ProseMirror node view, in Chromium.
 //
-// It proves: mount, update without remount, and unmount with no DOM node, listener, Scope or
-// fiber left; selections and outside transactions pass through; clicks reach Effect handlers;
-// attrs write back in one transaction with undo and redo; bad attrs show a fallback; a node
-// with editable content keeps its body in ProseMirror; one runtime per editor; the defaults
-// match tiptap's React node views; and one React-hosted editor holds React and Effect UI
-// node views together.
+// The check covers mounts, updates without remounting, and teardown of DOM nodes, listeners,
+// scopes, and fibers. It exercises selections, external transactions, clicks, and undo and redo.
+// It also checks invalid attributes, editable content, the one runtime per editor, and parity
+// between the current editor and the recorded behavior.
 import { afterAll, beforeAll, beforeEach, afterEach, describe, expect, test } from "bun:test"
 import { join } from "node:path"
 import type { Locator, Page } from "playwright"
 import { eventually, hasCount, hasText, openBrowserCheck, type BrowserCheck } from "../../effect-ui/testing/browser-check"
+
+import { observeCounterParity } from "./__browser__/counter-parity"
+import counterParity from "./__browser__/goldens/counter-parity.json"
 
 type Counts = {
   domNodes: number
@@ -350,101 +351,81 @@ describe("an Effect UI node view in a plain editor", () => {
   }, 30_000)
 })
 
-describe("React and Effect UI node views in one React-hosted editor", () => {
-  type MixedCounts = Omit<Counts, "editorNodes" | "liveViews">
+test.each([
+  ["development", false],
+  ["production", true],
+] as const)("one transaction updates all 100 node labels in %s", async (_mode, production) => {
+  const check = await openBrowserCheck({ page: join(import.meta.dir, "__browser__/nodeview.page.ts"), production })
+  try {
+    const labels = check.page.locator("[data-type='effectCounter']").getByTestId("label")
+    const waitForLabels = (expected: readonly string[]) =>
+      eventually(
+        () => labels.allTextContents(),
+        (actual) => actual.length === expected.length && actual.every((label, index) => label === expected[index]),
+      )
+
+    await check.call("insertMany", 100, "effectCounter")
+    await waitForLabels(Array.from({ length: 100 }, (_, index) => `n${index}`))
+    await check.call("updateCounterLabels")
+    await waitForLabels(Array.from({ length: 100 }, (_, index) => `updated ${index}`))
+    expect(check.errors).toEqual([])
+  } finally {
+    await check.close()
+  }
+}, 30_000)
+
+describe("two Effect UI node views in one Tiptap editor", () => {
+  type SharedCounts = Omit<Counts, "editorNodes" | "liveViews">
+  const primary = { name: "effectCounter", selector: "[data-type='effectCounter']" }
+  const secondary = { name: "companionCounter", selector: ".node-companionCounter" }
   let check: BrowserCheck
-  let page: Page
   const call = <A = unknown>(name: string, ...args: ReadonlyArray<unknown>) => check.call<A>(name, ...args)
-  const counts = () => call<MixedCounts>("counts")
+  const counts = () => call<SharedCounts>("counts")
 
   beforeAll(async () => {
-    check = await openBrowserCheck({ page: join(import.meta.dir, "__browser__/mixed.page.tsx"), css })
-    page = check.page
+    check = await openBrowserCheck({ page: join(import.meta.dir, "__browser__/mixed.page.ts"), css })
+    const session = await check.page.context().newCDPSession(check.page)
+    await session.send("Emulation.setTimezoneOverride", { timezoneId: counterParity.timeZone })
+    await check.page.clock.setFixedTime(new Date(counterParity.clock))
+    await check.reload()
   }, 60_000)
   afterAll(() => check?.close())
 
-  test("one editor holds a ReactNodeViewRenderer node and an EffectUiNodeView node", async () => {
-    await eventually(() => call<boolean>("ready"), (ready) => ready)
+  test("two counters match the recorded editor behavior and close when deleted or destroyed", async () => {
     const base = await counts()
-    const baseList = await call<Array<string>>("connectedListeners")
-    const effectCard = page.locator("[data-type='effectCounter']")
-    const reactCard = page.locator("[data-type='reactCounter']")
+    const baseListeners = await call<Array<string>>("connectedListeners")
+    expect(await observeCounterParity(check, primary, secondary)).toEqual(counterParity.behavior)
 
-    await call("insert", "reactCounter", "react")
-    await call("insert", "effectCounter", "effect")
-    await hasText(testId(reactCard, "label"), "react")
-    await hasText(testId(effectCard, "label"), "effect")
-
-    // Both handle their own clicks, and both write back to the doc.
-    await testId(reactCard, "increment").click()
-    await testId(effectCard, "increment").click()
-    await testId(effectCard, "increment").click()
-    await hasText(testId(reactCard, "increment"), "Count: 1")
-    await hasText(testId(effectCard, "increment"), "Count: 2")
-    await testId(reactCard, "rename").click()
-    await testId(effectCard, "rename").click()
-    await hasText(testId(reactCard, "label"), "react!")
-    await hasText(testId(effectCard, "label"), "effect!")
-    const types = (await call<DocJson>("doc")).content.map((node) => [node.type, node.attrs?.["label"]])
-    expect(types).toEqual([["paragraph", undefined], ["effectCounter", "effect!"], ["reactCounter", "react!"], ["paragraph", undefined]])
-
-    // Transactions from outside reach both.
-    await call("setLabel", "reactCounter", "outside r")
-    await call("setLabel", "effectCounter", "outside e")
-    await hasText(testId(reactCard, "label"), "outside r")
-    await hasText(testId(effectCard, "label"), "outside e")
-
-    // Typing still edits the doc.
-    await page.locator(".ProseMirror p").first().click()
-    await page.keyboard.press("End")
-    await page.keyboard.type(" typed")
-    expect((await call<DocJson>("doc")).content[0]?.content?.[0]?.text).toBe("before typed")
-
-    // Delete both: back to the counts before.
-    await call("remove", "reactCounter")
-    await call("remove", "effectCounter")
+    await call("remove", secondary.name)
+    await call("remove", primary.name)
     await call("allClosed")
     const removed = await eventually(counts, (value) => value.fibers.live === 0)
     expect(removed.nodeViews).toBe(0)
     expect(removed.openScopes).toBe(0)
     expect(removed.domNodes).toBe(base.domNodes)
-    expect(removed.listeners.connected).toBe(base.listeners.connected)
-    // React adds its event listeners to each portal container and never removes them. Those
-    // containers are detached and collectable. Nothing else may hold a listener.
-    const onlyReact = async () => {
-      const detached = await call<Array<{ target: string; count: number }>>("detachedTargets")
-      return {
-        notReact: detached.filter((entry) => !entry.target.includes("react-renderer")),
-        reactListeners: detached.reduce((sum, entry) => sum + entry.count, 0),
-      }
-    }
-    const afterDelete = await onlyReact()
-    expect(afterDelete.notReact).toEqual([])
-    expect(removed.listeners.total).toBe(base.listeners.total + afterDelete.reactListeners)
+    expect(removed.listeners).toEqual(base.listeners)
+    expect(await call("detachedTargets")).toEqual([])
 
-    // Unmount the React app with an Effect UI node still in it: the editor and its runtime go.
-    await call("insert", "effectCounter", "left in")
-    await call("insert", "reactCounter", "left in")
-    await hasText(testId(effectCard, "label"), "left in")
-    expect(await call("unmountApp")).toEqual({ destroyed: true, disposed: true })
+    // Destroy the editor with both node views still mounted.
+    await call("insert", primary.name, "left in")
+    await call("insert", secondary.name, "right in")
+    await hasText(testId(check.page.locator(primary.selector), "label"), "left in")
+    await hasText(testId(check.page.locator(secondary.selector), "label"), "right in")
+    expect(await call("destroyEditor")).toEqual({ destroyed: true, disposed: true })
     await call("allClosed")
     const gone = await eventually(counts, (value) => value.fibers.live === 0)
-    const preApp = await call<{ domNodes: number }>("preApp")
     expect(gone.openScopes).toBe(0)
-    expect(gone.mounts).toBe(2)
+    expect(gone.mounts).toBe(4)
     expect(gone.nodeViews).toBe(0)
-    expect(gone.domNodes).toBe(preApp.domNodes)
-    // What stays connected is only on window and document, and was there before: Playwright's
-    // probes and React's one document selectionchange. ProseMirror's selectionchange is gone.
-    const left = await call<Array<string>>("connectedListenersOutsideRoot")
-    expect(left.filter((entry) => !entry.startsWith("window ") && !entry.startsWith("document "))).toEqual([])
-    const baseGlobal = baseList.filter((entry) => entry.startsWith("window ") || entry.startsWith("document "))
-    const selectionchange = (entries: Array<string>) => entries.filter((entry) => entry === "document selectionchange").length
-    expect(selectionchange(left)).toBe(selectionchange(baseGlobal) - 1)
-    expect(left.filter((entry) => entry !== "document selectionchange")).toEqual(
-      baseGlobal.filter((entry) => entry !== "document selectionchange"),
-    )
-    expect((await onlyReact()).notReact).toEqual([])
+    expect(gone.domNodes).toBe(await call<number>("preAppDomNodes"))
+
+    // ProseMirror removes its document selectionchange handler on destroy.
+    const globals = baseListeners.filter((entry) => entry.startsWith("window ") || entry.startsWith("document "))
+    const selectionChange = globals.indexOf("document selectionchange")
+    expect(selectionChange).toBeGreaterThanOrEqual(0)
+    globals.splice(selectionChange, 1)
+    expect(await call("connectedListeners")).toEqual(globals)
+    expect(await call("detachedTargets")).toEqual([])
     expect(check.errors).toEqual([])
-  }, 60_000)
+  })
 })

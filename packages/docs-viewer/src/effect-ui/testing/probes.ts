@@ -39,15 +39,12 @@ const isAbortSignal = (target: EventTarget) => typeof AbortSignal !== "undefined
 const isConnected = (target: EventTarget) =>
   target === window || target === document || (target as Partial<Node>).isConnected === true
 
-/**
- * The live listeners: all of them, and those on a connected target. `exclude` leaves out one
- * target, such as a React root container, whose listeners React adds once and never removes.
- */
-export const listenerCounts = (options?: { readonly exclude?: EventTarget | null }) => {
+/** The live listeners: all of them, and those on a connected target. */
+export const listenerCounts = () => {
   let total = 0
   let connected = 0
   for (const [target, set] of live) {
-    if (isAbortSignal(target) || target === options?.exclude) continue
+    if (isAbortSignal(target)) continue
     total += set.size
     if (isConnected(target)) connected += set.size
   }
@@ -61,9 +58,8 @@ export const detachedTargets = () => {
     if (isAbortSignal(target) || isConnected(target) || set.size === 0) continue
     const element = target as Partial<Element>
     const type = element.getAttribute?.("data-type")
-    const slot = element.hasAttribute?.("data-react-slot") ? "[data-react-slot]" : ""
     out.push({
-      target: `${element.tagName ?? element.nodeName}${element.className ? `.${element.className}` : ""}${type ? `[${type}]` : ""}${slot}`,
+      target: `${element.tagName ?? element.nodeName}${element.className ? `.${element.className}` : ""}${type ? `[${type}]` : ""}`,
       count: set.size,
     })
   }
@@ -71,10 +67,10 @@ export const detachedTargets = () => {
 }
 
 /** Each listener on a connected target, as "target event". */
-export const connectedListeners = (options?: { readonly exclude?: EventTarget | null }) => {
+export const connectedListeners = () => {
   const out: Array<string> = []
   for (const [target, set] of live) {
-    if (isAbortSignal(target) || target === options?.exclude || !isConnected(target)) continue
+    if (isAbortSignal(target) || !isConnected(target)) continue
     const name = target === window
       ? "window"
       : target === document

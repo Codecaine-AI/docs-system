@@ -35,12 +35,15 @@ export const EffectCounter = Node.create({
     }),
 })
 
-// The same card with the defaults, which are what tiptap's React node views did.
-export const DefaultCounter = Node.create({
-  ...counter("defaultCounter"),
-  addNodeView: () =>
-    EffectUiNodeView.make({ name: "defaultCounter", attrs: CounterCardAttrs, component: CounterCard, onMount }),
-})
+// With the defaults, a button can take focus from the editor.
+export const defaultCounter = (name: string) =>
+  Node.create({
+    ...counter(name),
+    addNodeView: () =>
+      EffectUiNodeView.make({ name, attrs: CounterCardAttrs, component: CounterCard, onMount }),
+  })
+
+export const DefaultCounter = defaultCounter("defaultCounter")
 
 export const EffectCallout = Node.create({
   name: "effectCallout",

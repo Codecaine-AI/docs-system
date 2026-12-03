@@ -90,7 +90,7 @@ test('reload after a history restore leaves a second tab’s draft alone and the
   await page.route(routes, (route) => {
     const request = route.request();
     if (request.method() === 'POST') writes.push(new URL(request.url()).pathname.slice(api.length));
-    return relay(route);
+    return relay(route, request);
   });
   await peer.route(routes, relay);
 

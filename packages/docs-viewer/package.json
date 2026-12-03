@@ -48,13 +48,8 @@
   "devDependencies": {
     "@codecaine-ai/design-system": "workspace:*",
     "@testing-library/dom": "^10.4.1",
-    "@tiptap/react": "^3.27.1",
     "@types/bun": "latest",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
     "playwright": "^1.58.2",
-    "react": "^19",
-    "react-dom": "^19",
     "typescript": "7.0.2"
   }
 }

@@ -7,3 +7,9 @@
 [submodule "external/annotations"]
 	path = external/annotations
 	url = https://github.com/Codecaine-AI/annotations.git
+[submodule "external/design-system"]
+	path = external/design-system
+	url = https://github.com/Codecaine-AI/design-system.git
+[submodule "external/prompt-kit"]
+	path = external/prompt-kit
+	url = https://github.com/Codecaine-AI/prompt-kit.git
