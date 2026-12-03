@@ -366,12 +366,73 @@ export const CORE_RULE_REGISTRY: readonly AuthoringRuleSpec[] = [
     mode: "gate",
     promptRule: "Name each Interaction Surface param and return field by its real key and nest fields only under objects.",
   },
+  // Structured Table rules (cp6)
+  {
+    id: "structured-table.empty-rows",
+    card: "structured-table",
+    section: "component",
+    engine: "code",
+    mode: "gate",
+    promptRule: "Include at least one data row in every structured table.",
+  },
+  {
+    id: "structured-table.header-names",
+    card: "structured-table",
+    section: "component",
+    engine: "code",
+    mode: "gate",
+    promptRule: "Give every column a unique, non-empty header label.",
+  },
+  {
+    id: "structured-table.column-cap",
+    card: "structured-table",
+    section: "component",
+    engine: "code",
+    mode: "gate",
+    promptRule: "Keep structured tables to at most 6 columns.",
+  },
+  {
+    id: "structured-table.cell-density",
+    card: "structured-table",
+    section: "component",
+    engine: "code",
+    mode: "gate",
+    promptRule: "Keep every table cell to 40 words or fewer.",
+  },
+  {
+    id: "structured-table.single-row",
+    card: "structured-table",
+    section: "component",
+    engine: "code",
+    mode: "advise",
+    promptRule: "A 1-row table may read better as a sentence, callout, or state-shape unless comparing multiple items.",
+  },
+  {
+    id: "judge.table-prose-duplication",
+    card: "structured-table",
+    section: "component",
+    engine: "judge",
+    mode: "advise",
+    promptRule: "Do not restate table rows as prose bullets above or below the table.",
+  },
+  {
+    id: "judge.table-wrong-block",
+    card: "structured-table",
+    section: "component",
+    engine: "judge",
+    mode: "advise",
+    promptRule: "Use state-shape for nested field definitions, file-tree for directory listings, and process-outline for sequential steps.",
+  },
 ];
 
-/** IDs of cp4 rules (docs-style STE + page-density) that gate directly inside runWriteGate. */
+/** IDs of cp4+ rules (docs-style STE, page-density, and block lints) that gate directly inside runWriteGate. */
 export const GATED_CP4_RULE_IDS = new Set<string>(
   CORE_RULE_REGISTRY.filter(
-    (r) => r.mode === "gate" && (r.id.startsWith("ste.") || r.id.startsWith("page.")),
+    (r) =>
+      r.mode === "gate" &&
+      (r.id.startsWith("ste.") ||
+        r.id.startsWith("page.") ||
+        r.id.startsWith("structured-table.")),
   ).map((r) => r.id),
 );
 
@@ -561,14 +622,21 @@ export const COMPONENT_MICRO_CARDS: Readonly<Record<Exclude<GuidanceCardTarget, 
     `<structured_table_card>`,
     `  <when_to_use>`,
     `    - Use for a side-by-side comparison, index, or mapping where every row shares the same properties.`,
-    `    - Use state-shape instead for nested typed fields or JSON schemas.`,
+    `    - Use state-shape for nested typed fields or JSON schemas, file-tree for directory listings, and process-outline for sequential steps.`,
     `  </when_to_use>`,
-    `  <rules>`,
-    `    - Keep column headers short and cells concise so the table fits the wide lane (1,100 px screen and 688 px print) without sideways scrolling.`,
-    `    - If layout.table-fit fires, the write returns an inline Chromium PNG showing the overflow. Shorten headers, split long paths, or drop redundant columns.`,
-    `    - Do not restate table rows as prose bullets above or below the table.`,
+    `  <gated_rules>`,
+    `    - Include at least one data row (structured-table.empty-rows).`,
+    `    - Give every column a unique, non-empty header label (structured-table.header-names).`,
+    `    - Keep tables to at most 6 columns (structured-table.column-cap).`,
+    `    - Keep every cell to 40 words or fewer (structured-table.cell-density). Move multi-sentence explanations out of the cell.`,
+    `  </gated_rules>`,
+    `  <advisory_rules>`,
+    `    - Keep column headers short and cells concise so the table fits the wide lane (1,100 px screen and 688 px print) without sideways scrolling (layout.table-fit).`,
+    `    - If layout.table-fit fires, the write returns an inline Chromium PNG showing the overflow. Shorten headers, split long paths, or drop secondary columns.`,
+    `    - Avoid 1-row tables unless comparing items. A sentence, callout, or state-shape usually reads better (structured-table.single-row).`,
+    `    - Do not restate table rows as prose bullets above or below the table (judge.table-prose-duplication).`,
     `    - Edit rows and columns with docs_structured_table_* tools.`,
-    `  </rules>`,
+    `  </advisory_rules>`,
     `</structured_table_card>`,
   ].join("\n"),
 

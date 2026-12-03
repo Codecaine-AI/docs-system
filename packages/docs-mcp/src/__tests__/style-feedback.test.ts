@@ -88,12 +88,12 @@ describe("layout findings", () => {
       });
     }],
     ["a table too wide for its lane and a stack detail that wraps are reported as advisory in docs_check and never block", async () => {
-      // Cells stay under the 24-character wrap threshold, so they never wrap and the table cannot shrink to fit.
-      const sentence = "Short cell, never wraps";
+      // Unbreakable path tokens keep column count within the 6-column cap while overflowing the 1,100px lane.
+      const wideToken = "packages/docs-workbench/src/shared-api";
       const detail = "parses every stored document on load · validates the schema of each block · projects Markdown for agents";
       const written = await call("docs_apply_ops", { path: "page", expected_hash: await hash(), ops: [
         { type: "insertBlock", blockId: "wide-table", parentId: "root", index: 3, blockType: "structured-table",
-          props: { columns: ["One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight"], rows: [Array(8).fill(sentence)] } },
+          props: { columns: ["One", "Two", "Three", "Four", "Five", "Six"], rows: [Array(6).fill(wideToken), Array(6).fill(wideToken)] } },
         { type: "insertBlock", blockId: "layers", parentId: "root", index: 4, blockType: "stack",
           props: { nodes: [{ name: "Model", detail }], boundaries: [] } },
       ] }, task);

@@ -1,5 +1,5 @@
 import type { DocDocument, Issue } from "@codecaine-ai/docs-model";
-import { lintDocument, pageDensityRules, runLintRules, type LintFinding } from "@codecaine-ai/docs-model/lint";
+import { lintDocument, pageDensityRules, runLintRules, structuredTableLintRules, type LintFinding } from "@codecaine-ai/docs-model/lint";
 import { styleRules, toLintRule } from "@codecaine-ai/docs-style/rules";
 import type { CodeLinkReport } from "@codecaine-ai/docs-index/codebase-docs";
 import type { ComponentFinding } from "@codecaine-ai/docs-server/component-lints";
@@ -12,7 +12,7 @@ import {
   type StyleFinding,
 } from "./lint-feedback";
 
-const CP4_LINT_RULES = [...styleRules.map(toLintRule), ...pageDensityRules];
+const CP4_LINT_RULES = [...styleRules.map(toLintRule), ...pageDensityRules, ...structuredTableLintRules];
 
 /** Tree rules a task that created a page answers for on its folder. */
 export const GATED_TREE_RULES = new Set<TreeHealthFinding["ruleId"]>([

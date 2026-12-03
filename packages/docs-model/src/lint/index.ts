@@ -22,6 +22,16 @@ export {
   totalProseRule,
   wallOfTextRule,
 } from "../page-structure/page-density";
+export {
+  MAX_TABLE_CELL_WORDS,
+  MAX_TABLE_COLUMNS,
+  structuredTableCellDensityRule,
+  structuredTableColumnCapRule,
+  structuredTableEmptyRowsRule,
+  structuredTableHeaderNamesRule,
+  structuredTableLintRules,
+  structuredTableSingleRowRule,
+} from "../components/structured-table/lint";
 export const lintRules = [
   ...pageStructureRules,
   ...writingRules,

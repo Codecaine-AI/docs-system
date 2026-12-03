@@ -2,8 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Value } from "@sinclair/typebox/value";
-import { AgentMutationEnvelopeSchema, type DocDocument } from "@codecaine-ai/docs-model";
+import { isAgentMutationEnvelope, type DocDocument } from "@codecaine-ai/docs-model";
 import {
   COMPONENT_MICRO_CARDS,
   CORE_RULE_REGISTRY,
@@ -162,7 +161,7 @@ describe("cp4 · Text, Page Checks, and 4-Layer XML Guidance", () => {
         task_id: taskId,
       });
       expect(firstCode.isError).toBeUndefined();
-      expect(Value.Check(AgentMutationEnvelopeSchema, firstCode.structuredContent)).toBe(true);
+      expect(isAgentMutationEnvelope(firstCode.structuredContent)).toBe(true);
       expect(firstCode.content.some((c) => c.type === "text" && c.text.includes("<code_card>"))).toBe(true);
       hash = String(firstCode.structuredContent!.hash);
 

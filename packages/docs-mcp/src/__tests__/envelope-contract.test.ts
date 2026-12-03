@@ -2,10 +2,9 @@ import { describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Value } from "@sinclair/typebox/value";
 import {
-  AgentMutationEnvelopeSchema,
-  DocsCheckEnvelopeSchema,
+  isAgentMutationEnvelope,
+  isDocsCheckEnvelope,
   type DocDocument,
 } from "@codecaine-ai/docs-model";
 import { createDocsTools, type TaskBaselines } from "../tools";
@@ -62,7 +61,7 @@ describe("AgentMutationEnvelope contract", () => {
       expect(created.isError).toBeUndefined();
       expect(created.structuredContent?.ok).toBe(true);
       expect(created.structuredContent?.issues).toBeUndefined();
-      expect(Value.Check(AgentMutationEnvelopeSchema, created.structuredContent)).toBe(true);
+      expect(isAgentMutationEnvelope(created.structuredContent)).toBe(true);
       const hash1 = String(created.structuredContent!.hash);
 
       // 2. Saved-with-issues: write a semicolon (gated STE rule writing.semicolon)
@@ -81,7 +80,7 @@ describe("AgentMutationEnvelope contract", () => {
       expect(withIssue.isError).toBeUndefined();
       expect(withIssue.structuredContent?.ok).toBe(false);
       expect(Array.isArray(withIssue.structuredContent?.issues)).toBe(true);
-      expect(Value.Check(AgentMutationEnvelopeSchema, withIssue.structuredContent)).toBe(true);
+      expect(isAgentMutationEnvelope(withIssue.structuredContent)).toBe(true);
       const hash2 = String(withIssue.structuredContent!.hash);
       const blockId = String(withIssue.structuredContent!.blockId);
       expect(hash2).not.toBe(hash1);
@@ -121,7 +120,7 @@ describe("AgentMutationEnvelope contract", () => {
           ctx,
         );
         expect(res.isError).toBeUndefined();
-        expect(Value.Check(AgentMutationEnvelopeSchema, res.structuredContent)).toBe(true);
+        expect(isAgentMutationEnvelope(res.structuredContent)).toBe(true);
         currentHash = String(res.structuredContent!.hash);
         if (attempt <= 3) {
           expect(res.structuredContent?.ok).toBe(false);
@@ -138,7 +137,7 @@ describe("AgentMutationEnvelope contract", () => {
         ctx,
       );
       expect(checked.isError).toBeUndefined();
-      expect(Value.Check(DocsCheckEnvelopeSchema, checked.structuredContent)).toBe(true);
+      expect(isDocsCheckEnvelope(checked.structuredContent)).toBe(true);
       expect(checked.structuredContent?.ok).toBe(true);
       const advisory = checked.structuredContent?.advisory as Array<{ check: string; block: string }> | undefined;
       expect(advisory?.some((i) => i.check === "writing.semicolon" && i.block === blockId)).toBe(true);

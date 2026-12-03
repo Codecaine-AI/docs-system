@@ -233,7 +233,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
     options: { rootBundleSelector?: boolean; outputSchema?: Record<string, unknown>; mutating?: boolean } = {}): DocsTool {
     const execute = Effect.fn(`docs.tools.${name}`)(function* (args: unknown, ctx: DocsToolCallContext) {
       if (!Value.Check(schema, args)) {
-        return response({ ...failure("Tool arguments failed validation."), issues: [...Value.Errors(schema, args)].map((error) => ({ path: error.path, message: valueErrorMessage(error as Parameters<typeof valueErrorMessage>[0]) })) });
+        return response({ ...failure("Tool arguments failed validation."), issues: [...Value.Errors(schema, args)].map((error) => ({ path: error.path, message: valueErrorMessage(error as unknown as Parameters<typeof valueErrorMessage>[0]) })) });
       }
       const validated = args as Record<string, any>;
       const input = options.rootBundleSelector && validated.path === "" ? { ...validated, path: "doc.json" } : validated;

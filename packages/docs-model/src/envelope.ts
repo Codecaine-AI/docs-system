@@ -1,4 +1,5 @@
 import { Type, type Static, type TObject, type TSchema } from "@sinclair/typebox";
+import { Value } from "@sinclair/typebox/value";
 
 const nonEmpty = Type.String({ minLength: 1 });
 
@@ -70,3 +71,11 @@ export const DocsCheckEnvelopeSchema = Type.Object(
 );
 
 export type DocsCheckEnvelope = Static<typeof DocsCheckEnvelopeSchema>;
+
+export function isAgentMutationEnvelope(value: unknown): value is AgentMutationEnvelope {
+  return Value.Check(AgentMutationEnvelopeSchema, value);
+}
+
+export function isDocsCheckEnvelope(value: unknown): value is DocsCheckEnvelope {
+  return Value.Check(DocsCheckEnvelopeSchema, value);
+}
