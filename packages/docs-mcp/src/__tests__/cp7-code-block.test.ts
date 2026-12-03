@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { isAgentMutationEnvelope, isDocsCheckEnvelope } from "@codecaine-ai/docs-model";
@@ -180,6 +180,92 @@ describe("cp7 · Code Block Gate and Card", () => {
       });
       expect(annotated.isError).toBeUndefined();
       expect(annotated.structuredContent?.ok).toBe(true);
+    } finally {
+      await service.close();
+      rmSync(workspace, { recursive: true, force: true });
+    }
+  });
+
+  test("docs_insert and docs_write_text store code block text verbatim without inline markdown parsing", async () => {
+    const workspace = mkdtempSync(join(tmpdir(), "docs-cp7-verbatim-"));
+    const docsDir = join(workspace, "docs");
+    mkdirSync(docsDir, { recursive: true });
+    writeFileSync(join(docsDir, "codecaine.docs.json"), JSON.stringify({ name: "VerbatimCode" }));
+    writeFileSync(
+      join(docsDir, "doc.json"),
+      JSON.stringify({
+        schemaVersion: 1,
+        id: "root-doc",
+        title: "VerbatimCode",
+        root: "root",
+        blocks: { root: { id: "root", type: "paragraph", props: {}, children: [] } },
+      }),
+    );
+
+    const service = createInteractionService({
+      watchFs: false,
+      judgmentEngine: null,
+      managed: true,
+      env: { CODECAINE_DOCS_BUILD: "test" },
+    });
+
+    try {
+      const caps = await service.call(workspace, "docs_capabilities", {});
+      const projectId = (caps.structuredContent?.projects as Array<{ id: string }>)[0]!.id;
+      const begin = await service.call(workspace, "docs_begin", {});
+      const taskId = String(begin.structuredContent!.task_id);
+
+      const created = await service.call(workspace, "docs_create", {
+        project: projectId,
+        path: "10-verbatim",
+        title: "Verbatim Code",
+        expected_absent: true,
+        task_id: taskId,
+      });
+      let hash = String(created.structuredContent!.hash);
+      const intro = await service.call(workspace, "docs_insert", {
+        project: projectId,
+        path: "10-verbatim",
+        expected_hash: hash,
+        parentId: "root",
+        index: 0,
+        type: "paragraph",
+        markdown: "Verbatim code test.",
+        task_id: taskId,
+      });
+      hash = String(intro.structuredContent!.hash);
+
+      const initialCode = "const msg = `hello ${user_name}`; // **bold** _italic_";
+      const inserted = await service.call(workspace, "docs_insert", {
+        project: projectId,
+        path: "10-verbatim",
+        expected_hash: hash,
+        parentId: "root",
+        index: 1,
+        type: "code",
+        props: { language: "typescript" },
+        markdown: initialCode,
+        task_id: taskId,
+      });
+      expect(inserted.structuredContent?.ok).toBe(true);
+      const blockId = String(inserted.structuredContent!.blockId);
+      hash = String(inserted.structuredContent!.hash);
+
+      const afterInsert = JSON.parse(readFileSync(join(docsDir, "10-verbatim/doc.json"), "utf8"));
+      expect(afterInsert.blocks[blockId].text).toEqual([{ insert: initialCode }]);
+
+      const replacedCode = "**a** _b_ `c`";
+      const rewritten = await service.call(workspace, "docs_write_text", {
+        project: projectId,
+        path: "10-verbatim",
+        expected_hash: hash,
+        blockId,
+        markdown: replacedCode,
+        task_id: taskId,
+      });
+      expect(rewritten.structuredContent?.ok).toBe(true);
+      const afterWrite = JSON.parse(readFileSync(join(docsDir, "10-verbatim/doc.json"), "utf8"));
+      expect(afterWrite.blocks[blockId].text).toEqual([{ insert: replacedCode }]);
     } finally {
       await service.close();
       rmSync(workspace, { recursive: true, force: true });

@@ -753,7 +753,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
         });
       }, { mutating: true, outputSchema: previewOrEnvelopeSchema }),
     tool("docs_apply_ops", "Apply a batch of typed document operations atomically and immediately. Keeps block IDs stable. Invalid structure or a stale hash leaves the document unchanged. Use component tools for sidecars.", obj({ ...writeTarget, ops: Type.Array(opSchema, { minItems: 1, maxItems: 1000 }) }), (args, store, ctx) => apply(store, args, args.ops, ctx), { mutating: true, outputSchema: mutationEnvelopeSchema(["patch_id"]) }),
-    tool("docs_insert", "Insert a component block using registry defaults, returning its generated blockId. Supply initial props or markdown when useful, then edit using its component tools.", obj({ ...writeTarget, parentId: id, index: Type.Integer({ minimum: 0 }), type: blockType, props: Type.Optional(record), markdown: Type.Optional(Type.String()) }), async (args, store, ctx) => {
+    tool("docs_insert", "Insert a component block using registry defaults, returning its generated blockId. Supply initial props or markdown when useful, then edit using its component tools. Code and pseudocode text is stored verbatim.", obj({ ...writeTarget, parentId: id, index: Type.Integer({ minimum: 0 }), type: blockType, props: Type.Optional(record), markdown: Type.Optional(Type.String()) }), async (args, store, ctx) => {
       if (args.markdown !== undefined && !stateFor(args.type).carriesText) return failure("This component carries structured props, not markdown text.");
       const blockId = randomUUID();
       const verbatimText = args.type === "code" || args.type === "pseudocode";
@@ -767,7 +767,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
       if (args.type === "app-embed" && typeof props.poster === "string") props.poster = canonicalBundleSrc(props.poster);
       return apply(store, args, [{ type: "insertBlock", blockId, parentId: args.parentId, index: args.index, blockType: args.type, props, ...(textSpans !== undefined ? { text: textSpans } : {}) }], ctx, undefined, { blockId });
     }, { mutating: true, outputSchema: mutationEnvelopeSchema(["patch_id", "blockId"]) }),
-    tool("docs_write_text", "Replace one text block with inline markdown, preserving its ID and props. Use docs_apply_ops for structural changes and component tools for structured content.", obj({ ...writeTarget, blockId: id, markdown: Type.String() }), async (args, store, ctx) => {
+    tool("docs_write_text", "Replace one text block with inline markdown, preserving its ID and props. Code and pseudocode text is stored verbatim. Use docs_apply_ops for structural changes and component tools for structured content.", obj({ ...writeTarget, blockId: id, markdown: Type.String() }), async (args, store, ctx) => {
       const loaded = await store.docGet(args.path);
       if (!loaded.ok) return loaded;
       const block = loaded.doc.blocks[args.blockId];

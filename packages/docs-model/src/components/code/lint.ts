@@ -93,7 +93,7 @@ export const codeLintRules: LintRule[] = [codeLanguageRule, codeAnnotationRangeR
 /** Calibrated from 50 real corpus code blocks: p50=3, p90=16, p95=18, max=50 lines. */
 export const MAX_CODE_LINES = 60;
 
-const FENCE_ALLOWED_LANGUAGES = new Set(["markdown", "md", "mdx"]);
+const FENCE_ALLOWED_LANGUAGES = new Set(["markdown", "md", "mdx", "gfm"]);
 
 /** An empty code block renders a blank code frame with nothing for the reader to inspect. */
 export const codeEmptyRule: LintRule = {
