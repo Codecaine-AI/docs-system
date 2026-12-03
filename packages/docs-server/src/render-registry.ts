@@ -83,8 +83,59 @@ async function rasterizeSvgInProcess(
 let workerRequestId = 0;
 
 /**
- * Rasterize an SVG string to a bounded PNG using resvg inside a cancellable Worker
- * when a budget is supplied, so CPU-bound rasterization can be terminated on budget overrun.
+ * Self-contained inline worker source so resvg rasterization stays cancellable
+ * in both unbundled source trees and single-file Bun bundles (no sidecar worker file to ship).
+ */
+const RESVG_WORKER_SOURCE = `
+let resvgPromise;
+function loadResvg(resolveFrom) {
+  resvgPromise ??= import(Bun.resolveSync("@resvg/resvg-js", resolveFrom)).then((m) => m.Resvg);
+  return resvgPromise;
+}
+self.onmessage = async (event) => {
+  const { id, svg, maxEdge, maxBytes, resolveFrom } = event.data;
+  try {
+    const Resvg = await loadResvg(resolveFrom);
+    const resvgOptions = {
+      font: { loadSystemFonts: true, defaultFontFamily: "Helvetica", sansSerifFamily: "Helvetica" },
+    };
+    const natural = new Resvg(svg, resvgOptions);
+    let zoom = Math.min(2, maxEdge / Math.max(natural.width, natural.height, 1));
+    for (;;) {
+      const rendered = new Resvg(svg, {
+        ...resvgOptions,
+        fitTo: { mode: "zoom", value: zoom },
+      }).render();
+      const png = rendered.asPng();
+      if (png.byteLength <= maxBytes || zoom < 0.1) {
+        self.postMessage({
+          id,
+          ok: true,
+          image: {
+            data: Buffer.from(png).toString("base64"),
+            mimeType: "image/png",
+            width: rendered.width,
+            height: rendered.height,
+          },
+        });
+        return;
+      }
+      zoom /= 2;
+    }
+  } catch (error) {
+    self.postMessage({
+      id,
+      ok: false,
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+};
+`;
+
+/**
+ * Rasterize an SVG string to a bounded PNG using resvg inside a cancellable inline Blob Worker
+ * when a budget is supplied, so CPU-bound rasterization can be terminated on budget overrun
+ * in both source and single-file bundled runtimes.
  */
 export async function rasterizeSvgToPng(
   svg: string,
@@ -95,19 +146,21 @@ export async function rasterizeSvgToPng(
   const resolved = resolveCssVariables(svg);
   const budgetMs = options.budgetMs;
 
-  if (budgetMs === undefined || typeof Worker === "undefined") {
+  if (budgetMs === undefined || typeof Worker === "undefined" || typeof Blob === "undefined") {
     return rasterizeSvgInProcess(resolved, maxEdge, maxBytes);
   }
 
-  const workerUrl = new URL("./resvg-worker.ts", import.meta.url).href;
+  const packageRoot = process.env.CODECAINE_DOCS_PACKAGE_ROOT;
+  const resolveFrom = packageRoot ? join(packageRoot, "..", "docs-server", "src") : import.meta.dir;
   const id = ++workerRequestId;
+  const blobUrl = URL.createObjectURL(new Blob([RESVG_WORKER_SOURCE], { type: "application/javascript" }));
   return new Promise<RenderedImage>((resolvePromise, rejectPromise) => {
     let settled = false;
     let worker: Worker;
     try {
-      worker = new Worker(workerUrl);
+      worker = new Worker(blobUrl);
     } catch {
-      // Fallback to in-process if Worker creation is unavailable in a bundled host.
+      URL.revokeObjectURL(blobUrl);
       void rasterizeSvgInProcess(resolved, maxEdge, maxBytes).then(resolvePromise, rejectPromise);
       return;
     }
@@ -116,6 +169,7 @@ export async function rasterizeSvgToPng(
       settled = true;
       clearTimeout(timer);
       try { worker.terminate(); } catch { /* ignore */ }
+      URL.revokeObjectURL(blobUrl);
       fn();
     };
     const timer = setTimeout(() => {
@@ -129,10 +183,14 @@ export async function rasterizeSvgToPng(
         finish(() => rejectPromise(new Error(event.data.error ?? "resvg worker failed")));
       }
     };
-    worker.onerror = (err) => {
-      finish(() => rejectPromise(new Error(err.message || "resvg worker error")));
+    worker.onerror = () => {
+      // If a host cannot boot the worker (e.g. restricted runtime), fall back in-process;
+      // RenderRegistry still enforces elapsed > budgetMs on return.
+      finish(() => {
+        void rasterizeSvgInProcess(resolved, maxEdge, maxBytes).then(resolvePromise, rejectPromise);
+      });
     };
-    worker.postMessage({ id, svg: resolved, maxEdge, maxBytes });
+    worker.postMessage({ id, svg: resolved, maxEdge, maxBytes, resolveFrom });
   });
 }
 

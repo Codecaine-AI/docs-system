@@ -1,11 +1,5 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { formatShapeInProseCatalog, formatTypedBlockList } from "@codecaine-ai/docs-model/block-choice";
 import type { JudgeCheck } from "./types";
-
-function loadSequenceFixturePng(name: string): string {
-  return readFileSync(join(import.meta.dir, "fixtures/sequence", name)).toString("base64");
-}
 
 /**
  * Versioned Judge checks. Every check MUST carry labeled `tune` and `held-out` evalCases
@@ -1336,84 +1330,84 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
         id: "svq-t1",
         split: "tune",
         label: true,
-        imageBase64: loadSequenceFixturePng("svq-t1.png"),
+        imageFixture: "fixtures/sequence/svq-t1.png",
         note: "Merged 200 or 409 reply before alt branch plus filler ok close arrows.",
       },
       {
         id: "svq-t2",
         split: "tune",
         label: true,
-        imageBase64: loadSequenceFixturePng("svq-t2.png"),
+        imageFixture: "fixtures/sequence/svq-t2.png",
         note: "Wrong arrow types: async -> answered by return -->, and sync > used for reply.",
       },
       {
         id: "svq-t3",
         split: "tune",
         label: true,
-        imageBase64: loadSequenceFixturePng("svq-t3.png"),
+        imageFixture: "fixtures/sequence/svq-t3.png",
         note: "Opaque names (SvcA, Box1), code-operator guard, and note hiding a branch condition.",
       },
       {
         id: "svq-t4",
         split: "tune",
         label: false,
-        imageBase64: loadSequenceFixturePng("svq-t4.png"),
+        imageFixture: "fixtures/sequence/svq-t4.png",
         note: "Clean 3-participant login flow with alt replies inside branches and stereotype.",
       },
       {
         id: "svq-t5",
         split: "tune",
         label: false,
-        imageBase64: loadSequenceFixturePng("svq-t5.png"),
+        imageFixture: "fixtures/sequence/svq-t5.png",
         note: "Hard negative: 5-participant docs edit with opt fragment and one factual refusal note.",
       },
       {
         id: "svq-t6",
         split: "tune",
         label: false,
-        imageBase64: loadSequenceFixturePng("svq-t6.png"),
+        imageFixture: "fixtures/sequence/svq-t6.png",
         note: "Hard negative: 2-participant lease renewal with self-call and loop.",
       },
       {
         id: "svq-h1",
         split: "held-out",
         label: true,
-        imageBase64: loadSequenceFixturePng("svq-h1.png"),
+        imageFixture: "fixtures/sequence/svq-h1.png",
         note: "Mixed positive: plain-word joined calls (validate then write) and publish: prefix.",
       },
       {
         id: "svq-h2",
         split: "held-out",
         label: true,
-        imageBase64: loadSequenceFixturePng("svq-h2.png"),
+        imageFixture: "fixtures/sequence/svq-h2.png",
         note: "Unanswered failure alt branch plus async call followed by merged 200 or 429 return.",
       },
       {
         id: "svq-h3",
         split: "held-out",
         label: true,
-        imageBase64: loadSequenceFixturePng("svq-h3.png"),
+        imageFixture: "fixtures/sequence/svq-h3.png",
         note: "Four cluttered notes repeating every adjacent arrow without adding new facts.",
       },
       {
         id: "svq-h4",
         split: "held-out",
         label: false,
-        imageBase64: loadSequenceFixturePng("svq-h4.png"),
+        imageFixture: "fixtures/sequence/svq-h4.png",
         note: "Clean 3-participant webhook verification with self-call, async enqueue, and alt.",
       },
       {
         id: "svq-h5",
         split: "held-out",
         label: false,
-        imageBase64: loadSequenceFixturePng("svq-h5.png"),
+        imageFixture: "fixtures/sequence/svq-h5.png",
         note: "Hard negative: 4-participant sync write plus async fan-out and concise latency note.",
       },
       {
         id: "svq-h6",
         split: "held-out",
         label: false,
-        imageBase64: loadSequenceFixturePng("svq-h6.png"),
+        imageFixture: "fixtures/sequence/svq-h6.png",
         note: "Hard negative: 3-participant batch sync with nested opt inside loop and self-call.",
       },
     ],

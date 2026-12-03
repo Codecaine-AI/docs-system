@@ -1,5 +1,16 @@
 import { createHash } from "node:crypto";
-import type { JudgeAdapter, JudgeCheck } from "./types";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import type { JudgeAdapter, JudgeCheck, JudgeEvalCase } from "./types";
+
+/** Lazily load fixture PNG bytes only when running evals (never at runtime module import). */
+export function resolveEvalCaseImage(evalCase: JudgeEvalCase): string | undefined {
+  if (evalCase.imageBase64) return evalCase.imageBase64;
+  if (evalCase.imageFixture) {
+    return readFileSync(join(import.meta.dir, evalCase.imageFixture)).toString("base64");
+  }
+  return undefined;
+}
 
 export interface EvalReport {
   checkId: string;
@@ -38,8 +49,9 @@ export async function evaluateCheck(
   const heldOutPairs: Array<{ label: boolean; prob: number }> = [];
 
   for (const c of check.evalCases) {
+    const imageBase64 = resolveEvalCaseImage(c);
     const contentHash = createHash("sha256")
-      .update(JSON.stringify({ text: c.text, json: c.json, image: c.imageBase64 }))
+      .update(JSON.stringify({ text: c.text, json: c.json, image: imageBase64 }))
       .digest("hex");
     const probs = await adapter.evaluate({
       block: {
@@ -48,7 +60,7 @@ export async function evaluateCheck(
         contentHash,
         text: c.text,
         json: c.json,
-        imageBase64: c.imageBase64,
+        imageBase64,
       },
       checks: [check],
       deadlineMs,

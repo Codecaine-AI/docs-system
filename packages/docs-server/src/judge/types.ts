@@ -8,6 +8,8 @@ export interface JudgeEvalCase {
   text?: string;
   json?: unknown;
   imageBase64?: string;
+  /** Relative fixture path resolved lazily by the eval harness (never read at module import time). */
+  imageFixture?: string;
   note?: string;
 }
 

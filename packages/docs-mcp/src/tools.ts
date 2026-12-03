@@ -88,6 +88,8 @@ export interface DocsToolContext {
   judgeClient?: JudgeClient;
   /** Block-level Judge check catalog (defaults to JUDGE_CHECKS). */
   judgeChecks?: readonly JudgeCheck[];
+  /** Shared deadline in ms across all blocks judged in one tool call (default 6000). */
+  judgeBatchDeadlineMs?: number;
 }
 
 const str = Type.String({ minLength: 1 });
@@ -212,7 +214,10 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
   const renderOpts = context.renderBudgetMs !== undefined ? { budgetMs: context.renderBudgetMs } : {};
   const judgeClient = context.judgeClient;
   const judgeChecks = context.judgeChecks ?? JUDGE_CHECKS;
+  const judgeBatchDeadlineMs = context.judgeBatchDeadlineMs ?? 6_000;
   const pendingJudgeBlocks = new PendingBlockTracker();
+  const pendingScopeKey = (taskId: string | undefined, pageKey: string): string | undefined =>
+    taskId ? `${taskId}::${pageKey}` : undefined;
 
   /** Read a bundle-local image asset (under assets/images/ etc.) as base64 for multimodal judge checks. */
   function readLocalImageBase64(docsRoot: string, bundlePath: string, src: unknown): string | undefined {
@@ -236,7 +241,10 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
     }
   }
 
-  /** Run the multimodal Decisions Judge over a set of blocks, supplying rendered PNGs where required. */
+  /**
+   * Run the multimodal Decisions Judge over a set of blocks under one shared batch deadline,
+   * supplying rendered PNGs (and lazily loading sidecars for flushed canvas/sequence blocks) where required.
+   */
   async function evaluateBlocksWithJudge(params: {
     doc: DocDocument;
     blockIds: Iterable<string>;
@@ -244,42 +252,80 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
     bundlePath: string;
     renderedImages?: ReadonlyMap<string, string>;
     sidecars?: ReadonlyMap<string, unknown>;
+    loadSidecar?: (blockId: string) => Promise<unknown>;
   }): Promise<{ blocking: Issue[]; advisory: Issue[] }> {
     if (!judgeClient || judgeChecks.length === 0) return { blocking: [], advisory: [] };
-    const blocking: Issue[] = [];
-    const advisory: Issue[] = [];
+    const uniqueBlockIds: string[] = [];
     const seen = new Set<string>();
     for (const blockId of params.blockIds) {
       if (seen.has(blockId)) continue;
       seen.add(blockId);
       const block = params.doc.blocks[blockId];
       if (!block) continue;
-      const applicable = judgeChecks.filter((c) => c.appliesTo.includes(block.type));
-      if (applicable.length === 0) continue;
-
-      let imageBase64 = params.renderedImages?.get(blockId);
-      if (!imageBase64 && applicable.some((c) => c.requiresImage)) {
-        if (block.type === "html") {
-          const rendered = await renderRegistry.renderBlock({ blockId, blockType: "html", doc: params.doc }, renderOpts);
-          imageBase64 = rendered?.data;
-        } else if (block.type === "sequence" || block.type === "canvas") {
-          const sidecar = params.sidecars?.get(blockId);
-          if (sidecar !== undefined) {
-            const rendered = await renderRegistry.renderBlock({ blockId, blockType: block.type, sidecar }, renderOpts);
-            imageBase64 = rendered?.data;
-          }
-        } else if (block.type === "image") {
-          imageBase64 = readLocalImageBase64(params.docsRoot, params.bundlePath, block.props.src);
-        }
+      if (judgeChecks.some((c) => c.appliesTo.includes(block.type))) {
+        uniqueBlockIds.push(blockId);
       }
-
-      const input = buildJudgeBlockInput(params.doc, blockId, imageBase64 ? { imageBase64 } : undefined);
-      if (!input) continue;
-      const verdicts = await judgeClient.evaluateBlock(input, applicable);
-      const issues = JudgeClient.toIssues(blockId, verdicts);
-      blocking.push(...issues.blocking);
-      advisory.push(...issues.advisory);
     }
+    if (uniqueBlockIds.length === 0) return { blocking: [], advisory: [] };
+
+    const blocking: Issue[] = [];
+    const advisory: Issue[] = [];
+    const deadlineAt = performance.now() + judgeBatchDeadlineMs;
+    const raceDeadline = <T>(promise: Promise<T>): Promise<T | undefined> => {
+      const remaining = deadlineAt - performance.now();
+      if (remaining <= 0) return Promise.resolve(undefined);
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      return Promise.race([
+        promise,
+        new Promise<undefined>((resolveTimeout) => {
+          timer = setTimeout(() => resolveTimeout(undefined), remaining);
+        }),
+      ]).finally(() => {
+        if (timer !== undefined) clearTimeout(timer);
+      });
+    };
+
+    const concurrency = Math.min(4, uniqueBlockIds.length);
+    let cursor = 0;
+    const worker = async () => {
+      while (cursor < uniqueBlockIds.length) {
+        if (performance.now() >= deadlineAt) return;
+        const blockId = uniqueBlockIds[cursor++]!;
+        const block = params.doc.blocks[blockId];
+        if (!block) continue;
+        const applicable = judgeChecks.filter((c) => c.appliesTo.includes(block.type));
+        if (applicable.length === 0) continue;
+
+        let imageBase64 = params.renderedImages?.get(blockId);
+        if (!imageBase64 && applicable.some((c) => c.requiresImage)) {
+          if (block.type === "html") {
+            const rendered = await raceDeadline(renderRegistry.renderBlock({ blockId, blockType: "html", doc: params.doc }, renderOpts));
+            imageBase64 = rendered?.data;
+          } else if (block.type === "sequence" || block.type === "canvas") {
+            let sidecar = params.sidecars?.get(blockId);
+            if (sidecar === undefined && params.loadSidecar) {
+              sidecar = await raceDeadline(params.loadSidecar(blockId));
+            }
+            if (sidecar !== undefined) {
+              const rendered = await raceDeadline(renderRegistry.renderBlock({ blockId, blockType: block.type, sidecar }, renderOpts));
+              imageBase64 = rendered?.data;
+            }
+          } else if (block.type === "image") {
+            imageBase64 = readLocalImageBase64(params.docsRoot, params.bundlePath, block.props.src);
+          }
+        }
+        if (performance.now() >= deadlineAt) return;
+
+        const input = buildJudgeBlockInput(params.doc, blockId, imageBase64 ? { imageBase64 } : undefined);
+        if (!input) continue;
+        const verdicts = await raceDeadline(judgeClient.evaluateBlock(input, applicable));
+        if (!verdicts) return;
+        const issues = JudgeClient.toIssues(blockId, verdicts);
+        blocking.push(...issues.blocking);
+        advisory.push(...issues.advisory);
+      }
+    };
+    await Promise.all(Array.from({ length: concurrency }, () => worker()));
     return { blocking: dedupeIssues(blocking), advisory: dedupeIssues(advisory) };
   }
   // Only patches emitted through this adapter can be undone here. In particular,
@@ -390,13 +436,12 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
         codeLinks,
         treeFindings: extra.treeFindings,
         judgmentEngine: context.judgmentEngine,
-        tryTracker,
       });
-      blocking = dedupeIssues([...blocking, ...gated.blocking]);
+      const rawBlocking: Issue[] = [...blocking, ...gated.blocking];
 
       // Render touched html blocks, and touched text/table blocks with a layout issue (including advisory layout.table-fit).
       const layoutIssues: Issue[] = [
-        ...blocking,
+        ...rawBlocking,
         ...lintDocument(result.doc, { phase: "complete" })
           .findings.filter((f) => f.ruleId.startsWith("layout.") && f.blockId && touched.has(f.blockId))
           .map((f) => ruleMatchToIssue(f, pageKey)),
@@ -420,15 +465,20 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
         }
       }
 
-      // Run block-level multimodal Decisions Judge on touched blocks (deferring part-built blocks like canvas).
+      // Run block-level multimodal Decisions Judge on touched blocks (deferring part-built blocks like canvas per page).
+      const touchedForTracker = new Set(touched);
       if (judgeClient) {
+        const scopeKey = pendingScopeKey(docWrite.ctx.taskId, pageKey);
         const readyToJudge: string[] = [];
         for (const blockId of touched) {
           const block = result.doc.blocks[blockId];
           if (!block) continue;
-          const flushed = pendingJudgeBlocks.recordTouch(docWrite.ctx.taskId, blockId, block.type);
-          readyToJudge.push(...flushed);
-          if (!pendingJudgeBlocks.isPending(docWrite.ctx.taskId, blockId)) {
+          const flushed = pendingJudgeBlocks.recordTouch(scopeKey, blockId, block.type);
+          for (const id of flushed) {
+            readyToJudge.push(id);
+            touchedForTracker.add(id);
+          }
+          if (!pendingJudgeBlocks.isPending(scopeKey, blockId)) {
             readyToJudge.push(blockId);
           }
         }
@@ -438,12 +488,17 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
           docsRoot: store.docsRoot,
           bundlePath: normalizeBundlePath(path),
           renderedImages: renderedByBlock,
+          loadSidecar: async (blockId) => {
+            const loaded = await component(store, { project: docWrite.project, path, blockId });
+            if (!loaded.ok) return undefined;
+            return loaded.type === "canvas" ? loaded.canvas : loaded.sequence;
+          },
         });
-        if (judged.blocking.length > 0) {
-          const filtered = tryTracker.filterForWrite(docWrite.ctx.taskId, pageKey, touched, judged.blocking);
-          blocking = dedupeIssues([...blocking, ...filtered]);
-        }
+        rawBlocking.push(...judged.blocking);
       }
+
+      // Single TryTracker pass per write over all merged deterministic + Judge findings so counters never reset each other.
+      blocking = tryTracker.filterForWrite(docWrite.ctx.taskId, pageKey, touchedForTracker, dedupeIssues(rawBlocking));
     }
 
     const hash = String(result.hash ?? result.docHash ?? result.componentHash ?? "saved");
@@ -662,7 +717,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
 
       // Multimodal Decisions Judge on touched blocks (and all blocks in audit mode without a task_id).
       if (judgeClient) {
-        const flushed = pendingJudgeBlocks.flushAll(ctx.taskId);
+        const flushed = pendingJudgeBlocks.flushAll(pendingScopeKey(ctx.taskId, pageKey));
         const targetBlocks = ctx.taskId && baseline !== undefined
           ? touchedBlockIds(baseline ?? null, result.doc, [...flushed, ...touchedComponentBlocks])
           : Object.keys(result.doc.blocks);
@@ -1026,7 +1081,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
         if (!result.ok || read.type !== "canvas") return result;
         // Only a saved edit touches the board. docs_check then marks the board touched_by_task.
         if (ctx.taskId && canvasBaseline(ctx, args.project, read.src) === undefined) context.taskCanvasBaselines?.set(ctx.taskId, `${args.project}:${read.src}`, read.canvas);
-        pendingJudgeBlocks.recordTouch(ctx.taskId, args.blockId, "canvas");
+        pendingJudgeBlocks.recordTouch(pendingScopeKey(ctx.taskId, baselineKey(args.project, args.path)), args.blockId, "canvas");
         const findings = canvasFindings(result.canvas);
         const canvasImage = await renderRegistry.renderBlock(
           { blockId: args.blockId, blockType: "canvas", sidecar: result.canvas },
