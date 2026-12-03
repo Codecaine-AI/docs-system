@@ -265,4 +265,166 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
       },
     ],
   },
+  {
+    id: "judge.state-shape-description-value",
+    version: 1,
+    model: "gpt-6-luna",
+    appliesTo: ["state-shape"],
+    question: "Do any field descriptions in this State Shape merely restate the field name or type without adding a concrete fact (such as format, unit, default, constraint, null meaning, or owner)?",
+    problem: "One or more State Shape field descriptions restate the field name instead of adding a concrete fact.",
+    mode: "advise",
+    threshold: 0.85,
+    clearBelow: 0.65,
+    minAgreement: 0.85,
+    evalCases: [
+      {
+        id: "ssdv-t1",
+        split: "tune",
+        label: true,
+        json: {
+          name: "RetryPolicy",
+          fields: [
+            { name: "retryDelayMs", type: "number", description: "The retry delay." },
+            { name: "maxAttempts", type: "number", description: "The maximum number of attempts." },
+          ],
+        },
+      },
+      {
+        id: "ssdv-t2",
+        split: "tune",
+        label: true,
+        json: {
+          name: "SessionRecord",
+          fields: [
+            { name: "createdAt", type: "string", description: "Time the session was created." },
+            { name: "owner", type: "string", description: "The owner of the session." },
+          ],
+        },
+      },
+      {
+        id: "ssdv-t3",
+        split: "tune",
+        label: true,
+        json: {
+          name: "FilterOptions",
+          fields: [
+            { name: "includeArchived", type: "boolean", required: false, description: "Whether to include archived items." },
+            { name: "limit", type: "number", required: false, description: "The limit for the query." },
+          ],
+        },
+      },
+      {
+        id: "ssdv-t4",
+        split: "tune",
+        label: false,
+        json: {
+          name: "RetryPolicy",
+          fields: [
+            { name: "retryDelayMs", type: "number", description: "Wait before the next try, in milliseconds. 0 retries at once." },
+            { name: "maxAttempts", type: "number", description: "Stops after this many failures and moves the issue to advisory. Default 3." },
+          ],
+        },
+      },
+      {
+        id: "ssdv-t5",
+        split: "tune",
+        label: false,
+        json: {
+          name: "LockToken",
+          fields: [
+            { name: "id", type: "string", description: "UUID v4, server-assigned." },
+            { name: "expiresAt", type: "string", description: "UTC ISO-8601 timestamp." },
+          ],
+        },
+        note: "Hard negative: concise 3-4 word factual descriptions (format + authority) must pass.",
+      },
+      {
+        id: "ssdv-t6",
+        split: "tune",
+        label: false,
+        json: {
+          name: "CacheBudget",
+          fields: [
+            { name: "maxEntries", type: "number", description: "0 disables caching." },
+            { name: "ttlSec", type: "number", description: "Evicted lazily on read after this many seconds." },
+          ],
+        },
+        note: "Hard negative: terse boundary-rule description must pass.",
+      },
+      {
+        id: "ssdv-h1",
+        split: "held-out",
+        label: true,
+        json: {
+          name: "WebhookTarget",
+          fields: [
+            { name: "url", type: "string", description: "The URL for the webhook." },
+            { name: "secret", type: "string", description: "The secret string." },
+          ],
+        },
+      },
+      {
+        id: "ssdv-h2",
+        split: "held-out",
+        label: true,
+        json: {
+          name: "BuildArtifact",
+          fields: [
+            { name: "filePath", type: "string", description: "Path to the file." },
+            { name: "sizeBytes", type: "number", description: "Size in bytes." },
+          ],
+        },
+      },
+      {
+        id: "ssdv-h3",
+        split: "held-out",
+        label: true,
+        json: {
+          name: "QueueCursor",
+          fields: [
+            { name: "offset", type: "number", description: "The current offset." },
+            { name: "paused", type: "boolean", description: "Boolean flag for paused state." },
+          ],
+        },
+      },
+      {
+        id: "ssdv-h4",
+        split: "held-out",
+        label: false,
+        json: {
+          name: "WebhookTarget",
+          fields: [
+            { name: "url", type: "string", description: "HTTPS endpoint; private IP ranges are refused on save." },
+            { name: "secret", type: "string", description: "32-byte hex key used to sign X-Signature-256." },
+          ],
+        },
+      },
+      {
+        id: "ssdv-h5",
+        split: "held-out",
+        label: false,
+        json: {
+          name: "ExportJob",
+          fields: [
+            { name: "format", type: "ExportFormat", description: "Allowed values: pdf, zip, static." },
+            { name: "outDir", type: "string", description: "Absolute path; created if absent." },
+          ],
+        },
+        note: "Hard negative: short enum + constraint descriptions must pass.",
+      },
+      {
+        id: "ssdv-h6",
+        split: "held-out",
+        label: false,
+        json: {
+          name: "LeaseGrant",
+          fields: [
+            { name: "holder", type: "string | null", description: "Null when unlocked." },
+            { name: "version", type: "number", description: "Monotonic counter incremented on every commit." },
+          ],
+        },
+        note: "Hard negative: 3-word null-meaning description must pass.",
+      },
+    ],
+  },
 ];

@@ -40,6 +40,14 @@ export {
   codeFencedBodyRule,
   codeLengthRule,
 } from "../components/code/lint";
+export {
+  stateShapeExampleConsistencyRule,
+  stateShapeExampleMissingRule,
+  stateShapeFieldDescriptionRule,
+  stateShapeLintRules,
+  stateShapeNameRule,
+  stateShapeSourceRule,
+} from "../components/state-shape/lint";
 export const lintRules = [
   ...pageStructureRules,
   ...writingRules,

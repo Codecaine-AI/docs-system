@@ -4,6 +4,7 @@ import {
   lintDocument,
   pageDensityRules,
   runLintRules,
+  stateShapeLintRules,
   structuredTableLintRules,
   type LintFinding,
 } from "@codecaine-ai/docs-model/lint";
@@ -24,6 +25,7 @@ const CP4_LINT_RULES = [
   ...pageDensityRules,
   ...structuredTableLintRules,
   ...codeExtraLintRules,
+  ...stateShapeLintRules,
 ];
 
 /** Tree rules a task that created a page answers for on its folder. */
