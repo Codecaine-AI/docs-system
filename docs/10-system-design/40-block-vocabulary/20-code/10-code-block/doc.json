@@ -1590,7 +1590,7 @@
           "insert": " warning flags such a line. PDF export wraps code too. Like every layout rule in "
         },
         {
-          "insert": "Authoring Lints",
+          "insert": "Lints and Checks",
           "attributes": {
             "reference": {
               "kind": "doc",

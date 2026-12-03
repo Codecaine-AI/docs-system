@@ -1246,7 +1246,7 @@
           "insert": " warning checks each table at stock theme settings, with its text measured in the bundled Inter and IBM Plex Mono faces. Like every layout rule in "
         },
         {
-          "insert": "Authoring Lints",
+          "insert": "Lints and Checks",
           "attributes": {
             "reference": {
               "kind": "doc",

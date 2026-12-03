@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { ALL_BLOCK_CHOICE_TYPES, ALL_COMPONENTS } from "@codecaine-ai/docs-model";
+import { ALL_BLOCK_CHOICE_TYPES, ALL_COMPONENTS, NON_NARRATIVE_BLOCK_CHOICE_ENTRIES } from "@codecaine-ai/docs-model";
 import { JUDGE_CHECKS } from "@codecaine-ai/docs-server/judge";
 import { CORE_RULE_REGISTRY, renderCoreAuthoringGuideXml } from "../authoring-guide";
 import { runWriteGate } from "../gate";
@@ -57,27 +57,14 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
     }
   });
 
-  test("judge.shape-in-prose names typed blocks from the block-choice map and is registered", () => {
+  test("judge.shape-in-prose names every non-narrative block from the block-choice map in question and problem", () => {
     const check = JUDGE_CHECKS.find((c) => c.id === "judge.shape-in-prose");
     expect(check).toBeDefined();
     expect(check?.mode).toBe("advise");
     expect(check?.appliesTo).toEqual(["paragraph", "list-item"]);
-    for (const blockType of [
-      "state-shape",
-      "structured-table",
-      "interaction-surface",
-      "sequence",
-      "stack",
-      "process-outline",
-      "file-tree",
-      "file-explorer",
-      "call-stack",
-      "component-tree",
-      "code",
-      "pseudocode",
-      "image-grid",
-    ]) {
-      expect(check?.problem).toContain(blockType);
+    for (const entry of NON_NARRATIVE_BLOCK_CHOICE_ENTRIES) {
+      expect(check?.question).toContain(entry.block);
+      expect(check?.problem).toContain(entry.block);
     }
 
     const reg = CORE_RULE_REGISTRY.find((r) => r.id === "judge.shape-in-prose");

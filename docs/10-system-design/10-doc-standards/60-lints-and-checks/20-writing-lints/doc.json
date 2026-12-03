@@ -36,7 +36,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Block checkpoints CP6 through CP16 added deterministic Rules checks, Decisions Judge advisories, and XML micro-cards. This page records the concrete lessons and review fixes from that rollout. Chart Block and Canvas Diagram Families start from these rules when adding new checks."
+          "insert": "This guide defines how to design, test, and register deterministic Rules checks, Decisions Judge checks, and block micro-cards in Docs System. Every new block family (including Chart Block and Canvas Diagram Families) follows these standards so checks stay fast, accurate, and vertically organized."
         }
       ],
       "children": []
@@ -73,38 +73,38 @@
           "Engine",
           "What It Owns",
           "Gate Policy",
-          "Evidence From CP6 to CP16"
+          "Design Rule"
         ],
         "rows": [
           [
             "Deterministic Rules",
             "Empty roots, bad paths, syntax, caps, duplicate keys",
-            "Gate on new findings",
-            "Caught structural defects in under 5 ms with zero API cost"
+            "Gate on newly introduced findings",
+            "Write pure code in docs-model with zero API calls"
           ],
           [
             "Filesystem Asset Rules",
-            "Bundle-relative asset files and symlink checks",
+            "Bundle-relative asset files and symlink confinement",
             "Gate inside runWriteGate with baseline",
-            "Caught missing media files while keeping legacy pages unblocked"
+            "Check disk inside the single TryTracker pass with baseline scoping"
           ],
           [
             "Text Decisions Judge",
             "Semantic overlap, tautological notes, wrong block choice",
-            "Advise until held-out clears 0.85",
-            "Added only when real blocks showed defects code cannot catch"
+            "Advise until held-out eval clears 0.85",
+            "Reserve for semantic defects that code checks cannot catch cleanly"
           ],
           [
             "Visual PNG Judge",
             "Rendered clipping, overlapping text, wrong arrows or branches",
             "Advise with requiresImage true",
-            "Used resvg PNGs for sequence and Chromium PNGs for HTML"
+            "Render PNG eval fixtures through resvg or headless Chromium"
           ],
           [
             "Locked Theme Rules",
             "Per-block style overrides on locked visual blocks",
             "Gate by blocking style overrides",
-            "Locked sequence to empty style so checks target system behavior"
+            "Lock sequence to empty style so checks focus on system behavior"
           ]
         ],
         "title": "Check Engine Selection Matrix"
@@ -130,7 +130,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Independent reviews across CP6 through CP16 exposed five recurring failure modes that every new check pack must avoid."
+          "insert": "Every new check pack must uphold five core architecture invariants so gating stays reliable across legacy and new pages."
         }
       ],
       "children": []
@@ -244,7 +244,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A Judge check is trustworthy only when its eval set probes the boundary between true defects and clean edge cases."
+          "insert": "Each JudgeCheck in packages/docs-server/src/judge/checks.ts must carry balanced eval splits and strict non-overlap with code rules."
         }
       ],
       "children": []
@@ -277,7 +277,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Keep new Judge checks in advise mode with threshold 0.85 and clearBelow 0.65. Wait for held-out eval agreement above 0.85."
+          "insert": "Keep new Judge checks in advise mode with threshold 0.85, clearBelow 0.65, and minAgreement 0.85. Promote only after a held-out eval run confirms precision."
         }
       ],
       "children": []
@@ -312,7 +312,7 @@
       },
       "text": [
         {
-          "insert": "Playbook for Chart Block and Canvas Diagram Families"
+          "insert": "Workflow for Adding a New Block Family"
         }
       ],
       "children": []
@@ -323,7 +323,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Follow this workflow for Chart Block and Canvas Diagram Families. It keeps block routing, checks, and agent cards in sync."
+          "insert": "Follow this sequence when adding a new block or diagram family (such as Chart Block or Canvas Diagram Families). It keeps routing, checks, docs, and agent cards in sync."
         }
       ],
       "children": []
@@ -338,10 +338,10 @@
               {
                 "steps": [
                   {
-                    "text": "The author surveys existing docs and knowledge-base pages to count real blocks and catalog real defects."
+                    "text": "The author surveys existing docs and knowledge-base pages to count real blocks and catalog recurring defects."
                   },
                   {
-                    "text": "The author adds the new block or diagram family to BLOCK_CHOICE_GROUPS in block-choice.ts."
+                    "text": "The author adds the new block or diagram family to BLOCK_CHOICE_GROUPS in packages/docs-model/src/block-choice.ts."
                   },
                   {
                     "text": "The author syncs the shape table on 20-structure and updates its projection golden."
@@ -352,13 +352,13 @@
               {
                 "steps": [
                   {
-                    "text": "The author writes pure Rules checks in docs-model with stable semantic evidence and zero false hits."
+                    "text": "The author writes pure Rules checks in docs-model with stable semantic evidence and zero false hits on repo docs."
                   },
                   {
                     "text": "The author wires gated rules into CP4_LINT_RULES and GATED_CP4_RULE_IDS in docs-mcp."
                   },
                   {
-                    "text": "The author checks baseline isolation so untouched legacy blocks never block unrelated edits."
+                    "text": "The author tests baseline isolation so untouched legacy blocks never block unrelated edits."
                   }
                 ],
                 "text": "Implement Deterministic Rules First"
@@ -366,13 +366,13 @@
               {
                 "steps": [
                   {
-                    "text": "If 5 or more real blocks show semantic defects, the author adds an advise JudgeCheck with 8/8 eval splits."
+                    "text": "If 5 or more real blocks show defects code cannot catch, the author adds an advise JudgeCheck with balanced 8/8 eval splits."
                   },
                   {
-                    "text": "For visual checks, the author renders real PNG fixtures with zero deterministic findings."
+                    "text": "For visual checks, the author renders PNG fixtures through the production renderer with zero deterministic findings."
                   },
                   {
-                    "text": "The author adds a focused XML micro-card in authoring-guide.ts with full CORE_RULE_REGISTRY parity."
+                    "text": "The author adds an XML micro-card in authoring-guide.ts with full CORE_RULE_REGISTRY parity."
                   }
                 ],
                 "text": "Add Optional Judge and XML Card"
@@ -380,16 +380,16 @@
               {
                 "steps": [
                   {
+                    "text": "The author runs bun scripts/sync-block-lint-docs.ts to publish the block's lint table onto its Block Vocabulary page."
+                  },
+                  {
                     "text": "The author runs block-choice, corpus-contract, judge, and cp4-text-and-guidance test suites."
                   },
                   {
-                    "text": "A fresh agent runs a block-choice check against page briefs to check routing accuracy."
-                  },
-                  {
-                    "text": "The author runs the combined gate on the 16 scoped pages to confirm zero rule conflicts."
+                    "text": "A fresh agent tests block routing against sample page briefs using only the guidance output."
                   }
                 ],
-                "text": "Check Gates and Routing"
+                "text": "Publish Block Lints and Check Gates"
               }
             ],
             "text": "Add Checks for a New Block Family"
@@ -406,7 +406,7 @@
       },
       "text": [
         {
-          "insert": "Tests in block-choice.test.ts block CI if any type in ALL_COMPONENTS is missing from BLOCK_CHOICE_GROUPS or from 20-structure."
+          "insert": "CI tests block merges if any registered block type in ALL_COMPONENTS is missing from BLOCK_CHOICE_GROUPS. They also fail if any non-narrative block is missing from 20-structure or any block lint is missing from its Block Vocabulary page."
         }
       ],
       "children": []

@@ -238,7 +238,7 @@
           "insert": "Prose checks report draft findings and enforce gates by write path and phase, as defined in "
         },
         {
-          "insert": "Authoring Lints",
+          "insert": "Lints and Checks",
           "attributes": {
             "reference": {
               "kind": "doc",

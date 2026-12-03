@@ -161,7 +161,7 @@ The class strings live in `table-classes.ts` and are imported verbatim by both t
 
 Inline code in a cell is plain mono with no chip, in the chip ink, 0.5px under the body size. A literal then looks the same whether it fills its cell or sits in a sentence. A code span of up to 40 characters breaks only after a `,` or a `|`, so `--root <path>` stays on one line. `column-layout.ts` holds the column rules, and `cell-render.tsx` holds the code rule.
 
-The `layout.table-fit` warning checks each table at stock theme settings, with its text measured in the bundled Inter and IBM Plex Mono faces. Like every layout rule in Authoring Lints, it never blocks a save. It flags two cases:
+The `layout.table-fit` warning checks each table at stock theme settings, with its text measured in the bundled Inter and IBM Plex Mono faces. Like every layout rule in Lints and Checks, it never blocks a save. It flags two cases:
 
 - **On screen**
 

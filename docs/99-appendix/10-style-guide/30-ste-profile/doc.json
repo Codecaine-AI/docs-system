@@ -564,7 +564,7 @@
           "insert": " that STE does not state. "
         },
         {
-          "insert": "Authoring Lints",
+          "insert": "Lints and Checks",
           "attributes": {
             "reference": {
               "kind": "doc",

@@ -9,7 +9,7 @@
  * and no label-colon bullet openers. Enforced by cp4-text-and-guidance.test.ts.
  */
 
-import { renderBlockSelectionXml } from "@codecaine-ai/docs-model/block-choice";
+import { formatTypedBlockList, renderBlockSelectionXml } from "@codecaine-ai/docs-model/block-choice";
 
 export type GuidanceCardTarget =
   | "core"
@@ -1158,7 +1158,7 @@ export const CORE_RULE_REGISTRY: readonly AuthoringRuleSpec[] = [
     section: "page_shape",
     engine: "judge",
     mode: "advise",
-    promptRule: "Move any structured shape in prose into its matching typed block from the block-choice map (state-shape, structured-table, interaction-surface, sequence, stack, process-outline, file-tree, file-explorer, call-stack, component-tree, code, pseudocode, or image-grid).",
+    promptRule: `Move any structured shape in prose or sibling bullets into its matching typed block from the block-choice map (${formatTypedBlockList()}).`,
   },
 ];
 
@@ -1619,7 +1619,7 @@ export const COMPONENT_MICRO_CARDS: Readonly<Record<Exclude<GuidanceCardTarget, 
     `  </when_to_use>`,
     `  <authoring_rules>`,
     `    - Write each row as a rendered JSX element or conditional branch, naming each arm of an if/else or ternary with its source condition and "else".`,
-    `    - Add a hook row only when the page is specifically about that hook.`,
+    `    - Add a hook row only for domain hooks the page specifically explains, and never for useMemo or useCallback.`,
     `  </authoring_rules>`,
     `  <gated_rules>`,
     `    - Include at least one node row (component-tree.empty-nodes).`,

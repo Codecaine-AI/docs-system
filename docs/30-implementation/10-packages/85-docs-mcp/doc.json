@@ -551,7 +551,7 @@
           "insert": ". Repair them or state what remains unresolved. "
         },
         {
-          "insert": "Authoring Lints",
+          "insert": "Lints and Checks",
           "attributes": {
             "reference": {
               "kind": "doc",
@@ -589,7 +589,7 @@
           }
         },
         {
-          "insert": ", which Authoring Lints describes. jev-engine.ts answers those rules."
+          "insert": ", which Lints and Checks describes. jev-engine.ts answers those rules."
         }
       ],
       "children": []

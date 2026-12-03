@@ -313,7 +313,7 @@
           "insert": "Structural, style, tree-health, and visual checks run as automated gates during editing and before completion rather than living as passive advice. "
         },
         {
-          "insert": "Authoring Lints",
+          "insert": "Lints and Checks",
           "attributes": {
             "reference": {
               "kind": "doc",

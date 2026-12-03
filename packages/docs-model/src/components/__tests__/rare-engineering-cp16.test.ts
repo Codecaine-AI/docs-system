@@ -263,6 +263,9 @@ describe("cp16 rare engineering block lint rules", () => {
       fxHome: { id: "fxHome", type: "file-explorer", props: { title: "~/workspace/app", entries: [{ path: "a.ts" }] }, children: [] },
       fxDot: { id: "fxDot", type: "file-explorer", props: { title: "./packages/docs-model", entries: [{ path: "a.ts" }] }, children: [] },
       fxOk: { id: "fxOk", type: "file-explorer", props: { title: "Docs model refactor slice", entries: [{ path: "a.ts" }] }, children: [] },
+      fxSlash1: { id: "fxSlash1", type: "file-explorer", props: { title: "read/write", entries: [{ path: "a.ts" }] }, children: [] },
+      fxSlash2: { id: "fxSlash2", type: "file-explorer", props: { title: "before/after", entries: [{ path: "a.ts" }] }, children: [] },
+      fxSlash3: { id: "fxSlash3", type: "file-explorer", props: { title: "UI/UX", entries: [{ path: "a.ts" }] }, children: [] },
     });
 
     const report = runLintRules(doc, { phase: "complete" }, CP16_RULES);
@@ -273,6 +276,28 @@ describe("cp16 rare engineering block lint rules", () => {
       "fxHome:file-explorer.title-is-path",
       "fxRel:file-explorer.title-is-path",
     ]);
+  });
+
+  it("allows framework names and common slash labels in stack badges", () => {
+    const doc = makeDoc({
+      sLabels: {
+        id: "sLabels",
+        type: "stack",
+        props: {
+          nodes: [
+            { name: "Runtime", badge: "Node.js", detail: "Bun and Node host" },
+            { name: "Web App", badge: "Next.js", detail: "App Router" },
+            { name: "Store", badge: "read/write", detail: "Bundle IO" },
+            { name: "Bus", badge: "pub/sub", detail: "Live events" },
+            { name: "Client", badge: "async/await", detail: "RPC calls" },
+            { name: "Protocol", badge: "v2/v3", detail: "Schema negotiation" },
+          ],
+        },
+        children: [],
+      },
+    });
+    const report = runLintRules(doc, { phase: "complete" }, CP16_RULES);
+    expect(report.findings).toEqual([]);
   });
 
   it("supports stable baseline waivers on untouched legacy findings", () => {

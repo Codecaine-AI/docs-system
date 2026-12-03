@@ -96,7 +96,7 @@ export const componentTreeMemoHookRule: LintRule = {
             blockId: block.id,
             field: `${field}.text`,
             evidence: row.text,
-            message: `Component tree row "${row.text}" includes useMemo or useCallback. Keep hook rows to hooks the page is specifically about.`,
+            message: `Component tree row "${row.text}" includes useMemo or useCallback. Describe memoization in prose or pseudocode instead.`,
           });
         }
       }

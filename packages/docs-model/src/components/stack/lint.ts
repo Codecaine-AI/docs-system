@@ -2,7 +2,9 @@ import type { LintRule, RuleMatch } from "../../lint/types";
 import { readStack, type StackNode } from "./state";
 
 const STACK_DOCS_PATH = "10-system-design/40-block-vocabulary/50-flow-and-diagrams/30-stack";
-const FILE_EXT_RE = /\.(?:ts|tsx|js|jsx|mjs|cjs|json|py|go|rs|md|css|scss|html|yml|yaml|toml|sql|sh)$/i;
+const LOWERCASE_FILE_NAME_RE = /^[a-z0-9._-]+\.(?:ts|tsx|js|jsx|mjs|cjs|json|py|go|rs|md|css|scss|html|yml|yaml|toml|sql|sh)$/;
+const LEADING_PATH_PREFIX_RE = /^(?:\/|~\/|\.\.?\/|[a-zA-Z]:\\)/;
+const KNOWN_ROOT_DIR_RE = /^(?:src|packages|apps|docs|scripts|lib|server|app|web|e2e|themes)\//;
 export const STACK_BOUNDARY_MIN_WORDS = 3;
 export const STACK_DETAIL_MAX_CHARS = 110;
 
@@ -16,17 +18,22 @@ function badgeRepeatsName(node: StackNode): boolean {
   return badge.length > 0 && badge.every((word) => name.has(word));
 }
 
-/** True when a badge holds a file or folder path instead of a short role word. */
+/**
+ * True when a badge holds a file or folder path instead of a short role word.
+ * Skips framework names (Node.js, Next.js) and slash labels (read/write, pub/sub, async/await, v2/v3, UI/UX).
+ */
 export function isStackBadgeFilePath(badge: string): boolean {
   const trimmed = badge.trim();
-  if (!trimmed) return false;
-  if (trimmed.includes("/") || trimmed.includes("\\")) {
-    // Allow short non-path labels with spaced slashes like "read / write" or acronyms like "UI/UX".
-    if (trimmed.includes(" ")) return false;
-    if (/^[A-Z0-9]{1,5}\/[A-Z0-9]{1,5}$/.test(trimmed)) return false;
-    return true;
+  if (!trimmed || /\s/.test(trimmed)) return false;
+  if (trimmed.includes("\\") || LEADING_PATH_PREFIX_RE.test(trimmed)) return true;
+  if (trimmed.includes("/")) {
+    const slashCount = (trimmed.match(/\//g) ?? []).length;
+    if (slashCount >= 2) return true;
+    if (KNOWN_ROOT_DIR_RE.test(trimmed)) return true;
+    const segments = trimmed.split("/").filter(Boolean);
+    return segments.some((seg) => LOWERCASE_FILE_NAME_RE.test(seg));
   }
-  return !trimmed.includes(" ") && FILE_EXT_RE.test(trimmed);
+  return LOWERCASE_FILE_NAME_RE.test(trimmed);
 }
 
 /**

@@ -201,4 +201,24 @@ describe("Decisions Judge and Eval Harness (cp3)", () => {
     expect(withImg[0]!.raised).toBe(true);
     expect(calls).toBe(1);
   });
+
+  test("buildJudgeBlockInput attaches sibling list bullets for list-item blocks so shape-in-prose sees multi-bullet runs", () => {
+    const makeListDoc = (thirdBullet: string): DocDocument => ({
+      schemaVersion: 1,
+      id: "d-list",
+      title: "List Context",
+      root: "root",
+      blocks: {
+        root: { id: "root", type: "paragraph", props: {}, children: ["li1", "li2", "li3"] },
+        li1: { id: "li1", type: "list-item", text: [{ insert: "id (string): record identifier." }], props: {}, children: [] },
+        li2: { id: "li2", type: "list-item", text: [{ insert: "phase (enum): align, plan, run." }], props: {}, children: [] },
+        li3: { id: "li3", type: "list-item", text: [{ insert: thirdBullet }], props: {}, children: [] },
+      },
+    });
+    const inputA = buildJudgeBlockInput(makeListDoc("status (enum): active or paused."), "li1")!;
+    const inputB = buildJudgeBlockInput(makeListDoc("createdAt (string): ISO timestamp."), "li1")!;
+    expect(inputA.text).toContain("phase (enum): align, plan, run.");
+    expect(inputA.text).toContain("status (enum): active or paused.");
+    expect(inputA.contentHash).not.toBe(inputB.contentHash);
+  });
 });

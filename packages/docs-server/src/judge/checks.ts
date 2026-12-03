@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { formatShapeInProseCatalog, formatTypedBlockList } from "@codecaine-ai/docs-model/block-choice";
 import type { JudgeCheck } from "./types";
 
 function loadSequenceFixturePng(name: string): string {
@@ -2041,8 +2042,8 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
     version: 1,
     model: "gpt-6-luna",
     appliesTo: ["paragraph", "list-item"],
-    question: "Does this prose or list block spell out a clear structured shape that belongs in a typed block from the block-choice map (state-shape for schema fields, structured-table for repeated field comparisons, interaction-surface for API operations with params/returns, sequence for multi-participant call/return flows, stack for vertical layer boundary rules, process-outline for phased system workflows, file-tree or file-explorer for directory or changed-file lists, call-stack for function call traces, component-tree for UI render hierarchies, or code/pseudocode for source or algorithms) rather than short orientation prose or a plain list of facts?",
-    problem: "Prose spells out a structured shape that belongs in a typed block from the block-choice map (state-shape, structured-table, interaction-surface, sequence, stack, process-outline, file-tree, file-explorer, call-stack, component-tree, code, pseudocode, or image-grid).",
+    question: `Does this prose block (or its surrounding sibling bullet run) spell out a clear structured shape that belongs in a typed block from the block-choice map (${formatShapeInProseCatalog()}) rather than short orientation prose or a plain list of facts?`,
+    problem: `Prose or sibling bullets spell out a structured shape that belongs in a typed block from the block-choice map (${formatTypedBlockList()}).`,
     mode: "advise",
     threshold: 0.85,
     clearBelow: 0.65,
@@ -2052,8 +2053,8 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
         id: "sip-t1",
         split: "tune",
         label: true,
-        text: "The SessionRecord object has id (string, required), title (string, required), phase (one of align, plan, run, review, document, done), status (active or paused), expectedVersion (string), and createdAt (ISO-8601 timestamp).",
-        note: "Typed record fields spelled out in prose instead of a state-shape block.",
+        text: "id (string, required): unique session identifier.\n\nBefore:\nSessionRecord fields:\n\nAfter:\ntitle (string, required): human-readable title.\nphase (enum): align, plan, run, review, document, or done.\nexpectedVersion (string): optimistic concurrency token.",
+        note: "Sibling bullet run spelling out schema fields that belong in a state-shape block.",
       },
       {
         id: "sip-t2",
@@ -2073,8 +2074,8 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
         id: "sip-t4",
         split: "tune",
         label: true,
-        text: "This PR modified packages/docs-mcp/src/gate.ts to add media disk checks, added packages/docs-model/src/components/call-stack/lint.ts for call-stack rules, modified packages/docs-mcp/src/authoring-guide.ts to update cards, and removed packages/docs-mcp/src/legacy-gate.ts.",
-        note: "Changed-files manifest with add/modify/remove states written in prose instead of file-explorer.",
+        text: "The Orchestrator dispatches jobs to the Worker Pool over gRPC, the Worker Pool reads templates from the Asset Store and streams logs to the Telemetry Collector, and the Web UI subscribes to both the Orchestrator and Telemetry Collector.",
+        note: "System architecture graph with cross-cutting connections belongs in a canvas block.",
       },
       {
         id: "sip-t5",
@@ -2101,15 +2102,15 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
         id: "sip-t8",
         split: "tune",
         label: false,
-        text: "Three consecutive writes that fail the same check suppress the issue from write replies and move it to docs_check.advisory.",
-        note: "Plain behavioral summary in one sentence with no hidden table or schema.",
+        text: "Three consecutive writes that fail the same check suppress the issue from write replies.\n\nBefore:\nRules run deterministically on every write.\n\nAfter:\nSuppressed issues remain visible in docs_check.advisory.",
+        note: "Hard negative: sibling bullet run listing 3 plain behavioral facts belongs in a bullet list.",
       },
       {
         id: "sip-h1",
         split: "held-out",
         label: true,
-        text: "In the directory layout, packages/docs-model owns pure schemas and lints, packages/docs-server owns bundle IO and judge checks, packages/docs-viewer owns React renderers, packages/docs-workbench owns the web app, and packages/docs-mcp owns agent tools.",
-        note: "Directory ownership layout written as a long sentence instead of a file-tree block.",
+        text: "packages/docs-model owns pure schemas and lints.\n\nAfter:\npackages/docs-server owns bundle IO and judge checks.\npackages/docs-viewer owns React renderers.\npackages/docs-workbench owns the web app.\npackages/docs-mcp owns agent tools.",
+        note: "Sibling bullet run listing directory ownership belongs in a file-tree block.",
       },
       {
         id: "sip-h2",

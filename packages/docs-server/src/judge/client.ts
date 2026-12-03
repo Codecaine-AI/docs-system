@@ -3,7 +3,7 @@ import type { DocBlock, DocBlockType, DocDocument, Issue } from "@codecaine-ai/d
 import type { JudgeAdapter, JudgeBlockInput, JudgeCheck, JudgeVerdict } from "./types";
 
 /** Block types whose judge checks inspect adjacent sibling prose (included in text + contentHash). */
-export const CONTEXT_SENSITIVE_BLOCK_TYPES = new Set<DocBlockType>(["structured-table"]);
+export const CONTEXT_SENSITIVE_BLOCK_TYPES = new Set<DocBlockType>(["structured-table", "list-item"]);
 
 function blockPlainText(block: DocBlock | undefined): string {
   if (!block?.text) return "";

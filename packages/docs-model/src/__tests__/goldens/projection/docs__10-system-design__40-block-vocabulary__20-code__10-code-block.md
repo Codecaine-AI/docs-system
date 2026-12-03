@@ -235,7 +235,7 @@ Three surfaces share one shell: the plain read surface, the annotated read surfa
 
 ### Line Width
 
-The read surface wraps a line wider than the panel, and the edit surface scrolls it sideways. The `layout.code-line-width` warning flags such a line. PDF export wraps code too. Like every layout rule in Authoring Lints, the warning never blocks a save.
+The read surface wraps a line wider than the panel, and the edit surface scrolls it sideways. The `layout.code-line-width` warning flags such a line. PDF export wraps code too. Like every layout rule in Lints and Checks, the warning never blocks a save.
 
 - **Visible columns**
 

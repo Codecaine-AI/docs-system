@@ -8,7 +8,7 @@ Block vocabulary: the block roster and per-family element definitions.
 
 The mutation model: the op algebra, inverses, and undo semantics behind `doc-ops.ts`.
 
-Authoring Lints defines the three layout rules, and Block Widths and Lanes defines the page lanes whose widths the layout module records.
+Lints and Checks defines the three layout rules, and Block Widths and Lanes defines the page lanes whose widths the layout module records.
 
 Text Measurement defines the bundled faces, the measuring backends, and the conditions under which a width is exact.
 
