@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { serializeDocDocument, type DocDocument } from "@codecaine-ai/docs-model";
 import { GUIDANCE_TOPICS, loadGuidance, setServedTextHook } from "./guidance";
+import { CORE_RULE_REGISTRY } from "./authoring-guide";
 import { SCENARIOS, guidanceManifest, type ManifestUnit } from "./guidance-manifest";
 import { createInteractionService } from "./service";
 import pkg from "../package.json";
@@ -19,14 +20,15 @@ describe("coverage", () => {
       const keys = Object.keys(destination).sort().join(",");
       if (keys === "topic") return GUIDANCE_TOPICS.includes(destination.topic as string) ? [] : [`${unit.id}: unknown topic ${destination.topic}`];
       if (keys === "drop,reason") return ["instruments", "skill-folder"].includes(destination.drop as string) && String(destination.reason).trim() !== "" ? [] : [`${unit.id}: a drop names instruments or skill-folder and a reason`];
+      if (keys === "drop,lintRules,reason") return destination.drop === "lint" && Array.isArray(destination.lintRules) && destination.lintRules.length > 0 && String(destination.reason).trim() !== "" ? [] : [`${unit.id}: a lint drop names drop:"lint", lintRules, and a reason`];
       if (keys === "keep,reason") return String(destination.keep).trim() !== "" && String(destination.reason).trim() !== "" ? [] : [`${unit.id}: a keep names its place and a reason`];
       return [`${unit.id}: destination ${JSON.stringify(destination)} is not a topic, a drop or a keep`];
     });
     expect(findings).toEqual([]);
     expect(new Set(manifest.map(unit => unit.id)).size).toBe(manifest.length);
     expect(manifest.filter(unit => !(unit.scenario in SCENARIOS)).map(unit => unit.id)).toEqual([]);
-    // Each unit is proved by its anchors, except a skill-folder drop, which nothing serves.
-    const unanchored = (unit: ManifestUnit) => "drop" in unit.destination && unit.destination.drop === "skill-folder";
+    // Each unit is proved by its anchors, except a skill-folder or lint drop (checked by lintRules in CORE_RULE_REGISTRY).
+    const unanchored = (unit: ManifestUnit) => "drop" in unit.destination && (unit.destination.drop === "skill-folder" || unit.destination.drop === "lint");
     expect(manifest.filter(unit => unanchored(unit) !== (unit.anchors.length === 0)).map(unit => unit.id)).toEqual([]);
   });
 });
@@ -248,5 +250,18 @@ describe("manifest contract", () => {
     expect(survivors).toEqual([]);
     expect(JSON.stringify(manifest)).toBe(before);
     expect(JSON.stringify(await guidanceManifest())).toBe(before);
+  });
+
+  test("every manifest unit dropped to lint names real rules registered in CORE_RULE_REGISTRY", () => {
+    const knownRules = new Set(CORE_RULE_REGISTRY.map((r) => r.id));
+    const lintDrops = manifest.filter((u) => "drop" in u.destination && u.destination.drop === "lint");
+    expect(lintDrops.length).toBeGreaterThan(0);
+    for (const unit of lintDrops) {
+      const dest = unit.destination as { drop: "lint"; lintRules: readonly string[] };
+      expect(dest.lintRules.length).toBeGreaterThan(0);
+      for (const ruleId of dest.lintRules) {
+        expect(knownRules.has(ruleId)).toBe(true);
+      }
+    }
   });
 });

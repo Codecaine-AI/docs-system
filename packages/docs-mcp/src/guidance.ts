@@ -46,7 +46,47 @@ const runtimeFiles = [
 declare const __DOCS_RUNTIME_SOURCES__: Record<string, string> | undefined;
 /** The sequence package's WRITING_GUIDE, served as topic `sequence-writing`. */
 export const SEQUENCE_WRITING_SOURCE = "@codecaine-ai/sequence/language#WRITING_GUIDE";
-const sequenceWritingSection = (guide: string): string => `<sequence_writing source="${SEQUENCE_WRITING_SOURCE}">\n${guide.trimEnd()}\n</sequence_writing>`;
+
+/**
+ * Trim reader rules from the external sequence package's WRITING_GUIDE that are now
+ * enforced directly by sequence lints (`long-label`, `joined-calls`, `long-guard`,
+ * `sequence.participant-cap`, `sequence.message-cap`) and the unified envelope.
+ * Every non-linted reader rule stays intact.
+ */
+export function trimLintedSequenceWritingGuide(guide: string): string {
+  return guide
+    .replace(
+      "These rules keep a program readable and faithful to its brief. The lints of `docs_sequence_set_program` check four of them.",
+      "These rules keep a program readable and faithful to its brief.",
+    )
+    .replace(
+      "  - Keep a plain-words label to 40 characters or fewer and a code call to 56. Keep each argument the brief names and drop the others.\n",
+      "  - Keep each argument the brief names and drop the others.\n",
+    )
+    .replace(
+      "  - Draw one arrow for each call. Never join two calls in one label with \"then\", because a reply then seems to answer both.\n",
+      "",
+    )
+    .replace(
+      "  - Keep a guard to 60 characters or fewer by cutting filler words, never a condition. A note cannot restrict a branch, so a condition never moves to a note.\n",
+      "  - A note cannot restrict a branch, so a condition never moves to a note.\n",
+    )
+    .replace(
+      "- **Size, Notes and Findings**\n",
+      "- **Notes**\n",
+    )
+    .replace(
+      "  - Keep a diagram to about 5 participants and 20 messages, and split a larger flow into two blocks.\n",
+      "",
+    )
+    .replace(
+      "  - Fix each `long-label`, `long-guard`, `joined-calls` or `leftward-call` finding in a `docs_sequence_set_program` result.\n",
+      "",
+    );
+}
+
+const sequenceWritingSection = (guide: string): string =>
+  `<sequence_writing source="${SEQUENCE_WRITING_SOURCE}">\n${trimLintedSequenceWritingGuide(guide).trimEnd()}\n</sequence_writing>`;
 
 /** Guidance could not be read: a file is missing or not a valid doc, a section is missing, or the runtime changed. */
 class GuidanceInvalid extends Data.TaggedError("GuidanceInvalid")<{ readonly message: string }> {}
@@ -101,7 +141,8 @@ export const loadGuidanceEffect = Effect.fn("guidance.load")(function* (options:
     if (current !== initial.hash && !managed) return yield* new GuidanceInvalid({ message: `Authoring runtime changed: ${initial.path}. Restart the Docs System service before beginning a new task.` });
     sources.push({ path: initial.path, sha256: initial.hash, kind: initial.path.endsWith("manifest.ts") ? "component-manifest" : "renderer" });
   }
-  sources.push({ path: SEQUENCE_WRITING_SOURCE, sha256: hashGuidanceContent(WRITING_GUIDE), kind: "sequence-writing" });
+  const trimmedSequenceGuide = trimLintedSequenceWritingGuide(WRITING_GUIDE);
+  sources.push({ path: SEQUENCE_WRITING_SOURCE, sha256: hashGuidanceContent(trimmedSequenceGuide), kind: "sequence-writing" });
   const text = `${assembleAuthoringGuidance(docsRoot, inputs)}\n${sequenceWritingSection(WRITING_GUIDE)}`;
   // Include the projection itself so a changed projection dependency cannot keep the old identity.
   const problem = splitTopics({ text }).problem;

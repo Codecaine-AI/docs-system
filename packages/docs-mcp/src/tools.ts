@@ -37,7 +37,7 @@ import {
 } from "@codecaine-ai/docs-server/confine";
 import {
   blockingFindings, canvasFindings, installedSequenceLinter, sequenceFindings, sequenceLintFindings,
-  type ComponentFinding, type SequenceLinter,
+  sequenceStructuralFindings, type ComponentFinding, type SequenceLinter,
 } from "@codecaine-ai/docs-server/component-lints";
 import { createDefaultRenderRegistry, type RenderRegistry } from "@codecaine-ai/docs-server/render-registry";
 import { LazyChromiumRenderer } from "./chromium-renderer";
@@ -382,6 +382,20 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
   function canvasBaseline(ctx: DocsToolCallContext, project: string, src: string): CanvasDocument | undefined {
     return ctx.taskId ? context.taskCanvasBaselines?.get(ctx.taskId, `${project}:${src}`) : undefined;
   }
+  const touchedSequenceSidecars = new Map<string, Set<string>>();
+  function markSequenceTouched(taskId: string | undefined, project: string, src: string): void {
+    if (!taskId) return;
+    let set = touchedSequenceSidecars.get(taskId);
+    if (!set) {
+      set = new Set();
+      touchedSequenceSidecars.set(taskId, set);
+    }
+    set.add(`${project}:${src}`);
+  }
+  function isSequenceTouched(taskId: string | undefined, project: string, src: string): boolean {
+    if (!taskId) return true;
+    return touchedSequenceSidecars.get(taskId)?.has(`${project}:${src}`) ?? false;
+  }
   /** A saved sidecar edit: returns AgentMutationEnvelope with component_hash, patch_id, blocking issues and any render images. */
   async function componentApplied(
     store: DocsStore,
@@ -486,9 +500,18 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
           }
           const findings = checked.type === "canvas"
             ? canvasFindings(checked.canvas, { finishing: true })
-            : sequenceLintFindings(checked.sequence, lintSequence);
-          const blockingComp = checked.type === "sequence" ? [] : blockingFindings(findings);
-          const touched = ctx.taskId ? canvasBaseline(ctx, args.project, checked.src) !== undefined : true;
+            : [
+                ...sequenceStructuralFindings(checked.sequence, { includeAdvisory: lintSequence !== null }),
+                ...sequenceLintFindings(checked.sequence, lintSequence),
+              ];
+          const blockingComp = checked.type === "sequence"
+            ? findings.filter((f) => f.severity === "error")
+            : blockingFindings(findings);
+          const touched = ctx.taskId
+            ? (checked.type === "canvas"
+                ? canvasBaseline(ctx, args.project, checked.src) !== undefined
+                : isSequenceTouched(ctx.taskId, args.project, checked.src))
+            : true;
           const blockingSet = new Set(blockingComp);
           for (const finding of findings) {
             const issue = componentFindingToIssue(finding, block.id);
@@ -657,6 +680,8 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
         if(!result.ok)return {...result,src};
         const componentHash = String(result.componentHash ?? result.hash ?? "created");
         if(args.component==="sequence"){
+          const key=componentSidecarPath(args.path,"sequence",src);
+          if(key)markSequenceTouched(ctx.taskId,args.project,key);
           return buildMutationEnvelope({ hash: args.expected_hash, tokens: { component_hash: componentHash, src } });
         }
         // A board this task created counts as touched by the task in docs_check.
@@ -816,8 +841,10 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
           const images: DocsToolContent[] | undefined = image
             ? [{ type: "text", text: `block: ${args.blockId}` }, { type: "image", data: image.data, mimeType: image.mimeType }]
             : undefined;
-          return componentApplied(store, args.path, args.blockId, read.doc_hash, rest, sequenceLintFindings(result.sequence, lintSequence), {
-            blocking: false,
+          if (read.type === "sequence") markSequenceTouched(ctx.taskId, args.project, read.src);
+          const seqErrors = sequenceStructuralFindings(result.sequence, { includeAdvisory: false });
+          return componentApplied(store, args.path, args.blockId, read.doc_hash, rest, seqErrors, {
+            blocking: true,
             images,
             taskId: ctx.taskId,
             project: args.project,

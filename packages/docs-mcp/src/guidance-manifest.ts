@@ -32,7 +32,11 @@ type UnitKind = "metadata" | "rule" | "step" | "link";
  * maintains the skill folder itself, which goes away with the folder, and it has no anchors. A keep stays in the skill
  * remainder, and is allowed only for a T3 Code thread step of the knowledge-session skill.
  */
-type Destination = { topic: string } | { drop: "instruments" | "skill-folder"; reason: string } | { keep: string; reason: string };
+type Destination =
+  | { topic: string }
+  | { drop: "instruments" | "skill-folder"; reason: string }
+  | { drop: "lint"; lintRules: readonly string[]; reason: string }
+  | { keep: string; reason: string };
 /** Recorded behavior gets a structured assertion: each tool is in tools/list, and the service refuses with this exact text. */
 type Behavior = { tools?: readonly string[]; refusal?: string };
 export type ManifestUnit = {
@@ -428,7 +432,7 @@ const SEQUENCE_UNITS: readonly UnitSpec[] = [
   {
     id: "sequence.reader.labels", kind: "rule", file: "SKILL.md", lines: [90, 92], scenario: "draw-sequence", destination: sequenceWriting,
     text: "- Write a message label as the call or event the reader knows, such as `fetch(user)` or `200 OK`.\n  - Keep a plain-words label to 40 characters or fewer, and a code call to 56. Keep each argument the brief names, and drop the others.\n  - Use one label style in a diagram: a code call for a tool or API call, plain words for an event. Never add a prefix such as `publish:`.",
-    anchors: ["Write a message label as the call or event the reader knows, such as `fetch(user)` or `200 OK`", "Keep a plain-words label to 40 characters or fewer and a code call to 56", "Keep each argument the brief names and drop the others", "Use one label style in a diagram, a code call for a tool or API call and plain words for an event", "Never add a prefix such as `publish:`"],
+    anchors: ["Write a message label as the call or event the reader knows, such as `fetch(user)` or `200 OK`", "Keep each argument the brief names and drop the others", "Use one label style in a diagram, a code call for a tool or API call and plain words for an event", "Never add a prefix such as `publish:`"],
   },
   {
     id: "sequence.reader.brief", kind: "rule", file: "SKILL.md", lines: [93, 99], scenario: "draw-sequence", destination: sequenceWriting,
@@ -436,9 +440,10 @@ const SEQUENCE_UNITS: readonly UnitSpec[] = [
     anchors: ["Copy each detail the brief lists, and never rename, merge or drop one", "Copy each argument it names into the call label, such as `getOrder(orderId, userId)`, and write the required parameters by name", "Never abbreviate a name the brief uses, such as `baseRevision` to `baseRev`", "Shorten plain words first, never write an ellipsis, and never move a dropped argument into a note", "A guessed argument, such as `read(childThreadId)` for a tool that takes `requestId`, misstates the tool", "Write a guard in the brief's words, with no code operator such as `!=`", "Keep every condition and remark the brief puts in the guard, such as `(this part is proposed)`", "Draw each return the brief lists as its own arrow, in the brief's order", "keep the place the brief gives for a value, such as `ids in body.meta`"],
   },
   {
-    id: "sequence.reader.one-arrow", kind: "rule", file: "SKILL.md", lines: [100, 100], scenario: "draw-sequence", destination: sequenceWriting,
+    id: "sequence.reader.one-arrow", kind: "rule", file: "SKILL.md", lines: [100, 100], scenario: "draw-sequence",
+    destination: { drop: "lint", lintRules: ["joined-calls"], reason: "Enforced directly by the sequence joined-calls lint." },
     text: "- Draw one arrow for each call. Never join two calls in one label with \"then\", because a reply then seems to answer both.",
-    anchors: ["Draw one arrow for each call", "Never join two calls in one label with \"then\", because a reply then seems to answer both"],
+    anchors: [],
   },
   {
     id: "sequence.reader.returns", kind: "rule", file: "SKILL.md", lines: [101, 103], scenario: "draw-sequence", destination: sequenceWriting,
@@ -453,12 +458,13 @@ const SEQUENCE_UNITS: readonly UnitSpec[] = [
   {
     id: "sequence.reader.guards", kind: "rule", file: "SKILL.md", lines: [107, 107], scenario: "draw-sequence", destination: sequenceWriting,
     text: "- Keep a guard to 60 characters or fewer by cutting filler words, never a condition. A note cannot restrict a branch, so a condition never moves to a note. Keep a reason the brief gives with `because` in the guard, in a few words, such as `after a replan`.",
-    anchors: ["Keep a guard to 60 characters or fewer by cutting filler words, never a condition", "A note cannot restrict a branch, so a condition never moves to a note", "Keep a reason the brief gives with `because` in the guard, in a few words, such as `after a replan`"],
+    anchors: ["A note cannot restrict a branch, so a condition never moves to a note", "Keep a reason the brief gives with `because` in the guard, in a few words, such as `after a replan`"],
   },
   {
-    id: "sequence.reader.size", kind: "rule", file: "SKILL.md", lines: [108, 108], scenario: "draw-sequence", destination: sequenceWriting,
+    id: "sequence.reader.size", kind: "rule", file: "SKILL.md", lines: [108, 108], scenario: "draw-sequence",
+    destination: { drop: "lint", lintRules: ["sequence.participant-cap", "sequence.message-cap"], reason: "Enforced directly by sequence.participant-cap and sequence.message-cap." },
     text: "- Keep a diagram to about 5 participants and 20 messages. Split a larger flow into two blocks.",
-    anchors: ["Keep a diagram to about 5 participants and 20 messages, and split a larger flow into two blocks"],
+    anchors: [],
   },
   {
     id: "sequence.reader.notes", kind: "rule", file: "SKILL.md", lines: [109, 111], scenario: "draw-sequence", destination: sequenceWriting,
@@ -466,9 +472,10 @@ const SEQUENCE_UNITS: readonly UnitSpec[] = [
     anchors: ["Use a note only where the brief lists one, for one fact a message cannot carry", "Keep each condition the brief gives for that fact", "Start every note with a capital letter and every prose label with a lowercase letter"],
   },
   {
-    id: "sequence.reader.findings", kind: "rule", file: "SKILL.md", lines: [112, 112], scenario: "draw-sequence", destination: sequenceWriting,
+    id: "sequence.reader.findings", kind: "rule", file: "SKILL.md", lines: [112, 112], scenario: "draw-sequence",
+    destination: { drop: "lint", lintRules: ["long-label", "long-guard", "joined-calls", "leftward-call"], reason: "Reported directly by the sequence lints in docs_check." },
     text: "- When a `docs_sequence_set_program` result lists a `long-label`, `long-guard`, `joined-calls` or `leftward-call` finding, fix it.",
-    anchors: ["Fix each `long-label`, `long-guard`, `joined-calls` or `leftward-call` finding in a `docs_sequence_set_program` result", "The lints of `docs_sequence_set_program` check four of them"],
+    anchors: [],
     behavior: { tools: ["docs_sequence_set_program"] },
   },
   {

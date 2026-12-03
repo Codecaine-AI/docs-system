@@ -1,4 +1,10 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { JudgeCheck } from "./types";
+
+function loadSequenceFixturePng(name: string): string {
+  return readFileSync(join(import.meta.dir, "fixtures/sequence", name)).toString("base64");
+}
 
 /**
  * Versioned Judge checks. Every check MUST carry labeled `tune` and `held-out` evalCases
@@ -45,7 +51,7 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
     id: "judge.diagram-readable",
     version: 1,
     model: "gpt-6-luna",
-    appliesTo: ["canvas", "sequence"],
+    appliesTo: ["canvas"],
     requiresImage: true,
     question: "Is this rendered diagram unreadable due to overlapping labels, clipped text, or illegible layout?",
     problem: "Rendered diagram has overlapping or unreadable labels.",
@@ -1309,6 +1315,105 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
             { name: "SessionHub.onExpired", kind: "event", description: "Emits a payload when a task exceeds its 12-hour TTL.", exampleCall: 'SessionHub.onExpired("ses_42", (ev) => console.log(ev.reason))' },
           ],
         },
+      },
+    ],
+  },
+  {
+    id: "judge.sequence-visual-quality",
+    version: 1,
+    model: "gpt-6-luna",
+    appliesTo: ["sequence"],
+    requiresImage: true,
+    question: "Does this rendered sequence diagram PNG have visual readability defects such as microscopic downscaled text, unreadable low-contrast colors, overlapping or clipped labels, or excessive visual clutter that makes the interaction hard to read?",
+    problem: "Rendered sequence diagram PNG has readability, contrast, or layout density defects.",
+    mode: "advise",
+    threshold: 0.85,
+    clearBelow: 0.65,
+    minAgreement: 0.85,
+    evalCases: [
+      {
+        id: "svq-t1",
+        split: "tune",
+        label: true,
+        imageBase64: loadSequenceFixturePng("svq-t1.png"),
+        note: "8-column panoramic diagram with long crossing labels downscaled to tiny text.",
+      },
+      {
+        id: "svq-t2",
+        split: "tune",
+        label: true,
+        imageBase64: loadSequenceFixturePng("svq-t2.png"),
+        note: "Low-contrast pale text on light participant boxes and arrows.",
+      },
+      {
+        id: "svq-t3",
+        split: "tune",
+        label: true,
+        imageBase64: loadSequenceFixturePng("svq-t3.png"),
+        note: "28-step vertical sprawl with stacked unreturned activation bars.",
+      },
+      {
+        id: "svq-t4",
+        split: "tune",
+        label: false,
+        imageBase64: loadSequenceFixturePng("svq-t4.png"),
+        note: "Clean 3-participant login flow with alt branch and stereotype.",
+      },
+      {
+        id: "svq-t5",
+        split: "tune",
+        label: false,
+        imageBase64: loadSequenceFixturePng("svq-t5.png"),
+        note: "Hard negative: 5-participant docs edit with opt fragment and note, crisp and legible.",
+      },
+      {
+        id: "svq-t6",
+        split: "tune",
+        label: false,
+        imageBase64: loadSequenceFixturePng("svq-t6.png"),
+        note: "Hard negative: 2-participant lease renewal with self-call and loop.",
+      },
+      {
+        id: "svq-h1",
+        split: "held-out",
+        label: true,
+        imageBase64: loadSequenceFixturePng("svq-h1.png"),
+        note: "7-column panoramic fan-out with long crossing labels downscaled tiny.",
+      },
+      {
+        id: "svq-h2",
+        split: "held-out",
+        label: true,
+        imageBase64: loadSequenceFixturePng("svq-h2.png"),
+        note: "Dark text inside dark participant boxes causing unreadable contrast.",
+      },
+      {
+        id: "svq-h3",
+        split: "held-out",
+        label: true,
+        imageBase64: loadSequenceFixturePng("svq-h3.png"),
+        note: "26-step vertical pipeline sprawl squeezing text and stacking activations.",
+      },
+      {
+        id: "svq-h4",
+        split: "held-out",
+        label: false,
+        imageBase64: loadSequenceFixturePng("svq-h4.png"),
+        note: "Clean 3-participant webhook verification with self-call and alt.",
+      },
+      {
+        id: "svq-h5",
+        split: "held-out",
+        label: false,
+        imageBase64: loadSequenceFixturePng("svq-h5.png"),
+        note: "Hard negative: 4-participant async cache invalidation with right-side note.",
+      },
+      {
+        id: "svq-h6",
+        split: "held-out",
+        label: false,
+        imageBase64: loadSequenceFixturePng("svq-h6.png"),
+        note: "Hard negative: 3-participant batch sync with nested opt inside loop.",
       },
     ],
   },

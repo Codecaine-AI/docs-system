@@ -85,6 +85,10 @@ export {
   interactionSurfaceParamDescriptionRule,
   interactionSurfaceReturnExampleJsonRule,
 } from "../components/interaction-surface/lint";
+export {
+  sequenceExtraLintRules,
+  sequenceSrcMissingRule,
+} from "../components/sequence/lint";
 export const lintRules = [
   ...pageStructureRules,
   ...writingRules,
