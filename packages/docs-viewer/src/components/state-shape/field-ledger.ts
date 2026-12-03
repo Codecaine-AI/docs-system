@@ -1,4 +1,4 @@
-import { Subscription } from "@effect/ui";
+import { Command, Component, Subscription } from "@effect/ui";
 import type { Html } from "@effect/ui/html";
 import type { Field } from "@codecaine-ai/docs-model";
 import { Context, Effect, Queue, Stream } from "effect";
@@ -152,8 +152,8 @@ const FieldType = <M>(h: Html.H<M>, value: string | undefined, collapsed = false
 
 /** The page-wide Descriptions switch: one value for every ledger of every block on the page. */
 export type DescriptionsSwitchStore = {
-  /** Turns the switch on or off for the whole page. */
-  readonly write: (on: boolean) => void;
+  /** Flips the current value for every ledger on the page. */
+  readonly toggle: () => void;
   /** The switch's value now, then each change. */
   readonly changes: Stream.Stream<boolean>;
 };
@@ -166,9 +166,9 @@ const makeDescriptionsSwitch = (): DescriptionsSwitchStore => {
   let on = false;
   const listeners = new Set<(next: boolean) => void>();
   return {
-    write: (next) => {
-      on = next;
-      for (const listener of listeners) listener(next);
+    toggle: () => {
+      on = !on;
+      for (const listener of listeners) listener(on);
     },
     changes: Stream.callback<boolean>((queue) =>
       Effect.acquireRelease(
@@ -190,6 +190,12 @@ const pageDescriptionsSwitch = makeDescriptionsSwitch();
 export const DescriptionsSwitch = Context.Reference<DescriptionsSwitchStore>("docs-viewer/DescriptionsSwitch", {
   defaultValue: () => pageDescriptionsSwitch,
 });
+
+export const ToggleDescriptionsSwitch = Command.make("ToggleDescriptionsSwitch", { args: {} }, () =>
+  DescriptionsSwitch.useSync((store) => {
+    store.toggle();
+    return Component.noop;
+  }));
 
 /**
  * A host block's Subscription to the page-wide switch. Its first value comes

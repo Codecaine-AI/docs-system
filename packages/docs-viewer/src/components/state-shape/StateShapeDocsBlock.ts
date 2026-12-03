@@ -1,4 +1,4 @@
-import { Command, Component, UiSchema } from "@effect/ui";
+import { UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { printJsonLines, type Field } from "@codecaine-ai/docs-model";
 import { Schema } from "effect";
@@ -8,12 +8,12 @@ import { DescribedName } from "../described-name";
 import { CodeLines, LinkGroup, type LinkedCodeLine } from "../linked-panels";
 import { MonoBreaks } from "../mono-breaks";
 import {
-  DescriptionsSwitch,
   DescriptionsSwitchButton,
   FIELD_LEDGER_STYLE,
   FieldLedger,
   flattenFieldRows,
   hasDescribedRows,
+  ToggleDescriptionsSwitch,
   watchDescriptionsSwitch,
   type FieldLedgerRow,
 } from "./field-ledger";
@@ -535,12 +535,6 @@ export const StateShapeBlockMessage = UiSchema.TaggedEnum({
   ClickedFold: { fold: Schema.Number },
 });
 
-export const WriteDescriptionsSwitch = Command.make("WriteDescriptionsSwitch", { args: { on: Schema.Boolean } }, ({ on }) =>
-  DescriptionsSwitch.useSync((store) => {
-    store.write(on);
-    return Component.noop;
-  }));
-
 const toggled = <A>(list: ReadonlyArray<A>, item: A): ReadonlyArray<A> =>
   list.includes(item) ? list.filter((entry) => entry !== item) : [...list, item];
 
@@ -561,7 +555,7 @@ export const StateShapeBlock = StateShapeBlockDef.make({
   init: () => ({ live: false, showAll: false, openRows: [], openFolds: [] }),
   update: {
     ChangedDescriptionsSwitch: ($, { on }) => $.evolve({ live: true, showAll: on }),
-    ClickedDescriptionsSwitch: ($) => $.run(WriteDescriptionsSwitch.make({ on: !$.model.showAll })),
+    ClickedDescriptionsSwitch: ($) => $.run(ToggleDescriptionsSwitch.make({})),
     ClickedFieldRow: ($, { path }) => ($.model.showAll ? $.model : $.evolve({ openRows: (rows) => toggled(rows, path) })),
     ClickedFold: ($, { fold }) => $.evolve({ openFolds: (folds) => toggled(folds, fold) }),
   },

@@ -79,6 +79,17 @@ test("linking, toggles, folds and the page-wide switch work, and unmount leaves 
   await b.locator('[role="switch"]').click();
   await eventually(() => a.locator('[data-shape-path="title"] [data-field-token="note"]').getAttribute("data-closed"), (now) => now === "");
 
+  // Both activations can arrive before the shared switch updates either block.
+  await switchA.evaluate((button) => {
+    if (!(button instanceof HTMLButtonElement)) throw new Error("Expected a switch button");
+    button.click();
+    button.click();
+  });
+  await page.evaluate(() => new Promise<void>((resolve) =>
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  expect(await switchA.getAttribute("aria-checked")).toBe("false");
+  expect(await b.locator('[role="switch"]').getAttribute("aria-checked")).toBe("false");
+
   await call("unmount");
   expect(await call("counts")).toEqual(base);
   expect(check.errors).toEqual([]);
