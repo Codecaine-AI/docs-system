@@ -158,6 +158,26 @@ describe("cp13 · Sequence Checks, Trimmed Guidance, Visual Judge, and Card", ()
       const advisoryChecks = (finalCheck.structuredContent?.advisory as Array<{ check: string }>).map((i) => i.check);
       expect(advisoryChecks).toContain("sequence.unused-participant");
       expect(advisoryChecks).toContain("crossed-columns");
+
+      // 4) Per-diagram style override must gate on sequence.style-override.
+      const comp2 = await service.call(workspace, "docs_component_read", {
+        project: projectId,
+        path: "10-seq",
+        blockId,
+      });
+      const styled = await service.call(workspace, "docs_sequence_set_style", {
+        project: projectId,
+        path: "10-seq",
+        blockId,
+        expected_hash: String(comp2.structuredContent!.doc_hash),
+        expected_component_hash: String(comp2.structuredContent!.hash),
+        params: { style: { accent: "#ff0000" } },
+        task_id: taskId,
+      });
+      expect(styled.structuredContent?.ok).toBe(false);
+      expect((styled.structuredContent?.issues as Array<{ check: string }>).map((i) => i.check)).toContain(
+        "sequence.style-override",
+      );
     } finally {
       await service.close();
       rmSync(workspace, { recursive: true, force: true });

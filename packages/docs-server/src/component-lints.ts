@@ -114,6 +114,7 @@ function collectSequenceStats(items: readonly SequenceItem[]): { messageCount: n
  * Structural and size checks for a saved sequence sidecar.
  * - `sequence.empty-participants` (error): zero participants declared.
  * - `sequence.empty-items` (error): zero items in the sequence body.
+ * - `sequence.style-override` (error): per-diagram style overrides set instead of inheriting the locked Docs theme.
  * - `sequence.unused-participant` (warning): a declared participant never appears in any message or note.
  * - `sequence.participant-cap` (warning): more than SEQUENCE_PARTICIPANT_CAP participants.
  * - `sequence.message-cap` (warning): more than SEQUENCE_MESSAGE_CAP messages.
@@ -141,6 +142,18 @@ export function sequenceStructuralFindings(
       severity: "error",
       problem: "Sequence diagram has zero messages, fragments, or notes.",
       fix: "Add the ordered messages and returns inside seq with docs_sequence_set_program.",
+    });
+  }
+  const styleKeys =
+    sequence.style && typeof sequence.style === "object" && !Array.isArray(sequence.style)
+      ? Object.keys(sequence.style as Record<string, unknown>)
+      : [];
+  if (styleKeys.length > 0) {
+    findings.push({
+      rule: "sequence.style-override",
+      severity: "error",
+      problem: `Sequence sets per-diagram style overrides (${styleKeys.join(", ")}), which breaks the locked Docs theme.`,
+      fix: "Leave sequence style empty ({}) so every diagram inherits the locked Docs theme.",
     });
   }
   if (!includeAdvisory) return findings;

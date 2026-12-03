@@ -113,12 +113,17 @@ describe("sequenceStructuralFindings", () => {
     expect(sequenceStructuralFindings(withNoteOnly)).toEqual([]);
   });
 
-  test("flags empty participants and empty items as errors", () => {
+  test("flags empty participants, empty items, and per-diagram style overrides as errors", () => {
     const empty: SequenceDocument = { version: 1, id: "empty", title: "Empty", style: {}, participants: [], items: [] };
     const findings = sequenceStructuralFindings(empty);
     expect(findings.map((f) => [f.rule, f.severity])).toEqual([
       ["sequence.empty-participants", "error"],
       ["sequence.empty-items", "error"],
+    ]);
+
+    const styled: SequenceDocument = { ...small, style: { accent: "#ff0000" } };
+    expect(sequenceStructuralFindings(styled).map((f) => [f.rule, f.severity])).toEqual([
+      ["sequence.style-override", "error"],
     ]);
   });
 
