@@ -68,6 +68,15 @@ export {
   htmlTextHeavyRule,
   visibleHtmlWordCount,
 } from "../components/rich-text/html-lint";
+export {
+  MAX_PROCESS_OUTLINE_DEPTH,
+  MAX_PROCESS_OUTLINE_STEP_WORDS,
+  processOutlineDepthCapRule,
+  processOutlineEmptyStepRule,
+  processOutlineExtraLintRules,
+  processOutlineNotationPrefixRule,
+  processOutlineStepLengthRule,
+} from "../components/process-outline/lint";
 export const lintRules = [
   ...pageStructureRules,
   ...writingRules,

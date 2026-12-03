@@ -5,6 +5,7 @@ import {
   htmlLintRules,
   lintDocument,
   pageDensityRules,
+  processOutlineExtraLintRules,
   runLintRules,
   stateShapeLintRules,
   structuredTableLintRules,
@@ -30,6 +31,7 @@ const CP4_LINT_RULES = [
   ...stateShapeLintRules,
   ...fileTreeLintRules,
   ...htmlLintRules,
+  ...processOutlineExtraLintRules,
 ];
 
 /** Tree rules a task that created a page answers for on its folder. */

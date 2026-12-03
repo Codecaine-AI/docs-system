@@ -619,6 +619,55 @@ export const CORE_RULE_REGISTRY: readonly AuthoringRuleSpec[] = [
     mode: "advise",
     promptRule: "Inspect the returned Chromium PNG for clipped or overlapping text, unreadable contrast, or broken blank renders.",
   },
+  // Process Outline rules (cp11)
+  {
+    id: "process-outline.single-parent",
+    card: "process-outline",
+    section: "component",
+    engine: "code",
+    mode: "gate",
+    promptRule: "Keep one named root step with at least one action child in every completed Process Outline.",
+  },
+  {
+    id: "process-outline.empty-step",
+    card: "process-outline",
+    section: "component",
+    engine: "code",
+    mode: "gate",
+    promptRule: "Keep every Process Outline step and note non-empty.",
+  },
+  {
+    id: "process-outline.notation-prefix",
+    card: "process-outline",
+    section: "component",
+    engine: "code",
+    mode: "gate",
+    promptRule: "Write plain step text without leading arrows (->, =>, >) or manual numbering (1., 2)).",
+  },
+  {
+    id: "process-outline.depth-cap",
+    card: "process-outline",
+    section: "component",
+    engine: "code",
+    mode: "gate",
+    promptRule: "Keep Process Outline nesting within 4 levels below the root.",
+  },
+  {
+    id: "process-outline.step-length",
+    card: "process-outline",
+    section: "component",
+    engine: "code",
+    mode: "advise",
+    promptRule: "Keep each Process Outline step to 22 words or fewer.",
+  },
+  {
+    id: "judge.process-outline-quality",
+    card: "process-outline",
+    section: "component",
+    engine: "judge",
+    mode: "advise",
+    promptRule: "Write ordered concrete actor-and-action steps instead of vague abstract nouns or static taxonomies.",
+  },
 ];
 
 /** IDs of cp4+ rules (docs-style STE, page-density, and block lints) that gate directly inside runWriteGate. */
@@ -632,7 +681,8 @@ export const GATED_CP4_RULE_IDS = new Set<string>(
         r.id.startsWith("code.") ||
         r.id.startsWith("state-shape.") ||
         r.id.startsWith("file-tree.") ||
-        r.id.startsWith("html.")),
+        r.id.startsWith("html.") ||
+        r.id.startsWith("process-outline.")),
   ).map((r) => r.id),
 );
 
@@ -979,13 +1029,25 @@ export const COMPONENT_MICRO_CARDS: Readonly<Record<Exclude<GuidanceCardTarget, 
     `    - Use for an expected execution workflow with nested phases and actor-action steps that can be compared against a trace.`,
     `    - Use call-stack for exact function-to-function code calls, and use component-tree for UI render trees.`,
     `  </when_to_use>`,
-    `  <rules>`,
-    `    - Maintain a single connected root (process-outline.single-parent blocks disconnected roots).`,
-    `    - Use short Title Case labels for the root title and phases (process-outline.phase-title-case blocks otherwise).`,
+    `  <authoring_rules>`,
     `    - Write substeps as sentence-case actor-and-action steps.`,
     `    - Model a loop or branch as a parent step opening with its keyword (For each, While, If, When, On failure) holding every step it governs.`,
     `    - Put an early return in its own branch step, never inline before the main path. Put reasons, limits, or results in notes, never actions.`,
-    `  </rules>`,
+    `  </authoring_rules>`,
+    `  <gated_rules>`,
+    `    - Maintain one named root step with at least one action child (process-outline.single-parent).`,
+    `    - Use short Title Case labels for the root title and phases (process-outline.phase-title-case).`,
+    `    - Keep every step and note non-empty (process-outline.empty-step).`,
+    `    - Write plain step text without leading arrows (->, =>, >) or manual numbering (1., 2)) (process-outline.notation-prefix).`,
+    `    - Keep nesting within 4 levels below the root (process-outline.depth-cap).`,
+    `  </gated_rules>`,
+    `  <advisory_rules>`,
+    `    - Keep each step to 22 words or fewer (process-outline.step-length).`,
+    `    - Use ordered concrete actor-and-action steps instead of vague abstract nouns or static taxonomies (judge.process-outline-quality).`,
+    `  </advisory_rules>`,
+    `  <tools>`,
+    `    - Edit outlines with docs_process_outline_set_steps, docs_process_outline_insert_step, docs_process_outline_set_step_text, docs_process_outline_remove_step, and docs_process_outline_move_step.`,
+    `  </tools>`,
     `</process_outline_card>`,
   ].join("\n"),
 

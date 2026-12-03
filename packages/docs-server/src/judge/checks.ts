@@ -807,4 +807,308 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
       },
     ],
   },
+  {
+    id: "judge.process-outline-quality",
+    version: 1,
+    model: "gpt-6-luna",
+    appliesTo: ["process-outline"],
+    question: "Does this Process Outline list vague abstract noun phrases instead of concrete actions, or describe a static category inventory with no execution order?",
+    problem: "Process Outline uses vague abstract labels or a static taxonomy instead of ordered concrete actions.",
+    mode: "advise",
+    threshold: 0.85,
+    clearBelow: 0.65,
+    minAgreement: 0.85,
+    evalCases: [
+      {
+        id: "poq-t1",
+        split: "tune",
+        label: true,
+        json: {
+          steps: [
+            {
+              text: "Docs System Components",
+              steps: [
+                { text: "Text Blocks", steps: [{ text: "Paragraph" }, { text: "Heading" }] },
+                { text: "Diagram Blocks", steps: [{ text: "Canvas" }, { text: "Sequence" }] },
+              ],
+            },
+          ],
+        },
+        note: "Static block taxonomy with no execution flow.",
+      },
+      {
+        id: "poq-t2",
+        split: "tune",
+        label: true,
+        json: {
+          steps: [
+            {
+              text: "Request Handling",
+              steps: [
+                { text: "Input processing" },
+                { text: "Data management" },
+                { text: "Output handling" },
+              ],
+            },
+          ],
+        },
+        note: "Vague abstract nouns instead of concrete actor-action steps.",
+      },
+      {
+        id: "poq-t3",
+        split: "tune",
+        label: true,
+        json: {
+          steps: [
+            {
+              text: "Environment Settings",
+              steps: [
+                { text: "Port 4820 for local daemon" },
+                { text: "Port 4870 for Knowledge server" },
+                { text: "Read-only mode on Syncthing mirrors" },
+              ],
+            },
+          ],
+        },
+        note: "Static configuration facts better represented as a table or bullet list.",
+      },
+      {
+        id: "poq-t4",
+        split: "tune",
+        label: true,
+        json: {
+          steps: [
+            {
+              text: "Publish Release",
+              steps: [
+                { text: "Run typecheck and changed tests" },
+                { text: "Release operations and stuff" },
+                { text: "Push git tag to origin" },
+              ],
+            },
+          ],
+        },
+        note: "Mixed positive: vague placeholder step inside an otherwise concrete workflow.",
+      },
+      {
+        id: "poq-t5",
+        split: "tune",
+        label: false,
+        json: {
+          steps: [
+            {
+              text: "Save Document",
+              steps: [
+                { text: "Validate Preconditions", steps: [{ text: "Compare expected hash with live disk hash" }, { text: "If stale", steps: [{ text: "Return 409 without writing" }] }] },
+                { text: "Persist Atomically", steps: [{ text: "Write temp file and rename over doc.json" }, { text: "Publish change event to subscribers" }] },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        id: "poq-t6",
+        split: "tune",
+        label: false,
+        json: {
+          steps: [
+            {
+              text: "Commit Patch",
+              steps: [
+                { text: "Flush journal" },
+                { text: "Bump version" },
+                { text: "Clear lock" },
+              ],
+            },
+          ],
+        },
+        note: "Hard negative: terse 2-word imperative action steps must pass.",
+      },
+      {
+        id: "poq-t7",
+        split: "tune",
+        label: false,
+        json: {
+          steps: [
+            {
+              text: "Drain Queue",
+              steps: [
+                {
+                  text: "While queue is non-empty",
+                  steps: [
+                    { text: "Pop oldest job" },
+                    { text: "On failure", steps: [{ text: "Requeue with exponential backoff" }, { text: "Max 3 attempts before dead-letter", kind: "note" }] },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        note: "Hard negative: loop/branch outline with note leaves must pass.",
+      },
+      {
+        id: "poq-t8",
+        split: "tune",
+        label: false,
+        json: {
+          steps: [
+            {
+              text: "Cold Boot",
+              steps: [
+                { text: "Load Config", steps: [{ text: "Read codecaine.docs.json from root" }] },
+                { text: "Index Corpus", steps: [{ text: "Scan doc.json files into SQLite FTS5" }] },
+                { text: "Listen on 127.0.0.1:4820" },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        id: "poq-h1",
+        split: "held-out",
+        label: true,
+        json: {
+          steps: [
+            {
+              text: "Home Network VLANs",
+              steps: [
+                { text: "Trusted LAN", steps: [{ text: "MacBooks" }, { text: "Phones" }] },
+                { text: "IoT VLAN", steps: [{ text: "Smart plugs" }, { text: "Cameras" }] },
+              ],
+            },
+          ],
+        },
+        note: "Static network hierarchy, not a process.",
+      },
+      {
+        id: "poq-h2",
+        split: "held-out",
+        label: true,
+        json: {
+          steps: [
+            {
+              text: "Billing Lifecycle",
+              steps: [
+                { text: "Subscription stuff" },
+                { text: "Payment processing layer" },
+                { text: "Accounting integration" },
+              ],
+            },
+          ],
+        },
+        note: "Vague noun phrases with no actor or action.",
+      },
+      {
+        id: "poq-h3",
+        split: "held-out",
+        label: true,
+        json: {
+          steps: [
+            {
+              text: "Supported Formats",
+              steps: [
+                { text: "PDF single-page export" },
+                { text: "ZIP bundle of PDFs" },
+                { text: "Static HTML site" },
+              ],
+            },
+          ],
+        },
+        note: "Feature list disguised as a process outline.",
+      },
+      {
+        id: "poq-h4",
+        split: "held-out",
+        label: true,
+        json: {
+          steps: [
+            {
+              text: "Sync Replica",
+              steps: [
+                { text: "Fetch default branch from GitHub" },
+                { text: "Internal synchronization logic" },
+                { text: "Rebuild backlinks table" },
+              ],
+            },
+          ],
+        },
+        note: "Mixed positive: one vague filler step inside an ordered sync flow.",
+      },
+      {
+        id: "poq-h5",
+        split: "held-out",
+        label: false,
+        json: {
+          steps: [
+            {
+              text: "Verify Webhook",
+              steps: [
+                { text: "Check Signature", steps: [{ text: "Compute HMAC-SHA256 over raw body" }, { text: "If mismatch", steps: [{ text: "Reply 401 and drop payload" }] }] },
+                { text: "Enqueue Job", steps: [{ text: "Insert row into jobs table" }, { text: "Reply 202 accepted" }] },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        id: "poq-h6",
+        split: "held-out",
+        label: false,
+        json: {
+          steps: [
+            {
+              text: "Rotate Key",
+              steps: [
+                { text: "Generate token" },
+                { text: "Update secret" },
+                { text: "Revoke old" },
+              ],
+            },
+          ],
+        },
+        note: "Hard negative: concise 2-word imperative steps must pass.",
+      },
+      {
+        id: "poq-h7",
+        split: "held-out",
+        label: false,
+        json: {
+          steps: [
+            {
+              text: "Export Site",
+              steps: [
+                {
+                  text: "For each page in docs tree",
+                  steps: [
+                    { text: "Render static HTML bundle" },
+                    { text: "Copy bundle assets beside output" },
+                    { text: "Skips pages matching exclude patterns", kind: "note" },
+                  ],
+                },
+                { text: "Write search index JSON" },
+              ],
+            },
+          ],
+        },
+        note: "Hard negative: loop + note outline must pass.",
+      },
+      {
+        id: "poq-h8",
+        split: "held-out",
+        label: false,
+        json: {
+          steps: [
+            {
+              text: "Recover Crash",
+              steps: [
+                { text: "Scan Journal", steps: [{ text: "Find uncommitted temp files" }] },
+                { text: "Replay or Discard", steps: [{ text: "Delete partial writes missing checksums" }] },
+                { text: "Resume normal writes" },
+              ],
+            },
+          ],
+        },
+      },
+    ],
+  },
 ];
