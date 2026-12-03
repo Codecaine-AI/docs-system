@@ -756,19 +756,27 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
     tool("docs_insert", "Insert a component block using registry defaults, returning its generated blockId. Supply initial props or markdown when useful, then edit using its component tools.", obj({ ...writeTarget, parentId: id, index: Type.Integer({ minimum: 0 }), type: blockType, props: Type.Optional(record), markdown: Type.Optional(Type.String()) }), async (args, store, ctx) => {
       if (args.markdown !== undefined && !stateFor(args.type).carriesText) return failure("This component carries structured props, not markdown text.");
       const blockId = randomUUID();
-      const converted = args.markdown === undefined ? undefined : inlineToDelta(args.markdown);
+      const verbatimText = args.type === "code" || args.type === "pseudocode";
+      const textSpans = args.markdown === undefined
+        ? undefined
+        : verbatimText
+          ? (args.markdown.length > 0 ? [{ insert: args.markdown }] : [])
+          : inlineToDelta(args.markdown).spans;
       const props = { ...emptyStateFor(args.type), ...args.props };
       if (["canvas", "sequence", "image", "video"].includes(args.type) && typeof props.src === "string") props.src = canonicalBundleSrc(props.src);
       if (args.type === "app-embed" && typeof props.poster === "string") props.poster = canonicalBundleSrc(props.poster);
-      return apply(store, args, [{ type: "insertBlock", blockId, parentId: args.parentId, index: args.index, blockType: args.type, props, ...(converted ? { text: converted.spans } : {}) }], ctx, undefined, { blockId });
+      return apply(store, args, [{ type: "insertBlock", blockId, parentId: args.parentId, index: args.index, blockType: args.type, props, ...(textSpans !== undefined ? { text: textSpans } : {}) }], ctx, undefined, { blockId });
     }, { mutating: true, outputSchema: mutationEnvelopeSchema(["patch_id", "blockId"]) }),
     tool("docs_write_text", "Replace one text block with inline markdown, preserving its ID and props. Use docs_apply_ops for structural changes and component tools for structured content.", obj({ ...writeTarget, blockId: id, markdown: Type.String() }), async (args, store, ctx) => {
       const loaded = await store.docGet(args.path);
       if (!loaded.ok) return loaded;
       const block = loaded.doc.blocks[args.blockId];
       if (!block || !stateFor(block.type).carriesText) return failure("blockId must name a text-bearing block.");
-      const converted = inlineToDelta(args.markdown);
-      return apply(store, args, [{ type: "updateBlock", blockId: args.blockId, text: converted.spans }], ctx, loaded.doc);
+      const verbatimText = block.type === "code" || block.type === "pseudocode";
+      const textSpans = verbatimText
+        ? (args.markdown.length > 0 ? [{ insert: args.markdown }] : [])
+        : inlineToDelta(args.markdown).spans;
+      return apply(store, args, [{ type: "updateBlock", blockId: args.blockId, text: textSpans }], ctx, loaded.doc);
     }, { mutating: true, outputSchema: mutationEnvelopeSchema(["patch_id"]) }),
     tool("docs_component_read", "Read the Canvas or Sequence sidecar referenced by a document block, including its hash. Use that hash as expected_component_hash and doc_hash as expected_hash in component action tools.", obj({ ...target, blockId: id }), (args, store) => component(store, args)),
     tool("docs_annotations", "Read annotation requests and discussion attached to a documentation page.", obj(target), (args, store) => store.annotations(args.path)),

@@ -32,6 +32,14 @@ export {
   structuredTableLintRules,
   structuredTableSingleRowRule,
 } from "../components/structured-table/lint";
+export {
+  MAX_CODE_LINES,
+  codeAnnotationNoteRule,
+  codeEmptyRule,
+  codeExtraLintRules,
+  codeFencedBodyRule,
+  codeLengthRule,
+} from "../components/code/lint";
 export const lintRules = [
   ...pageStructureRules,
   ...writingRules,

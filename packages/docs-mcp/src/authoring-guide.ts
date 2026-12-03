@@ -431,6 +431,55 @@ export const CORE_RULE_REGISTRY: readonly AuthoringRuleSpec[] = [
     mode: "advise",
     promptRule: "Use state-shape for nested field definitions, file-tree for directory listings, and process-outline for sequential steps.",
   },
+  // Code Block rules (cp7)
+  {
+    id: "code.empty",
+    card: "code",
+    section: "component",
+    engine: "code",
+    mode: "gate",
+    promptRule: "Keep every code block non-empty.",
+  },
+  {
+    id: "code.fenced-body",
+    card: "code",
+    section: "component",
+    engine: "code",
+    mode: "gate",
+    promptRule: "Omit outer triple-backtick fences inside code block bodies except when language is markdown or mdx.",
+  },
+  {
+    id: "code.annotation-note",
+    card: "code",
+    section: "component",
+    engine: "code",
+    mode: "gate",
+    promptRule: "Give every code annotation a non-empty note explaining why those lines matter.",
+  },
+  {
+    id: "code.length",
+    card: "code",
+    section: "component",
+    engine: "code",
+    mode: "advise",
+    promptRule: "Keep code listings to 60 lines or fewer and mark omitted lines with a comment such as // ...",
+  },
+  {
+    id: "layout.code-line-width",
+    card: "code",
+    section: "component",
+    engine: "code",
+    mode: "advise",
+    promptRule: "Keep code lines within 118 columns so lines do not wrap awkwardly in the code panel.",
+  },
+  {
+    id: "judge.code-wrong-block",
+    card: "code",
+    section: "component",
+    engine: "judge",
+    mode: "advise",
+    promptRule: "Use file-tree for directory layouts, pseudocode for plain-word algorithms, and state-shape for JSON schema definitions.",
+  },
 ];
 
 /** IDs of cp4+ rules (docs-style STE, page-density, and block lints) that gate directly inside runWriteGate. */
@@ -440,7 +489,8 @@ export const GATED_CP4_RULE_IDS = new Set<string>(
       r.mode === "gate" &&
       (r.id.startsWith("ste.") ||
         r.id.startsWith("page.") ||
-        r.id.startsWith("structured-table.")),
+        r.id.startsWith("structured-table.") ||
+        r.id.startsWith("code.")),
   ).map((r) => r.id),
 );
 
@@ -654,16 +704,25 @@ export const COMPONENT_MICRO_CARDS: Readonly<Record<Exclude<GuidanceCardTarget, 
   code: [
     `<code_card>`,
     `  <when_to_use>`,
-    `    - Use verbatim, annotated source listings as evidence of the real implementation.`,
-    `    - Use pseudocode for high-level algorithms without syntax noise, and use state-shape for JSON state instances.`,
+    `    - Use for verbatim source listings, shell commands, or real wire payloads.`,
+    `    - Use file-tree for directory layouts, pseudocode for plain-word algorithms, and state-shape for persisted JSON schemas.`,
     `  </when_to_use>`,
-    `  <rules>`,
-    `    - Always set language on every code block (code.language blocks writes and docs_check).`,
+    `  <gated_rules>`,
+    `    - Set props.language on every code block, such as typescript, bash, json, or text (code.language).`,
+    `    - Keep every code block non-empty (code.empty).`,
+    `    - Omit outer triple-backtick fences inside the body except when language is markdown or mdx (code.fenced-body).`,
+    `    - Keep every annotation lines range inside the rendered line count (code.annotation-range).`,
+    `    - Write a non-empty note on every annotation explaining why those lines matter (code.annotation-note).`,
+    `  </gated_rules>`,
+    `  <advisory_rules>`,
     `    - Keep code lines within 118 columns so lines do not wrap awkwardly in the code panel (layout.code-line-width).`,
-    `    - Mark any omitted lines verbatim with a comment line (for example, // ...).`,
-    `    - Keep every annotation's startLine and endLine within the block's actual line count (code.annotation-range blocks otherwise).`,
+    `    - Trim listings to 60 lines or fewer and mark omitted sections verbatim with a comment such as // ... (code.length).`,
+    `    - Replace ASCII directory trees, plain-word algorithms, or JSON schema definitions with file-tree, pseudocode, or state-shape (judge.code-wrong-block).`,
     `    - Annotate branches that reject or transform input with why they reject it and what the caller must do.`,
-    `  </rules>`,
+    `  </advisory_rules>`,
+    `  <tools>`,
+    `    - Add or remove line annotations with docs_code_set_annotation and docs_code_remove_annotation.`,
+    `  </tools>`,
     `</code_card>`,
   ].join("\n"),
 
