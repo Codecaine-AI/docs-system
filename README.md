@@ -141,6 +141,8 @@ The flat submodule setup avoids the nested Docs System copy in Canvas.
 
 ## Development and Testing
 
+These targets need the Codecaine Core workspace: install with `cd .. && bun install` from a Core checkout. A standalone checkout supports `bun install`, `docs serve` and the CLI only.
+
 Run all commands from the `docs-system` root. Never run a bare `bun test` (it sweeps `external/` and non-suite trees); use the `Makefile` targets instead.
 
 ### Worktree setup

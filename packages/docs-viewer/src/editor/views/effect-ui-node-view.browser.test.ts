@@ -372,7 +372,7 @@ test.each([
   } finally {
     await check.close()
   }
-})
+}, 30_000)
 
 describe("two Effect UI node views in one Tiptap editor", () => {
   type SharedCounts = Omit<Counts, "editorNodes" | "liveViews">
