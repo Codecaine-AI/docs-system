@@ -26,6 +26,7 @@
 @source "../../docs-workbench/web/src/shared/_components/SequenceEmbed/index.ts";
 @source "../../docs-viewer/src";
 @source "../../../external/canvas/packages/canvas/src";
+@source not "../../../external/canvas/packages/canvas/src/**/__tests__/**";
 @source "../../../external/sequence/packages/sequence/src";
 
 /* Tailwind token bridge used by docs-viewer editor classes (workbench index.css subset). */

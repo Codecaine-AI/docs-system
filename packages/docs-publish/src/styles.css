@@ -30,6 +30,7 @@
 @source "../../docs-workbench/web/src/shared/_components/SequenceEmbed/index.ts";
 @source "../../docs-viewer/src";
 @source "../../../external/canvas/packages/canvas/src";
+@source not "../../../external/canvas/packages/canvas/src/**/__tests__/**";
 @source "../../../external/sequence/packages/sequence/src";
 
 /* `dark:` as in the Docs workbench: under a dark page (`.dark` or
