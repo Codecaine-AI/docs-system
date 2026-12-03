@@ -151,7 +151,7 @@ const FieldType = <M>(h: Html.H<M>, value: string | undefined, collapsed = false
 };
 
 /** The page-wide Descriptions switch: one value for every ledger of every block on the page. */
-export type DescriptionsSwitchStore = {
+type DescriptionsSwitchStore = {
   /** Flips the current value for every ledger on the page. */
   readonly toggle: () => void;
   /** The switch's value now, then each change. */
@@ -186,8 +186,8 @@ const makeDescriptionsSwitch = (): DescriptionsSwitchStore => {
 
 const pageDescriptionsSwitch = makeDescriptionsSwitch();
 
-/** The Descriptions switch the blocks read and write. A test provides its own. */
-export const DescriptionsSwitch = Context.Reference<DescriptionsSwitchStore>("docs-viewer/DescriptionsSwitch", {
+/** The Descriptions switch the blocks read and write. */
+const DescriptionsSwitch = Context.Reference<DescriptionsSwitchStore>("docs-viewer/DescriptionsSwitch", {
   defaultValue: () => pageDescriptionsSwitch,
 });
 
