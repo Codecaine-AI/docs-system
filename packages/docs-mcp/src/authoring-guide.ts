@@ -426,6 +426,7 @@ export function renderCoreAuthoringGuideXml(): string {
     ``,
     `  <page_shape>`,
     `    <visuals_first>`,
+    `      - Explain how the system works first. Weave rationale into the relevant sections instead of opening a doc with a "Documented Decisions" log.`,
     `      - Lead with a diagram, table, or typed block before prose whenever the subject has structure, flow, or comparison.`,
     `      - Do not duplicate a table, state shape, or diagram in prose above or below it. Use one lead sentence to orient the reader.`,
     `      - When 2 or more images show the same thing across stages, angles, or before and after, put them side by side in one image-grid instead of stacking image blocks.`,
