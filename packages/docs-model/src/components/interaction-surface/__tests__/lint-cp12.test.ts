@@ -108,4 +108,65 @@ describe("interaction-surface cp12 lint rules", () => {
     expect(findings).toHaveLength(1);
     expect(findings[0]!.introduced).toBe(false);
   });
+
+  test("validates array and scalar return examples, preserves raw array indices, and uses position-independent unnamed evidence", () => {
+    const arrayAndScalar = docWithSurface([
+      { name: "" },
+      {
+        name: "Items.list",
+        kind: "query",
+        description: "Lists all items.",
+        returns: "Item[]",
+        returnShape: {
+          fields: [{ name: "id", type: "string", description: "Unique item ID." }],
+          example: JSON.stringify([{ nope: 1 }, { nope: 2 }]),
+        },
+        exampleCall: "Items.list()",
+      },
+      {
+        name: "Items.empty",
+        kind: "query",
+        description: "Lists items when none match.",
+        returns: "Item[]",
+        returnShape: {
+          fields: [{ name: "id", type: "string", description: "Unique item ID." }],
+          example: JSON.stringify([]),
+        },
+        exampleCall: "Items.empty()",
+      },
+      {
+        name: "Items.scalar",
+        kind: "query",
+        description: "Bad scalar return example for object fields.",
+        returns: "Item",
+        returnShape: {
+          fields: [{ name: "id", type: "string", description: "Unique item ID." }],
+          example: "42",
+        },
+        exampleCall: "Items.scalar()",
+      },
+    ]);
+    const findings = runLintRules(arrayAndScalar, { phase: "complete" }, interactionSurfaceExtraLintRules).findings;
+    const returnFindings = findings.filter((f) => f.ruleId === "interaction-surface.return-example-json");
+    expect(returnFindings.map((f) => [f.field, f.evidence])).toEqual([
+      ["props.operations[1].returnShape.example", "Items.list:missing:id"],
+      ["props.operations[1].returnShape.example", "Items.list:unknown:nope"],
+      ["props.operations[3].returnShape.example", "Items.scalar:type-mismatch"],
+    ]);
+
+    const unnamedBaseline = docWithSurface([{ name: "   " }]);
+    const unnamedMoved = docWithSurface([
+      { name: "Clean.op", kind: "query", description: "Clean op.", exampleCall: "Clean.op()" },
+      { name: "   " },
+    ]);
+    const movedFindings = runLintRules(
+      unnamedMoved,
+      { phase: "complete", baseline: unnamedBaseline },
+      interactionSurfaceExtraLintRules,
+    ).findings;
+    expect(movedFindings).toHaveLength(1);
+    expect(movedFindings[0]!.field).toBe("props.operations[1].description");
+    expect(movedFindings[0]!.evidence).toBe("(unnamed operation)");
+    expect(movedFindings[0]!.introduced).toBe(false);
+  });
 });

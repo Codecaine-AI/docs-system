@@ -1117,7 +1117,7 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
     version: 1,
     model: "gpt-6-luna",
     appliesTo: ["interaction-surface"],
-    question: "Does any operation in this Interaction Surface mislabel its kind (marking a mutating operation as query or a pure read as action) or use placeholder/undefined variables in exampleCall instead of concrete literals?",
+    question: "Does any operation in this Interaction Surface mislabel its kind (marking a mutating operation as query, a pure read as action, or a regular call as event) or use placeholder or undefined variables in exampleCall instead of concrete literals?",
     problem: "One or more Interaction Surface operations have a mismatched kind or placeholder exampleCall arguments.",
     mode: "advise",
     threshold: 0.85,
@@ -1186,10 +1186,15 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
         label: false,
         json: {
           operations: [
-            { name: 'docPeekReducer(state, { type: "open" })', kind: "query", description: "Pure reducer transition returning the next peek state.", exampleCall: 'docPeekReducer(closedState, { type: "open", path: "10-intro" })' },
+            {
+              name: 'docPeekReducer(state, { type: "open" })',
+              kind: "query",
+              description: "Pure reducer transition returning the next peek state.",
+              exampleCall: 'docPeekReducer({ open: false, path: null }, { type: "open", path: "10-intro" })',
+            },
           ],
         },
-        note: "Hard negative: pure reducer marked query with call-form name must pass.",
+        note: "Hard negative: pure reducer marked query with concrete literal state and call-form name must pass.",
       },
       {
         id: "iske-t7",
@@ -1197,10 +1202,15 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
         label: false,
         json: {
           operations: [
-            { name: "onDocChange", kind: "event", description: "Fires after doc.json writes commit to disk.", exampleCall: 'store.onDocChange((ev) => console.log(ev.path))' },
+            {
+              name: "DocsStore.onDocChange",
+              kind: "event",
+              description: "Fires after doc.json writes commit to disk.",
+              exampleCall: 'DocsStore.onDocChange("10-intro", (ev) => console.log(ev.path))',
+            },
           ],
         },
-        note: "Hard negative: event callback binding must pass.",
+        note: "Hard negative: event callback subscription with concrete literal path must pass.",
       },
       {
         id: "iske-t8",
@@ -1240,10 +1250,10 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
         label: true,
         json: {
           operations: [
-            { name: "Index.search", kind: "action", description: "Runs a read-only FTS5 query and returns matching paths.", exampleCall: 'Index.search({ q: "envelope", limit: 10 })' },
+            { name: "Config.setTheme", kind: "event", description: "Writes the selected theme ID to config.json and returns the saved record.", exampleCall: 'Config.setTheme("midnight")' },
           ],
         },
-        note: "Read-only search marked as action.",
+        note: "Synchronous write operation mislabelled as event.",
       },
       {
         id: "iske-h4",
@@ -1274,10 +1284,10 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
         label: false,
         json: {
           operations: [
-            { name: 'filterReducer(prev, { type: "clear" })', kind: "query", description: "Pure state transition resetting all active filters.", exampleCall: 'filterReducer(activeFilters, { type: "clear" })' },
+            { name: "Cache.invalidate", description: "Deletes the cached entry for one content hash.", exampleCall: 'Cache.invalidate("sha256:a1b2")' },
           ],
         },
-        note: "Hard negative: pure reducer call-form must pass.",
+        note: "Hard negative: omitted kind defaults to action, matching a mutating operation.",
       },
       {
         id: "iske-h7",
@@ -1285,10 +1295,10 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
         label: false,
         json: {
           operations: [
-            { name: "onSessionExpired", kind: "event", description: "Emits when a task exceeds its 12-hour TTL.", exampleCall: 'sessions.onSessionExpired((id) => cleanup(id))' },
+            { name: "AuditLog.list", kind: "query", description: "Reads paginated audit records without mutating state.", exampleCall: 'AuditLog.list({ since: "2026-12-01", limit: 20 })' },
           ],
         },
-        note: "Hard negative: event listener example must pass.",
+        note: "Hard negative: query with concrete filter object and literal date string.",
       },
       {
         id: "iske-h8",
@@ -1296,7 +1306,7 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
         label: false,
         json: {
           operations: [
-            { name: "Backlinks.count", kind: "query", description: "Returns inbound link count for a doc path.", exampleCall: 'Backlinks.count("10-system-design/80-hub-and-clients")' },
+            { name: "SessionHub.onExpired", kind: "event", description: "Emits a payload when a task exceeds its 12-hour TTL.", exampleCall: 'SessionHub.onExpired("ses_42", (ev) => console.log(ev.reason))' },
           ],
         },
       },

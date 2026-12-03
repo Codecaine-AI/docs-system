@@ -131,6 +131,38 @@ describe("cp12 · Interaction Surface Gate and Card", () => {
       });
       expect(fixed.isError).toBeUndefined();
       expect(fixed.structuredContent?.ok).toBe(true);
+      // Card was already pushed on the first interaction-surface write and must not repeat.
+      expect(
+        fixed.content.some((c) => c.type === "text" && c.text.includes("<interaction_surface_card>")),
+      ).toBe(false);
+      hash = String(fixed.structuredContent!.hash);
+
+      // Empty operations block must gate on interaction-surface.empty-operations.
+      const emptyInsert = await service.call(workspace, "docs_insert", {
+        project: projectId,
+        path: "10-surface",
+        expected_hash: hash,
+        parentId: "root",
+        index: 2,
+        type: "interaction-surface",
+        props: { title: "Empty API", operations: [] },
+        task_id: taskId,
+      });
+      expect(emptyInsert.structuredContent?.ok).toBe(false);
+      expect((emptyInsert.structuredContent?.issues as Array<{ check: string }>).map((i) => i.check)).toContain(
+        "interaction-surface.empty-operations",
+      );
+      const emptyBlockId = String(emptyInsert.structuredContent!.blockId);
+      hash = String(emptyInsert.structuredContent!.hash);
+
+      const cleaned = await service.call(workspace, "docs_apply_ops", {
+        project: projectId,
+        path: "10-surface",
+        expected_hash: hash,
+        task_id: taskId,
+        ops: [{ type: "deleteBlock", blockId: emptyBlockId }],
+      });
+      expect(cleaned.structuredContent?.ok).toBe(true);
 
       const checked = await service.call(workspace, "docs_check", {
         project: projectId,
