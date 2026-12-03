@@ -47,7 +47,10 @@
         "b-24-canvas-adapter-li-fwd",
         "b-24-canvas-adapter-li-patch",
         "b-24-canvas-adapter-li-division",
-        "b-24-canvas-adapter-li-target"
+        "b-24-canvas-adapter-li-target",
+        "h-lints-and-checks",
+        "p-lints-and-checks",
+        "li-lints-and-checks"
       ]
     },
     "b-24-canvas-lead-2": {
@@ -1639,6 +1642,59 @@
       "text": [
         {
           "insert": "Canvas declares an annotation-processing agent of its own, with a context loader and a router. The context loader assembles the canvas file, and the router discovers the agent from the registry."
+        }
+      ],
+      "children": []
+    },
+    "h-lints-and-checks": {
+      "id": "h-lints-and-checks",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Lints and Checks"
+        }
+      ],
+      "children": []
+    },
+    "p-lints-and-checks": {
+      "id": "p-lints-and-checks",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "These block-specific checks run under "
+        },
+        {
+          "insert": "Lints and Checks",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks"
+            }
+          }
+        },
+        {
+          "insert": " when an agent writes or checks this block."
+        }
+      ],
+      "children": []
+    },
+    "li-lints-and-checks": {
+      "id": "li-lints-and-checks",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "judge.diagram-readable",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " (Judge, Advise) checks that flags overlapping labels, clipped text, or illegible layout on rendered PNG."
         }
       ],
       "children": []

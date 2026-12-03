@@ -40,7 +40,10 @@
         "fx-doc-change",
         "fx-doc-notes",
         "fx-h-agent",
-        "fx-agent"
+        "fx-agent",
+        "h-lints-and-checks",
+        "p-lints-and-checks",
+        "tbl-lints-and-checks"
       ]
     },
     "fx-intro": {
@@ -1244,6 +1247,149 @@
           "insert": ", which is visual only."
         }
       ],
+      "children": []
+    },
+    "h-lints-and-checks": {
+      "id": "h-lints-and-checks",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Lints and Checks"
+        }
+      ],
+      "children": []
+    },
+    "p-lints-and-checks": {
+      "id": "p-lints-and-checks",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "These block-specific checks run under "
+        },
+        {
+          "insert": "Lints and Checks",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks"
+            }
+          }
+        },
+        {
+          "insert": " when an agent writes or checks this block."
+        }
+      ],
+      "children": []
+    },
+    "tbl-lints-and-checks": {
+      "id": "tbl-lints-and-checks",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Rule ID",
+          "Engine",
+          "Policy",
+          "What It Checks"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "insert": "file-explorer.title-is-path",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Set file-explorer props.title to what the files are, never a raw folder or repo"
+          ],
+          [
+            [
+              {
+                "insert": "file-tree.duplicate-path",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Keep every path unique inside a File Tree or File Explorer block"
+          ],
+          [
+            [
+              {
+                "insert": "file-tree.empty-entries",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Include at least one listed path entry in every File Tree or File Explorer"
+          ],
+          [
+            [
+              {
+                "insert": "file-tree.path-format",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Use clean repo-relative /-separated paths with no leading ./ or /, and no //,"
+          ],
+          [
+            [
+              {
+                "insert": "file-tree.rename-from",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Set a valid repo-relative from path when change is renamed, and omit from otherwise"
+          ],
+          [
+            [
+              {
+                "insert": "file-tree.note-length",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Advise",
+            "Keep each tree entry note to 18 words or fewer (aim for about 10"
+          ],
+          [
+            [
+              {
+                "insert": "judge.file-tree-note-value",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Judge",
+            "Advise",
+            "Write entry notes that state what the file owns or does instead of restating"
+          ]
+        ],
+        "title": "Block Lints and Checks"
+      },
       "children": []
     }
   }

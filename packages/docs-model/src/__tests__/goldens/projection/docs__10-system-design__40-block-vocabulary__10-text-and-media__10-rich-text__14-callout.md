@@ -117,3 +117,14 @@ This block's theme file is `components/callout.json` in the active theme folder.
 | iconSize | --docs-callout-icon-size | Tone icon size, 16px by default |
 | bodyTextScale | --docs-callout-body-text-scale | Body size multiplier on the reading size |
 | margin | --docs-callout-margin | Space above and below the callout, 20px by default |
+
+## Lints and Checks
+
+These block-specific checks run under Lints and Checks when an agent writes or checks this block.
+
+**Block Lints and Checks**
+
+| Rule ID | Engine | Policy | What It Checks |
+| --- | --- | --- | --- |
+| `structure.callout-focus` | Rules | Gate | Keep each callout focused on one fact in 1 or 2 sentences, titled only |
+| `judgment.callout-message` | Judge | Gate | Ensure every callout states one clear takeaway that stands out from normal body prose |

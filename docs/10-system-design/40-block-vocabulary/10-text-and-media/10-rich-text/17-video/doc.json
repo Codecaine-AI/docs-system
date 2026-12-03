@@ -28,7 +28,10 @@
         "b-31-video-theming-table",
         "grid-doc-1789403404828-0",
         "grid-doc-1789403404828-1",
-        "grid-doc-1789403404828-2"
+        "grid-doc-1789403404828-2",
+        "h-lints-and-checks",
+        "p-lints-and-checks",
+        "tbl-lints-and-checks"
       ]
     },
     "b-31-video-lead-2": {
@@ -579,6 +582,110 @@
           "insert": "Static hosts must return the correct video MIME type and support byte ranges for reliable seeking. External player availability still depends on the provider and recording access settings."
         }
       ],
+      "children": []
+    },
+    "h-lints-and-checks": {
+      "id": "h-lints-and-checks",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Lints and Checks"
+        }
+      ],
+      "children": []
+    },
+    "p-lints-and-checks": {
+      "id": "p-lints-and-checks",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "These block-specific checks run under "
+        },
+        {
+          "insert": "Lints and Checks",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks"
+            }
+          }
+        },
+        {
+          "insert": " when an agent writes or checks this block."
+        }
+      ],
+      "children": []
+    },
+    "tbl-lints-and-checks": {
+      "id": "tbl-lints-and-checks",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Rule ID",
+          "Engine",
+          "Policy",
+          "What It Checks"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "insert": "media.asset-missing",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Upload every bundle-relative ./assets/... image, video, or poster with docs_asset_upload before referencing it"
+          ],
+          [
+            [
+              {
+                "insert": "media.video-source-missing",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Set either props.src (local bundle video) or props.url (external video URL) on every video"
+          ],
+          [
+            [
+              {
+                "insert": "media.video-url-scheme",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Use an https:// or http:// URL in video props.url, and put local bundle videos"
+          ],
+          [
+            [
+              {
+                "insert": "media.video-title-missing",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Advise",
+            "Add a concise props.title or props.caption describing what the video clip shows"
+          ]
+        ],
+        "title": "Block Lints and Checks"
+      },
       "children": []
     }
   }

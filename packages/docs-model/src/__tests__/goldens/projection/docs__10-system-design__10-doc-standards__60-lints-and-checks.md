@@ -143,25 +143,16 @@ Seven rules in `writing/rules.ts` check punctuation, code marks, paragraph densi
 | writing.literal-backticks | Rejects backtick pairs in plain text spans of paragraphs, headings, list items, and callouts | Error | Complete phase |
 | writing.mixed-literal-marks | Flags sentences mixing an inline code span with a quoted literal of three words or fewer | Warning | `docs_check` |
 
-### Component and Asset Rules
+### Cross-Block Asset Rules and Block Vocabulary Lints
 
-Eleven rules check component-specific contracts and asset paths across Process Outline, Interaction Surface, Code, Pseudocode, Component Tree, Stack, and media blocks.
+Cross-block asset rules run on every media or sidecar block. Block-specific lints and Judge checks live on each block's own page under Block Vocabulary.
 
-**Component and asset lint rules**
+**Cross-block asset lint rules**
 
 | Rule ID | Checks | Severity | Gate |
 | --- | --- | --- | --- |
-| process-outline.single-parent | Requires one named, non-note root with at least one action child | Error | Complete phase |
-| process-outline.phase-title-case | Flags Process Outline root titles or phases breaking Title Case while keeping substeps sentence case | Warning | `docs_check` |
-| interaction-surface.returns-prose | Flags prose sentences or conditions inside an operation's `returns` type string | Warning | `docs_check` |
-| code.language | Flags code blocks missing `props.language` | Warning | `docs_check` |
-| code.annotation-range | Flags code annotation `lines` keys that do not parse, cover no line, or pass the listing end | Warning | `docs_check` |
-| pseudocode.code-syntax | Flags raw code operators, object literals, or index brackets outside strings and comments | Warning | `docs_check` |
-| component-tree.bare-ellipsis | Flags bare ellipses outside braces or quotes in component or hook rows | Warning | Advisory |
-| interaction-surface.example-missing | Flags operations missing `exampleCall` or field `returnShape` missing `example` | Warning | `docs_check` |
-| interaction-surface.field-shape | Flags unquoted spaces or colons in field names, or fields nested under primitive types | Warning | `docs_check` |
-| stack.badge-repeats-name | Flags stack badges repeating only words already in the node name | Warning | Advisory |
 | bundle-relative-src | Rejects bare `assets/...` paths on canvas, sequence, image, video, and app-embed poster props | Error | Complete phase |
+| media.asset-missing | Checks that every local `./assets/...` media or poster file exists inside the bundle | Warning | `docs_check` |
 
 ### Layout Rules
 

@@ -359,3 +359,20 @@ The family uses the default adapter: no agent of its own, and nothing forwards t
   - Merge semantics stay single-sourced, and the inverse comes back as the usual `updateBlock` inverse.
 
 - `updateBlock` preserves the block id, so annotation and backlink targets survive every annotation edit.
+
+## Lints and Checks
+
+These block-specific checks run under Lints and Checks when an agent writes or checks this block.
+
+**Block Lints and Checks**
+
+| Rule ID | Engine | Policy | What It Checks |
+| --- | --- | --- | --- |
+| `code.annotation-note` | Rules | Gate | Give every code annotation a non-empty note explaining why those lines matter |
+| `code.annotation-range` | Rules | Gate | Keep every code annotation range within the block's line count |
+| `code.empty` | Rules | Gate | Keep every code block non-empty |
+| `code.fenced-body` | Rules | Gate | Omit outer triple-backtick fences inside code block bodies except when language is markdown, md, |
+| `code.language` | Rules | Gate | Set language on every code block |
+| `code.length` | Rules | Advise | Keep code listings to 60 lines or fewer and mark omitted lines with a |
+| `layout.code-line-width` | Rules | Advise | Keep code lines within 118 columns so lines do not wrap awkwardly in the |
+| `judge.code-wrong-block` | Judge | Advise | Use file-tree for directory layouts, pseudocode for plain-word algorithms, and state-shape for JSON schema |

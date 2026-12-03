@@ -257,3 +257,20 @@ This block's theme file is `components/structured-table.json` in the active them
 The family uses the default adapter: no agent of its own and no forwarding authority. All five actions carry a local apply. On the wire an edit is a `componentAction` op (one of the generic doc ops) naming the block, the action key, and params. The kernel (`doc-ops.ts`) resolves the action from the registry, validates params against the action's schema, runs apply, and executes the returned patch through the standard `updateBlock` path. The undo inverse is an ordinary `updateBlock`. Structural work on the table as a block, such as insert, move, and delete, stays on the generic ops. The contract is Agent adapter.
 
 Edit cells through the actions, never by hand-patching the `rows` array. Actions validate, normalize row widths, and return undo inverses.
+
+## Lints and Checks
+
+These block-specific checks run under Lints and Checks when an agent writes or checks this block.
+
+**Block Lints and Checks**
+
+| Rule ID | Engine | Policy | What It Checks |
+| --- | --- | --- | --- |
+| `structured-table.cell-density` | Rules | Gate | Keep every table cell to 40 words or fewer |
+| `structured-table.column-cap` | Rules | Gate | Keep structured tables to at most 6 columns |
+| `structured-table.empty-rows` | Rules | Gate | Include at least one data row in every structured table |
+| `structured-table.header-names` | Rules | Gate | Give every column a unique, non-empty header label |
+| `layout.table-fit` | Rules | Advise | Keep column headers short and cells concise so the table fits the wide lane |
+| `structured-table.single-row` | Rules | Advise | Use a sentence, callout, or state-shape for one item unless comparing multiple items |
+| `judge.table-prose-duplication` | Judge | Advise | Do not restate table rows as prose bullets above or below the table |
+| `judge.table-wrong-block` | Judge | Advise | Use state-shape for nested field definitions, file-tree for directory listings, and process-outline for sequential |

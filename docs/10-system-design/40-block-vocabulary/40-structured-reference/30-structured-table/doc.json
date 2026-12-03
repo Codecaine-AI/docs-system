@@ -69,7 +69,10 @@
         "b-20-structured-table-theming-table",
         "b-20-structured-table-agent-h-13",
         "b-stfam-adapter-p",
-        "b-20-structured-table-agent-1-14"
+        "b-20-structured-table-agent-1-14",
+        "h-lints-and-checks",
+        "p-lints-and-checks",
+        "tbl-lints-and-checks"
       ]
     },
     "b-20-structured-table-lead-2": {
@@ -2130,6 +2133,162 @@
           "insert": " array. Actions validate, normalize row widths, and return undo inverses."
         }
       ],
+      "children": []
+    },
+    "h-lints-and-checks": {
+      "id": "h-lints-and-checks",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Lints and Checks"
+        }
+      ],
+      "children": []
+    },
+    "p-lints-and-checks": {
+      "id": "p-lints-and-checks",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "These block-specific checks run under "
+        },
+        {
+          "insert": "Lints and Checks",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks"
+            }
+          }
+        },
+        {
+          "insert": " when an agent writes or checks this block."
+        }
+      ],
+      "children": []
+    },
+    "tbl-lints-and-checks": {
+      "id": "tbl-lints-and-checks",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Rule ID",
+          "Engine",
+          "Policy",
+          "What It Checks"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "insert": "structured-table.cell-density",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Keep every table cell to 40 words or fewer"
+          ],
+          [
+            [
+              {
+                "insert": "structured-table.column-cap",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Keep structured tables to at most 6 columns"
+          ],
+          [
+            [
+              {
+                "insert": "structured-table.empty-rows",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Include at least one data row in every structured table"
+          ],
+          [
+            [
+              {
+                "insert": "structured-table.header-names",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Give every column a unique, non-empty header label"
+          ],
+          [
+            [
+              {
+                "insert": "layout.table-fit",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Advise",
+            "Keep column headers short and cells concise so the table fits the wide lane"
+          ],
+          [
+            [
+              {
+                "insert": "structured-table.single-row",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Advise",
+            "Use a sentence, callout, or state-shape for one item unless comparing multiple items"
+          ],
+          [
+            [
+              {
+                "insert": "judge.table-prose-duplication",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Judge",
+            "Advise",
+            "Do not restate table rows as prose bullets above or below the table"
+          ],
+          [
+            [
+              {
+                "insert": "judge.table-wrong-block",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Judge",
+            "Advise",
+            "Use state-shape for nested field definitions, file-tree for directory listings, and process-outline for sequential"
+          ]
+        ],
+        "title": "Block Lints and Checks"
+      },
       "children": []
     }
   }

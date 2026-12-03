@@ -448,3 +448,19 @@ Process Outline uses the default agent adapter and has no component-specific age
 - Typed actions return props patches through updateBlock. This preserves the block ID and the normal inverse operation.
 
 - Structural operations insert, update, delete, or move the block. splitBlock and mergeBlocks do not apply because this block carries no delta text.
+
+## Lints and Checks
+
+These block-specific checks run under Lints and Checks when an agent writes or checks this block.
+
+**Block Lints and Checks**
+
+| Rule ID | Engine | Policy | What It Checks |
+| --- | --- | --- | --- |
+| `process-outline.depth-cap` | Rules | Gate | Keep Process Outline nesting within 4 levels below the root |
+| `process-outline.empty-step` | Rules | Gate | Keep every Process Outline step and note non-empty |
+| `process-outline.notation-prefix` | Rules | Gate | Write plain step text without leading arrows (->, =>, >) or manual numbering (1., |
+| `process-outline.phase-title-case` | Rules | Gate | Use Title Case for Process Outline root and phase labels |
+| `process-outline.single-parent` | Rules | Gate | Keep one named root step with at least one action child in every completed |
+| `process-outline.step-length` | Rules | Advise | Keep each Process Outline step to 22 words or fewer |
+| `judge.process-outline-quality` | Judge | Advise | Write ordered concrete actor-and-action steps instead of vague abstract nouns or static taxonomies |

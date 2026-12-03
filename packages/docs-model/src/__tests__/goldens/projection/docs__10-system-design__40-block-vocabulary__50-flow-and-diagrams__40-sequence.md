@@ -8,7 +8,7 @@ The family is the vocabulary's flagship non-default agent-adapter case. Its thre
 
 A live block, the login flow from `assets/sequences/login-flow.sequence.json`, followed by the program projection of the same document:
 
-<!-- sequence: assets/sequences/login-flow.sequence.json title="Login flow" -->
+<!-- sequence: /assets/sequences/login-flow.sequence.json title="Login flow" -->
 
 ```
 participant 1 text=user kind=actor
@@ -215,3 +215,26 @@ A forwarded action travels four steps:
 - The processing agent
 
   - A sequence-specialist processing agent handles the type's annotations. Its context loader assembles the sequence source instead of the doc render alone, and its writeback path is the forwarding above.
+
+## Lints and Checks
+
+These block-specific checks run under Lints and Checks when an agent writes or checks this block.
+
+**Block Lints and Checks**
+
+| Rule ID | Engine | Policy | What It Checks |
+| --- | --- | --- | --- |
+| `sequence.empty-items` | Rules | Gate | Include at least one message, fragment, or note inside seq |
+| `sequence.empty-participants` | Rules | Gate | Declare at least one participant in every sequence sidecar |
+| `sequence.src-missing` | Rules | Gate | Set props.src on every sequence block to a bundle-relative ./assets/sequences/<name>.sequence.json sidecar created via docs_component_create |
+| `sequence.style-override` | Rules | Gate | Leave sidecar style empty ({}) so sequence diagrams inherit the locked Docs theme |
+| `sequence.unreadable` | Rules | Gate | Ensure the referenced sequence sidecar file exists on disk and parses as a valid |
+| `crossed-columns` | Rules | Advise | Order busy participants next to each other so arrows do not cross 2 or |
+| `joined-calls` | Rules | Advise | Draw one arrow per call instead of joining two calls on one arrow with |
+| `leftward-call` | Rules | Advise | Place the first caller in column 1 and each callee to the right of |
+| `long-guard` | Rules | Advise | Keep fragment guards to 60 characters or fewer by trimming filler words without dropping |
+| `long-label` | Rules | Advise | Keep plain-word message labels to 40 characters or fewer and code calls to 56 |
+| `sequence.message-cap` | Rules | Advise | Keep a sequence diagram to 20 messages or fewer and split longer flows into |
+| `sequence.participant-cap` | Rules | Advise | Keep a sequence diagram to 6 participants or fewer and split wider flows into |
+| `sequence.unused-participant` | Rules | Advise | Remove declared participants that appear in no message or note |
+| `judge.sequence-visual-quality` | Judge | Advise | Inspect the rendered sequence PNG for accurate arrow semantics, branch replies, participant clarity, and |

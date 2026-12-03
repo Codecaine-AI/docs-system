@@ -55,3 +55,16 @@ This block's theme file is `components/video.json` in the active theme folder. B
 A bundle-relative src ships with a published article and plays through the native video element. A provider url takes precedence when both are supplied. The dedicated video upload and asset read paths accept up to 64 MiB. Generic uploads accept up to 20 MiB. Small compressed clips are practical repository assets. Longer recordings increase Git history and deployment size.
 
 Static hosts must return the correct video MIME type and support byte ranges for reliable seeking. External player availability still depends on the provider and recording access settings.
+
+## Lints and Checks
+
+These block-specific checks run under Lints and Checks when an agent writes or checks this block.
+
+**Block Lints and Checks**
+
+| Rule ID | Engine | Policy | What It Checks |
+| --- | --- | --- | --- |
+| `media.asset-missing` | Rules | Gate | Upload every bundle-relative ./assets/... image, video, or poster with docs_asset_upload before referencing it |
+| `media.video-source-missing` | Rules | Gate | Set either props.src (local bundle video) or props.url (external video URL) on every video |
+| `media.video-url-scheme` | Rules | Gate | Use an https:// or http:// URL in video props.url, and put local bundle videos |
+| `media.video-title-missing` | Rules | Advise | Add a concise props.title or props.caption describing what the video clip shows |

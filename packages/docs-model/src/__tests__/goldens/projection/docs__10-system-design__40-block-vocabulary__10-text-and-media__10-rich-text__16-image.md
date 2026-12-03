@@ -86,3 +86,17 @@ This block's theme file is `components/image.json` in the active theme folder. B
 | maxHeight | --docs-image-max-height | Tallest inline image height, 480px at stock and never above 60vh |
 
 Some images show the same thing from different angles or stages, such as a shape drawing and its render. Put 2 or more of them side by side in one Image Grid with a heading on each image, and do not stack single image blocks. Keep standalone illustrations as image blocks.
+
+## Lints and Checks
+
+These block-specific checks run under Lints and Checks when an agent writes or checks this block.
+
+**Block Lints and Checks**
+
+| Rule ID | Engine | Policy | What It Checks |
+| --- | --- | --- | --- |
+| `media.asset-missing` | Rules | Gate | Upload every bundle-relative ./assets/... image, video, or poster with docs_asset_upload before referencing it |
+| `media.image-src-missing` | Rules | Gate | Set props.src on every image block to a valid image asset path or URL |
+| `structure.image-alt` | Rules | Gate | Provide meaningful alt text on every image block |
+| `media.image-alt-generic` | Rules | Advise | Replace generic placeholder alt text like screenshot or image with a factual visual description |
+| `judge.image-alt-quality` | Judge | Advise | Describe what the image shows instead of using raw filenames, filler phrases, or bare |

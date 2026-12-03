@@ -30,7 +30,10 @@
         "grid-doc-1789403403163-12",
         "grid-doc-1789403403163-13",
         "grid-doc-1789403403163-14",
-        "grid-doc-1789403403163-15"
+        "grid-doc-1789403403163-15",
+        "h-lints-and-checks",
+        "p-lints-and-checks",
+        "tbl-lints-and-checks"
       ]
     },
     "grid-doc-1789403403163-0": {
@@ -348,6 +351,123 @@
           "insert": ", and follows the host light or dark palette. The column preference is stored on the block and travels with the document."
         }
       ],
+      "children": []
+    },
+    "h-lints-and-checks": {
+      "id": "h-lints-and-checks",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Lints and Checks"
+        }
+      ],
+      "children": []
+    },
+    "p-lints-and-checks": {
+      "id": "p-lints-and-checks",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "These block-specific checks run under "
+        },
+        {
+          "insert": "Lints and Checks",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks"
+            }
+          }
+        },
+        {
+          "insert": " when an agent writes or checks this block."
+        }
+      ],
+      "children": []
+    },
+    "tbl-lints-and-checks": {
+      "id": "tbl-lints-and-checks",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Rule ID",
+          "Engine",
+          "Policy",
+          "What It Checks"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "insert": "media.asset-missing",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Upload every bundle-relative ./assets/... image, video, or poster with docs_asset_upload before referencing it"
+          ],
+          [
+            [
+              {
+                "insert": "media.image-grid-bundle-src",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Prefix bundle asset paths inside image-grid props.images[].src with ./assets/.."
+          ],
+          [
+            [
+              {
+                "insert": "media.image-grid-min-items",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Include 2 or more images in an image-grid, or use a single image block"
+          ],
+          [
+            [
+              {
+                "insert": "media.image-grid-duplicate-src",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Advise",
+            "Show distinct image paths in each slot of an image-grid instead of duplicating src"
+          ],
+          [
+            [
+              {
+                "insert": "media.image-grid-label-missing",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Advise",
+            "Add a short heading or caption on each image-grid entry so readers can tell"
+          ]
+        ],
+        "title": "Block Lints and Checks"
+      },
       "children": []
     }
   }

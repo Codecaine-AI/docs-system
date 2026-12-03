@@ -420,3 +420,18 @@ The type uses the default adapter, no agent of its own. The contract is Agent ad
 - The returned props patch runs through the existing `updateBlock` path. Merge semantics are single-sourced, the block id is preserved, and the inverse is the usual `updateBlock` inverse.
 
 - Structural edits ride the generic ops, `insertBlock`, `updateBlock`, `deleteBlock`, `moveBlock`. `splitBlock` and `mergeBlocks` never apply: the type carries no text.
+
+## Lints and Checks
+
+These block-specific checks run under Lints and Checks when an agent writes or checks this block.
+
+**Block Lints and Checks**
+
+| Rule ID | Engine | Policy | What It Checks |
+| --- | --- | --- | --- |
+| `state-shape.example-consistency` | Rules | Gate | Include every required field in props.example and omit keys not declared in props.fields |
+| `state-shape.example-missing` | Rules | Gate | Include a valid JSON example instance in props.example on every State Shape that lists |
+| `state-shape.field-description` | Rules | Gate | Give every State Shape field and nested child field a non-empty description |
+| `state-shape.name` | Rules | Gate | Set props.name to the type or record name on every State Shape |
+| `state-shape.source` | Rules | Advise | Set props.source to the defining repo-relative file path and symbol when backed by source |
+| `judge.state-shape-description-value` | Judge | Advise | Start each field description with a real fact (format, unit, default, constraint, null meaning, |

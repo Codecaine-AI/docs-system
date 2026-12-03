@@ -82,3 +82,17 @@ The iframe adds no visible border, caption, or body padding. A separate control 
 ## Agent Adapter
 
 The rich-text family owns this block. Its closed state schema drives discovery, blank insertion, and scalar prop edits. Existing connections must refresh their tool schema after installing a version that adds the html type.
+
+## Lints and Checks
+
+These block-specific checks run under Lints and Checks when an agent writes or checks this block.
+
+**Block Lints and Checks**
+
+| Rule ID | Engine | Policy | What It Checks |
+| --- | --- | --- | --- |
+| `html.empty` | Rules | Gate | Provide both a non-empty props.title and non-empty self-contained props.html |
+| `html.external-resource` | Rules | Gate | Inline all styles, scripts, SVGs, and images or use data URIs. Never reference remote |
+| `html.script-flag` | Rules | Gate | Set allowScripts: true whenever props.html contains an executable script tag or inline event handler |
+| `html.text-heavy` | Rules | Advise | Keep HTML blocks focused on visual structure (advisory max 350 visible words) and put |
+| `judge.html-visual-quality` | Judge | Advise | Inspect the returned Chromium PNG for clipped or overlapping text, unreadable contrast, or broken |

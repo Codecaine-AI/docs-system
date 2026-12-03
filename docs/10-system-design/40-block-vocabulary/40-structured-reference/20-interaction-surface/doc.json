@@ -70,7 +70,10 @@
         "approved-design",
         "approved-design-record",
         "approved-design-descriptions",
-        "approved-design-scope"
+        "approved-design-scope",
+        "h-lints-and-checks",
+        "p-lints-and-checks",
+        "tbl-lints-and-checks"
       ]
     },
     "b-22-interaction-surface-lead-2": {
@@ -2370,6 +2373,175 @@
           "insert": "Reuse the State Shape field ledger, typography, and thin separators. Closed rows with a kind chip, the purpose tooltip, and separate Parameters and Returns cards with list and code side by side are Interaction Surface decisions."
         }
       ],
+      "children": []
+    },
+    "h-lints-and-checks": {
+      "id": "h-lints-and-checks",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Lints and Checks"
+        }
+      ],
+      "children": []
+    },
+    "p-lints-and-checks": {
+      "id": "p-lints-and-checks",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "These block-specific checks run under "
+        },
+        {
+          "insert": "Lints and Checks",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks"
+            }
+          }
+        },
+        {
+          "insert": " when an agent writes or checks this block."
+        }
+      ],
+      "children": []
+    },
+    "tbl-lints-and-checks": {
+      "id": "tbl-lints-and-checks",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Rule ID",
+          "Engine",
+          "Policy",
+          "What It Checks"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "insert": "interaction-surface.duplicate-operation",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Keep every operation name unique within an Interaction Surface block"
+          ],
+          [
+            [
+              {
+                "insert": "interaction-surface.empty-operations",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Include at least one operation in every Interaction Surface block"
+          ],
+          [
+            [
+              {
+                "insert": "interaction-surface.example-missing",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Give every Interaction Surface operation a concrete exampleCall"
+          ],
+          [
+            [
+              {
+                "insert": "interaction-surface.field-shape",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Name each Interaction Surface param and return field by its real key and nest"
+          ],
+          [
+            [
+              {
+                "insert": "interaction-surface.operation-description",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Give every Interaction Surface operation a non-empty description stating its behavior, refusals, and side"
+          ],
+          [
+            [
+              {
+                "insert": "interaction-surface.return-example-json",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Make returnShape.example valid JSON containing every required return field and no undeclared keys"
+          ],
+          [
+            [
+              {
+                "insert": "interaction-surface.returns-prose",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Keep Interaction Surface returns to a type name or primitive, never prose conditions"
+          ],
+          [
+            [
+              {
+                "insert": "interaction-surface.param-description",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Advise",
+            "Add a short factual description to non-obvious parameters and returned fields"
+          ],
+          [
+            [
+              {
+                "insert": "judge.interaction-surface-kind-and-examples",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Judge",
+            "Advise",
+            "Set kind accurately (query only when read-only, action when mutating, event for listeners) and"
+          ]
+        ],
+        "title": "Block Lints and Checks"
+      },
       "children": []
     }
   }
