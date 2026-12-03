@@ -351,6 +351,29 @@ describe("an Effect UI node view in a plain editor", () => {
   }, 30_000)
 })
 
+test.each([
+  ["development", false],
+  ["production", true],
+] as const)("one transaction updates all 100 node labels in %s", async (_mode, production) => {
+  const check = await openBrowserCheck({ page: join(import.meta.dir, "__browser__/nodeview.page.ts"), production })
+  try {
+    const labels = check.page.locator("[data-type='effectCounter']").getByTestId("label")
+    const waitForLabels = (expected: readonly string[]) =>
+      eventually(
+        () => labels.allTextContents(),
+        (actual) => actual.length === expected.length && actual.every((label, index) => label === expected[index]),
+      )
+
+    await check.call("insertMany", 100, "effectCounter")
+    await waitForLabels(Array.from({ length: 100 }, (_, index) => `n${index}`))
+    await check.call("updateCounterLabels")
+    await waitForLabels(Array.from({ length: 100 }, (_, index) => `updated ${index}`))
+    expect(check.errors).toEqual([])
+  } finally {
+    await check.close()
+  }
+})
+
 describe("two Effect UI node views in one Tiptap editor", () => {
   type SharedCounts = Omit<Counts, "editorNodes" | "liveViews">
   const primary = { name: "effectCounter", selector: "[data-type='effectCounter']" }
