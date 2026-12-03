@@ -85,12 +85,12 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
     expect(renderCoreAuthoringGuideXml()).toContain("<block_selection>");
   });
 
-  test("lessons page docs/10-system-design/10-doc-standards/90-block-check-lessons passes the combined write gate cleanly", async () => {
-    const lessonsPath = resolve(import.meta.dir, "../../../../docs/10-system-design/10-doc-standards/90-block-check-lessons/doc.json");
+  test("writing lints guide docs/10-system-design/10-doc-standards/60-lints-and-checks/20-writing-lints passes the combined write gate cleanly", async () => {
+    const lessonsPath = resolve(import.meta.dir, "../../../../docs/10-system-design/10-doc-standards/60-lints-and-checks/20-writing-lints/doc.json");
     const doc = JSON.parse(readFileSync(lessonsPath, "utf8"));
     const gate = await runWriteGate({
       doc,
-      pageKey: "10-system-design/10-doc-standards/90-block-check-lessons",
+      pageKey: "10-system-design/10-doc-standards/60-lints-and-checks/20-writing-lints",
       taskBaseline: null,
       touchedBlocks: new Set(),
     });

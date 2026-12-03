@@ -195,3 +195,11 @@ A missing `TYPESAFE_API_KEY`, a 4-second timeout, an HTTP error, or `CODECAINE_D
 Shared rules let CLI checks, editor surfaces, and agent tools report identical evidence and repair guidance from one source of truth. Baseline diffing forces each task to fix its own introduced violations without inheriting legacy debt on touched pages.
 
 Filler, sentence length, and layout checks stay advisory. A phrase match, a word count, or a custom theme never overrules a verbatim quotation, a precise term, or a valid source listing.
+
+## In This Section
+
+Two sub-documents cover prose style enforcement and the engineering guide for writing new lints and checks.
+
+- Style Enforcement defines the STE writing-style checks, rewrite guardrails, and exemption rules across the corpus.
+
+- Writing Lints and Checks records Rules-first design patterns, eval thresholds, and the playbook for adding new block checks.

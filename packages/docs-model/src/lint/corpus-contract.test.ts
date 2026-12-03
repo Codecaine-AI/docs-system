@@ -13,7 +13,7 @@ async function corpusDoc(path: string) {
 }
 
 test("every lint references valid corpus guidance and appears in the loaded lint standard", async () => {
-  const catalog = await corpusDoc("10-system-design/10-doc-standards/80-authoring-lints");
+  const catalog = await corpusDoc("10-system-design/10-doc-standards/60-lints-and-checks");
   const rendered = projectToMarkdown(catalog);
   for (const rule of lintRules) {
     expect(rendered).toContain(rule.id);

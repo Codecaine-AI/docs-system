@@ -19,7 +19,7 @@ const CORPUS_PATHS = [
   "docs/10-system-design/10-doc-standards/10-structure/doc.json",
   "docs/10-system-design/10-doc-standards/20-numbering/doc.json",
   "docs/10-system-design/10-doc-standards/30-cross-doc-linking/doc.json",
-  "docs/10-system-design/10-doc-standards/80-authoring-lints/doc.json",
+  "docs/10-system-design/10-doc-standards/60-lints-and-checks/doc.json",
   "docs/10-system-design/10-doc-standards/40-layout-patterns/doc.json",
   "docs/10-system-design/10-doc-standards/50-code-mapping/doc.json",
   "docs/10-system-design/20-translation-layer/doc.json",

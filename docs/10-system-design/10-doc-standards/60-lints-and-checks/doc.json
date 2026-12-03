@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "10-system-design-10-doc-standards-80-authoring-lints",
-  "title": "Authoring Lints",
+  "title": "Lints and Checks",
   "root": "b-80-authoring-lints-root-46",
   "blocks": {
     "b-80-authoring-lints-root-46": {
@@ -45,7 +45,11 @@
         "al-judgment-killswitch",
         "b-80-authoring-lints-why-44",
         "al-why-1",
-        "al-why-2"
+        "al-why-2",
+        "h-subdocs",
+        "p-subdocs",
+        "li-sub-style",
+        "li-sub-writing"
       ]
     },
     "b-80-authoring-lints-authoring-lints-report-w-1": {
@@ -1831,6 +1835,70 @@
       "text": [
         {
           "insert": "Filler, sentence length, and layout checks stay advisory. A phrase match, a word count, or a custom theme never overrules a verbatim quotation, a precise term, or a valid source listing."
+        }
+      ],
+      "children": []
+    },
+    "h-subdocs": {
+      "id": "h-subdocs",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "In This Section"
+        }
+      ],
+      "children": []
+    },
+    "p-subdocs": {
+      "id": "p-subdocs",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Two sub-documents cover prose style enforcement and the engineering guide for writing new lints and checks."
+        }
+      ],
+      "children": []
+    },
+    "li-sub-style": {
+      "id": "li-sub-style",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Style Enforcement",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks/10-style-enforcement"
+            }
+          }
+        },
+        {
+          "insert": " defines the STE writing-style checks, rewrite guardrails, and exemption rules across the corpus."
+        }
+      ],
+      "children": []
+    },
+    "li-sub-writing": {
+      "id": "li-sub-writing",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Writing Lints and Checks",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks/20-writing-lints"
+            }
+          }
+        },
+        {
+          "insert": " records Rules-first design patterns, eval thresholds, and the playbook for adding new block checks."
         }
       ],
       "children": []

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "doc-8528b3efe3d030b7b02a10515c60af45",
-  "title": "Lessons From Block Checkpoints",
+  "title": "Writing Lints and Checks",
   "root": "root",
   "blocks": {
     "root": {

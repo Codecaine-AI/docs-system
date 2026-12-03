@@ -13,7 +13,7 @@ const ASSET_PROP_BY_TYPE: ReadonlyMap<DocBlockType, "src" | "poster"> = new Map(
 
 export const bundleRelativeSrcRule: LintRule = {
   id: "bundle-relative-src",
-  docsPath: "10-system-design/10-doc-standards/80-authoring-lints",
+  docsPath: "10-system-design/10-doc-standards/60-lints-and-checks",
   severity: "error",
   enforcement: ["complete"],
   applicability: "Document-owned canvas, sequence, image, and video blocks with string src props, and app-embed blocks with a string poster prop.",

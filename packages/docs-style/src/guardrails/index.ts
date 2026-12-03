@@ -1,7 +1,7 @@
 /**
  * The rewrite guardrails. A Tier 3 rewrite is staged only when it loses no content, adds no slop,
  * and means exactly what the original means (docs/10-system-design/10-doc-standards/
- * 85-style-enforcement, Rewrite Guardrails).
+ * 60-lints-and-checks/10-style-enforcement, Rewrite Guardrails).
  *
  * verifyRewrite runs the twelve cheap checks, all of them, so a report shows every reason a rewrite
  * failed. Then the paid checks run in order of cost, each only when everything before it passed:
