@@ -18,12 +18,13 @@
  * hill-climb/ and other trees that are not suites. Packages with their own
  * bunfig.toml run from their own folder so their preload list applies.
  */
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 
 import { linkPackages } from "./link-packages";
 import { Console, Effect, Schema } from "effect"
-import { io, runScript, ScriptFailure } from "./lib/script-failure.ts"
+import { attempt, io, runScript, ScriptFailure } from "./lib/script-failure.ts"
 
 const Area = Schema.Struct({
   /** Folder the run starts in, relative to docs-system. */
@@ -46,7 +47,7 @@ export const AREAS: Record<string, Area> = {
   // From the root: its editor tests need the root DOM preloads, and it has no bunfig.toml.
   "docs-publish": { cwd: ".", paths: ["./packages/docs-publish"] },
   // Root-level suites that belong to no package.
-  repo: { cwd: ".", paths: ["./evals/quality-climb", "./import-boundaries.test.ts", "./scripts/link-packages.test.ts", "./scripts/harness-startup.test.ts", "./scripts/untangle/preflight.test.ts"] },
+  repo: { cwd: ".", paths: ["./evals/quality-climb", "./import-boundaries.test.ts", "./scripts/link-packages.test.ts", "./scripts/harness-startup.test.ts", "./scripts/test-scratch.test.ts", "./scripts/untangle/preflight.test.ts"] },
 };
 
 const root = resolve(import.meta.dir, "..");
@@ -258,11 +259,20 @@ const runArea = Effect.fn("runArea")(function* (name: string) {
   const area = AREAS[name];
   if (!area) return yield* new ScriptFailure({ message: `Unknown test area "${name}". Areas: ${Object.keys(AREAS).join(", ")}` });
   yield* Console.log(`\n=== ${name}: (cd ${area.cwd} && bun test ${area.paths.join(" ")})`);
-  const result = Bun.spawnSync(["bun", "test", ...area.paths], {
-    cwd: resolve(root, area.cwd),
-    stdio: ["inherit", "inherit", "inherit"],
+  return yield* attempt(() => {
+    // Some tests exercise server code that caches files under the temp root.
+    const temp = mkdtempSync(join(tmpdir(), "docs-test-area-"));
+    try {
+      const result = Bun.spawnSync(["bun", "test", ...area.paths], {
+        cwd: resolve(root, area.cwd),
+        env: { ...process.env, TMPDIR: temp },
+        stdio: ["inherit", "inherit", "inherit"],
+      });
+      return result.exitCode ?? 1;
+    } finally {
+      rmSync(temp, { recursive: true, force: true });
+    }
   });
-  return result.exitCode ?? 1;
 });
 
 const main = Effect.fn("testPackages")(function* () {
