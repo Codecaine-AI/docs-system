@@ -185,15 +185,15 @@ Do not modify the vendored/ported files without updating their `NOTICE` and file
 
 ### Editor compatibility baseline
 
-The shared editor browser test compares the visible counter text, document
-writes, and adjacent paragraph editing with a recording from Docs System
+The shared editor browser test compares the visible counter text, the full
+ProseMirror document tree, and adjacent paragraph editing with a recording from Docs System
 `c201e729d614d5a83f4f1557981cc2750fad65f2`. It also checks live editor
 teardown. The recording uses a fixed clock and UTC. To reproduce it, check out
 that revision in an installed Core layout and run this command from the
 current Docs System checkout.
 
 ```sh
-TZ=UTC bun packages/docs-viewer/src/editor/views/__browser__/record-counter-parity.ts \
+bun packages/docs-viewer/src/editor/views/__browser__/record-counter-parity.ts \
   /path/to/archived/core/docs-system /path/to/counter-parity.json
 ```
 

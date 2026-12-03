@@ -1,8 +1,8 @@
+import type { JSONContent } from "@tiptap/core"
 import type { Locator } from "playwright"
 import { hasText, type BrowserCheck } from "../../../effect-ui/testing/browser-check"
 
 type Counter = { name: string; selector: string }
-type DocumentJson = { content: Array<{ type: string; attrs?: { label?: string }; content?: Array<{ text?: string }> }> }
 
 const control = (card: Locator, name: string) => card.getByTestId(name)
 
@@ -16,18 +16,17 @@ export const observeCounterParity = async (check: BrowserCheck, primary: Counter
     increment: await control(card, "increment").textContent(),
     rename: await control(card, "rename").textContent(),
   })
-  const capture = async () => {
-    const doc = await call<DocumentJson>("doc")
-    return {
-      primary: await read(first),
-      secondary: await read(second),
-      document: doc.content.map((node) => ({
-        type: node.type === primary.name ? "primary" : node.type === secondary.name ? "secondary" : node.type,
-        label: node.attrs?.label ?? null,
-        text: node.content?.[0]?.text ?? null,
-      })),
-    }
-  }
+  const normalizeNode = (node: JSONContent): JSONContent => ({
+    ...node,
+    ...(node.type === primary.name ? { type: "primary" } : {}),
+    ...(node.type === secondary.name ? { type: "secondary" } : {}),
+    ...(node.content === undefined ? {} : { content: node.content.map(normalizeNode) }),
+  })
+  const capture = async () => ({
+    primary: await read(first),
+    secondary: await read(second),
+    document: normalizeNode(await call<JSONContent>("doc")),
+  })
 
   await call("insert", secondary.name, "right")
   await call("insert", primary.name, "left")

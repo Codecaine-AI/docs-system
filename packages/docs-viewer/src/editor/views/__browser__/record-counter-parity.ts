@@ -1,5 +1,5 @@
 // Run this command with the archived Docs System checkout in an installed Core layout.
-// TZ=UTC bun path/to/record-counter-parity.ts <baseline docs-system> <output.json>
+// bun path/to/record-counter-parity.ts <baseline docs-system> <output.json>
 import { resolve } from "node:path"
 import { observeCounterParity } from "./counter-parity"
 import type { openBrowserCheck } from "../../../effect-ui/testing/browser-check"
@@ -8,8 +8,8 @@ const SOURCE = "c201e729d614d5a83f4f1557981cc2750fad65f2"
 const CLOCK = "2026-12-03T00:00:00.000Z"
 const TIME_ZONE = "UTC"
 const [checkout, output] = Bun.argv.slice(2)
-if (!checkout || !output || Intl.DateTimeFormat().resolvedOptions().timeZone !== TIME_ZONE) {
-  throw new Error("Usage: TZ=UTC bun record-counter-parity.ts <baseline docs-system> <output.json>")
+if (!checkout || !output) {
+  throw new Error("Usage: bun record-counter-parity.ts <baseline docs-system> <output.json>")
 }
 
 const root = resolve(checkout)

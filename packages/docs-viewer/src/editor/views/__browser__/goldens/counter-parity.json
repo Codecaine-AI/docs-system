@@ -14,28 +14,41 @@
         "increment": "Count: 0",
         "rename": "Rename"
       },
-      "document": [
-        {
-          "type": "paragraph",
-          "label": null,
-          "text": "before"
-        },
-        {
-          "type": "primary",
-          "label": "left",
-          "text": null
-        },
-        {
-          "type": "secondary",
-          "label": "right",
-          "text": null
-        },
-        {
-          "type": "paragraph",
-          "label": null,
-          "text": "after"
-        }
-      ]
+      "document": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "before"
+              }
+            ]
+          },
+          {
+            "type": "primary",
+            "attrs": {
+              "label": "left"
+            }
+          },
+          {
+            "type": "secondary",
+            "attrs": {
+              "label": "right"
+            }
+          },
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "after"
+              }
+            ]
+          }
+        ]
+      }
     },
     "clicked": {
       "primary": {
@@ -48,28 +61,41 @@
         "increment": "Count: 1",
         "rename": "Rename"
       },
-      "document": [
-        {
-          "type": "paragraph",
-          "label": null,
-          "text": "before"
-        },
-        {
-          "type": "primary",
-          "label": "left!",
-          "text": null
-        },
-        {
-          "type": "secondary",
-          "label": "right!",
-          "text": null
-        },
-        {
-          "type": "paragraph",
-          "label": null,
-          "text": "after"
-        }
-      ]
+      "document": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "before"
+              }
+            ]
+          },
+          {
+            "type": "primary",
+            "attrs": {
+              "label": "left!"
+            }
+          },
+          {
+            "type": "secondary",
+            "attrs": {
+              "label": "right!"
+            }
+          },
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "after"
+              }
+            ]
+          }
+        ]
+      }
     },
     "updated": {
       "primary": {
@@ -82,28 +108,41 @@
         "increment": "Count: 1",
         "rename": "Rename"
       },
-      "document": [
-        {
-          "type": "paragraph",
-          "label": null,
-          "text": "before"
-        },
-        {
-          "type": "primary",
-          "label": "outside left",
-          "text": null
-        },
-        {
-          "type": "secondary",
-          "label": "outside right",
-          "text": null
-        },
-        {
-          "type": "paragraph",
-          "label": null,
-          "text": "after"
-        }
-      ]
+      "document": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "before"
+              }
+            ]
+          },
+          {
+            "type": "primary",
+            "attrs": {
+              "label": "outside left"
+            }
+          },
+          {
+            "type": "secondary",
+            "attrs": {
+              "label": "outside right"
+            }
+          },
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "after"
+              }
+            ]
+          }
+        ]
+      }
     },
     "typed": {
       "primary": {
@@ -116,28 +155,41 @@
         "increment": "Count: 1",
         "rename": "Rename"
       },
-      "document": [
-        {
-          "type": "paragraph",
-          "label": null,
-          "text": "before typed"
-        },
-        {
-          "type": "primary",
-          "label": "outside left",
-          "text": null
-        },
-        {
-          "type": "secondary",
-          "label": "outside right",
-          "text": null
-        },
-        {
-          "type": "paragraph",
-          "label": null,
-          "text": "after"
-        }
-      ]
+      "document": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "before typed"
+              }
+            ]
+          },
+          {
+            "type": "primary",
+            "attrs": {
+              "label": "outside left"
+            }
+          },
+          {
+            "type": "secondary",
+            "attrs": {
+              "label": "outside right"
+            }
+          },
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "after"
+              }
+            ]
+          }
+        ]
+      }
     }
   }
 }
