@@ -32,8 +32,8 @@ const block: DocBlock = {
   children: [],
 };
 
-const mount = async (context: DocBlockRenderContext = ctx) => {
-  const mounted = await mountView((h) => descriptors[0]!.render(h, block, context));
+const mount = async (context: DocBlockRenderContext = ctx, chart: DocBlock = block) => {
+  const mounted = await mountView((h) => descriptors[0]!.render(h, chart, context));
   mounts.push(mounted as Mounted<unknown, unknown>);
   // The wide layout's marks: happy-dom applies no container query, so both layouts are in the tree.
   const plot = mounted.container.querySelector<HTMLElement>('[data-chart-plot][data-layout="wide"]')!;
@@ -100,5 +100,31 @@ describe("chart block, live", () => {
     await mounted.settle();
     expect(entry("Mac").getAttribute("aria-pressed")).toBe("true");
     expect(visibleMarks("Mac")).toBe(2);
+  });
+
+  test("scene: hiding the focal series hides its value labels too", async () => {
+    const focal: DocBlock = { ...block, props: { ...block.props, focal: "Mac" } };
+    const { mounted, entry } = await mount(ctx, focal);
+    const labels = () =>
+      Array.from(mounted.container.querySelectorAll('[data-chart-plot][data-layout="wide"] .docs-chart-value-labels text[data-series="Mac"]'));
+    expect(labels().length).toBe(2);
+    entry("Mac").click();
+    await mounted.settle();
+    expect(labels().filter((label) => !label.hasAttribute("data-chart-hidden"))).toEqual([]);
+  });
+
+  test("scene: an edit that removes the series left visible shows the rest, not a blank chart", async () => {
+    const { mounted, entry } = await mount();
+    entry("Mac").click();
+    await mounted.settle();
+    const macOnly: DocBlock = {
+      ...block,
+      props: { ...block.props, data: { categories: ["Compile", "Link"], series: [{ name: "Mac", values: [12, 30] }] } },
+    };
+    await mounted.setProps({ view: (h) => descriptors[0]!.render(h, macOnly, ctx) });
+    const shown = Array.from(mounted.container.querySelectorAll('[data-chart-plot][data-layout="wide"] .docs-chart-mark')).filter(
+      (mark) => !mark.hasAttribute("data-chart-hidden"),
+    );
+    expect(shown.length).toBe(2);
   });
 });

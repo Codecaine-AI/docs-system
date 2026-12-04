@@ -13,13 +13,13 @@ const CELL_GAP = 2;
 /** The lightest and darkest cell opacity. A zero cell stays visible, so it reads apart from a null cell. */
 const MIN_OPACITY = 0.08;
 const MAX_OPACITY = 1;
-/** Above this opacity a cell is dark enough to need light text. */
-const DARK_CELL = 0.55;
 /**
- * Light text on a dark cell. This is the one paint outside the chart tokens:
- * the page background token, so the text matches the page in every theme.
+ * The halo behind a cell's value text. This is the one paint outside the
+ * chart tokens: the page background token. Muted text on a page-colored halo
+ * reads at 7.45:1 in light and 8.23:1 in dark, whatever the cell's shade, so
+ * no cell value falls below 4.5:1.
  */
-const LIGHT_TEXT = "var(--docs-page, #fdfdfd)";
+const HALO = "var(--docs-page, #fdfdfd)";
 
 /**
  * A grid of cells on a sequential single-hue scale from 0 to the largest
@@ -112,7 +112,17 @@ export function renderHeatmap(spec: HeatmapSpec, ctx: RenderContext): ChartBody 
         texts.push(
           svg(
             "text",
-            { x: r(x + cellW / 2), y: r(y + h / 2), dy: "0.32em", fill: alpha > DARK_CELL ? LIGHT_TEXT : chartColor("muted"), "data-id": `${row}:${col}` },
+            {
+              x: r(x + cellW / 2),
+              y: r(y + h / 2),
+              dy: "0.32em",
+              fill: chartColor("muted"),
+              stroke: HALO,
+              "stroke-width": 3,
+              "stroke-linejoin": "round",
+              "paint-order": "stroke",
+              "data-id": `${row}:${col}`,
+            },
             [label],
           ),
         );

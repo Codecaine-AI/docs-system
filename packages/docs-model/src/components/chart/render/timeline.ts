@@ -32,14 +32,18 @@ export function chartDateTickLabel(date: Date, spanDays: number, first: boolean)
   const month = MONTHS[date.getUTCMonth()]!;
   const year = date.getUTCFullYear();
   const day = date.getUTCDate();
-  const midnight = date.getUTCHours() === 0 && date.getUTCMinutes() === 0 && date.getUTCSeconds() === 0;
+  const midnight =
+    date.getUTCHours() === 0 && date.getUTCMinutes() === 0 && date.getUTCSeconds() === 0 && date.getUTCMilliseconds() === 0;
   if (midnight && day === 1 && date.getUTCMonth() === 0 && spanDays > 120) return String(year);
   if (midnight && day === 1 && spanDays > 120) return first ? `${month} ${year}` : month;
   if (midnight) return `${month} ${day}`;
   const hh = String(date.getUTCHours()).padStart(2, "0");
   const mm = String(date.getUTCMinutes()).padStart(2, "0");
   const ss = date.getUTCSeconds();
-  return `${month} ${day} ${hh}:${mm}${ss ? `:${String(ss).padStart(2, "0")}` : ""}`;
+  const ms = date.getUTCMilliseconds();
+  // Seconds show when a tick has them, and milliseconds when a tick has them, so sub-second ticks stay distinct.
+  const seconds = ss || ms ? `:${String(ss).padStart(2, "0")}${ms ? `.${String(ms).padStart(3, "0").replace(/0+$/, "")}` : ""}` : "";
+  return `${month} ${day} ${hh}:${mm}${seconds}`;
 }
 
 /**

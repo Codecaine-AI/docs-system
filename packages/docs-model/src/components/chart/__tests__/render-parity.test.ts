@@ -117,4 +117,56 @@ describe("chart output that must not vary", () => {
     const cells = nodes(renderChartSvg(spec, { layout: "wide"})).filter((node) => String(node.attrs.class ?? "").split(" ").includes("docs-chart-mark"));
     expect(cells).toHaveLength(27);
   });
+
+  it("labels the x axis of a date line sampled every 100 milliseconds", () => {
+    const spec: ChartSpec = {
+      chartType: "line",
+      title: "Startup",
+      summary: "Memory climbs during startup.",
+      data: {
+        xType: "date",
+        x: ["2026-12-04T10:20:00.100Z", "2026-12-04T10:20:00.200Z", "2026-12-04T10:20:00.300Z", "2026-12-04T10:20:00.400Z"],
+        series: [{ name: "MB", values: [40, 52, 61, 70] }],
+      },
+    };
+    for (const layout of ["narrow", "wide"] as const) {
+      const labels = texts(renderChartSvg(spec, { layout }), "docs-chart-ticks docs-chart-x-ticks");
+      expect([layout, labels.length > 1]).toEqual([layout, true]);
+      expect(new Set(labels).size).toBe(labels.length);
+    }
+  });
+
+  it("draws every heatmap value on a page-colored halo, so no cell shade lowers its contrast", () => {
+    const spec: ChartSpec = {
+      chartType: "heatmap",
+      title: "Counts",
+      summary: "Counts peak midweek.",
+      data: { rows: ["a", "b", "c"], cols: ["W1", "W2", "W3"], values: [[0, 50, 100], [20, 60, 80], [10, 40, 90]] },
+    };
+    const group = nodes(renderChartSvg(spec, { layout: "wide" })).find((node) => node.attrs.class === "docs-chart-value-labels")!;
+    const paints = new Set((group.children as SvgNode[]).map((label) => [label.attrs.fill, label.attrs.stroke, label.attrs["paint-order"]].join(" ")));
+    expect([...paints]).toEqual(["var(--docs-chart-muted, #475569) var(--docs-page, #fdfdfd) stroke"]);
+  });
+
+  it("draws heatmap columns, Gantt tasks and quadrant items past their caps", () => {
+    const count = (spec: ChartSpec) =>
+      nodes(renderChartSvg(spec, { layout: "wide" })).filter((node) => String(node.attrs.class ?? "").split(" ").includes("docs-chart-mark")).length;
+    const cols = Array.from({ length: 10 }, (_, index) => `c${index}`);
+    expect(count({ chartType: "heatmap", title: "H", summary: "S", data: { rows: ["a", "b", "c"], cols, values: [cols.map(() => 1), cols.map(() => 2), cols.map(() => 3)] } })).toBe(30);
+    const tasks = Array.from({ length: 14 }, (_, index) => ({ id: `t${index}`, task: `Task ${index}`, start: "2026-12-01", end: `2026-12-${String(index + 2).padStart(2, "0")}` }));
+    expect(count({ chartType: "gantt", title: "G", summary: "S", data: { tasks } })).toBe(14);
+    const items = Array.from({ length: 13 }, (_, index) => ({ id: `i${index}`, name: `Item ${index}`, x: (index + 1) / 14, y: (index + 1) / 14 }));
+    expect(count({ chartType: "quadrant", title: "Q", summary: "S", data: { xAxis: ["Low", "High"], yAxis: ["Low", "High"], items } })).toBe(13);
+  });
+
+  it("fits a long Gantt phase header in the label column without cutting it", () => {
+    const spec: ChartSpec = {
+      chartType: "gantt",
+      title: "Plan",
+      summary: "Testing runs last.",
+      data: { tasks: [{ id: "t1", task: "QA", phase: "Regression testing", start: "2026-12-01", end: "2026-12-05" }] },
+    };
+    const all = nodes(renderChartSvg(spec, { layout: "wide" })).flatMap((node) => node.children.filter((child): child is string => typeof child === "string"));
+    expect(all).toContain("Regression testing");
+  });
 });

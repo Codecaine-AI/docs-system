@@ -284,10 +284,22 @@ function chartFigure<M>(h: Html.H<M>, { id, spec }: ChartBlockProps, live: Live<
 const seriesNames = (spec: ChartSpec): string[] =>
   spec.chartType === "bar" || spec.chartType === "line" ? spec.data.series.map((series) => series.name) : [];
 
+/**
+ * The hidden series that still apply. A spec edit can drop a series the reader
+ * hid, or drop every series the reader left visible: a name the chart no
+ * longer has is ignored, and when nothing would stay visible nothing hides,
+ * so an edit never leaves a blank chart with no legend to undo it.
+ */
+function visibleHidden(spec: ChartSpec, hidden: ReadonlyArray<string>): ReadonlySet<string> {
+  const names = seriesNames(spec);
+  const kept = hidden.filter((name) => names.includes(name));
+  return kept.length >= names.length ? new Set() : new Set(kept);
+}
+
 /** Hides or shows one series. The last visible series stays: a click on it does nothing. */
 function toggledHidden(spec: ChartSpec, hidden: ReadonlyArray<string>, series: string): ReadonlyArray<string> | null {
   const names = seriesNames(spec);
-  const kept = hidden.filter((name) => names.includes(name));
+  const kept = [...visibleHidden(spec, hidden)];
   if (kept.includes(series)) return kept.filter((name) => name !== series);
   if (!names.includes(series)) return null;
   const visible = names.filter((name) => !kept.includes(name));
@@ -331,8 +343,7 @@ export const ChartBlock = Html.component({
   view: (h, model) => {
     const live: Live<ChartBlockMessage> | null = model.live
       ? {
-          // A spec edit can drop a series the reader hid: keep only names the chart still has.
-          hidden: new Set(model.hidden.filter((name) => seriesNames(h.props.spec).includes(name))),
+          hidden: visibleHidden(h.props.spec, model.hidden),
           tip: model.tip,
           enter: (tip) => ChartBlockMessage.EnteredMark({ tip }),
           focus: (tip) => ChartBlockMessage.FocusedMark({ tip }),
