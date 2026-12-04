@@ -38,9 +38,10 @@ export function isChartEmpty(spec: ChartSpec): boolean {
   }
 }
 
-/** The chart types the renderer draws now. The rest get an empty SVG marked data-unsupported. */
+/** The chart types the renderer draws. Any other value gets an empty SVG marked data-unsupported. */
+const RENDERED: ReadonlySet<string> = new Set(["bar", "timeline", "line", "scatter", "heatmap", "gantt", "quadrant"]);
 export function isChartTypeRendered(chartType: ChartSpec["chartType"]): boolean {
-  return chartType === "bar" || chartType === "timeline";
+  return RENDERED.has(chartType);
 }
 
 /** A safe id fragment: `idPrefix` with anything but letters, digits, `-` and `_` replaced. */
