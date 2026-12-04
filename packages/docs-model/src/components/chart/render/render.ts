@@ -4,6 +4,11 @@ import type { ChartBody } from "./shared";
 import { svg, type SvgNode } from "./svg-node";
 import { CHART_FONT_FAMILY, CHART_FONT_SIZE } from "./text";
 import { renderTimeline } from "./timeline";
+import { renderLine } from "./line";
+import { renderScatter } from "./scatter";
+import { renderHeatmap } from "./heatmap";
+import { renderGantt } from "./gantt";
+import { renderQuadrant } from "./quadrant";
 
 /** The viewBox width of each layout, in units. The height comes from the spec. */
 export const CHART_LAYOUTS = { narrow: 360, wide: 720 } as const;
@@ -55,8 +60,29 @@ export function renderChartSvg(spec: ChartSpec, options: RenderChartOptions): Sv
   const supported = isChartTypeRendered(spec.chartType);
   let body: ChartBody = { height: EMPTY_HEIGHT, children: [] };
   if (supported && !isChartEmpty(spec)) {
-    if (spec.chartType === "bar") body = renderBar(spec, ctx);
-    else if (spec.chartType === "timeline") body = renderTimeline(spec, ctx);
+    switch (spec.chartType) {
+      case "bar":
+        body = renderBar(spec, ctx);
+        break;
+      case "timeline":
+        body = renderTimeline(spec, ctx);
+        break;
+      case "line":
+        body = renderLine(spec, ctx);
+        break;
+      case "scatter":
+        body = renderScatter(spec, ctx);
+        break;
+      case "heatmap":
+        body = renderHeatmap(spec, ctx);
+        break;
+      case "gantt":
+        body = renderGantt(spec, ctx);
+        break;
+      case "quadrant":
+        body = renderQuadrant(spec, ctx);
+        break;
+    }
   }
   const id = idSafe(options.idPrefix);
   const titleId = `${id}-title`;
