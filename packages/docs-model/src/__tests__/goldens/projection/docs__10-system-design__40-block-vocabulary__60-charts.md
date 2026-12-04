@@ -122,15 +122,15 @@ One pure SVG renderer drives every surface, and only the workbench adds live con
 
 ## Theme
 
-Nine `--docs-chart-*` tokens set the plot mark, axis, rule, and series colors in the light and dark themes. Heatmap and quadrant label halos read `--docs-page`, and the viewer takes caption and tooltip colors from `--docs-ink`, `--docs-text`, and `--docs-panel`. Each token carries its light value as fallback, so a static export without theme CSS keeps the light colors.
+Nine `--docs-chart-*` tokens set the plot mark, axis, rule, and series colors in the light and dark themes. Heatmap and quadrant label halos read `--docs-page`, while titles and tooltip labels read `--docs-ink`, base text reads `--docs-text`, and tooltip backgrounds read `--docs-panel`. Tooltips also read `--docs-chart-rule` for their border and `--docs-chart-muted` for their value text. Each token carries its light value as fallback, so a static export without theme CSS keeps the light colors.
 
 **Chart color tokens**
 
 | Token | Light | Dark | Styles |
 | --- | --- | --- | --- |
-| `--docs-chart-ink` | #64748b | #8b949e | Non-focal marks, including a one-series bar or line with no focal |
-| `--docs-chart-muted` | #475569 | #a3acb6 | Tick labels, axis labels, category names, and the summary |
-| `--docs-chart-rule` | #e2e8f0 | #30363d | Grid lines, quadrant thresholds, and the empty-state border |
+| `--docs-chart-ink` | #64748b | #8b949e | Non-focal marks outside multi-series charts (unhighlighted series in multi-series bar and line charts use series colors) |
+| `--docs-chart-muted` | #475569 | #a3acb6 | Tick labels, axis labels, category names, summary, and tooltip values |
+| `--docs-chart-rule` | #e2e8f0 | #30363d | Grid lines, quadrant thresholds, tooltip border, and empty-state border |
 | `--docs-chart-accent` | #d9572b | #f0794f | The focal mark, its value label, and the gantt today line |
 | `--docs-chart-series-1` | #3b6fb6 | #79a8e8 | The first series in a chart with more than one series |
 | `--docs-chart-series-2` | #8a6d3b | #c9a66b | The second series |
@@ -158,7 +158,8 @@ Chart Write Feedback
           > A render over the 2 s budget fails open. The reply has no PNG, and the write stands.
           -> RenderRegistry calls the chart renderer for each touched valid, non-empty chart
           -> chartRasterSvg draws the 720-unit wide SVG with legend in light tokens, and resvg rasterizes it up to 1568 px and 3 MB
-          -> An empty or invalid chart draws no PNG, and its issues explain why
+          -> A valid empty chart draws no PNG and saves with no issues when its lints pass
+          -> A chart that fails the schema or a shape check is refused with issues and draws no PNG
      -> Run the Judge
           -> When a Judge is configured and a PNG is available, judge.diagram-readable (version 2) reads the chart image
           -> Write envelopes include only blocking issues, so this advisory check never blocks a write or appears in write issues

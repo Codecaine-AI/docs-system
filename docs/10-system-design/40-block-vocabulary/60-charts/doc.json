@@ -964,7 +964,7 @@
           }
         },
         {
-          "insert": ", and the viewer takes caption and tooltip colors from "
+          "insert": ", while titles and tooltip labels read "
         },
         {
           "insert": "--docs-ink",
@@ -973,7 +973,7 @@
           }
         },
         {
-          "insert": ", "
+          "insert": ", base text reads "
         },
         {
           "insert": "--docs-text",
@@ -982,7 +982,7 @@
           }
         },
         {
-          "insert": ", and "
+          "insert": ", and tooltip backgrounds read "
         },
         {
           "insert": "--docs-panel",
@@ -991,7 +991,25 @@
           }
         },
         {
-          "insert": ". Each token carries its light value as fallback, so a static export without theme CSS keeps the light colors."
+          "insert": ". Tooltips also read "
+        },
+        {
+          "insert": "--docs-chart-rule",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for their border and "
+        },
+        {
+          "insert": "--docs-chart-muted",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for their value text. Each token carries its light value as fallback, so a static export without theme CSS keeps the light colors."
         }
       ],
       "children": []
@@ -1018,7 +1036,7 @@
             ],
             "#64748b",
             "#8b949e",
-            "Non-focal marks, including a one-series bar or line with no focal"
+            "Non-focal marks outside multi-series charts (unhighlighted series in multi-series bar and line charts use series colors)"
           ],
           [
             [
@@ -1031,7 +1049,7 @@
             ],
             "#475569",
             "#a3acb6",
-            "Tick labels, axis labels, category names, and the summary"
+            "Tick labels, axis labels, category names, summary, and tooltip values"
           ],
           [
             [
@@ -1044,7 +1062,7 @@
             ],
             "#e2e8f0",
             "#30363d",
-            "Grid lines, quadrant thresholds, and the empty-state border"
+            "Grid lines, quadrant thresholds, tooltip border, and empty-state border"
           ],
           [
             [
@@ -1397,7 +1415,10 @@
                     "text": "chartRasterSvg draws the 720-unit wide SVG with legend in light tokens, and resvg rasterizes it up to 1568 px and 3 MB"
                   },
                   {
-                    "text": "An empty or invalid chart draws no PNG, and its issues explain why"
+                    "text": "A valid empty chart draws no PNG and saves with no issues when its lints pass"
+                  },
+                  {
+                    "text": "A chart that fails the schema or a shape check is refused with issues and draws no PNG"
                   }
                 ]
               },

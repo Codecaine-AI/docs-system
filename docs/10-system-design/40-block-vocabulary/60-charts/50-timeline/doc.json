@@ -602,7 +602,8 @@
       "children": [
         "timeline-draw-1-sub-1",
         "timeline-draw-1-sub-2",
-        "timeline-draw-1-sub-3"
+        "timeline-draw-1-sub-3",
+        "timeline-draw-1-sub-4"
       ]
     },
     "timeline-draw-1-sub-1": {
@@ -640,7 +641,18 @@
       "props": {},
       "text": [
         {
-          "insert": "For spans over 120 days, UTC midnight ticks show the year on Jan 1, or the month on other month starts (with the year on the first). Other midnight ticks show month and day, and intraday ticks show month, day, and "
+          "insert": "For spans over 120 days, UTC midnight ticks show the year on Jan 1 and the month on other month starts. One of those month ticks adds the year only when it is the first tick."
+        }
+      ],
+      "children": []
+    },
+    "timeline-draw-1-sub-3": {
+      "id": "timeline-draw-1-sub-3",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Other UTC midnight ticks show month and day. Intraday ticks show month, day, and "
         },
         {
           "insert": "HH:MM",
@@ -649,13 +661,13 @@
           }
         },
         {
-          "insert": " plus seconds and milliseconds when nonzero."
+          "insert": ", adding seconds when seconds or milliseconds are nonzero and milliseconds when nonzero."
         }
       ],
       "children": []
     },
-    "timeline-draw-1-sub-3": {
-      "id": "timeline-draw-1-sub-3",
+    "timeline-draw-1-sub-4": {
+      "id": "timeline-draw-1-sub-4",
       "type": "list-item",
       "props": {},
       "text": [
