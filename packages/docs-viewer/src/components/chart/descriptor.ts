@@ -16,7 +16,7 @@ export const descriptors: DocBlockDescriptor[] = [
     render: (h, block, ctx) => {
       const read = readChartSpec(block.props);
       return h.div.key(block.id).attrs(blockAttrs(block)).children(
-        read.ok ? ChartBlock(h, { id: block.id, spec: read.spec }) : ChartInvalid(h, read.issues[0]),
+        read.ok ? ChartBlock(h, { key: block.id, props: { id: block.id, spec: read.spec } }) : ChartInvalid(h, read.issues[0]),
         ctx.renderChildren(h, block),
       );
     },

@@ -7,6 +7,7 @@ import { interactionSurface } from "./interaction-surface";
 import { stateShape } from "./state-shape";
 import { processOutline } from "./process-outline";
 import { layout } from "./layout";
+import { chart } from "./chart";
 
 /**
  * The closed token vocabulary: component file -> token key -> the CSS vars
@@ -29,4 +30,5 @@ export const THEME_TOKEN_REGISTRY: Record<string, Record<string, ThemeTokenDefin
   ...stateShape,
   ...processOutline,
   ...layout,
+  ...chart,
 };

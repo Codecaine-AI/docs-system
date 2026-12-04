@@ -3863,13 +3863,13 @@ describe("page transition styles", () => {
 
 /**
  * The trees-row and diagram blocks that had no pane: call-stack +
- * component-tree (one shared "outline-rows" file) and stack, plus the code
+ * component-tree (one shared "outline-rows" file), stack and chart, plus the code
  * block's notes-column surface and selection. Same invariant as every other
  * block file: registered, declared in both semantic.css theme blocks at the
  * registry default, read by the component with that default as its literal
  * fallback, and drawn by the generic component pane.
  */
-describe("style rail outline-rows, stack and code-notes tokens", () => {
+describe("style rail outline-rows, stack, chart and code-notes tokens", () => {
   const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
   const viewer = "../../../../docs-viewer/src/components/";
   const semanticCss = readSemanticCss((url) => readFileSync(url, "utf8"));
@@ -3948,6 +3948,22 @@ describe("style rail outline-rows, stack and code-notes tokens", () => {
         gap: ["--docs-stack-gap", 0, 32, 1, 12],
         radius: ["--docs-stack-radius", 0, 16, 1, 2],
       },
+    },
+    chart: {
+      pane: "Chart",
+      source: read(`${viewer}chart/ChartDocsBlock.ts`),
+      colors: {
+        ink: "--docs-chart-ink",
+        mutedFg: "--docs-chart-muted",
+        rule: "--docs-chart-rule",
+        accent: "--docs-chart-accent",
+        series1: "--docs-chart-series-1",
+        series2: "--docs-chart-series-2",
+        series3: "--docs-chart-series-3",
+        series4: "--docs-chart-series-4",
+        series5: "--docs-chart-series-5",
+      },
+      lengths: {},
     },
   };
 

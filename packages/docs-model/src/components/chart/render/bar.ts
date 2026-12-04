@@ -181,7 +181,7 @@ function renderHorizontal(spec: BarSpec, ctx: RenderContext): ChartBody {
   const maxLabel = narrow ? 110 : 180;
   const labelColumn = Math.min(maxLabel, Math.max(...spec.data.categories.map((category) => measureChartText(category))));
   const focalWidth = (negative: boolean) =>
-    Math.max(0, ...all.filter((mark) => mark.focal && (mark.value < 0) === negative).map((mark) => measureChartText(formatValue(mark.value, spec.y)) + 6));
+    Math.max(0, ...all.filter((mark) => mark.focal && (mark.value < 0) === negative).map((mark) => measureChartText(formatValue(mark.value, spec.y), CHART_FONT_SIZE.label, 600) + 6));
   // A negative focal bar puts its value label left of the bar, so the plot starts after that label's width.
   const labelEnd = Math.ceil(labelColumn) + 2;
   const left = labelEnd + 8 + Math.ceil(focalWidth(true));
