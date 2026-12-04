@@ -11,6 +11,7 @@ import {
   doc_update_blocks,
   getStoredPatch,
   undo_patch,
+  type CanvasAgentPatchOperation,
 } from "../agent-tools";
 import { addBundleAnnotation } from "../index";
 import { draftLockStore } from "../draft-locks";
@@ -46,6 +47,26 @@ const SAMPLE_CANVAS = {
     },
   ],
   connections: [],
+};
+
+const RUNS_CARD = {
+  id: "runs",
+  type: "entity" as const,
+  text: "agent_runs",
+  geometry: { x: 40, y: 240, width: 280, height: 160 },
+  rows: [
+    { id: "id", name: "id", type: "text", key: "PK" as const },
+    { id: "parent", name: "parent_run_id", type: "text", key: "FK" as const, optional: true },
+    { id: "session", name: "pi_session_id", type: "text", key: "FK" as const },
+  ],
+};
+
+const SESSIONS_CARD = {
+  id: "sessions",
+  type: "entity" as const,
+  text: "pi_agent_sessions",
+  geometry: { x: 600, y: 240, width: 280, height: 80 },
+  rows: [{ id: "id", name: "id", type: "text", key: "PK" as const }],
 };
 
 describe("agent-tools: doc_get / doc_update_blocks (TG9.1)", () => {
@@ -392,6 +413,145 @@ describe("agent-tools: canvas_get / canvas_apply_patch (TG9.1)", () => {
       expect(result.canvas.connections).toHaveLength(0);
       expect([...result.changedIds].sort()).toEqual(["conn-1", "obj-2"]);
     }
+  });
+
+  test("canvas_apply_patch lands a data-model patch: entity cards, row ends, cardinality, a row self-loop and the board's family and notation", async () => {
+    const result = await canvas_apply_patch(
+      docsRoot,
+      canvasRelPath,
+      [
+        { type: "updateBoardMeta", meta: { family: "data-model", cardinalityNotation: "crows-foot" } },
+        { type: "addObject", object: RUNS_CARD },
+        { type: "addObject", object: SESSIONS_CARD },
+        {
+          type: "addConnection",
+          connection: {
+            id: "runs-session",
+            from: { objectId: "runs", rowId: "session" },
+            to: { objectId: "sessions", rowId: "id" },
+            cardinality: { from: "0..*", to: "1" },
+          },
+        },
+        {
+          type: "addConnection",
+          connection: {
+            id: "runs-parent",
+            from: { objectId: "runs", rowId: "parent" },
+            to: { objectId: "runs", rowId: "id" },
+            cardinality: { from: "0..*", to: "0..1" },
+          },
+        },
+        { type: "updateObject", objectId: "sessions", patch: { collapsed: true, stereotype: "table" } },
+      ],
+      undefined,
+      "agent-session",
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect([...result.changedIds].sort()).toEqual(["runs", "runs-parent", "runs-session", "sessions"]);
+
+    const onDisk = JSON.parse(await Bun.file(join(docsRoot, canvasRelPath)).text());
+    expect(onDisk.family).toBe("data-model");
+    expect(onDisk.cardinalityNotation).toBe("crows-foot");
+    const byId = new Map<string, any>(onDisk.objects.map((object: { id: string }) => [object.id, object]));
+    expect(byId.get("runs").type).toBe("entity");
+    expect(byId.get("runs").rows).toEqual(RUNS_CARD.rows);
+    expect(byId.get("sessions")).toMatchObject({ collapsed: true, stereotype: "table", rows: SESSIONS_CARD.rows });
+    expect(onDisk.connections).toEqual([
+      expect.objectContaining({
+        id: "runs-session",
+        from: { objectId: "runs", rowId: "session" },
+        to: { objectId: "sessions", rowId: "id" },
+        cardinality: { from: "0..*", to: "1" },
+      }),
+      // The self-loop: both ends on one card, each on its own row.
+      expect.objectContaining({
+        id: "runs-parent",
+        from: { objectId: "runs", rowId: "parent" },
+        to: { objectId: "runs", rowId: "id" },
+        cardinality: { from: "0..*", to: "0..1" },
+      }),
+    ]);
+
+    // A null in a patch clears the field, and an omitted key leaves its field alone.
+    const renamed = [{ id: "id", name: "session_id", type: "uuid", key: "PK" as const }];
+    const cleared = await canvas_apply_patch(
+      docsRoot,
+      canvasRelPath,
+      [
+        { type: "updateBoardMeta", meta: { cardinalityNotation: null } },
+        { type: "updateObject", objectId: "sessions", patch: { collapsed: null, rows: renamed } },
+        { type: "updateConnection", connectionId: "runs-session", patch: { cardinality: null } },
+      ],
+      result.hash,
+      "agent-session",
+    );
+    expect(cleared.ok).toBe(true);
+    const after = JSON.parse(await Bun.file(join(docsRoot, canvasRelPath)).text());
+    expect(after.family).toBe("data-model");
+    expect("cardinalityNotation" in after).toBe(false);
+    const sessions = after.objects.find((object: { id: string }) => object.id === "sessions");
+    expect(sessions.rows).toEqual(renamed);
+    expect(sessions.stereotype).toBe("table");
+    expect("collapsed" in sessions).toBe(false);
+    const relation = after.connections.find((connection: { id: string }) => connection.id === "runs-session");
+    expect("cardinality" in relation).toBe(false);
+    expect(relation.to).toEqual({ objectId: "sessions", rowId: "id" });
+  });
+
+  test("canvas_apply_patch derives parentId from where a card sits, and a removed section takes its cards and their wires", async () => {
+    const placed = await canvas_apply_patch(
+      docsRoot,
+      canvasRelPath,
+      [
+        { type: "addObject", object: { id: "store", type: "section", text: "Trace store", geometry: { x: 0, y: 160, width: 400, height: 320 } } },
+        // The patch's own parentId is not kept: the card sits inside "store", so "store" is its parent.
+        { type: "addObject", object: { ...RUNS_CARD, parentId: "elsewhere" } },
+        { type: "addConnection", connection: { id: "writes", from: { objectId: "obj-1" }, to: { objectId: "runs", rowId: "id" } } },
+      ],
+      undefined,
+      "agent-session",
+    );
+    expect(placed.ok).toBe(true);
+    if (!placed.ok) return;
+    expect(placed.canvas.objects.find((object) => object.id === "runs")?.parentId).toBe("store");
+    expect(placed.canvas.objects.find((object) => object.id === "obj-1")?.parentId ?? null).toBeNull();
+
+    const removed = await canvas_apply_patch(docsRoot, canvasRelPath, [{ type: "removeObject", objectId: "store" }], placed.hash, "agent-session");
+    expect(removed.ok).toBe(true);
+    if (!removed.ok) return;
+    expect(removed.canvas.objects.map((object) => object.id)).toEqual(["obj-1"]);
+    expect(removed.canvas.connections).toEqual([]);
+    expect([...removed.changedIds].sort()).toEqual(["runs", "store", "writes"]);
+  });
+
+  test.each<{ name: string; operation: CanvasAgentPatchOperation; names: string }>([
+    { name: "an update names an object that is not on the board", operation: { type: "updateObject", objectId: "ghost", patch: { collapsed: true } }, names: "ghost" },
+    { name: "an added object reuses an id", operation: { type: "addObject", object: { ...RUNS_CARD, id: "obj-1" } }, names: "obj-1" },
+    {
+      name: "a wire ends on an object that is not on the board",
+      operation: { type: "addConnection", connection: { id: "dangling", from: { objectId: "obj-1" }, to: { objectId: "ghost", rowId: "id" } } },
+      names: "ghost",
+    },
+    { name: "a removed wire is not on the board", operation: { type: "removeConnection", connectionId: "ghost-wire" }, names: "ghost-wire" },
+    { name: "the new title is empty", operation: { type: "updateTitle", title: "   " }, names: "title" },
+  ])("canvas_apply_patch refuses the whole patch with 400 and saves nothing when $name", async ({ operation, names }) => {
+    const before = await Bun.file(join(docsRoot, canvasRelPath)).text();
+    // The first operation is valid. It must not save when the second one is skipped.
+    const result = await canvas_apply_patch(
+      docsRoot,
+      canvasRelPath,
+      [{ type: "updateBoardMeta", meta: { family: "data-model" } }, operation],
+      undefined,
+      "agent-session",
+    );
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.status).toBe(400);
+    expect(result.detail).toContain(`operation 2 (${operation.type})`);
+    expect(result.detail).toContain(names);
+    expect(result.issues).toEqual([{ path: "$.operations[1]", message: expect.stringContaining(names) }]);
+    expect(await Bun.file(join(docsRoot, canvasRelPath)).text()).toBe(before);
   });
 
   test("undo_patch replays the stored prior snapshot for a canvas patch (D12)", async () => {

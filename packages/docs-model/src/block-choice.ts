@@ -3,10 +3,27 @@
  * Used by Layer 1 docs_begin XML guidance, docs_guidance(topic: "components"),
  * and the judge.shape-in-prose check.
  *
- * Extension note: future block families (such as Chart Block and Canvas Diagram
- * Families) add their shape bullets right here so every authoring surface updates
- * in one place.
+ * One entry per DocBlock.type, always. A block that draws several kinds of
+ * diagram lists them as `subtypes` on its one entry and names the field that
+ * stores the choice in `subtypeField`. Canvas does this with its five diagram
+ * families (`family`). A chart block takes the same slot with
+ * `subtypeField: "chartType"`, so every authoring surface renders it with no
+ * new code.
  */
+
+/** One kind of diagram a block can draw, chosen by the block's `subtypeField`. */
+export interface BlockChoiceSubtype {
+  /** Exact subtype identifier (e.g. Canvas `family` or future Chart `chartType`). */
+  readonly id: string;
+  /** Short shape name a writer or reader recognizes first. */
+  readonly shape: string;
+  /** One concise rule stating when to choose this subtype. */
+  readonly useWhen: string;
+  /** Optional boundary noting which sibling block or subtype handles a nearby shape. */
+  readonly notFor?: string;
+  /** Optional guidance topic to read when authoring this subtype. */
+  readonly guideTopic?: string;
+}
 
 export interface BlockChoiceEntry {
   /** Exact DocBlock.type name. */
@@ -17,6 +34,10 @@ export interface BlockChoiceEntry {
   readonly useWhen: string;
   /** Optional boundary noting which sibling block handles a nearby shape. */
   readonly notFor?: string;
+  /** Field name on the block or sidecar that carries the subtype (e.g. "family" for canvas, "chartType" for chart). */
+  readonly subtypeField?: string;
+  /** Ordered subtypes for this block. Omitted for single-shape blocks. */
+  readonly subtypes?: readonly BlockChoiceSubtype[];
 }
 
 export interface BlockChoiceGroup {
@@ -34,9 +55,47 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
     entries: [
       {
         block: "canvas",
-        shape: "System map, ownership boundaries, or free-form graph",
-        useWhen: "Show subsystems, dependencies, pipelines, or spatial connections.",
-        notFor: "Ordered time interactions (use sequence) or strict vertical layers (use stack).",
+        shape: "System map, flow, hierarchy, state machine, or data model on a board",
+        useWhen: "Draw boxes and the wires between them, and set the board's family to the kind of diagram it is.",
+        notFor: "Ordered time interactions (use sequence), strict vertical layers (use stack), or one record with its fields and an example (use state-shape).",
+        subtypeField: "family",
+        subtypes: [
+          {
+            id: "system-map",
+            shape: "Deployed systems, ownership zones, and dependencies",
+            useWhen: "The nodes are things that exist, such as services, stores, and clients, and the wires are calls or dependencies.",
+            notFor: "Steps in an order (use family flow).",
+            guideTopic: "system-map",
+          },
+          {
+            id: "flow",
+            shape: "Ordered steps, decisions, and branches",
+            useWhen: "The nodes are steps you do, and each decision exit carries its condition.",
+            notFor: "Calls and returns between participants over time (use sequence).",
+            guideTopic: "flow",
+          },
+          {
+            id: "hierarchy",
+            shape: "Single-parent tree, org chart, or containment",
+            useWhen: "Every node has one parent, as in a package tree or an inheritance tree.",
+            notFor: "A node with two parents or a cross-link (use family system-map), or a folder layout (use file-tree).",
+            guideTopic: "hierarchy",
+          },
+          {
+            id: "state-machine",
+            shape: "States, transitions, guards, and self-loops",
+            useWhen: "The nodes are conditions one thing is in, and each transition carries its trigger or guard.",
+            notFor: "Steps that different actors do (use family flow).",
+            guideTopic: "state-machine",
+          },
+          {
+            id: "data-model",
+            shape: "Two or more related records with fields and cardinality",
+            useWhen: "Two or more records link to each other. Draw each record as an entity card and put a cardinality on each wire end.",
+            notFor: "One record with its fields and an example (use state-shape).",
+            guideTopic: "data-model",
+          },
+        ],
       },
       {
         block: "sequence",
@@ -72,8 +131,8 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
       {
         block: "state-shape",
         shape: "Persisted or in-memory data schema and example",
-        useWhen: "Document named typed fields, optionality, nesting, and one real JSON example.",
-        notFor: "Operations or endpoints acting on state (use interaction-surface).",
+        useWhen: "Document one record: its named typed fields, optionality, nesting, and one real JSON example.",
+        notFor: "Two or more related records with cardinality (use canvas with family data-model) or operations acting on state (use interaction-surface).",
       },
       {
         block: "interaction-surface",
@@ -217,18 +276,32 @@ export function formatShapeInProseCatalog(): string {
   return NON_NARRATIVE_BLOCK_CHOICE_ENTRIES.map((e) => `${e.block} for ${e.shape.toLowerCase()}`).join(", ");
 }
 
+/** `text` with its first letter in lower case, for a clause that continues a sentence. */
+const lowerFirst = (text: string): string => `${text.charAt(0).toLowerCase()}${text.slice(1)}`;
+
+/** `text` safe inside a double-quoted XML attribute or as XML text. */
+const escapeXml = (text: string): string =>
+  text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
 /**
  * Concise bullet and sub-bullet routing map for Layer 1 XML (`docs_begin`) and `components` guidance.
  * Shows every block type grouped by category so an agent scans capabilities fast and pulls deeper
- * specifics on demand via micro-cards or `docs_guidance(component)`.
+ * specifics on demand via micro-cards or `docs_guidance(component)`. A block with subtypes gets one
+ * sub-bullet per subtype, led by the field and value that selects it.
  */
-export function renderBlockChoiceBullets(indent = ""): string {
+export function renderBlockChoiceBullets(indent = "", groups: readonly BlockChoiceGroup[] = BLOCK_CHOICE_GROUPS): string {
   const lines: string[] = [];
-  for (const group of BLOCK_CHOICE_GROUPS) {
+  for (const group of groups) {
     lines.push(`${indent}- **${group.title}** (${group.summary})`);
     for (const entry of group.entries) {
-      const boundary = entry.notFor ? ` Not for ${entry.notFor.charAt(0).toLowerCase()}${entry.notFor.slice(1)}` : "";
+      const boundary = entry.notFor ? ` Not for ${lowerFirst(entry.notFor)}` : "";
       lines.push(`${indent}  - \`${entry.block}\` for ${entry.shape.toLowerCase()}. ${entry.useWhen}${boundary}`);
+      for (const subtype of entry.subtypes ?? []) {
+        const subtypeBoundary = subtype.notFor ? ` Not for ${lowerFirst(subtype.notFor)}` : "";
+        lines.push(
+          `${indent}    - \`${entry.subtypeField}: "${subtype.id}"\` for ${subtype.shape.toLowerCase()}. ${subtype.useWhen}${subtypeBoundary}`,
+        );
+      }
     }
   }
   return lines.join("\n");
@@ -236,10 +309,18 @@ export function renderBlockChoiceBullets(indent = ""): string {
 
 /**
  * Compact Markdown lookup table mapping each non-narrative content shape to its closed typed block.
+ * A block with subtypes adds one row per subtype, so a shape such as a data model finds its block
+ * and the field value in one lookup.
  */
-export function renderBlockChoiceTable(): string {
-  const rows = BLOCK_CHOICE_GROUPS.filter((g) => g.id !== "text_and_narrative").flatMap((g) =>
-    g.entries.map((e) => `| ${e.shape} | \`${e.block}\` | ${e.notFor ?? "Plain prose or short fact lists"} |`),
+export function renderBlockChoiceTable(groups: readonly BlockChoiceGroup[] = BLOCK_CHOICE_GROUPS): string {
+  const rows = groups.filter((g) => g.id !== "text_and_narrative").flatMap((g) =>
+    g.entries.flatMap((e) => [
+      `| ${e.shape} | \`${e.block}\` | ${e.notFor ?? "Plain prose or short fact lists"} |`,
+      ...(e.subtypes ?? []).map(
+        (subtype) =>
+          `| ${subtype.shape} | \`${e.block}\` with \`${e.subtypeField}: "${subtype.id}"\` | ${subtype.notFor ?? e.notFor ?? "Plain prose or short fact lists"} |`,
+      ),
+    ]),
   );
   return [
     "| Shape in the section | Typed block | When to pick another block |",
@@ -249,14 +330,42 @@ export function renderBlockChoiceTable(): string {
 }
 
 /**
- * XML `<block_selection>` body for Layer 1 `docs_begin` guidance, generated directly from `BLOCK_CHOICE_GROUPS`.
+ * The Layer 1 lines of one block that has subtypes: a `<block>` element holding the block's own rule and one
+ * `<subtype>` per choice. `field` names where the choice is stored, and `guide` names the subtype's guide topic.
  */
-export function renderBlockSelectionXml(): string {
+function renderSubtypedBlockXml(entry: BlockChoiceEntry, indent: string): string[] {
+  const lines = [
+    `${indent}<block type="${escapeXml(entry.block)}" shape="${escapeXml(entry.shape)}">`,
+    `${indent}  <use_when>${escapeXml(entry.useWhen)}</use_when>`,
+  ];
+  if (entry.notFor) lines.push(`${indent}  <not_for>${escapeXml(entry.notFor)}</not_for>`);
+  lines.push(`${indent}  <subtypes field="${escapeXml(entry.subtypeField ?? "")}">`);
+  for (const subtype of entry.subtypes ?? []) {
+    const guide = subtype.guideTopic ? ` guide="${escapeXml(subtype.guideTopic)}"` : "";
+    const boundary = subtype.notFor ? ` Avoid for ${lowerFirst(subtype.notFor)}` : "";
+    lines.push(
+      `${indent}    <subtype id="${escapeXml(subtype.id)}" shape="${escapeXml(subtype.shape)}"${guide}>${escapeXml(`${subtype.useWhen}${boundary}`)}</subtype>`,
+    );
+  }
+  lines.push(`${indent}  </subtypes>`, `${indent}</block>`);
+  return lines;
+}
+
+/**
+ * XML `<block_selection>` body for Layer 1 `docs_begin` guidance, generated directly from `BLOCK_CHOICE_GROUPS`.
+ * A single-shape block is one line. A block with subtypes is a `<block>` element with a `<subtypes>` list.
+ * Every renderer here reads only the entry fields, so a new block with subtypes needs an entry and no renderer change.
+ */
+export function renderBlockSelectionXml(groups: readonly BlockChoiceGroup[] = BLOCK_CHOICE_GROUPS): string {
   const lines: string[] = [`  <block_selection>`];
-  for (const group of BLOCK_CHOICE_GROUPS) {
+  for (const group of groups) {
     lines.push(`    <${group.id} title="${group.title}">`);
     for (const entry of group.entries) {
-      const notForClause = entry.notFor ? ` Avoid for ${entry.notFor.charAt(0).toLowerCase()}${entry.notFor.slice(1)}` : "";
+      if (entry.subtypes?.length) {
+        lines.push(...renderSubtypedBlockXml(entry, "      "));
+        continue;
+      }
+      const notForClause = entry.notFor ? ` Avoid for ${lowerFirst(entry.notFor)}` : "";
       lines.push(`      - Use ${entry.block} for ${entry.shape.toLowerCase()}. ${entry.useWhen}${notForClause}`);
     }
     lines.push(`    </${group.id}>`);

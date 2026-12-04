@@ -31,6 +31,9 @@ export interface ComponentFinding {
 /**
  * The board lints over a canvas sidecar. Edits run the always-on rules and
  * `docs_check` adds the finishing rules, as canvas edits and `canvas_check` do.
+ * The rules, their severities and their words are the canvas package's: this
+ * function renames `message` to `problem` and `suggestion` to `fix`, and
+ * drops the runner's id and the crop region.
  */
 export function canvasFindings(
   canvas: InteractiveCanvasDocument,
@@ -192,9 +195,14 @@ export function sequenceStructuralFindings(
   return findings;
 }
 
-/** Findings that fail a check: errors and warnings. Notes never block. */
+/**
+ * Findings that fail a write or a check: errors only, as the canvas package's
+ * own commit gate blocks (`blockingDiagnostics`). A warning advises: the board
+ * rules family-limit, entity-row-budget, self-loop-clearance and
+ * cardinality-end report in `docs_check` and never refuse a board.
+ */
 export const blockingFindings = (findings: readonly ComponentFinding[]): ComponentFinding[] =>
-  findings.filter((finding) => finding.severity !== "note");
+  findings.filter((finding) => finding.severity === "error");
 
 /** The program text of a saved sequence, as `setProgram` would read it back. */
 export const sequenceProgram = (sequence: SequenceDocument): string => serializeSequenceProgram(sequence);

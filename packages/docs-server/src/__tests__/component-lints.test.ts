@@ -4,7 +4,10 @@ import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import type { SequenceDocument } from "@codecaine-ai/sequence/schema";
 import * as sequencePackage from "@codecaine-ai/sequence";
-import { renderSequencePng, renderSequenceSvgFile, SEQUENCE_IMAGE_MAX_BYTES, SEQUENCE_IMAGE_MAX_EDGE, sequenceLintFindings, sequenceLinter, sequenceStructuralFindings } from "../component-lints";
+import { CANVAS_DIAGRAM_FAMILIES, validateInteractiveCanvasDocument, type InteractiveCanvasDocument } from "@codecaine-ai/canvas/schema";
+import { ALL_BLOCK_CHOICE_ENTRIES } from "@codecaine-ai/docs-model/block-choice";
+import { blockingFindings, canvasFindings, renderSequencePng, renderSequenceSvgFile, SEQUENCE_IMAGE_MAX_BYTES, SEQUENCE_IMAGE_MAX_EDGE, sequenceLintFindings, sequenceLinter, sequenceStructuralFindings } from "../component-lints";
+import { renderCanvasBlockPng, RENDER_IMAGE_MAX_BYTES, RENDER_IMAGE_MAX_EDGE } from "../render-registry";
 
 const participants = [{ id: "client", name: "client", kind: "actor" }, { id: "service", name: "service", kind: "participant" }];
 const message = (n: number) => ({ kind: "message", id: `m${n}`, from: "client", to: "service", line: "sync", text: `request ${n}` });
@@ -143,5 +146,91 @@ describe("sequenceStructuralFindings", () => {
     expect(findings.some((f) => f.rule === "sequence.participant-cap" && f.severity === "warning")).toBe(true);
     expect(findings.some((f) => f.rule === "sequence.message-cap" && f.severity === "warning")).toBe(true);
     expect(sequenceStructuralFindings(doc, { includeAdvisory: false })).toEqual([]);
+  });
+});
+
+/** A board file as the docs server loads it: through the canvas validator. */
+function loadBoard(file: Record<string, unknown>): InteractiveCanvasDocument {
+  const validated = validateInteractiveCanvasDocument({ schemaVersion: 1, id: "board", title: "Board", mode: "diagram", ...file });
+  if (!validated.ok) throw new Error(validated.issues.map((issue) => `${issue.path}: ${issue.message}`).join("; "));
+  return validated.document;
+}
+const PRIMARY_KEY = { id: "id", name: "id", type: "text", key: "PK" };
+const entityCard = (id: string, at: { x: number; y: number }, rows: unknown[] = [PRIMARY_KEY]) => ({ id, type: "entity", text: id, geometry: { ...at, width: 240, height: 80 }, rows });
+const state = (id: string, x: number) => ({ id, type: "process", text: id, geometry: { x, y: 1400, width: 160, height: 80 } });
+const LONG_LABEL = "retry with exponential backoff and jitter";
+
+/**
+ * A data-model board with one defect for each family, entity and self-loop rule:
+ * 12 nodes (the budget is 9), a card with 9 rows (the budget is 8), a wire end on a row its card does not have,
+ * a relation with no cardinality, and two self-loops on neighboring boxes whose labels meet.
+ */
+const DEFECT_BOARD = {
+  family: "data-model",
+  objects: [
+    entityCard("runs", { x: 0, y: 0 }, [PRIMARY_KEY, { id: "parent", name: "parent_run_id", type: "text", key: "FK", optional: true }]),
+    entityCard("events", { x: 400, y: 0 }, Array.from({ length: 9 }, (_, index) => ({ id: `f${index}`, name: `field_${index}`, type: "text" }))),
+    ...Array.from({ length: 8 }, (_, index) => entityCard(`table_${index}`, { x: (index % 4) * 400, y: 800 + Math.floor(index / 4) * 200 })),
+    state("worker", 0),
+    state("poller", 180),
+  ],
+  connections: [
+    { id: "parent", from: { objectId: "runs", rowId: "parent" }, to: { objectId: "runs", rowId: "id" }, cardinality: { from: "0..*", to: "0..1" } },
+    { id: "ghost", from: { objectId: "events", rowId: "gone" }, to: { objectId: "runs", rowId: "id" }, cardinality: { from: "0..*", to: "1" } },
+    { id: "bare", from: { objectId: "events", rowId: "f0" }, to: { objectId: "runs", rowId: "id" } },
+    { id: "worker-retry", from: { objectId: "worker" }, to: { objectId: "worker" }, label: LONG_LABEL },
+    { id: "poller-retry", from: { objectId: "poller" }, to: { objectId: "poller" }, label: LONG_LABEL },
+  ],
+};
+
+describe("canvasFindings", () => {
+  test("a data-model board reports each family, entity and self-loop rule at the canvas package's severity, and only the error blocks", () => {
+    const findings = canvasFindings(loadBoard(DEFECT_BOARD), { finishing: true });
+    expect(findings.map(({ rule, severity, at }) => ({ rule, severity, at }))).toEqual([
+      { rule: "dangling-row", severity: "error", at: ["ghost", "events"] },
+      { rule: "family-limit", severity: "warning", at: undefined },
+      { rule: "entity-row-budget", severity: "warning", at: ["events"] },
+      { rule: "self-loop-clearance", severity: "warning", at: ["worker-retry", "poller-retry"] },
+      { rule: "cardinality-end", severity: "warning", at: ["bare", "events", "runs"] },
+    ]);
+    // Each finding carries the measured fact and the fix, in the canvas package's words.
+    expect(findings.find((finding) => finding.rule === "entity-row-budget")).toMatchObject({
+      problem: "entity events shows 9 rows, over the budget of 8",
+      fix: expect.stringContaining("events"),
+    });
+    expect(blockingFindings(findings).map((finding) => finding.rule)).toEqual(["dangling-row"]);
+  });
+
+  test("the same cards with valid row ends, a cardinality at each end and no family over budget report nothing", () => {
+    const clean = loadBoard({
+      family: "data-model",
+      objects: [DEFECT_BOARD.objects[0], entityCard("sessions", { x: 400, y: 0 })],
+      connections: [
+        DEFECT_BOARD.connections[0],
+        { id: "owns", from: { objectId: "runs", rowId: "id" }, to: { objectId: "sessions", rowId: "id" }, cardinality: { from: "0..*", to: "1" } },
+      ],
+    });
+    expect(canvasFindings(clean, { finishing: true })).toEqual([]);
+  });
+});
+
+describe("renderCanvasBlockPng", () => {
+  test("a board of entity cards, row ends, cardinality marks and self-loops renders as a PNG inside the edge and byte limits", async () => {
+    const image = await renderCanvasBlockPng(loadBoard(DEFECT_BOARD));
+    const png = Buffer.from(image.data, "base64");
+    expect(image.mimeType).toBe("image/png");
+    expect(png.subarray(1, 4).toString("latin1")).toBe("PNG");
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([image.width, image.height]);
+    expect(Math.max(image.width, image.height)).toBeLessThanOrEqual(RENDER_IMAGE_MAX_EDGE);
+    expect(png.byteLength).toBeLessThanOrEqual(RENDER_IMAGE_MAX_BYTES);
+    // The board is 1,440 px wide and 1,480 px tall before padding: a render that lost the cards would be far smaller.
+    expect(Math.min(image.width, image.height)).toBeGreaterThan(1000);
+  });
+});
+
+describe("canvas families in the block-choice map", () => {
+  test("the canvas entry lists every family the canvas package accepts, in its order", () => {
+    const canvas = ALL_BLOCK_CHOICE_ENTRIES.find((entry) => entry.block === "canvas");
+    expect(canvas?.subtypes?.map((subtype) => subtype.id)).toEqual([...CANVAS_DIAGRAM_FAMILIES]);
   });
 });

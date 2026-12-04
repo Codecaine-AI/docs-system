@@ -323,6 +323,60 @@ describe("POST /api/ops forwarded canvas actions", () => {
     expect(body.canvas_hash).toBe(createContentHash(persistedBytes));
   });
 
+  test("forwards an entity card with rows, then a row-to-row self-loop with a cardinality at each end", async () => {
+    const action = (name: string, params: Record<string, unknown>) =>
+      postJson("/api/ops", { path: BUNDLE_PATH, ops: [{ type: "componentAction", blockId: "canvas-1", action: `canvas.${name}`, params }] });
+    const rows = [
+      { id: "id", name: "id", type: "text", key: "PK" },
+      { id: "parent", name: "parent_run_id", type: "text", key: "FK", optional: true },
+    ];
+    const card = await action("addObject", {
+      object: { id: "runs", type: "entity", text: "agent_runs", geometry: { x: 0, y: 200, width: 280, height: 120 }, rows },
+    });
+    expect(card.status).toBe(200);
+    const loop = await action("addConnection", {
+      connection: {
+        id: "runs-parent",
+        from: { objectId: "runs", rowId: "parent" },
+        to: { objectId: "runs", rowId: "id" },
+        cardinality: { from: "0..*", to: "0..1" },
+      },
+    });
+    expect(loop.status).toBe(200);
+
+    const persisted = JSON.parse(await readFile(join(docsRoot, CANVAS_REL_PATH), "utf8")) as {
+      objects: Array<{ id: string; type: string; rows?: unknown }>;
+      connections: unknown[];
+    };
+    expect(persisted.objects.find((object) => object.id === "runs")).toMatchObject({ type: "entity", rows });
+    expect(persisted.connections).toEqual([
+      expect.objectContaining({
+        id: "runs-parent",
+        from: { objectId: "runs", rowId: "parent" },
+        to: { objectId: "runs", rowId: "id" },
+        cardinality: { from: "0..*", to: "0..1" },
+      }),
+    ]);
+  });
+
+  test("returns 400 with the reason, and writes nothing, when a forwarded action names an object that is not on the board", async () => {
+    const response = await postJson("/api/ops", {
+      path: BUNDLE_PATH,
+      ops: [{
+        type: "componentAction",
+        blockId: "canvas-1",
+        action: "canvas.updateObject",
+        params: { objectId: "ghost", patch: { collapsed: true } },
+      }],
+    });
+    expect(response.status).toBe(400);
+    const body = (await response.json()) as { detail: string; issues: Array<{ path: string; message: string }> };
+    expect(body.detail).toContain("nothing saved");
+    expect(body.detail).toContain("ghost");
+    expect(body.issues).toEqual([{ path: "$.operations[0]", message: expect.stringContaining("ghost") }]);
+    expect(await readFile(join(docsRoot, CANVAS_REL_PATH), "utf8")).toBe(initialCanvasBytes);
+  });
+
   test("refuses a forwarded write through a canvases symlink outside docsRoot", async () => {
     const outsideRoot = await mkdtemp(join(tmpdir(), "docs-server-canvas-outside-"));
     const outsideCanvas = join(outsideRoot, "flow.canvas.json");
