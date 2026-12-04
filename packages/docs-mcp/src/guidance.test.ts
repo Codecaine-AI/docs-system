@@ -3,7 +3,7 @@ import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promi
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { WRITING_GUIDE } from "@codecaine-ai/sequence/language";
-import { SEQUENCE_WRITING_SOURCE, chartGuidesSection, loadGuidance, guidanceTopics, trimLintedSequenceWritingGuide } from "./guidance";
+import { SEQUENCE_WRITING_SOURCE, canvasFamilyGuidesSection, chartGuidesSection, loadGuidance, guidanceTopics, trimLintedSequenceWritingGuide } from "./guidance";
 import { ALL_COMPONENTS } from "../../docs-model/src/components";
 import { AUTHORING_BUNDLES, STANDARDS_BUNDLES, STYLE_GUIDE_BUNDLES, WORKFLOW_BUNDLES, assembleAuthoringGuidance, componentGuidance } from "../../docs-model/src/authoring-guidance";
 
@@ -22,8 +22,8 @@ test("external guidance uses the shared renderer and covers every registered com
   })));
   // The trimmed sequence package WRITING_GUIDE follows the corpus guidance (lint-covered reader rules removed).
   const trimmedSequence = trimLintedSequenceWritingGuide(WRITING_GUIDE);
-  // The chart guides close the text, one page per chartType.
-  expect(snapshot.text).toBe(`${assembled}\n<sequence_writing source="${SEQUENCE_WRITING_SOURCE}">\n${trimmedSequence.trimEnd()}\n</sequence_writing>\n${chartGuidesSection()}`);
+  // The chart guides and the 5 Canvas family guides close the text.
+  expect(snapshot.text).toBe(`${assembled}\n<sequence_writing source="${SEQUENCE_WRITING_SOURCE}">\n${trimmedSequence.trimEnd()}\n</sequence_writing>\n${chartGuidesSection()}\n${canvasFamilyGuidesSection()}`);
   expect(trimmedSequence).not.toContain("Keep a plain-words label to 40 characters or fewer");
   expect(trimmedSequence).not.toContain("Keep a guard to 60 characters or fewer");
   expect(trimmedSequence).not.toContain("Keep a diagram to about 5 participants and 20 messages");
@@ -66,6 +66,10 @@ test("guidance topics split the snapshot into whole pages without losing text", 
   expect(pages(text("standards-code-mapping"))).toEqual(["10-system-design/10-doc-standards/50-code-mapping"]);
   expect(topics.find(topic => topic.topic === "standards-layout-patterns")?.covers).toContain("starting or reorganizing a corpus");
   expect(topics.find(topic => topic.topic === "standards-code-mapping")?.covers).toContain("Optional code mapping standard");
+  for (const family of ["system-map", "flow", "hierarchy", "state-machine", "data-model"] as const) {
+    expect(text(family), family).toContain(`<canvas_family_guide topic="${family}">`);
+  }
+  expect(text("data-model")).toContain("9 entities per domain section");
   expect(text("all")).toBe(snapshot.text);
   // Topics reuse the snapshot's own lines, and together they cover every line, so no section can drop out.
   const lines = new Set(snapshot.text.split("\n"));
