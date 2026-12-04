@@ -87,3 +87,19 @@ data: BarData | LineData | ScatterData | HeatmapData | TimelineData | GanttData 
 ## Typed Actions
 
 The chart family has no typed actions. An agent edits a chart with `updateBlock` in docs_apply_ops, which checks the new props with checkStateProps.
+
+## Lints and Checks
+
+These block-specific checks run under Lints and Checks when an agent writes or checks this block.
+
+**Block Lints and Checks**
+
+| Rule ID | Engine | Policy | What It Checks |
+| --- | --- | --- | --- |
+| `chart.cap` | Rules | Gate | Keep each chart within its chart type cap, such as 8 bar categories |
+| `chart.dates` | Rules | Gate | End gantt tasks after they start, keep today near them, and order line dates |
+| `chart.focal` | Rules | Gate | Set a chart focal only to a category, series, heatmap row, or item id |
+| `chart.min` | Rules | Gate | Meet each chart type minimum, such as 4 x values on a line chart |
+| `chart.text` | Rules | Gate | Set a title of 60 characters or fewer, a summary, and no bar y.min |
+| `chart.unique-id` | Rules | Gate | Give each chart category, x value, series, row, column, and item a unique name |
+| `chart.threshold` | Rules | Advise | Keep each quadrant chart score off 0.5 so every item sits in one quadrant |

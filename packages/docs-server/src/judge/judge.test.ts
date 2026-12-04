@@ -145,6 +145,23 @@ describe("Decisions Judge and Eval Harness (cp3)", () => {
     expect(report.meetsBar).toBe(true);
   });
 
+  test("evaluateCheck sends each diagram-readable case as its own block type with its fixture PNG", async () => {
+    const check = JUDGE_CHECKS.find((c) => c.id === "judge.diagram-readable")!;
+    const seen = new Map<string, { blockType: string; hasImage: boolean }>();
+    const adapter: JudgeAdapter = {
+      name: "mock",
+      model: "gpt-6-luna",
+      async evaluate({ block }) {
+        seen.set(block.blockId, { blockType: block.blockType, hasImage: Boolean(block.imageBase64) });
+        return new Map([[check.id, 0]]);
+      },
+    };
+    await evaluateCheck(check, adapter);
+    expect(seen.get("dr-t1")).toEqual({ blockType: "canvas", hasImage: false });
+    expect(seen.get("drc-t1")).toEqual({ blockType: "chart", hasImage: true });
+    expect(seen.get("drc-h4")).toEqual({ blockType: "chart", hasImage: true });
+  });
+
   test("buildJudgeBlockInput attaches surrounding sibling prose to structured-table and invalidates contentHash on prose edits", () => {
     const makeDoc = (beforeText: string): DocDocument => ({
       schemaVersion: 1,

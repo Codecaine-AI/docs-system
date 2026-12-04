@@ -299,8 +299,8 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
 
         let imageBase64 = params.renderedImages?.get(blockId);
         if (!imageBase64 && applicable.some((c) => c.requiresImage)) {
-          if (block.type === "html") {
-            const rendered = await raceDeadline(renderRegistry.renderBlock({ blockId, blockType: "html", doc: params.doc }, renderOpts));
+          if (block.type === "html" || block.type === "chart") {
+            const rendered = await raceDeadline(renderRegistry.renderBlock({ blockId, blockType: block.type, doc: params.doc }, renderOpts));
             imageBase64 = rendered?.data;
           } else if (block.type === "sequence" || block.type === "canvas") {
             let sidecar = params.sidecars?.get(blockId);
@@ -441,7 +441,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
       });
       const rawBlocking: Issue[] = [...blocking, ...gated.blocking];
 
-      // Render touched html blocks, and touched text/table blocks with a layout issue (including advisory layout.table-fit).
+      // Render touched html and chart blocks, and touched text/table blocks with a layout issue (including advisory layout.table-fit).
       const layoutIssues: Issue[] = [
         ...rawBlocking,
         ...lintDocument(result.doc, { phase: "complete" })
@@ -452,7 +452,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
       for (const blockId of touched) {
         const block = result.doc.blocks[blockId];
         if (!block) continue;
-        if (block.type === "html" || block.type === "structured-table" || block.type === "paragraph") {
+        if (block.type === "html" || block.type === "chart" || block.type === "structured-table" || block.type === "paragraph") {
           const rendered = await renderRegistry.renderBlock(
             { blockId, blockType: block.type, doc: result.doc, issues: layoutIssues },
             renderOpts,

@@ -270,4 +270,41 @@ describe("RenderRegistry (cp2)", () => {
       rmSync(docsRoot, { recursive: true, force: true });
     }
   }, 30_000);
+  test("a write that touches a chart block returns its PNG, and an invalid chart write returns none", async () => {
+    const docsRoot = mkdtempSync(join(tmpdir(), "docs-render-chart-"));
+    try {
+      const tools = createDocsTools({
+        resolveProject: async () => ({ id: "p", docsRoot }),
+        renderRegistry: createDefaultRenderRegistry(),
+        renderBudgetMs: 10_000,
+      });
+      const byName = new Map(tools.map((t) => [t.name, t]));
+      const ctx = { taskId: "task-chart" };
+      const created = await byName.get("docs_create")!.execute(
+        { project: "p", path: "20-charts", title: "Charts", expected_absent: true },
+        ctx,
+      );
+      const insertChart = (hash: string, index: number, props: Record<string, unknown>) =>
+        byName.get("docs_insert")!.execute(
+          { project: "p", path: "20-charts", expected_hash: hash, parentId: "root", index, type: "chart", props },
+          ctx,
+        );
+
+      const valid = await insertChart(String(created.structuredContent!.hash), 0, {
+        chartType: "bar",
+        title: "Weekly saves",
+        summary: "W3 peaked.",
+        focal: "W3",
+        data: { categories: ["W1", "W2", "W3"], series: [{ name: "Saves", values: [12, 31, 22] }] },
+      });
+      const chartId = String(valid.structuredContent!.blockId);
+      expect(valid.content).toContainEqual({ type: "text", text: `block: ${chartId}` });
+      expect(valid.content.filter((c) => c.type === "image")).toHaveLength(1);
+
+      const invalid = await insertChart(String(valid.structuredContent!.hash), 1, { chartType: "bar", title: "No data", summary: "None." });
+      expect(invalid.content.filter((c) => c.type === "image")).toHaveLength(0);
+    } finally {
+      rmSync(docsRoot, { recursive: true, force: true });
+    }
+  });
 });

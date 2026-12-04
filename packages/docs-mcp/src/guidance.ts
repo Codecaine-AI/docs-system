@@ -14,6 +14,7 @@ import {
   guidanceBundleFile,
   type ComponentGuidance,
 } from "../../docs-model/src/authoring-guidance";
+import { CHART_GUIDES } from "../../docs-model/src/components/chart/guide";
 import { validateDocDocument } from "../../docs-model/src/doc-schema";
 import { projectToMarkdown } from "../../docs-model/src/project-markdown";
 import { readSetting } from "./codecaine-env";
@@ -36,11 +37,14 @@ export type GuidanceSnapshot = {
   componentReferences: Record<string, string>;
 };
 const hashGuidanceContent = (content: string): string => createHash("sha256").update(content).digest("hex");
+/** The chart guides, one docs_guidance topic per chartType. */
+const CHART_GUIDES_SOURCE = "packages/docs-model/src/components/chart/guide.ts";
 const runtimeFiles = [
   "packages/docs-model/src/authoring-guidance.ts",
   "packages/docs-model/src/block-choice.ts",
   "packages/docs-model/src/visual-component-guidance.ts",
   "packages/docs-model/src/project-markdown.ts",
+  CHART_GUIDES_SOURCE,
   ...componentGuidance().map(component => `packages/docs-model/src/components/${component.name}/manifest.ts`),
 ];
 // JavaScript metadata is imported once. A service restart is necessary after its sources change.
@@ -105,6 +109,13 @@ export function trimLintedSequenceWritingGuide(guide: string): string {
 const sequenceWritingSection = (guide: string): string =>
   `<sequence_writing source="${SEQUENCE_WRITING_SOURCE}">\n${trimLintedSequenceWritingGuide(guide).trimEnd()}\n</sequence_writing>`;
 
+/** The chart guides section: one `<chart_guide>` page per chartType, split into topics `chart-<chartType>`. */
+export const chartGuidesSection = (): string => [
+  `<chart_guides source="${CHART_GUIDES_SOURCE}">`,
+  ...CHART_GUIDES.map(guide => `<chart_guide topic="${guide.topic}">\n${guide.text}\n</chart_guide>`),
+  `</chart_guides>`,
+].join("\n");
+
 /** Guidance could not be read: a file is missing or not a valid doc, a section is missing, or the runtime changed. */
 class GuidanceInvalid extends Data.TaggedError("GuidanceInvalid")<{ readonly message: string }> {}
 
@@ -160,7 +171,7 @@ export const loadGuidanceEffect = Effect.fn("guidance.load")(function* (options:
   }
   const trimmedSequenceGuide = trimLintedSequenceWritingGuide(WRITING_GUIDE);
   sources.push({ path: SEQUENCE_WRITING_SOURCE, sha256: hashGuidanceContent(trimmedSequenceGuide), kind: "sequence-writing" });
-  const text = `${assembleAuthoringGuidance(docsRoot, inputs)}\n${sequenceWritingSection(WRITING_GUIDE)}`;
+  const text = `${assembleAuthoringGuidance(docsRoot, inputs)}\n${sequenceWritingSection(WRITING_GUIDE)}\n${chartGuidesSection()}`;
   // Include the projection itself so a changed projection dependency cannot keep the old identity.
   const problem = splitTopics({ text }).problem;
   if (problem) return yield* new GuidanceInvalid({ message: problem });
@@ -190,7 +201,7 @@ const STANDARDS_COVERS: Readonly<Record<string, string>> = {
   "10-system-design/10-doc-standards/50-code-mapping": "Optional code mapping standard. Read when linking docs directly to repo-relative source files, symbols, or lines.",
 };
 /** Topic names in index order. Each stays small enough for a client to show inline, except `all`, the unsplit text. */
-export const GUIDANCE_TOPICS: readonly string[] = ["style", "workflow", "components", ...STANDARDS_BUNDLES.map(standardsTopic), "sequence-writing", "all"];
+export const GUIDANCE_TOPICS: readonly string[] = ["style", "workflow", "components", ...STANDARDS_BUNDLES.map(standardsTopic), "sequence-writing", ...CHART_GUIDES.map(guide => guide.topic), "all"];
 const unescapeAttribute = (value: string): string => value.replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 
 /**
@@ -226,6 +237,7 @@ function splitTopics(snapshot: Pick<GuidanceSnapshot, "text">): { topics: Guidan
   const style = section("docs_style_guide");
   const standards = section("docs_structure_standards");
   const workflow = section("docs_editor_workflow");
+  const chart = section("chart_guides");
   const topics: GuidanceTopic[] = [
     { topic: "style", title: "Style Guide", covers: `Style guide pages ${STYLE_GUIDE_BUNDLES.map(bundle => page(style, bundle).title).join(", ").replace(/, ([^,]*)$/, " and $1")}. Required once per task before the first edit.`, text: style.join("\n") },
     { topic: "workflow", title: page(workflow, WORKFLOW_BUNDLES[0]!).title, covers: "Editor workflow: the task steps, requests, page titles, page and asset management, and html blocks.", text: workflow.join("\n") },
@@ -235,6 +247,13 @@ function splitTopics(snapshot: Pick<GuidanceSnapshot, "text">): { topics: Guidan
       return { topic: standardsTopic(bundle), title: `${doc.title} Standard`, covers: STANDARDS_COVERS[bundle] ?? `${doc.title} standard.`, text: [standards[0]!, ...doc.lines, standards.at(-1)!].join("\n") };
     }),
     { topic: "sequence-writing", title: "Sequence Writing", covers: "The sequence language, column order, the writing rules for sequence programs, and the sequence design decisions. Required once per task before a sequence program or a new sequence sidecar.", text: section("sequence_writing").join("\n") },
+    ...CHART_GUIDES.map(guide => {
+      // Each chart topic is its one page inside the section's opening and closing lines.
+      const start = chart.indexOf(`<chart_guide topic="${guide.topic}">`);
+      const end = start < 0 ? -1 : chart.indexOf("</chart_guide>", start);
+      if (end < 0) missing(`Authoring guidance has no ${guide.topic} chart guide.`);
+      return { topic: guide.topic, title: guide.title, covers: guide.covers, text: end < 0 ? "" : [chart[0]!, ...chart.slice(start, end + 1), chart.at(-1)!].join("\n") };
+    }),
     { topic: "all", title: "All Guidance", covers: "Every topic in one text. Prefer single topics.", text: snapshot.text },
   ];
   return problem === undefined ? { topics } : { topics, problem };

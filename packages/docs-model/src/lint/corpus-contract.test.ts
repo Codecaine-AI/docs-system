@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import {
   callStackLintRules,
+  chartLintRules,
   codeExtraLintRules,
   componentTreeExtraLintRules,
   fileExplorerLintRules,
@@ -73,6 +74,7 @@ test("every lint references valid corpus guidance and lives on its owning standa
     ...stackExtraLintRules,
     ...callStackLintRules,
     ...componentTreeExtraLintRules,
+    ...chartLintRules,
   ];
   for (const rule of blockRulePacks) {
     expect(rule.docsPath.startsWith(VOCAB_PREFIX)).toBe(true);

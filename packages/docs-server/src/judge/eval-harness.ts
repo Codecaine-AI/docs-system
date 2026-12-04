@@ -56,7 +56,7 @@ export async function evaluateCheck(
     const probs = await adapter.evaluate({
       block: {
         blockId: c.id,
-        blockType: check.appliesTo[0]!,
+        blockType: c.blockType ?? check.appliesTo[0]!,
         contentHash,
         text: c.text,
         json: c.json,

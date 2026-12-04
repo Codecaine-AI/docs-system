@@ -5,6 +5,7 @@ import type { DocDocument, Issue } from "@codecaine-ai/docs-model";
 import { isBareBundleSrc } from "@codecaine-ai/docs-model/bundle-src";
 import {
   callStackLintRules,
+  chartLintRules,
   codeExtraLintRules,
   componentTreeExtraLintRules,
   fileExplorerLintRules,
@@ -52,6 +53,7 @@ const CP4_LINT_RULES = [
   ...stackExtraLintRules,
   ...callStackLintRules,
   ...componentTreeExtraLintRules,
+  ...chartLintRules,
 ];
 
 /** Tree rules a task that created a page answers for on its folder. */

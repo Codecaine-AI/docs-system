@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import type { Resvg as ResvgClass } from "@resvg/resvg-js";
-import type { DocDocument, Issue } from "@codecaine-ai/docs-model";
+import { readChartSpec, type ChartSpec, type DocDocument, type Issue } from "@codecaine-ai/docs-model";
+import { isChartEmpty, renderChartSvg, svgToString, type SvgNode } from "@codecaine-ai/docs-model/chart-render";
 import { renderDocumentToSvg } from "@codecaine-ai/canvas/render";
 import { renderSequenceSvgString, type SequenceDocument } from "@codecaine-ai/sequence";
 import type { RenderedImage } from "./component-lints";
@@ -213,6 +214,28 @@ export async function renderCanvasBlockPng(
   return rasterizeSvgToPng(svg, options);
 }
 
+/** The page color a chart sits on. Heatmap value halos use the same token. */
+const CHART_PAGE_FILL = "var(--docs-page, #fdfdfd)";
+
+/**
+ * The wide (720 unit) chart SVG, sized in pixels and laid on the page color,
+ * so the PNG shows the chart as a reader sees it on a light page.
+ */
+export function chartRasterSvg(spec: ChartSpec): string {
+  const node = renderChartSvg(spec, { layout: "wide" });
+  const [, , width, height] = String(node.attrs.viewBox).split(/\s+/).map(Number);
+  const page: SvgNode = { tag: "rect", attrs: { x: 0, y: 0, width: width!, height: height!, fill: CHART_PAGE_FILL }, children: [] };
+  return svgToString({ ...node, attrs: { ...node.attrs, width: width!, height: height! }, children: [page, ...node.children] });
+}
+
+/** Render a chart spec to PNG via the pure chart SVG renderer and resvg. CSS variables resolve to their light values. */
+export async function renderChartBlockPng(
+  spec: ChartSpec,
+  options: { budgetMs?: number } = {},
+): Promise<RenderedImage> {
+  return rasterizeSvgToPng(chartRasterSvg(spec), options);
+}
+
 /**
  * Registry of block-type renderers with per-block timeout budgeting and fail-open semantics.
  * A renderer error or budget overrun logs the reason and returns null so writes still save.
@@ -272,7 +295,7 @@ export class RenderRegistry {
   }
 }
 
-/** Create a RenderRegistry pre-populated with the built-in Sequence and Canvas resvg renderers. */
+/** Create a RenderRegistry pre-populated with the built-in Sequence, Canvas and Chart resvg renderers. */
 export function createDefaultRenderRegistry(): RenderRegistry {
   const registry = new RenderRegistry();
   registry.register("sequence", async (input) => {
@@ -282,6 +305,14 @@ export function createDefaultRenderRegistry(): RenderRegistry {
   registry.register("canvas", async (input) => {
     if (!input.sidecar) return null;
     return renderCanvasBlockPng(input.sidecar as CanvasDocumentInput, { budgetMs: input.budgetMs });
+  });
+  // A chart keeps its spec in block props. An invalid or empty spec draws nothing: the write reports its issues.
+  registry.register("chart", async (input) => {
+    const block = input.doc?.blocks[input.blockId];
+    if (block?.type !== "chart") return null;
+    const read = readChartSpec(block.props);
+    if (!read.ok || isChartEmpty(read.spec)) return null;
+    return renderChartBlockPng(read.spec, { budgetMs: input.budgetMs });
   });
   return registry;
 }

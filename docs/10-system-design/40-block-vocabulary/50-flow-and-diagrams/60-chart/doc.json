@@ -25,7 +25,10 @@
         "chart-render-3",
         "chart-render-4",
         "chart-h-actions",
-        "chart-actions"
+        "chart-actions",
+        "h-lints-and-checks",
+        "p-lints-and-checks",
+        "tbl-lints-and-checks"
       ]
     },
     "chart-intro": {
@@ -424,6 +427,149 @@
           "insert": " in docs_apply_ops, which checks the new props with checkStateProps."
         }
       ],
+      "children": []
+    },
+    "h-lints-and-checks": {
+      "id": "h-lints-and-checks",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Lints and Checks"
+        }
+      ],
+      "children": []
+    },
+    "p-lints-and-checks": {
+      "id": "p-lints-and-checks",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "These block-specific checks run under "
+        },
+        {
+          "insert": "Lints and Checks",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks"
+            }
+          }
+        },
+        {
+          "insert": " when an agent writes or checks this block."
+        }
+      ],
+      "children": []
+    },
+    "tbl-lints-and-checks": {
+      "id": "tbl-lints-and-checks",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Rule ID",
+          "Engine",
+          "Policy",
+          "What It Checks"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "insert": "chart.cap",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Keep each chart within its chart type cap, such as 8 bar categories"
+          ],
+          [
+            [
+              {
+                "insert": "chart.dates",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "End gantt tasks after they start, keep today near them, and order line dates"
+          ],
+          [
+            [
+              {
+                "insert": "chart.focal",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Set a chart focal only to a category, series, heatmap row, or item id"
+          ],
+          [
+            [
+              {
+                "insert": "chart.min",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Meet each chart type minimum, such as 4 x values on a line chart"
+          ],
+          [
+            [
+              {
+                "insert": "chart.text",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Set a title of 60 characters or fewer, a summary, and no bar y.min"
+          ],
+          [
+            [
+              {
+                "insert": "chart.unique-id",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Give each chart category, x value, series, row, column, and item a unique name"
+          ],
+          [
+            [
+              {
+                "insert": "chart.threshold",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Advise",
+            "Keep each quadrant chart score off 0.5 so every item sits in one quadrant"
+          ]
+        ],
+        "title": "Block Lints and Checks"
+      },
       "children": []
     }
   }
