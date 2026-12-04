@@ -133,8 +133,9 @@ test("docs_guidance lists topics by default and serves each topic from the task 
     const read = result.structuredContent as Record<string, any>;
     expect([entry.topic, read.snapshot_id, read.guidance.length]).toEqual([entry.topic, task.snapshot_id, entry.chars]);
     // Each topic stays small enough for a client to show inline. Only the unsplit text is larger.
-    // style carries three pages (writing style, structure, STE profile); components carries the block-choice map and catalog.
-    const cap = entry.topic === "style" ? 35_000 : entry.topic === "components" ? 30_000 : 20_000;
+    // style carries three pages (writing style, structure, STE profile); components carries the block-choice map and catalog,
+    // which grew past 30,000 bytes when chart added its 7 chartType subtypes.
+    const cap = entry.topic === "style" || entry.topic === "components" ? 35_000 : 20_000;
     if (entry.topic !== "all") expect([entry.topic, Buffer.byteLength((result.content[0] as { text: string }).text) < cap]).toEqual([entry.topic, true]);
   }
   expect((await invoke("docs_guidance", { task_id: task.task_id, topic: "style" })).guidance).toContain("<docs_style_guide");

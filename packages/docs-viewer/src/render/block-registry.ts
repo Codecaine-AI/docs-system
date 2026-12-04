@@ -19,6 +19,7 @@ import { descriptors as callStackDescriptors } from "../components/call-stack/de
 import { descriptors as componentTreeDescriptors } from "../components/component-tree/descriptor";
 import { descriptors as pseudocodeDescriptors } from "../components/pseudocode/descriptor";
 import { descriptors as fileExplorerDescriptors } from "../components/file-explorer/descriptor";
+import { descriptors as chartDescriptors } from "../components/chart/descriptor";
 
 /** What a `canvas` block hands `ctx.renderCanvas`. */
 export type DocCanvasEmbedInput = {
@@ -106,6 +107,7 @@ const COMPONENT_DESCRIPTORS: readonly DocBlockDescriptor[][] = [
   componentTreeDescriptors,
   pseudocodeDescriptors,
   fileExplorerDescriptors,
+  chartDescriptors,
 ];
 
 function buildRegistry(): Map<DocBlockType, DocBlockDescriptor> {

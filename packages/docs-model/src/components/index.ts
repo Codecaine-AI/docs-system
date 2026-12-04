@@ -18,6 +18,7 @@ import { callStackComponent } from "./call-stack";
 import { componentTreeComponent } from "./component-tree";
 import { pseudocodeComponent } from "./pseudocode";
 import { fileExplorerComponent } from "./file-explorer";
+import { chartComponent } from "./chart";
 import type {
   BlockStateDefinition,
   ComponentAction,
@@ -79,6 +80,19 @@ export { COMPONENT_TREE_KINDS, componentTreeComponent, readComponentTree } from 
 export type { OutlineChange, OutlineRow } from "./shared/outline-rows";
 export { pseudocodeComponent } from "./pseudocode";
 export { fileExplorerComponent } from "./file-explorer";
+export { chartComponent, CHART_TYPES, isChartType, readChartSpec } from "./chart";
+export type {
+  BarData,
+  ChartAxis,
+  ChartSpec,
+  ChartType,
+  GanttData,
+  HeatmapData,
+  LineData,
+  QuadrantData,
+  ScatterData,
+  TimelineData,
+} from "./chart";
 
 export const ALL_COMPONENTS: readonly ComponentBundle[] = [
   richTextComponent,
@@ -95,6 +109,7 @@ export const ALL_COMPONENTS: readonly ComponentBundle[] = [
   componentTreeComponent,
   pseudocodeComponent,
   fileExplorerComponent,
+  chartComponent,
 ];
 
 export const COMPONENT_BY_TYPE: ReadonlyMap<DocBlockType, ComponentBundle> = new Map(

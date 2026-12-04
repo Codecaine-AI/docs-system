@@ -33,6 +33,7 @@ const CARRIES_TEXT = {
   "component-tree": false,
   pseudocode: true,
   "file-explorer": false,
+  chart: false,
 } as const;
 
 const ACTION_KEYS = [

@@ -27,6 +27,13 @@ export type BlockStateDefinition = {
    * `basePath` (e.g. `${basePath}.rows[1][2]`).
    */
   check?(props: Record<string, unknown>, basePath: string): DocValidationIssue[];
+  /**
+   * Optional findings to use when the schema fails, in place of the generic
+   * schema errors. A type whose schema holds a union of shapes uses it to
+   * name only the fields of the shape its discriminator picks. Return null
+   * to keep the generic errors.
+   */
+  schemaIssues?(props: Record<string, unknown>, basePath: string): DocValidationIssue[] | null;
 };
 
 // Port note (S-ALIAS): ComponentActionResult stays a TypeScript type: it uses the imported type DeltaSpan.

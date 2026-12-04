@@ -1,0 +1,430 @@
+{
+  "schemaVersion": 1,
+  "id": "doc-9f130f41f1b7b05df048f9f4d3ec896e",
+  "title": "Chart",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": [
+        "chart-intro",
+        "chart-h-example",
+        "chart-example-lead",
+        "chart-example",
+        "chart-h-types",
+        "chart-types-lead",
+        "chart-types",
+        "chart-h-state",
+        "chart-state-lead",
+        "chart-state",
+        "chart-h-render",
+        "chart-render-1",
+        "chart-render-2",
+        "chart-render-3",
+        "chart-render-4",
+        "chart-h-actions",
+        "chart-actions"
+      ]
+    },
+    "chart-intro": {
+      "id": "chart-intro",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The chart component owns one block type, "
+        },
+        {
+          "insert": "chart",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". It draws numbers or dates as a bar, line, scatter, heatmap, timeline, Gantt or quadrant chart from a small JSON spec in the block props. The "
+        },
+        {
+          "insert": "chartType",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " field picks the chart and the shape of "
+        },
+        {
+          "insert": "data",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and the block choice catalog lists each chart type as a subtype."
+        }
+      ],
+      "children": []
+    },
+    "chart-h-example": {
+      "id": "chart-h-example",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Example"
+        }
+      ],
+      "children": []
+    },
+    "chart-example-lead": {
+      "id": "chart-example-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "This bar chart gives the focal week the accent color and draws every other bar in the muted ink color."
+        }
+      ],
+      "children": []
+    },
+    "chart-example": {
+      "id": "chart-example",
+      "type": "chart",
+      "props": {
+        "chartType": "bar",
+        "title": "Weekly page saves",
+        "summary": "Saves rose to 412 in week 6, the week autosave shipped.",
+        "focal": "W6",
+        "y": {
+          "label": "Saves"
+        },
+        "data": {
+          "categories": [
+            "W1",
+            "W2",
+            "W3",
+            "W4",
+            "W5",
+            "W6"
+          ],
+          "series": [
+            {
+              "name": "saves",
+              "values": [
+                210,
+                240,
+                225,
+                265,
+                280,
+                412
+              ]
+            }
+          ]
+        }
+      },
+      "children": []
+    },
+    "chart-h-types": {
+      "id": "chart-h-types",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Chart Types"
+        }
+      ],
+      "children": []
+    },
+    "chart-types-lead": {
+      "id": "chart-types-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Each row is one subtype of the chart catalog entry, with the guide topic an agent reads before it writes that chart type."
+        }
+      ],
+      "children": []
+    },
+    "chart-types": {
+      "id": "chart-types",
+      "type": "structured-table",
+      "props": {
+        "title": "Chart types and caps",
+        "columns": [
+          "chartType",
+          "Best for",
+          "Not for",
+          "Cap",
+          "Guide topic"
+        ],
+        "rows": [
+          [
+            "bar",
+            "One value per category",
+            "A trend over time, which is a line",
+            "8 categories, 2 series",
+            "chart-bar"
+          ],
+          [
+            "line",
+            "A trend over an ordered x axis",
+            "Unordered categories",
+            "4 to 12 x values, 5 series",
+            "chart-line"
+          ],
+          [
+            "scatter",
+            "How two continuous values relate",
+            "Fewer than 5 points",
+            "30 points, 3 labeled points",
+            "chart-scatter"
+          ],
+          [
+            "heatmap",
+            "The standout cell in a grid",
+            "A diverging scale on unsigned data",
+            "3 to 7 rows, 3 to 8 columns",
+            "chart-heatmap"
+          ],
+          [
+            "timeline",
+            "Releases, milestones and incidents on dates",
+            "Tasks with a start and an end, which is a gantt",
+            "15 events",
+            "chart-timeline"
+          ],
+          [
+            "gantt",
+            "Tasks with start and end dates, grouped by phase",
+            "Dependency arrows and critical paths",
+            "12 tasks",
+            "chart-gantt"
+          ],
+          [
+            "quadrant",
+            "Two-axis priority, such as effort against value",
+            "Exact values, which a scatter shows",
+            "12 items",
+            "chart-quadrant"
+          ]
+        ]
+      },
+      "children": []
+    },
+    "chart-h-state": {
+      "id": "chart-h-state",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "State Schema"
+        }
+      ],
+      "children": []
+    },
+    "chart-state-lead": {
+      "id": "chart-state-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "ChartState is one closed object in the block props. The schema accepts any of the 7 data shapes, then the state check matches "
+        },
+        {
+          "insert": "data",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to "
+        },
+        {
+          "insert": "chartType",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", so a finding names only that chart type's fields. The blank chart is an empty bar chart."
+        }
+      ],
+      "children": []
+    },
+    "chart-state": {
+      "id": "chart-state",
+      "type": "state-shape",
+      "props": {
+        "name": "ChartState",
+        "source": {
+          "path": "packages/docs-model/src/components/chart/state.ts",
+          "symbol": "ChartState"
+        },
+        "fields": [
+          {
+            "name": "chartType",
+            "type": "\"bar\" | \"line\" | \"scatter\" | \"heatmap\" | \"timeline\" | \"gantt\" | \"quadrant\"",
+            "description": "Picks the chart and the shape of `data`. It is the catalog subtypeField."
+          },
+          {
+            "name": "title",
+            "type": "string",
+            "description": "The SVG title and the caption above the chart. 60 UTF-16 code units or fewer."
+          },
+          {
+            "name": "summary",
+            "type": "string",
+            "description": "One sentence with the takeaway. It is the SVG description and shows under the title."
+          },
+          {
+            "name": "source",
+            "type": "string",
+            "required": false,
+            "description": "Where the numbers come from, shown under the chart."
+          },
+          {
+            "name": "focal",
+            "type": "string",
+            "required": false,
+            "description": "The one item that gets the accent color: a category or series name, or an item id."
+          },
+          {
+            "name": "x",
+            "type": "ChartAxis",
+            "required": false,
+            "description": "Axis `label`, `unit` and `min`."
+          },
+          {
+            "name": "y",
+            "type": "ChartAxis",
+            "required": false,
+            "description": "Axis `label`, `unit` and `min`. A bar chart always starts at 0."
+          },
+          {
+            "name": "data",
+            "type": "BarData | LineData | ScatterData | HeatmapData | TimelineData | GanttData | QuadrantData",
+            "description": "The values. Its shape follows `chartType`."
+          }
+        ],
+        "example": "{\"chartType\":\"bar\",\"title\":\"Weekly page saves\",\"summary\":\"Saves rose to 412 in week 6.\",\"focal\":\"W6\",\"data\":{\"categories\":[\"W5\",\"W6\"],\"series\":[{\"name\":\"saves\",\"values\":[280,412]}]}}"
+      },
+      "children": []
+    },
+    "chart-h-render": {
+      "id": "chart-h-render",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Doc Renderer"
+        }
+      ],
+      "children": []
+    },
+    "chart-render-1": {
+      "id": "chart-render-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "One pure function, "
+        },
+        {
+          "insert": "renderChartSvg",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in docs-model, draws the SVG with no DOM, so the workbench, static publish and the server PNG path share it."
+        }
+      ],
+      "children": []
+    },
+    "chart-render-2": {
+      "id": "chart-render-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "It draws two fixed layouts, 360 and 720 units wide, from the spec alone, and a container query on the block shows one."
+        }
+      ],
+      "children": []
+    },
+    "chart-render-3": {
+      "id": "chart-render-3",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Every fill and stroke reads a "
+        },
+        {
+          "insert": "--docs-chart-*",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " token with its light value as the fallback."
+        }
+      ],
+      "children": []
+    },
+    "chart-render-4": {
+      "id": "chart-render-4",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "A spec that fails its checks draws the invalid-block placeholder with the first finding."
+        }
+      ],
+      "children": []
+    },
+    "chart-h-actions": {
+      "id": "chart-h-actions",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Typed Actions"
+        }
+      ],
+      "children": []
+    },
+    "chart-actions": {
+      "id": "chart-actions",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The chart family has no typed actions. An agent edits a chart with "
+        },
+        {
+          "insert": "updateBlock",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in docs_apply_ops, which checks the new props with checkStateProps."
+        }
+      ],
+      "children": []
+    }
+  }
+}

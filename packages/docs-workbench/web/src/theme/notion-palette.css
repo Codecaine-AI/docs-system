@@ -156,6 +156,18 @@
   --palette-red: var(--ds-light-color-red-text);    --palette-red-solid: var(--ds-light-color-red-solid);    --palette-red-soft: var(--ds-light-color-red-soft);
   --palette-violet: var(--ds-light-color-violet-text); --palette-violet-solid: var(--ds-light-color-violet-solid); --palette-violet-soft: var(--ds-light-color-violet-soft);
   --palette-pink: var(--ds-light-color-pink-text);   --palette-pink-solid: var(--ds-light-color-pink-solid);   --palette-pink-soft: var(--ds-light-color-pink-soft);
+  /* Chart marks (the chart block's SVG). Measured on the page #fdfdfd:
+     ink 4.68:1, accent 3.86:1 (marks need 3:1), muted 7.45:1 (text needs
+     4.5:1), series 1-5 3.86 to 5.03:1. The rule is a hairline, not a mark. */
+  --palette-chart-ink: #64748b;
+  --palette-chart-muted: #475569;
+  --palette-chart-rule: #e2e8f0;
+  --palette-chart-accent: #d9572b;
+  --palette-chart-series-1: #3b6fb6;
+  --palette-chart-series-2: #8a6d3b;
+  --palette-chart-series-3: #3f8f6b;
+  --palette-chart-series-4: #8b5fbf;
+  --palette-chart-series-5: #b04a7a;
 }
 
 /* Primer dark. Also the dark code-panel island, like the Notion dark block. */
@@ -201,6 +213,17 @@
   --palette-red-soft: var(--ds-dark-color-red-soft);
   --palette-violet-soft: var(--ds-dark-color-violet-soft);
   --palette-pink-soft: var(--ds-dark-color-pink-soft);
+  /* Chart marks on the Primer page #0d1117: ink 6.15:1, accent 6.81:1,
+     muted 8.23:1, series 1-5 7.35 to 9.30:1. */
+  --palette-chart-ink: #8b949e;
+  --palette-chart-muted: #a3acb6;
+  --palette-chart-rule: #30363d;
+  --palette-chart-accent: #f0794f;
+  --palette-chart-series-1: #79a8e8;
+  --palette-chart-series-2: #c9a66b;
+  --palette-chart-series-3: #6fc79b;
+  --palette-chart-series-4: #b591e6;
+  --palette-chart-series-5: #e08ab4;
 }
 
 /* Inside a dark code panel the panel IS the page: anything in it that paints

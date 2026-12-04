@@ -260,6 +260,60 @@ describe("DocEditor save boundary", () => {
         },
       ]);
     }],
+    ["a chart is a read-only atom, and a prose edit next to it saves no change to the chart", async () => {
+      const chartProps = {
+        chartType: "bar",
+        title: "Weekly page saves",
+        summary: "Saves rose to 412 in week 6.",
+        focal: "W6",
+        data: { categories: ["W5", "W6"], series: [{ name: "saves", values: [280, 412] }] },
+      };
+      const doc: DocDocument = {
+        schemaVersion: 1,
+        id: "chart-neighbor",
+        root: "root",
+        blocks: {
+          root: { id: "root", type: "paragraph", props: {}, children: ["p1", "chart1"] },
+          p1: { id: "p1", type: "paragraph", props: {}, text: [{ insert: "Saves by week" }], children: [] },
+          chart1: { id: "chart1", type: "chart", props: chartProps, children: [] },
+        },
+      };
+      const batches: DocOp[][] = [];
+      let editorInstance: Editor | null = null;
+      await renderWithClient({
+        document: doc,
+        onApplyOps: async (ops) => {
+          batches.push(ops);
+          return { ok: true };
+        },
+        onEditorReady: (e) => {
+          editorInstance = e;
+        },
+      });
+      await waitFor(() => expect(editorInstance).toBeTruthy());
+
+      let chartNode: { isAtom: boolean; isLeaf: boolean; attrs: Record<string, unknown> } | null = null;
+      editorInstance!.state.doc.descendants((node) => {
+        if (node.attrs.blockId === "chart1") chartNode = node;
+        return !chartNode;
+      });
+      expect(chartNode).not.toBeNull();
+      expect(chartNode!.isAtom).toBe(true);
+      expect(chartNode!.isLeaf).toBe(true);
+
+      const { to } = findTextRange(editorInstance!, "Saves by week");
+      editorInstance!.commands.insertContentAt(to, " in 2026");
+      await waitFor(() => expect(screen.getByText("Unsaved changes")).toBeTruthy());
+      fireEvent.click(await screen.findByRole("button", { name: "Save" }));
+
+      await waitFor(() => expect(batches).toHaveLength(1));
+      expect(JSON.parse(JSON.stringify(batches[0]!))).toEqual([
+        { type: "updateBlock", blockId: "p1", text: [{ insert: "Saves by week in 2026" }] },
+      ]);
+      const saved = applyOps(doc, batches[0]!);
+      if (!saved.ok) throw new Error(JSON.stringify(saved.issues));
+      expect(saved.doc.blocks.chart1!.props).toEqual(chartProps);
+    }],
   ])("%s", (_title: string, run: () => void | Promise<void>) => run());
 
   // Regression: TipTap's stock code mark excludes every other mark, so a

@@ -153,6 +153,7 @@ export const BLOCK_LANE: Readonly<Record<DocBlockType, LaneName>> = {
   stack: "wide",
   "call-stack": "wide",
   "component-tree": "wide",
+  chart: "wide",
 };
 
 /**
