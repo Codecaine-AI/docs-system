@@ -1,0 +1,933 @@
+{
+  "schemaVersion": 1,
+  "id": "10-system-design-40-block-vocabulary-60-charts-10-bar",
+  "title": "Bar Chart",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": [
+        "bar-intro",
+        "bar-h-example",
+        "bar-example-lead",
+        "bar-example",
+        "bar-h-use",
+        "bar-use-lead",
+        "bar-use-best",
+        "bar-use-not",
+        "bar-h-data",
+        "bar-data-lead",
+        "bar-data-shape",
+        "bar-h-limits",
+        "bar-limits-lead",
+        "bar-limits-table",
+        "bar-h-draw",
+        "bar-draw-lead",
+        "bar-draw-1",
+        "bar-draw-2",
+        "bar-draw-3",
+        "bar-draw-4",
+        "bar-h-guidance",
+        "bar-guidance"
+      ]
+    },
+    "bar-intro": {
+      "id": "bar-intro",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "A bar chart ("
+        },
+        {
+          "insert": "chartType: \"bar\"",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ") on a "
+        },
+        {
+          "insert": "Charts",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/40-block-vocabulary/60-charts"
+            }
+          }
+        },
+        {
+          "insert": " block compares one value per category in 1 or 2 series. Bars always anchor at zero, and "
+        },
+        {
+          "insert": "orientation",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " switches between vertical columns and horizontal rows. Read "
+        },
+        {
+          "insert": "docs_guidance",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " topic "
+        },
+        {
+          "insert": "chart-bar",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " before writing one."
+        }
+      ],
+      "children": []
+    },
+    "bar-h-example": {
+      "id": "bar-h-example",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Example"
+        }
+      ],
+      "children": []
+    },
+    "bar-example-lead": {
+      "id": "bar-example-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "This two-series bar chart compares package build times before and after caching, with the focal series highlighted in accent."
+        }
+      ],
+      "children": []
+    },
+    "bar-example": {
+      "id": "bar-example",
+      "type": "chart",
+      "props": {
+        "chartType": "bar",
+        "data": {
+          "categories": [
+            "docs-model",
+            "docs-server",
+            "docs-mcp",
+            "docs-workbench"
+          ],
+          "series": [
+            {
+              "name": "Before cache",
+              "values": [
+                142,
+                96,
+                121,
+                188
+              ]
+            },
+            {
+              "name": "After cache",
+              "values": [
+                58,
+                41,
+                47,
+                73
+              ]
+            }
+          ]
+        },
+        "focal": "After cache",
+        "source": "CI runs in week 48",
+        "summary": "The remote cache cut each package build by more than half.",
+        "title": "Package build time before and after the cache",
+        "y": {
+          "label": "Build time",
+          "unit": "s"
+        }
+      },
+      "children": []
+    },
+    "bar-h-use": {
+      "id": "bar-h-use",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "When to Use"
+        }
+      ],
+      "children": []
+    },
+    "bar-use-lead": {
+      "id": "bar-use-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Select a bar chart when the categories have no continuous scale."
+        }
+      ],
+      "children": []
+    },
+    "bar-use-best": {
+      "id": "bar-use-best",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Best For",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "bar-use-best-sub"
+      ]
+    },
+    "bar-use-best-sub": {
+      "id": "bar-use-best-sub",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Compare up to 8 categories in 1 or 2 series when each category has one measured value."
+        }
+      ],
+      "children": []
+    },
+    "bar-use-not": {
+      "id": "bar-use-not",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Not For",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "bar-use-not-sub"
+      ]
+    },
+    "bar-use-not-sub": {
+      "id": "bar-use-not-sub",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "A trend over time or an ordered x axis belongs in a "
+        },
+        {
+          "insert": "Line Chart",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/40-block-vocabulary/60-charts/20-line"
+            }
+          }
+        },
+        {
+          "insert": ". Exact values a reader looks up belong in "
+        },
+        {
+          "insert": "Structured table",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/40-block-vocabulary/40-structured-reference/30-structured-table"
+            }
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "bar-h-data": {
+      "id": "bar-h-data",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Data Schema"
+        }
+      ],
+      "children": []
+    },
+    "bar-data-lead": {
+      "id": "bar-data-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "When "
+        },
+        {
+          "insert": "chartType",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " is "
+        },
+        {
+          "insert": "bar",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "ChartState.data",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " uses "
+        },
+        {
+          "insert": "BarData",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". "
+        },
+        {
+          "insert": "chartState.check",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " checks that every "
+        },
+        {
+          "insert": "series[i].values",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " array has the same length as "
+        },
+        {
+          "insert": "categories",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "bar-data-shape": {
+      "id": "bar-data-shape",
+      "type": "state-shape",
+      "props": {
+        "example": "{\n  \"categories\": [\n    \"docs-model\",\n    \"docs-server\",\n    \"docs-mcp\",\n    \"docs-workbench\"\n  ],\n  \"series\": [\n    {\n      \"name\": \"Before cache\",\n      \"values\": [\n        142,\n        96,\n        121,\n        188\n      ]\n    },\n    {\n      \"name\": \"After cache\",\n      \"values\": [\n        58,\n        41,\n        47,\n        73\n      ]\n    }\n  ]\n}",
+        "fields": [
+          {
+            "name": "categories",
+            "type": "string[]",
+            "description": "Ordered category labels for each bar group. Each name must be unique (`chart.unique-id`)."
+          },
+          {
+            "name": "series",
+            "type": "{ name: string; values: number[] }[]",
+            "description": "One or two value series. Each series `values` array must match `categories.length`.",
+            "fields": [
+              {
+                "name": "name",
+                "type": "string",
+                "description": "Unique series label used in the legend and multi-series `focal`."
+              },
+              {
+                "name": "values",
+                "type": "number[]",
+                "description": "Numeric value for each category in `categories` order."
+              }
+            ]
+          },
+          {
+            "name": "orientation",
+            "type": "\"vertical\" | \"horizontal\"",
+            "required": false,
+            "description": "Layout direction. Defaults to `vertical`. Use `horizontal` for long category names."
+          }
+        ],
+        "name": "BarData",
+        "source": {
+          "path": "packages/docs-model/src/components/chart/state.ts",
+          "symbol": "BarData"
+        }
+      },
+      "children": []
+    },
+    "bar-h-limits": {
+      "id": "bar-h-limits",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Caps and Lint Rules"
+        }
+      ],
+      "children": []
+    },
+    "bar-limits-lead": {
+      "id": "bar-limits-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "A bar chart caps at 8 categories and 2 series, with no "
+        },
+        {
+          "insert": "chart.min",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " minimum. Five rules check every bar chart."
+        }
+      ],
+      "children": []
+    },
+    "bar-limits-table": {
+      "id": "bar-limits-table",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Rule ID",
+          "Policy",
+          "Limit"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "insert": "chart.cap",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Gate",
+            [
+              {
+                "insert": "At most 8 "
+              },
+              {
+                "insert": "categories",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " and 2 "
+              },
+              {
+                "insert": "series",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "chart.text",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Gate",
+            [
+              {
+                "insert": "Non-empty "
+              },
+              {
+                "insert": "title",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " (60 UTF-16 units max), non-empty "
+              },
+              {
+                "insert": "summary",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ", and "
+              },
+              {
+                "insert": "y.min",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " unset"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "chart.unique-id",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Gate",
+            [
+              {
+                "insert": "Unique names in "
+              },
+              {
+                "insert": "data.categories",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " and unique "
+              },
+              {
+                "insert": "name",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " values across "
+              },
+              {
+                "insert": "data.series",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "chart.focal",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Gate",
+            [
+              {
+                "insert": "A category in "
+              },
+              {
+                "insert": "data.categories",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " for 1 series, or a "
+              },
+              {
+                "insert": "series.name",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " for 2 or more series"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "judge.diagram-readable",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Advise",
+            "Flags overlapping, clipped, or identically truncated bar labels on the rendered PNG"
+          ]
+        ],
+        "title": "Bar Chart lint rules"
+      },
+      "children": []
+    },
+    "bar-h-draw": {
+      "id": "bar-h-draw",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "How It Draws"
+        }
+      ],
+      "children": []
+    },
+    "bar-draw-lead": {
+      "id": "bar-draw-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "renderBar",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "bar.ts",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-model/src/components/chart/render/bar.ts"
+            }
+          }
+        },
+        {
+          "insert": " draws vertical or horizontal bars from the closed props."
+        }
+      ],
+      "children": []
+    },
+    "bar-draw-1": {
+      "id": "bar-draw-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Marks and Orientation",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "bar-draw-1-sub-1",
+        "bar-draw-1-sub-2"
+      ]
+    },
+    "bar-draw-1-sub-1": {
+      "id": "bar-draw-1-sub-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Vertical mode caps each bar group at 72 units wide over a 180-unit (narrow) or 220-unit (wide) plot height."
+        }
+      ],
+      "children": []
+    },
+    "bar-draw-1-sub-2": {
+      "id": "bar-draw-1-sub-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Horizontal mode gives category names up to 110 (narrow) or 180 (wide) units on the left and sizes row height to the series count."
+        }
+      ],
+      "children": []
+    },
+    "bar-draw-2": {
+      "id": "bar-draw-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Axes and Zero Baseline",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "bar-draw-2-sub-1",
+        "bar-draw-2-sub-2"
+      ]
+    },
+    "bar-draw-2-sub-1": {
+      "id": "bar-draw-2-sub-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "The linear value scale always includes 0 with nice ticks (5 vertical, or 4 narrow and 5 wide horizontal) and a thicker 1.25-unit zero grid line."
+        }
+      ],
+      "children": []
+    },
+    "bar-draw-2-sub-2": {
+      "id": "bar-draw-2-sub-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Axis "
+        },
+        {
+          "insert": "unit",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " appears in the axis label while tick numbers stay plain."
+        }
+      ],
+      "children": []
+    },
+    "bar-draw-3": {
+      "id": "bar-draw-3",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Focal and Value Labels",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "bar-draw-3-sub-1",
+        "bar-draw-3-sub-2"
+      ]
+    },
+    "bar-draw-3-sub-1": {
+      "id": "bar-draw-3-sub-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "A 1-series chart paints non-focal bars in "
+        },
+        {
+          "insert": "ink",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and the focal category in "
+        },
+        {
+          "insert": "accent",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". A 2-series chart uses "
+        },
+        {
+          "insert": "series-1",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "series-2",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " with the focal series in "
+        },
+        {
+          "insert": "accent",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "bar-draw-3-sub-2": {
+      "id": "bar-draw-3-sub-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Focal bars show formatted value labels. On a vertical chart where focal labels collide, only the largest absolute focal bar keeps its label."
+        }
+      ],
+      "children": []
+    },
+    "bar-draw-4": {
+      "id": "bar-draw-4",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Legend and Tooltips",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "bar-draw-4-sub-1",
+        "bar-draw-4-sub-2"
+      ]
+    },
+    "bar-draw-4-sub-1": {
+      "id": "bar-draw-4-sub-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Charts with 2 or more series draw a legend below the plot. It renders interactive toggle buttons in the workbench, a plain list in static and PDF output, or inline SVG swatches in PNGs."
+        }
+      ],
+      "children": []
+    },
+    "bar-draw-4-sub-2": {
+      "id": "bar-draw-4-sub-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Every bar carries a native SVG "
+        },
+        {
+          "insert": "title",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and workbench tooltip."
+        }
+      ],
+      "children": []
+    },
+    "bar-h-guidance": {
+      "id": "bar-h-guidance",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Agent Guidance"
+        }
+      ],
+      "children": []
+    },
+    "bar-guidance": {
+      "id": "bar-guidance",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Agents read "
+        },
+        {
+          "insert": "docs_guidance",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " with topic "
+        },
+        {
+          "insert": "chart-bar",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " on the "
+        },
+        {
+          "insert": "Agent surface",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/20-translation-layer/20-agent-surface"
+            }
+          }
+        },
+        {
+          "insert": " before writing this chart type. The compact topic text is assembled from "
+        },
+        {
+          "insert": "packages/docs-model/src/components/chart/guide.ts",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-model/src/components/chart/guide.ts"
+            }
+          }
+        },
+        {
+          "insert": " and carries the rules, fields, and validated example."
+        }
+      ],
+      "children": []
+    }
+  }
+}

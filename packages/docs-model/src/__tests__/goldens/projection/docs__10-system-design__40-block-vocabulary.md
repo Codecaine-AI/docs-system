@@ -1,4 +1,4 @@
-Every block type defines two forms of itself, rendering a visual component in the workbench and a deterministic, greppable markdown form on the agent surface. The vocabulary is the closed set of 24 types that both surfaces speak. Fifteen component families own those 24 types, and their reference pages sit in five groups.
+Every block type defines two forms of itself, rendering a visual component in the workbench and a deterministic, greppable markdown form on the agent surface. The vocabulary is the closed set of 24 types that both surfaces speak. Fifteen component families own those 24 types, and their reference pages sit in six groups.
 
 > **Decision: Twenty-Four Registered Types** — The source of truth is `DOC_BLOCK_TYPES` in docs-model's `doc-schema.ts`, which lists 24 type strings. A small closed vocabulary keeps rendering predictable, the editor learnable, and the agent edit surface enumerable.
 
@@ -35,9 +35,9 @@ For structured contracts, `state-shape` pairs fields with an example instance, `
 | component-tree | component-tree | Render tree. props.nodes holds component, hook, and branch rows with comment, change, and path:line source. |
 | chart | chart | Chart drawn from props. props.chartType picks bar, line, scatter, heatmap, timeline, gantt, or quadrant and the shape of props.data. |
 
-## The Five Groups
+## The Six Groups
 
-The family pages sit in five groups. Each group page opens with a table of its block types and links to each family page.
+The family pages sit in six groups. Five group pages link to their family pages, and Charts holds the chart family page with one child page per chart type.
 
 - Text and media
 
@@ -57,7 +57,11 @@ The family pages sit in five groups. Each group page opens with a table of its b
 
 - Flow and diagrams
 
-  - The process-outline, stack, sequence, canvas, and chart families each own the one type of the same name. The chart type draws 7 chart types: bar, line, scatter, heatmap, timeline, gantt, and quadrant.
+  - The process-outline, stack, sequence, and canvas families each own the one type of the same name.
+
+- Charts
+
+  - The chart family owns one type, `chart`, with seven child pages for bar, line, scatter, heatmap, timeline, gantt, and quadrant.
 
 ## Page Structure
 
@@ -77,4 +81,4 @@ Every family page follows one skeleton. The deep story of how a component operat
 
   - Keep details inline when short, and move deep references to a subpage.
 
-  - Rich text keeps per-type reference pages as subpages.
+  - Rich text keeps per-type reference pages as subpages, and Charts keeps one child page per chart type.

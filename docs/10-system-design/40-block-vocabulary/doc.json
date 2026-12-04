@@ -22,6 +22,7 @@
         "b-vocab-ov-grp-trees",
         "b-vocab-ov-grp-ref",
         "b-vocab-ov-grp-flow",
+        "b-vocab-ov-grp-charts",
         "b-vocab-ov-skel-h",
         "b-vocab-ov-skel-intro",
         "b-vocab-ov-skel-opener",
@@ -35,7 +36,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Every block type defines two forms of itself, rendering a visual component in the workbench and a deterministic, greppable markdown form on the agent surface. The vocabulary is the closed set of 24 types that both surfaces speak. Fifteen component families own those 24 types, and their reference pages sit in five groups."
+          "insert": "Every block type defines two forms of itself, rendering a visual component in the workbench and a deterministic, greppable markdown form on the agent surface. The vocabulary is the closed set of 24 types that both surfaces speak. Fifteen component families own those 24 types, and their reference pages sit in six groups."
         }
       ],
       "children": []
@@ -356,7 +357,7 @@
       },
       "text": [
         {
-          "insert": "The Five Groups"
+          "insert": "The Six Groups"
         }
       ],
       "children": []
@@ -367,7 +368,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The family pages sit in five groups. Each group page opens with a table of its block types and links to each family page."
+          "insert": "The family pages sit in six groups. Five group pages link to their family pages, and Charts holds the chart family page with one child page per chart type."
         }
       ],
       "children": []
@@ -529,7 +530,46 @@
       "props": {},
       "text": [
         {
-          "insert": "The process-outline, stack, sequence, canvas, and chart families each own the one type of the same name. The chart type draws 7 chart types: bar, line, scatter, heatmap, timeline, gantt, and quadrant."
+          "insert": "The process-outline, stack, sequence, and canvas families each own the one type of the same name."
+        }
+      ],
+      "children": []
+    },
+    "b-vocab-ov-grp-charts": {
+      "id": "b-vocab-ov-grp-charts",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Charts",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/40-block-vocabulary/60-charts"
+            }
+          }
+        }
+      ],
+      "children": [
+        "b-vocab-ov-grp-charts-sub"
+      ]
+    },
+    "b-vocab-ov-grp-charts-sub": {
+      "id": "b-vocab-ov-grp-charts-sub",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "The chart family owns one type, "
+        },
+        {
+          "insert": "chart",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", with seven child pages for bar, line, scatter, heatmap, timeline, gantt, and quadrant."
         }
       ],
       "children": []
@@ -670,7 +710,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Rich text keeps per-type reference pages as subpages."
+          "insert": "Rich text keeps per-type reference pages as subpages, and Charts keeps one child page per chart type."
         }
       ],
       "children": []

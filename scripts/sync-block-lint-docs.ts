@@ -54,7 +54,7 @@ const CARD_TO_VOCAB_PATH: Record<string, string> = {
   stack: "10-system-design/40-block-vocabulary/50-flow-and-diagrams/30-stack",
   sequence: "10-system-design/40-block-vocabulary/50-flow-and-diagrams/40-sequence",
   canvas: "10-system-design/40-block-vocabulary/50-flow-and-diagrams/50-canvas",
-  chart: "10-system-design/40-block-vocabulary/50-flow-and-diagrams/60-chart",
+  chart: "10-system-design/40-block-vocabulary/60-charts",
   image: "10-system-design/40-block-vocabulary/10-text-and-media/10-rich-text/16-image",
   "image-grid": "10-system-design/40-block-vocabulary/10-text-and-media/10-rich-text/19-image-grid",
   video: "10-system-design/40-block-vocabulary/10-text-and-media/10-rich-text/17-video",

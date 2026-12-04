@@ -3,7 +3,7 @@ import type { LintRule, RuleMatch } from "../../lint/types";
 import { readChartSpec } from "./read";
 import { parseChartDate, type ChartSpec, type ChartType } from "./state";
 
-const CHART_DOCS_PATH = "10-system-design/40-block-vocabulary/50-flow-and-diagrams/60-chart";
+const CHART_DOCS_PATH = "10-system-design/40-block-vocabulary/60-charts";
 
 /** The most UTF-16 code units a chart title may hold. */
 export const CHART_TITLE_MAX = 60;

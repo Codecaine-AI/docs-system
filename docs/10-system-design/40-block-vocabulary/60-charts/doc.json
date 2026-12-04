@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "doc-9f130f41f1b7b05df048f9f4d3ec896e",
-  "title": "Chart",
+  "title": "Charts",
   "root": "root",
   "blocks": {
     "root": {
@@ -13,18 +13,19 @@
         "chart-h-example",
         "chart-example-lead",
         "chart-example",
-        "chart-h-catalog",
-        "chart-catalog-lead",
-        "chart-catalog-code",
         "chart-h-types",
         "chart-types-lead",
         "chart-types",
+        "chart-h-catalog",
+        "chart-catalog-lead",
+        "chart-catalog-code",
         "chart-h-state",
         "chart-state-lead",
         "chart-state",
         "chart-h-actions",
         "chart-actions",
         "chart-h-render",
+        "chart-render-lead",
         "chart-render-1",
         "chart-render-2",
         "chart-render-3",
@@ -36,6 +37,7 @@
         "chart-theme-lead",
         "chart-theme-table",
         "chart-theme-note",
+        "chart-theme-rail",
         "chart-h-feedback",
         "chart-feedback-lead",
         "chart-feedback-outline",
@@ -60,7 +62,19 @@
           }
         },
         {
-          "insert": ". It draws numbers or dates as a bar, line, scatter, heatmap, timeline, Gantt or quadrant chart from a small JSON spec in the block props. The "
+          "insert": ", and sits in its own Charts section of the "
+        },
+        {
+          "insert": "Block vocabulary",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/40-block-vocabulary"
+            }
+          }
+        },
+        {
+          "insert": ". It draws numbers or dates as a bar, line, scatter, heatmap, timeline, Gantt, or quadrant chart from a closed JSON object in the block props. The "
         },
         {
           "insert": "chartType",
@@ -78,7 +92,7 @@
           }
         },
         {
-          "insert": ", and the block choice catalog lists each chart type as a subtype."
+          "insert": ", and each chart type has its own reference page below."
         }
       ],
       "children": []
@@ -144,6 +158,270 @@
       },
       "children": []
     },
+    "chart-h-types": {
+      "id": "chart-h-types",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Chart Types"
+        }
+      ],
+      "children": []
+    },
+    "chart-types-lead": {
+      "id": "chart-types-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Each row names one subtype of the chart catalog entry, its data limits, its "
+        },
+        {
+          "insert": "docs_guidance",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " topic, and its reference page. A chart over its cap fails "
+        },
+        {
+          "insert": "chart.cap",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and a non-blank chart under its minimum fails "
+        },
+        {
+          "insert": "chart.min",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "chart-types": {
+      "id": "chart-types",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "chartType",
+          "Best for",
+          "Limits",
+          "Guide topic",
+          "Page"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "insert": "bar",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "One value per category",
+            "Cap 8 categories, 2 series",
+            [
+              {
+                "insert": "chart-bar",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "Bar Chart",
+                "attributes": {
+                  "link": "#/10-system-design/40-block-vocabulary/60-charts/10-bar"
+                }
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "line",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "A trend over an ordered x axis",
+            "4 to 12 x values, cap 5 series",
+            [
+              {
+                "insert": "chart-line",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "Line Chart",
+                "attributes": {
+                  "link": "#/10-system-design/40-block-vocabulary/60-charts/20-line"
+                }
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "scatter",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "How two continuous values relate",
+            "5 to 30 points, cap 3 labels",
+            [
+              {
+                "insert": "chart-scatter",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "Scatter Chart",
+                "attributes": {
+                  "link": "#/10-system-design/40-block-vocabulary/60-charts/30-scatter"
+                }
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "heatmap",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "The standout cell in a grid",
+            "3 to 7 rows, 3 to 8 columns",
+            [
+              {
+                "insert": "chart-heatmap",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "Heatmap",
+                "attributes": {
+                  "link": "#/10-system-design/40-block-vocabulary/60-charts/40-heatmap"
+                }
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "timeline",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Releases, milestones, and incidents on dates",
+            "Cap 15 events",
+            [
+              {
+                "insert": "chart-timeline",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "Timeline Chart",
+                "attributes": {
+                  "link": "#/10-system-design/40-block-vocabulary/60-charts/50-timeline"
+                }
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "gantt",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Tasks with start and end dates, grouped by phase",
+            "Cap 12 tasks",
+            [
+              {
+                "insert": "chart-gantt",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "Gantt Chart",
+                "attributes": {
+                  "link": "#/10-system-design/40-block-vocabulary/60-charts/60-gantt"
+                }
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "quadrant",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Two-axis priority, such as effort against value",
+            "Cap 12 items",
+            [
+              {
+                "insert": "chart-quadrant",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "Quadrant Chart",
+                "attributes": {
+                  "link": "#/10-system-design/40-block-vocabulary/60-charts/70-quadrant"
+                }
+              }
+            ]
+          ]
+        ],
+        "title": "Chart types and child pages"
+      },
+      "children": []
+    },
     "chart-h-catalog": {
       "id": "chart-h-catalog",
       "type": "heading",
@@ -168,7 +446,11 @@
         {
           "insert": "block-choice.ts",
           "attributes": {
-            "code": true
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-model/src/block-choice.ts"
+            }
           }
         },
         {
@@ -199,7 +481,16 @@
           }
         },
         {
-          "insert": ", and each of its 7 subtypes names a guide topic. Canvas uses the same slot with "
+          "insert": ", and each of its 7 subtypes names a "
+        },
+        {
+          "insert": "docs_guidance",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " topic. Canvas uses the same slot with "
         },
         {
           "insert": "subtypeField",
@@ -208,7 +499,25 @@
           }
         },
         {
-          "insert": " family, so docs_begin lists chart and its subtypes with no new renderer code."
+          "insert": " set to "
+        },
+        {
+          "insert": "family",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", so "
+        },
+        {
+          "insert": "docs_begin",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " lists chart and its subtypes with no new renderer code."
         }
       ],
       "children": []
@@ -224,105 +533,6 @@
           "insert": "{\n  block: \"chart\",\n  shape: \"Numbers drawn as a bar, line, scatter, heatmap, timeline, Gantt or quadrant chart\",\n  useWhen: \"Show a takeaway in numbers or dates, and set chartType to the chart that fits the data.\",\n  notFor: \"Exact values a reader looks up (use structured-table) or boxes and wires (use canvas).\",\n  subtypeField: \"chartType\",\n  subtypes: [\n    {\n      id: \"bar\",\n      shape: \"One value per category\",\n      useWhen: \"Compare up to 8 categories in 1 or 2 series.\",\n      notFor: \"A trend over time (use chartType line).\",\n      guideTopic: \"chart-bar\",\n    },\n    // line, scatter, heatmap, timeline, gantt and quadrant follow in the same form\n  ],\n}"
         }
       ],
-      "children": []
-    },
-    "chart-h-types": {
-      "id": "chart-h-types",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "Chart Types"
-        }
-      ],
-      "children": []
-    },
-    "chart-types-lead": {
-      "id": "chart-types-lead",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Each row is one subtype of the chart catalog entry. docs_guidance serves its guide topic, and an agent reads that topic before it writes the chart type. A chart over its cap fails "
-        },
-        {
-          "insert": "chart.cap",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", so docs_check fails it."
-        }
-      ],
-      "children": []
-    },
-    "chart-types": {
-      "id": "chart-types",
-      "type": "structured-table",
-      "props": {
-        "columns": [
-          "chartType",
-          "Best for",
-          "Not for",
-          "Cap",
-          "Guide topic"
-        ],
-        "rows": [
-          [
-            "bar",
-            "One value per category",
-            "A trend over time, which is a line",
-            "8 categories, 2 series",
-            "chart-bar"
-          ],
-          [
-            "line",
-            "A trend over an ordered x axis",
-            "Unordered categories",
-            "4 to 12 x values, 5 series",
-            "chart-line"
-          ],
-          [
-            "scatter",
-            "How two continuous values relate",
-            "Fewer than 5 points",
-            "30 points, 3 labeled points",
-            "chart-scatter"
-          ],
-          [
-            "heatmap",
-            "The standout cell in a grid",
-            "A diverging scale on unsigned data",
-            "3 to 7 rows, 3 to 8 columns",
-            "chart-heatmap"
-          ],
-          [
-            "timeline",
-            "Releases, milestones and incidents on dates",
-            "Tasks with a start and an end, which is a gantt",
-            "15 events",
-            "chart-timeline"
-          ],
-          [
-            "gantt",
-            "Tasks with start and end dates, grouped by phase",
-            "Dependency arrows and critical paths",
-            "12 tasks",
-            "chart-gantt"
-          ],
-          [
-            "quadrant",
-            "Two-axis priority, such as effort against value",
-            "Exact values, which a scatter shows",
-            "12 items",
-            "chart-quadrant"
-          ]
-        ],
-        "title": "Chart types and caps"
-      },
       "children": []
     },
     "chart-h-state": {
@@ -344,7 +554,22 @@
       "props": {},
       "text": [
         {
-          "insert": "ChartState is one closed object in the block props. The schema accepts any of the 7 data shapes, then the state check matches "
+          "insert": "ChartState",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " is one closed object in the block props. The outer schema accepts any of the 7 data variants, and "
+        },
+        {
+          "insert": "chartState.check",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " matches "
         },
         {
           "insert": "data",
@@ -362,7 +587,7 @@
           }
         },
         {
-          "insert": ", so a finding names only that chart type's fields. The blank chart is an empty bar chart."
+          "insert": " plus cross-field length and calendar-date checks. The schema-derived blank chart is an empty bar chart."
         }
       ],
       "children": []
@@ -398,24 +623,24 @@
             "name": "focal",
             "type": "string",
             "required": false,
-            "description": "The one item that gets the accent color: a category or series name, or an item id."
+            "description": "The one item that gets the accent color: a category or series name, a heatmap row, or an item id."
           },
           {
             "name": "x",
             "type": "ChartAxis",
             "required": false,
-            "description": "Axis `label`, `unit` and `min`."
+            "description": "Optional axis `label`, `unit`, and `min`."
           },
           {
             "name": "y",
             "type": "ChartAxis",
             "required": false,
-            "description": "Axis `label`, `unit` and `min`. A bar chart always starts at 0."
+            "description": "Optional axis `label`, `unit`, and `min`. Leave `y.min` unset on a bar chart."
           },
           {
             "name": "data",
             "type": "BarData | LineData | ScatterData | HeatmapData | TimelineData | GanttData | QuadrantData",
-            "description": "The values. Its shape follows `chartType`."
+            "description": "The values. Its closed shape follows `chartType`."
           }
         ],
         "name": "ChartState",
@@ -445,7 +670,25 @@
       "props": {},
       "text": [
         {
-          "insert": "The chart family has no typed actions. An agent edits a chart with "
+          "insert": "The chart family has no typed actions ("
+        },
+        {
+          "insert": "actions: []",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "). An agent inserts a chart with "
+        },
+        {
+          "insert": "docs_insert",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and edits it with "
         },
         {
           "insert": "updateBlock",
@@ -454,7 +697,25 @@
           }
         },
         {
-          "insert": " in docs_apply_ops, which checks the new props with checkStateProps."
+          "insert": " in "
+        },
+        {
+          "insert": "docs_apply_ops",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", which checks the new props with "
+        },
+        {
+          "insert": "checkStateProps",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []
@@ -468,6 +729,17 @@
       "text": [
         {
           "insert": "Doc Renderer"
+        }
+      ],
+      "children": []
+    },
+    "chart-render-lead": {
+      "id": "chart-render-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "One pure SVG renderer drives every surface, and only the workbench adds live controls."
         }
       ],
       "children": []
@@ -487,7 +759,20 @@
           }
         },
         {
-          "insert": " in docs-model, draws the SVG with no DOM. The workbench, static publish and the server PNG path share it."
+          "insert": " in "
+        },
+        {
+          "insert": "render.ts",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-model/src/components/chart/render/render.ts"
+            }
+          }
+        },
+        {
+          "insert": ", draws the SVG with no DOM. The workbench, static publish, static export, PDF export, and server PNG path share it."
         }
       ],
       "children": []
@@ -498,7 +783,34 @@
       "props": {},
       "text": [
         {
-          "insert": "It draws two fixed layouts, 360 and 720 units wide, from the spec alone. A container query shows the wide layout when the block is 540 pixels wide or more."
+          "insert": "It draws two fixed layouts, 360 ("
+        },
+        {
+          "insert": "narrow",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ") and 720 ("
+        },
+        {
+          "insert": "wide",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ") units wide, using a fixed Inter character-advance table. A container query switches to the wide layout at "
+        },
+        {
+          "insert": "540px",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and the block occupies the wide left page lane."
         }
       ],
       "children": []
@@ -509,7 +821,25 @@
       "props": {},
       "text": [
         {
-          "insert": "Only the workbench makes a chart interactive. Each mark shows a tooltip, and each legend button hides or shows its series."
+          "insert": "Only the workbench sets "
+        },
+        {
+          "insert": "interactiveCharts",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to true, adding focusable marks and hover or focus tooltips dismissed with "
+        },
+        {
+          "insert": "Escape",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Multi-series bar and line legends toggle series visibility while keeping at least one series visible."
         }
       ],
       "children": []
@@ -520,7 +850,16 @@
       "props": {},
       "text": [
         {
-          "insert": "Static publish, the static export site and PDF export draw the same SVG with no script. Each mark keeps a native title with its label and value."
+          "insert": "Static publish, static export, and PDF export draw static markup with no scripts, no tooltips, and a plain legend list. Each mark keeps its native SVG "
+        },
+        {
+          "insert": "title",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " with its label and value."
         }
       ],
       "children": []
@@ -531,7 +870,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A blank chart draws an empty-state note. A spec that fails its checks draws the invalid-block placeholder with the first finding."
+          "insert": "A blank chart draws an empty-state note. Invalid props draw the invalid-block placeholder with the first schema or shape finding."
         }
       ],
       "children": []
@@ -555,7 +894,35 @@
       "props": {},
       "text": [
         {
-          "insert": "The agent view starts with a bold title line that names the chart type and focal item. The summary and a markdown table of the data follow it. docs_search and the publish search index read this form, so a search for the chart title finds the page."
+          "insert": "projectChart",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "agent-view.ts",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-model/src/components/chart/agent-view.ts"
+            }
+          }
+        },
+        {
+          "insert": " starts with a bold title line that names the chart type and focal item. The summary and a markdown table of the data follow it. "
+        },
+        {
+          "insert": "docs_search",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and the static publish search index read this form, so a search for the chart title finds the page."
         }
       ],
       "children": []
@@ -628,7 +995,7 @@
             ],
             "#475569",
             "#a3acb6",
-            "Tick labels, axis labels, category names and the summary"
+            "Tick labels, axis labels, category names, and the summary"
           ],
           [
             [
@@ -641,7 +1008,7 @@
             ],
             "#e2e8f0",
             "#30363d",
-            "Grid lines, quadrant thresholds and the empty-state border"
+            "Grid lines, quadrant thresholds, and the empty-state border"
           ],
           [
             [
@@ -654,7 +1021,7 @@
             ],
             "#d9572b",
             "#f0794f",
-            "The focal mark, its value label and the gantt today line"
+            "The focal mark, its value label, and the gantt today line"
           ],
           [
             [
@@ -741,7 +1108,160 @@
           }
         },
         {
-          "insert": ", with the keys ink, mutedFg, rule, accent and series1 to series5. The server PNG resolves each token to its light value."
+          "insert": ", with the keys "
+        },
+        {
+          "insert": "ink",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "mutedFg",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "rule",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "accent",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and "
+        },
+        {
+          "insert": "series1",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to "
+        },
+        {
+          "insert": "series5",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " registered in "
+        },
+        {
+          "insert": "chart.ts",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-workbench/web/src/theme/theme-folders/token-registry/chart.ts"
+            }
+          }
+        },
+        {
+          "insert": ". The server PNG resolves each paint variable to its light value on a "
+        },
+        {
+          "insert": "#fdfdfd",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " page background."
+        }
+      ],
+      "children": []
+    },
+    "chart-theme-rail": {
+      "id": "chart-theme-rail",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "In the "
+        },
+        {
+          "insert": "Style Rail",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/50-editor-design/30-style-rail"
+            }
+          }
+        },
+        {
+          "insert": ", the "
+        },
+        {
+          "insert": "Chart",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " pane ("
+        },
+        {
+          "insert": "blocks.chart",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ") sits under "
+        },
+        {
+          "insert": "Diagrams",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ". It exposes "
+        },
+        {
+          "insert": "Layout",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " controls for "
+        },
+        {
+          "insert": "blockLayout.chart.width",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "blockLayout.chart.justify",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", color pickers for all nine chart tokens, and a reset button when overrides are active."
         }
       ],
       "children": []
@@ -765,7 +1285,34 @@
       "props": {},
       "text": [
         {
-          "insert": "A write that touches a chart returns the feedback envelope with ok, hash and issues. The reply also holds a PNG of each touched chart as an image item. The outline shows the steps the server runs."
+          "insert": "A write that touches a chart returns the feedback envelope with "
+        },
+        {
+          "insert": "ok",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "hash",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and "
+        },
+        {
+          "insert": "issues",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". When the chart is valid and non-empty, the reply also holds a PNG of each touched chart as an image item."
         }
       ],
       "children": []
@@ -782,7 +1329,7 @@
                 "text": "Check the Shape",
                 "steps": [
                   {
-                    "text": "checkStateProps runs the TypeBox schema for the chartType"
+                    "text": "checkStateProps runs the chartType TypeBox schema and cross-field shape checks"
                   },
                   {
                     "text": "A bad shape refuses the write, and nothing saves"
@@ -793,10 +1340,10 @@
                 "text": "Run the Chart Lints",
                 "steps": [
                   {
-                    "text": "Each broken cap, minimum, text, id, focal or date rule adds one issue"
+                    "text": "Six error rules check caps, minimums, text, unique ids, focal, and dates, and chart.threshold warns on quadrant 0.5 scores"
                   },
                   {
-                    "text": "Each issue names the check, the block and the field path"
+                    "text": "Each issue names the check, the block, and every failing field"
                   }
                 ]
               },
@@ -808,10 +1355,10 @@
                     "text": "A render over the 2 s budget fails open. The reply has no PNG, and the write stands."
                   },
                   {
-                    "text": "RenderRegistry calls the chart renderer for each touched chart"
+                    "text": "RenderRegistry calls the chart renderer for each touched valid, non-empty chart"
                   },
                   {
-                    "text": "The renderer draws the 720 unit SVG in light tokens, and resvg rasterizes it"
+                    "text": "chartRasterSvg draws the 720-unit wide SVG with legend in light tokens, and resvg rasterizes it up to 1568 px and 3 MB"
                   },
                   {
                     "text": "An empty or invalid chart draws no PNG, and its issues explain why"
@@ -841,7 +1388,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The Lints and Checks table at the end of this page lists the 7 chart rules. "
+          "insert": "The Lints and Checks table at the end of this page lists the 7 chart rules and the visual Judge check. "
         },
         {
           "insert": "Writing Lints and Checks",
@@ -853,7 +1400,7 @@
           }
         },
         {
-          "insert": " gives an example problem for each rule."
+          "insert": " gives an example problem for each check."
         }
       ],
       "children": []

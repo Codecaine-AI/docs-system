@@ -11,6 +11,6 @@ export const manifest: ComponentManifest = {
     whenToUse:
       "Use Chart to show one takeaway in numbers or dates. Set chartType to the chart that fits the data, write the takeaway as the one-sentence summary, and name the one focal item that gets the accent color. Use Structured Table for exact values a reader looks up, and Canvas for boxes and wires.",
     example: "Show weekly page saves as a bar chart, with week 6 as the focal bar because autosave shipped that week.",
-    docsPath: "10-system-design/40-block-vocabulary/50-flow-and-diagrams/60-chart",
+    docsPath: "10-system-design/40-block-vocabulary/60-charts",
   },
 };

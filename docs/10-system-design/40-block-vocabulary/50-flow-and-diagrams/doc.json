@@ -19,7 +19,19 @@
       "props": {},
       "text": [
         {
-          "insert": "Flow and diagrams blocks show how work moves, how parts connect and what numbers say. They draw outlines, layer stacks, sequence diagrams, canvases and charts."
+          "insert": "Flow and diagrams blocks show how work moves and how parts connect. They draw nested outlines, layer stacks, sequence diagrams, and free-form canvases. Charts for numbers and dates sit in their own "
+        },
+        {
+          "insert": "Charts",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/40-block-vocabulary/60-charts"
+            }
+          }
+        },
+        {
+          "insert": " section."
         }
       ],
       "children": []
@@ -106,25 +118,6 @@
                 "insert": "Canvas",
                 "attributes": {
                   "link": "#/10-system-design/40-block-vocabulary/50-flow-and-diagrams/50-canvas"
-                }
-              }
-            ]
-          ],
-          [
-            [
-              {
-                "insert": "chart",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
-            "Numbers or dates with one takeaway, drawn as one of 7 chart types. Not for boxes and wires (use canvas) or exact values to look up (use structured-table).",
-            [
-              {
-                "insert": "Chart",
-                "attributes": {
-                  "link": "#/10-system-design/40-block-vocabulary/50-flow-and-diagrams/60-chart"
                 }
               }
             ]
