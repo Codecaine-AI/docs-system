@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Config, Data, Effect } from "effect";
@@ -49,15 +50,38 @@ const CANVAS_FAMILY_COVERS: Readonly<Record<string, string>> = {
   "state-machine": "Canvas state-machine family guide: states, guarded transitions, self-loops, and budget.",
   "data-model": "Canvas data-model family guide: entity cards, per-section budget, row wires, and crow's-foot cardinality.",
 };
-const runtimeFiles = [
+const repoRuntimeFiles = [
   "packages/docs-model/src/authoring-guidance.ts",
   "packages/docs-model/src/block-choice.ts",
   "packages/docs-model/src/visual-component-guidance.ts",
   "packages/docs-model/src/project-markdown.ts",
   CHART_GUIDES_SOURCE,
-  "external/canvas/packages/canvas/src/authoring/family-guides.ts",
-  ...FAMILY_GUIDE_IDS.map((id) => `external/canvas/packages/canvas/src/authoring/guides/${id}.prompt.json`),
   ...componentGuidance().map(component => `packages/docs-model/src/components/${component.name}/manifest.ts`),
+];
+
+function canvasRuntimeEntries(): readonly { key: string; file: string }[] {
+  const familyGuidesKey = "@codecaine-ai/canvas/authoring/family-guides.ts";
+  const guideKeys = FAMILY_GUIDE_IDS.map((id) => `@codecaine-ai/canvas/authoring/guides/${id}.prompt.json`);
+  if (typeof __DOCS_RUNTIME_SOURCES__ !== "undefined" && __DOCS_RUNTIME_SOURCES__[familyGuidesKey]) {
+    return [
+      { key: familyGuidesKey, file: "" },
+      ...guideKeys.map((key) => ({ key, file: "" })),
+    ];
+  }
+  const entry = createRequire(import.meta.url).resolve("@codecaine-ai/canvas/family-guides");
+  const authoringDir = dirname(entry);
+  return [
+    { key: familyGuidesKey, file: entry },
+    ...FAMILY_GUIDE_IDS.map((id) => ({
+      key: `@codecaine-ai/canvas/authoring/guides/${id}.prompt.json`,
+      file: join(authoringDir, "guides", `${id}.prompt.json`),
+    })),
+  ];
+}
+
+const runtimeEntries = (): readonly { key: string; file: string }[] => [
+  ...repoRuntimeFiles.map((path) => ({ key: path, file: join(REPO_ROOT, path) })),
+  ...canvasRuntimeEntries(),
 ];
 // JavaScript metadata is imported once. A service restart is necessary after its sources change.
 declare const __DOCS_RUNTIME_SOURCES__: Record<string, string> | undefined;
@@ -142,10 +166,10 @@ const read = (file: string) =>
   Effect.tryPromise({ try: () => readFile(file, "utf8"), catch: (cause) => new GuidanceInvalid({ message: cause instanceof Error ? cause.message : String(cause) }) });
 
 /** The hash of each runtime file when this process started: hashed once, at module load. */
-const initialRuntimeSources = Effect.runPromise(Effect.forEach(runtimeFiles, (path) =>
-  typeof __DOCS_RUNTIME_SOURCES__ !== "undefined" && __DOCS_RUNTIME_SOURCES__[path]
-    ? Effect.succeed({ path, hash: __DOCS_RUNTIME_SOURCES__[path] })
-    : read(join(REPO_ROOT, path)).pipe(Effect.map((content) => ({ path, hash: hashGuidanceContent(content) }))), { concurrency: "unbounded" }));
+const initialRuntimeSources = Effect.runPromise(Effect.forEach(runtimeEntries(), ({ key, file }) =>
+  typeof __DOCS_RUNTIME_SOURCES__ !== "undefined" && __DOCS_RUNTIME_SOURCES__[key]
+    ? Effect.succeed({ path: key, file, hash: __DOCS_RUNTIME_SOURCES__[key] })
+    : read(file).pipe(Effect.map((content) => ({ path: key, file, hash: hashGuidanceContent(content) }))), { concurrency: "unbounded" }));
 
 const renderChecked = (file: string, content: string) => Effect.gen(function* () {
   const parsed = yield* Effect.try({ try: (): unknown => JSON.parse(content), catch: () => new GuidanceInvalid({ message: `Authoring guidance is not valid JSON: ${file}` }) });
@@ -184,8 +208,10 @@ export const loadGuidanceEffect = Effect.fn("guidance.load")(function* (options:
   const managed = readSetting(Config.String("CODECAINE_DOCS_MANAGED").pipe(Config.withDefault(""))) === "1";
   const initialSources = yield* Effect.tryPromise({ try: () => initialRuntimeSources, catch: (cause) => cause instanceof GuidanceInvalid ? cause : new GuidanceInvalid({ message: String(cause) }) });
   for (const initial of initialSources) {
-    const current = hashGuidanceContent(yield* read(join(REPO_ROOT, initial.path)));
-    if (current !== initial.hash && !managed) return yield* new GuidanceInvalid({ message: `Authoring runtime changed: ${initial.path}. Restart the Docs System service before beginning a new task.` });
+    if (!managed) {
+      const current = hashGuidanceContent(yield* read(initial.file));
+      if (current !== initial.hash) return yield* new GuidanceInvalid({ message: `Authoring runtime changed: ${initial.path}. Restart the Docs System service before beginning a new task.` });
+    }
     sources.push({ path: initial.path, sha256: initial.hash, kind: initial.path.endsWith("manifest.ts") ? "component-manifest" : "renderer" });
   }
   const trimmedSequenceGuide = trimLintedSequenceWritingGuide(WRITING_GUIDE);

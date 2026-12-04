@@ -96,7 +96,12 @@ const discoverOnEffect = (runtime: Runtime, workspace: string) => Effect.gen(fun
 /** Promise facade of discoverOnEffect. It rejects with SupervisorError. */
 const discoverOn = (runtime: Runtime, workspace: string) => Effect.runPromise(discoverOnEffect(runtime, workspace));
 /** Bundle the managed runtime with the hashes of its guidance sources, and keep the artifact under builds/ by its hash. */
+const resolveCanvasAuthoringDir = (entry: string): { entryFile: string; authoringDir: string } => {
+  const entryFile = createRequire(entry).resolve('@codecaine-ai/canvas/family-guides');
+  return { entryFile, authoringDir: dirname(entryFile) };
+};
 const buildRuntime = Effect.gen(function* () {
+  const entry = join(packageRoot, 'src/managed-runtime.ts');
   const sourcePaths = [
     'authoring-guidance.ts',
     'block-choice.ts',
@@ -104,11 +109,17 @@ const buildRuntime = Effect.gen(function* () {
     'project-markdown.ts',
     'components/chart/guide.ts',
   ].map(p => `packages/docs-model/src/${p}`);
-  sourcePaths.push('external/canvas/packages/canvas/src/authoring/family-guides.ts');
   sourcePaths.push(...yield* attempt(() => Array.fromAsync(new Bun.Glob('packages/docs-model/src/components/*/manifest.ts').scan(config.sourceRoot))));
-  sourcePaths.push(...['system-map', 'flow', 'hierarchy', 'state-machine', 'data-model'].map(id => `external/canvas/packages/canvas/src/authoring/guides/${id}.prompt.json`));
-  const sourceHashes = Object.fromEntries(yield* Effect.forEach(sourcePaths, path => attempt(() => readFile(join(config.sourceRoot, path))).pipe(Effect.map(bytes => [path, createHash('sha256').update(bytes).digest('hex')] as const)), { concurrency: 'unbounded' }));
-  const entry = join(packageRoot, 'src/managed-runtime.ts');
+  const { entryFile: canvasFamilyGuidesEntry, authoringDir: canvasAuthoringDir } = yield* attempt(() => Promise.resolve(resolveCanvasAuthoringDir(entry)));
+  const resolvedSources: Array<{ key: string; file: string }> = [
+    ...sourcePaths.map(path => ({ key: path, file: join(config.sourceRoot, path) })),
+    { key: '@codecaine-ai/canvas/authoring/family-guides.ts', file: canvasFamilyGuidesEntry },
+    ...['system-map', 'flow', 'hierarchy', 'state-machine', 'data-model'].map(id => ({
+      key: `@codecaine-ai/canvas/authoring/guides/${id}.prompt.json`,
+      file: join(canvasAuthoringDir, 'guides', `${id}.prompt.json`),
+    })),
+  ];
+  const sourceHashes = Object.fromEntries(yield* Effect.forEach(resolvedSources, ({ key, file }) => attempt(() => readFile(file)).pipe(Effect.map(bytes => [key, createHash('sha256').update(bytes).digest('hex')] as const)), { concurrency: 'unbounded' }));
   const result = yield* attempt(() => Bun.build({ entrypoints: [entry], target: 'bun', format: 'esm', packages: 'bundle', define: { __DOCS_RUNTIME_SOURCES__: JSON.stringify(sourceHashes) } }));
   if (!result.success) return yield* new SupervisorError({ message: result.logs.map(String).join('\n') });
   const output = result.outputs[0];
@@ -398,6 +409,10 @@ void (async () => {
 let debounce: ReturnType<typeof setTimeout>;
 const runtimeRoots = ['packages/docs-mcp/src', 'packages/docs-model/src', 'packages/docs-server/src', 'packages/docs-index/src'].map(p => join(config.sourceRoot, p));
 runtimeRoots.push(join(coreRoot, 'canvas/packages/canvas/src'), join(coreRoot, 'sequence/packages/sequence/src'), join(coreRoot, 'annotations/src'));
+try {
+  const { authoringDir } = resolveCanvasAuthoringDir(join(packageRoot, 'src/managed-runtime.ts'));
+  if (!runtimeRoots.some(root => authoringDir === root || authoringDir.startsWith(`${root}/`))) runtimeRoots.push(authoringDir);
+} catch { /* Handled during buildRuntime if the Canvas package cannot be resolved. */ }
 let selfQueued = false;
 let selfPending = false;
 async function updateSupervisor() {

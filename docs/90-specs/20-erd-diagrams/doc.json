@@ -5088,7 +5088,7 @@
           }
         },
         {
-          "insert": " boards, the "
+          "insert": " boards, and the "
         },
         {
           "insert": "crows-foot",
@@ -5097,7 +5097,7 @@
           }
         },
         {
-          "insert": " default, and one renderer. Phase 2 lowers the inline "
+          "insert": " default. Option A settles the shared renderer for Phase 2, where the inline "
         },
         {
           "insert": "erd",
@@ -5106,7 +5106,7 @@
           }
         },
         {
-          "insert": " block to a Canvas document, and Phase 5 adds field anchors and change badges."
+          "insert": " block is planned, and Phase 5 adds field anchors and change badges."
         }
       ],
       "children": []
