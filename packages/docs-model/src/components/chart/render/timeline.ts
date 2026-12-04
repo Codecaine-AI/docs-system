@@ -1,6 +1,6 @@
 import { scaleUtc } from "d3-scale";
 import { symbol, symbolDiamond2 } from "d3-shape";
-import type { ChartSpec } from "../state";
+import { parseChartDate, type ChartSpec } from "../state";
 import { r, type ChartBody, type RenderContext } from "./shared";
 import { svg, type SvgNode } from "./svg-node";
 import { CHART_FONT_SIZE, measureChartText, truncateChartText } from "./text";
@@ -25,7 +25,9 @@ function tickLabel(date: Date, spanDays: number, first: boolean): string {
   const month = MONTHS[date.getUTCMonth()]!;
   if (spanDays > 3 * 365) return String(date.getUTCFullYear());
   if (spanDays > 120) return date.getUTCMonth() === 0 || first ? `${month} ${date.getUTCFullYear()}` : month;
-  if (spanDays >= 2) return `${month} ${date.getUTCDate()}`;
+  // A tick off midnight carries its time, so two ticks on one day never share a label.
+  const midnight = date.getUTCHours() === 0 && date.getUTCMinutes() === 0;
+  if (spanDays >= 2 && midnight) return `${month} ${date.getUTCDate()}`;
   const hh = String(date.getUTCHours()).padStart(2, "0");
   const mm = String(date.getUTCMinutes()).padStart(2, "0");
   return `${month} ${date.getUTCDate()} ${hh}:${mm}`;
@@ -76,7 +78,7 @@ function placeLabels(items: readonly { x: number; text: string }[], width: numbe
 export function renderTimeline(spec: TimelineSpec, ctx: RenderContext): ChartBody {
   const W = ctx.width;
   const events = spec.data.events
-    .map((event, index) => ({ event, index, time: Date.parse(event.date) }))
+    .map((event, index) => ({ event, index, time: parseChartDate(event.date) }))
     .filter((item) => Number.isFinite(item.time))
     .sort((a, b) => a.time - b.time || a.index - b.index);
 

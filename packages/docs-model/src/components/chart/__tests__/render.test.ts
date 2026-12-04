@@ -128,4 +128,51 @@ describe("renderChartSvg", () => {
     expect(markup).toContain("<title>A&lt;B &amp; \"C\": 1</title>");
     expect(markup).not.toContain("A<B");
   });
+  it.each(["vertical", "horizontal"] as const)("keeps a negative focal value label clear of the category labels (%s)", (orientation) => {
+    const spec = bar([100, -100], "C1");
+    if (spec.chartType === "bar") spec.data.orientation = orientation;
+    const svg = renderChartSvg(spec, { layout: "wide", idPrefix: "neg" });
+    const textIn = (className: string) =>
+      nodes(svg).find((node) => node.attrs.class === className)!.children.filter((child): child is SvgNode => typeof child !== "string");
+    const value = textIn("docs-chart-value-labels")[0]!;
+    const category = textIn("docs-chart-categories")[1]!;
+    if (orientation === "vertical") {
+      // Two 11-unit text rows on one x must sit a full row apart.
+      expect(num(category, "y") - num(value, "y")).toBeGreaterThanOrEqual(12);
+    } else {
+      // Both end-anchored on one row: the value label must start right of the category label's end.
+      const valueStart = num(value, "x") - measureChartText("-100");
+      expect(valueStart).toBeGreaterThan(num(category, "x"));
+    }
+  });
+
+  it("reads a date-time with no offset as UTC, the same as a date", () => {
+    const at = (date: string) => {
+      const svg = renderChartSvg(
+        timeline([
+          { id: "a", date: "2026-03-01", label: "A" },
+          { id: "b", date, label: "B" },
+          { id: "c", date: "2026-03-03", label: "C" },
+        ]),
+        { layout: "wide", idPrefix: "utc" },
+      );
+      return num(marks(svg).find((mark) => mark.attrs["data-id"] === "b")!, "cx");
+    };
+    // The test runner pins TZ to UTC; a host six hours behind UTC is where local parsing goes wrong.
+    const previous = process.env.TZ;
+    process.env.TZ = "America/Chicago";
+    try {
+      expect(at("2026-03-02T00:00:00")).toBe(at("2026-03-02T00:00:00Z"));
+    } finally {
+      process.env.TZ = previous;
+    }
+  });
+
+  it("gives every timeline tick its own label when all events share one day", () => {
+    const svg = renderChartSvg(timeline([{ id: "a", date: "2026-12-31", label: "Cutover" }]), { layout: "wide", idPrefix: "one" });
+    const tickGroup = nodes(svg).find((node) => node.attrs.class === "docs-chart-ticks")!;
+    const labels = tickGroup.children.map((child) => (typeof child === "string" ? child : String(child.children[0])));
+    expect(labels.length).toBeGreaterThan(1);
+    expect(new Set(labels).size).toBe(labels.length);
+  });
 });

@@ -1,4 +1,4 @@
-import type { ChartSpec } from "../state";
+import { parseChartDate, type ChartSpec } from "../state";
 import { renderBar } from "./bar";
 import type { ChartBody } from "./shared";
 import { svg, type SvgNode } from "./svg-node";
@@ -19,7 +19,7 @@ export function isChartEmpty(spec: ChartSpec): boolean {
     case "bar":
       return spec.data.categories.length === 0 || spec.data.series.length === 0;
     case "timeline":
-      return !spec.data.events.some((event) => Number.isFinite(Date.parse(event.date)));
+      return !spec.data.events.some((event) => Number.isFinite(parseChartDate(event.date)));
     case "line":
       return spec.data.x.length === 0 || spec.data.series.length === 0;
     case "scatter":

@@ -262,7 +262,7 @@ function shapeIssues(spec: ChartSpec, basePath: string): DocValidationIssue[] {
       break;
     case "timeline":
       spec.data.events.forEach((event, index) => {
-        if (Number.isNaN(Date.parse(event.date))) {
+        if (Number.isNaN(parseChartDate(event.date))) {
           issues.push({ path: `${data}.events[${index}].date`, message: `data.events[${index}].date is not a real date.` });
         }
       });
@@ -270,7 +270,7 @@ function shapeIssues(spec: ChartSpec, basePath: string): DocValidationIssue[] {
     case "gantt":
       spec.data.tasks.forEach((task, index) => {
         for (const key of ["start", "end"] as const) {
-          if (Number.isNaN(Date.parse(task[key]))) {
+          if (Number.isNaN(parseChartDate(task[key]))) {
             issues.push({ path: `${data}.tasks[${index}].${key}`, message: `data.tasks[${index}].${key} is not a real date.` });
           }
         }
@@ -284,6 +284,18 @@ function shapeIssues(spec: ChartSpec, basePath: string): DocValidationIssue[] {
 }
 
 const IsoDateRe = new RegExp(IsoDate.pattern!);
+
+/**
+ * Milliseconds for an ISO 8601 chart date, always in UTC. JavaScript reads a
+ * date-time with no offset (2026-03-01T09:00) in the host's local time zone,
+ * so the same spec would draw at different places on different machines.
+ * NaN when the text is not a real date.
+ */
+export function parseChartDate(value: string): number {
+  const hasTime = value.includes("T");
+  const hasOffset = /(Z|[+-]\d{2}:\d{2})$/.test(value);
+  return Date.parse(hasTime && !hasOffset ? `${value}Z` : value);
+}
 
 export const chartState: BlockStateDefinition = {
   schema: ChartState,

@@ -81,7 +81,11 @@ function renderVertical(spec: BarSpec, ctx: RenderContext): ChartBody {
   const left = Math.max(24, Math.ceil(tickWidth) + 10);
   const right = 8;
   const plotBottom = top + plotH;
-  const height = plotBottom + 20 + (spec.x?.label ? AXIS_LABEL_ROW : 0) + 4;
+  // A negative focal bar puts its value label under the bar, so the category labels move down one row.
+  const all = marks(spec);
+  const belowRow = all.some((mark) => mark.focal && mark.value < 0) ? VALUE_LABEL_ROW : 0;
+  const categoryY = plotBottom + belowRow + 15;
+  const height = plotBottom + belowRow + 20 + (spec.x?.label ? AXIS_LABEL_ROW : 0) + 4;
   y.range([plotBottom, top]);
 
   const seriesCount = spec.data.series.length;
@@ -117,7 +121,6 @@ function renderVertical(spec: BarSpec, ctx: RenderContext): ChartBody {
     );
   }
 
-  const all = marks(spec);
   const bars: SvgNode[] = [];
   const valueLabels: SvgNode[] = [];
   for (const mark of all) {
@@ -142,14 +145,14 @@ function renderVertical(spec: BarSpec, ctx: RenderContext): ChartBody {
       "g",
       { class: "docs-chart-categories", fill: chartColor("muted"), "font-size": CHART_FONT_SIZE.label, "text-anchor": "middle" },
       spec.data.categories.map((category, index) =>
-        text({ x: r(x(index)! + x.bandwidth() / 2), y: plotBottom + 15 }, truncateChartText(category, labelWidth)),
+        text({ x: r(x(index)! + x.bandwidth() / 2), y: categoryY }, truncateChartText(category, labelWidth)),
       ),
     ),
   );
   if (spec.x?.label) {
     children.push(
       text(
-        { class: "docs-chart-axis-label", x: r((left + W - right) / 2), y: plotBottom + 20 + 13, "text-anchor": "middle", fill: chartColor("muted"), "font-size": CHART_FONT_SIZE.label },
+        { class: "docs-chart-axis-label", x: r((left + W - right) / 2), y: plotBottom + belowRow + 20 + 13, "text-anchor": "middle", fill: chartColor("muted"), "font-size": CHART_FONT_SIZE.label },
         spec.x.label,
       ),
     );
@@ -177,9 +180,12 @@ function renderHorizontal(spec: BarSpec, ctx: RenderContext): ChartBody {
 
   const maxLabel = narrow ? 110 : 180;
   const labelColumn = Math.min(maxLabel, Math.max(...spec.data.categories.map((category) => measureChartText(category))));
-  const valueLabelWidth = Math.max(0, ...all.filter((mark) => mark.focal).map((mark) => measureChartText(formatValue(mark.value, spec.y)) + 6));
-  const left = Math.ceil(labelColumn) + 10;
-  const right = Math.max(12, Math.ceil(valueLabelWidth) + 4);
+  const focalWidth = (negative: boolean) =>
+    Math.max(0, ...all.filter((mark) => mark.focal && (mark.value < 0) === negative).map((mark) => measureChartText(formatValue(mark.value, spec.y)) + 6));
+  // A negative focal bar puts its value label left of the bar, so the plot starts after that label's width.
+  const labelEnd = Math.ceil(labelColumn) + 2;
+  const left = labelEnd + 8 + Math.ceil(focalWidth(true));
+  const right = Math.max(12, Math.ceil(focalWidth(false)) + 4);
   const top = 8 + (spec.x?.label ? AXIS_LABEL_ROW : 0);
   const step = (narrow ? 26 : 30) + (seriesCount > 1 ? 10 * (seriesCount - 1) : 0);
   const plotBottom = top + step * spec.data.categories.length;
@@ -241,7 +247,7 @@ function renderHorizontal(spec: BarSpec, ctx: RenderContext): ChartBody {
       "g",
       { class: "docs-chart-categories", fill: chartColor("muted"), "font-size": CHART_FONT_SIZE.label, "text-anchor": "end" },
       spec.data.categories.map((category, index) =>
-        text({ x: left - 8, y: r(band(index)! + band.bandwidth() / 2), dy: "0.32em" }, truncateChartText(category, labelColumn)),
+        text({ x: labelEnd, y: r(band(index)! + band.bandwidth() / 2), dy: "0.32em" }, truncateChartText(category, labelColumn)),
       ),
     ),
   );
