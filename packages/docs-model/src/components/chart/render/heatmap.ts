@@ -104,7 +104,7 @@ export function renderHeatmap(spec: HeatmapSpec, ctx: RenderContext): ChartBody 
       };
       const title = svg("title", {}, [`${row}, ${col}: ${shown}`]);
       if (value === null) {
-        cells.push(svg("rect", { ...common, fill: "none", stroke: chartColor("rule"), "stroke-width": 1, "stroke-dasharray": "3 2" }, [title]));
+        cells.push(svg("rect", { ...common, fill: "none", "pointer-events": "all", stroke: chartColor("rule"), "stroke-width": 1, "stroke-dasharray": "3 2" }, [title]));
         return;
       }
       const alpha = opacity(value);

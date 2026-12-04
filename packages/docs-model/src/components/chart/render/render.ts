@@ -44,10 +44,25 @@ export function isChartTypeRendered(chartType: ChartSpec["chartType"]): boolean 
   return RENDERED.has(chartType);
 }
 
-/** A safe id fragment: `idPrefix` with anything but letters, digits, `-` and `_` replaced. */
+/** FNV-1a over the UTF-16 code units, in base 36: a short, stable fingerprint of a string. */
+function fingerprint(text: string): string {
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < text.length; index++) {
+    hash ^= text.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(36);
+}
+
+/**
+ * A safe id fragment: `idPrefix` with anything but letters, digits, `-` and
+ * `_` replaced. A prefix that needed a replacement gets a fingerprint of the
+ * original, so block ids such as `sales.q1` and `sales-q1` stay distinct.
+ */
 function idSafe(prefix: string): string {
   const clean = prefix.replace(/[^A-Za-z0-9_-]/g, "-");
-  return /^[A-Za-z]/.test(clean) ? clean : `c-${clean}`;
+  const unique = clean === prefix ? clean : `${clean}-${fingerprint(prefix)}`;
+  return /^[A-Za-z]/.test(unique) ? unique : `c-${unique}`;
 }
 
 /**

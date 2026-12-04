@@ -1,6 +1,6 @@
 import { scaleLinear, type ScaleLinear } from "d3-scale";
 import type { ChartAxis, ChartSpec } from "../state";
-import { formatValue, r, type ChartBody, type RenderContext } from "./shared";
+import { formatTicks, formatValue, r, type ChartBody, type RenderContext } from "./shared";
 import { svg, type SvgNode } from "./svg-node";
 import { CHART_FONT_SIZE, measureChartText, truncateChartText } from "./text";
 import { chartColor } from "./tokens";
@@ -99,8 +99,10 @@ type Tick = { at: number; center: number; text: string; half: number };
 /** x ticks whose labels fit side by side: fewer ticks until no two labels touch. */
 function xTicks(scale: ScaleLinear<number, number>, floor: number | undefined, width: number): Tick[] {
   for (let count = width < 500 ? 5 : 9; count >= 1; count--) {
-    const ticks = tickValues(scale, floor, count, 24).map((value) => {
-      const label = formatValue(value);
+    const values = tickValues(scale, floor, count, 24);
+    const labels = formatTicks(values);
+    const ticks = values.map((value, index) => {
+      const label = labels[index]!;
       const half = measureChartText(label, CHART_FONT_SIZE.tick) / 2;
       const at = scale(value);
       return { at, center: Math.min(width - 2 - half, Math.max(2 + half, at)), text: label, half };
@@ -128,7 +130,8 @@ export function renderScatter(spec: ScatterSpec, ctx: RenderContext): ChartBody 
   const plotBottom = top + plotH;
   y.range([plotBottom, top]);
   const yTicks = tickValues(y, yFloor, TICK_COUNT, 12);
-  const tickWidth = Math.max(...yTicks.map((value) => measureChartText(formatValue(value), CHART_FONT_SIZE.tick)));
+  const yLabels = formatTicks(yTicks);
+  const tickWidth = Math.max(...yLabels.map((label) => measureChartText(label, CHART_FONT_SIZE.tick)));
   const left = Math.max(24, Math.ceil(tickWidth) + 10);
   const right = W - 12;
   x.range([left, right]);
@@ -146,7 +149,7 @@ export function renderScatter(spec: ScatterSpec, ctx: RenderContext): ChartBody 
     svg(
       "g",
       { class: "docs-chart-ticks", fill: chartColor("muted"), "font-size": CHART_FONT_SIZE.tick, "text-anchor": "end" },
-      yTicks.map((value) => text({ x: left - 6, y: r(y(value)), dy: "0.32em" }, formatValue(value))),
+      yTicks.map((value, index) => text({ x: left - 6, y: r(y(value)), dy: "0.32em" }, yLabels[index]!)),
     ),
   );
   children.push(

@@ -1,7 +1,7 @@
 import { scaleLinear, scalePoint, scaleUtc, type ScaleLinear } from "d3-scale";
 import { line } from "d3-shape";
 import { parseChartDate, type ChartSpec } from "../state";
-import { formatValue, r, type ChartBody, type RenderContext } from "./shared";
+import { formatTicks, formatValue, r, type ChartBody, type RenderContext } from "./shared";
 import { svg, type SvgNode } from "./svg-node";
 import { CHART_FONT_SIZE, measureChartText, truncateChartText } from "./text";
 import { chartColor, chartSeriesToken, type ChartToken } from "./tokens";
@@ -88,7 +88,9 @@ function xAxis(spec: LineSpec, range: [number, number], width: number): XAxis {
     const scale = scaleLinear().domain([lo, hi]).range(range);
     function* attempts() {
       for (let count = maxCount; count >= 1; count--) {
-        yield scale.ticks(count).map((value) => tick(scale(value), formatValue(value), width));
+        const values = scale.ticks(count);
+        const labels = formatTicks(values);
+        yield values.map((value, index) => tick(scale(value), labels[index]!, width));
       }
     }
     return { position: (index) => scale(values[index]!), ticks: firstFit(attempts()), text: (index) => String(values[index]) };
@@ -158,7 +160,8 @@ export function renderLine(spec: LineSpec, ctx: RenderContext): ChartBody {
   let yTicks = y.ticks(TICK_COUNT);
   // With y.min set, y.min is the lowest tick. A nice tick too close above it is dropped.
   if (floor !== undefined && yTicks[0] !== floor) yTicks = [floor, ...yTicks.filter((value) => y(value) < y(floor) - 12)];
-  const tickWidth = Math.max(...yTicks.map((value) => measureChartText(formatValue(value), CHART_FONT_SIZE.tick)));
+  const yLabels = formatTicks(yTicks);
+  const tickWidth = Math.max(...yLabels.map((label) => measureChartText(label, CHART_FONT_SIZE.tick)));
   const left = Math.max(24, Math.ceil(tickWidth) + 10);
 
   // 2+ series: the end-label column on the right, as wide as the longest measured name.
@@ -182,7 +185,7 @@ export function renderLine(spec: LineSpec, ctx: RenderContext): ChartBody {
     svg(
       "g",
       { class: "docs-chart-ticks", fill: chartColor("muted"), "font-size": CHART_FONT_SIZE.tick, "text-anchor": "end" },
-      yTicks.map((value) => text({ x: left - 6, y: r(y(value)), dy: "0.32em" }, formatValue(value))),
+      yTicks.map((value, index) => text({ x: left - 6, y: r(y(value)), dy: "0.32em" }, yLabels[index]!)),
     ),
   );
   children.push(
