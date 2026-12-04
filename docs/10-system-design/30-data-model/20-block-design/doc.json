@@ -65,7 +65,7 @@
           }
         },
         {
-          "insert": " partition all 23 types in "
+          "insert": " partition all 24 types in "
         },
         {
           "insert": "DOC_BLOCK_TYPES",
@@ -599,7 +599,7 @@
           }
         },
         {
-          "insert": " holds 55 actions across 14 families and 23 block types, split into 46 local "
+          "insert": " holds 55 actions across 15 families and 24 block types, split into 46 local "
         },
         {
           "insert": "apply",

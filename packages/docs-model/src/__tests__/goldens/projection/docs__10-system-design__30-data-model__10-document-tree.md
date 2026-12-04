@@ -9,7 +9,7 @@ A page stores its content as one `DocDocument` block graph inside `doc.json`, us
 
 ## Document and Block Shape
 
-Every page parses into one `DocDocument` whose blocks draw from 23 closed block types in `DOC_BLOCK_TYPES` across 14 component families in `ALL_COMPONENTS`, shown below with `docs/10-guides/20-retries`.
+Every page parses into one `DocDocument` whose blocks draw from 24 closed block types in `DOC_BLOCK_TYPES` across 15 component families in `ALL_COMPONENTS`, shown below with `docs/10-guides/20-retries`.
 
 **DocDocument** — packages/docs-model/src/doc-schema.ts#DocDocument
 
@@ -166,4 +166,4 @@ Two structural conventions govern how surfaces anchor into the tree and keep blo
 
   - Any block can parent another in the schema, while editor conventions nest only `list-item` and `callout` children and keep other blocks flat.
 
-  - All 23 block types in `DOC_BLOCK_TYPES` partition across 14 component families in `ALL_COMPONENTS`, documented per type in Block Vocabulary.
+  - All 24 block types in `DOC_BLOCK_TYPES` partition across 15 component families in `ALL_COMPONENTS`, documented per type in Block Vocabulary.

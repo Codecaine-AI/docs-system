@@ -177,3 +177,4 @@ These block-specific checks run under Lints and Checks when an agent writes or c
 | `chart.text` | Rules | Gate | Set a title of 60 characters or fewer, a summary, and no bar y.min |
 | `chart.unique-id` | Rules | Gate | Give each chart category, x value, series, row, column, and item a unique name |
 | `chart.threshold` | Rules | Advise | Keep each quadrant chart score off 0.5 so every item sits in one quadrant |
+| `judge.diagram-readable` | Judge | Advise | Flags overlapping labels, clipped text, or illegible layout on rendered PNG |

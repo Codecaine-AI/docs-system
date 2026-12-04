@@ -209,7 +209,7 @@
               }
             ],
             "Page doc.json or target sidecar bytes",
-            "23 block types partition across 14 families with closed TypeBox schemas"
+            "24 block types partition across 15 families with closed TypeBox schemas"
           ],
           [
             "Annotations",
@@ -592,7 +592,7 @@
           }
         },
         {
-          "insert": " schemas and authoring examples across all 23 block types."
+          "insert": " schemas and authoring examples across all 24 block types."
         }
       ],
       "children": []

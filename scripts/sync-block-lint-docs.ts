@@ -134,13 +134,15 @@ for (const reg of CORE_RULE_REGISTRY) {
   });
 }
 
-// Add canvas visual readability judge check to 50-canvas
-addRow(CARD_TO_VOCAB_PATH.canvas!, {
-  id: "judge.diagram-readable",
-  engine: "Judge",
-  policy: "Advise",
-  summary: "Flags overlapping labels, clipped text, or illegible layout on rendered PNG",
-});
+// The visual readability judge check reads the rendered PNG of a canvas and of a chart.
+for (const card of ["canvas", "chart"] as const) {
+  addRow(CARD_TO_VOCAB_PATH[card]!, {
+    id: "judge.diagram-readable",
+    engine: "Judge",
+    policy: "Advise",
+    summary: "Flags overlapping labels, clipped text, or illegible layout on rendered PNG",
+  });
+}
 
 // Add callout semantic judgment check to 14-callout alongside structure.callout-focus
 const calloutJudgment = regById.get("judgment.callout-message");

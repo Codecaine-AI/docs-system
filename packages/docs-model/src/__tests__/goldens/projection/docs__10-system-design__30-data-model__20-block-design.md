@@ -1,4 +1,4 @@
-Every block type belongs to one `ComponentBundle` that combines a closed TypeBox state schema, typed actions, and a markdown `agentView`. Fourteen component families in `ALL_COMPONENTS` partition all 23 types in `DOC_BLOCK_TYPES`, detailed per type in Block Vocabulary.
+Every block type belongs to one `ComponentBundle` that combines a closed TypeBox state schema, typed actions, and a markdown `agentView`. Fourteen component families in `ALL_COMPONENTS` partition all 24 types in `DOC_BLOCK_TYPES`, detailed per type in Block Vocabulary.
 
 **Block design contract card**
 
@@ -82,7 +82,7 @@ Dual-Surface Fan-Out [surfaces]
 
 ## Local and Forwarded Actions
 
-`ACTION_REGISTRY` holds 55 actions across 14 families and 23 block types, split into 46 local `apply` actions and 9 forwarded sidecar actions. `GET /api/blocks` calls `buildBlocksDiscovery` (`schemaVersion: 2`) to serve `{ ops, components }` while omitting `forward` so authority routing stays in-process.
+`ACTION_REGISTRY` holds 55 actions across 15 families and 24 block types, split into 46 local `apply` actions and 9 forwarded sidecar actions. `GET /api/blocks` calls `buildBlocksDiscovery` (`schemaVersion: 2`) to serve `{ ops, components }` while omitting `forward` so authority routing stays in-process.
 
 **Local apply versus forwarded authority actions**
 
