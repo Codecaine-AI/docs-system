@@ -10,11 +10,13 @@ export function r(value: number): number {
  * Two decimals, or three significant digits when that shows more: 412.5 stays
  * 412.5, and 0.0003 shows as 0.0003, not 0.
  */
-const NUMBER = new Intl.NumberFormat("en-US", {
+const NUMBER_OPTIONS: Intl.NumberFormatOptions & { roundingPriority: "morePrecision" } = {
   maximumFractionDigits: 2,
   maximumSignificantDigits: 3,
+  // ES2023 Intl option, in every engine the chart runs in; this TypeScript lib does not list it yet.
   roundingPriority: "morePrecision",
-});
+};
+const NUMBER = new Intl.NumberFormat("en-US", NUMBER_OPTIONS);
 
 /** A data value for a label or a tooltip, with the axis unit when the spec has one. */
 export function formatValue(value: number, axis?: ChartAxis): string {
