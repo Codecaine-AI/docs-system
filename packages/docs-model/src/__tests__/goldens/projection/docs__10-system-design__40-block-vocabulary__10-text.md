@@ -1,4 +1,4 @@
-The rich-text component owns the text-and-media block types that make up ordinary document flow. They share the delta-span text model and the markdown-shortcut input rules, which is why they live grouped here, one doc per type.
+The rich-text component owns text flow blocks and media embeds. Text pages and structured-table live here, while media and embed pages live in Media and Embeds.
 
 When creating or revising a worked component example, show the relevant state shape with a concrete instance, the real operation signature, and its returned shape beside example data. Use one consistent scenario across all three. Verify fields and return semantics against source. Identify whether the result is a props patch, full state, or response envelope. For void, primitive, or event results, document the actual result or payload instead of inventing an object. Descriptions should add non-obvious information.
 
@@ -26,7 +26,7 @@ When creating or revising a worked component example, show the relevant state sh
 
   - Horizontal rule.
 
-The media types embed bundle assets, provider videos, and sandboxed HTML.
+The media and embed blocks (image, image-grid, video, html, and app-embed) are documented under Media and Embeds.
 
 - image
 
@@ -194,16 +194,3 @@ Each type has its own theme file, see the Theme section on every type page, and 
 The family uses the default adapter: no agent of its own. Edits arrive as generic ops over blocks and delta text; nothing forwards to an external authority. The contract is Agent adapter.
 
 - Image Grid groups labeled image comparisons in responsive columns.
-
-## Lints and Checks
-
-These block-specific checks run under Lints and Checks when an agent writes or checks this block.
-
-**Block Lints and Checks**
-
-| Rule ID | Engine | Policy | What It Checks |
-| --- | --- | --- | --- |
-| `media.app-embed-app-missing` | Rules | Gate | Set props.app on every app-embed to a declared codebase app ID or viewer path, |
-| `media.app-embed-params-prefix` | Rules | Gate | Omit the leading ? from app-embed props.params |
-| `media.asset-missing` | Rules | Gate | Upload every bundle-relative ./assets/... image, video, or poster with docs_asset_upload before referencing it |
-| `media.app-embed-title-missing` | Rules | Advise | Set props.title on every app-embed so readers know what starts when they press Start |

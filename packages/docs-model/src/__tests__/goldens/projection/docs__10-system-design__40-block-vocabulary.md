@@ -1,4 +1,4 @@
-Every block type defines two forms of itself, rendering a visual component in the workbench and a deterministic, greppable markdown form on the agent surface. The vocabulary is the closed set of 24 types that both surfaces speak. Fifteen component families own those 24 types, and their reference pages sit in six groups.
+Every block type defines two forms of itself, rendering a visual component in the workbench and a deterministic, greppable markdown form on the agent surface. The vocabulary is the closed set of 24 types that both surfaces speak. Fifteen component families own those 24 types, and their reference pages sit in seven groups.
 
 > **Decision: Twenty-Four Registered Types** — The source of truth is `DOC_BLOCK_TYPES` in docs-model's `doc-schema.ts`, which lists 24 type strings. A small closed vocabulary keeps rendering predictable, the editor learnable, and the agent edit surface enumerable.
 
@@ -35,33 +35,21 @@ For structured contracts, `state-shape` pairs fields with an example instance, `
 | component-tree | component-tree | Render tree. props.nodes holds component, hook, and branch rows with comment, change, and path:line source. |
 | chart | chart | Chart drawn from props. props.chartType picks bar, line, scatter, heatmap, timeline, gantt, or quadrant and the shape of props.data. |
 
-## The Six Groups
+## The Seven Groups
 
-The family pages sit in six groups. Five group pages link to their family pages, and Charts holds the chart family page with one child page per chart type.
+The family pages sit in seven groups. Five groups hold individual block pages, while Canvas and Charts hold one child page per diagram family or chart type.
 
-- Text and media
+**The seven block vocabulary groups**
 
-  - The Rich text family owns paragraph, heading, list-item, callout, divider, image, image-grid, video, html, and app-embed.
-
-- Code
-
-  - The code and pseudocode families each own the one type of the same name.
-
-- Trees and paths
-
-  - The file-tree, file-explorer, call-stack, and component-tree families each own the one type of the same name.
-
-- Structured reference
-
-  - The state-shape, interaction-surface, and structured-table families each own the one type of the same name.
-
-- Flow and diagrams
-
-  - The process-outline, stack, sequence, and canvas families each own the one type of the same name.
-
-- Charts
-
-  - The chart family owns one type, `chart`, with seven child pages for bar, line, scatter, heatmap, timeline, gantt, and quadrant.
+| Group | Blocks |
+| --- | --- |
+| [Text](#/10-system-design/40-block-vocabulary/10-text) | paragraph, heading, list-item, callout, divider, and structured-table |
+| [Media and Embeds](#/10-system-design/40-block-vocabulary/20-media-and-embeds) | image, image-grid, video, html, and app-embed |
+| [Code](#/10-system-design/40-block-vocabulary/30-code) | code, pseudocode, state-shape, and interaction-surface |
+| [Trees and Paths](#/10-system-design/40-block-vocabulary/40-trees-and-paths) | file-tree, file-explorer, call-stack, and component-tree |
+| [Flow and Diagrams](#/10-system-design/40-block-vocabulary/50-flow-and-diagrams) | process-outline, stack, and sequence |
+| [Canvas](#/10-system-design/40-block-vocabulary/60-canvas) | canvas with five child pages (system-map, flow, hierarchy, state-machine, data-model) |
+| [Charts](#/10-system-design/40-block-vocabulary/70-charts) | chart with seven child pages (bar, line, scatter, heatmap, timeline, gantt, quadrant) |
 
 ## Page Structure
 

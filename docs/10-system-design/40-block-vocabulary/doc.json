@@ -17,12 +17,7 @@
         "b-vocab-ov-types-table",
         "b-vocab-ov-fam-h",
         "b-vocab-ov-grp-lead",
-        "b-vocab-ov-grp-text",
-        "b-vocab-ov-grp-code",
-        "b-vocab-ov-grp-trees",
-        "b-vocab-ov-grp-ref",
-        "b-vocab-ov-grp-flow",
-        "b-vocab-ov-grp-charts",
+        "b-vocab-ov-grp-table",
         "b-vocab-ov-skel-h",
         "b-vocab-ov-skel-intro",
         "b-vocab-ov-skel-opener",
@@ -36,7 +31,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Every block type defines two forms of itself, rendering a visual component in the workbench and a deterministic, greppable markdown form on the agent surface. The vocabulary is the closed set of 24 types that both surfaces speak. Fifteen component families own those 24 types, and their reference pages sit in six groups."
+          "insert": "Every block type defines two forms of itself, rendering a visual component in the workbench and a deterministic, greppable markdown form on the agent surface. The vocabulary is the closed set of 24 types that both surfaces speak. Fifteen component families own those 24 types, and their reference pages sit in seven groups."
         }
       ],
       "children": []
@@ -357,7 +352,7 @@
       },
       "text": [
         {
-          "insert": "The Six Groups"
+          "insert": "The Seven Groups"
         }
       ],
       "children": []
@@ -368,210 +363,100 @@
       "props": {},
       "text": [
         {
-          "insert": "The family pages sit in six groups. Five group pages link to their family pages, and Charts holds the chart family page with one child page per chart type."
+          "insert": "The family pages sit in seven groups. Five groups hold individual block pages, while Canvas and Charts hold one child page per diagram family or chart type."
         }
       ],
       "children": []
     },
-    "b-vocab-ov-grp-text": {
-      "id": "b-vocab-ov-grp-text",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Text and media",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/40-block-vocabulary/10-text"
-            }
-          }
-        }
-      ],
-      "children": [
-        "b-vocab-ov-grp-text-sub"
-      ]
-    },
-    "b-vocab-ov-grp-text-sub": {
-      "id": "b-vocab-ov-grp-text-sub",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The "
-        },
-        {
-          "insert": "Rich text",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/40-block-vocabulary/10-text"
-            }
-          }
-        },
-        {
-          "insert": " family owns paragraph, heading, list-item, callout, divider, image, image-grid, video, html, and app-embed."
-        }
-      ],
-      "children": []
-    },
-    "b-vocab-ov-grp-code": {
-      "id": "b-vocab-ov-grp-code",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Code",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/40-block-vocabulary/30-code"
-            }
-          }
-        }
-      ],
-      "children": [
-        "b-vocab-ov-grp-code-sub"
-      ]
-    },
-    "b-vocab-ov-grp-code-sub": {
-      "id": "b-vocab-ov-grp-code-sub",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The code and pseudocode families each own the one type of the same name."
-        }
-      ],
-      "children": []
-    },
-    "b-vocab-ov-grp-trees": {
-      "id": "b-vocab-ov-grp-trees",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Trees and paths",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/40-block-vocabulary/40-trees-and-paths"
-            }
-          }
-        }
-      ],
-      "children": [
-        "b-vocab-ov-grp-trees-sub"
-      ]
-    },
-    "b-vocab-ov-grp-trees-sub": {
-      "id": "b-vocab-ov-grp-trees-sub",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The file-tree, file-explorer, call-stack, and component-tree families each own the one type of the same name."
-        }
-      ],
-      "children": []
-    },
-    "b-vocab-ov-grp-ref": {
-      "id": "b-vocab-ov-grp-ref",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Structured reference",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/40-block-vocabulary/30-code"
-            }
-          }
-        }
-      ],
-      "children": [
-        "b-vocab-ov-grp-ref-sub"
-      ]
-    },
-    "b-vocab-ov-grp-ref-sub": {
-      "id": "b-vocab-ov-grp-ref-sub",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The state-shape, interaction-surface, and structured-table families each own the one type of the same name."
-        }
-      ],
-      "children": []
-    },
-    "b-vocab-ov-grp-flow": {
-      "id": "b-vocab-ov-grp-flow",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Flow and diagrams",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/40-block-vocabulary/50-flow-and-diagrams"
-            }
-          }
-        }
-      ],
-      "children": [
-        "b-vocab-ov-grp-flow-sub"
-      ]
-    },
-    "b-vocab-ov-grp-flow-sub": {
-      "id": "b-vocab-ov-grp-flow-sub",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The process-outline, stack, sequence, and canvas families each own the one type of the same name."
-        }
-      ],
-      "children": []
-    },
-    "b-vocab-ov-grp-charts": {
-      "id": "b-vocab-ov-grp-charts",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Charts",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/40-block-vocabulary/70-charts"
-            }
-          }
-        }
-      ],
-      "children": [
-        "b-vocab-ov-grp-charts-sub"
-      ]
-    },
-    "b-vocab-ov-grp-charts-sub": {
-      "id": "b-vocab-ov-grp-charts-sub",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The chart family owns one type, "
-        },
-        {
-          "insert": "chart",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", with seven child pages for bar, line, scatter, heatmap, timeline, gantt, and quadrant."
-        }
-      ],
+    "b-vocab-ov-grp-table": {
+      "id": "b-vocab-ov-grp-table",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Group",
+          "Blocks"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "attributes": {
+                  "link": "#/10-system-design/40-block-vocabulary/10-text"
+                },
+                "insert": "Text"
+              }
+            ],
+            "paragraph, heading, list-item, callout, divider, and structured-table"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "link": "#/10-system-design/40-block-vocabulary/20-media-and-embeds"
+                },
+                "insert": "Media and Embeds"
+              }
+            ],
+            "image, image-grid, video, html, and app-embed"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "link": "#/10-system-design/40-block-vocabulary/30-code"
+                },
+                "insert": "Code"
+              }
+            ],
+            "code, pseudocode, state-shape, and interaction-surface"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "link": "#/10-system-design/40-block-vocabulary/40-trees-and-paths"
+                },
+                "insert": "Trees and Paths"
+              }
+            ],
+            "file-tree, file-explorer, call-stack, and component-tree"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "link": "#/10-system-design/40-block-vocabulary/50-flow-and-diagrams"
+                },
+                "insert": "Flow and Diagrams"
+              }
+            ],
+            "process-outline, stack, and sequence"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "link": "#/10-system-design/40-block-vocabulary/60-canvas"
+                },
+                "insert": "Canvas"
+              }
+            ],
+            "canvas with five child pages (system-map, flow, hierarchy, state-machine, data-model)"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "link": "#/10-system-design/40-block-vocabulary/70-charts"
+                },
+                "insert": "Charts"
+              }
+            ],
+            "chart with seven child pages (bar, line, scatter, heatmap, timeline, gantt, quadrant)"
+          ]
+        ],
+        "title": "The seven block vocabulary groups"
+      },
       "children": []
     },
     "b-vocab-ov-skel-h": {

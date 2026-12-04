@@ -9,7 +9,10 @@
       "type": "paragraph",
       "props": {},
       "children": [
-        "opener"
+        "opener",
+        "h-lints-and-checks",
+        "p-lints-and-checks",
+        "tbl-lints-and-checks"
       ]
     },
     "opener": {
@@ -21,6 +24,110 @@
           "insert": "An app embed block mounts a declared codebase app by its ID, with a title and a local fallback poster image."
         }
       ],
+      "children": []
+    },
+    "h-lints-and-checks": {
+      "id": "h-lints-and-checks",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Lints and Checks"
+        }
+      ],
+      "children": []
+    },
+    "p-lints-and-checks": {
+      "id": "p-lints-and-checks",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "These block-specific checks run under "
+        },
+        {
+          "insert": "Lints and Checks",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks"
+            }
+          }
+        },
+        {
+          "insert": " when an agent writes or checks this block."
+        }
+      ],
+      "children": []
+    },
+    "tbl-lints-and-checks": {
+      "id": "tbl-lints-and-checks",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Rule ID",
+          "Engine",
+          "Policy",
+          "What It Checks"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "insert": "media.app-embed-app-missing",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Set props.app on every app-embed to a declared codebase app ID or viewer path,"
+          ],
+          [
+            [
+              {
+                "insert": "media.app-embed-params-prefix",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Omit the leading ? from app-embed props.params"
+          ],
+          [
+            [
+              {
+                "insert": "media.asset-missing",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Upload every bundle-relative ./assets/... image, video, or poster with docs_asset_upload before referencing it"
+          ],
+          [
+            [
+              {
+                "insert": "media.app-embed-title-missing",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Advise",
+            "Set props.title on every app-embed so readers know what starts when they press Start"
+          ]
+        ],
+        "title": "Block Lints and Checks"
+      },
       "children": []
     }
   }

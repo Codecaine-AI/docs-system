@@ -19,7 +19,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Code blocks hold source text, either a real listing as evidence of the implementation or pseudocode that sketches an algorithm without real syntax."
+          "insert": "Code blocks hold source listings, plain-word algorithms, persisted state schemas, and operation surfaces."
         }
       ],
       "children": []
@@ -37,38 +37,76 @@
           [
             [
               {
-                "insert": "code",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "code"
               }
             ],
             "An annotated source listing as evidence of the implementation.",
             [
               {
-                "insert": "Code block",
                 "attributes": {
                   "link": "#/10-system-design/40-block-vocabulary/30-code/10-code-block"
-                }
+                },
+                "insert": "Code block"
               }
             ]
           ],
           [
             [
               {
-                "insert": "pseudocode",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "pseudocode"
               }
             ],
             "An algorithm or logic change sketched without real syntax.",
             [
               {
-                "insert": "Pseudocode",
                 "attributes": {
                   "link": "#/10-system-design/40-block-vocabulary/30-code/20-pseudocode"
-                }
+                },
+                "insert": "Pseudocode"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "state-shape"
+              }
+            ],
+            "A recursive field tree and JSON example defining a record or state contract.",
+            [
+              {
+                "attributes": {
+                  "link": "#/10-system-design/40-block-vocabulary/30-code/30-state-shape"
+                },
+                "insert": "State shape"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "interaction-surface"
+              }
+            ],
+            "Operation signatures, parameters, and return shapes on a state or system.",
+            [
+              {
+                "attributes": {
+                  "link": "#/10-system-design/40-block-vocabulary/30-code/40-interaction-surface"
+                },
+                "insert": "Interaction surface"
               }
             ]
           ]

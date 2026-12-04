@@ -3,7 +3,7 @@ import {StdioClientTransport} from '@modelcontextprotocol/sdk/client/stdio.js';
 import {resolve,join} from 'node:path';
 import {writeFile,access} from 'node:fs/promises';
 const repo=resolve(import.meta.dir,'../../..');const client=new Client({name:'maintenance-export',version:'1'});
-const paths=['40-guides','40-guides/10-docs-mcp',...['10-setup','20-skills','30-sync','40-recovery','50-document-management'].map(x=>'40-guides/10-docs-mcp/'+x),'30-implementation/10-packages/85-docs-mcp'];
+const paths=['40-guides','40-guides/10-docs-mcp',...['10-setup','20-skills','30-sync','40-recovery','50-document-management'].map(x=>'40-guides/10-docs-mcp/'+x),'30-implementation/10-packages/30-tools-and-delivery/30-docs-mcp'];
 const esc=(s:any)=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const id=(s:string)=>s.replaceAll('/','--');const docs:any[]=[];let refs=0;
 try{await client.connect(new StdioClientTransport({command:process.execPath,args:[join(repo,'packages/docs-mcp/src/cli.ts'),'mcp','--workspace',resolve(repo,'..')]}));

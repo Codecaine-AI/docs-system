@@ -59,7 +59,7 @@ const CARD_TO_VOCAB_PATH: Record<string, string> = {
   "image-grid": "10-system-design/40-block-vocabulary/20-media-and-embeds/20-image-grid",
   video: "10-system-design/40-block-vocabulary/20-media-and-embeds/30-video",
   html: "10-system-design/40-block-vocabulary/20-media-and-embeds/40-html",
-  "app-embed": "10-system-design/40-block-vocabulary/10-text",
+  "app-embed": "10-system-design/40-block-vocabulary/20-media-and-embeds/50-app-embed",
 };
 
 const ALL_CODE_RULES: readonly LintRule[] = [
