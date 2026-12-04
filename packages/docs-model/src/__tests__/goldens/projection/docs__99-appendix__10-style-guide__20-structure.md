@@ -78,6 +78,7 @@ Typed blocks are the main value of this docs system. A typed block shows a shape
 | --- | --- |
 | System map, ownership boundaries, or free-form graph | `canvas` |
 | Time-ordered calls, returns, waits, retries, and branches | `sequence` |
+| Numbers drawn as a bar, line, scatter, heatmap, timeline, Gantt or quadrant chart | `chart` |
 | Vertical architectural layers and boundary rules | `stack` |
 | UI mockup, wireframe, physical layout, or interactive model | `html` |
 | Side-by-side comparison, matrix, or index | `structured-table` |

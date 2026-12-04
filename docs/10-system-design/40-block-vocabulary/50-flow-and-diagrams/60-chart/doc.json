@@ -95,12 +95,6 @@
       "type": "chart",
       "props": {
         "chartType": "bar",
-        "title": "Weekly page saves",
-        "summary": "Saves rose to 412 in week 6, the week autosave shipped.",
-        "focal": "W6",
-        "y": {
-          "label": "Saves"
-        },
         "data": {
           "categories": [
             "W1",
@@ -123,6 +117,12 @@
               ]
             }
           ]
+        },
+        "focal": "W6",
+        "summary": "Saves rose to 412 in week 6, the week autosave shipped.",
+        "title": "Weekly page saves",
+        "y": {
+          "label": "Saves"
         }
       },
       "children": []
@@ -155,7 +155,6 @@
       "id": "chart-types",
       "type": "structured-table",
       "props": {
-        "title": "Chart types and caps",
         "columns": [
           "chartType",
           "Best for",
@@ -213,7 +212,8 @@
             "12 items",
             "chart-quadrant"
           ]
-        ]
+        ],
+        "title": "Chart types and caps"
       },
       "children": []
     },
@@ -263,11 +263,7 @@
       "id": "chart-state",
       "type": "state-shape",
       "props": {
-        "name": "ChartState",
-        "source": {
-          "path": "packages/docs-model/src/components/chart/state.ts",
-          "symbol": "ChartState"
-        },
+        "example": "{\"chartType\":\"bar\",\"title\":\"Weekly page saves\",\"summary\":\"Saves rose to 412 in week 6.\",\"focal\":\"W6\",\"data\":{\"categories\":[\"W5\",\"W6\"],\"series\":[{\"name\":\"saves\",\"values\":[280,412]}]}}",
         "fields": [
           {
             "name": "chartType",
@@ -314,7 +310,11 @@
             "description": "The values. Its shape follows `chartType`."
           }
         ],
-        "example": "{\"chartType\":\"bar\",\"title\":\"Weekly page saves\",\"summary\":\"Saves rose to 412 in week 6.\",\"focal\":\"W6\",\"data\":{\"categories\":[\"W5\",\"W6\"],\"series\":[{\"name\":\"saves\",\"values\":[280,412]}]}}"
+        "name": "ChartState",
+        "source": {
+          "path": "packages/docs-model/src/components/chart/state.ts",
+          "symbol": "ChartState"
+        }
       },
       "children": []
     },
