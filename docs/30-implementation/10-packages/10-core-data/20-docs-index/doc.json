@@ -119,7 +119,7 @@
       },
       "text": [
         {
-          "insert": "Decision: The database lives at "
+          "insert": "The database lives at "
         },
         {
           "insert": "<docsRoot>/.index/backlinks.db",
@@ -128,7 +128,7 @@
           }
         },
         {
-          "insert": ", gitignored and fully rebuildable from reference spans in "
+          "insert": ", gitignored and rebuildable from "
         },
         {
           "insert": "doc.json",
@@ -137,7 +137,7 @@
           }
         },
         {
-          "insert": " and links in "
+          "insert": " and "
         },
         {
           "insert": "*.canvas.json",
@@ -146,7 +146,7 @@
           }
         },
         {
-          "insert": ". The package stores extracted reference facts only — never substitute document state — and receives committed state or injected save seams; it never writes a document around docs-server's contracts, and an index failure never invalidates a valid save."
+          "insert": ". It stores extracted reference facts only and never bypasses docs-server contracts."
         }
       ],
       "children": []
@@ -159,7 +159,7 @@
       },
       "text": [
         {
-          "insert": "Why: Canonical content must stay in the files so clones and branches never exchange the database as document state. Making index maintenance part of the save transaction was rejected — a broken or locked index would then fail document saves."
+          "insert": "Canonical content stays in files so clones and branches never treat the database as document state. Separating indexing from saves ensures an index error never blocks a valid save."
         }
       ],
       "children": []
@@ -203,7 +203,7 @@
       },
       "text": [
         {
-          "insert": "Library subpaths only — no HTTP, no binary, no React"
+          "insert": "Library Subpaths Only Without HTTP, Binary, or UI Runtime"
         }
       ],
       "children": []
@@ -216,7 +216,7 @@
       },
       "text": [
         {
-          "insert": "Decision: The package exposes the root barrel plus "
+          "insert": "The package exports the root barrel plus "
         },
         {
           "insert": "./backlinks",
@@ -243,7 +243,7 @@
           }
         },
         {
-          "insert": ", and "
+          "insert": ", "
         },
         {
           "insert": "./paths",
@@ -252,7 +252,43 @@
           }
         },
         {
-          "insert": " subpaths and nothing else — no routes, no executable, no browser surface."
+          "insert": ", "
+        },
+        {
+          "insert": "./project-policy",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "./subtree-guard",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "./safe-path",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and "
+        },
+        {
+          "insert": "./codebase-docs",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". It exposes no HTTP routes, CLI binary, or browser UI runtime."
         }
       ],
       "children": []
@@ -322,7 +358,7 @@
       },
       "text": [
         {
-          "insert": "Decision: Docs-root confinement — rejecting absolute paths, traversal segments, empty segments, and null bytes, and resolving bundle shapes only inside the selected root — lives in "
+          "insert": "Docs-root confinement rejects absolute paths, traversal segments, empty segments, and null bytes. It lives in "
         },
         {
           "insert": "packages/docs-index/src/paths.ts",
@@ -335,7 +371,7 @@
           }
         },
         {
-          "insert": " and is shared by move and server callers."
+          "insert": " and serves move and server callers."
         }
       ],
       "children": []
@@ -348,7 +384,7 @@
       },
       "text": [
         {
-          "insert": "Why: One confinement implementation instead of per-caller checks — a caller with its own path logic would eventually diverge from the contract. Rejected: duplicating confinement in each consumer."
+          "insert": "One shared confinement helper prevents per-caller path logic from drifting away from the root contract."
         }
       ],
       "children": []

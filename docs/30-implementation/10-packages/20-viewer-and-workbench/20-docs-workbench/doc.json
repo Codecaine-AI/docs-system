@@ -141,25 +141,7 @@
       },
       "text": [
         {
-          "insert": "Decision: docs-workbench owns only deliverable-level concerns: server startup, browser routing, transport and session policy, host-provided embeds, settings persistence, and desktop lifecycle. The Bun host mounts docs-server's route factory rather than copying write rules. The React host composes docs-viewer surfaces rather than defining block rendering or editor semantics. No lower package imports docs-workbench. docs-cli lazy-loads it for "
-        },
-        {
-          "insert": "serve",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " and "
-        },
-        {
-          "insert": "export",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
+          "insert": "docs-workbench owns deliverable concerns: server startup, browser routing, transport policy, host embeds, theme settings, and desktop lifecycle. The Bun host mounts docs-server routes and the Effect UI host composes docs-viewer surfaces, with no lower package importing docs-workbench."
         }
       ],
       "children": []
@@ -220,7 +202,7 @@
       },
       "text": [
         {
-          "insert": "Decision: Transport, hash, and session policy attach in "
+          "insert": "Transport, hash, and session policy live in "
         },
         {
           "insert": "packages/docs-workbench/web/src/data",
@@ -233,61 +215,20 @@
           }
         },
         {
-          "insert": ". "
+          "insert": ". The "
         },
         {
-          "insert": "api.ts",
+          "insert": "data/api/",
           "attributes": {
-            "code": true
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-workbench/web/src/data/api"
+            }
           }
         },
         {
-          "insert": " selects live "
-        },
-        {
-          "insert": "api/",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " requests or exported "
-        },
-        {
-          "insert": "data/",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " files and owns HTTP and SSE policy, "
-        },
-        {
-          "insert": "client.ts",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " adapts that layer to the viewer's "
-        },
-        {
-          "insert": "DocsClient",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " seam, and "
-        },
-        {
-          "insert": "session.ts",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " defines the one per-tab actor id shared by locks, writes, and event filtering. Viewer components never learn URLs or response envelopes."
+          "insert": " folder splits live HTTP and static-export requests across per-area modules (docs, annotations, proposals, changesets, themes, and events)."
         }
       ],
       "children": []
@@ -468,7 +409,7 @@
       },
       "text": [
         {
-          "insert": "Applies to: the Global theme folder, "
+          "insert": "Covers the Global theme folder, "
         },
         {
           "insert": "themes/",
@@ -480,18 +421,52 @@
           "insert": ", "
         },
         {
-          "insert": "packages/docs-workbench/web/src/shell",
+          "insert": "web/src/App.ts",
           "attributes": {
-            "code": true
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-workbench/web/src/App.ts"
+            }
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "StyleRailPanel",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-workbench/web/src/_components/StyleRailPanel"
+            }
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "theme-boot.ts",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-workbench/web/src/_lib/theme-boot.ts"
+            }
           }
         },
         {
           "insert": ", and "
         },
         {
-          "insert": "packages/docs-workbench/web/src/theme",
+          "insert": "web/src/theme",
           "attributes": {
-            "code": true
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-workbench/web/src/theme"
+            }
           }
         },
         {

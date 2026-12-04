@@ -42,6 +42,12 @@ Follow the two groups below to inspect each child contract page.
 
   - Undo and History covers patch-ledger inverse replay and persisted page version snapshots.
 
+## Stored Artifacts
+
+Six stored records anchor document state, review proposals, change sets, and undo patches. Each entity card links to its child state-shape contract:
+
+<!-- canvas: ./assets/canvases/stored-artifacts.canvas.json -->
+
 ## Ownership Boundaries
 
 Four adjacent system-design areas divide responsibilities so stored data contracts stay separate from transport and browser UX.

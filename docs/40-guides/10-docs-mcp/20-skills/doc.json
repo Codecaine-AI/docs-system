@@ -388,7 +388,7 @@
           }
         },
         {
-          "insert": ", and one "
+          "insert": ", "
         },
         {
           "insert": "standards-*",
@@ -397,16 +397,34 @@
           }
         },
         {
-          "insert": " topic per standards page. The task must read "
+          "insert": ", "
         },
         {
-          "insert": "style",
+          "insert": "sequence-writing",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " before its first content write."
+          "insert": ", 7 "
+        },
+        {
+          "insert": "chart-*",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " topics, 5 bare Canvas family topics, and "
+        },
+        {
+          "insert": "all",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []
@@ -486,7 +504,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The catalog covers rich text, annotated Code, File Tree, Structured Table, State Shape, Interaction Surface, Canvas, Sequence, and Process Outline. "
+          "insert": "The catalog covers all 15 component bundles (including Chart, Stack, Call Stack, Component Tree, Pseudocode, File Explorer, and Canvas families). "
         },
         {
           "insert": "docs_guidance",
@@ -504,7 +522,7 @@
           }
         },
         {
-          "insert": " returns the full catalog, and a component name returns its detailed reference. A connected MCP server does not prove that a client loads its instructions. Test a first task in each client."
+          "insert": " returns the full catalog, and a component or family name returns its reference. Test a first task in each client to confirm instruction loading."
         }
       ],
       "children": []

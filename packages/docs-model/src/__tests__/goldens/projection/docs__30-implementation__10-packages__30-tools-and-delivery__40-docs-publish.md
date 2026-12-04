@@ -2,7 +2,7 @@ packages/docs-publish is a local compatibility package for publishing Docs bundl
 
 ## Decisions
 
-Render article bodies during the build through DocBlockRenderer and React server rendering. The host owns page URLs, navigation, metadata, sitemap, feed, and deployment. This keeps the reusable document renderer independent of a personal-site layout or framework.
+Render article bodies at build time through `HtmlServer` from `@effect/ui/html`. The host owns page URLs, navigation, metadata, sitemap, feed, and deployment. This keeps the reusable renderer independent of a site layout or framework.
 
 List markers and ordered counters use the shared list-markers.css stylesheet in both workbench and publisher. Code listings also share code.css, including the hljs token palette, code frame, language header, and annotation formatting. Published article bodies include the docs-markdown scope. A host must include the packaged component stylesheet. Token markup and utility classes alone do not supply these styles.
 
@@ -20,7 +20,7 @@ Published text paints in the faces its layout is measured with, Inter and IBM Pl
 
 - **Diagram images**
 
-  - `publish.tsx` awaits `useHarfBuzz()` before any canvas or sequence layout.
+  - `publish.ts` awaits `useHarfBuzz()` before any canvas or sequence layout.
 
   - An `<img>` SVG cannot load the page's fonts. `svg-fonts.ts` embeds each face the SVG paints as a woff2 data URL and sets sequence text to Inter.
 
@@ -40,7 +40,7 @@ Hosts can call search with their own UI. For the bundled widget, supply a data-d
 
 The `./editor` entry exports `mountDraftEditor`. It mounts the Docs `DocEditor` with auto-save over a same-origin proxy of one project's Docs `/api`. Deployed pages never load this entry. `DraftEditorOptions` holds each option a host passes.
 
-**DraftEditorOptions** — packages/docs-publish/src/editor.tsx#DraftEditorOptions
+**DraftEditorOptions** — packages/docs-publish/src/editor.ts#DraftEditorOptions
 
 ```
 api: string  # Same-origin base URL that proxies the project's Docs `/api`. Trailing slashes are dropped.
@@ -53,7 +53,7 @@ onNavigate?: (ref: SpectreRef) => void  # Full navigation to a ref. Read only wi
 loadPeek?: (ref: SpectreRef) => Promise<DocBundle | null>  # Loads a peeked ref in place of the mounted project's `bundle` route, so a ref to another project can peek.
 hostOwnsEscape?: boolean  # `true` adds no Escape listener. The host closes the peek with `DOC_PEEK_CLOSE_EVENT`.
 onPeekOpenChange?: (open: boolean) => void  # Reports each open and close of the peek, and `false` once at mount, so the host can hide competing docked UI.
-peekContainer?: HTMLElement  # A host element outside the editor. Read only with `peek`. The panel renders into it through a React portal as a page column. Absent, the panel is a drawer beside the editor.
+peekContainer?: HTMLElement  # A host element outside the editor. Read only with `peek`. Mounts the peek panel into this container as a page column via Effect UI. Absent, the panel is a drawer beside the editor.
 ```
 
 ```json
@@ -94,7 +94,7 @@ peekContainer?: HTMLElement  # A host element outside the editor. Read only with
 
 - **Page-column layout, with `peekContainer`**
 
-  - `DraftEditorHost` renders the panel into `peekContainer` through a React portal. A `docs-draft-editor` wrapper around the panel keeps the editor's style tokens in reach.
+  - `DraftEditorHost` mounts `DraftPeekColumn` into `peekContainer` through Effect UI. A `docs-draft-editor` wrapper around the panel keeps editor style tokens in reach.
 
   - The panel uses `DocPeekPanel` layout `page`, with no frame and no header bar. The host gives the element its place, height and surface.
 
@@ -108,7 +108,7 @@ peekContainer?: HTMLElement  # A host element outside the editor. Read only with
 
 Run bun packages/docs-publish/build.ts from the docs-system root. Then run npm pack ./packages/docs-publish. Build output includes the Node publisher with HarfBuzz's WASM file, browser chunks, generated component CSS, the measured fonts, and provenance.json. A host can pin the archive in its lockfile and build under Node without Bun, workspace symlinks, or access to this checkout.
 
-Version 0.1.0-proof.33 is the first archive whose editor entry has the `peek` option. Version 0.1.0-proof.36 is the first whose `peekContainer` panel has the pinned controls row. Each version is a compatibility archive, not a clean registry release. `dist/provenance.json` records the docs commit it was built from and whether that checkout was dirty. The personal-site consumer records exact archive integrity in package-lock.json. Before stable adoption, build from clean tagged sources, pin compatible Canvas and Sequence revisions, and increment the package version for every changed artifact.
+Current archive builds ship at 0.1.0-proof.47 and export `./search`, `./editor`, `./editor.css`, `./fonts.css`, `docsThemeHead()`, and `appEmbeds`. Every tarball embeds `dist/provenance.json` recording clean commit SHAs for docs-system, canvas, and sequence.
 
 ## Verification and Limits
 

@@ -272,7 +272,7 @@
           "insert": " in "
         },
         {
-          "insert": "packages/docs-viewer/src/components/mono-breaks.tsx",
+          "insert": "packages/docs-viewer/src/components/mono-breaks.ts",
           "attributes": {
             "code": true
           }
@@ -1133,7 +1133,7 @@
           "insert": "If you add a width knob, run the style-rail test in "
         },
         {
-          "insert": "packages/docs-workbench/web/src/__tests__/style-rail.test.tsx",
+          "insert": "packages/docs-workbench/web/src/__tests__/style-rail.test.ts",
           "attributes": {
             "code": true
           }

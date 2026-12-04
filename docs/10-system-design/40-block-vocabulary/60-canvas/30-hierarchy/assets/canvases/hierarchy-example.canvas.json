@@ -1,0 +1,282 @@
+{
+  "annotations": [],
+  "connections": [
+    {
+      "arrow": "forward",
+      "from": {
+        "anchor": "bottom",
+        "objectId": "root-pkg"
+      },
+      "id": "h1",
+      "style": "solid",
+      "to": {
+        "anchor": "top",
+        "objectId": "core-grp"
+      }
+    },
+    {
+      "arrow": "forward",
+      "from": {
+        "anchor": "bottom",
+        "objectId": "root-pkg"
+      },
+      "id": "h2",
+      "style": "solid",
+      "to": {
+        "anchor": "top",
+        "objectId": "ui-grp"
+      }
+    },
+    {
+      "arrow": "forward",
+      "from": {
+        "anchor": "bottom",
+        "objectId": "root-pkg"
+      },
+      "id": "h3",
+      "style": "solid",
+      "to": {
+        "anchor": "top",
+        "objectId": "del-grp"
+      }
+    },
+    {
+      "arrow": "forward",
+      "from": {
+        "anchor": "bottom",
+        "objectId": "core-grp"
+      },
+      "id": "h4",
+      "style": "solid",
+      "to": {
+        "anchor": "top",
+        "objectId": "p-model"
+      }
+    },
+    {
+      "arrow": "forward",
+      "from": {
+        "anchor": "bottom",
+        "objectId": "core-grp"
+      },
+      "id": "h5",
+      "style": "solid",
+      "to": {
+        "anchor": "top",
+        "objectId": "p-server"
+      }
+    },
+    {
+      "arrow": "forward",
+      "from": {
+        "anchor": "bottom",
+        "objectId": "ui-grp"
+      },
+      "id": "h6",
+      "style": "solid",
+      "to": {
+        "anchor": "top",
+        "objectId": "p-viewer"
+      }
+    },
+    {
+      "arrow": "forward",
+      "from": {
+        "anchor": "bottom",
+        "objectId": "del-grp"
+      },
+      "id": "h7",
+      "style": "solid",
+      "to": {
+        "anchor": "top",
+        "objectId": "p-mcp"
+      }
+    },
+    {
+      "arrow": "forward",
+      "from": {
+        "anchor": "bottom",
+        "objectId": "del-grp"
+      },
+      "id": "h8",
+      "style": "solid",
+      "to": {
+        "anchor": "top",
+        "objectId": "p-pub"
+      }
+    }
+  ],
+  "description": "Single-parent package hierarchy splitting docs-system into Core Data, Viewer and UI, and Tools and Delivery.",
+  "family": "hierarchy",
+  "id": "hierarchy-example",
+  "mode": "diagram",
+  "objects": [
+    {
+      "color": "white",
+      "geometry": {
+        "height": 640,
+        "width": 1820,
+        "x": 0,
+        "y": 20
+      },
+      "id": "page-frame",
+      "parentId": null,
+      "style": {
+        "shape": "section"
+      },
+      "text": "Docs System Package Hierarchy",
+      "type": "section"
+    },
+    {
+      "color": "blue",
+      "geometry": {
+        "height": 100,
+        "width": 280,
+        "x": 780,
+        "y": 100
+      },
+      "id": "root-pkg",
+      "parentId": "page-frame",
+      "style": {
+        "shape": "rounded-rect"
+      },
+      "text": "docs-system",
+      "type": "rectangle"
+    },
+    {
+      "color": "gray",
+      "geometry": {
+        "height": 100,
+        "width": 280,
+        "x": 200,
+        "y": 300
+      },
+      "id": "core-grp",
+      "parentId": "page-frame",
+      "style": {
+        "shape": "rounded-rect"
+      },
+      "text": "Core Data",
+      "type": "rectangle"
+    },
+    {
+      "color": "gray",
+      "geometry": {
+        "height": 100,
+        "width": 280,
+        "x": 780,
+        "y": 300
+      },
+      "id": "ui-grp",
+      "parentId": "page-frame",
+      "style": {
+        "shape": "rounded-rect"
+      },
+      "text": "Viewer and UI",
+      "type": "rectangle"
+    },
+    {
+      "color": "gray",
+      "geometry": {
+        "height": 100,
+        "width": 280,
+        "x": 1140,
+        "y": 300
+      },
+      "id": "del-grp",
+      "parentId": "page-frame",
+      "style": {
+        "shape": "rounded-rect"
+      },
+      "text": "Tools and Delivery",
+      "type": "rectangle"
+    },
+    {
+      "color": "green",
+      "geometry": {
+        "height": 100,
+        "width": 280,
+        "x": 40,
+        "y": 520
+      },
+      "id": "p-model",
+      "parentId": "page-frame",
+      "style": {
+        "shape": "rounded-rect"
+      },
+      "text": "docs-model",
+      "type": "rectangle"
+    },
+    {
+      "color": "green",
+      "geometry": {
+        "height": 100,
+        "width": 280,
+        "x": 380,
+        "y": 520
+      },
+      "id": "p-server",
+      "parentId": "page-frame",
+      "style": {
+        "shape": "rounded-rect"
+      },
+      "text": "docs-server",
+      "type": "rectangle"
+    },
+    {
+      "color": "violet",
+      "geometry": {
+        "height": 100,
+        "width": 280,
+        "x": 780,
+        "y": 520
+      },
+      "id": "p-viewer",
+      "parentId": "page-frame",
+      "style": {
+        "shape": "rounded-rect"
+      },
+      "text": "docs-viewer",
+      "type": "rectangle"
+    },
+    {
+      "color": "orange",
+      "geometry": {
+        "height": 100,
+        "width": 280,
+        "x": 1160,
+        "y": 520
+      },
+      "id": "p-mcp",
+      "parentId": "page-frame",
+      "style": {
+        "shape": "rounded-rect"
+      },
+      "text": "docs-mcp",
+      "type": "rectangle"
+    },
+    {
+      "color": "orange",
+      "geometry": {
+        "height": 100,
+        "width": 280,
+        "x": 1500,
+        "y": 520
+      },
+      "id": "p-pub",
+      "parentId": "page-frame",
+      "style": {
+        "shape": "rounded-rect"
+      },
+      "text": "docs-publish",
+      "type": "rectangle"
+    }
+  ],
+  "schemaVersion": 1,
+  "title": "Docs System Package Hierarchy",
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  }
+}

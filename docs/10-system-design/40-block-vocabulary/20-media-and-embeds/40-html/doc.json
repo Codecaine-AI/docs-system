@@ -10,6 +10,14 @@
       "props": {},
       "children": [
         "html-contract-0",
+        "h-html-when",
+        "p-html-when",
+        "h-html-gallery",
+        "p-html-good",
+        "ex-html-good",
+        "p-html-bad",
+        "ex-html-bad",
+        "co-html-rule",
         "html-contract-1",
         "html-contract-2",
         "html-contract-3",
@@ -43,6 +51,125 @@
       "text": [
         {
           "insert": "The HTML block renders a self-contained HTML/CSS artifact inside an isolated iframe. Use it for a freeform diagram or an interactive explanation that does not fit a typed diagram component."
+        }
+      ],
+      "children": []
+    },
+    "h-html-when": {
+      "id": "h-html-when",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "When to Use"
+        }
+      ],
+      "children": []
+    },
+    "p-html-when": {
+      "id": "p-html-when",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Use HTML blocks for bespoke geometry, physical layouts, screen mockups, or spatial animations that no typed block can draw."
+        }
+      ],
+      "children": []
+    },
+    "h-html-gallery": {
+      "id": "h-html-gallery",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Good vs Bad HTML"
+        }
+      ],
+      "children": []
+    },
+    "p-html-good": {
+      "id": "p-html-good",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Good HTML shows physical geometry or bespoke spatial layout that a table or box chart cannot express. This 4U elevation shows exact unit heights, port faces, and airflow direction:"
+        }
+      ],
+      "children": []
+    },
+    "ex-html-good": {
+      "id": "ex-html-good",
+      "type": "html",
+      "props": {
+        "height": 256,
+        "html": "<!doctype html>\n<html>\n<head>\n<style>\n  * { box-sizing: border-box; margin: 0; padding: 0; }\n  body { background: #10131a; color: #e2e8f0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; padding: 16px 20px; }\n  .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }\n  .badge { font-size: 11px; font-weight: 700; letter-spacing: .06em; padding: 3px 9px; border-radius: 999px; color: #34d399; border: 1px solid rgba(52,211,153,.4); background: rgba(52,211,153,.1); }\n  .rack { border: 2px solid #334155; border-radius: 8px; padding: 8px; background: #0b0e14; display: grid; gap: 6px; }\n  .u { display: grid; grid-template-columns: 36px 1fr 120px; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 5px; background: #161c28; border: 1px solid #263145; font-size: 12.5px; }\n  .u-num { font-family: ui-monospace, monospace; color: #64748b; font-weight: 700; }\n  .ports { display: flex; gap: 4px; align-items: center; }\n  .p { width: 10px; height: 10px; border-radius: 2px; background: #1e293b; border: 1px solid #475569; }\n  .p.on { background: #22c55e; border-color: #86efac; }\n  .p.sfp { width: 14px; background: #2563eb; border-color: #93c5fd; }\n  .air { font-family: ui-monospace, monospace; font-size: 11px; color: #38bdf8; text-align: right; }\n</style>\n</head>\n<body>\n  <div class=\"head\">\n    <strong style=\"font-size:13.5px\">4U Home Lab Rack Elevation (Front-to-Back Airflow)</strong>\n    <span class=\"badge\">GOOD HTML · BESPOKE LAYOUT</span>\n  </div>\n  <div class=\"rack\">\n    <div class=\"u\"><span class=\"u-num\">U4</span><div class=\"ports\"><strong style=\"margin-right:8px\">Firewalla Gold Pro</strong><span class=\"p on\"></span><span class=\"p on\"></span><span class=\"p sfp\"></span><span class=\"p sfp\"></span></div><span class=\"air\">18 W · intake →</span></div>\n    <div class=\"u\"><span class=\"u-num\">U3</span><div class=\"ports\"><strong style=\"margin-right:8px\">MS510TXUP Switch</strong><span class=\"p on\"></span><span class=\"p on\"></span><span class=\"p on\"></span><span class=\"p on\"></span><span class=\"p on\"></span><span class=\"p\"></span><span class=\"p sfp\"></span><span class=\"p sfp\"></span></div><span class=\"air\">42 W · intake →</span></div>\n    <div class=\"u\"><span class=\"u-num\">U2</span><div class=\"ports\"><strong style=\"margin-right:8px\">services-01 Shelf</strong><span class=\"p on\"></span><span class=\"p sfp\"></span></div><span class=\"air\">24 W · quiet →</span></div>\n    <div class=\"u\"><span class=\"u-num\">U1</span><div class=\"ports\"><strong style=\"margin-right:8px\">UPS Battery 1500VA</strong><span class=\"p on\"></span></div><span class=\"air\">98% · 41 min</span></div>\n  </div>\n</body>\n</html>",
+        "title": "Good HTML: 4U Rack Elevation with Physical Slot Geometry"
+      },
+      "children": []
+    },
+    "p-html-bad": {
+      "id": "p-html-bad",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Bad HTML builds generic metric cards or arrow-connected boxes that hide structured data from lints and agents. Replace patterns like the one below with a "
+        },
+        {
+          "insert": "structured-table",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "chart",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", or "
+        },
+        {
+          "insert": "canvas",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " block:"
+        }
+      ],
+      "children": []
+    },
+    "ex-html-bad": {
+      "id": "ex-html-bad",
+      "type": "html",
+      "props": {
+        "height": 168,
+        "html": "<!doctype html>\n<html>\n<head>\n<style>\n  * { box-sizing: border-box; margin: 0; padding: 0; }\n  body { background: #10131a; color: #e2e8f0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; padding: 16px 20px; }\n  .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }\n  .badge { font-size: 11px; font-weight: 700; letter-spacing: .06em; padding: 3px 9px; border-radius: 999px; color: #f87171; border: 1px solid rgba(248,113,113,.45); background: rgba(248,113,113,.12); }\n  .row { display: flex; align-items: center; gap: 10px; }\n  .kpi { flex: 1; background: #161c28; border: 1px dashed #ef4444; border-radius: 8px; padding: 12px; }\n  .lbl { font-size: 11px; color: #94a3b8; text-transform: uppercase; }\n  .val { font-size: 22px; font-weight: 700; margin-top: 4px; color: #fca5a5; }\n  .arr { color: #64748b; font-size: 18px; font-weight: 700; }\n</style>\n</head>\n<body>\n  <div class=\"head\">\n    <strong style=\"font-size:13.5px\">Pipeline Summary (Anti-Pattern)</strong>\n    <span class=\"badge\">BAD HTML · USE TABLE OR CHART</span>\n  </div>\n  <div class=\"row\">\n    <div class=\"kpi\"><div class=\"lbl\">Pages</div><div class=\"val\">84</div></div>\n    <div class=\"arr\">→</div>\n    <div class=\"kpi\"><div class=\"lbl\">Checks</div><div class=\"val\">14</div></div>\n    <div class=\"arr\">→</div>\n    <div class=\"kpi\"><div class=\"lbl\">Pass Rate</div><div class=\"val\">100%</div></div>\n  </div>\n</body>\n</html>",
+        "title": "Bad HTML: Generic KPI Cards Connected by Arrows"
+      },
+      "children": []
+    },
+    "co-html-rule": {
+      "id": "co-html-rule",
+      "type": "callout",
+      "props": {
+        "tone": "warning"
+      },
+      "text": [
+        {
+          "insert": "Do not use HTML for system maps, flows, state machines, ER diagrams, tables, or standard charts. Use the matching typed block so docs_check and downstream agents can inspect the structure."
         }
       ],
       "children": []

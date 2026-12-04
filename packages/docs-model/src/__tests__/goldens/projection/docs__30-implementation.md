@@ -6,7 +6,7 @@ How the current docs-system code realizes the system design: how the source is o
 
 - packages/docs-workbench: the composition host where the server and viewer meet. Host-wiring decisions live under Workbench.
 
-- external/: the independently owned Canvas and Sequence projects, mounted as submodules. Boundary decisions live under External Canvas and Sequence.
+- external/ mounts five independently owned submodules: annotations, canvas, sequence, design-system, and prompt-kit. Boundary decisions live under External Canvas and Sequence.
 
 - evals/: the quality-climb writer and its briefs, which UI Hill Climb calls through the adapter in hill-climb/. The method and the results live under Quality Climb.
 

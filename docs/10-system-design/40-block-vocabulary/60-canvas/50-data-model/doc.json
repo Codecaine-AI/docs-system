@@ -9,7 +9,19 @@
       "type": "paragraph",
       "props": {},
       "children": [
-        "opener"
+        "opener",
+        "h-dm-when",
+        "p-dm-when",
+        "li-dm-1",
+        "li-dm-2",
+        "h-dm-budget",
+        "li-dm-b1",
+        "li-dm-b2",
+        "li-dm-b3",
+        "li-dm-b4",
+        "h-dm-example",
+        "p-dm-example",
+        "ex-dm-canvas"
       ]
     },
     "opener": {
@@ -21,6 +33,249 @@
           "insert": "A data model canvas shows entities, their fields, and the relations between them."
         }
       ],
+      "children": []
+    },
+    "h-dm-when": {
+      "id": "h-dm-when",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "When to Use"
+        }
+      ],
+      "children": []
+    },
+    "p-dm-when": {
+      "id": "p-dm-when",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Use "
+        },
+        {
+          "insert": "family: \"data-model\"",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for two or more related records drawn as entity cards with row-anchored cardinality wires."
+        }
+      ],
+      "children": []
+    },
+    "li-dm-1": {
+      "id": "li-dm-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Use "
+        },
+        {
+          "insert": "state-shape",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to document one record with full field descriptions and a JSON example."
+        }
+      ],
+      "children": []
+    },
+    "li-dm-2": {
+      "id": "li-dm-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Link an entity card to its detailed "
+        },
+        {
+          "insert": "state-shape",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " block through "
+        },
+        {
+          "insert": "stateShapeRef",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "h-dm-budget": {
+      "id": "h-dm-budget",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Budget and Wire Rules"
+        }
+      ],
+      "children": []
+    },
+    "li-dm-b1": {
+      "id": "li-dm-b1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Keep each domain section (or ungrouped board) within 9 entity cards and 8 rows per card, with no flat per-board cap."
+        }
+      ],
+      "children": []
+    },
+    "li-dm-b2": {
+      "id": "li-dm-b2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Omit "
+        },
+        {
+          "insert": "cardinalityNotation",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to render crow's-foot markers by default. Set "
+        },
+        {
+          "insert": "\"text\"",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " only when you must use text notation."
+        }
+      ],
+      "children": []
+    },
+    "li-dm-b3": {
+      "id": "li-dm-b3",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Attach wires to exact field rows with "
+        },
+        {
+          "insert": "rowId",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and set "
+        },
+        {
+          "insert": "cardinality",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " ends to "
+        },
+        {
+          "insert": "1",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "0..1",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "0..*",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", or "
+        },
+        {
+          "insert": "1..*",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "li-dm-b4": {
+      "id": "li-dm-b4",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Use solid wires for enforced foreign keys or containment and dashed wires for logical joins."
+        }
+      ],
+      "children": []
+    },
+    "h-dm-example": {
+      "id": "h-dm-example",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Example"
+        }
+      ],
+      "children": []
+    },
+    "p-dm-example": {
+      "id": "p-dm-example",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "This data model shows document containment, a recursive block self-reference, and dashed annotation links:"
+        }
+      ],
+      "children": []
+    },
+    "ex-dm-canvas": {
+      "id": "ex-dm-canvas",
+      "type": "canvas",
+      "props": {
+        "src": "./assets/canvases/data-model-example.canvas.json"
+      },
       "children": []
     }
   }

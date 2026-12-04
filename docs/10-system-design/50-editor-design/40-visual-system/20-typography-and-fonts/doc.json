@@ -316,7 +316,29 @@
       "props": {},
       "text": [
         {
-          "insert": "The workbench bundles Inter 3.19 and IBM Plex Mono 2.5 from "
+          "insert": "The workbench bundles Inter 3.19 and IBM Plex Mono 2.5 through "
+        },
+        {
+          "insert": "@codecaine-ai/design-system/fonts.css",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " imported by "
+        },
+        {
+          "insert": "index.css",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-workbench/web/src/index.css"
+            }
+          }
+        },
+        {
+          "insert": ". Those faces match the layout lint metrics in "
         },
         {
           "insert": "@codecaine-ai/text-measure",
@@ -325,29 +347,20 @@
           }
         },
         {
-          "insert": ", the faces the layout lints measure with. "
+          "insert": ". "
         },
         {
-          "insert": "main.tsx",
+          "insert": "main.ts",
           "attributes": {
             "code": true,
             "reference": {
               "kind": "source",
-              "path": "packages/docs-workbench/web/src/main.tsx"
+              "path": "packages/docs-workbench/web/src/main.ts"
             }
           }
         },
         {
-          "insert": " imports the package's "
-        },
-        {
-          "insert": "fonts.css",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", which declares Inter at weights 400, 500, 600, and 700 and IBM Plex Mono at 400, 500, and 600. "
+          "insert": " calls "
         },
         {
           "insert": "loadDocsFonts()",
@@ -356,7 +369,7 @@
           }
         },
         {
-          "insert": " in "
+          "insert": " from "
         },
         {
           "insert": "docs-fonts.ts",
@@ -364,12 +377,12 @@
             "code": true,
             "reference": {
               "kind": "source",
-              "path": "packages/docs-workbench/web/src/lib/docs-fonts.ts"
+              "path": "packages/docs-workbench/web/src/shared/docs-fonts.ts"
             }
           }
         },
         {
-          "insert": " loads the woff2 files at startup without blocking the first render."
+          "insert": " at startup without blocking the first render."
         }
       ],
       "children": []

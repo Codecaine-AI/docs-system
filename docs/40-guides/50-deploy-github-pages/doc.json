@@ -615,7 +615,7 @@
       },
       "text": [
         {
-          "insert": "bun /Users/Ford/workspace/codecaine/core/docs-system/packages/docs-cli/src/index.ts export --root docs --out /tmp/objectives-pages \\\n  --repo-url https://github.com/Lascari-AI/objectives --site-title \"Objectives Docs\""
+          "insert": "bun run docs export --root docs --out /tmp/objectives-pages \\\n  --repo-url https://github.com/Lascari-AI/objectives --site-title \"Objectives Docs\""
         }
       ],
       "children": []

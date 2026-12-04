@@ -131,21 +131,19 @@
           "attributes": {
             "reference": {
               "kind": "source",
-              "path": "external",
-              "label": "external/"
+              "path": "external"
             }
           }
         },
         {
-          "insert": ": the independently owned Canvas and Sequence projects, mounted as submodules. Boundary decisions live under "
+          "insert": " mounts five independently owned submodules: annotations, canvas, sequence, design-system, and prompt-kit. Boundary decisions live under "
         },
         {
           "insert": "External Canvas and Sequence",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "30-implementation/10-packages/20-viewer-and-workbench/30-external-canvas",
-              "label": "External Canvas and Sequence"
+              "path": "30-implementation/10-packages/20-viewer-and-workbench/30-external-canvas"
             }
           }
         },

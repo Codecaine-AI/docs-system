@@ -9,7 +9,18 @@
       "type": "paragraph",
       "props": {},
       "children": [
-        "opener"
+        "opener",
+        "h-sm-when",
+        "p-sm-when",
+        "li-sm-1",
+        "li-sm-2",
+        "h-sm-budget",
+        "li-sm-b1",
+        "li-sm-b2",
+        "li-sm-b3",
+        "h-sm-example",
+        "p-sm-example",
+        "ex-sm-canvas"
       ]
     },
     "opener": {
@@ -21,6 +32,157 @@
           "insert": "A system map canvas shows the parts of a system and the connections between them."
         }
       ],
+      "children": []
+    },
+    "h-sm-when": {
+      "id": "h-sm-when",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "When to Use"
+        }
+      ],
+      "children": []
+    },
+    "p-sm-when": {
+      "id": "p-sm-when",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Use "
+        },
+        {
+          "insert": "family: \"system-map\"",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " when nodes are persistent services, processes, clients, or stores connected by data or control paths."
+        }
+      ],
+      "children": []
+    },
+    "li-sm-1": {
+      "id": "li-sm-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Use "
+        },
+        {
+          "insert": "sequence",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " when the exact order of calls and waits matters."
+        }
+      ],
+      "children": []
+    },
+    "li-sm-2": {
+      "id": "li-sm-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Use "
+        },
+        {
+          "insert": "stack",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for strict vertical architecture layers with no branching topology."
+        }
+      ],
+      "children": []
+    },
+    "h-sm-budget": {
+      "id": "h-sm-budget",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Budget and Layout Rules"
+        }
+      ],
+      "children": []
+    },
+    "li-sm-b1": {
+      "id": "li-sm-b1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Keep each board within 9 nodes, 12 arrows, and 3 sections."
+        }
+      ],
+      "children": []
+    },
+    "li-sm-b2": {
+      "id": "li-sm-b2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Place callers on the left, core services in the center, and stores on the right."
+        }
+      ],
+      "children": []
+    },
+    "li-sm-b3": {
+      "id": "li-sm-b3",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Label wires with the protocol, transport, or payload that crosses the boundary."
+        }
+      ],
+      "children": []
+    },
+    "h-sm-example": {
+      "id": "h-sm-example",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Example"
+        }
+      ],
+      "children": []
+    },
+    "p-sm-example": {
+      "id": "p-sm-example",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "This board maps Docs Hub clients, the HTTP and MCP server, and local storage:"
+        }
+      ],
+      "children": []
+    },
+    "ex-sm-canvas": {
+      "id": "ex-sm-canvas",
+      "type": "canvas",
+      "props": {
+        "src": "./assets/canvases/system-map-example.canvas.json"
+      },
       "children": []
     }
   }

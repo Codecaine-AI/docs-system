@@ -18,7 +18,7 @@ Text Measurement defines the shared package that the diagram engines and the doc
 
   - `make install` in `Makefile` installs docs-system from the Core root workspace, whose globs leave `external/` out. In that workspace, `@codecaine-ai/canvas` and `@codecaine-ai/sequence` resolve to the `canvas` and `sequence` checkouts beside docs-system.
 
-  - The `external/` copies serve standalone use. The docs-system `package.json` lists them as workspaces, and docs-publish imports their sources by relative path.
+  - The `external/` copies serve standalone use and list in the root `package.json` workspaces, including `external/canvas/packages/text-measure`. docs-publish imports Canvas and Sequence through their package exports (`@codecaine-ai/canvas/render`, `@codecaine-ai/sequence`).
 
 - **Why**
 
@@ -44,7 +44,7 @@ Text Measurement defines the shared package that the diagram engines and the doc
 
 - **Decision**
 
-  - docs-viewer never imports either engine. Hosts inject renderers through the `canvasEmbed` and `sequenceEmbed` provider slots.
+  - docs-viewer never imports either diagram engine directly. Hosts inject diagram renderers through `DocBlockRendererHost` callbacks wired in the workbench embeds.
 
   - Injected surfaces are read-only. Mutation routes through docs-server's typed patches or the standalone Studio's own hash-guarded save.
 
@@ -58,7 +58,7 @@ Text Measurement defines the shared package that the diagram engines and the doc
 
 - **Applies to**
 
-  - The rule covers `packages/docs-viewer` and `packages/docs-workbench/web/src/pages`. Every future engine embed uses a provider slot and stays mutation-free.
+  - The rule covers `packages/docs-viewer` and `packages/docs-workbench/web/src/shared/_components`. Every future engine embed uses a host callback and stays out of docs-viewer.
 
 > **Integration constraint: The workbench deep link sends src and server** — The workbench sends both `src` and `server`, using the docs page origin for `server`. Canvas Studio honors that origin and falls back to its stored or default docs-server origin only when `server` is absent.
 
@@ -76,9 +76,9 @@ Text Measurement defines the shared package that the diagram engines and the doc
 
   - `@codecaine-ai/canvas` and `@codecaine-ai/sequence` depend on `@codecaine-ai/text-measure`, the package the docs layout lints measure with.
 
-  - The package lives in the canvas repository, in `canvas/packages/text-measure`, and installs only from the Core root workspace. The docs-system workspace list does not include it.
+  - The package lives at `external/canvas/packages/text-measure` and is listed directly in the root docs-system workspace manifest alongside Canvas and Sequence.
 
-  - The workbench loads the bundled faces at startup. `CanvasEmbed.tsx` and `SequenceEmbed.tsx` lay their diagrams out again when the faces arrive.
+  - The workbench loads bundled fonts at startup. `CanvasEmbed/index.ts` and `SequenceEmbed/index.ts` lay out diagrams with the same text metrics used by headless checks.
 
   - docs-publish loads HarfBuzz before it lays out diagrams at build time. Each published diagram SVG embeds the faces it paints as woff2 data URLs, because an `<img>` SVG cannot load the page's fonts.
 
@@ -92,4 +92,4 @@ Text Measurement defines the shared package that the diagram engines and the doc
 
   - The rule covers the embeds in `packages/docs-workbench/web/src/pages`, the font loader in `docs-fonts.ts`, the publisher in `packages/docs-publish/src`, and every future engine embed that lays out text.
 
-> **Known gap: Published diagrams follow the submodule pins** — docs-publish lays out diagrams with the `external/canvas` and `external/sequence` sources, so a published diagram measures text the way the pinned commits do. The current pins predate `@codecaine-ai/text-measure`, so published labels can sit a few pixels off the widths the workbench measures. Moving both pins to commits that use the package closes the gap.
+> **Known gap: Published diagrams follow the submodule pins** — docs-publish lays out diagrams with the pinned `external/canvas` and `external/sequence` submodules. Both include `@codecaine-ai/text-measure`, so published SVGs match live workbench HarfBuzz text metrics.

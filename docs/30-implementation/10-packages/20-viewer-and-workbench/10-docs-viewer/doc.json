@@ -38,7 +38,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The browser-only React package turns validated documents into reading, editing, peeking, and annotation surfaces. Hosts supply data access, navigation, persistence callbacks, and embed implementations. Source: "
+          "insert": "The browser-only Effect UI and TipTap package turns validated documents into reading, editing, peeking, and annotation surfaces. Hosts supply data access, navigation, persistence callbacks, and embed implementations. Source: "
         },
         {
           "insert": "packages/docs-viewer",
@@ -132,7 +132,7 @@
       },
       "text": [
         {
-          "insert": "Model-only dependency; host actions leave through seams"
+          "insert": "Browser-Pure Dependencies and Explicit Host Seams"
         }
       ],
       "children": []
@@ -145,29 +145,52 @@
       },
       "text": [
         {
-          "insert": "Decision: The package's only workspace dependency is docs-model; it imports no docs-index, docs-server, docs-workbench, filesystem, SQLite, or external engine code. Every host-dependent action (data reads, navigation, persistence, locks, uploads, canvas and sequence embeds) enters or leaves through the "
+          "insert": "The package depends on "
         },
         {
-          "insert": "DocsClientProvider",
+          "insert": "docs-model",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " seams and typed callbacks in "
+          "insert": ", "
         },
         {
-          "insert": "packages/docs-viewer/src/client.tsx",
+          "insert": "@codecaine-ai/annotations",
           "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "packages/docs-viewer/src/client.tsx"
-            }
+            "code": true
           }
         },
         {
-          "insert": "."
+          "insert": ", and "
+        },
+        {
+          "insert": "@effect/ui",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", with no filesystem, SQLite, or external diagram engine imports. Host actions (reads, navigation, saves, locks, uploads, and diagram embeds) cross through the "
+        },
+        {
+          "insert": "DocsBackend",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " service and "
+        },
+        {
+          "insert": "DocBlockRendererHost",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " callbacks."
         }
       ],
       "children": []
@@ -180,7 +203,7 @@
       },
       "text": [
         {
-          "insert": "Why: Browser purity in both directions keeps the format dependency-pure and the viewer liftable into an arbitrary React host. Rejected: importing transport, storage, or engines directly, which would weld the viewer to one host."
+          "insert": "Browser purity keeps the document format isolated and lets any Effect UI host mount the viewer. Direct transport or engine imports would weld the viewer to one host."
         }
       ],
       "children": []
@@ -521,14 +544,14 @@
       "props": {},
       "text": [
         {
-          "insert": "Applies to: "
+          "insert": "Covers "
         },
         {
-          "insert": "image-grid.tsx",
+          "insert": "image-grid.ts",
           "attributes": {
             "reference": {
               "kind": "source",
-              "path": "packages/docs-viewer/src/components/rich-text/image-grid.tsx"
+              "path": "packages/docs-viewer/src/components/rich-text/image-grid.ts"
             }
           }
         },
@@ -536,11 +559,11 @@
           "insert": ", "
         },
         {
-          "insert": "image-grid-editor-node-view.tsx",
+          "insert": "image-grid-editor-node-view.ts",
           "attributes": {
             "reference": {
               "kind": "source",
-              "path": "packages/docs-viewer/src/components/rich-text/image-grid-editor-node-view.tsx"
+              "path": "packages/docs-viewer/src/components/rich-text/image-grid-editor-node-view.ts"
             }
           }
         },

@@ -176,25 +176,16 @@
       "props": {},
       "text": [
         {
-          "insert": "For the "
+          "insert": "Each product's GitHub release attaches "
         },
         {
-          "insert": "0.0.1",
+          "insert": "<product>-<version>-manifest.json",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " baseline, each product's GitHub release contains "
-        },
-        {
-          "insert": "<product>-0.0.1-manifest.json",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". Use that asset to identify the packages in the released source tree. A package added later in a working checkout is not part of that tagged release."
+          "insert": " (for example, the 0.0.1 baseline and current v0.0.2 releases for docs-system and prompt-kit). Use that asset to identify the packages in the tagged release tree."
         }
       ],
       "children": []

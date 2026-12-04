@@ -19,6 +19,9 @@
         "b-dm3-links-lead",
         "b-dm3-grp-shapes",
         "b-dm3-grp-mut",
+        "b-dm3-artifacts-h",
+        "b-dm3-artifacts-lead",
+        "b-dm3-artifacts-canvas",
         "b-dm3-bounds-h",
         "b-dm3-bounds-lead",
         "b-dm3-bound-1",
@@ -451,6 +454,38 @@
           "insert": " covers patch-ledger inverse replay and persisted page version snapshots."
         }
       ],
+      "children": []
+    },
+    "b-dm3-artifacts-h": {
+      "id": "b-dm3-artifacts-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Stored Artifacts"
+        }
+      ],
+      "children": []
+    },
+    "b-dm3-artifacts-lead": {
+      "id": "b-dm3-artifacts-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Six stored records anchor document state, review proposals, change sets, and undo patches. Each entity card links to its child state-shape contract:"
+        }
+      ],
+      "children": []
+    },
+    "b-dm3-artifacts-canvas": {
+      "id": "b-dm3-artifacts-canvas",
+      "type": "canvas",
+      "props": {
+        "src": "./assets/canvases/stored-artifacts.canvas.json"
+      },
       "children": []
     },
     "b-dm3-bounds-h": {

@@ -39,7 +39,7 @@ The style rail exposes all four family roles plus font size, line height, and le
 
 ## Font Sources
 
-The workbench bundles Inter 3.19 and IBM Plex Mono 2.5 from `@codecaine-ai/text-measure`, the faces the layout lints measure with. `main.tsx` imports the package's `fonts.css`, which declares Inter at weights 400, 500, 600, and 700 and IBM Plex Mono at 400, 500, and 600. `loadDocsFonts()` in `docs-fonts.ts` loads the woff2 files at startup without blocking the first render.
+The workbench bundles Inter 3.19 and IBM Plex Mono 2.5 through `@codecaine-ai/design-system/fonts.css` imported by `index.css`. Those faces match the layout lint metrics in `@codecaine-ai/text-measure`. `main.ts` calls `loadDocsFonts()` from `docs-fonts.ts` at startup without blocking the first render.
 
 Each reading role takes its family from the first of three sources that sets it:
 

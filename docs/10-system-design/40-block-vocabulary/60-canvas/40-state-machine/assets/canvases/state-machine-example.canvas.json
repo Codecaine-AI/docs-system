@@ -1,0 +1,154 @@
+{
+  "annotations": [],
+  "connections": [
+    {
+      "arrow": "forward",
+      "from": {
+        "anchor": "right",
+        "objectId": "staged"
+      },
+      "id": "s1",
+      "label": "accept [hash matches]",
+      "style": "solid",
+      "to": {
+        "anchor": "left",
+        "objectId": "accepted"
+      }
+    },
+    {
+      "arrow": "forward",
+      "from": {
+        "anchor": "right",
+        "objectId": "staged"
+      },
+      "id": "s2",
+      "label": "reject",
+      "style": "solid",
+      "to": {
+        "anchor": "left",
+        "objectId": "rejected"
+      }
+    },
+    {
+      "arrow": "forward",
+      "from": {
+        "anchor": "bottom",
+        "objectId": "staged"
+      },
+      "id": "s3",
+      "label": "base doc changed",
+      "style": "solid",
+      "to": {
+        "anchor": "top",
+        "objectId": "stale"
+      }
+    },
+    {
+      "arrow": "forward",
+      "from": {
+        "anchor": "left",
+        "objectId": "stale"
+      },
+      "id": "s4",
+      "label": "restage on new hash",
+      "style": "solid",
+      "to": {
+        "anchor": "left",
+        "objectId": "staged"
+      }
+    }
+  ],
+  "description": "State machine for a staged proposal transitioning to accepted, rejected, or stale when the base document hash changes.",
+  "family": "state-machine",
+  "id": "state-machine-example",
+  "mode": "diagram",
+  "objects": [
+    {
+      "color": "white",
+      "geometry": {
+        "height": 680,
+        "width": 1220,
+        "x": 32,
+        "y": 32
+      },
+      "id": "page-frame",
+      "parentId": null,
+      "style": {
+        "shape": "section"
+      },
+      "text": "Proposal Lifecycle States",
+      "type": "section"
+    },
+    {
+      "color": "blue",
+      "geometry": {
+        "height": 100,
+        "width": 280,
+        "x": 280,
+        "y": 280
+      },
+      "id": "staged",
+      "parentId": "page-frame",
+      "style": {
+        "shape": "rounded-rect"
+      },
+      "text": "staged",
+      "type": "process"
+    },
+    {
+      "color": "green",
+      "geometry": {
+        "height": 100,
+        "width": 280,
+        "x": 740,
+        "y": 120
+      },
+      "id": "accepted",
+      "parentId": "page-frame",
+      "style": {
+        "shape": "ellipse"
+      },
+      "text": "accepted",
+      "type": "ellipse"
+    },
+    {
+      "color": "red",
+      "geometry": {
+        "height": 100,
+        "width": 280,
+        "x": 740,
+        "y": 280
+      },
+      "id": "rejected",
+      "parentId": "page-frame",
+      "style": {
+        "shape": "ellipse"
+      },
+      "text": "rejected",
+      "type": "ellipse"
+    },
+    {
+      "color": "yellow",
+      "geometry": {
+        "height": 100,
+        "width": 280,
+        "x": 280,
+        "y": 500
+      },
+      "id": "stale",
+      "parentId": "page-frame",
+      "style": {
+        "shape": "rounded-rect"
+      },
+      "text": "stale",
+      "type": "process"
+    }
+  ],
+  "schemaVersion": 1,
+  "title": "Proposal Lifecycle States",
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  }
+}

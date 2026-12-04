@@ -10,6 +10,19 @@
       "props": {},
       "children": [
         "opener",
+        "h-ae-when",
+        "p-ae-when",
+        "li-ae-when-1",
+        "li-ae-when-2",
+        "li-ae-when-3",
+        "h-ae-example",
+        "p-ae-example",
+        "ex-ae-live",
+        "h-ae-schema",
+        "ss-ae-state",
+        "h-ae-renderers",
+        "li-ae-ren-1",
+        "li-ae-ren-2",
         "h-lints-and-checks",
         "p-lints-and-checks",
         "tbl-lints-and-checks"
@@ -22,6 +35,232 @@
       "text": [
         {
           "insert": "An app embed block mounts a declared codebase app by its ID, with a title and a local fallback poster image."
+        }
+      ],
+      "children": []
+    },
+    "h-ae-when": {
+      "id": "h-ae-when",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "When to Use"
+        }
+      ],
+      "children": []
+    },
+    "p-ae-when": {
+      "id": "p-ae-when",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Use an app embed when readers need a live view from a declared codebase app. Examples include 3D inspectors, live prototypes, and review pages."
+        }
+      ],
+      "children": []
+    },
+    "li-ae-when-1": {
+      "id": "li-ae-when-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Use "
+        },
+        {
+          "insert": "app-embed",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for live apps backed by a host server or codebase viewer route."
+        }
+      ],
+      "children": []
+    },
+    "li-ae-when-2": {
+      "id": "li-ae-when-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Use "
+        },
+        {
+          "insert": "html",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for self-contained static or client-only sketches with no host app."
+        }
+      ],
+      "children": []
+    },
+    "li-ae-when-3": {
+      "id": "li-ae-when-3",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Upload a local poster with "
+        },
+        {
+          "insert": "docs_asset_upload",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " so readers see the view before clicking Start."
+        }
+      ],
+      "children": []
+    },
+    "h-ae-example": {
+      "id": "h-ae-example",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Example"
+        }
+      ],
+      "children": []
+    },
+    "p-ae-example": {
+      "id": "p-ae-example",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "This block mounts a declared 3D assembly viewer with query parameters and a local poster image:"
+        }
+      ],
+      "children": []
+    },
+    "ex-ae-live": {
+      "id": "ex-ae-live",
+      "type": "app-embed",
+      "props": {
+        "app": "desk-lamp-viewer",
+        "height": 420,
+        "params": "camera=iso&wireframe=0",
+        "poster": "./assets/images/app-embed-poster.png",
+        "title": "Desk Lamp Assembly 3D Viewer",
+        "view": "assembly"
+      },
+      "children": []
+    },
+    "h-ae-schema": {
+      "id": "h-ae-schema",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "State Schema"
+        }
+      ],
+      "children": []
+    },
+    "ss-ae-state": {
+      "id": "ss-ae-state",
+      "type": "state-shape",
+      "props": {
+        "example": "{\n  \"app\": \"desk-lamp-viewer\",\n  \"view\": \"assembly\",\n  \"params\": \"camera=iso&wireframe=0\",\n  \"title\": \"Desk Lamp Assembly 3D Viewer\",\n  \"height\": 420,\n  \"poster\": \"./assets/images/app-embed-poster.png\"\n}",
+        "fields": [
+          {
+            "description": "Declared app ID from the owning codebase. Required.",
+            "name": "app",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "description": "Codebase ent_ ID when embedding an app owned by another codebase. Omit for the current codebase.",
+            "name": "codebase",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "description": "Named view inside the target app.",
+            "name": "view",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "description": "Extra query string passed to the view without a leading question mark.",
+            "name": "params",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "description": "Human-readable label shown on the start card and in agent Markdown output.",
+            "name": "title",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "description": "Frame height in pixels, between 240 and 2000. Defaults to 480.",
+            "name": "height",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "description": "Bundle-relative image path (./assets/images/...) shown before the reader clicks Start.",
+            "name": "poster",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "name": "AppEmbedState",
+        "source": {
+          "path": "packages/docs-model/src/components/rich-text/state.ts",
+          "symbol": "AppEmbedState"
+        }
+      },
+      "children": []
+    },
+    "h-ae-renderers": {
+      "id": "h-ae-renderers",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Doc and Agent Renderers"
+        }
+      ],
+      "children": []
+    },
+    "li-ae-ren-1": {
+      "id": "li-ae-ren-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Doc renderer shows the poster, title, app ID, and a Start button inside a framed figure. The iframe loads after Start."
+        }
+      ],
+      "children": []
+    },
+    "li-ae-ren-2": {
+      "id": "li-ae-ren-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Agent renderer projects the title, app ID, view, params, and poster path as plain text without starting the app."
         }
       ],
       "children": []

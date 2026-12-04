@@ -10,7 +10,7 @@ The mutation model: the write contract the host's transport policy carries.
 
 ### The app is a deliverable cut, not a library
 
-- Decision: docs-workbench owns only deliverable-level concerns: server startup, browser routing, transport and session policy, host-provided embeds, settings persistence, and desktop lifecycle. The Bun host mounts docs-server's route factory rather than copying write rules. The React host composes docs-viewer surfaces rather than defining block rendering or editor semantics. No lower package imports docs-workbench. docs-cli lazy-loads it for `serve` and `export`.
+- docs-workbench owns deliverable concerns: server startup, browser routing, transport policy, host embeds, theme settings, and desktop lifecycle. The Bun host mounts docs-server routes and the Effect UI host composes docs-viewer surfaces, with no lower package importing docs-workbench.
 
 - Why: None of these concerns changes the document format, write authority, or viewer contract, so they stay replaceable glue. Another host can embed either side without inheriting this shell, and the shell can change without moving the contracts below it. Rejected: a load-bearing app that reimplements either side.
 
@@ -18,7 +18,7 @@ The mutation model: the write contract the host's transport policy carries.
 
 ### Host policy lives in web/src/data
 
-- Decision: Transport, hash, and session policy attach in `packages/docs-workbench/web/src/data`. `api.ts` selects live `api/` requests or exported `data/` files and owns HTTP and SSE policy, `client.ts` adapts that layer to the viewer's `DocsClient` seam, and `session.ts` defines the one per-tab actor id shared by locks, writes, and event filtering. Viewer components never learn URLs or response envelopes.
+- Transport, hash, and session policy live in `packages/docs-workbench/web/src/data`. The `data/api/` folder splits live HTTP and static-export requests across per-area modules (docs, annotations, proposals, changesets, themes, and events).
 
 - Why: One transport boundary and one actor identity keep lock ownership, writes, and self-echo filtering naming the same session. Scattering fetch calls through pages was rejected because policy then diverges per surface.
 
@@ -30,4 +30,4 @@ The mutation model: the write contract the host's transport policy carries.
 
 - Why: Style state combines invocation flags, browser storage, DOM state, and server persistence, which are host concerns by definition. Viewer-owned theme persistence was rejected, so the viewer stays presentation-only.
 
-- Applies to: the Global theme folder, `themes/`, `packages/docs-workbench/web/src/shell`, and `packages/docs-workbench/web/src/theme`. Future style surfaces keep persistence in the shell.
+- Covers the Global theme folder, `themes/`, `web/src/App.ts`, `StyleRailPanel`, `theme-boot.ts`, and `web/src/theme`. Future style surfaces keep persistence in the shell.

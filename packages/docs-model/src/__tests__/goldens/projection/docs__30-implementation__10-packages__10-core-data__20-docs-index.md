@@ -8,15 +8,15 @@ Cross-doc linking: the corpus-level linking contract this package makes queryabl
 
 ### The index is derived state, never save authority
 
-- Decision: The database lives at `<docsRoot>/.index/backlinks.db`, gitignored and fully rebuildable from reference spans in `doc.json` and links in `*.canvas.json`. The package stores extracted reference facts only — never substitute document state — and receives committed state or injected save seams; it never writes a document around docs-server's contracts, and an index failure never invalidates a valid save.
+- The database lives at `<docsRoot>/.index/backlinks.db`, gitignored and rebuildable from `doc.json` and `*.canvas.json`. It stores extracted reference facts only and never bypasses docs-server contracts.
 
-- Why: Canonical content must stay in the files so clones and branches never exchange the database as document state. Making index maintenance part of the save transaction was rejected — a broken or locked index would then fail document saves.
+- Canonical content stays in files so clones and branches never treat the database as document state. Separating indexing from saves ensures an index error never blocks a valid save.
 
 - Applies to: `packages/docs-index/src`, `packages/docs-server/src/backlinks-cache.ts`. Future derived state follows the same rebuildable, non-vetoing pattern.
 
-### Library subpaths only — no HTTP, no binary, no React
+### Library Subpaths Only Without HTTP, Binary, or UI Runtime
 
-- Decision: The package exposes the root barrel plus `./backlinks`, `./ref-match`, `./move-doc`, and `./paths` subpaths and nothing else — no routes, no executable, no browser surface.
+- The package exports the root barrel plus `./backlinks`, `./ref-match`, `./move-doc`, `./paths`, `./project-policy`, `./subtree-guard`, `./safe-path`, and `./codebase-docs`. It exposes no HTTP routes, CLI binary, or browser UI runtime.
 
 - Why: An HTTP-free library keeps link checks and maintenance scripts usable without constructing a server; the merge into docs-server was considered and rejected on the packages page. `bun:sqlite` already forces the package out of every browser bundle.
 
@@ -24,8 +24,8 @@ Cross-doc linking: the corpus-level linking contract this package makes queryabl
 
 ### Confinement is one package contract
 
-- Decision: Docs-root confinement — rejecting absolute paths, traversal segments, empty segments, and null bytes, and resolving bundle shapes only inside the selected root — lives in `packages/docs-index/src/paths.ts` and is shared by move and server callers.
+- Docs-root confinement rejects absolute paths, traversal segments, empty segments, and null bytes. It lives in `packages/docs-index/src/paths.ts` and serves move and server callers.
 
-- Why: One confinement implementation instead of per-caller checks — a caller with its own path logic would eventually diverge from the contract. Rejected: duplicating confinement in each consumer.
+- One shared confinement helper prevents per-caller path logic from drifting away from the root contract.
 
 - Applies to: `packages/docs-index/src/paths.ts` and its consumers. Every future path-accepting entry point routes through these helpers.

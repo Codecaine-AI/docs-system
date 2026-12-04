@@ -83,7 +83,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Pretext 0.0.9 breaks the lines, and the active backend supplies every width. "
+          "insert": "Pretext 0.0.9 breaks lines, and the active backend supplies every width. "
         },
         {
           "insert": "measureWidth",
@@ -110,16 +110,16 @@
           }
         },
         {
-          "insert": " answer one-line widths, wrapped lines, and fit verdicts. The package bundles Inter 3.19 at weights 400, 500, 600, and 700 and IBM Plex Mono 2.5 at 400, 500, and 600. Each face ships as a woff2 file for browsers and a TTF file for headless hosts. The package lives at "
+          "insert": " answer one-line widths, wrapped lines, and fit verdicts. The package bundles Inter 3.19 (400 to 700) and IBM Plex Mono 2.5 (400 to 600) as woff2 and TTF files. It lives at "
         },
         {
-          "insert": "canvas/packages/text-measure",
+          "insert": "external/canvas/packages/text-measure",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " in the core workspace, and its "
+          "insert": " in this repo, and its "
         },
         {
           "insert": "README.md",
@@ -429,12 +429,12 @@
       "props": {},
       "text": [
         {
-          "insert": "main.tsx",
+          "insert": "index.css",
           "attributes": {
             "code": true,
             "reference": {
               "kind": "source",
-              "path": "packages/docs-workbench/web/src/main.tsx"
+              "path": "packages/docs-workbench/web/src/index.css"
             }
           }
         },
@@ -442,13 +442,26 @@
           "insert": " imports "
         },
         {
-          "insert": "fonts.css",
+          "insert": "@codecaine-ai/design-system/fonts.css",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " and starts "
+          "insert": ", and "
+        },
+        {
+          "insert": "main.ts",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-workbench/web/src/main.ts"
+            }
+          }
+        },
+        {
+          "insert": " starts "
         },
         {
           "insert": "loadDocsFonts()",
@@ -457,7 +470,7 @@
           }
         },
         {
-          "insert": " without blocking the first render. When the faces load, the "
+          "insert": " without blocking first render. When faces load, the "
         },
         {
           "insert": "canvas",
@@ -466,7 +479,7 @@
           }
         },
         {
-          "insert": " backend takes over, and the sequence and canvas embeds lay out again."
+          "insert": " backend takes over and sequence and canvas embeds lay out again."
         }
       ],
       "children": []

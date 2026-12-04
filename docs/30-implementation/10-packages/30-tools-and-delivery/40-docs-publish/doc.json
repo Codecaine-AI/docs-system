@@ -81,7 +81,25 @@
       "props": {},
       "text": [
         {
-          "insert": "Render article bodies during the build through DocBlockRenderer and React server rendering. The host owns page URLs, navigation, metadata, sitemap, feed, and deployment. This keeps the reusable document renderer independent of a personal-site layout or framework."
+          "insert": "Render article bodies at build time through "
+        },
+        {
+          "insert": "HtmlServer",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " from "
+        },
+        {
+          "insert": "@effect/ui/html",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". The host owns page URLs, navigation, metadata, sitemap, feed, and deployment. This keeps the reusable renderer independent of a site layout or framework."
         }
       ],
       "children": []
@@ -250,12 +268,12 @@
       "props": {},
       "text": [
         {
-          "insert": "publish.tsx",
+          "insert": "publish.ts",
           "attributes": {
             "code": true,
             "reference": {
               "kind": "source",
-              "path": "packages/docs-publish/src/publish.tsx"
+              "path": "packages/docs-publish/src/publish.ts"
             }
           }
         },
@@ -493,73 +511,73 @@
         "example": "{\"api\": \"/api/docs/kb-1\", \"path\": \"areas/x/docs/a\", \"projectId\": \"kb-1\", \"peek\": true, \"hostOwnsEscape\": true}",
         "fields": [
           {
+            "description": "Same-origin base URL that proxies the project's Docs `/api`. Trailing slashes are dropped.",
             "name": "api",
-            "type": "string",
-            "description": "Same-origin base URL that proxies the project's Docs `/api`. Trailing slashes are dropped."
+            "type": "string"
           },
           {
+            "description": "Docs-root-relative bundle path of the doc to edit, such as `publishing-proof`.",
             "name": "path",
-            "type": "string",
-            "description": "Docs-root-relative bundle path of the doc to edit, such as `publishing-proof`."
+            "type": "string"
           },
           {
+            "description": "The hub project id. Default `local`.",
             "name": "projectId",
-            "type": "string",
             "required": false,
-            "description": "The hub project id. Default `local`."
+            "type": "string"
           },
           {
+            "description": "Reports `saved`, `dirty`, `saving`, `error`, `conflict` or `locked`, with a detail line when one is known.",
             "name": "onStatus",
-            "type": "(state: DraftEditorStatus, detail?: string) => void",
             "required": false,
-            "description": "Reports `saved`, `dirty`, `saving`, `error`, `conflict` or `locked`, with a detail line when one is known."
+            "type": "(state: DraftEditorStatus, detail?: string) => void"
           },
           {
+            "description": "Resolves `app-embed` blocks to URLs. Absent, or a null answer, shows \"App not available here\".",
             "name": "appEmbeds",
-            "type": "AppEmbedHost",
             "required": false,
-            "description": "Resolves `app-embed` blocks to URLs. Absent, or a null answer, shows \"App not available here\"."
+            "type": "AppEmbedHost"
           },
           {
+            "description": "`true` mounts `DocPeekPanel`, beside the editor or in `peekContainer`. Absent, the editor mounts no peek panel.",
             "name": "peek",
-            "type": "boolean",
             "required": false,
-            "description": "`true` mounts `DocPeekPanel`, beside the editor or in `peekContainer`. Absent, the editor mounts no peek panel."
+            "type": "boolean"
           },
           {
+            "description": "Full navigation to a ref. Read only with `peek`. Absent, a navigate request does nothing.",
             "name": "onNavigate",
-            "type": "(ref: SpectreRef) => void",
             "required": false,
-            "description": "Full navigation to a ref. Read only with `peek`. Absent, a navigate request does nothing."
+            "type": "(ref: SpectreRef) => void"
           },
           {
+            "description": "Loads a peeked ref in place of the mounted project's `bundle` route, so a ref to another project can peek.",
             "name": "loadPeek",
-            "type": "(ref: SpectreRef) => Promise<DocBundle | null>",
             "required": false,
-            "description": "Loads a peeked ref in place of the mounted project's `bundle` route, so a ref to another project can peek."
+            "type": "(ref: SpectreRef) => Promise<DocBundle | null>"
           },
           {
+            "description": "`true` adds no Escape listener. The host closes the peek with `DOC_PEEK_CLOSE_EVENT`.",
             "name": "hostOwnsEscape",
-            "type": "boolean",
             "required": false,
-            "description": "`true` adds no Escape listener. The host closes the peek with `DOC_PEEK_CLOSE_EVENT`."
+            "type": "boolean"
           },
           {
+            "description": "Reports each open and close of the peek, and `false` once at mount, so the host can hide competing docked UI.",
             "name": "onPeekOpenChange",
-            "type": "(open: boolean) => void",
             "required": false,
-            "description": "Reports each open and close of the peek, and `false` once at mount, so the host can hide competing docked UI."
+            "type": "(open: boolean) => void"
           },
           {
+            "description": "A host element outside the editor. Read only with `peek`. Mounts the peek panel into this container as a page column via Effect UI. Absent, the panel is a drawer beside the editor.",
             "name": "peekContainer",
-            "type": "HTMLElement",
             "required": false,
-            "description": "A host element outside the editor. Read only with `peek`. The panel renders into it through a React portal as a page column. Absent, the panel is a drawer beside the editor."
+            "type": "HTMLElement"
           }
         ],
         "name": "DraftEditorOptions",
         "source": {
-          "path": "packages/docs-publish/src/editor.tsx",
+          "path": "packages/docs-publish/src/editor.ts",
           "symbol": "DraftEditorOptions"
         }
       },
@@ -961,7 +979,16 @@
           }
         },
         {
-          "insert": " renders the panel into "
+          "insert": " mounts "
+        },
+        {
+          "insert": "DraftPeekColumn",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " into "
         },
         {
           "insert": "peekContainer",
@@ -970,7 +997,7 @@
           }
         },
         {
-          "insert": " through a React portal. A "
+          "insert": " through Effect UI. A "
         },
         {
           "insert": "docs-draft-editor",
@@ -979,7 +1006,7 @@
           }
         },
         {
-          "insert": " wrapper around the panel keeps the editor's style tokens in reach."
+          "insert": " wrapper around the panel keeps editor style tokens in reach."
         }
       ],
       "children": []
@@ -1136,25 +1163,61 @@
       "props": {},
       "text": [
         {
-          "insert": "Version 0.1.0-proof.33 is the first archive whose editor entry has the "
+          "insert": "Current archive builds ship at 0.1.0-proof.47 and export "
         },
         {
-          "insert": "peek",
+          "insert": "./search",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " option. Version 0.1.0-proof.36 is the first whose "
+          "insert": ", "
         },
         {
-          "insert": "peekContainer",
+          "insert": "./editor",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " panel has the pinned controls row. Each version is a compatibility archive, not a clean registry release. "
+          "insert": ", "
+        },
+        {
+          "insert": "./editor.css",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "./fonts.css",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "docsThemeHead()",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and "
+        },
+        {
+          "insert": "appEmbeds",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Every tarball embeds "
         },
         {
           "insert": "dist/provenance.json",
@@ -1163,7 +1226,7 @@
           }
         },
         {
-          "insert": " records the docs commit it was built from and whether that checkout was dirty. The personal-site consumer records exact archive integrity in package-lock.json. Before stable adoption, build from clean tagged sources, pin compatible Canvas and Sequence revisions, and increment the package version for every changed artifact."
+          "insert": " recording clean commit SHAs for docs-system, canvas, and sequence."
         }
       ],
       "children": []

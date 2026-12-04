@@ -72,11 +72,11 @@
         "rows": [
           [
             "Basic",
-            "Text, Heading 1 to 3, Other Headings (4–6), Bullet list, Numbered list, To-do list, Code Block, and Divider"
+            "Text, Heading 1 to 3, Other Headings (4-6), Bullet list, Numbered list, To-do list, Code Block, and Divider"
           ],
           [
             "Blocks",
-            "Callout; Canvas; Image"
+            "Callout, Canvas, Image, Image Grid, and HTML"
           ]
         ]
       },

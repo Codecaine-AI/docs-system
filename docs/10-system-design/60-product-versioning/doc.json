@@ -31,7 +31,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Each Core product has its own release version, beginning at "
+          "insert": "Each Core product has its own release version, starting at "
         },
         {
           "insert": "0.0.1",
@@ -40,7 +40,25 @@
           }
         },
         {
-          "insert": ". Packages owned by that product share its version, so consumers can identify one coherent product release."
+          "insert": ". Core packages inside a product share its version, except delivery or standalone packages that version independently (such as "
+        },
+        {
+          "insert": "docs-publish",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " proof builds and "
+        },
+        {
+          "insert": "docs-style",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ")."
         }
       ],
       "children": []
@@ -64,85 +82,98 @@
       "props": {
         "columns": [
           "Product Repository",
-          "Initial Release"
+          "Baseline Tag",
+          "Current Version / Tag"
         ],
         "rows": [
           [
             "annotations",
             [
               {
-                "insert": "v0.0.1",
                 "attributes": {
                   "link": "https://github.com/Codecaine-AI/annotations/releases/tag/v0.0.1"
-                }
+                },
+                "insert": "v0.0.1"
               }
-            ]
+            ],
+            "v0.0.1"
           ],
           [
             "prompt-kit",
             [
               {
-                "insert": "v0.0.1",
                 "attributes": {
                   "link": "https://github.com/Codecaine-AI/prompt-kit/releases/tag/v0.0.1"
-                }
+                },
+                "insert": "v0.0.1"
               }
-            ]
+            ],
+            "v0.0.2"
           ],
           [
             "canvas",
             [
               {
-                "insert": "v0.0.1",
                 "attributes": {
                   "link": "https://github.com/Codecaine-AI/canvas/releases/tag/v0.0.1"
-                }
+                },
+                "insert": "v0.0.1"
               }
-            ]
+            ],
+            "v0.0.1"
           ],
           [
             "sequence",
             [
               {
-                "insert": "v0.0.1",
                 "attributes": {
                   "link": "https://github.com/Codecaine-AI/sequence/releases/tag/v0.0.1"
-                }
+                },
+                "insert": "v0.0.1"
               }
-            ]
+            ],
+            "v0.0.1"
+          ],
+          [
+            "design-system",
+            "Untagged submodule",
+            "0.2.1"
           ],
           [
             "agent-kernel",
             [
               {
-                "insert": "v0.0.1",
                 "attributes": {
                   "link": "https://github.com/Codecaine-AI/agent-kernel/releases/tag/v0.0.1"
-                }
+                },
+                "insert": "v0.0.1"
               }
-            ]
+            ],
+            "v0.0.1"
           ],
           [
             "docs-system",
             [
               {
-                "insert": "v0.0.1",
                 "attributes": {
                   "link": "https://github.com/Codecaine-AI/docs-system/releases/tag/v0.0.1"
-                }
+                },
+                "insert": "v0.0.1"
               }
-            ]
+            ],
+            "v0.0.2 (docs-publish 0.1.0-proof.47, docs-style 0.0.1)"
           ],
           [
             "observatory",
             [
               {
-                "insert": "v0.0.1",
                 "attributes": {
                   "link": "https://github.com/Codecaine-AI/observatory/releases/tag/v0.0.1"
-                }
+                },
+                "insert": "v0.0.1"
               }
-            ]
+            ],
+            "v0.0.1"
           ]
         ]
       },

@@ -12,6 +12,18 @@ Put 2 or more images side by side in one image grid when they show the same thin
 
 - Use a single Image block for a standalone illustration.
 
+## Example
+
+Compare an unstructured API reference page against its structured-table rewrite side by side:
+
+**Before: Prose and ASCII**
+![API reference rendered as a dense paragraph above a plain-text ASCII grid table.](./assets/images/layout-before.png)
+*Dense prose buries tool inputs and breaks on narrow screens.*
+
+**After: Structured Table**
+![Same API reference rendered as a clean three-column structured table with code badges.](./assets/images/layout-after.png)
+*Typed columns align inputs and failure guards for instant scanning.*
+
 ## State Schema
 
 **ImageGridState** — packages/docs-model/src/components/rich-text/state.ts#ImageGridState

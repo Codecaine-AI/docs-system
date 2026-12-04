@@ -8,7 +8,7 @@ System design owns the contracts these packages implement. The package cut only 
 
 ### Package lines are dependency firewalls
 
-- Decision: A package boundary exists where a consumer must not inherit the union of React and TipTap, filesystem and SQLite access, HTTP policy, application routing, and external editor engines. Imports stay one-way: lower layers define contracts, higher layers compose them, and host-specific code never flows back into a reusable package. A package may expose a narrow seam to a heavier layer without absorbing that layer's implementation, runtime, or host policy.
+- A package boundary sits where a consumer must not inherit Effect UI, TipTap, filesystem, SQLite, HTTP policy, or external editor engines together. Imports stay one-way so host code never flows back into a reusable package.
 
 - Why: Directory organization follows dependency permission, not feature grouping. A feature-shaped cut was rejected because it lets one consumer's runtime and host policy leak into every other consumer of the shared code.
 
@@ -16,9 +16,9 @@ System design owns the contracts these packages implement. The package cut only 
 
 ### Four load-bearing walls, downward dependency chain
 
-- Decision: Four runtime walls hold regardless of package renames — pure model (`docs-model`: free of React, TipTap, DOM, filesystem, network, and host code), server-side (`docs-index`, `docs-server`, and command-only `docs-cli` paths: Bun, SQLite, filesystem, and HTTP may live here and never enter browser packages), browser-side (`docs-viewer`: React and TipTap may live here; transport, persistence, routing, server policy, and external engines stay behind host seams), and the runnable app (`docs-workbench`: may import both sides because composition is its purpose; no lower package imports it). The dependency chain reads strictly downward: `docs-cli` → `docs-workbench` → `docs-server` → `docs-index` → `docs-model`, with `docs-viewer` depending only on `docs-model` and `framework` carrying no dependency edges at all.
+- Runtime walls separate pure model and style packages (`docs-model`, `docs-style`), Node server and tool packages (`docs-index`, `docs-server`, `docs-cli`, `docs-mcp`, `docs-publish`), the browser viewer (`docs-viewer`), and the deliverable host (`docs-workbench`).
 
-- Why: Collapsing a wall was rejected because it forces some consumer to carry a runtime it cannot use — the model in a browser bundle would drag Bun I/O, the viewer in a server would drag React. The workspace holds more directories than walls because each wall can contain smaller responsibility or distribution cuts.
+- Collapsing a wall forces consumers to carry a runtime they cannot use. The model in a browser bundle would drag Bun I/O, and the viewer in a server would drag Effect UI and TipTap.
 
 - Applies to: `packages/*`, `package.json`. A new package must land inside exactly one wall, and a new dependency edge must point downward.
 
@@ -26,7 +26,7 @@ System design owns the contracts these packages implement. The package cut only 
 
 - Decision: Derived link analysis lives in its own Bun package with no HTTP surface and no binary. The server and the CLI consume it as a library.
 
-- Why: SQLite forces server-side placement but not a separate package. Folding the index into docs-server was considered — the server is its primary consumer and owns the save hooks and connection cache, so co-location would remove glue — and rejected so rebuildable link analysis stays usable by link checks and maintenance scripts without constructing a server.
+- SQLite forces server-side placement, not a separate package. Keeping docs-index separate lets link checks and maintenance scripts run without constructing docs-server.
 
 - Applies to: `packages/docs-index`, `packages/docs-server`. Future derived-state services follow the same HTTP-free library shape.
 
@@ -42,21 +42,21 @@ System design owns the contracts these packages implement. The package cut only 
 
 - Decision: The methodology manual, templates, and agent skill ship as a workspace package that contributes no runtime code. No running package imports it.
 
-- Why: Workspace packaging makes the manual resolvable, versionable, and symlinkable into host repositories. Unpackaging it into plain repository content was considered — a running installation behaves identically without it — and rejected only on delivery convenience; the boundary names a distribution unit, not a runtime wall.
+- Workspace packaging makes the framework manual resolvable, versionable, and linkable into host repos. The boundary names a delivery unit rather than a runtime wall.
 
 - Applies to: `packages/framework`, including any future content-only package.
 
-### Canvas and Sequence mount under external/
+### External Submodules Mount Under `external/`
 
 - Decision: Independently owned projects mount as git submodules under `external/`, never `packages/`. The docs system consumes them only through narrow model and host seams.
 
-- Why: The layout records ownership — moving either project into `packages/` would falsely assign its engine and editor to the docs-system package graph. Rejected: vendoring the engines as docs-system packages.
+- The layout records ownership. Moving an external project into `packages/` would assign its engine and editor to docs-system.
 
-- Applies to: `external/`, `.gitmodules` — every future externally owned project; seam rules live on External Canvas and Sequence.
+- Applies to `external/` and `.gitmodules`, which mount five submodules: annotations, canvas, sequence, design-system, and prompt-kit. Seam rules live on External Canvas and Sequence.
 
 ### import-boundaries.test.ts is the enforcement mechanism
 
-- Decision: The repo-root `import-boundaries.test.ts` enforces the walls: host-application imports are forbidden from reusable package roots, React and TipTap imports are forbidden from docs-model, and docs-model's Canvas and Sequence imports are restricted to each project's `agent-schema` leaf. The root `package.json` defines `bun run test` as scripts/test-packages.ts. Its AREAS list holds import-boundaries.test.ts in the repo area, so every run executes the boundary checks. A future package must be added to AREAS.
+- The repo-root `import-boundaries.test.ts` enforces package walls. It blocks host-app imports from reusable roots, blocks Effect UI and TipTap from docs-model, and limits Canvas and Sequence imports in docs-model to agent-schema leaves.
 
 - Why: The pure-model wall and the host boundary are load-bearing enough to be machine-checked; relying on manifests and code review alone was rejected. Manifests and review still carry the remaining server/browser direction.
 
@@ -64,20 +64,20 @@ System design owns the contracts these packages implement. The package cut only 
 
 ## Package Roster
 
-- docs-model — the dependency-pure format authority: schema, operations, component registries, validation, and agent rendering.
+**Workspace Packages and External Submodules**
 
-- docs-index: the Bun/SQLite derived backlinks index, reference identity, and move fixup.
-
-- docs-server: the embeddable mutation authority for one docs tree.
-
-- docs-viewer: the browser-pure React renderer and editor with injected data and embed seams.
-
-- docs-workbench: the runnable composition host; a running installation is docs-model + docs-index + docs-server + docs-viewer composed by this package.
-
-- docs-cli: the scriptable command dialect an agent interacting with an installation speaks.
-
-- framework: the runtime-optional methodology, templates, and agent skill.
-
-- External Canvas and Sequence: the independently owned engines and studios mounted under `external/`.
+| Package | Role |
+| --- | --- |
+| `docs-model` | Dependency-pure format authority: schemas, ops, component registries, validation, and agent rendering. |
+| `docs-style` | Prose-style rule engine, judge integration, and sweep reports. |
+| `docs-index` | Bun and SQLite derived backlinks index, reference matching, and safe path confinement. |
+| `docs-server` | Embeddable mutation authority, HTTP routes, SSE live updates, proposals, change sets, and history. |
+| `docs-viewer` | Browser-pure Effect UI and TipTap renderer and editor with injected DocsBackend and embed seams. |
+| `docs-workbench` | Runnable Bun server, Vite Effect UI SPA, Style Rail, PDF export, and Electron wrapper. |
+| `docs-cli` | Scriptable CLI for render, grep, links, audit, style, serve, export, migrate, and code-theme. |
+| `docs-mcp` | MCP server connecting external coding agents to the Docs store and authoring guidance. |
+| `docs-publish` | Build-time HTML publisher (Effect UI HtmlServer), draft editor bundle, and theme head generator. |
+| `framework` | Runtime-optional authoring methodology, templates, and agent skill. |
+| `external/*` | Five git submodules: annotations, canvas (with text-measure), sequence, design-system, and prompt-kit. |
 
 Docs MCP connects external coding clients to the Docs store and shares maintained authoring guidance.

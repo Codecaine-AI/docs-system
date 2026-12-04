@@ -315,7 +315,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The 10 writes in "
+          "insert": "The 12 writes in "
         },
         {
           "insert": "STYLE_GATE_EXEMPT",
@@ -363,7 +363,25 @@
           "insert": ", "
         },
         {
-          "insert": "docs_annotation_write",
+          "insert": "docs_asset_upload",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "docs_management_restore",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "docs_undo",
           "attributes": {
             "code": true
           }
@@ -390,7 +408,7 @@
           "insert": ", "
         },
         {
-          "insert": "docs_changeset_decide",
+          "insert": "docs_changeset_bind",
           "attributes": {
             "code": true
           }
@@ -399,7 +417,7 @@
           "insert": ", "
         },
         {
-          "insert": "docs_undo",
+          "insert": "docs_changeset_decide",
           "attributes": {
             "code": true
           }
@@ -408,7 +426,7 @@
           "insert": ", and "
         },
         {
-          "insert": "docs_management_restore",
+          "insert": "docs_history_restore",
           "attributes": {
             "code": true
           }
@@ -613,7 +631,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The server lists 85 tools. "
+          "insert": "The server exposes 88 tools. "
         },
         {
           "insert": "service.ts",
@@ -658,25 +676,7 @@
           }
         },
         {
-          "insert": " defines 27 more by hand. "
-        },
-        {
-          "insert": "tools.ts",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " also builds 55 typed-block tools from the component actions in "
-        },
-        {
-          "insert": "docs-model",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", with 6 Canvas and 3 Sequence sidecar tools among them."
+          "insert": " registers 85 document, management, review, and component-action tools."
         }
       ],
       "children": []
@@ -1322,9 +1322,13 @@
       "props": {},
       "text": [
         {
-          "insert": "scripts/jev-lint-sample.ts",
+          "insert": "packages/docs-mcp/scripts/jev-lint-sample.ts",
           "attributes": {
-            "code": true
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-mcp/scripts/jev-lint-sample.ts"
+            }
           }
         },
         {
@@ -1711,7 +1715,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Component manifests declare selection guidance and examples. The shared authoring-guidance renderer supplies the catalog to external tools and both built-in Docs agent contexts. "
+          "insert": "Component manifests cover 15 bundles and declare selection guidance and examples. "
         },
         {
           "insert": "docs_guidance",
@@ -1720,7 +1724,7 @@
           }
         },
         {
-          "insert": " topic "
+          "insert": " serves "
         },
         {
           "insert": "components",
@@ -1729,16 +1733,70 @@
           }
         },
         {
-          "insert": " returns the full catalog, and its "
+          "insert": ", "
         },
         {
-          "insert": "component",
+          "insert": "sequence-writing",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " argument returns one component's canonical reference."
+          "insert": ", 7 "
+        },
+        {
+          "insert": "chart-*",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " topics, and 5 bare Canvas family topics ("
+        },
+        {
+          "insert": "system-map",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "flow",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "hierarchy",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "state-machine",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "data-model",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ")."
         }
       ],
       "children": []

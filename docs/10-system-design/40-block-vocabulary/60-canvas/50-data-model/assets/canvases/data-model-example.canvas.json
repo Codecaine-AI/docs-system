@@ -1,0 +1,211 @@
+{
+  "annotations": [],
+  "connections": [
+    {
+      "arrow": "none",
+      "cardinality": {
+        "from": "1..*",
+        "to": "1"
+      },
+      "from": {
+        "objectId": "block",
+        "rowId": "docId"
+      },
+      "id": "dm1",
+      "style": "solid",
+      "to": {
+        "objectId": "doc",
+        "rowId": "id"
+      }
+    },
+    {
+      "arrow": "none",
+      "cardinality": {
+        "from": "0..*",
+        "to": "0..1"
+      },
+      "from": {
+        "anchor": "right",
+        "objectId": "block",
+        "rowId": "parentId"
+      },
+      "id": "dm2",
+      "style": "solid",
+      "to": {
+        "anchor": "right",
+        "objectId": "block",
+        "rowId": "id"
+      }
+    },
+    {
+      "arrow": "none",
+      "cardinality": {
+        "from": "0..*",
+        "to": "1"
+      },
+      "from": {
+        "anchor": "left",
+        "objectId": "ann",
+        "rowId": "blockId"
+      },
+      "id": "dm3",
+      "style": "dashed",
+      "to": {
+        "anchor": "left",
+        "objectId": "block",
+        "rowId": "id"
+      }
+    }
+  ],
+  "description": "Minimal data-model board showing DocDocument, recursive DocBlock tree, and dashed Annotation links with crow's-foot cardinality.",
+  "family": "data-model",
+  "id": "data-model-example",
+  "mode": "diagram",
+  "objects": [
+    {
+      "color": "white",
+      "geometry": {
+        "height": 280,
+        "width": 1360,
+        "x": 60,
+        "y": 60
+      },
+      "id": "page-frame",
+      "parentId": null,
+      "style": {
+        "shape": "section"
+      },
+      "text": "Document and Annotation Records",
+      "type": "section"
+    },
+    {
+      "color": "gray",
+      "geometry": {
+        "height": 156,
+        "width": 220,
+        "x": 200,
+        "y": 140
+      },
+      "id": "doc",
+      "parentId": "page-frame",
+      "rows": [
+        {
+          "id": "id",
+          "key": "PK",
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "id": "title",
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "id": "root",
+          "key": "FK",
+          "name": "root",
+          "type": "string"
+        },
+        {
+          "id": "schemaVersion",
+          "name": "schemaVersion",
+          "type": "1"
+        }
+      ],
+      "style": {
+        "shape": "entity"
+      },
+      "text": "DocDocument",
+      "type": "entity"
+    },
+    {
+      "color": "gray",
+      "geometry": {
+        "height": 156,
+        "width": 240,
+        "x": 580,
+        "y": 140
+      },
+      "id": "block",
+      "parentId": "page-frame",
+      "rows": [
+        {
+          "id": "id",
+          "key": "PK",
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "id": "docId",
+          "key": "FK",
+          "name": "docId",
+          "type": "string"
+        },
+        {
+          "id": "parentId",
+          "key": "FK",
+          "name": "parentId",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "id": "type",
+          "name": "type",
+          "type": "DocBlockType"
+        }
+      ],
+      "style": {
+        "shape": "entity"
+      },
+      "text": "DocBlock",
+      "type": "entity"
+    },
+    {
+      "color": "gray",
+      "geometry": {
+        "height": 156,
+        "width": 320,
+        "x": 960,
+        "y": 140
+      },
+      "id": "ann",
+      "parentId": "page-frame",
+      "rows": [
+        {
+          "id": "id",
+          "key": "PK",
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "id": "blockId",
+          "key": "FK",
+          "name": "blockId",
+          "type": "string"
+        },
+        {
+          "id": "intent",
+          "name": "intent",
+          "type": "\"note\" | \"agent-request\""
+        },
+        {
+          "id": "status",
+          "name": "status",
+          "type": "\"open\" | \"resolved\""
+        }
+      ],
+      "style": {
+        "shape": "entity"
+      },
+      "text": "Annotation",
+      "type": "entity"
+    }
+  ],
+  "schemaVersion": 1,
+  "title": "Document and Annotation Records",
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  }
+}

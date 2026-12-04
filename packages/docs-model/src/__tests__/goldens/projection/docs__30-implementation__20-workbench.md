@@ -26,7 +26,7 @@ Reading Surface defines PDF selection, format, and printed-content behavior.
 
 - Why: One interaction implementation serves every host. Host-side input handling was rejected because it duplicates editor behavior per host.
 
-- Applies to: `packages/docs-viewer/src/editor`, `packages/docs-workbench/web/src/pages`. Future input features land as viewer extensions.
+- Covers `packages/docs-viewer/src/editor` and `packages/docs-workbench/web/src/_components/DocPage`. Future input features belong in viewer extensions.
 
 ### No parallel block catalog
 
@@ -38,7 +38,7 @@ Reading Surface defines PDF selection, format, and printed-content behavior.
 
 ### Static export is read-only by construction
 
-- Decision: The static export ships no write endpoints, and the exported artifact contains no mutation surface. The build-time data adapter in `packages/docs-workbench/web/src/data/api.ts`, the reduced `DocsClient` wiring in `packages/docs-workbench/web/src/data/client.ts`, and the page selection over `packages/docs-workbench/src/export.ts` must agree on the same capability set.
+- The static export ships no write endpoints and contains no mutation surface. The build-time data modules in `packages/docs-workbench/web/src/data/api` switch cleanly between live HTTP endpoints and pre-exported bundle JSON.
 
 - Why: Runtime capability flags alone were rejected.
 
@@ -48,7 +48,7 @@ Reading Surface defines PDF selection, format, and printed-content behavior.
 
 ### PDF Export Reuses the Viewer and an Offline Printer
 
-- Decision: `ExportDialog.tsx` selects saved pages, requests one PDF per page, and assembles the final download. `pdf-document.tsx` reuses DocBlockRenderer with print-specific code and HTML output, static diagram embeds, and inline image assets.
+- `ExportDialog/index.ts` selects saved pages, requests one PDF per page, and assembles the download. `pdf-document.ts` builds the print document markup for each selected bundle.
 
   - **Fonts and diagrams**
 
@@ -58,7 +58,7 @@ Reading Surface defines PDF selection, format, and printed-content behavior.
 
 - Why: Reusing the viewer keeps typed block rendering while print-specific transformations handle pagination and content that cannot remain interactive. pdf-lib joins PDFs and adds combined page numbers. fflate packages per-page PDFs under the paths computed by `pdf-selection.ts`.
 
-- Applies to: Future export formats under `packages/docs-workbench/web/src/lib` and the export dialog must use saved bundles without mutating source documents.
+- Future export formats under `packages/docs-workbench/web/src/_components/ExportDialog` must read saved bundles without mutating source documents.
 
 ### PDF Rendering Belongs to the Live Host
 

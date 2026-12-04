@@ -1,5 +1,87 @@
 The HTML block renders a self-contained HTML/CSS artifact inside an isolated iframe. Use it for a freeform diagram or an interactive explanation that does not fit a typed diagram component.
 
+## When to Use
+
+Use HTML blocks for bespoke geometry, physical layouts, screen mockups, or spatial animations that no typed block can draw.
+
+## Good vs Bad HTML
+
+Good HTML shows physical geometry or bespoke spatial layout that a table or box chart cannot express. This 4U elevation shows exact unit heights, port faces, and airflow direction:
+
+> **HTML: Good HTML: 4U Rack Elevation with Physical Slot Geometry**
+
+```html-embed
+<!doctype html>
+<html>
+<head>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #10131a; color: #e2e8f0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; padding: 16px 20px; }
+  .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .badge { font-size: 11px; font-weight: 700; letter-spacing: .06em; padding: 3px 9px; border-radius: 999px; color: #34d399; border: 1px solid rgba(52,211,153,.4); background: rgba(52,211,153,.1); }
+  .rack { border: 2px solid #334155; border-radius: 8px; padding: 8px; background: #0b0e14; display: grid; gap: 6px; }
+  .u { display: grid; grid-template-columns: 36px 1fr 120px; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 5px; background: #161c28; border: 1px solid #263145; font-size: 12.5px; }
+  .u-num { font-family: ui-monospace, monospace; color: #64748b; font-weight: 700; }
+  .ports { display: flex; gap: 4px; align-items: center; }
+  .p { width: 10px; height: 10px; border-radius: 2px; background: #1e293b; border: 1px solid #475569; }
+  .p.on { background: #22c55e; border-color: #86efac; }
+  .p.sfp { width: 14px; background: #2563eb; border-color: #93c5fd; }
+  .air { font-family: ui-monospace, monospace; font-size: 11px; color: #38bdf8; text-align: right; }
+</style>
+</head>
+<body>
+  <div class="head">
+    <strong style="font-size:13.5px">4U Home Lab Rack Elevation (Front-to-Back Airflow)</strong>
+    <span class="badge">GOOD HTML · BESPOKE LAYOUT</span>
+  </div>
+  <div class="rack">
+    <div class="u"><span class="u-num">U4</span><div class="ports"><strong style="margin-right:8px">Firewalla Gold Pro</strong><span class="p on"></span><span class="p on"></span><span class="p sfp"></span><span class="p sfp"></span></div><span class="air">18 W · intake →</span></div>
+    <div class="u"><span class="u-num">U3</span><div class="ports"><strong style="margin-right:8px">MS510TXUP Switch</strong><span class="p on"></span><span class="p on"></span><span class="p on"></span><span class="p on"></span><span class="p on"></span><span class="p"></span><span class="p sfp"></span><span class="p sfp"></span></div><span class="air">42 W · intake →</span></div>
+    <div class="u"><span class="u-num">U2</span><div class="ports"><strong style="margin-right:8px">services-01 Shelf</strong><span class="p on"></span><span class="p sfp"></span></div><span class="air">24 W · quiet →</span></div>
+    <div class="u"><span class="u-num">U1</span><div class="ports"><strong style="margin-right:8px">UPS Battery 1500VA</strong><span class="p on"></span></div><span class="air">98% · 41 min</span></div>
+  </div>
+</body>
+</html>
+```
+
+Bad HTML builds generic metric cards or arrow-connected boxes that hide structured data from lints and agents. Replace patterns like the one below with a `structured-table`, `chart`, or `canvas` block:
+
+> **HTML: Bad HTML: Generic KPI Cards Connected by Arrows**
+
+```html-embed
+<!doctype html>
+<html>
+<head>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #10131a; color: #e2e8f0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; padding: 16px 20px; }
+  .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .badge { font-size: 11px; font-weight: 700; letter-spacing: .06em; padding: 3px 9px; border-radius: 999px; color: #f87171; border: 1px solid rgba(248,113,113,.45); background: rgba(248,113,113,.12); }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .kpi { flex: 1; background: #161c28; border: 1px dashed #ef4444; border-radius: 8px; padding: 12px; }
+  .lbl { font-size: 11px; color: #94a3b8; text-transform: uppercase; }
+  .val { font-size: 22px; font-weight: 700; margin-top: 4px; color: #fca5a5; }
+  .arr { color: #64748b; font-size: 18px; font-weight: 700; }
+</style>
+</head>
+<body>
+  <div class="head">
+    <strong style="font-size:13.5px">Pipeline Summary (Anti-Pattern)</strong>
+    <span class="badge">BAD HTML · USE TABLE OR CHART</span>
+  </div>
+  <div class="row">
+    <div class="kpi"><div class="lbl">Pages</div><div class="val">84</div></div>
+    <div class="arr">→</div>
+    <div class="kpi"><div class="lbl">Checks</div><div class="val">14</div></div>
+    <div class="arr">→</div>
+    <div class="kpi"><div class="lbl">Pass Rate</div><div class="val">100%</div></div>
+  </div>
+</body>
+</html>
+```
+
+> **WARNING** — Do not use HTML for system maps, flows, state machines, ER diagrams, tables, or standard charts. Use the matching typed block so docs_check and downstream agents can inspect the structure.
+
 ## State Schema
 
 HTML source lives in props rather than delta text. The block carries no sidecar and travels with its document.
