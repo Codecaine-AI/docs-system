@@ -134,7 +134,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/40-block-vocabulary/50-flow-and-diagrams/50-canvas"
+              "path": "10-system-design/40-block-vocabulary/60-canvas"
             }
           }
         }
@@ -164,7 +164,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/40-block-vocabulary/50-flow-and-diagrams/40-sequence"
+              "path": "10-system-design/40-block-vocabulary/50-flow-and-diagrams/30-sequence"
             }
           }
         }
@@ -221,7 +221,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/40-block-vocabulary/30-trees-and-paths/10-file-tree"
+              "path": "10-system-design/40-block-vocabulary/40-trees-and-paths/10-file-tree"
             }
           }
         }
@@ -254,7 +254,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/40-block-vocabulary/30-trees-and-paths/30-call-stack"
+              "path": "10-system-design/40-block-vocabulary/40-trees-and-paths/30-call-stack"
             }
           }
         },
@@ -266,7 +266,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/40-block-vocabulary/30-trees-and-paths/40-component-tree"
+              "path": "10-system-design/40-block-vocabulary/40-trees-and-paths/40-component-tree"
             }
           }
         },

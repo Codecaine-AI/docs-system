@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "doc-29dadd882655382d3ca04c94f646f9bb",
+  "title": "State Machine",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": [
+        "opener"
+      ]
+    },
+    "opener": {
+      "id": "opener",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "A state machine canvas shows the states of a thing and the events that move it between them."
+        }
+      ],
+      "children": []
+    }
+  }
+}

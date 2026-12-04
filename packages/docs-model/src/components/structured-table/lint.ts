@@ -23,7 +23,7 @@ function tableBlocks(blocks: readonly DocBlock[]): DocBlock[] {
 
 export const structuredTableEmptyRowsRule: LintRule = {
   id: "structured-table.empty-rows",
-  docsPath: "10-system-design/40-block-vocabulary/40-structured-reference/30-structured-table",
+  docsPath: "10-system-design/40-block-vocabulary/10-text/60-structured-table",
   severity: "warning",
   enforcement: [],
   applicability: "Structured Table blocks with zero data rows.",
@@ -48,7 +48,7 @@ export const structuredTableEmptyRowsRule: LintRule = {
 
 export const structuredTableHeaderNamesRule: LintRule = {
   id: "structured-table.header-names",
-  docsPath: "10-system-design/40-block-vocabulary/40-structured-reference/30-structured-table",
+  docsPath: "10-system-design/40-block-vocabulary/10-text/60-structured-table",
   severity: "warning",
   enforcement: [],
   applicability: "Structured Table column headers.",
@@ -88,7 +88,7 @@ export const structuredTableHeaderNamesRule: LintRule = {
 
 export const structuredTableColumnCapRule: LintRule = {
   id: "structured-table.column-cap",
-  docsPath: "10-system-design/40-block-vocabulary/40-structured-reference/30-structured-table",
+  docsPath: "10-system-design/40-block-vocabulary/10-text/60-structured-table",
   severity: "warning",
   enforcement: [],
   applicability: "Structured Table column count.",
@@ -113,7 +113,7 @@ export const structuredTableColumnCapRule: LintRule = {
 
 export const structuredTableCellDensityRule: LintRule = {
   id: "structured-table.cell-density",
-  docsPath: "10-system-design/40-block-vocabulary/40-structured-reference/30-structured-table",
+  docsPath: "10-system-design/40-block-vocabulary/10-text/60-structured-table",
   severity: "warning",
   enforcement: [],
   applicability: "Structured Table cell word count.",
@@ -144,7 +144,7 @@ export const structuredTableCellDensityRule: LintRule = {
 
 export const structuredTableSingleRowRule: LintRule = {
   id: "structured-table.single-row",
-  docsPath: "10-system-design/40-block-vocabulary/40-structured-reference/30-structured-table",
+  docsPath: "10-system-design/40-block-vocabulary/10-text/60-structured-table",
   severity: "warning",
   enforcement: [],
   applicability: "Advisory check for single-row tables.",

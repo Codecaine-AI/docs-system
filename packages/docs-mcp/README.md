@@ -75,7 +75,7 @@ The [setup guide](../../objectives/docs-mcp-integration/setup-guide.html) record
 
 ## Maintained Documentation
 
-Start with [Docs MCP Maintenance](../../docs/40-guides/10-docs-mcp/doc.json) in the Docs corpus. It links setup and discovery, guidance and component knowledge, synchronization and updates, and validation and recovery. The [Docs MCP implementation page](../../docs/30-implementation/10-packages/85-docs-mcp/doc.json) owns architecture and source locations.
+Start with [Docs MCP Maintenance](../../docs/40-guides/10-docs-mcp/doc.json) in the Docs corpus. It links setup and discovery, guidance and component knowledge, synchronization and updates, and validation and recovery. The [Docs MCP implementation page](../../docs/30-implementation/10-packages/30-tools-and-delivery/30-docs-mcp/doc.json) owns architecture and source locations.
 
 The [HTML maintenance reference](../../objectives/docs-mcp-integration/maintenance-reference.html) is a generated reading copy of those pages. After changing them through Docs tools, regenerate it from this checkout with:
 

@@ -12,7 +12,7 @@
       "packages/docs-model/src/index.ts"
     ],
     "blockTypes": ["rich-text", "callout", "state-shape", "structured-table"],
-    "rewrites": "docs/30-implementation/10-packages/10-docs-model"
+    "rewrites": "docs/30-implementation/10-packages/10-core-data/10-docs-model"
   },
   {
     "id": 2,
@@ -45,7 +45,7 @@
       "packages/docs-server/src/bundle.ts"
     ],
     "blockTypes": ["rich-text", "call-stack", "process-outline", "code", "interaction-surface"],
-    "rewrites": "docs/30-implementation/10-packages/30-docs-server"
+    "rewrites": "docs/30-implementation/10-packages/10-core-data/30-docs-server"
   },
   {
     "id": 4,
@@ -62,7 +62,7 @@
       "packages/docs-viewer/src/render/block-layout.ts"
     ],
     "blockTypes": ["rich-text", "component-tree", "file-explorer", "pseudocode"],
-    "rewrites": "docs/30-implementation/10-packages/40-docs-viewer"
+    "rewrites": "docs/30-implementation/10-packages/20-viewer-and-workbench/10-docs-viewer"
   },
   {
     "id": 5,
@@ -134,6 +134,6 @@
       "packages/docs-server/src/backlinks-cache.ts"
     ],
     "blockTypes": ["rich-text", "stack", "component-tree", "process-outline"],
-    "rewrites": "docs/30-implementation/10-packages/20-docs-index"
+    "rewrites": "docs/30-implementation/10-packages/10-core-data/20-docs-index"
   }
 ]

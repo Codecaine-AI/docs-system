@@ -31,7 +31,7 @@ const DOCS = import.meta.glob<DocDocument>("../../../../../docs/**/doc.json", {
 });
 
 const params = new URLSearchParams(location.search);
-const docPath = params.get("doc") ?? "10-system-design/40-block-vocabulary/30-trees-and-paths/10-file-tree";
+const docPath = params.get("doc") ?? "10-system-design/40-block-vocabulary/40-trees-and-paths/10-file-tree";
 const type = params.get("type") ?? "file-tree";
 const theme = params.get("theme");
 const maxParam = params.get("max");

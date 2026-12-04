@@ -1,6 +1,6 @@
 import type { LintRule } from "../../lint/types";
 import type { DeltaSpan } from "../../doc-schema";
-const docsPath = "99-appendix/10-style-guide/10-writing-style";
+const docsPath = "99-appendix/10-writing-style";
 /** Text blocks whose delta renders as is: a backtick in a plain span shows as a backtick, not as inline code. */
 const TEXT_BLOCKS = new Set(["paragraph", "heading", "list-item", "callout"]);
 /** A pair inside one run of plain text. A code or reference span breaks the run. */

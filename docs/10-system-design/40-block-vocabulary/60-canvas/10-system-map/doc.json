@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "doc-49282a3dd5b5d102be86a56397561f43",
+  "title": "System Map",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": [
+        "opener"
+      ]
+    },
+    "opener": {
+      "id": "opener",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "A system map canvas shows the parts of a system and the connections between them."
+        }
+      ],
+      "children": []
+    }
+  }
+}

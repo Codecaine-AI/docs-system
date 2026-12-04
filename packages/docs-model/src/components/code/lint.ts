@@ -3,7 +3,7 @@ import { codeDisplayText } from "../../layout/code-line-width";
 import type { LintRule } from "../../lint/types";
 import { readCodeAnnotations } from "./state";
 
-const DOCS_PATH = "10-system-design/40-block-vocabulary/20-code/10-code-block";
+const DOCS_PATH = "10-system-design/40-block-vocabulary/30-code/10-code-block";
 
 /**
  * A code block with no language renders as plain text with no language label

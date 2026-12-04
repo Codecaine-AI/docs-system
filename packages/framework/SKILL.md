@@ -79,7 +79,7 @@ docs-framework/
 
 This skill is operational: it says what to do. The canonical standards — rule, setup, and rationale together — live in the host corpus:
 
-- `docs/10-system-design/10-doc-standards/` — seven flat standards: the universal protocol standards (structure, numbering, cross-doc linking, document purpose, and authoring lints) plus the opt-in layout-patterns (`40-layout-patterns`) and code-mapping (`50-code-mapping`) standards for software repositories; the style guide (writing style, structure, STE profile) lives at `docs/99-appendix/10-style-guide/`
+- `docs/10-system-design/10-doc-standards/` — seven flat standards: the universal protocol standards (structure, numbering, cross-doc linking, document purpose, and authoring lints) plus the opt-in layout-patterns (`40-layout-patterns`) and code-mapping (`50-code-mapping`) standards for software repositories; the style guide (writing style, structure, STE profile) lives at `docs/99-appendix/`
 - `docs/00-foundation/00-manifesto` — the intent: human-AI communication protocol for intent transfer across software, physical builds, plans, and research; docs are the durable artifact and code or builds are their projection
 
 This skill no longer carries operational copies of the standards. Agent contexts render them directly from the corpus (agent contexts load `10-doc-standards` through the agent markdown projection), so a standard changes in exactly one place: its corpus doc.

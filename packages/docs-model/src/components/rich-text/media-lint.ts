@@ -1,10 +1,10 @@
 import { isBareBundleSrc } from "@codecaine-ai/docs-model/bundle-src";
 import type { LintRule, RuleMatch } from "../../lint/types";
 
-const IMAGE_DOCS_PATH = "10-system-design/40-block-vocabulary/10-text-and-media/10-rich-text/16-image";
-const IMAGE_GRID_DOCS_PATH = "10-system-design/40-block-vocabulary/10-text-and-media/10-rich-text/19-image-grid";
-const VIDEO_DOCS_PATH = "10-system-design/40-block-vocabulary/10-text-and-media/10-rich-text/17-video";
-const RICH_TEXT_DOCS_PATH = "10-system-design/40-block-vocabulary/10-text-and-media/10-rich-text";
+const IMAGE_DOCS_PATH = "10-system-design/40-block-vocabulary/20-media-and-embeds/10-image";
+const IMAGE_GRID_DOCS_PATH = "10-system-design/40-block-vocabulary/20-media-and-embeds/20-image-grid";
+const VIDEO_DOCS_PATH = "10-system-design/40-block-vocabulary/20-media-and-embeds/30-video";
+const RICH_TEXT_DOCS_PATH = "10-system-design/40-block-vocabulary/10-text";
 
 const GENERIC_ALT_RE = /^(?:image|img|photo|picture|screenshot|figure|diagram|pic|graphic|untitled|placeholder|test)\.?$/i;
 

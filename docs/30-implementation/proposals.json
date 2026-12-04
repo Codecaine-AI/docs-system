@@ -129,7 +129,7 @@
               "attributes": {
                 "reference": {
                   "kind": "doc",
-                  "path": "20-implementation/10-packages/80-external-canvas"
+                  "path": "20-implementation/10-packages/20-viewer-and-workbench/30-external-canvas"
                 }
               }
             },
@@ -312,7 +312,7 @@
             "ruleId": "writing.no-em-dash",
             "severity": "error",
             "suggestion": "Replace the em dash with a period or comma, or rewrite the sentence.",
-            "docsPath": "99-appendix/10-style-guide/10-writing-style",
+            "docsPath": "99-appendix/10-writing-style",
             "introduced": false
           },
           {
@@ -323,7 +323,7 @@
             "ruleId": "writing.no-em-dash",
             "severity": "error",
             "suggestion": "Replace the em dash with a period or comma, or rewrite the sentence.",
-            "docsPath": "99-appendix/10-style-guide/10-writing-style",
+            "docsPath": "99-appendix/10-writing-style",
             "introduced": false
           },
           {
@@ -334,7 +334,7 @@
             "ruleId": "writing.no-em-dash",
             "severity": "error",
             "suggestion": "Replace the em dash with a period or comma, or rewrite the sentence.",
-            "docsPath": "99-appendix/10-style-guide/10-writing-style",
+            "docsPath": "99-appendix/10-writing-style",
             "introduced": false
           },
           {
@@ -345,7 +345,7 @@
             "ruleId": "writing.no-em-dash",
             "severity": "error",
             "suggestion": "Replace the em dash with a period or comma, or rewrite the sentence.",
-            "docsPath": "99-appendix/10-style-guide/10-writing-style",
+            "docsPath": "99-appendix/10-writing-style",
             "introduced": false
           },
           {
@@ -356,7 +356,7 @@
             "ruleId": "writing.no-em-dash",
             "severity": "error",
             "suggestion": "Replace the em dash with a period or comma, or rewrite the sentence.",
-            "docsPath": "99-appendix/10-style-guide/10-writing-style",
+            "docsPath": "99-appendix/10-writing-style",
             "introduced": false
           }
         ],

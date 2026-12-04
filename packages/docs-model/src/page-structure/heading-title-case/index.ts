@@ -1,7 +1,7 @@
 import type { LintRule } from "../../lint/types";
 import { excludedBlockIds, proseText } from "../../writing/prose";
 import { titleCaseViolations } from "../../writing/title-case";
-const docsPath = "99-appendix/10-style-guide/20-structure";
+const docsPath = "99-appendix/20-structure";
 const text = (b: { text?: { insert: string }[] | undefined }) =>
   b.text?.map((s) => s.insert).join("") ?? "";
 export const headingTitleCaseRule: LintRule = {

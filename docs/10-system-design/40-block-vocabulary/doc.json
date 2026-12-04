@@ -192,7 +192,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "99-appendix/10-style-guide/20-structure"
+              "path": "99-appendix/20-structure"
             }
           }
         },
@@ -383,7 +383,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/40-block-vocabulary/10-text-and-media"
+              "path": "10-system-design/40-block-vocabulary/10-text"
             }
           }
         }
@@ -405,7 +405,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/40-block-vocabulary/10-text-and-media/10-rich-text"
+              "path": "10-system-design/40-block-vocabulary/10-text"
             }
           }
         },
@@ -425,7 +425,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/40-block-vocabulary/20-code"
+              "path": "10-system-design/40-block-vocabulary/30-code"
             }
           }
         }
@@ -455,7 +455,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/40-block-vocabulary/30-trees-and-paths"
+              "path": "10-system-design/40-block-vocabulary/40-trees-and-paths"
             }
           }
         }
@@ -485,7 +485,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/40-block-vocabulary/40-structured-reference"
+              "path": "10-system-design/40-block-vocabulary/30-code"
             }
           }
         }
@@ -545,7 +545,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/40-block-vocabulary/60-charts"
+              "path": "10-system-design/40-block-vocabulary/70-charts"
             }
           }
         }

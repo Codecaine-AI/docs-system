@@ -3,7 +3,7 @@ import { Schema } from "effect"
 /**
  * The shape of the STE profile data. The data itself lives in the sibling files; rules read it
  * through src/profile/index.ts. This data is the single source of truth for the Vocabulary page
- * (docs/99-appendix/10-style-guide/40-vocabulary) and the STE Profile page (30-ste-profile).
+ * (docs/99-appendix/40-vocabulary) and the STE Profile page (30-ste-profile).
  */
 
 /** The numeric limits of the profile. */

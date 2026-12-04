@@ -1,6 +1,6 @@
 import type { LintRule, RuleMatch } from "../../lint/types";
 
-const SEQUENCE_DOCS_PATH = "10-system-design/40-block-vocabulary/50-flow-and-diagrams/40-sequence";
+const SEQUENCE_DOCS_PATH = "10-system-design/40-block-vocabulary/50-flow-and-diagrams/30-sequence";
 
 /**
  * Every sequence block must point at a sidecar file (`props.src`) or legacy `props.sequenceId`.

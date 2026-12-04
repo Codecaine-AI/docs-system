@@ -41,25 +41,25 @@ const DOCS_ROOT = resolve(REPO_ROOT, "docs");
 const GOLDENS_DIR = resolve(REPO_ROOT, "packages/docs-model/src/__tests__/goldens/projection");
 
 const CARD_TO_VOCAB_PATH: Record<string, string> = {
-  "structured-table": "10-system-design/40-block-vocabulary/40-structured-reference/30-structured-table",
-  code: "10-system-design/40-block-vocabulary/20-code/10-code-block",
-  pseudocode: "10-system-design/40-block-vocabulary/20-code/20-pseudocode",
-  "state-shape": "10-system-design/40-block-vocabulary/40-structured-reference/10-state-shape",
-  "interaction-surface": "10-system-design/40-block-vocabulary/40-structured-reference/20-interaction-surface",
-  "file-tree": "10-system-design/40-block-vocabulary/30-trees-and-paths/10-file-tree",
-  "file-explorer": "10-system-design/40-block-vocabulary/30-trees-and-paths/20-file-explorer",
-  "call-stack": "10-system-design/40-block-vocabulary/30-trees-and-paths/30-call-stack",
-  "component-tree": "10-system-design/40-block-vocabulary/30-trees-and-paths/40-component-tree",
+  "structured-table": "10-system-design/40-block-vocabulary/10-text/60-structured-table",
+  code: "10-system-design/40-block-vocabulary/30-code/10-code-block",
+  pseudocode: "10-system-design/40-block-vocabulary/30-code/20-pseudocode",
+  "state-shape": "10-system-design/40-block-vocabulary/30-code/30-state-shape",
+  "interaction-surface": "10-system-design/40-block-vocabulary/30-code/40-interaction-surface",
+  "file-tree": "10-system-design/40-block-vocabulary/40-trees-and-paths/10-file-tree",
+  "file-explorer": "10-system-design/40-block-vocabulary/40-trees-and-paths/20-file-explorer",
+  "call-stack": "10-system-design/40-block-vocabulary/40-trees-and-paths/30-call-stack",
+  "component-tree": "10-system-design/40-block-vocabulary/40-trees-and-paths/40-component-tree",
   "process-outline": "10-system-design/40-block-vocabulary/50-flow-and-diagrams/10-process-outline",
-  stack: "10-system-design/40-block-vocabulary/50-flow-and-diagrams/30-stack",
-  sequence: "10-system-design/40-block-vocabulary/50-flow-and-diagrams/40-sequence",
-  canvas: "10-system-design/40-block-vocabulary/50-flow-and-diagrams/50-canvas",
-  chart: "10-system-design/40-block-vocabulary/60-charts",
-  image: "10-system-design/40-block-vocabulary/10-text-and-media/10-rich-text/16-image",
-  "image-grid": "10-system-design/40-block-vocabulary/10-text-and-media/10-rich-text/19-image-grid",
-  video: "10-system-design/40-block-vocabulary/10-text-and-media/10-rich-text/17-video",
-  html: "10-system-design/40-block-vocabulary/10-text-and-media/10-rich-text/18-html",
-  "app-embed": "10-system-design/40-block-vocabulary/10-text-and-media/10-rich-text",
+  stack: "10-system-design/40-block-vocabulary/50-flow-and-diagrams/20-stack",
+  sequence: "10-system-design/40-block-vocabulary/50-flow-and-diagrams/30-sequence",
+  canvas: "10-system-design/40-block-vocabulary/60-canvas",
+  chart: "10-system-design/40-block-vocabulary/70-charts",
+  image: "10-system-design/40-block-vocabulary/20-media-and-embeds/10-image",
+  "image-grid": "10-system-design/40-block-vocabulary/20-media-and-embeds/20-image-grid",
+  video: "10-system-design/40-block-vocabulary/20-media-and-embeds/30-video",
+  html: "10-system-design/40-block-vocabulary/20-media-and-embeds/40-html",
+  "app-embed": "10-system-design/40-block-vocabulary/10-text",
 };
 
 const ALL_CODE_RULES: readonly LintRule[] = [
@@ -147,7 +147,7 @@ for (const card of ["canvas", "chart"] as const) {
 // Add callout semantic judgment check to 14-callout alongside structure.callout-focus
 const calloutJudgment = regById.get("judgment.callout-message");
 if (calloutJudgment) {
-  addRow("10-system-design/40-block-vocabulary/10-text-and-media/10-rich-text/14-callout", {
+  addRow("10-system-design/40-block-vocabulary/10-text/40-callout", {
     id: calloutJudgment.id,
     engine: "Judge",
     policy: calloutJudgment.mode === "gate" ? "Gate" : "Advise",

@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "doc-e7e1ce50b4d973fefd2ce2fae099e040",
+  "title": "App Embed",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": [
+        "opener"
+      ]
+    },
+    "opener": {
+      "id": "opener",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "An app embed block mounts a declared codebase app by its ID, with a title and a local fallback poster image."
+        }
+      ],
+      "children": []
+    }
+  }
+}

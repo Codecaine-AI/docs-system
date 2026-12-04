@@ -97,7 +97,7 @@ const CUT_OR_KEEP =
  */
 export const codeLineWidthRule: LintRule = {
   id: "layout.code-line-width",
-  docsPath: "10-system-design/40-block-vocabulary/20-code/10-code-block",
+  docsPath: "10-system-design/40-block-vocabulary/30-code/10-code-block",
   severity: "warning",
   enforcement: [],
   applicability:

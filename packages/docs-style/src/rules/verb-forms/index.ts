@@ -16,7 +16,7 @@ export const verbFormsRule: StyleRule = {
   // A tense swap can change meaning: "nobody has written" keeps a "not yet" that "nobody wrote"
   // loses. A person fixes these, so the finding never starts a rewrite.
   rewrite: "none",
-  docsPath: "99-appendix/10-style-guide/30-ste-profile",
+  docsPath: "99-appendix/30-ste-profile",
   summary: "Progressive and perfect tenses, such as \"is closing\" and \"has closed\".",
   hint: "Change each progressive or perfect verb to the simple present or simple past, for example \"is closing\" to \"closes\" and \"has closed\" to \"closed\". Keep the meaning and every fact.",
   detect(context) {

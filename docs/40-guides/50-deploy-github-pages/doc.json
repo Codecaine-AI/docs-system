@@ -88,7 +88,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "30-implementation/10-packages/60-docs-cli"
+              "path": "30-implementation/10-packages/30-tools-and-delivery/10-docs-cli"
             }
           }
         },

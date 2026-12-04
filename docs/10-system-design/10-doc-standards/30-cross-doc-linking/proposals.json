@@ -13,7 +13,7 @@
             "ruleId": "writing.no-em-dash",
             "severity": "error",
             "suggestion": "Replace the em dash with a period or comma, or rewrite the sentence.",
-            "docsPath": "99-appendix/10-style-guide/10-writing-style",
+            "docsPath": "99-appendix/10-writing-style",
             "introduced": false
           },
           {
@@ -24,7 +24,7 @@
             "ruleId": "writing.no-em-dash",
             "severity": "error",
             "suggestion": "Replace the em dash with a period or comma, or rewrite the sentence.",
-            "docsPath": "99-appendix/10-style-guide/10-writing-style",
+            "docsPath": "99-appendix/10-writing-style",
             "introduced": false
           },
           {
@@ -35,7 +35,7 @@
             "ruleId": "writing.no-em-dash",
             "severity": "error",
             "suggestion": "Replace the em dash with a period or comma, or rewrite the sentence.",
-            "docsPath": "99-appendix/10-style-guide/10-writing-style",
+            "docsPath": "99-appendix/10-writing-style",
             "introduced": false
           }
         ],

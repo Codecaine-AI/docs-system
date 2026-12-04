@@ -12,7 +12,7 @@ const MIN_WORDS = 12;
 export const oneTopicRule: StyleRule = {
   id: "ste.one-topic",
   layer: "structure",
-  docsPath: "99-appendix/10-style-guide/30-ste-profile",
+  docsPath: "99-appendix/30-ste-profile",
   summary: "One topic in each sentence (STE 4.1).",
   hint: "Split each sentence that joins two complete statements into two sentences, one topic each. Keep every fact and condition.",
   judge: {

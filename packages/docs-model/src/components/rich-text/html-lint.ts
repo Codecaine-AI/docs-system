@@ -1,7 +1,7 @@
 import type { DocBlock } from "../../doc-schema";
 import type { LintRule, RuleMatch } from "../../lint/types";
 
-const DOCS_PATH = "10-system-design/40-block-vocabulary/10-text-and-media/10-rich-text/18-html";
+const DOCS_PATH = "10-system-design/40-block-vocabulary/20-media-and-embeds/40-html";
 
 /** Calibrated from corpus HTML blocks (median 27 words; interactive multi-tab diagrams can be larger). */
 export const MAX_HTML_VISIBLE_WORDS = 350;

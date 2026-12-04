@@ -1,0 +1,1396 @@
+{
+  "schemaVersion": 1,
+  "id": "doc-617c4cf04c407e54a014c04df64326a6",
+  "title": "File Explorer",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": [
+        "fx-intro",
+        "fx-h-example",
+        "fx-example-lead",
+        "fx-example",
+        "fx-h-write",
+        "fx-write-lead",
+        "fx-w-rows",
+        "fx-w-marks",
+        "fx-w-title",
+        "fx-w-notes",
+        "fx-h-state",
+        "fx-state-lead",
+        "fx-state-shape",
+        "fx-h-actions",
+        "fx-actions",
+        "fx-act-g1",
+        "fx-act-g2",
+        "fx-act-g3",
+        "fx-act-surface",
+        "fx-act-close",
+        "fx-h-doc",
+        "fx-doc-lead",
+        "fx-doc-1",
+        "fx-doc-2",
+        "fx-doc-3",
+        "fx-doc-4",
+        "fx-doc-5",
+        "fx-doc-color",
+        "fx-doc-change",
+        "fx-doc-notes",
+        "fx-h-agent",
+        "fx-agent",
+        "h-lints-and-checks",
+        "p-lints-and-checks",
+        "tbl-lints-and-checks"
+      ]
+    },
+    "fx-intro": {
+      "id": "fx-intro",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The file-explorer component owns one block type, "
+        },
+        {
+          "insert": "file-explorer",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", which draws flat path entries as IDE-style sidebar rows. Folders collapse, and each changed file gets a gutter glyph, with a key under the rows that names each glyph. Use it to show the files a change touches. "
+        },
+        {
+          "insert": "File Tree",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/40-block-vocabulary/40-trees-and-paths/10-file-tree"
+            }
+          }
+        },
+        {
+          "insert": " draws the same entry shape as a plain-text "
+        },
+        {
+          "insert": "tree",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " listing."
+        }
+      ],
+      "children": []
+    },
+    "fx-h-example": {
+      "id": "fx-h-example",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Example"
+        }
+      ],
+      "children": []
+    },
+    "fx-example-lead": {
+      "id": "fx-example-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "This block lists five files in "
+        },
+        {
+          "insert": "packages/docs-model/src/components/file-tree/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Click a folder row to collapse it."
+        }
+      ],
+      "children": []
+    },
+    "fx-example": {
+      "id": "fx-example",
+      "type": "file-explorer",
+      "props": {
+        "entries": [
+          {
+            "path": "packages/docs-model/src/components/file-tree/state.ts",
+            "note": "Entry schema and tolerant read"
+          },
+          {
+            "path": "packages/docs-model/src/components/file-tree/agent-view.ts",
+            "change": "modified",
+            "note": "Draws the fenced tree for agents"
+          },
+          {
+            "path": "packages/docs-model/src/components/file-tree/actions/update-entry.ts",
+            "change": "added"
+          },
+          {
+            "path": "packages/docs-model/src/components/file-tree/lib.ts",
+            "change": "renamed",
+            "from": "packages/docs-model/src/components/file-tree/render.ts"
+          },
+          {
+            "path": "packages/docs-model/src/components/file-tree/manifest.ts"
+          }
+        ],
+        "title": "File-tree refactor slice"
+      },
+      "children": []
+    },
+    "fx-h-write": {
+      "id": "fx-h-write",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Write the Entries"
+        }
+      ],
+      "children": []
+    },
+    "fx-write-lead": {
+      "id": "fx-write-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "An explorer reads well when its rows match the change the page describes and each note adds a fact the row cannot show."
+        }
+      ],
+      "children": []
+    },
+    "fx-w-rows": {
+      "id": "fx-w-rows",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Rows",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "fx-w-rows-1",
+        "fx-w-rows-2",
+        "fx-w-rows-3",
+        "fx-w-rows-4"
+      ]
+    },
+    "fx-w-rows-1": {
+      "id": "fx-w-rows-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "List each file the change touches."
+        }
+      ],
+      "children": []
+    },
+    "fx-w-rows-2": {
+      "id": "fx-w-rows-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Add an unchanged file only when the prose names it, and give it a note that says why it is there."
+        }
+      ],
+      "children": []
+    },
+    "fx-w-rows-3": {
+      "id": "fx-w-rows-3",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Say in the lead that the explorer leaves the other files of the folder out."
+        }
+      ],
+      "children": []
+    },
+    "fx-w-rows-4": {
+      "id": "fx-w-rows-4",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Mark the changed files in a folder, not the folder alone, because a folder row with no files under it shows no changed file."
+        }
+      ],
+      "children": []
+    },
+    "fx-w-marks": {
+      "id": "fx-w-marks",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Change and Color",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "fx-w-marks-1",
+        "fx-w-marks-2",
+        "fx-w-marks-3",
+        "fx-w-marks-4"
+      ]
+    },
+    "fx-w-marks-1": {
+      "id": "fx-w-marks-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Set "
+        },
+        {
+          "insert": "change",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " only for a real change in the change the page describes."
+        }
+      ],
+      "children": []
+    },
+    "fx-w-marks-2": {
+      "id": "fx-w-marks-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "A stage, an owner, or a key file is never a change, so a page about a folder with no change sets no "
+        },
+        {
+          "insert": "change",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "fx-w-marks-3": {
+      "id": "fx-w-marks-3",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Set "
+        },
+        {
+          "insert": "color",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " only on a group that the prose names, and say in the prose what each color marks. Color is a second cue, so when the brief asks for the group, such as the stage that writes a file, also name it in each note."
+        }
+      ],
+      "children": []
+    },
+    "fx-w-marks-4": {
+      "id": "fx-w-marks-4",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Give two groups hues far apart, such as blue and pink, and never green, red, or yellow, because they read as change colors."
+        }
+      ],
+      "children": []
+    },
+    "fx-w-title": {
+      "id": "fx-w-title",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Title and Fold",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "fx-w-title-1",
+        "fx-w-title-2",
+        "fx-w-title-3"
+      ]
+    },
+    "fx-w-title-1": {
+      "id": "fx-w-title-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Name what the files are in "
+        },
+        {
+          "insert": "title",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", such as \"Files the change-set build touched\"."
+        }
+      ],
+      "children": []
+    },
+    "fx-w-title-2": {
+      "id": "fx-w-title-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Never repeat the root folder path in "
+        },
+        {
+          "insert": "title",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", because the first row shows it."
+        }
+      ],
+      "children": []
+    },
+    "fx-w-title-3": {
+      "id": "fx-w-title-3",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Leave "
+        },
+        {
+          "insert": "maxRows",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " unset, and split an explorer of more than 24 rows into one block per package."
+        }
+      ],
+      "children": []
+    },
+    "fx-w-notes": {
+      "id": "fx-w-notes",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Notes",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "fx-w-notes-1",
+        "fx-w-notes-2",
+        "fx-w-notes-3",
+        "fx-w-notes-4",
+        "fx-w-notes-5"
+      ]
+    },
+    "fx-w-notes-1": {
+      "id": "fx-w-notes-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Give a note one fact about what the file does, in about 10 words, so it fits on one line. Where a build or an installer copies the file is not what it does."
+        }
+      ],
+      "children": []
+    },
+    "fx-w-notes-2": {
+      "id": "fx-w-notes-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Never restate the file name, the path, or the change in a note, and never point to another row with \"same\" or \"above\"."
+        }
+      ],
+      "children": []
+    },
+    "fx-w-notes-3": {
+      "id": "fx-w-notes-3",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Never open a note with "
+        },
+        {
+          "insert": "+",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", because "
+        },
+        {
+          "insert": "+",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " is the added glyph. Write \"Adds 5 routes\", not \"+5 routes\"."
+        }
+      ],
+      "children": []
+    },
+    "fx-w-notes-4": {
+      "id": "fx-w-notes-4",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Give every new file a note when some new files have notes."
+        }
+      ],
+      "children": []
+    },
+    "fx-w-notes-5": {
+      "id": "fx-w-notes-5",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Put each identifier in a note in backticks, such as "
+        },
+        {
+          "insert": "`patchIds`",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", so it renders in the code face."
+        }
+      ],
+      "children": []
+    },
+    "fx-h-state": {
+      "id": "fx-h-state",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "State Schema"
+        }
+      ],
+      "children": []
+    },
+    "fx-state-lead": {
+      "id": "fx-state-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "FileExplorerState",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " reuses the file tree's entry schema and adds two optional props. The type carries no delta text ("
+        },
+        {
+          "insert": "carriesText: false",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ")."
+        }
+      ],
+      "children": []
+    },
+    "fx-state-shape": {
+      "id": "fx-state-shape",
+      "type": "state-shape",
+      "props": {
+        "fields": [
+          {
+            "name": "entries",
+            "type": "FileTreeEntry[]",
+            "description": "Flat path entries. Folders derive from path prefixes.",
+            "fields": [
+              {
+                "name": "path",
+                "type": "string",
+                "description": "/-separated, no leading \"./\". A trailing \"/\" marks a directory."
+              },
+              {
+                "name": "note",
+                "type": "string",
+                "required": false,
+                "description": "One fact about the file's role, in about 10 words. Never restates the name, path, or change."
+              },
+              {
+                "name": "change",
+                "type": "\"added\" | \"removed\" | \"modified\" | \"renamed\"",
+                "required": false,
+                "description": "A real change in the change the page shows. Adds a +, −, ~, or > gutter glyph, a row tint, and a key entry."
+              },
+              {
+                "name": "from",
+                "type": "string",
+                "required": false,
+                "description": "Previous path when renamed."
+              },
+              {
+                "name": "color",
+                "type": "\"gray\" | \"red\" | \"orange\" | \"yellow\" | \"green\" | \"teal\" | \"blue\" | \"violet\" | \"pink\"",
+                "required": false,
+                "description": "Group color from the docs color roster. It draws a strip down the rows of its subtree and tints their icons. Any other value fails validation."
+              }
+            ]
+          },
+          {
+            "name": "title",
+            "type": "string",
+            "required": false,
+            "description": "Header title: what the files are, never the root folder path. No header renders without it."
+          },
+          {
+            "name": "maxRows",
+            "type": "integer (>= 1)",
+            "required": false,
+            "description": "Rows shown before folding (default 24). A fold never hides fewer than 4 rows."
+          }
+        ],
+        "name": "FileExplorerState",
+        "source": {
+          "path": "packages/docs-model/src/components/file-explorer/state.ts",
+          "symbol": "FileExplorerState"
+        }
+      },
+      "children": []
+    },
+    "fx-h-actions": {
+      "id": "fx-h-actions",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Typed Actions"
+        }
+      ],
+      "children": []
+    },
+    "fx-actions": {
+      "id": "fx-actions",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Three actions edit "
+        },
+        {
+          "insert": "entries",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", keyed by exact path as in File Tree. Each action is also an MCP tool, such as "
+        },
+        {
+          "insert": "docs_file_explorer_add_entry",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "fx-act-g1": {
+      "id": "fx-act-g1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "addEntry",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "fx-act-g1-1",
+        "fx-act-g1-2"
+      ]
+    },
+    "fx-act-g1-1": {
+      "id": "fx-act-g1-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "It appends an entry with an optional note, change marker, and color."
+        }
+      ],
+      "children": []
+    },
+    "fx-act-g1-2": {
+      "id": "fx-act-g1-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "A path that already exists is an error."
+        }
+      ],
+      "children": []
+    },
+    "fx-act-g2": {
+      "id": "fx-act-g2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "updateEntry",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "fx-act-g2-1",
+        "fx-act-g2-2"
+      ]
+    },
+    "fx-act-g2-1": {
+      "id": "fx-act-g2-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "It patches "
+        },
+        {
+          "insert": "note",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "change",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "from",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", or "
+        },
+        {
+          "insert": "color",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in place, and "
+        },
+        {
+          "insert": "null",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " clears a field."
+        }
+      ],
+      "children": []
+    },
+    "fx-act-g2-2": {
+      "id": "fx-act-g2-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "newPath",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " renames the entry and keeps its position."
+        }
+      ],
+      "children": []
+    },
+    "fx-act-g3": {
+      "id": "fx-act-g3",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "removeEntry",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "fx-act-g3-1"
+      ]
+    },
+    "fx-act-g3-1": {
+      "id": "fx-act-g3-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "It deletes by exact path. A missing path is an error."
+        }
+      ],
+      "children": []
+    },
+    "fx-act-surface": {
+      "id": "fx-act-surface",
+      "type": "interaction-surface",
+      "props": {
+        "operations": [
+          {
+            "name": "file-explorer.addEntry",
+            "description": "Append a path entry (optional note, change marker, and color) to the file explorer.",
+            "params": [
+              {
+                "name": "path",
+                "type": "string",
+                "required": true,
+                "description": "/-separated path, no leading \"./\". A trailing \"/\" marks an explicit directory."
+              },
+              {
+                "name": "note",
+                "type": "string",
+                "required": false,
+                "description": "One fact about the file's role, in about 10 words. Never restate the name, path, or change."
+              },
+              {
+                "name": "change",
+                "type": "\"added\" | \"removed\" | \"modified\" | \"renamed\"",
+                "required": false,
+                "description": "A real change in the change the page shows. Never a stage, an owner, or a key file."
+              },
+              {
+                "name": "color",
+                "type": "\"gray\" | \"red\" | \"orange\" | \"yellow\" | \"green\" | \"teal\" | \"blue\" | \"violet\" | \"pink\"",
+                "required": false,
+                "description": "Group color. A directory's color carries to its whole subtree."
+              }
+            ],
+            "returns": "Props patch { entries }, revalidated against FileExplorerState",
+            "kind": "action"
+          },
+          {
+            "name": "file-explorer.updateEntry",
+            "description": "Patch an entry's note, change, from, or color, or rename it in place with newPath.",
+            "params": [
+              {
+                "name": "path",
+                "type": "string",
+                "required": true,
+                "description": "Exact path of the entry to patch."
+              },
+              {
+                "name": "note",
+                "type": "string | null",
+                "required": false,
+                "description": "New note. Pass null to clear."
+              },
+              {
+                "name": "change",
+                "type": "\"added\" | \"removed\" | \"modified\" | \"renamed\" | null",
+                "required": false,
+                "description": "New change marker. Pass null to clear."
+              },
+              {
+                "name": "from",
+                "type": "string | null",
+                "required": false,
+                "description": "Previous path for a renamed entry. Pass null to clear."
+              },
+              {
+                "name": "color",
+                "type": "\"gray\" | \"red\" | \"orange\" | \"yellow\" | \"green\" | \"teal\" | \"blue\" | \"violet\" | \"pink\" | null",
+                "required": false,
+                "description": "New group color. Pass null to clear."
+              },
+              {
+                "name": "newPath",
+                "type": "string",
+                "required": false,
+                "description": "Rename the entry to this path, kept in place."
+              }
+            ],
+            "returns": "Props patch { entries }, revalidated against FileExplorerState",
+            "kind": "action"
+          },
+          {
+            "name": "file-explorer.removeEntry",
+            "description": "Remove the entry with the given path from the file explorer.",
+            "params": [
+              {
+                "name": "path",
+                "type": "string",
+                "required": true,
+                "description": "Exact path of the entry to remove."
+              }
+            ],
+            "returns": "Props patch { entries }, revalidated against FileExplorerState",
+            "kind": "action"
+          }
+        ]
+      },
+      "children": []
+    },
+    "fx-act-close": {
+      "id": "fx-act-close",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Each action returns the props patch "
+        },
+        {
+          "insert": "{ entries }",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", revalidated against "
+        },
+        {
+          "insert": "FileExplorerState",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". An "
+        },
+        {
+          "insert": "updateBlock",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " op still sets "
+        },
+        {
+          "insert": "title",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "maxRows",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "fx-h-doc": {
+      "id": "fx-h-doc",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Doc Renderer"
+        }
+      ],
+      "children": []
+    },
+    "fx-doc-lead": {
+      "id": "fx-doc-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "FileExplorer",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "packages/docs-viewer/src/components/file-explorer/FileExplorer.tsx",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-viewer/src/components/file-explorer/FileExplorer.tsx"
+            }
+          }
+        },
+        {
+          "insert": " draws one row per file or folder, with folders sorted first."
+        }
+      ],
+      "children": []
+    },
+    "fx-doc-1": {
+      "id": "fx-doc-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "A folder with one child folder and no note or change merges into one row, such as "
+        },
+        {
+          "insert": "packages/docs-model/src/components/file-tree",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "fx-doc-2": {
+      "id": "fx-doc-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "A renamed entry shows its old name struck through, then an arrow, then the new name."
+        }
+      ],
+      "children": []
+    },
+    "fx-doc-3": {
+      "id": "fx-doc-3",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "The header strip renders only when "
+        },
+        {
+          "insert": "title",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " is set. It shows only the title."
+        }
+      ],
+      "children": []
+    },
+    "fx-doc-4": {
+      "id": "fx-doc-4",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Past "
+        },
+        {
+          "insert": "maxRows",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " rows, 24 by default, the list folds behind a "
+        },
+        {
+          "insert": "Show N more rows",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " toggle. It never folds to hide fewer than 4 rows."
+        }
+      ],
+      "children": []
+    },
+    "fx-doc-5": {
+      "id": "fx-doc-5",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Colors read the file tree's "
+        },
+        {
+          "insert": "--docs-file-tree-*",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " tokens, each with a literal fallback."
+        }
+      ],
+      "children": []
+    },
+    "fx-doc-color": {
+      "id": "fx-doc-color",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "A directory entry's "
+        },
+        {
+          "insert": "color",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " runs as a strip down the left edge of that row and of every row beneath it, and tints and fills their icons. The names keep their ink. A descendant's own "
+        },
+        {
+          "insert": "color",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " overrides the inherited one for its subtree, and a file entry's "
+        },
+        {
+          "insert": "color",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " covers only that row."
+        }
+      ],
+      "children": []
+    },
+    "fx-doc-change": {
+      "id": "fx-doc-change",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "A changed row shows its gutter glyph, a soft row tint, and its change color on the name and icon. A folder with no change of its own shows "
+        },
+        {
+          "insert": "added",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " or "
+        },
+        {
+          "insert": "removed",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " when every file under it has that change. A key under the rows lists each change the block holds, as its glyph and its word."
+        }
+      ],
+      "children": []
+    },
+    "fx-doc-notes": {
+      "id": "fx-doc-notes",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "A note wraps in one aligned column, and each backticked span in it renders in the code face. An empty folder shows a closed twisty, because the block lists none of its files."
+        }
+      ],
+      "children": []
+    },
+    "fx-h-agent": {
+      "id": "fx-h-agent",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Agent Renderer"
+        }
+      ],
+      "children": []
+    },
+    "fx-agent": {
+      "id": "fx-agent",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "fileExplorerAgentView",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " returns the same fenced "
+        },
+        {
+          "insert": "tree",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " drawing that "
+        },
+        {
+          "insert": "projectFileTree",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " produces for a file tree. When "
+        },
+        {
+          "insert": "title",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " is set, the title leads the drawing in bold. The drawing omits "
+        },
+        {
+          "insert": "color",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", which is visual only."
+        }
+      ],
+      "children": []
+    },
+    "h-lints-and-checks": {
+      "id": "h-lints-and-checks",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Lints and Checks"
+        }
+      ],
+      "children": []
+    },
+    "p-lints-and-checks": {
+      "id": "p-lints-and-checks",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "These block-specific checks run under "
+        },
+        {
+          "insert": "Lints and Checks",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks"
+            }
+          }
+        },
+        {
+          "insert": " when an agent writes or checks this block."
+        }
+      ],
+      "children": []
+    },
+    "tbl-lints-and-checks": {
+      "id": "tbl-lints-and-checks",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Rule ID",
+          "Engine",
+          "Policy",
+          "What It Checks"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "insert": "file-explorer.title-is-path",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Set file-explorer props.title to what the files are, never a raw folder or repo"
+          ],
+          [
+            [
+              {
+                "insert": "file-tree.duplicate-path",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Keep every path unique inside a File Tree or File Explorer block"
+          ],
+          [
+            [
+              {
+                "insert": "file-tree.empty-entries",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Include at least one listed path entry in every File Tree or File Explorer"
+          ],
+          [
+            [
+              {
+                "insert": "file-tree.path-format",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Use clean repo-relative /-separated paths with no leading ./ or /, and no //,"
+          ],
+          [
+            [
+              {
+                "insert": "file-tree.rename-from",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Gate",
+            "Set a valid repo-relative from path when change is renamed, and omit from otherwise"
+          ],
+          [
+            [
+              {
+                "insert": "file-tree.note-length",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules",
+            "Advise",
+            "Keep each tree entry note to 18 words or fewer (aim for about 10"
+          ],
+          [
+            [
+              {
+                "insert": "judge.file-tree-note-value",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Judge",
+            "Advise",
+            "Write entry notes that state what the file owns or does instead of restating"
+          ]
+        ],
+        "title": "Block Lints and Checks"
+      },
+      "children": []
+    }
+  }
+}

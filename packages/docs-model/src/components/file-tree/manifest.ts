@@ -9,6 +9,6 @@ export const manifest: ComponentManifest = {
   authoring: {
     "whenToUse": "Use a File Tree to explain where files live and what each directory owns. Add notes or change markers when location or a migration is the subject. Use colors only to set 2 or more groups apart, and say what each color marks.",
     "example": "Show the service entry point, skills directory, and generated references with a note for each.",
-    "docsPath": "10-system-design/40-block-vocabulary/30-trees-and-paths/10-file-tree"
+    "docsPath": "10-system-design/40-block-vocabulary/40-trees-and-paths/10-file-tree"
 }
 };

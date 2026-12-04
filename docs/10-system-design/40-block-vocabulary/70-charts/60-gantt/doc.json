@@ -1,0 +1,1002 @@
+{
+  "schemaVersion": 1,
+  "id": "10-system-design-40-block-vocabulary-60-charts-60-gantt",
+  "title": "Gantt Chart",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": [
+        "gantt-intro",
+        "gantt-h-example",
+        "gantt-example-lead",
+        "gantt-example",
+        "gantt-h-use",
+        "gantt-use-lead",
+        "gantt-use-best",
+        "gantt-use-not",
+        "gantt-h-data",
+        "gantt-data-lead",
+        "gantt-data-shape",
+        "gantt-h-limits",
+        "gantt-limits-lead",
+        "gantt-limits-table",
+        "gantt-h-draw",
+        "gantt-draw-lead",
+        "gantt-draw-1",
+        "gantt-draw-2",
+        "gantt-draw-3",
+        "gantt-h-guidance",
+        "gantt-guidance"
+      ]
+    },
+    "gantt-intro": {
+      "id": "gantt-intro",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "A Gantt chart ("
+        },
+        {
+          "insert": "chartType: \"gantt\"",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ") on a "
+        },
+        {
+          "insert": "Charts",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/40-block-vocabulary/70-charts"
+            }
+          }
+        },
+        {
+          "insert": " block shows up to 12 tasks as horizontal bars between ISO 8601 start and end dates. Optional "
+        },
+        {
+          "insert": "phase",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " names group tasks under bold headers, and optional "
+        },
+        {
+          "insert": "today",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " draws a dashed marker line. Read "
+        },
+        {
+          "insert": "docs_guidance",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " topic "
+        },
+        {
+          "insert": "chart-gantt",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " before writing one."
+        }
+      ],
+      "children": []
+    },
+    "gantt-h-example": {
+      "id": "gantt-h-example",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Example"
+        }
+      ],
+      "children": []
+    },
+    "gantt-example-lead": {
+      "id": "gantt-example-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "This Gantt chart groups five migration tasks into three phases, marks "
+        },
+        {
+          "insert": "today",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and highlights "
+        },
+        {
+          "insert": "backfill",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " as the focal task."
+        }
+      ],
+      "children": []
+    },
+    "gantt-example": {
+      "id": "gantt-example",
+      "type": "chart",
+      "props": {
+        "chartType": "gantt",
+        "data": {
+          "today": "2026-12-04",
+          "tasks": [
+            {
+              "id": "schema",
+              "task": "New schema",
+              "phase": "Prepare",
+              "start": "2026-11-02",
+              "end": "2026-11-13"
+            },
+            {
+              "id": "dual-write",
+              "task": "Dual write",
+              "phase": "Prepare",
+              "start": "2026-11-16",
+              "end": "2026-11-27"
+            },
+            {
+              "id": "backfill",
+              "task": "Backfill",
+              "phase": "Migrate",
+              "start": "2026-11-23",
+              "end": "2026-12-11"
+            },
+            {
+              "id": "verify",
+              "task": "Verify counts",
+              "phase": "Migrate",
+              "start": "2026-12-07",
+              "end": "2026-12-11"
+            },
+            {
+              "id": "cutover",
+              "task": "Cutover",
+              "phase": "Switch",
+              "start": "2026-12-14",
+              "end": "2026-12-16"
+            }
+          ]
+        },
+        "focal": "backfill",
+        "summary": "The backfill is the long pole, and cutover starts on 14 December.",
+        "title": "Store migration plan"
+      },
+      "children": []
+    },
+    "gantt-h-use": {
+      "id": "gantt-h-use",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "When to Use"
+        }
+      ],
+      "children": []
+    },
+    "gantt-use-lead": {
+      "id": "gantt-use-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Select a Gantt chart to compare task durations and overlap across phases."
+        }
+      ],
+      "children": []
+    },
+    "gantt-use-best": {
+      "id": "gantt-use-best",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Best For",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "gantt-use-best-sub"
+      ]
+    },
+    "gantt-use-best-sub": {
+      "id": "gantt-use-best-sub",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Show up to 12 tasks with start and end dates, grouped by optional phase."
+        }
+      ],
+      "children": []
+    },
+    "gantt-use-not": {
+      "id": "gantt-use-not",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Not For",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "gantt-use-not-sub"
+      ]
+    },
+    "gantt-use-not-sub": {
+      "id": "gantt-use-not-sub",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Dependency arrows and critical paths belong in "
+        },
+        {
+          "insert": "Canvas",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/40-block-vocabulary/60-canvas"
+            }
+          }
+        },
+        {
+          "insert": " with family "
+        },
+        {
+          "insert": "flow",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Single-date milestones belong in a "
+        },
+        {
+          "insert": "Timeline Chart",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/40-block-vocabulary/70-charts/50-timeline"
+            }
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "gantt-h-data": {
+      "id": "gantt-h-data",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Data Schema"
+        }
+      ],
+      "children": []
+    },
+    "gantt-data-lead": {
+      "id": "gantt-data-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "When "
+        },
+        {
+          "insert": "chartType",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " is "
+        },
+        {
+          "insert": "gantt",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "ChartState.data",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " uses "
+        },
+        {
+          "insert": "GanttData",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". "
+        },
+        {
+          "insert": "chartState.check",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " checks that "
+        },
+        {
+          "insert": "start",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "end",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and optional "
+        },
+        {
+          "insert": "today",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " are real ISO 8601 calendar dates."
+        }
+      ],
+      "children": []
+    },
+    "gantt-data-shape": {
+      "id": "gantt-data-shape",
+      "type": "state-shape",
+      "props": {
+        "example": "{\n  \"today\": \"2026-12-04\",\n  \"tasks\": [\n    {\n      \"id\": \"schema\",\n      \"task\": \"New schema\",\n      \"phase\": \"Prepare\",\n      \"start\": \"2026-11-02\",\n      \"end\": \"2026-11-13\"\n    },\n    {\n      \"id\": \"dual-write\",\n      \"task\": \"Dual write\",\n      \"phase\": \"Prepare\",\n      \"start\": \"2026-11-16\",\n      \"end\": \"2026-11-27\"\n    },\n    {\n      \"id\": \"backfill\",\n      \"task\": \"Backfill\",\n      \"phase\": \"Migrate\",\n      \"start\": \"2026-11-23\",\n      \"end\": \"2026-12-11\"\n    },\n    {\n      \"id\": \"verify\",\n      \"task\": \"Verify counts\",\n      \"phase\": \"Migrate\",\n      \"start\": \"2026-12-07\",\n      \"end\": \"2026-12-11\"\n    },\n    {\n      \"id\": \"cutover\",\n      \"task\": \"Cutover\",\n      \"phase\": \"Switch\",\n      \"start\": \"2026-12-14\",\n      \"end\": \"2026-12-16\"\n    }\n  ]\n}",
+        "fields": [
+          {
+            "name": "tasks",
+            "type": "{ id: string; task: string; phase?: string; start: string; end: string }[]",
+            "description": "Ordered task bars. Tasks with the same `phase` group together in order of each phase's first task.",
+            "fields": [
+              {
+                "name": "id",
+                "type": "string",
+                "description": "Unique non-empty task identifier used by `focal`."
+              },
+              {
+                "name": "task",
+                "type": "string",
+                "description": "Task label shown on the left."
+              },
+              {
+                "name": "phase",
+                "type": "string",
+                "required": false,
+                "description": "Optional phase header name that groups matching tasks."
+              },
+              {
+                "name": "start",
+                "type": "string",
+                "description": "ISO 8601 start date or date-time."
+              },
+              {
+                "name": "end",
+                "type": "string",
+                "description": "ISO 8601 end date or date-time, on or after `start`."
+              }
+            ]
+          },
+          {
+            "name": "today",
+            "type": "string",
+            "required": false,
+            "description": "Optional ISO 8601 date that draws a dashed accent marker line across the chart."
+          }
+        ],
+        "name": "GanttData",
+        "source": {
+          "path": "packages/docs-model/src/components/chart/state.ts",
+          "symbol": "GanttData"
+        }
+      },
+      "children": []
+    },
+    "gantt-h-limits": {
+      "id": "gantt-h-limits",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Caps and Lint Rules"
+        }
+      ],
+      "children": []
+    },
+    "gantt-limits-lead": {
+      "id": "gantt-limits-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "A Gantt chart caps at 12 tasks, with no "
+        },
+        {
+          "insert": "chart.min",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " minimum. Six rules check Gantt charts."
+        }
+      ],
+      "children": []
+    },
+    "gantt-limits-table": {
+      "id": "gantt-limits-table",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Rule ID",
+          "Policy",
+          "Limit"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "insert": "chart.cap",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Gate",
+            [
+              {
+                "insert": "At most 12 "
+              },
+              {
+                "insert": "tasks",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "chart.text",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Gate",
+            [
+              {
+                "insert": "Non-empty "
+              },
+              {
+                "insert": "title",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " (60 UTF-16 units max) and non-empty "
+              },
+              {
+                "insert": "summary",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "chart.unique-id",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Gate",
+            [
+              {
+                "insert": "Unique "
+              },
+              {
+                "insert": "id",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " across "
+              },
+              {
+                "insert": "data.tasks",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "chart.focal",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Gate",
+            [
+              {
+                "insert": "Must match a task "
+              },
+              {
+                "insert": "id",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " in "
+              },
+              {
+                "insert": "data.tasks",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "chart.dates",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Gate",
+            [
+              {
+                "insert": "Each "
+              },
+              {
+                "insert": "end",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " must be on or after "
+              },
+              {
+                "insert": "start",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ", and "
+              },
+              {
+                "insert": "today",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " cannot lie further outside the task span than the span itself"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "judge.diagram-readable",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Advise",
+            "Flags clipped or identically truncated task names on the rendered PNG"
+          ]
+        ],
+        "title": "Gantt Chart lint rules"
+      },
+      "children": []
+    },
+    "gantt-h-draw": {
+      "id": "gantt-h-draw",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "How It Draws"
+        }
+      ],
+      "children": []
+    },
+    "gantt-draw-lead": {
+      "id": "gantt-draw-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "renderGantt",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "gantt.ts",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-model/src/components/chart/render/gantt.ts"
+            }
+          }
+        },
+        {
+          "insert": " draws phase-grouped task bars across a UTC date axis."
+        }
+      ],
+      "children": []
+    },
+    "gantt-draw-1": {
+      "id": "gantt-draw-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Rows and Phases",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "gantt-draw-1-sub-1",
+        "gantt-draw-1-sub-2"
+      ]
+    },
+    "gantt-draw-1-sub-1": {
+      "id": "gantt-draw-1-sub-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Tasks group by "
+        },
+        {
+          "insert": "phase",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in order of each phase's first appearance while keeping input order inside each phase."
+        }
+      ],
+      "children": []
+    },
+    "gantt-draw-1-sub-2": {
+      "id": "gantt-draw-1-sub-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Named phases draw a bold header row with task labels indented by 8 units (row height 22 narrow or 24 wide, label column up to 110 narrow or 180 wide). Unphased tasks draw without a header."
+        }
+      ],
+      "children": []
+    },
+    "gantt-draw-2": {
+      "id": "gantt-draw-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Bars and Focal",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "gantt-draw-2-sub-1",
+        "gantt-draw-2-sub-2"
+      ]
+    },
+    "gantt-draw-2-sub-1": {
+      "id": "gantt-draw-2-sub-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Each task draws a rounded horizontal bar ("
+        },
+        {
+          "insert": "height: 12",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "rx: 2",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", minimum width 2 units for same-day tasks) over vertical grid lines and UTC date ticks."
+        }
+      ],
+      "children": []
+    },
+    "gantt-draw-2-sub-2": {
+      "id": "gantt-draw-2-sub-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Non-focal bars use "
+        },
+        {
+          "insert": "ink",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and the "
+        },
+        {
+          "insert": "focal",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " task uses "
+        },
+        {
+          "insert": "accent",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and bolds its task label. Gantt charts draw no legend."
+        }
+      ],
+      "children": []
+    },
+    "gantt-draw-3": {
+      "id": "gantt-draw-3",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Today Marker and Dates",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "gantt-draw-3-sub-1",
+        "gantt-draw-3-sub-2"
+      ]
+    },
+    "gantt-draw-3-sub-1": {
+      "id": "gantt-draw-3-sub-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "All dates parse in UTC with "
+        },
+        {
+          "insert": "parseChartDate",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "gantt-draw-3-sub-2": {
+      "id": "gantt-draw-3-sub-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "When "
+        },
+        {
+          "insert": "data.today",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " is set, the time scale includes it and draws a dashed vertical "
+        },
+        {
+          "insert": "accent",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " line ("
+        },
+        {
+          "insert": "stroke-dasharray: 4 3",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ") topped with a "
+        },
+        {
+          "insert": "Today",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " label."
+        }
+      ],
+      "children": []
+    },
+    "gantt-h-guidance": {
+      "id": "gantt-h-guidance",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Agent Guidance"
+        }
+      ],
+      "children": []
+    },
+    "gantt-guidance": {
+      "id": "gantt-guidance",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Agents read "
+        },
+        {
+          "insert": "docs_guidance",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " with topic "
+        },
+        {
+          "insert": "chart-gantt",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " on the "
+        },
+        {
+          "insert": "Agent surface",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/20-translation-layer/20-agent-surface"
+            }
+          }
+        },
+        {
+          "insert": " before writing this chart type. The compact topic text is assembled from "
+        },
+        {
+          "insert": "packages/docs-model/src/components/chart/guide.ts",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-model/src/components/chart/guide.ts"
+            }
+          }
+        },
+        {
+          "insert": " and carries the rules, fields, and validated example."
+        }
+      ],
+      "children": []
+    }
+  }
+}

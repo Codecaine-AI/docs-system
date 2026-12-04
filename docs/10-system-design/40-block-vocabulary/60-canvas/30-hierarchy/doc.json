@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "doc-c925181213f1a6879037d2451f85c339",
+  "title": "Hierarchy",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": [
+        "opener"
+      ]
+    },
+    "opener": {
+      "id": "opener",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "A hierarchy canvas shows parent and child relations as a tree of nodes."
+        }
+      ],
+      "children": []
+    }
+  }
+}

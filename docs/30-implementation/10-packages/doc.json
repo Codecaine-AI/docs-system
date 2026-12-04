@@ -721,7 +721,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "30-implementation/10-packages/80-external-canvas",
+              "path": "30-implementation/10-packages/20-viewer-and-workbench/30-external-canvas",
               "label": "External Canvas and Sequence"
             }
           }
@@ -880,7 +880,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "30-implementation/10-packages/10-docs-model",
+              "path": "30-implementation/10-packages/10-core-data/10-docs-model",
               "label": "docs-model"
             }
           }
@@ -903,7 +903,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "30-implementation/10-packages/20-docs-index",
+              "path": "30-implementation/10-packages/10-core-data/20-docs-index",
               "label": "docs-index"
             }
           }
@@ -926,7 +926,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "30-implementation/10-packages/30-docs-server",
+              "path": "30-implementation/10-packages/10-core-data/30-docs-server",
               "label": "docs-server"
             }
           }
@@ -949,7 +949,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "30-implementation/10-packages/40-docs-viewer",
+              "path": "30-implementation/10-packages/20-viewer-and-workbench/10-docs-viewer",
               "label": "docs-viewer"
             }
           }
@@ -972,7 +972,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "30-implementation/10-packages/50-docs-workbench",
+              "path": "30-implementation/10-packages/20-viewer-and-workbench/20-docs-workbench",
               "label": "docs-workbench"
             }
           }
@@ -995,7 +995,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "30-implementation/10-packages/60-docs-cli",
+              "path": "30-implementation/10-packages/30-tools-and-delivery/10-docs-cli",
               "label": "docs-cli"
             }
           }
@@ -1018,7 +1018,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "30-implementation/10-packages/70-framework",
+              "path": "30-implementation/10-packages/30-tools-and-delivery/20-framework",
               "label": "framework"
             }
           }
@@ -1041,7 +1041,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "30-implementation/10-packages/80-external-canvas",
+              "path": "30-implementation/10-packages/20-viewer-and-workbench/30-external-canvas",
               "label": "External Canvas and Sequence"
             }
           }
@@ -1071,7 +1071,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "30-implementation/10-packages/85-docs-mcp"
+              "path": "30-implementation/10-packages/30-tools-and-delivery/30-docs-mcp"
             }
           }
         },

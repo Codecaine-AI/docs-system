@@ -1,0 +1,1170 @@
+{
+  "schemaVersion": 1,
+  "id": "20-implementation-10-packages-80-external-canvas",
+  "title": "External Canvas and Sequence",
+  "root": "b-80-external-canvas-root",
+  "blocks": {
+    "b-80-external-canvas-root": {
+      "id": "b-80-external-canvas-root",
+      "type": "paragraph",
+      "props": {},
+      "children": [
+        "b-ec-role",
+        "b-ec-gov-h",
+        "b-ec-gov-canvas",
+        "b-ec-gov-media",
+        "b-ec-gov-measure",
+        "b-ec-decisions-h",
+        "b-ec-mount-h",
+        "b-ec-mount-d",
+        "b-ec-mount-w",
+        "b-ec-mount-a",
+        "b-ec-schema-h",
+        "b-ec-schema-d",
+        "b-ec-schema-w",
+        "b-ec-schema-a",
+        "b-ec-slots-h",
+        "b-ec-slots-d",
+        "b-ec-slots-w",
+        "b-ec-slots-a",
+        "b-ec-studio-origin",
+        "b-ec-sidecar-h",
+        "b-ec-sidecar-d",
+        "b-ec-sidecar-w",
+        "b-ec-sidecar-a",
+        "b-ec-measure-h",
+        "b-ec-measure-d",
+        "b-ec-measure-w",
+        "b-ec-measure-a",
+        "b-ec-publish-gap"
+      ]
+    },
+    "b-ec-role": {
+      "id": "b-ec-role",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Boundary decisions for the independently owned Canvas and Sequence projects the docs system consumes without owning. Source: "
+        },
+        {
+          "insert": "external/canvas",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "external/canvas"
+            }
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "external/sequence",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "external/sequence"
+            }
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "b-ec-gov-h": {
+      "id": "b-ec-gov-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Governed By"
+        }
+      ],
+      "children": []
+    },
+    "b-ec-gov-canvas": {
+      "id": "b-ec-gov-canvas",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Canvas family",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/40-block-vocabulary/60-canvas",
+              "label": "Canvas family"
+            }
+          }
+        },
+        {
+          "insert": ": the reference-block contract and forwarded-authority pattern the boundary implements."
+        }
+      ],
+      "children": []
+    },
+    "b-ec-gov-media": {
+      "id": "b-ec-gov-media",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Canvas and Media",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/50-editor-design/50-canvas-and-media",
+              "label": "Canvas and Media"
+            }
+          }
+        },
+        {
+          "insert": ": the presentation and interaction contract for embedded surfaces."
+        }
+      ],
+      "children": []
+    },
+    "b-ec-gov-measure": {
+      "id": "b-ec-gov-measure",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Text Measurement",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/50-editor-design/40-visual-system/60-text-measurement"
+            }
+          }
+        },
+        {
+          "insert": " defines the shared package that the diagram engines and the docs layout lints measure with."
+        }
+      ],
+      "children": []
+    },
+    "b-ec-decisions-h": {
+      "id": "b-ec-decisions-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Decisions"
+        }
+      ],
+      "children": []
+    },
+    "b-ec-mount-h": {
+      "id": "b-ec-mount-h",
+      "type": "heading",
+      "props": {
+        "level": 3
+      },
+      "text": [
+        {
+          "insert": "external/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " Records Ownership"
+        }
+      ],
+      "children": []
+    },
+    "b-ec-mount-d": {
+      "id": "b-ec-mount-d",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Decision",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-ec-mount-d-1",
+        "b-ec-mount-d-2",
+        "b-ec-mount-d-3"
+      ]
+    },
+    "b-ec-mount-d-1": {
+      "id": "b-ec-mount-d-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Canvas and Sequence mount as git submodules under "
+        },
+        {
+          "insert": "external/",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "external"
+            }
+          }
+        },
+        {
+          "insert": ", with their own repositories, workspace roots, and tooling."
+        }
+      ],
+      "children": []
+    },
+    "b-ec-mount-d-2": {
+      "id": "b-ec-mount-d-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "make install",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "Makefile",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "Makefile"
+            }
+          }
+        },
+        {
+          "insert": " installs docs-system from the Core root workspace, whose globs leave "
+        },
+        {
+          "insert": "external/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " out. In that workspace, "
+        },
+        {
+          "insert": "@codecaine-ai/canvas",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "@codecaine-ai/sequence",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " resolve to the "
+        },
+        {
+          "insert": "canvas",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "sequence",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " checkouts beside docs-system."
+        }
+      ],
+      "children": []
+    },
+    "b-ec-mount-d-3": {
+      "id": "b-ec-mount-d-3",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "The "
+        },
+        {
+          "insert": "external/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " copies serve standalone use. The docs-system "
+        },
+        {
+          "insert": "package.json",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "package.json"
+            }
+          }
+        },
+        {
+          "insert": " lists them as workspaces, and docs-publish imports their sources by relative path."
+        }
+      ],
+      "children": []
+    },
+    "b-ec-mount-w": {
+      "id": "b-ec-mount-w",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Why",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-ec-mount-w-1",
+        "b-ec-mount-w-2"
+      ]
+    },
+    "b-ec-mount-w-1": {
+      "id": "b-ec-mount-w-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "The layout makes ownership literal, because the docs system supports these projects but does not own them."
+        }
+      ],
+      "children": []
+    },
+    "b-ec-mount-w-2": {
+      "id": "b-ec-mount-w-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Vendoring the engines as first-party packages under "
+        },
+        {
+          "insert": "packages/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " was rejected, because it would assign their engines and editors to the docs-system package graph."
+        }
+      ],
+      "children": []
+    },
+    "b-ec-mount-a": {
+      "id": "b-ec-mount-a",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Applies to",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-ec-mount-a-1"
+      ]
+    },
+    "b-ec-mount-a-1": {
+      "id": "b-ec-mount-a-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "The rule covers "
+        },
+        {
+          "insert": "external/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": ".gitmodules",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": ".gitmodules"
+            }
+          }
+        },
+        {
+          "insert": ", and "
+        },
+        {
+          "insert": "package.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and every future externally owned project mounts the same way."
+        }
+      ],
+      "children": []
+    },
+    "b-ec-schema-h": {
+      "id": "b-ec-schema-h",
+      "type": "heading",
+      "props": {
+        "level": 3
+      },
+      "text": [
+        {
+          "insert": "Only agent-schema crosses the pure-model wall"
+        }
+      ],
+      "children": []
+    },
+    "b-ec-schema-d": {
+      "id": "b-ec-schema-d",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Decision: docs-model imports nothing from either project except its "
+        },
+        {
+          "insert": "agent-schema",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " leaf; lifted descriptors become forwarded actions handled by the owning authority, and the model never imports an engine. "
+        },
+        {
+          "insert": "import-boundaries.test.ts",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "import-boundaries.test.ts"
+            }
+          }
+        },
+        {
+          "insert": " enforces the restriction."
+        }
+      ],
+      "children": [
+        "b-ec-schema-d-1"
+      ]
+    },
+    "b-ec-schema-d-1": {
+      "id": "b-ec-schema-d-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "@codecaine-ai/text-measure",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " also lives in the canvas repository, but it is a separate package with no engine. docs-model imports only its core entry."
+        }
+      ],
+      "children": []
+    },
+    "b-ec-schema-w": {
+      "id": "b-ec-schema-w",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Why: Schema truth stays in the owning package without dragging its engine into the pure model. Rejected: redefining external operation schemas inside docs-model, which drifts from the authority."
+        }
+      ],
+      "children": []
+    },
+    "b-ec-schema-a": {
+      "id": "b-ec-schema-a",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Applies to: "
+        },
+        {
+          "insert": "packages/docs-model",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "external/*/packages/*/src/agent-schema.ts",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Every future external authority exposes an agent-schema leaf and nothing more to the model."
+        }
+      ],
+      "children": []
+    },
+    "b-ec-slots-h": {
+      "id": "b-ec-slots-h",
+      "type": "heading",
+      "props": {
+        "level": 3
+      },
+      "text": [
+        {
+          "insert": "Engines Enter Only Through Host Slots, and Injection Grants No Authority"
+        }
+      ],
+      "children": []
+    },
+    "b-ec-slots-d": {
+      "id": "b-ec-slots-d",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Decision",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-ec-slots-d-1",
+        "b-ec-slots-d-2"
+      ]
+    },
+    "b-ec-slots-d-1": {
+      "id": "b-ec-slots-d-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "docs-viewer never imports either engine. Hosts inject renderers through the "
+        },
+        {
+          "insert": "canvasEmbed",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "sequenceEmbed",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " provider slots."
+        }
+      ],
+      "children": []
+    },
+    "b-ec-slots-d-2": {
+      "id": "b-ec-slots-d-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Injected surfaces are read-only. Mutation routes through docs-server's typed patches or the standalone Studio's own hash-guarded save."
+        }
+      ],
+      "children": []
+    },
+    "b-ec-slots-w": {
+      "id": "b-ec-slots-w",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Why",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-ec-slots-w-1",
+        "b-ec-slots-w-2",
+        "b-ec-slots-w-3"
+      ]
+    },
+    "b-ec-slots-w-1": {
+      "id": "b-ec-slots-w-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "The slot keeps the viewer liftable, because another host may supply different loaders or renderers."
+        }
+      ],
+      "children": []
+    },
+    "b-ec-slots-w-2": {
+      "id": "b-ec-slots-w-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "The slot also keeps mutation authority out of the embeds."
+        }
+      ],
+      "children": []
+    },
+    "b-ec-slots-w-3": {
+      "id": "b-ec-slots-w-3",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "A viewer engine dependency and embed-side writes were rejected."
+        }
+      ],
+      "children": []
+    },
+    "b-ec-slots-a": {
+      "id": "b-ec-slots-a",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Applies to",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-ec-slots-a-1"
+      ]
+    },
+    "b-ec-slots-a-1": {
+      "id": "b-ec-slots-a-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "The rule covers "
+        },
+        {
+          "insert": "packages/docs-viewer",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-viewer"
+            }
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "packages/docs-workbench/web/src/pages",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-workbench/web/src/pages"
+            }
+          }
+        },
+        {
+          "insert": ". Every future engine embed uses a provider slot and stays mutation-free."
+        }
+      ],
+      "children": []
+    },
+    "b-ec-studio-origin": {
+      "id": "b-ec-studio-origin",
+      "type": "callout",
+      "props": {
+        "kind": "Integration constraint",
+        "title": "The workbench deep link sends src and server",
+        "tone": "warning"
+      },
+      "text": [
+        {
+          "insert": "The workbench sends both "
+        },
+        {
+          "insert": "src",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "server",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", using the docs page origin for "
+        },
+        {
+          "insert": "server",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Canvas Studio honors that origin and falls back to its stored or default docs-server origin only when "
+        },
+        {
+          "insert": "server",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " is absent."
+        }
+      ],
+      "children": []
+    },
+    "b-ec-sidecar-h": {
+      "id": "b-ec-sidecar-h",
+      "type": "heading",
+      "props": {
+        "level": 3
+      },
+      "text": [
+        {
+          "insert": "Sidecars stay canonical files in the docs repository"
+        }
+      ],
+      "children": []
+    },
+    "b-ec-sidecar-d": {
+      "id": "b-ec-sidecar-d",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Decision: Canvas and sequence documents are sidecar files in the docs tree ("
+        },
+        {
+          "insert": ".canvas.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " under an "
+        },
+        {
+          "insert": "assets/canvases/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " segment) confined and served by docs-server. Studio drafts stay separate, and opening a project board never creates a second authoritative copy in an engine-local store."
+        }
+      ],
+      "children": []
+    },
+    "b-ec-sidecar-w": {
+      "id": "b-ec-sidecar-w",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Why: One canonical home keeps hash preconditions, undo, and reference indexing meaningful. Rejected: storing project content in engine-local draft stores, which would fork authority."
+        }
+      ],
+      "children": []
+    },
+    "b-ec-sidecar-a": {
+      "id": "b-ec-sidecar-a",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Applies to: "
+        },
+        {
+          "insert": "packages/docs-server/src/canvas-sidecar.ts",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "packages/docs-server/src/sequence-sidecar.ts",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", docs trees. Every future sidecar kind keeps its canonical file in the repository."
+        }
+      ],
+      "children": []
+    },
+    "b-ec-measure-h": {
+      "id": "b-ec-measure-h",
+      "type": "heading",
+      "props": {
+        "level": 3
+      },
+      "text": [
+        {
+          "insert": "Diagram Engines Measure Text With the Shared Package"
+        }
+      ],
+      "children": []
+    },
+    "b-ec-measure-d": {
+      "id": "b-ec-measure-d",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Decision",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-ec-measure-d-1",
+        "b-ec-measure-d-2",
+        "b-ec-measure-d-3",
+        "b-ec-measure-d-4"
+      ]
+    },
+    "b-ec-measure-d-1": {
+      "id": "b-ec-measure-d-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "@codecaine-ai/canvas",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "@codecaine-ai/sequence",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " depend on "
+        },
+        {
+          "insert": "@codecaine-ai/text-measure",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", the package the docs layout lints measure with."
+        }
+      ],
+      "children": []
+    },
+    "b-ec-measure-d-2": {
+      "id": "b-ec-measure-d-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "The package lives in the canvas repository, in "
+        },
+        {
+          "insert": "canvas/packages/text-measure",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and installs only from the Core root workspace. The docs-system workspace list does not include it."
+        }
+      ],
+      "children": []
+    },
+    "b-ec-measure-d-3": {
+      "id": "b-ec-measure-d-3",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "The workbench loads the bundled faces at startup. "
+        },
+        {
+          "insert": "CanvasEmbed.tsx",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-workbench/web/src/pages/CanvasEmbed.tsx"
+            }
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "SequenceEmbed.tsx",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-workbench/web/src/pages/SequenceEmbed.tsx"
+            }
+          }
+        },
+        {
+          "insert": " lay their diagrams out again when the faces arrive."
+        }
+      ],
+      "children": []
+    },
+    "b-ec-measure-d-4": {
+      "id": "b-ec-measure-d-4",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "docs-publish loads HarfBuzz before it lays out diagrams at build time. Each published diagram SVG embeds the faces it paints as woff2 data URLs, because an "
+        },
+        {
+          "insert": "<img>",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " SVG cannot load the page's fonts."
+        }
+      ],
+      "children": []
+    },
+    "b-ec-measure-w": {
+      "id": "b-ec-measure-w",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Why",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-ec-measure-w-1",
+        "b-ec-measure-w-2"
+      ]
+    },
+    "b-ec-measure-w-1": {
+      "id": "b-ec-measure-w-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "With one package and one set of font files, a label that a lint says fits also fits on screen."
+        }
+      ],
+      "children": []
+    },
+    "b-ec-measure-w-2": {
+      "id": "b-ec-measure-w-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Canvas paints its own text in Inter and IBM Plex Mono, so this corpus records only the dependency boundary and leaves canvas internals to the canvas repository."
+        }
+      ],
+      "children": []
+    },
+    "b-ec-measure-a": {
+      "id": "b-ec-measure-a",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Applies to",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-ec-measure-a-1"
+      ]
+    },
+    "b-ec-measure-a-1": {
+      "id": "b-ec-measure-a-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "The rule covers the embeds in "
+        },
+        {
+          "insert": "packages/docs-workbench/web/src/pages",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-workbench/web/src/pages"
+            }
+          }
+        },
+        {
+          "insert": ", the font loader in "
+        },
+        {
+          "insert": "docs-fonts.ts",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-workbench/web/src/lib/docs-fonts.ts"
+            }
+          }
+        },
+        {
+          "insert": ", the publisher in "
+        },
+        {
+          "insert": "packages/docs-publish/src",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-publish/src"
+            }
+          }
+        },
+        {
+          "insert": ", and every future engine embed that lays out text."
+        }
+      ],
+      "children": []
+    },
+    "b-ec-publish-gap": {
+      "id": "b-ec-publish-gap",
+      "type": "callout",
+      "props": {
+        "kind": "Known gap",
+        "title": "Published diagrams follow the submodule pins",
+        "tone": "warning"
+      },
+      "text": [
+        {
+          "insert": "docs-publish lays out diagrams with the "
+        },
+        {
+          "insert": "external/canvas",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "external/sequence",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " sources, so a published diagram measures text the way the pinned commits do. The current pins predate "
+        },
+        {
+          "insert": "@codecaine-ai/text-measure",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", so published labels can sit a few pixels off the widths the workbench measures. Moving both pins to commits that use the package closes the gap."
+        }
+      ],
+      "children": []
+    }
+  }
+}

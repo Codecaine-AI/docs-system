@@ -13,7 +13,7 @@ const isBullet = (block: { type: string; props: Record<string, unknown> } | unde
  * judges flagged command bullets cut apart by their code blocks in the rich-text lane's round 0.
  */
 export const splitBulletListRule: LintRule = {
-  docsPath: "99-appendix/10-style-guide/20-structure",
+  docsPath: "99-appendix/20-structure",
   id: "structure.split-bullet-list",
   severity: "warning",
   enforcement: [],

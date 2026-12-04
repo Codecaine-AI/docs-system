@@ -17,7 +17,7 @@ import { Schema } from "effect"
 export const nounClusterRule: StyleRule = {
   id: "ste.noun-cluster",
   layer: "vocabulary",
-  docsPath: "99-appendix/10-style-guide/30-ste-profile",
+  docsPath: "99-appendix/30-ste-profile",
   summary: `More than ${thresholds.nounClusterNouns} nouns in a row. A registered multi-word technical noun counts as one.`,
   hint: `Break the noun cluster with a preposition such as "of" or "for", using only the words already there: "the import budget check script" becomes "the script for the import budget check". Keep every term.`,
   detect(context) {

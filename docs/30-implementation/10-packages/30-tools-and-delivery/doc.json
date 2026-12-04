@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "doc-42eba1b863b8d041ac1f144472b118b0",
+  "title": "Tools and Delivery Packages",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": [
+        "opener"
+      ]
+    },
+    "opener": {
+      "id": "opener",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The tools and delivery packages give agents and people the CLI, the framework skill, the MCP server, and static publishing."
+        }
+      ],
+      "children": []
+    }
+  }
+}

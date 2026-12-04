@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "doc-5cbab95aa2bf849218b80689f8ca5756",
-  "title": "Flow and diagrams",
+  "title": "Flow and Diagrams",
   "root": "root",
   "blocks": {
     "root": {
@@ -26,7 +26,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/40-block-vocabulary/60-charts"
+              "path": "10-system-design/40-block-vocabulary/70-charts"
             }
           }
         },
@@ -79,7 +79,7 @@
               {
                 "insert": "Stack",
                 "attributes": {
-                  "link": "#/10-system-design/40-block-vocabulary/50-flow-and-diagrams/30-stack"
+                  "link": "#/10-system-design/40-block-vocabulary/50-flow-and-diagrams/20-stack"
                 }
               }
             ]
@@ -98,7 +98,7 @@
               {
                 "insert": "Sequence",
                 "attributes": {
-                  "link": "#/10-system-design/40-block-vocabulary/50-flow-and-diagrams/40-sequence"
+                  "link": "#/10-system-design/40-block-vocabulary/50-flow-and-diagrams/30-sequence"
                 }
               }
             ]
@@ -117,7 +117,7 @@
               {
                 "insert": "Canvas",
                 "attributes": {
-                  "link": "#/10-system-design/40-block-vocabulary/50-flow-and-diagrams/50-canvas"
+                  "link": "#/10-system-design/40-block-vocabulary/60-canvas"
                 }
               }
             ]

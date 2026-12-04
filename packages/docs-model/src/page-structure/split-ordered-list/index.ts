@@ -10,7 +10,7 @@ const SECTION_BREAKS = new Set(["heading", "divider"]);
  * step, and the numbering continues. Round 7 brief 5 rendered its last step as "1." after a code block.
  */
 export const splitOrderedListRule: LintRule = {
-  docsPath: "99-appendix/10-style-guide/20-structure",
+  docsPath: "99-appendix/20-structure",
   id: "structure.split-ordered-list",
   severity: "warning",
   enforcement: [],

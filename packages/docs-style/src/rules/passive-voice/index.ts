@@ -18,7 +18,7 @@ import { Schema } from "effect"
 export const passiveVoiceRule: StyleRule = {
   id: "ste.passive-voice",
   layer: "structure",
-  docsPath: "99-appendix/10-style-guide/30-ste-profile",
+  docsPath: "99-appendix/30-ste-profile",
   summary: "Passive voice with a known actor: a \"by\" phrase, or an instruction to the reader.",
   hint: "Make the sentence active only when the actor is named in a 'by' phrase or the sentence is an instruction to the reader. Keep every word of meaning. Do not add new instructions.",
   detect(context) {
