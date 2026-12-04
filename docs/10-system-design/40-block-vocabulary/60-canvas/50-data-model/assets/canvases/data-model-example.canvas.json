@@ -8,13 +8,13 @@
         "to": "1"
       },
       "from": {
-        "objectId": "block",
-        "rowId": "docId"
+        "objectId": "page",
+        "rowId": "workspaceId"
       },
       "id": "dm1",
       "style": "solid",
       "to": {
-        "objectId": "doc",
+        "objectId": "ws",
         "rowId": "id"
       }
     },
@@ -26,14 +26,14 @@
       },
       "from": {
         "anchor": "right",
-        "objectId": "block",
+        "objectId": "page",
         "rowId": "parentId"
       },
       "id": "dm2",
       "style": "solid",
       "to": {
         "anchor": "right",
-        "objectId": "block",
+        "objectId": "page",
         "rowId": "id"
       }
     },
@@ -45,19 +45,19 @@
       },
       "from": {
         "anchor": "left",
-        "objectId": "ann",
-        "rowId": "blockId"
+        "objectId": "comment",
+        "rowId": "pageId"
       },
       "id": "dm3",
       "style": "dashed",
       "to": {
         "anchor": "left",
-        "objectId": "block",
+        "objectId": "page",
         "rowId": "id"
       }
     }
   ],
-  "description": "Minimal data-model board showing DocDocument, recursive DocBlock tree, and dashed Annotation links with crow's-foot cardinality.",
+  "description": "Illustrative data-model board showing Workspace, a recursive Page hierarchy, and dashed Comment links with crow's-foot cardinality.",
   "family": "data-model",
   "id": "data-model-example",
   "mode": "diagram",
@@ -66,7 +66,7 @@
       "color": "white",
       "geometry": {
         "height": 280,
-        "width": 1360,
+        "width": 1320,
         "x": 60,
         "y": 60
       },
@@ -75,7 +75,7 @@
       "style": {
         "shape": "section"
       },
-      "text": "Document and Annotation Records",
+      "text": "Workspace, Page, and Comment Schema",
       "type": "section"
     },
     {
@@ -86,107 +86,106 @@
         "x": 200,
         "y": 140
       },
-      "id": "doc",
+      "id": "ws",
       "parentId": "page-frame",
       "rows": [
         {
           "id": "id",
           "key": "PK",
           "name": "id",
-          "type": "string"
+          "type": "uuid"
         },
         {
-          "id": "title",
-          "name": "title",
-          "type": "string"
+          "id": "slug",
+          "name": "slug",
+          "type": "text"
         },
         {
-          "id": "root",
-          "key": "FK",
-          "name": "root",
-          "type": "string"
+          "id": "name",
+          "name": "name",
+          "type": "text"
         },
         {
-          "id": "schemaVersion",
-          "name": "schemaVersion",
-          "type": "1"
+          "id": "createdAt",
+          "name": "created_at",
+          "type": "timestamp"
         }
       ],
       "style": {
         "shape": "entity"
       },
-      "text": "DocDocument",
+      "text": "Workspace",
       "type": "entity"
     },
     {
       "color": "gray",
       "geometry": {
         "height": 156,
-        "width": 240,
+        "width": 200,
         "x": 580,
         "y": 140
       },
-      "id": "block",
+      "id": "page",
       "parentId": "page-frame",
       "rows": [
         {
           "id": "id",
           "key": "PK",
           "name": "id",
-          "type": "string"
+          "type": "uuid"
         },
         {
-          "id": "docId",
+          "id": "workspaceId",
           "key": "FK",
-          "name": "docId",
-          "type": "string"
+          "name": "workspace_id",
+          "type": "uuid"
         },
         {
           "id": "parentId",
           "key": "FK",
-          "name": "parentId",
+          "name": "parent_id",
           "optional": true,
-          "type": "string"
+          "type": "uuid"
         },
         {
-          "id": "type",
-          "name": "type",
-          "type": "DocBlockType"
+          "id": "title",
+          "name": "title",
+          "type": "text"
         }
       ],
       "style": {
         "shape": "entity"
       },
-      "text": "DocBlock",
+      "text": "Page",
       "type": "entity"
     },
     {
       "color": "gray",
       "geometry": {
         "height": 156,
-        "width": 320,
+        "width": 280,
         "x": 960,
         "y": 140
       },
-      "id": "ann",
+      "id": "comment",
       "parentId": "page-frame",
       "rows": [
         {
           "id": "id",
           "key": "PK",
           "name": "id",
-          "type": "string"
+          "type": "uuid"
         },
         {
-          "id": "blockId",
+          "id": "pageId",
           "key": "FK",
-          "name": "blockId",
-          "type": "string"
+          "name": "page_id",
+          "type": "uuid"
         },
         {
-          "id": "intent",
-          "name": "intent",
-          "type": "\"note\" | \"agent-request\""
+          "id": "author",
+          "name": "author",
+          "type": "text"
         },
         {
           "id": "status",
@@ -197,12 +196,12 @@
       "style": {
         "shape": "entity"
       },
-      "text": "Annotation",
+      "text": "Comment",
       "type": "entity"
     }
   ],
   "schemaVersion": 1,
-  "title": "Document and Annotation Records",
+  "title": "Workspace, Page, and Comment Schema",
   "viewport": {
     "x": 0,
     "y": 0,

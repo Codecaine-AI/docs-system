@@ -56,7 +56,7 @@ Reading Surface defines PDF selection, format, and printed-content behavior.
 
     - Canvas and sequence diagrams print as inline SVG with ids scoped per diagram, so their labels use the same faces, as Export Pages as PDF shows.
 
-- Why: Reusing the viewer keeps typed block rendering while print-specific transformations handle pagination and content that cannot remain interactive. pdf-lib joins PDFs and adds combined page numbers. fflate packages per-page PDFs under the paths computed by `pdf-selection.ts`.
+- Reusing the viewer keeps typed block rendering while print transforms handle pagination. pdf-lib merges PDFs with page numbers, and fflate packages per-page PDFs from `pdf-selection.ts`.
 
 - Future export formats under `packages/docs-workbench/web/src/_components/ExportDialog` must read saved bundles without mutating source documents.
 

@@ -363,25 +363,7 @@
           "insert": ", "
         },
         {
-          "insert": "docs_asset_upload",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "docs_management_restore",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "docs_undo",
+          "insert": "docs_annotation_write",
           "attributes": {
             "code": true
           }
@@ -418,6 +400,24 @@
         },
         {
           "insert": "docs_changeset_decide",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "docs_undo",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "docs_management_restore",
           "attributes": {
             "code": true
           }

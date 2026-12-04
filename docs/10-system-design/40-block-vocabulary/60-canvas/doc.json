@@ -1289,7 +1289,7 @@
           }
         },
         {
-          "insert": " contract element at its smallest is one registered token. "
+          "insert": " contract registers one token per entry. "
         },
         {
           "insert": "components/canvas.json",
@@ -1298,7 +1298,7 @@
           }
         },
         {
-          "insert": " in the active theme folder may set "
+          "insert": " can set "
         },
         {
           "insert": "border",
@@ -1307,7 +1307,7 @@
           }
         },
         {
-          "insert": ", as one string for both modes or a "
+          "insert": " as one string or a "
         },
         {
           "insert": "{ light, dark }",
@@ -1316,14 +1316,14 @@
           }
         },
         {
-          "insert": " pair, validated against "
+          "insert": " pair validated against "
         },
         {
           "insert": "THEME_TOKEN_REGISTRY",
           "attributes": {
             "reference": {
               "kind": "source",
-              "path": "packages/docs-workbench/web/src/theme/theme-folders.ts"
+              "path": "packages/docs-workbench/web/src/theme/theme-folders/index.ts"
             }
           }
         },
@@ -1358,7 +1358,7 @@
           }
         },
         {
-          "insert": " folder is active only when the host serves no Global theme."
+          "insert": " folder applies when no Global theme exists."
         }
       ],
       "children": []

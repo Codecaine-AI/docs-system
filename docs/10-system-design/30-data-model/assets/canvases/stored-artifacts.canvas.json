@@ -43,7 +43,7 @@
       "arrow": "none",
       "cardinality": {
         "from": "0..*",
-        "to": "1"
+        "to": "0..1"
       },
       "from": {
         "anchor": "left",
@@ -74,7 +74,7 @@
       "to": {
         "anchor": "right",
         "objectId": "doc",
-        "rowId": "id"
+        "rowId": "contentHash"
       }
     },
     {
@@ -99,7 +99,7 @@
     {
       "arrow": "none",
       "cardinality": {
-        "from": "0..1",
+        "from": "0..*",
         "to": "0..*"
       },
       "from": {
@@ -131,7 +131,7 @@
       "to": {
         "anchor": "left",
         "objectId": "doc",
-        "rowId": "id"
+        "rowId": "path"
       }
     },
     {
@@ -150,11 +150,11 @@
       "to": {
         "anchor": "right",
         "objectId": "patch",
-        "rowId": "kind"
+        "rowId": "patchId"
       }
     }
   ],
-  "description": "Docs System stored artifacts showing DocDocument, DocBlock, Annotation, DocProposal, DocChangeSet, and PatchEntry with links to their child state-shape contracts.",
+  "description": "Docs System stored artifacts showing DocDocument, DocBlock, DocAnnotation, StoredPatch, DocChangeSet, and DocProposal with crow's-foot relations and links to their child state-shape contracts.",
   "family": "data-model",
   "id": "stored-artifacts",
   "mode": "diagram",
@@ -163,7 +163,7 @@
       "color": "white",
       "geometry": {
         "height": 760,
-        "width": 1760,
+        "width": 1800,
         "x": 60,
         "y": 40
       },
@@ -178,138 +178,20 @@
     {
       "color": "gray",
       "geometry": {
-        "height": 156,
-        "width": 280,
-        "x": 300,
-        "y": 220
-      },
-      "id": "doc",
-      "parentId": "page-frame",
-      "rows": [
-        {
-          "id": "id",
-          "key": "PK",
-          "name": "id",
-          "type": "string"
-        },
-        {
-          "id": "title",
-          "name": "title",
-          "optional": true,
-          "type": "string"
-        },
-        {
-          "id": "root",
-          "key": "FK",
-          "name": "root",
-          "type": "string"
-        },
-        {
-          "id": "blocks",
-          "name": "blocks",
-          "type": "Record<id, DocBlock>"
-        }
-      ],
-      "stateShapeRef": "10-document-tree#b-dt3-doc-shape",
-      "style": {
-        "shape": "entity"
-      },
-      "text": "DocDocument",
-      "type": "entity"
-    },
-    {
-      "color": "gray",
-      "geometry": {
-        "height": 156,
-        "width": 240,
-        "x": 700,
-        "y": 160
-      },
-      "id": "block",
-      "parentId": "page-frame",
-      "rows": [
-        {
-          "id": "id",
-          "key": "PK",
-          "name": "id",
-          "type": "string"
-        },
-        {
-          "id": "type",
-          "name": "type",
-          "type": "DocBlockType"
-        },
-        {
-          "id": "props",
-          "name": "props",
-          "type": "object"
-        },
-        {
-          "id": "children",
-          "key": "FK",
-          "name": "children",
-          "type": "string[]"
-        }
-      ],
-      "stateShapeRef": "10-document-tree#b-dt3-doc-shape",
-      "style": {
-        "shape": "entity"
-      },
-      "text": "DocBlock",
-      "type": "entity"
-    },
-    {
-      "color": "gray",
-      "geometry": {
-        "height": 156,
-        "width": 320,
-        "x": 1200,
-        "y": 120
-      },
-      "id": "ann",
-      "parentId": "page-frame",
-      "rows": [
-        {
-          "id": "id",
-          "key": "PK",
-          "name": "id",
-          "type": "string"
-        },
-        {
-          "id": "target",
-          "key": "FK",
-          "name": "target",
-          "type": "AnnotationTarget"
-        },
-        {
-          "id": "intent",
-          "name": "intent",
-          "type": "\"note\" | \"agent-request\""
-        },
-        {
-          "id": "status",
-          "name": "status",
-          "type": "\"open\" | \"resolved\""
-        }
-      ],
-      "stateShapeRef": "30-annotations#b-ann3-doc-shape",
-      "style": {
-        "shape": "entity"
-      },
-      "text": "Annotation",
-      "type": "entity"
-    },
-    {
-      "color": "gray",
-      "geometry": {
-        "height": 184,
+        "height": 212,
         "width": 380,
-        "x": 200,
-        "y": 560
+        "x": 280,
+        "y": 120
       },
       "id": "patch",
       "parentId": "page-frame",
       "rows": [
+        {
+          "id": "patchId",
+          "key": "PK",
+          "name": "patchId",
+          "type": "string (ledger key)"
+        },
         {
           "id": "docsRoot",
           "name": "docsRoot",
@@ -344,7 +226,7 @@
       "style": {
         "shape": "entity"
       },
-      "text": "PatchEntry",
+      "text": "StoredPatch",
       "type": "entity"
     },
     {
@@ -352,8 +234,8 @@
       "geometry": {
         "height": 156,
         "width": 340,
-        "x": 700,
-        "y": 540
+        "x": 760,
+        "y": 120
       },
       "id": "changeset",
       "parentId": "page-frame",
@@ -395,8 +277,8 @@
       "geometry": {
         "height": 184,
         "width": 440,
-        "x": 1140,
-        "y": 460
+        "x": 1280,
+        "y": 220
       },
       "id": "proposal",
       "parentId": "page-frame",
@@ -436,6 +318,134 @@
         "shape": "entity"
       },
       "text": "DocProposal",
+      "type": "entity"
+    },
+    {
+      "color": "gray",
+      "geometry": {
+        "height": 184,
+        "width": 320,
+        "x": 300,
+        "y": 460
+      },
+      "id": "doc",
+      "parentId": "page-frame",
+      "rows": [
+        {
+          "id": "id",
+          "key": "PK",
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "id": "path",
+          "name": "bundlePath",
+          "type": "string (key)"
+        },
+        {
+          "id": "contentHash",
+          "name": "contentHash",
+          "type": "sha256 (derived)"
+        },
+        {
+          "id": "root",
+          "key": "FK",
+          "name": "root",
+          "type": "string"
+        },
+        {
+          "id": "blocks",
+          "name": "blocks",
+          "type": "Record<id, DocBlock>"
+        }
+      ],
+      "stateShapeRef": "10-document-tree#b-dt3-doc-shape",
+      "style": {
+        "shape": "entity"
+      },
+      "text": "DocDocument",
+      "type": "entity"
+    },
+    {
+      "color": "gray",
+      "geometry": {
+        "height": 156,
+        "width": 240,
+        "x": 760,
+        "y": 580
+      },
+      "id": "block",
+      "parentId": "page-frame",
+      "rows": [
+        {
+          "id": "id",
+          "key": "PK",
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "id": "type",
+          "name": "type",
+          "type": "DocBlockType"
+        },
+        {
+          "id": "props",
+          "name": "props",
+          "type": "object"
+        },
+        {
+          "id": "children",
+          "key": "FK",
+          "name": "children",
+          "type": "string[]"
+        }
+      ],
+      "stateShapeRef": "10-document-tree#b-dt3-doc-shape",
+      "style": {
+        "shape": "entity"
+      },
+      "text": "DocBlock",
+      "type": "entity"
+    },
+    {
+      "color": "gray",
+      "geometry": {
+        "height": 156,
+        "width": 320,
+        "x": 1380,
+        "y": 560
+      },
+      "id": "ann",
+      "parentId": "page-frame",
+      "rows": [
+        {
+          "id": "id",
+          "key": "PK",
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "id": "target",
+          "key": "FK",
+          "name": "target",
+          "type": "AnnotationTarget"
+        },
+        {
+          "id": "intent",
+          "name": "intent",
+          "type": "\"note\" | \"agent-request\""
+        },
+        {
+          "id": "status",
+          "name": "status",
+          "type": "\"open\" | \"resolved\""
+        }
+      ],
+      "stateShapeRef": "30-annotations#b-ann3-doc-shape",
+      "style": {
+        "shape": "entity"
+      },
+      "text": "DocAnnotation",
       "type": "entity"
     }
   ],

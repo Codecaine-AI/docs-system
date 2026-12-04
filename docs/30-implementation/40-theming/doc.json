@@ -742,12 +742,12 @@
           "insert": " in "
         },
         {
-          "insert": "theme-folders/index.ts",
+          "insert": "theme-folders/definition.ts",
           "attributes": {
             "code": true,
             "reference": {
               "kind": "source",
-              "path": "packages/docs-workbench/web/src/theme/theme-folders/index.ts"
+              "path": "packages/docs-workbench/web/src/theme/theme-folders/definition.ts"
             }
           }
         },

@@ -227,7 +227,7 @@
       "id": "b-23-sequence-embed-8",
       "type": "sequence",
       "props": {
-        "src": "/assets/sequences/login-flow.sequence.json",
+        "src": "./assets/sequences/login-flow.sequence.json",
         "title": "Login flow"
       },
       "children": []

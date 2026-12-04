@@ -125,7 +125,7 @@ The agent view is one HTML-comment reference line: `<!-- canvas: <src-or-canvasI
 
 ## Theme
 
-The Theming contract element at its smallest is one registered token. `components/canvas.json` in the active theme folder may set `border`, as one string for both modes or a `{ light, dark }` pair, validated against THEME_TOKEN_REGISTRY. By default that folder is the Global theme at `~/.local/state/codecaine-docs/themes/global/`. A repo `themes/<id>/` folder is active only when the host serves no Global theme.
+The Theming contract registers one token per entry. `components/canvas.json` can set `border` as one string or a `{ light, dark }` pair validated against THEME_TOKEN_REGISTRY. By default that folder is the Global theme at `~/.local/state/codecaine-docs/themes/global/`. A repo `themes/<id>/` folder applies when no Global theme exists.
 
 | Key | CSS variable | Styles |
 | --- | --- | --- |

@@ -50,7 +50,7 @@ Theming (block design): the typed component-knob contract and sparse override se
 
 - **Decision**
 
-  - Font stacks flow through the same two theming paths as every other value. Manifest `fonts` strings compile through `FONT_VARS` in `theme-folders/index.ts` into both mode blocks, and rail font choices map to built-in stacks in `styleRailVars`.
+  - Font stacks flow through the same two theming paths as every other value. Manifest `fonts` strings compile through `FONT_VARS` in `theme-folders/definition.ts` into both mode blocks, and rail font choices map to built-in stacks in `styleRailVars`.
 
   - The Default theme's `fonts` block in `themes/default/theme.json` sets body and headings to `Inter, ui-sans-serif, system-ui, sans-serif` and code to `"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace`. The rail's stock picks and the `:root` defaults name the same two stacks.
 

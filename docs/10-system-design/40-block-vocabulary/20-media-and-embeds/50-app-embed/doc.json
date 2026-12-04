@@ -18,6 +18,8 @@
         "h-ae-example",
         "p-ae-example",
         "ex-ae-live",
+        "co-ae-host",
+        "img-ae-poster",
         "h-ae-schema",
         "ss-ae-state",
         "h-ae-renderers",
@@ -142,7 +144,7 @@
       "props": {},
       "text": [
         {
-          "insert": "This block mounts a declared 3D assembly viewer with query parameters and a local poster image:"
+          "insert": "This illustrative block references an assembly viewer app with query parameters and a local poster image:"
         }
       ],
       "children": []
@@ -154,9 +156,41 @@
         "app": "desk-lamp-viewer",
         "height": 420,
         "params": "camera=iso&wireframe=0",
-        "poster": "./assets/images/app-embed-poster.png",
+        "poster": "./assets/images/desk-lamp-poster.png",
         "title": "Desk Lamp Assembly 3D Viewer",
         "view": "assembly"
+      },
+      "children": []
+    },
+    "co-ae-host": {
+      "id": "co-ae-host",
+      "type": "callout",
+      "props": {
+        "tone": "info"
+      },
+      "text": [
+        {
+          "insert": "Standalone Docs Workbench wires no "
+        },
+        {
+          "insert": "AppEmbedHost",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " resolver, so this block shows \"App not available here\" locally. A host portal that declares the app renders the uploaded poster and a Start button instead."
+        }
+      ],
+      "children": []
+    },
+    "img-ae-poster": {
+      "id": "img-ae-poster",
+      "type": "image",
+      "props": {
+        "alt": "Static 3D desk lamp assembly preview poster shown by hosts that resolve the app embed before Start.",
+        "caption": "Uploaded poster asset (./assets/images/desk-lamp-poster.png) rendered behind the host Start card when an AppEmbedHost resolves the app.",
+        "src": "./assets/images/desk-lamp-poster.png"
       },
       "children": []
     },
@@ -177,16 +211,16 @@
       "id": "ss-ae-state",
       "type": "state-shape",
       "props": {
-        "example": "{\n  \"app\": \"desk-lamp-viewer\",\n  \"view\": \"assembly\",\n  \"params\": \"camera=iso&wireframe=0\",\n  \"title\": \"Desk Lamp Assembly 3D Viewer\",\n  \"height\": 420,\n  \"poster\": \"./assets/images/app-embed-poster.png\"\n}",
+        "example": "{\n  \"app\": \"desk-lamp-viewer\",\n  \"view\": \"assembly\",\n  \"params\": \"camera=iso&wireframe=0\",\n  \"title\": \"Desk Lamp Assembly 3D Viewer\",\n  \"height\": 420,\n  \"poster\": \"./assets/images/desk-lamp-poster.png\"\n}",
         "fields": [
           {
-            "description": "Declared app ID from the owning codebase. Required.",
+            "description": "Declared app ID from the owning repo. Required field.",
             "name": "app",
             "required": true,
             "type": "string"
           },
           {
-            "description": "Codebase ent_ ID when embedding an app owned by another codebase. Omit for the current codebase.",
+            "description": "Repo ent_ ID when embedding an app owned by another repo. Omit for the current repo.",
             "name": "codebase",
             "required": false,
             "type": "string"
@@ -249,7 +283,16 @@
       "props": {},
       "text": [
         {
-          "insert": "Doc renderer shows the poster, title, app ID, and a Start button inside a framed figure. The iframe loads after Start."
+          "insert": "Doc renderer shows the poster, title, and a Start button when an "
+        },
+        {
+          "insert": "AppEmbedHost",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " resolves the app. Without a host resolver, it shows \"App not available here\" with the title, app ID, and view."
         }
       ],
       "children": []

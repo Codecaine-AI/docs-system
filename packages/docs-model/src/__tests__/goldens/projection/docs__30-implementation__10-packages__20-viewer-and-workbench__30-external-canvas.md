@@ -90,6 +90,6 @@ Text Measurement defines the shared package that the diagram engines and the doc
 
 - **Applies to**
 
-  - The rule covers the embeds in `packages/docs-workbench/web/src/pages`, the font loader in `docs-fonts.ts`, the publisher in `packages/docs-publish/src`, and every future engine embed that lays out text.
+  - The rule covers embeds in `packages/docs-workbench/web/src/shared/_components`, the font loader in `docs-fonts.ts`, the publisher in `packages/docs-publish/src`, and every future engine embed that lays out text.
 
 > **Known gap: Published diagrams follow the submodule pins** — docs-publish lays out diagrams with the pinned `external/canvas` and `external/sequence` submodules. Both include `@codecaine-ai/text-measure`, so published SVGs match live workbench HarfBuzz text metrics.

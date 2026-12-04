@@ -8,7 +8,7 @@ The family is the vocabulary's flagship non-default agent-adapter case. Its thre
 
 A live block, the login flow from `assets/sequences/login-flow.sequence.json`, followed by the program projection of the same document:
 
-<!-- sequence: /assets/sequences/login-flow.sequence.json title="Login flow" -->
+<!-- sequence: ./assets/sequences/login-flow.sequence.json title="Login flow" -->
 
 ```
 participant 1 text=user kind=actor

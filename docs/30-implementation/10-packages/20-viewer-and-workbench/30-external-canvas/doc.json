@@ -1102,15 +1102,15 @@
       "props": {},
       "text": [
         {
-          "insert": "The rule covers the embeds in "
+          "insert": "The rule covers embeds in "
         },
         {
-          "insert": "packages/docs-workbench/web/src/pages",
+          "insert": "packages/docs-workbench/web/src/shared/_components",
           "attributes": {
             "code": true,
             "reference": {
               "kind": "source",
-              "path": "packages/docs-workbench/web/src/pages"
+              "path": "packages/docs-workbench/web/src/shared/_components"
             }
           }
         },
@@ -1123,7 +1123,7 @@
             "code": true,
             "reference": {
               "kind": "source",
-              "path": "packages/docs-workbench/web/src/lib/docs-fonts.ts"
+              "path": "packages/docs-workbench/web/src/shared/docs-fonts.ts"
             }
           }
         },

@@ -26,7 +26,7 @@ The mutation model: the write contract the host's transport policy carries.
 
 ### The shell owns the theme frame and its persistence
 
-- Decision: The workbench shell applies and persists the active theme. When `GET /api/serve-config` reports `globalTheme: true`, the shell loads the shared Global theme and auto-saves style-rail edits to it, including component token files. A host without a Global theme falls back to the repository's Living Default at `themes/default/theme.json`. `packages/docs-workbench/web/src/shell/App.tsx` selects, loads, and saves the theme. `packages/docs-workbench/web/src/shell/StyleRail.tsx` exposes theme frame values as CSS variables consumed by the document page and anchors the rail's panel widths, and `packages/docs-workbench/web/src/theme/style-rail.css` anchors the two-pane grid. Persistence flows through the server theme routes under shell authority, and Global Theme Wiring lists the files involved.
+- The workbench shell applies and stores the active theme, loading the shared Global theme when `globalTheme: true` or falling back to `themes/default/theme.json`. `App.ts` loads and saves theme settings, `StyleRailPanel/index.ts` renders the controls, and `style-rail.css` styles the two-pane grid.
 
 - Why: Style state combines invocation flags, browser storage, DOM state, and server persistence, which are host concerns by definition. Viewer-owned theme persistence was rejected, so the viewer stays presentation-only.
 

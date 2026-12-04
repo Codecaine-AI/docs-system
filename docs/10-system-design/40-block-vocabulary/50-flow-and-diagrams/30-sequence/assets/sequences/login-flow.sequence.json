@@ -1,0 +1,110 @@
+{
+  "id": "login-flow",
+  "items": [
+    {
+      "from": "p1",
+      "id": "m1",
+      "kind": "message",
+      "line": "sync",
+      "text": "input(username, password)",
+      "to": "p2"
+    },
+    {
+      "from": "p2",
+      "id": "m2",
+      "kind": "message",
+      "line": "sync",
+      "text": "fetch(username, password)",
+      "to": "p3"
+    },
+    {
+      "id": "f1",
+      "kind": "fragment",
+      "op": "alt",
+      "operands": [
+        {
+          "guard": "fetching",
+          "items": [
+            {
+              "from": "p3",
+              "id": "m3",
+              "kind": "message",
+              "line": "return",
+              "text": "end fetching",
+              "to": "p2"
+            },
+            {
+              "from": "p2",
+              "id": "m4",
+              "kind": "message",
+              "line": "sync",
+              "text": "success",
+              "to": "p1"
+            }
+          ]
+        },
+        {
+          "items": [
+            {
+              "from": "p2",
+              "id": "m5",
+              "kind": "message",
+              "line": "return",
+              "text": "incorrect input",
+              "to": "p1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "f2",
+      "kind": "fragment",
+      "op": "opt",
+      "operands": [
+        {
+          "guard": "needs confirmation",
+          "items": [
+            {
+              "from": "p2",
+              "id": "m6",
+              "kind": "message",
+              "line": "async",
+              "text": "confirm",
+              "to": "p3"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "anchor": "p2",
+      "id": "n1",
+      "kind": "note",
+      "side": "over",
+      "text": "validates first"
+    }
+  ],
+  "participants": [
+    {
+      "id": "p1",
+      "kind": "actor",
+      "name": "user"
+    },
+    {
+      "id": "p2",
+      "kind": "participant",
+      "label": "Login page",
+      "name": "login"
+    },
+    {
+      "id": "p3",
+      "kind": "participant",
+      "label": "Database server",
+      "name": "db",
+      "stereotype": "servlet"
+    }
+  ],
+  "style": {},
+  "version": 1
+}

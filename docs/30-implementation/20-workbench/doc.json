@@ -571,7 +571,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Why: Reusing the viewer keeps typed block rendering while print-specific transformations handle pagination and content that cannot remain interactive. pdf-lib joins PDFs and adds combined page numbers. fflate packages per-page PDFs under the paths computed by "
+          "insert": "Reusing the viewer keeps typed block rendering while print transforms handle pagination. pdf-lib merges PDFs with page numbers, and fflate packages per-page PDFs from "
         },
         {
           "insert": "pdf-selection.ts",
@@ -579,7 +579,7 @@
             "code": true,
             "reference": {
               "kind": "source",
-              "path": "packages/docs-workbench/web/src/lib/pdf-selection.ts"
+              "path": "packages/docs-workbench/web/src/_components/ExportDialog/pdf-selection.ts"
             }
           }
         },

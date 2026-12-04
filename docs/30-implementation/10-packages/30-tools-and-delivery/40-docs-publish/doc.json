@@ -1199,7 +1199,7 @@
           }
         },
         {
-          "insert": ", "
+          "insert": ", and "
         },
         {
           "insert": "docsThemeHead()",
@@ -1208,7 +1208,7 @@
           }
         },
         {
-          "insert": ", and "
+          "insert": ", with "
         },
         {
           "insert": "appEmbeds",
@@ -1217,7 +1217,16 @@
           }
         },
         {
-          "insert": ". Every tarball embeds "
+          "insert": " supported in "
+        },
+        {
+          "insert": "DraftEditorOptions",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Every tar file embeds "
         },
         {
           "insert": "dist/provenance.json",

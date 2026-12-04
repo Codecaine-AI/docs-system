@@ -265,7 +265,7 @@
       "props": {},
       "text": [
         {
-          "insert": "This data model shows document containment, a recursive block self-reference, and dashed annotation links:"
+          "insert": "This illustrative schema shows workspace containment, a recursive page self-reference, and dashed comment links:"
         }
       ],
       "children": []

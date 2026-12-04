@@ -20,7 +20,7 @@ Good HTML shows physical geometry or bespoke spatial layout that a table or box 
   .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
   .badge { font-size: 11px; font-weight: 700; letter-spacing: .06em; padding: 3px 9px; border-radius: 999px; color: #34d399; border: 1px solid rgba(52,211,153,.4); background: rgba(52,211,153,.1); }
   .rack { border: 2px solid #334155; border-radius: 8px; padding: 8px; background: #0b0e14; display: grid; gap: 6px; }
-  .u { display: grid; grid-template-columns: 36px 1fr 120px; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 5px; background: #161c28; border: 1px solid #263145; font-size: 12.5px; }
+  .u { display: grid; grid-template-columns: 36px 1fr 140px; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 5px; background: #161c28; border: 1px solid #263145; font-size: 12.5px; }
   .u-num { font-family: ui-monospace, monospace; color: #64748b; font-weight: 700; }
   .ports { display: flex; gap: 4px; align-items: center; }
   .p { width: 10px; height: 10px; border-radius: 2px; background: #1e293b; border: 1px solid #475569; }
@@ -31,14 +31,14 @@ Good HTML shows physical geometry or bespoke spatial layout that a table or box 
 </head>
 <body>
   <div class="head">
-    <strong style="font-size:13.5px">4U Home Lab Rack Elevation (Front-to-Back Airflow)</strong>
+    <strong style="font-size:13.5px">4U Lab Rack Front Elevation (1U Pitch and Port Layout)</strong>
     <span class="badge">GOOD HTML · BESPOKE LAYOUT</span>
   </div>
   <div class="rack">
-    <div class="u"><span class="u-num">U4</span><div class="ports"><strong style="margin-right:8px">Firewalla Gold Pro</strong><span class="p on"></span><span class="p on"></span><span class="p sfp"></span><span class="p sfp"></span></div><span class="air">18 W · intake →</span></div>
-    <div class="u"><span class="u-num">U3</span><div class="ports"><strong style="margin-right:8px">MS510TXUP Switch</strong><span class="p on"></span><span class="p on"></span><span class="p on"></span><span class="p on"></span><span class="p on"></span><span class="p"></span><span class="p sfp"></span><span class="p sfp"></span></div><span class="air">42 W · intake →</span></div>
-    <div class="u"><span class="u-num">U2</span><div class="ports"><strong style="margin-right:8px">services-01 Shelf</strong><span class="p on"></span><span class="p sfp"></span></div><span class="air">24 W · quiet →</span></div>
-    <div class="u"><span class="u-num">U1</span><div class="ports"><strong style="margin-right:8px">UPS Battery 1500VA</strong><span class="p on"></span></div><span class="air">98% · 41 min</span></div>
+    <div class="u"><span class="u-num">U4</span><div class="ports"><strong style="margin-right:8px">Edge Router 10G</strong><span class="p on"></span><span class="p on"></span><span class="p sfp"></span><span class="p sfp"></span></div><span class="air">18 W · front intake</span></div>
+    <div class="u"><span class="u-num">U3</span><div class="ports"><strong style="margin-right:8px">Core Switch 24P</strong><span class="p on"></span><span class="p on"></span><span class="p on"></span><span class="p on"></span><span class="p on"></span><span class="p"></span><span class="p sfp"></span><span class="p sfp"></span></div><span class="air">42 W · front intake</span></div>
+    <div class="u"><span class="u-num">U2</span><div class="ports"><strong style="margin-right:8px">Compute Shelf 01</strong><span class="p on"></span><span class="p sfp"></span></div><span class="air">24 W · rear exhaust</span></div>
+    <div class="u"><span class="u-num">U1</span><div class="ports"><strong style="margin-right:8px">UPS Battery 1500VA</strong><span class="p on"></span></div><span class="air">98% · passive vent</span></div>
   </div>
 </body>
 </html>

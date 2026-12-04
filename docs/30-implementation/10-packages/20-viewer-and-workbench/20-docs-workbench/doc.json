@@ -289,25 +289,7 @@
       },
       "text": [
         {
-          "insert": "Decision: The workbench shell applies and persists the active theme. When "
-        },
-        {
-          "insert": "GET /api/serve-config",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " reports "
-        },
-        {
-          "insert": "globalTheme: true",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", the shell loads the shared "
+          "insert": "The workbench shell applies and stores the active theme, loading the shared "
         },
         {
           "insert": "Global theme",
@@ -319,7 +301,16 @@
           }
         },
         {
-          "insert": " and auto-saves style-rail edits to it, including component token files. A host without a Global theme falls back to the repository's Living Default at "
+          "insert": " when "
+        },
+        {
+          "insert": "globalTheme: true",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " or falling back to "
         },
         {
           "insert": "themes/default/theme.json",
@@ -335,33 +326,33 @@
           "insert": ". "
         },
         {
-          "insert": "packages/docs-workbench/web/src/shell/App.tsx",
+          "insert": "App.ts",
           "attributes": {
             "code": true,
             "reference": {
               "kind": "source",
-              "path": "packages/docs-workbench/web/src/shell/App.tsx"
+              "path": "packages/docs-workbench/web/src/App.ts"
             }
           }
         },
         {
-          "insert": " selects, loads, and saves the theme. "
+          "insert": " loads and saves theme settings, "
         },
         {
-          "insert": "packages/docs-workbench/web/src/shell/StyleRail.tsx",
+          "insert": "StyleRailPanel/index.ts",
           "attributes": {
             "code": true,
             "reference": {
               "kind": "source",
-              "path": "packages/docs-workbench/web/src/shell/StyleRail.tsx"
+              "path": "packages/docs-workbench/web/src/_components/StyleRailPanel/index.ts"
             }
           }
         },
         {
-          "insert": " exposes theme frame values as CSS variables consumed by the document page and anchors the rail's panel widths, and "
+          "insert": " renders the controls, and "
         },
         {
-          "insert": "packages/docs-workbench/web/src/theme/style-rail.css",
+          "insert": "style-rail.css",
           "attributes": {
             "code": true,
             "reference": {
@@ -371,19 +362,7 @@
           }
         },
         {
-          "insert": " anchors the two-pane grid. Persistence flows through the server theme routes under shell authority, and "
-        },
-        {
-          "insert": "Global Theme Wiring",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "30-implementation/40-theming"
-            }
-          }
-        },
-        {
-          "insert": " lists the files involved."
+          "insert": " styles the two-pane grid."
         }
       ],
       "children": []
