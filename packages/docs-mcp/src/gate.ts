@@ -162,16 +162,20 @@ export function codeLinkReportToIssues(report: CodeLinkReport | undefined): Issu
 }
 
 /** Deduplicate issues by (check, block) so each rule has one owner per block. */
+/**
+ * One issue per check and block. When a check fails on several fields of one
+ * block, the issue's problem names each distinct problem, in order, so an
+ * agent fixes them all in one write instead of finding them one at a time.
+ */
 export function dedupeIssues(issues: readonly Issue[]): Issue[] {
-  const seen = new Set<string>();
-  const out: Issue[] = [];
+  const byKey = new Map<string, { issue: Issue; problems: string[] }>();
   for (const issue of issues) {
     const key = `${issue.check}\0${issue.block}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push(issue);
+    const entry = byKey.get(key);
+    if (!entry) byKey.set(key, { issue, problems: [issue.problem] });
+    else if (!entry.problems.includes(issue.problem)) entry.problems.push(issue.problem);
   }
-  return out;
+  return [...byKey.values()].map(({ issue, problems }) => (problems.length === 1 ? issue : { ...issue, problem: problems.join(" ") }));
 }
 
 export interface WriteGateInput {

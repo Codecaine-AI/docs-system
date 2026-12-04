@@ -144,4 +144,26 @@ describe("chart block in the docs tools", () => {
     const search = await service.call(workspace, "docs_search", { project: projectId, query: "Build time by stage" });
     expect(((search.structuredContent?.matches as { path: string }[]) ?? []).map((match) => match.path)).toContain("20-latency");
   });
+
+  test("fixing a legacy chart's title alone does not block on its summary, which was already empty", async () => {
+    const legacyProps = { chartType: "bar", title: "", summary: "", data: { categories: ["a", "b"], series: [{ name: "s", values: [1, 2] }] } };
+    mkdirSync(join(workspace, "docs", "40-legacy"), { recursive: true });
+    writeFileSync(join(workspace, "docs", "40-legacy", "doc.json"), JSON.stringify({
+      schemaVersion: 1, id: "legacy-chart", title: "Legacy", root: "root",
+      blocks: {
+        root: { id: "root", type: "paragraph", props: {}, children: ["p1", "c1"] },
+        p1: { id: "p1", type: "paragraph", props: {}, text: [{ insert: "This page holds an old chart." }], children: [] },
+        c1: { id: "c1", type: "chart", props: legacyProps, children: [] },
+      },
+    }));
+    const projectId = ((await service.call(workspace, "docs_capabilities", {})).structuredContent?.projects as { id: string }[])[0]!.id;
+    const taskId = String((await service.call(workspace, "docs_begin", {})).structuredContent!.task_id);
+    const read = await service.call(workspace, "docs_read", { project: projectId, path: "40-legacy" });
+    const fixed = await service.call(workspace, "docs_apply_ops", {
+      project: projectId, path: "40-legacy", expected_hash: String(read.structuredContent!.hash), task_id: taskId,
+      ops: [{ type: "updateBlock", blockId: "c1", props: { ...legacyProps, title: "Old saves" } }],
+    });
+    expect(fixed.structuredContent?.ok).toBe(true);
+    expect(fixed.structuredContent?.issues ?? []).toEqual([]);
+  });
 });

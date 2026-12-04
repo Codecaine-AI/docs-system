@@ -102,18 +102,13 @@ const items = (count: number, field: string) =>
   field === "series" ? `${count} series` : `${count} ${count === 1 ? "item" : "items"}`;
 
 /**
- * One match per rule and block. The write gate keeps one issue per rule and
- * block, so the match names every failing field path, in order, in one
- * message. Its field is the first failing field.
+ * One match per failing field, so the lint baseline knows each field apart:
+ * fixing a chart's title never makes its unchanged empty summary look new.
+ * The write gate joins the introduced matches of one rule and block into one
+ * issue that names every failing field.
  */
 function oneMatch(blockId: string, failures: readonly Omit<RuleMatch, "blockId">[]): RuleMatch[] {
-  if (failures.length === 0) return [];
-  return [{
-    blockId,
-    field: failures[0]!.field,
-    evidence: failures.map((failure) => failure.evidence).join("; "),
-    message: failures.map((failure) => failure.message).join(" "),
-  }];
+  return failures.map((failure) => ({ blockId, ...failure }));
 }
 
 export const chartCapRule: LintRule = {
@@ -187,7 +182,7 @@ export const chartTextRule: LintRule = {
 };
 
 /** The lists whose entries must be unique, by chart type, with each entry's key. */
-function uniqueLists(spec: ChartSpec): { field: string; keys: readonly (string | number)[] }[] {
+function uniqueLists(spec: ChartSpec): { field: string; keys: readonly (string | number)[]; same?: readonly (string | number)[] }[] {
   switch (spec.chartType) {
     case "bar":
       return [
@@ -196,7 +191,10 @@ function uniqueLists(spec: ChartSpec): { field: string; keys: readonly (string |
       ];
     case "line":
       return [
-        { field: "x", keys: spec.data.x },
+        // Two date strings for one instant, such as 2026-11-01 and 2026-11-01T00:00:00Z, land on one x.
+        spec.data.xType === "date"
+          ? { field: "x", keys: spec.data.x, same: spec.data.x.map((value) => parseChartDate(String(value))) }
+          : { field: "x", keys: spec.data.x },
         { field: "series", keys: spec.data.series.map((series) => series.name) },
       ];
     case "scatter":
@@ -228,13 +226,14 @@ export const chartUniqueIdRule: LintRule = {
   suggestion: "Give each category, x value, series, row, column and item its own name or id.",
   check({ blocks }) {
     return charts(blocks).flatMap(({ block, spec }) =>
-      oneMatch(block.id, uniqueLists(spec).flatMap(({ field, keys }) => {
+      oneMatch(block.id, uniqueLists(spec).flatMap(({ field, keys, same }) => {
         const first = new Map<string | number, number>();
         const matches: Omit<RuleMatch, "blockId">[] = [];
         keys.forEach((key, index) => {
-          const earlier = first.get(key);
+          const identity = same ? same[index]! : key;
+          const earlier = first.get(identity);
           if (earlier === undefined) {
-            first.set(key, index);
+            first.set(identity, index);
             return;
           }
           const suffix = KEY_SUFFIX[field] ?? "";

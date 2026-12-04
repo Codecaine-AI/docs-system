@@ -166,10 +166,18 @@ describe("Decisions Judge and Eval Harness (cp3)", () => {
       readFileSync(join(import.meta.dir, `fixtures/${c.id.startsWith("drc-") ? "chart" : "canvas"}/${c.id}.png`)).toString("base64"),
     ]);
     expect(sent).toEqual(expected);
-    // Each split stays balanced: as many issue cases as clean ones.
+    // No two cases share one image.
+    expect(new Set(sent.map(([, , image]) => image)).size).toBe(check.evalCases.length);
+    // The writing-lints standard: each split holds at least 4 issue and 4 clean cases, here for both canvas and chart.
     for (const split of ["tune", "held-out"] as const) {
-      const labels = check.evalCases.filter((c) => c.split === split).map((c) => c.label);
-      expect([split, labels.filter(Boolean).length]).toEqual([split, labels.length / 2]);
+      const cases = check.evalCases.filter((c) => c.split === split);
+      const shape = {
+        split,
+        issues: Math.min(cases.filter((c) => c.label).length, 4),
+        clean: Math.min(cases.filter((c) => !c.label).length, 4),
+        types: [...new Set(cases.map((c) => c.blockType))].sort(),
+      };
+      expect(shape).toEqual({ split, issues: 4, clean: 4, types: ["canvas", "chart"] });
     }
   });
 

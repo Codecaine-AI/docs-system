@@ -39,21 +39,25 @@ describe("chart lints", () => {
   test("a blank chart gives no min finding, and its empty title and summary still fail chart.text", () => {
     const blank = { chartType: "line", title: "", summary: "", data: { xType: "category", x: [], series: [] } };
     expect(findings(blank)).toEqual([
-      { ruleId: "chart.text", severity: "error", block: "c1", field: "props.title", message: "title is empty. summary is empty." },
+      { ruleId: "chart.text", severity: "error", block: "c1", field: "props.title", message: "title is empty." },
+      { ruleId: "chart.text", severity: "error", block: "c1", field: "props.summary", message: "summary is empty." },
     ]);
   });
 
+  // One finding per failing field, in field order, so the lint baseline tells each field apart.
   test.each([
     ["a bar over its category and series caps", bar({ categories: names(9), series: ["s1", "s2", "s3"].map((name) => ({ name, values: names(9).map(() => 1) })) }),
-      "chart.cap", "props.data.categories", "data.categories has 9 items, and the bar cap is 8. data.series has 3 series, and the bar cap is 2."],
+      "chart.cap", [["props.data.categories", "data.categories has 9 items, and the bar cap is 8."], ["props.data.series", "data.series has 3 series, and the bar cap is 2."]]],
     ["a heatmap under both minimums", heatmap(["a", "b"], ["x", "y"]),
-      "chart.min", "props.data.rows", "data.rows has 2 items, and the heatmap minimum is 3. data.cols has 2 items, and the heatmap minimum is 3."],
+      "chart.min", [["props.data.rows", "data.rows has 2 items, and the heatmap minimum is 3."], ["props.data.cols", "data.cols has 2 items, and the heatmap minimum is 3."]]],
     ["a bar that repeats a category and a series name", bar({ categories: ["W1", "W1"], series: [{ name: "s", values: [1, 2] }, { name: "s", values: [3, 4] }] }),
-      "chart.unique-id", "props.data.categories[1]",
-      'data.categories[1] repeats "W1", which data.categories[0] already uses. data.series[1].name repeats "s", which data.series[0].name already uses.'],
-  ])("%s gives one error that names every failing field in order", (_name, props, ruleId, field, message) => {
+      "chart.unique-id", [
+        ["props.data.categories[1]", 'data.categories[1] repeats "W1", which data.categories[0] already uses.'],
+        ["props.data.series[1].name", 'data.series[1].name repeats "s", which data.series[0].name already uses.'],
+      ]],
+  ] as [string, Props, string, [string, string][]][])("%s gives one error per failing field, in order", (_name, props, ruleId, expected) => {
     expect(checkStateProps("chart", props)).toEqual([]);
-    expect(findings(props)).toEqual([{ ruleId, severity: "error", block: "c1", field, message }]);
+    expect(findings(props)).toEqual(expected.map(([field, message]) => ({ ruleId, severity: "error", block: "c1", field, message })));
   });
 
   const BAD: [string, Props, string, string][] = [
@@ -133,5 +137,10 @@ describe("chart lints", () => {
       ruleId: "chart.threshold", severity: "warning", block: "c1", field: "props.data.items[1].x",
       message: "data.items[1] (mid) sits on x 0.5, so its quadrant is unclear.",
     }]);
+  });
+
+  test("two date strings for one instant repeat a line x value", () => {
+    const props = line({ xType: "date", x: ["2026-10-01", "2026-11-01", "2026-11-01T00:00:00Z", "2026-12-01"], series: [{ name: "s", values: [1, 2, 3, 4] }] });
+    expect(findings(props).map((finding) => [finding.ruleId, finding.field])).toEqual([["chart.unique-id", "props.data.x[2]"]]);
   });
 });
