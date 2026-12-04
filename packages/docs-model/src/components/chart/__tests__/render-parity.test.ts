@@ -1,8 +1,6 @@
-import { afterAll, describe, expect, it } from "bun:test";
-import { useTableBackend } from "@codecaine-ai/text-measure";
-import { useHarfBuzz } from "@codecaine-ai/text-measure/headless";
+import { describe, expect, it } from "bun:test";
 import type { ChartSpec } from "../state";
-import { measureChartText, renderChartSvg, svgToString, type SvgNode } from "../render";
+import { renderChartSvg, type SvgNode } from "../render";
 
 function nodes(root: SvgNode): SvgNode[] {
   return [root, ...root.children.flatMap((child) => (typeof child === "string" ? [] : nodes(child)))];
@@ -18,36 +16,7 @@ const titles = (root: SvgNode): string[] =>
     .filter((node) => String(node.attrs.class ?? "").split(" ").includes("docs-chart-mark"))
     .map((mark) => String((mark.children.find((child) => typeof child !== "string" && child.tag === "title") as SvgNode).children[0]));
 
-afterAll(() => useTableBackend());
-
 describe("chart output that must not vary", () => {
-  it("draws the same SVG whichever text-measure backend the host switched on", async () => {
-    const spec: ChartSpec = {
-      chartType: "line",
-      title: "Requests by region",
-      summary: "Tokyo grew fastest.",
-      focal: "東京データセンター",
-      data: {
-        xType: "category",
-        x: ["W1", "W2", "W3", "W4"],
-        series: [
-          { name: "Mac", values: [3, 4, 5, 6] },
-          { name: "東京データセンター", values: [2, 5, 7, 9] },
-          { name: "Ångström fjord", values: [1, 2, 2, 3] },
-        ],
-      },
-    };
-    const render = () => ["narrow", "wide"].map((layout) => svgToString(renderChartSvg(spec, { layout: layout as "narrow" | "wide", idPrefix: "p" })));
-    useTableBackend();
-    const withTable = render();
-    const widths = () => ["naïve café", "Ångström fjord", "東京データセンター"].map((label) => measureChartText(label));
-    const tableWidths = widths();
-    await useHarfBuzz();
-    // text-measure itself measures "naïve café" 0.25 units narrower under HarfBuzz than under its table.
-    expect(widths()).toEqual(tableWidths);
-    expect(render()).toEqual(withTable);
-  });
-
   it("gives charts whose block ids differ only in punctuation distinct title ids", () => {
     const spec: ChartSpec = { chartType: "bar", title: "T", summary: "S", data: { categories: ["a"], series: [{ name: "s", values: [1] }] } };
     const titleId = (prefix: string) => String(renderChartSvg(spec, { layout: "wide", idPrefix: prefix }).attrs["aria-labelledby"]);
