@@ -336,7 +336,7 @@
                     "type": "string"
                   },
                   {
-                    "description": "One of 23 types in `DOC_BLOCK_TYPES`. Retired `quote` coerces to `paragraph` on read.",
+                    "description": "One of 24 types in `DOC_BLOCK_TYPES`. Retired `quote` coerces to `paragraph` on read.",
                     "name": "type",
                     "required": true,
                     "type": "DocBlockType"

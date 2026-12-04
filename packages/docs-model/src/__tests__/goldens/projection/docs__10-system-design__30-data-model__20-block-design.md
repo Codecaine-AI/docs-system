@@ -1,4 +1,4 @@
-Every block type belongs to one `ComponentBundle` that combines a closed TypeBox state schema, typed actions, and a markdown `agentView`. Fourteen component families in `ALL_COMPONENTS` partition all 24 types in `DOC_BLOCK_TYPES`, detailed per type in Block Vocabulary.
+Every block type belongs to one `ComponentBundle` that combines a closed TypeBox state schema, typed actions, and a markdown `agentView`. Fifteen component families in `ALL_COMPONENTS` partition all 24 types in `DOC_BLOCK_TYPES`, detailed per type in Block Vocabulary.
 
 **Block design contract card**
 
@@ -73,7 +73,7 @@ One registered `ComponentBundle` fans out to viewer rendering on the human side 
 ```
 ComponentBundle Registry [model] — packages/docs-model/src/components/index.ts · ALL_COMPONENTS, EMPTY_STATE_BY_TYPE, ACTION_REGISTRY
 ↓ supplies schemas & actions
-── `assertComponentRegistry` enforces exact 23-type partitioning, closed TypeBox schemas, `<type>.<verb>` keys, and `KNOWN_AUTHORITIES`. Import-time `EMPTY_STATE_BY_TYPE` checks every derived blank with `checkStateProps`. ──
+── `assertComponentRegistry` enforces exact 24-type partitioning, closed TypeBox schemas, `<type>.<verb>` keys, and `KNOWN_AUTHORITIES`. Import-time `EMPTY_STATE_BY_TYPE` checks every derived blank with `checkStateProps`. ──
 Dual-Surface Fan-Out [surfaces]
   Human Viewer & Theme Knobs [react] — packages/docs-viewer/src/render/block-registry.ts · DocBlockDescriptor & style-rail tokens
   Agent View & Action Dispatch [runtime] — packages/docs-model/src/discovery.ts · agentView, buildBlocksDiscovery, ACTION_REGISTRY

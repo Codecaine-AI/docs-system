@@ -21,7 +21,7 @@ root: string  # Block ID of the single tree root. Must exist in `blocks` and nev
 blocks: Record<string, DocBlock>  # Flat ID-keyed map of every block in the page. Every non-root block must be reachable from `root` once.
   <blockId>: DocBlock  # One block record whose `id` matches its enclosing map key.
     id: string  # Stable ASCII anchor matching the map key. Preserved by `updateBlock` and `moveBlock`.
-    type: DocBlockType  # One of 23 types in `DOC_BLOCK_TYPES`. Retired `quote` coerces to `paragraph` on read.
+    type: DocBlockType  # One of 24 types in `DOC_BLOCK_TYPES`. Retired `quote` coerces to `paragraph` on read.
     props: Record<string, unknown>  # Typed block properties validated against the block family's closed TypeBox schema.
     text?: DeltaSpan[]  # Inline rich-text spans carried only on block types where `carriesText` is `true`.
     children: string[]  # Ordered child block IDs defining tree nesting and depth-first document order.

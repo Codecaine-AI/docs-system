@@ -378,7 +378,7 @@
                   {
                     "name": "blockType",
                     "type": "DocBlockType",
-                    "description": "One of the 23 canonical DOC_BLOCK_TYPES."
+                    "description": "One of the 24 canonical DOC_BLOCK_TYPES."
                   },
                   {
                     "name": "props",
