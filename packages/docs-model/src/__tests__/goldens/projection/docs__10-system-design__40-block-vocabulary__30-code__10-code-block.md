@@ -315,7 +315,7 @@ On the agent surface the block renders as a fenced markdown block: the fence tag
 
 ## Theme
 
-The theme file is `components/code.json` in the active theme folder. By default that folder is the Global theme at `~/.local/state/codecaine-docs/themes/global/`. A repo `themes/<id>/` folder is active only when the host serves no Global theme. Every value is one string for both modes or a `{ light, dark }` pair, validated against `THEME_TOKEN_REGISTRY` in packages/docs-workbench/web/src/theme/theme-folders.ts. The contract element is Theming.
+The theme file is `components/code.json` in the active theme folder. By default that folder is the Global theme at `~/.local/state/codecaine-docs/themes/global/`. A repo `themes/<id>/` folder is active only when the host serves no Global theme. Every value is one string for both modes or a `{ light, dark }` pair, validated against `THEME_TOKEN_REGISTRY` in packages/docs-workbench/web/src/theme/theme-folders/index.ts. The contract element is Theming.
 
 | Key | CSS variable | Kind | Styles |
 | --- | --- | --- | --- |

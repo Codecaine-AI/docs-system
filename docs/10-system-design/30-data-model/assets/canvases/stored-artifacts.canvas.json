@@ -1,196 +1,53 @@
 {
-  "annotations": [],
-  "connections": [
-    {
-      "arrow": "none",
-      "cardinality": {
-        "from": "1",
-        "to": "1..*"
-      },
-      "from": {
-        "anchor": "right",
-        "objectId": "doc",
-        "rowId": "blocks"
-      },
-      "id": "sa1",
-      "style": "solid",
-      "to": {
-        "anchor": "left",
-        "objectId": "block",
-        "rowId": "id"
-      }
-    },
-    {
-      "arrow": "none",
-      "cardinality": {
-        "from": "0..1",
-        "to": "0..*"
-      },
-      "from": {
-        "anchor": "right",
-        "objectId": "block",
-        "rowId": "children"
-      },
-      "id": "sa2",
-      "style": "solid",
-      "to": {
-        "anchor": "right",
-        "objectId": "block",
-        "rowId": "id"
-      }
-    },
-    {
-      "arrow": "none",
-      "cardinality": {
-        "from": "0..*",
-        "to": "0..1"
-      },
-      "from": {
-        "anchor": "left",
-        "objectId": "ann",
-        "rowId": "target"
-      },
-      "id": "sa3",
-      "style": "dashed",
-      "to": {
-        "anchor": "right",
-        "objectId": "block",
-        "rowId": "id"
-      }
-    },
-    {
-      "arrow": "none",
-      "cardinality": {
-        "from": "0..*",
-        "to": "1"
-      },
-      "from": {
-        "anchor": "left",
-        "objectId": "proposal",
-        "rowId": "baseHash"
-      },
-      "id": "sa4",
-      "style": "dashed",
-      "to": {
-        "anchor": "right",
-        "objectId": "doc",
-        "rowId": "contentHash"
-      }
-    },
-    {
-      "arrow": "none",
-      "cardinality": {
-        "from": "0..*",
-        "to": "0..1"
-      },
-      "from": {
-        "anchor": "right",
-        "objectId": "proposal",
-        "rowId": "annotationId"
-      },
-      "id": "sa5",
-      "style": "dashed",
-      "to": {
-        "anchor": "right",
-        "objectId": "ann",
-        "rowId": "id"
-      }
-    },
-    {
-      "arrow": "none",
-      "cardinality": {
-        "from": "0..*",
-        "to": "0..*"
-      },
-      "from": {
-        "anchor": "right",
-        "objectId": "changeset",
-        "rowId": "entries"
-      },
-      "id": "sa6",
-      "style": "dashed",
-      "to": {
-        "anchor": "left",
-        "objectId": "proposal",
-        "rowId": "id"
-      }
-    },
-    {
-      "arrow": "none",
-      "cardinality": {
-        "from": "0..*",
-        "to": "0..1"
-      },
-      "from": {
-        "anchor": "left",
-        "objectId": "patch",
-        "rowId": "path"
-      },
-      "id": "sa7",
-      "style": "dashed",
-      "to": {
-        "anchor": "left",
-        "objectId": "doc",
-        "rowId": "path"
-      }
-    },
-    {
-      "arrow": "none",
-      "cardinality": {
-        "from": "0..1",
-        "to": "0..1"
-      },
-      "from": {
-        "anchor": "left",
-        "objectId": "changeset",
-        "rowId": "compoundPatchId"
-      },
-      "id": "sa8",
-      "style": "dashed",
-      "to": {
-        "anchor": "right",
-        "objectId": "patch",
-        "rowId": "patchId"
-      }
-    }
-  ],
+  "schemaVersion": 1,
+  "id": "stored-artifacts",
+  "title": "Docs System Stored Artifacts",
   "description": "Docs System stored artifacts showing DocDocument, DocBlock, DocAnnotation, StoredPatch, DocChangeSet, and DocProposal with crow's-foot relations and links to their child state-shape contracts.",
   "family": "data-model",
-  "id": "stored-artifacts",
   "mode": "diagram",
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  },
   "objects": [
     {
-      "color": "white",
-      "geometry": {
-        "height": 760,
-        "width": 1800,
-        "x": 60,
-        "y": 40
-      },
       "id": "page-frame",
+      "type": "section",
+      "text": "Docs System Stored Artifacts",
+      "color": "white",
       "parentId": null,
+      "geometry": {
+        "x": 60,
+        "y": 40,
+        "width": 1800,
+        "height": 760
+      },
       "style": {
         "shape": "section"
-      },
-      "text": "Docs System Stored Artifacts",
-      "type": "section"
+      }
     },
     {
-      "color": "gray",
-      "geometry": {
-        "height": 212,
-        "width": 380,
-        "x": 280,
-        "y": 120
-      },
       "id": "patch",
+      "type": "entity",
+      "text": "StoredPatch",
+      "color": "gray",
       "parentId": "page-frame",
+      "geometry": {
+        "x": 280,
+        "y": 120,
+        "width": 380,
+        "height": 212
+      },
+      "style": {
+        "shape": "entity"
+      },
       "rows": [
         {
           "id": "patchId",
-          "key": "PK",
           "name": "patchId",
-          "type": "string (ledger key)"
+          "type": "string (ledger key)",
+          "key": "PK"
         },
         {
           "id": "docsRoot",
@@ -199,10 +56,10 @@
         },
         {
           "id": "path",
-          "key": "FK",
           "name": "path",
-          "optional": true,
-          "type": "string"
+          "type": "string",
+          "key": "FK",
+          "optional": true
         },
         {
           "id": "kind",
@@ -212,45 +69,45 @@
         {
           "id": "hashAfterApply",
           "name": "hashAfterApply",
-          "optional": true,
-          "type": "string"
+          "type": "string",
+          "optional": true
         },
         {
           "id": "inverse",
           "name": "inverse",
-          "optional": true,
-          "type": "DocOp[] | TreeOpInverse"
+          "type": "DocOp[] | TreeOpInverse",
+          "optional": true
         }
       ],
-      "stateShapeRef": "70-undo-and-history#b-uh-patch-shape",
+      "stateShapeRef": "70-undo-and-history#b-uh-patch-shape"
+    },
+    {
+      "id": "changeset",
+      "type": "entity",
+      "text": "DocChangeSet",
+      "color": "gray",
+      "parentId": "page-frame",
+      "geometry": {
+        "x": 760,
+        "y": 120,
+        "width": 340,
+        "height": 156
+      },
       "style": {
         "shape": "entity"
       },
-      "text": "StoredPatch",
-      "type": "entity"
-    },
-    {
-      "color": "gray",
-      "geometry": {
-        "height": 156,
-        "width": 340,
-        "x": 760,
-        "y": 120
-      },
-      "id": "changeset",
-      "parentId": "page-frame",
       "rows": [
         {
           "id": "id",
-          "key": "PK",
           "name": "id",
-          "type": "string"
+          "type": "string",
+          "key": "PK"
         },
         {
           "id": "entries",
-          "key": "FK",
           "name": "entries",
-          "type": "DocChangeSetEntry[]"
+          "type": "DocChangeSetEntry[]",
+          "key": "FK"
         },
         {
           "id": "status",
@@ -259,48 +116,48 @@
         },
         {
           "id": "compoundPatchId",
-          "key": "FK",
           "name": "compoundPatchId",
-          "optional": true,
-          "type": "string"
+          "type": "string",
+          "key": "FK",
+          "optional": true
         }
       ],
-      "stateShapeRef": "60-change-sets#b-cs-record-shape",
+      "stateShapeRef": "60-change-sets#b-cs-record-shape"
+    },
+    {
+      "id": "proposal",
+      "type": "entity",
+      "text": "DocProposal",
+      "color": "gray",
+      "parentId": "page-frame",
+      "geometry": {
+        "x": 1280,
+        "y": 220,
+        "width": 440,
+        "height": 184
+      },
       "style": {
         "shape": "entity"
       },
-      "text": "DocChangeSet",
-      "type": "entity"
-    },
-    {
-      "color": "gray",
-      "geometry": {
-        "height": 184,
-        "width": 440,
-        "x": 1280,
-        "y": 220
-      },
-      "id": "proposal",
-      "parentId": "page-frame",
       "rows": [
         {
           "id": "id",
-          "key": "PK",
           "name": "id",
-          "type": "string"
+          "type": "string",
+          "key": "PK"
         },
         {
           "id": "baseHash",
-          "key": "FK",
           "name": "baseHash",
-          "type": "string"
+          "type": "string",
+          "key": "FK"
         },
         {
           "id": "annotationId",
-          "key": "FK",
           "name": "annotationId",
-          "optional": true,
-          "type": "string"
+          "type": "string",
+          "key": "FK",
+          "optional": true
         },
         {
           "id": "ops",
@@ -313,29 +170,29 @@
           "type": "\"staged\" | \"accepted\" | \"rejected\""
         }
       ],
-      "stateShapeRef": "60-change-sets#b-cs-prop-shape",
+      "stateShapeRef": "60-change-sets#b-cs-prop-shape"
+    },
+    {
+      "id": "doc",
+      "type": "entity",
+      "text": "DocDocument",
+      "color": "gray",
+      "parentId": "page-frame",
+      "geometry": {
+        "x": 300,
+        "y": 460,
+        "width": 320,
+        "height": 184
+      },
       "style": {
         "shape": "entity"
       },
-      "text": "DocProposal",
-      "type": "entity"
-    },
-    {
-      "color": "gray",
-      "geometry": {
-        "height": 184,
-        "width": 320,
-        "x": 300,
-        "y": 460
-      },
-      "id": "doc",
-      "parentId": "page-frame",
       "rows": [
         {
           "id": "id",
-          "key": "PK",
           "name": "id",
-          "type": "string"
+          "type": "string",
+          "key": "PK"
         },
         {
           "id": "path",
@@ -349,9 +206,9 @@
         },
         {
           "id": "root",
-          "key": "FK",
           "name": "root",
-          "type": "string"
+          "type": "string",
+          "key": "FK"
         },
         {
           "id": "blocks",
@@ -359,29 +216,29 @@
           "type": "Record<id, DocBlock>"
         }
       ],
-      "stateShapeRef": "10-document-tree#b-dt3-doc-shape",
+      "stateShapeRef": "10-document-tree#b-dt3-doc-shape"
+    },
+    {
+      "id": "block",
+      "type": "entity",
+      "text": "DocBlock",
+      "color": "gray",
+      "parentId": "page-frame",
+      "geometry": {
+        "x": 760,
+        "y": 580,
+        "width": 240,
+        "height": 156
+      },
       "style": {
         "shape": "entity"
       },
-      "text": "DocDocument",
-      "type": "entity"
-    },
-    {
-      "color": "gray",
-      "geometry": {
-        "height": 156,
-        "width": 240,
-        "x": 760,
-        "y": 580
-      },
-      "id": "block",
-      "parentId": "page-frame",
       "rows": [
         {
           "id": "id",
-          "key": "PK",
           "name": "id",
-          "type": "string"
+          "type": "string",
+          "key": "PK"
         },
         {
           "id": "type",
@@ -395,40 +252,40 @@
         },
         {
           "id": "children",
-          "key": "FK",
           "name": "children",
-          "type": "string[]"
+          "type": "string[]",
+          "key": "FK"
         }
       ],
-      "stateShapeRef": "10-document-tree#b-dt3-doc-shape",
+      "stateShapeRef": "10-document-tree#b-dt3-doc-shape"
+    },
+    {
+      "id": "ann",
+      "type": "entity",
+      "text": "DocAnnotation",
+      "color": "gray",
+      "parentId": "page-frame",
+      "geometry": {
+        "x": 1380,
+        "y": 560,
+        "width": 320,
+        "height": 156
+      },
       "style": {
         "shape": "entity"
       },
-      "text": "DocBlock",
-      "type": "entity"
-    },
-    {
-      "color": "gray",
-      "geometry": {
-        "height": 156,
-        "width": 320,
-        "x": 1380,
-        "y": 560
-      },
-      "id": "ann",
-      "parentId": "page-frame",
       "rows": [
         {
           "id": "id",
-          "key": "PK",
           "name": "id",
-          "type": "string"
+          "type": "string",
+          "key": "PK"
         },
         {
           "id": "target",
-          "key": "FK",
           "name": "target",
-          "type": "AnnotationTarget"
+          "type": "AnnotationTarget",
+          "key": "FK"
         },
         {
           "id": "intent",
@@ -441,19 +298,162 @@
           "type": "\"open\" | \"resolved\""
         }
       ],
-      "stateShapeRef": "30-annotations#b-ann3-doc-shape",
-      "style": {
-        "shape": "entity"
-      },
-      "text": "DocAnnotation",
-      "type": "entity"
+      "stateShapeRef": "30-annotations#b-ann3-doc-shape"
     }
   ],
-  "schemaVersion": 1,
-  "title": "Docs System Stored Artifacts",
-  "viewport": {
-    "x": 0,
-    "y": 0,
-    "zoom": 1
-  }
+  "connections": [
+    {
+      "id": "sa1",
+      "from": {
+        "objectId": "doc",
+        "rowId": "blocks",
+        "anchor": "right"
+      },
+      "to": {
+        "objectId": "block",
+        "rowId": "id",
+        "anchor": "left"
+      },
+      "style": "solid",
+      "arrow": "none",
+      "cardinality": {
+        "from": "1",
+        "to": "1..*"
+      }
+    },
+    {
+      "id": "sa2",
+      "from": {
+        "objectId": "block",
+        "rowId": "children",
+        "anchor": "right"
+      },
+      "to": {
+        "objectId": "block",
+        "rowId": "id",
+        "anchor": "right"
+      },
+      "style": "solid",
+      "arrow": "none",
+      "cardinality": {
+        "from": "0..1",
+        "to": "0..*"
+      }
+    },
+    {
+      "id": "sa3",
+      "from": {
+        "objectId": "ann",
+        "rowId": "target",
+        "anchor": "left"
+      },
+      "to": {
+        "objectId": "block",
+        "rowId": "id",
+        "anchor": "right"
+      },
+      "style": "dashed",
+      "arrow": "none",
+      "cardinality": {
+        "from": "0..*",
+        "to": "0..1"
+      }
+    },
+    {
+      "id": "sa4",
+      "from": {
+        "objectId": "proposal",
+        "rowId": "baseHash",
+        "anchor": "left"
+      },
+      "to": {
+        "objectId": "doc",
+        "rowId": "contentHash",
+        "anchor": "right"
+      },
+      "style": "dashed",
+      "arrow": "none",
+      "cardinality": {
+        "from": "0..*",
+        "to": "0..1"
+      }
+    },
+    {
+      "id": "sa5",
+      "from": {
+        "objectId": "proposal",
+        "rowId": "annotationId",
+        "anchor": "right"
+      },
+      "to": {
+        "objectId": "ann",
+        "rowId": "id",
+        "anchor": "right"
+      },
+      "style": "dashed",
+      "arrow": "none",
+      "cardinality": {
+        "from": "0..*",
+        "to": "0..1"
+      }
+    },
+    {
+      "id": "sa6",
+      "from": {
+        "objectId": "changeset",
+        "rowId": "entries",
+        "anchor": "right"
+      },
+      "to": {
+        "objectId": "proposal",
+        "rowId": "id",
+        "anchor": "left"
+      },
+      "style": "dashed",
+      "arrow": "none",
+      "cardinality": {
+        "from": "0..*",
+        "to": "0..*"
+      }
+    },
+    {
+      "id": "sa7",
+      "from": {
+        "objectId": "patch",
+        "rowId": "path",
+        "anchor": "left"
+      },
+      "to": {
+        "objectId": "doc",
+        "rowId": "path",
+        "anchor": "left"
+      },
+      "style": "dashed",
+      "arrow": "none",
+      "cardinality": {
+        "from": "0..*",
+        "to": "0..1"
+      }
+    },
+    {
+      "id": "sa8",
+      "from": {
+        "objectId": "changeset",
+        "rowId": "compoundPatchId",
+        "anchor": "left"
+      },
+      "to": {
+        "objectId": "patch",
+        "rowId": "patchId",
+        "anchor": "right"
+      },
+      "style": "dashed",
+      "arrow": "none",
+      "cardinality": {
+        "from": "0..1",
+        "to": "0..1"
+      }
+    }
+  ],
+  "annotations": []
 }

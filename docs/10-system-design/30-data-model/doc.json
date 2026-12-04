@@ -475,7 +475,16 @@
       "props": {},
       "text": [
         {
-          "insert": "Six stored records anchor document state, review proposals, change sets, and undo patches. Each entity card links to its child state-shape contract:"
+          "insert": "Six stored records anchor document state, review proposals, change sets, and undo patches. Each entity card carries a "
+        },
+        {
+          "insert": "stateShapeRef",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " targeting its child state-shape contract:"
         }
       ],
       "children": []

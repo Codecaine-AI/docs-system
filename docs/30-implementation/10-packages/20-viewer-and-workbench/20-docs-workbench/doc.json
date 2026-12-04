@@ -289,7 +289,7 @@
       },
       "text": [
         {
-          "insert": "The workbench shell applies and stores the active theme, loading the shared "
+          "insert": "The shell loads the "
         },
         {
           "insert": "Global theme",
@@ -310,7 +310,7 @@
           }
         },
         {
-          "insert": " or falling back to "
+          "insert": ", a saved per-project theme on unlocked hosts, or "
         },
         {
           "insert": "themes/default/theme.json",

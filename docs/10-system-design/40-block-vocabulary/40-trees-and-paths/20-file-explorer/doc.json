@@ -990,12 +990,12 @@
           "insert": " in "
         },
         {
-          "insert": "packages/docs-viewer/src/components/file-explorer/FileExplorer.tsx",
+          "insert": "packages/docs-viewer/src/components/file-explorer/FileExplorer.ts",
           "attributes": {
             "code": true,
             "reference": {
               "kind": "source",
-              "path": "packages/docs-viewer/src/components/file-explorer/FileExplorer.tsx"
+              "path": "packages/docs-viewer/src/components/file-explorer/FileExplorer.ts"
             }
           }
         },

@@ -1552,12 +1552,12 @@
           "insert": " ("
         },
         {
-          "insert": "theme-folders.ts",
+          "insert": "theme-folders/index.ts",
           "attributes": {
             "code": true,
             "reference": {
               "kind": "source",
-              "path": "packages/docs-workbench/web/src/theme/theme-folders.ts"
+              "path": "packages/docs-workbench/web/src/theme/theme-folders/index.ts"
             }
           }
         },

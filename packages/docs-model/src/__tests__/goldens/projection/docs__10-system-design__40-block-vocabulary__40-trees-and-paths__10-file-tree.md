@@ -190,7 +190,7 @@ Every `apply` is pure: entries go in, a props patch `{ entries }` comes out, and
 
 ## Theme
 
-This block's theme file is `components/file-tree.json` in the active theme folder. By default that folder is the Global theme at `~/.local/state/codecaine-docs/themes/global/`. A repo `themes/<id>/` folder is active only when the host serves no Global theme. Every value is one string for both modes or a `{ light, dark }` pair, validated against `THEME_TOKEN_REGISTRY` in `theme-folders.ts`. The contract is Theming.
+This block's theme file is `components/file-tree.json` in the active theme folder. By default that folder is the Global theme at `~/.local/state/codecaine-docs/themes/global/`. A repo `themes/<id>/` folder is active only when the host serves no Global theme. Every value is one string for both modes or a `{ light, dark }` pair, validated against `THEME_TOKEN_REGISTRY` in `theme-folders/index.ts`. The contract is Theming.
 
 | Key | CSS variable | Styles |
 | --- | --- | --- |

@@ -108,7 +108,7 @@ peekContainer?: HTMLElement  # A host element outside the editor. Read only with
 
 Run bun packages/docs-publish/build.ts from the docs-system root. Then run npm pack ./packages/docs-publish. Build output includes the Node publisher with HarfBuzz's WASM file, browser chunks, generated component CSS, the measured fonts, and provenance.json. A host can pin the archive in its lockfile and build under Node without Bun, workspace symlinks, or access to this checkout.
 
-Current archive builds ship at 0.1.0-proof.47 and export `./search`, `./editor`, `./editor.css`, `./fonts.css`, and `docsThemeHead()`, with `appEmbeds` supported in `DraftEditorOptions`. Every tar file embeds `dist/provenance.json` recording clean commit SHAs for docs-system, canvas, and sequence.
+Current archive builds ship at 0.1.0-proof.47 and export `./search`, `./editor`, `./editor.css`, `./fonts.css`, and `docsThemeHead()`, with `appEmbeds` supported in `DraftEditorOptions`. Every tar file embeds `dist/provenance.json` recording commit SHAs for docs-system, canvas, and sequence plus a `dirty` flag for uncommitted changes.
 
 ## Verification and Limits
 

@@ -44,7 +44,7 @@ Follow the two groups below to inspect each child contract page.
 
 ## Stored Artifacts
 
-Six stored records anchor document state, review proposals, change sets, and undo patches. Each entity card links to its child state-shape contract:
+Six stored records anchor document state, review proposals, change sets, and undo patches. Each entity card carries a `stateShapeRef` targeting its child state-shape contract:
 
 <!-- canvas: ./assets/canvases/stored-artifacts.canvas.json -->
 

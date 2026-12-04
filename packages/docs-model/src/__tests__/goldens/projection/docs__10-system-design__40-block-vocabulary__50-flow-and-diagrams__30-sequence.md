@@ -174,7 +174,7 @@ The markdown projection is one comment line, a greppable reference, not the diag
 
 ## Theme
 
-The docs theme owns one token here: the `sequence` entry of `THEME_TOKEN_REGISTRY` (`theme-folders.ts`) registers `border`, set through `components/sequence.json` in the active theme folder. By default that folder is the Global theme at `~/.local/state/codecaine-docs/themes/global/`. Diagram visuals live in the `SequenceDocument`'s own `style` section, edited through `sequence.setStyle`. See Theming for the contract this deviates from.
+The docs theme owns one token here: the `sequence` entry of `THEME_TOKEN_REGISTRY` (`theme-folders/index.ts`) registers `border`, set through `components/sequence.json` in the active theme folder. By default that folder is the Global theme at `~/.local/state/codecaine-docs/themes/global/`. Diagram visuals live in the `SequenceDocument`'s own `style` section, edited through `sequence.setStyle`. See Theming for the contract this deviates from.
 
 - `--docs-sequence-border`
 

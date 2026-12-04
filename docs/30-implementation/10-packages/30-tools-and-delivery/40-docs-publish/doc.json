@@ -1235,7 +1235,16 @@
           }
         },
         {
-          "insert": " recording clean commit SHAs for docs-system, canvas, and sequence."
+          "insert": " recording commit SHAs for docs-system, canvas, and sequence plus a "
+        },
+        {
+          "insert": "dirty",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " flag for uncommitted changes."
         }
       ],
       "children": []
