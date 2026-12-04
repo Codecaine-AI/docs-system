@@ -68,7 +68,7 @@ function canvasRuntimeEntries(): readonly { key: string; file: string }[] {
       ...guideKeys.map((key) => ({ key, file: "" })),
     ];
   }
-  const entry = createRequire(import.meta.url).resolve("@codecaine-ai/canvas/family-guides");
+  const entry = createRequire(join(PACKAGE_ROOT, "package.json")).resolve("@codecaine-ai/canvas/family-guides");
   const authoringDir = dirname(entry);
   return [
     { key: familyGuidesKey, file: entry },
