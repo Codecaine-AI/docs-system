@@ -1,8 +1,10 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Config, Data, Effect } from "effect";
+import { FAMILY_GUIDE_IDS, getCanvasFamilyGuides } from "@codecaine-ai/canvas/family-guides";
 import { WRITING_GUIDE } from "@codecaine-ai/sequence/language";
 import {
   AUTHORING_BUNDLES,
@@ -39,13 +41,47 @@ export type GuidanceSnapshot = {
 const hashGuidanceContent = (content: string): string => createHash("sha256").update(content).digest("hex");
 /** The chart guides, one docs_guidance topic per chartType. */
 const CHART_GUIDES_SOURCE = "packages/docs-model/src/components/chart/guide.ts";
-const runtimeFiles = [
+/** The five Canvas diagram family guides, served under their bare family IDs. */
+export const CANVAS_FAMILY_GUIDES_SOURCE = "@codecaine-ai/canvas/family-guides";
+const CANVAS_FAMILY_COVERS: Readonly<Record<string, string>> = {
+  "system-map": "Canvas system-map family guide: components, ownership sections, boundaries, and budget.",
+  flow: "Canvas flow family guide: ordered steps, decisions, error branches, and budget.",
+  hierarchy: "Canvas hierarchy family guide: single-parent trees, depth limit, and layout rules.",
+  "state-machine": "Canvas state-machine family guide: states, guarded transitions, self-loops, and budget.",
+  "data-model": "Canvas data-model family guide: entity cards, per-section budget, row wires, and crow's-foot cardinality.",
+};
+const repoRuntimeFiles = [
   "packages/docs-model/src/authoring-guidance.ts",
   "packages/docs-model/src/block-choice.ts",
   "packages/docs-model/src/visual-component-guidance.ts",
   "packages/docs-model/src/project-markdown.ts",
   CHART_GUIDES_SOURCE,
   ...componentGuidance().map(component => `packages/docs-model/src/components/${component.name}/manifest.ts`),
+];
+
+function canvasRuntimeEntries(): readonly { key: string; file: string }[] {
+  const familyGuidesKey = "@codecaine-ai/canvas/authoring/family-guides.ts";
+  const guideKeys = FAMILY_GUIDE_IDS.map((id) => `@codecaine-ai/canvas/authoring/guides/${id}.prompt.json`);
+  if (typeof __DOCS_RUNTIME_SOURCES__ !== "undefined" && __DOCS_RUNTIME_SOURCES__[familyGuidesKey]) {
+    return [
+      { key: familyGuidesKey, file: "" },
+      ...guideKeys.map((key) => ({ key, file: "" })),
+    ];
+  }
+  const entry = createRequire(join(PACKAGE_ROOT, "package.json")).resolve("@codecaine-ai/canvas/family-guides");
+  const authoringDir = dirname(entry);
+  return [
+    { key: familyGuidesKey, file: entry },
+    ...FAMILY_GUIDE_IDS.map((id) => ({
+      key: `@codecaine-ai/canvas/authoring/guides/${id}.prompt.json`,
+      file: join(authoringDir, "guides", `${id}.prompt.json`),
+    })),
+  ];
+}
+
+const runtimeEntries = (): readonly { key: string; file: string }[] => [
+  ...repoRuntimeFiles.map((path) => ({ key: path, file: join(REPO_ROOT, path) })),
+  ...canvasRuntimeEntries(),
 ];
 // JavaScript metadata is imported once. A service restart is necessary after its sources change.
 declare const __DOCS_RUNTIME_SOURCES__: Record<string, string> | undefined;
@@ -116,6 +152,13 @@ export const chartGuidesSection = (): string => [
   `</chart_guides>`,
 ].join("\n");
 
+/** The five Canvas family guides section, split into bare family topics. */
+export const canvasFamilyGuidesSection = (): string => [
+  `<canvas_family_guides source="${CANVAS_FAMILY_GUIDES_SOURCE}">`,
+  ...getCanvasFamilyGuides().map(guide => `<canvas_family_guide topic="${guide.id}">\n${guide.text}\n</canvas_family_guide>`),
+  `</canvas_family_guides>`,
+].join("\n");
+
 /** Guidance could not be read: a file is missing or not a valid doc, a section is missing, or the runtime changed. */
 class GuidanceInvalid extends Data.TaggedError("GuidanceInvalid")<{ readonly message: string }> {}
 
@@ -123,10 +166,10 @@ const read = (file: string) =>
   Effect.tryPromise({ try: () => readFile(file, "utf8"), catch: (cause) => new GuidanceInvalid({ message: cause instanceof Error ? cause.message : String(cause) }) });
 
 /** The hash of each runtime file when this process started: hashed once, at module load. */
-const initialRuntimeSources = Effect.runPromise(Effect.forEach(runtimeFiles, (path) =>
-  typeof __DOCS_RUNTIME_SOURCES__ !== "undefined" && __DOCS_RUNTIME_SOURCES__[path]
-    ? Effect.succeed({ path, hash: __DOCS_RUNTIME_SOURCES__[path] })
-    : read(join(REPO_ROOT, path)).pipe(Effect.map((content) => ({ path, hash: hashGuidanceContent(content) }))), { concurrency: "unbounded" }));
+const initialRuntimeSources = Effect.runPromise(Effect.forEach(runtimeEntries(), ({ key, file }) =>
+  typeof __DOCS_RUNTIME_SOURCES__ !== "undefined" && __DOCS_RUNTIME_SOURCES__[key]
+    ? Effect.succeed({ path: key, file, hash: __DOCS_RUNTIME_SOURCES__[key] })
+    : read(file).pipe(Effect.map((content) => ({ path: key, file, hash: hashGuidanceContent(content) }))), { concurrency: "unbounded" }));
 
 const renderChecked = (file: string, content: string) => Effect.gen(function* () {
   const parsed = yield* Effect.try({ try: (): unknown => JSON.parse(content), catch: () => new GuidanceInvalid({ message: `Authoring guidance is not valid JSON: ${file}` }) });
@@ -165,13 +208,15 @@ export const loadGuidanceEffect = Effect.fn("guidance.load")(function* (options:
   const managed = readSetting(Config.String("CODECAINE_DOCS_MANAGED").pipe(Config.withDefault(""))) === "1";
   const initialSources = yield* Effect.tryPromise({ try: () => initialRuntimeSources, catch: (cause) => cause instanceof GuidanceInvalid ? cause : new GuidanceInvalid({ message: String(cause) }) });
   for (const initial of initialSources) {
-    const current = hashGuidanceContent(yield* read(join(REPO_ROOT, initial.path)));
-    if (current !== initial.hash && !managed) return yield* new GuidanceInvalid({ message: `Authoring runtime changed: ${initial.path}. Restart the Docs System service before beginning a new task.` });
+    if (!managed) {
+      const current = hashGuidanceContent(yield* read(initial.file));
+      if (current !== initial.hash) return yield* new GuidanceInvalid({ message: `Authoring runtime changed: ${initial.path}. Restart the Docs System service before beginning a new task.` });
+    }
     sources.push({ path: initial.path, sha256: initial.hash, kind: initial.path.endsWith("manifest.ts") ? "component-manifest" : "renderer" });
   }
   const trimmedSequenceGuide = trimLintedSequenceWritingGuide(WRITING_GUIDE);
   sources.push({ path: SEQUENCE_WRITING_SOURCE, sha256: hashGuidanceContent(trimmedSequenceGuide), kind: "sequence-writing" });
-  const text = `${assembleAuthoringGuidance(docsRoot, inputs)}\n${sequenceWritingSection(WRITING_GUIDE)}\n${chartGuidesSection()}`;
+  const text = `${assembleAuthoringGuidance(docsRoot, inputs)}\n${sequenceWritingSection(WRITING_GUIDE)}\n${chartGuidesSection()}\n${canvasFamilyGuidesSection()}`;
   // Include the projection itself so a changed projection dependency cannot keep the old identity.
   const problem = splitTopics({ text }).problem;
   if (problem) return yield* new GuidanceInvalid({ message: problem });
@@ -201,7 +246,16 @@ const STANDARDS_COVERS: Readonly<Record<string, string>> = {
   "10-system-design/10-doc-standards/50-code-mapping": "Optional code mapping standard. Read when linking docs directly to repo-relative source files, symbols, or lines.",
 };
 /** Topic names in index order. Each stays small enough for a client to show inline, except `all`, the unsplit text. */
-export const GUIDANCE_TOPICS: readonly string[] = ["style", "workflow", "components", ...STANDARDS_BUNDLES.map(standardsTopic), "sequence-writing", ...CHART_GUIDES.map(guide => guide.topic), "all"];
+export const GUIDANCE_TOPICS: readonly string[] = [
+  "style",
+  "workflow",
+  "components",
+  ...STANDARDS_BUNDLES.map(standardsTopic),
+  "sequence-writing",
+  ...CHART_GUIDES.map(guide => guide.topic),
+  ...FAMILY_GUIDE_IDS,
+  "all",
+];
 const unescapeAttribute = (value: string): string => value.replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 
 /**
@@ -238,6 +292,7 @@ function splitTopics(snapshot: Pick<GuidanceSnapshot, "text">): { topics: Guidan
   const standards = section("docs_structure_standards");
   const workflow = section("docs_editor_workflow");
   const chart = section("chart_guides");
+  const canvasFamily = section("canvas_family_guides");
   const topics: GuidanceTopic[] = [
     { topic: "style", title: "Style Guide", covers: `Style guide pages ${STYLE_GUIDE_BUNDLES.map(bundle => page(style, bundle).title).join(", ").replace(/, ([^,]*)$/, " and $1")}. Required once per task before the first edit.`, text: style.join("\n") },
     { topic: "workflow", title: page(workflow, WORKFLOW_BUNDLES[0]!).title, covers: "Editor workflow: the task steps, requests, page titles, page and asset management, and html blocks.", text: workflow.join("\n") },
@@ -253,6 +308,17 @@ function splitTopics(snapshot: Pick<GuidanceSnapshot, "text">): { topics: Guidan
       const end = start < 0 ? -1 : chart.indexOf("</chart_guide>", start);
       if (end < 0) missing(`Authoring guidance has no ${guide.topic} chart guide.`);
       return { topic: guide.topic, title: guide.title, covers: guide.covers, text: end < 0 ? "" : [chart[0]!, ...chart.slice(start, end + 1), chart.at(-1)!].join("\n") };
+    }),
+    ...getCanvasFamilyGuides().map(guide => {
+      const start = canvasFamily.indexOf(`<canvas_family_guide topic="${guide.id}">`);
+      const end = start < 0 ? -1 : canvasFamily.indexOf("</canvas_family_guide>", start);
+      if (end < 0) missing(`Authoring guidance has no ${guide.id} canvas family guide.`);
+      return {
+        topic: guide.id,
+        title: guide.title,
+        covers: CANVAS_FAMILY_COVERS[guide.id] ?? `${guide.title} guide.`,
+        text: end < 0 ? "" : [canvasFamily[0]!, ...canvasFamily.slice(start, end + 1), canvasFamily.at(-1)!].join("\n"),
+      };
     }),
     { topic: "all", title: "All Guidance", covers: "Every topic in one text. Prefer single topics.", text: snapshot.text },
   ];

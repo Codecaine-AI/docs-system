@@ -190,7 +190,7 @@
       },
       "text": [
         {
-          "insert": "Partly built: Canvas ships Phase 1, the entity card and the "
+          "insert": "Partly built: Canvas ships Phase 1 and Phase 4 (section-grouped "
         },
         {
           "insert": "data-model",
@@ -199,7 +199,16 @@
           }
         },
         {
-          "insert": " family. The inline "
+          "insert": " boards, entity cards, and the "
+        },
+        {
+          "insert": "crows-foot",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " default). The inline "
         },
         {
           "insert": "erd",
@@ -208,7 +217,7 @@
           }
         },
         {
-          "insert": " block, the generators, and the layout engine are proposals."
+          "insert": " block lowers to a Canvas document through one shared renderer (settled), while the block build, generators, and layout engine remain planned."
         }
       ],
       "children": []
@@ -3158,16 +3167,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Build one entity and relationship model, then host it twice. The canvas "
-        },
-        {
-          "insert": "entity",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " card (option 2) ships first, and the inline "
+          "insert": "Build one entity and relationship model, then host it twice. The canvas entity card (option 2) ships first, and the inline "
         },
         {
           "insert": "erd",
@@ -3176,7 +3176,25 @@
           }
         },
         {
-          "insert": " block (option 1) follows. The text DSL (option 4) survives only as the agent projection and generator format. Option 3 is deferred, because a generator that reads state-shape blocks gives the same single source."
+          "insert": " block (option 1) follows. Both hosts draw through "
+        },
+        {
+          "insert": "@codecaine-ai/canvas/render",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "CanvasViewer",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", so one router places every line end, cardinality mark, and self-loop. The text DSL (option 4) survives only as the agent projection and generator format."
         }
       ],
       "children": []
@@ -3915,7 +3933,34 @@
       "props": {},
       "text": [
         {
-          "insert": "One renderer serves the viewer, static export, and PDF, as the sequence renderer does. The model carries no styles, so the renderer owns every color and line."
+          "insert": "One renderer serves the viewer, static export, and PDF. The inline "
+        },
+        {
+          "insert": "erd",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " block lowers its model to a Canvas document and draws through "
+        },
+        {
+          "insert": "@codecaine-ai/canvas/render",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "CanvasViewer",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Both hosts share one card renderer and orthogonal router, and the renderer owns every color and line."
         }
       ],
       "children": []
@@ -4249,7 +4294,16 @@
       },
       "text": [
         {
-          "insert": "Route the attached lines orthogonally around the cards."
+          "insert": "Lower the placed cards and row attachments to a Canvas document so "
+        },
+        {
+          "insert": "@codecaine-ai/canvas/render",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " routes every line and cardinality end."
         }
       ],
       "children": []
@@ -5025,7 +5079,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Canvas ships Phase 1, the entity card and the "
+          "insert": "Canvas ships Phase 1 and Phase 4 with entity cards, section-grouped "
         },
         {
           "insert": "data-model",
@@ -5034,7 +5088,25 @@
           }
         },
         {
-          "insert": " family, so a board draws an ERD today. Phase 2 is the smallest cut of the inline block. The earlier Phase 0, guidance for a section-and-row board, is dropped, because entity cards replace that workaround."
+          "insert": " boards, and the "
+        },
+        {
+          "insert": "crows-foot",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " default. Option A settles the shared renderer for Phase 2, where the inline "
+        },
+        {
+          "insert": "erd",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " block is planned, and Phase 5 adds field anchors and change badges."
         }
       ],
       "children": []
@@ -5052,155 +5124,36 @@
         "rows": [
           [
             "1",
-            [
-              {
-                "insert": "Canvas "
-              },
-              {
-                "insert": "entity",
-                "attributes": {
-                  "code": true
-                }
-              },
-              {
-                "insert": " card, row wire ends, cardinality marks as text or crow's foot, routed self-loops, the "
-              },
-              {
-                "insert": "data-model",
-                "attributes": {
-                  "code": true
-                }
-              },
-              {
-                "insert": " family and its budget, "
-              },
-              {
-                "insert": "place_entity",
-                "attributes": {
-                  "code": true
-                }
-              },
-              {
-                "insert": " and "
-              },
-              {
-                "insert": "edit_rows",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
+            "Canvas entity card, row wire ends, cardinality marks as text or crow's foot, routed self-loops, data-model family, place_entity and edit_rows",
             "The trace-store board under Problem draws 6 tables and 14 links, 4 of them self-references",
             "Built"
           ],
           [
             "2",
-            [
-              {
-                "insert": "erd",
-                "attributes": {
-                  "code": true
-                }
-              },
-              {
-                "insert": " block, keyed actions, "
-              },
-              {
-                "insert": "all",
-                "attributes": {
-                  "code": true
-                }
-              },
-              {
-                "insert": " and "
-              },
-              {
-                "insert": "keys",
-                "attributes": {
-                  "code": true
-                }
-              },
-              {
-                "insert": " levels, elkjs layout, crow's foot SVG, save-time lint"
-              }
-            ],
-            "An agent writes the trace-store ERD for the Observability Model page through typed actions",
-            "Proposed"
+            "erd block, keyed actions, all and keys levels, elkjs placement, lowered to a Canvas document via @codecaine-ai/canvas/render and CanvasViewer, save-time lint",
+            "An agent writes the trace-store ERD through typed actions and both hosts share one router",
+            "Settled design (q2 = A)"
           ],
           [
             "3",
-            [
-              {
-                "insert": "Drizzle and TypeBox generators, "
-              },
-              {
-                "insert": "source",
-                "attributes": {
-                  "code": true
-                }
-              },
-              {
-                "insert": " indexing, "
-              },
-              {
-                "insert": "erd.source-drift",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
-            [
-              {
-                "insert": "A column added to "
-              },
-              {
-                "insert": "agent_runs",
-                "attributes": {
-                  "code": true
-                }
-              },
-              {
-                "insert": " surfaces as a "
-              },
-              {
-                "insert": "docs_check",
-                "attributes": {
-                  "code": true
-                }
-              },
-              {
-                "insert": " finding"
-              }
-            ],
-            "Proposed"
+            "Drizzle and TypeBox generators, source indexing, erd.source-drift",
+            "A column added to agent_runs surfaces as a docs_check finding",
+            "Planned"
           ],
           [
             "4",
-            [
-              {
-                "insert": "names",
-                "attributes": {
-                  "code": true
-                }
-              },
-              {
-                "insert": " level, neighbor highlight, change badges, "
-              },
-              {
-                "insert": "nodeId",
-                "attributes": {
-                  "code": true
-                }
-              },
-              {
-                "insert": " field anchors"
-              }
-            ],
+            "Section-grouped data-model boards with per-section entity budget, crows-foot default, tightened docs-mcp prompts, and the one-renderer decision for both hosts",
+            "Data-model boards across the corpus pass canvas_check and docs_check with 0 errors",
+            "Built"
+          ],
+          [
+            "5",
+            "names level, neighbor highlight, change badges, nodeId field anchors",
             "A reviewer comments on one field, and a plan shows an added field",
-            "Proposed"
+            "Planned"
           ]
         ],
-        "title": "ERD phases"
+        "title": "ERD phases, settled"
       },
       "children": []
     },
@@ -5658,7 +5611,34 @@
       "props": {},
       "text": [
         {
-          "insert": "Recommended default is no for Phase 2, because docs-viewer has no canvas dependency today."
+          "insert": "Ford settled this on 2026-12-04 as Option A (q2). The "
+        },
+        {
+          "insert": "erd",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " block lowers to a Canvas document and draws through "
+        },
+        {
+          "insert": "@codecaine-ai/canvas/render",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "CanvasViewer",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []
@@ -5669,7 +5649,22 @@
       "props": {},
       "text": [
         {
-          "insert": "The block routes its own row-attached lines. A later phase revisits sharing the canvas router."
+          "insert": "docs-viewer",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " takes a "
+        },
+        {
+          "insert": "@codecaine-ai/canvas",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " dependency so both hosts share one card renderer and one orthogonal router instead of maintaining two."
         }
       ],
       "children": []
@@ -5825,7 +5820,25 @@
       "props": {},
       "text": [
         {
-          "insert": "Settled on 2026-12-03: crow's-foot (`crows-foot`) is the default when `cardinalityNotation` is omitted, after side-by-side review of text vs crow's-foot boards."
+          "insert": "Ford settled this on 2026-12-03 after a side-by-side review. Crow's-foot ("
+        },
+        {
+          "insert": "crows-foot",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ") is the default when "
+        },
+        {
+          "insert": "cardinalityNotation",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " is omitted."
         }
       ],
       "children": []

@@ -17,6 +17,7 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.30.0",
     "@codecaine-ai/action-log": "workspace:*",
+    "@codecaine-ai/canvas": "workspace:*",
     "@codecaine-ai/docs-server": "workspace:*",
     "@codecaine-ai/sequence": "workspace:*",
     "@codecaine-ai/docs-model": "workspace:*",

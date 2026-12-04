@@ -188,7 +188,24 @@ describe("canvasFindings", () => {
     const findings = canvasFindings(loadBoard(DEFECT_BOARD), { finishing: true });
     expect(findings.map(({ rule, severity, at }) => ({ rule, severity, at }))).toEqual([
       { rule: "dangling-row", severity: "error", at: ["ghost", "events"] },
-      { rule: "family-limit", severity: "warning", at: undefined },
+      {
+        rule: "family-limit",
+        severity: "warning",
+        at: [
+          "runs",
+          "events",
+          "table_0",
+          "table_1",
+          "table_2",
+          "table_3",
+          "table_4",
+          "table_5",
+          "table_6",
+          "table_7",
+          "worker",
+          "poller",
+        ],
+      },
       { rule: "entity-row-budget", severity: "warning", at: ["events"] },
       { rule: "self-loop-clearance", severity: "warning", at: ["worker-retry", "poller-retry"] },
       { rule: "cardinality-end", severity: "warning", at: ["bare", "events", "runs"] },
