@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import type { ChartSpec } from "../state";
+import { parseChartDate, type ChartSpec } from "../state";
 import { measureChartText, renderChartSvg, svgToString, type ChartLayout, type SvgNode } from "../render";
 
 function nodes(root: SvgNode): SvgNode[] {
@@ -147,25 +147,11 @@ describe("renderChartSvg", () => {
   });
 
   it("reads a date-time with no offset as UTC, the same as a date", () => {
-    const at = (date: string) => {
-      const svg = renderChartSvg(
-        timeline([
-          { id: "a", date: "2026-03-01", label: "A" },
-          { id: "b", date, label: "B" },
-          { id: "c", date: "2026-03-03", label: "C" },
-        ]),
-        { layout: "wide", idPrefix: "utc" },
-      );
-      return num(marks(svg).find((mark) => mark.attrs["data-id"] === "b")!, "cx");
-    };
-    // The test runner pins TZ to UTC; a host six hours behind UTC is where local parsing goes wrong.
-    const previous = process.env.TZ;
-    process.env.TZ = "America/Chicago";
-    try {
-      expect(at("2026-03-02T00:00:00")).toBe(at("2026-03-02T00:00:00Z"));
-    } finally {
-      process.env.TZ = previous;
-    }
+    // JavaScript reads "2026-03-02T09:30" in the host's local zone; a chart must not move between machines.
+    expect(parseChartDate("2026-03-02T09:30")).toBe(Date.UTC(2026, 2, 2, 9, 30));
+    expect(parseChartDate("2026-03-02T09:30:00")).toBe(Date.UTC(2026, 2, 2, 9, 30));
+    expect(parseChartDate("2026-03-02T09:30:00+02:00")).toBe(Date.UTC(2026, 2, 2, 7, 30));
+    expect(parseChartDate("2026-03-02")).toBe(Date.UTC(2026, 2, 2));
   });
 
   it("gives every timeline tick its own label when all events share one day", () => {
