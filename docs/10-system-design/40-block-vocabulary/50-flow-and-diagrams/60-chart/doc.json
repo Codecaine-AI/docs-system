@@ -13,19 +13,33 @@
         "chart-h-example",
         "chart-example-lead",
         "chart-example",
+        "chart-h-catalog",
+        "chart-catalog-lead",
+        "chart-catalog-code",
         "chart-h-types",
         "chart-types-lead",
         "chart-types",
         "chart-h-state",
         "chart-state-lead",
         "chart-state",
+        "chart-h-actions",
+        "chart-actions",
         "chart-h-render",
         "chart-render-1",
         "chart-render-2",
         "chart-render-3",
+        "chart-render-5",
         "chart-render-4",
-        "chart-h-actions",
-        "chart-actions",
+        "chart-h-agent",
+        "chart-agent",
+        "chart-h-theme",
+        "chart-theme-lead",
+        "chart-theme-table",
+        "chart-theme-note",
+        "chart-h-feedback",
+        "chart-feedback-lead",
+        "chart-feedback-outline",
+        "chart-feedback-checks",
         "h-lints-and-checks",
         "p-lints-and-checks",
         "tbl-lints-and-checks"
@@ -130,6 +144,88 @@
       },
       "children": []
     },
+    "chart-h-catalog": {
+      "id": "chart-h-catalog",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Catalog Entry"
+        }
+      ],
+      "children": []
+    },
+    "chart-catalog-lead": {
+      "id": "chart-catalog-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The chart block is one entry in the Diagrams and Visuals group of "
+        },
+        {
+          "insert": "block-choice.ts",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", after "
+        },
+        {
+          "insert": "sequence",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Its "
+        },
+        {
+          "insert": "subtypeField",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " is "
+        },
+        {
+          "insert": "chartType",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and each of its 7 subtypes names a guide topic. Canvas uses the same slot with "
+        },
+        {
+          "insert": "subtypeField",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " family, so docs_begin lists chart and its subtypes with no new renderer code."
+        }
+      ],
+      "children": []
+    },
+    "chart-catalog-code": {
+      "id": "chart-catalog-code",
+      "type": "code",
+      "props": {
+        "language": "ts"
+      },
+      "text": [
+        {
+          "insert": "{\n  block: \"chart\",\n  shape: \"Numbers drawn as a bar, line, scatter, heatmap, timeline, Gantt or quadrant chart\",\n  useWhen: \"Show a takeaway in numbers or dates, and set chartType to the chart that fits the data.\",\n  notFor: \"Exact values a reader looks up (use structured-table) or boxes and wires (use canvas).\",\n  subtypeField: \"chartType\",\n  subtypes: [\n    {\n      id: \"bar\",\n      shape: \"One value per category\",\n      useWhen: \"Compare up to 8 categories in 1 or 2 series.\",\n      notFor: \"A trend over time (use chartType line).\",\n      guideTopic: \"chart-bar\",\n    },\n    // line, scatter, heatmap, timeline, gantt and quadrant follow in the same form\n  ],\n}"
+        }
+      ],
+      "children": []
+    },
     "chart-h-types": {
       "id": "chart-h-types",
       "type": "heading",
@@ -149,7 +245,16 @@
       "props": {},
       "text": [
         {
-          "insert": "Each row is one subtype of the chart catalog entry, with the guide topic an agent reads before it writes that chart type."
+          "insert": "Each row is one subtype of the chart catalog entry. docs_guidance serves its guide topic, and an agent reads that topic before it writes the chart type. A chart over its cap fails "
+        },
+        {
+          "insert": "chart.cap",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", so docs_check fails it."
         }
       ],
       "children": []
@@ -321,81 +426,6 @@
       },
       "children": []
     },
-    "chart-h-render": {
-      "id": "chart-h-render",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "Doc Renderer"
-        }
-      ],
-      "children": []
-    },
-    "chart-render-1": {
-      "id": "chart-render-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "One pure function, "
-        },
-        {
-          "insert": "renderChartSvg",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " in docs-model, draws the SVG with no DOM, so the workbench, static publish and the server PNG path share it."
-        }
-      ],
-      "children": []
-    },
-    "chart-render-2": {
-      "id": "chart-render-2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "It draws two fixed layouts, 360 and 720 units wide, from the spec alone, and a container query on the block shows one."
-        }
-      ],
-      "children": []
-    },
-    "chart-render-3": {
-      "id": "chart-render-3",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Every fill and stroke reads a "
-        },
-        {
-          "insert": "--docs-chart-*",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " token with its light value as the fallback."
-        }
-      ],
-      "children": []
-    },
-    "chart-render-4": {
-      "id": "chart-render-4",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A spec that fails its checks draws the invalid-block placeholder with the first finding."
-        }
-      ],
-      "children": []
-    },
     "chart-h-actions": {
       "id": "chart-h-actions",
       "type": "heading",
@@ -425,6 +455,405 @@
         },
         {
           "insert": " in docs_apply_ops, which checks the new props with checkStateProps."
+        }
+      ],
+      "children": []
+    },
+    "chart-h-render": {
+      "id": "chart-h-render",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Doc Renderer"
+        }
+      ],
+      "children": []
+    },
+    "chart-render-1": {
+      "id": "chart-render-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "One pure function, "
+        },
+        {
+          "insert": "renderChartSvg",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in docs-model, draws the SVG with no DOM. The workbench, static publish and the server PNG path share it."
+        }
+      ],
+      "children": []
+    },
+    "chart-render-2": {
+      "id": "chart-render-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "It draws two fixed layouts, 360 and 720 units wide, from the spec alone. A container query shows the wide layout when the block is 540 pixels wide or more."
+        }
+      ],
+      "children": []
+    },
+    "chart-render-3": {
+      "id": "chart-render-3",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Only the workbench makes a chart interactive. Each mark shows a tooltip, and each legend button hides or shows its series."
+        }
+      ],
+      "children": []
+    },
+    "chart-render-5": {
+      "id": "chart-render-5",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Static publish, the static export site and PDF export draw the same SVG with no script. Each mark keeps a native title with its label and value."
+        }
+      ],
+      "children": []
+    },
+    "chart-render-4": {
+      "id": "chart-render-4",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "A blank chart draws an empty-state note. A spec that fails its checks draws the invalid-block placeholder with the first finding."
+        }
+      ],
+      "children": []
+    },
+    "chart-h-agent": {
+      "id": "chart-h-agent",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Agent Renderer"
+        }
+      ],
+      "children": []
+    },
+    "chart-agent": {
+      "id": "chart-agent",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The agent view starts with a bold title line that names the chart type and focal item. The summary and a markdown table of the data follow it. docs_search and the publish search index read this form, so a search for the chart title finds the page."
+        }
+      ],
+      "children": []
+    },
+    "chart-h-theme": {
+      "id": "chart-h-theme",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Theme"
+        }
+      ],
+      "children": []
+    },
+    "chart-theme-lead": {
+      "id": "chart-theme-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Nine "
+        },
+        {
+          "insert": "--docs-chart-*",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " tokens set every chart color in the light and dark themes. The SVG reads each token with its light value as the fallback, so a static export with no theme CSS keeps the light colors."
+        }
+      ],
+      "children": []
+    },
+    "chart-theme-table": {
+      "id": "chart-theme-table",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Token",
+          "Light",
+          "Dark",
+          "Styles"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "insert": "--docs-chart-ink",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "#64748b",
+            "#8b949e",
+            "Marks that are not focal, and the one-series bar and line"
+          ],
+          [
+            [
+              {
+                "insert": "--docs-chart-muted",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "#475569",
+            "#a3acb6",
+            "Tick labels, axis labels, category names and the summary"
+          ],
+          [
+            [
+              {
+                "insert": "--docs-chart-rule",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "#e2e8f0",
+            "#30363d",
+            "Grid lines, quadrant thresholds and the empty-state border"
+          ],
+          [
+            [
+              {
+                "insert": "--docs-chart-accent",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "#d9572b",
+            "#f0794f",
+            "The focal mark, its value label and the gantt today line"
+          ],
+          [
+            [
+              {
+                "insert": "--docs-chart-series-1",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "#3b6fb6",
+            "#79a8e8",
+            "The first series in a chart with more than one series"
+          ],
+          [
+            [
+              {
+                "insert": "--docs-chart-series-2",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "#8a6d3b",
+            "#c9a66b",
+            "The second series"
+          ],
+          [
+            [
+              {
+                "insert": "--docs-chart-series-3",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "#3f8f6b",
+            "#6fc79b",
+            "The third series"
+          ],
+          [
+            [
+              {
+                "insert": "--docs-chart-series-4",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "#8b5fbf",
+            "#b591e6",
+            "The fourth series"
+          ],
+          [
+            [
+              {
+                "insert": "--docs-chart-series-5",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "#b04a7a",
+            "#e08ab4",
+            "The fifth series. A sixth series starts again at series-1"
+          ]
+        ],
+        "title": "Chart color tokens"
+      },
+      "children": []
+    },
+    "chart-theme-note": {
+      "id": "chart-theme-note",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "A theme folder sets these tokens in "
+        },
+        {
+          "insert": "components/chart.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", with the keys ink, mutedFg, rule, accent and series1 to series5. The server PNG resolves each token to its light value."
+        }
+      ],
+      "children": []
+    },
+    "chart-h-feedback": {
+      "id": "chart-h-feedback",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Write Feedback"
+        }
+      ],
+      "children": []
+    },
+    "chart-feedback-lead": {
+      "id": "chart-feedback-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "A write that touches a chart returns the feedback envelope with ok, hash and issues. The reply also holds a PNG of each touched chart as an image item. The outline shows the steps the server runs."
+        }
+      ],
+      "children": []
+    },
+    "chart-feedback-outline": {
+      "id": "chart-feedback-outline",
+      "type": "process-outline",
+      "props": {
+        "steps": [
+          {
+            "text": "Chart Write Feedback",
+            "steps": [
+              {
+                "text": "Check the Shape",
+                "steps": [
+                  {
+                    "text": "checkStateProps runs the TypeBox schema for the chartType"
+                  },
+                  {
+                    "text": "A bad shape refuses the write, and nothing saves"
+                  }
+                ]
+              },
+              {
+                "text": "Run the Chart Lints",
+                "steps": [
+                  {
+                    "text": "Each broken cap, minimum, text, id, focal or date rule adds one issue"
+                  },
+                  {
+                    "text": "Each issue names the check, the block and the field path"
+                  }
+                ]
+              },
+              {
+                "text": "Render the PNG",
+                "steps": [
+                  {
+                    "kind": "note",
+                    "text": "A render over the 2 s budget fails open. The reply has no PNG, and the write stands."
+                  },
+                  {
+                    "text": "RenderRegistry calls the chart renderer for each touched chart"
+                  },
+                  {
+                    "text": "The renderer draws the 720 unit SVG in light tokens, and resvg rasterizes it"
+                  },
+                  {
+                    "text": "An empty or invalid chart draws no PNG, and its issues explain why"
+                  }
+                ]
+              },
+              {
+                "text": "Run the Judge",
+                "steps": [
+                  {
+                    "text": "judge.diagram-readable, version 2, reads the chart PNG in the same write"
+                  },
+                  {
+                    "text": "The check advises, so its finding never blocks the write"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "children": []
+    },
+    "chart-feedback-checks": {
+      "id": "chart-feedback-checks",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The Lints and Checks table at the end of this page lists the 7 chart rules. "
+        },
+        {
+          "insert": "Writing Lints and Checks",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks/20-writing-lints"
+            }
+          }
+        },
+        {
+          "insert": " gives an example problem for each rule."
         }
       ],
       "children": []

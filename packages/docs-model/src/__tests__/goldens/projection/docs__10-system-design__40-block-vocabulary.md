@@ -1,12 +1,12 @@
-Every block type defines two forms of itself, rendering a visual component in the workbench and a deterministic, greppable markdown form on the agent surface. The vocabulary is the closed set of 23 types that both surfaces speak. Fourteen component families own those 23 types, and their reference pages sit in five groups.
+Every block type defines two forms of itself, rendering a visual component in the workbench and a deterministic, greppable markdown form on the agent surface. The vocabulary is the closed set of 24 types that both surfaces speak. Fifteen component families own those 24 types, and their reference pages sit in five groups.
 
-> **Decision: Twenty-Three Registered Types** — The source of truth is `DOC_BLOCK_TYPES` in docs-model's `doc-schema.ts`, which lists 23 type strings. A small closed vocabulary keeps rendering predictable, the editor learnable, and the agent edit surface enumerable.
+> **Decision: Twenty-Four Registered Types** — The source of truth is `DOC_BLOCK_TYPES` in docs-model's `doc-schema.ts`, which lists 24 type strings. A small closed vocabulary keeps rendering predictable, the editor learnable, and the agent edit surface enumerable.
 
 The vocabulary serves intent transfer across software systems, physical builds, plans, and research. Pick the most constrained built-in block that carries the shape, and reserve sandboxed `html` for bespoke visuals that no typed block can represent.
 
-For structured contracts, `state-shape` pairs fields with an example instance, `interaction-surface` lists operations, and `code` holds annotated source evidence. For spatial, layered, or physical layouts, `canvas`, `stack`, `sequence`, `image-grid`, and `html` carry the geometry directly. See Structure for the shape-to-block routing table and Show the Shape escalation razor.
+For structured contracts, `state-shape` pairs fields with an example instance, `interaction-surface` lists operations, and `code` holds annotated source evidence. For spatial, layered, or physical layouts, `canvas`, `stack`, `sequence`, `image-grid`, and `html` carry the geometry directly, and `chart` carries numbers and dates. See Structure for the shape-to-block routing table and Show the Shape escalation razor.
 
-## The Twenty-Three Types
+## The Twenty-Four Types
 
 | type | family | purpose |
 | --- | --- | --- |
@@ -33,6 +33,7 @@ For structured contracts, `state-shape` pairs fields with an example instance, `
 | stack | stack | Boundary stack of nested named layers. props.nodes holds the layer tree with uses arrows, and optional props.boundaries name the rule enforced between layers. |
 | call-stack | call-stack | One code path frame by frame. props.frames holds call and branch rows with comment, change, and path:line source. |
 | component-tree | component-tree | Render tree. props.nodes holds component, hook, and branch rows with comment, change, and path:line source. |
+| chart | chart | Chart drawn from props. props.chartType picks bar, line, scatter, heatmap, timeline, gantt, or quadrant and the shape of props.data. |
 
 ## The Five Groups
 
@@ -56,7 +57,7 @@ The family pages sit in five groups. Each group page opens with a table of its b
 
 - Flow and diagrams
 
-  - The process-outline, stack, sequence, and canvas families each own the one type of the same name.
+  - The process-outline, stack, sequence, canvas, and chart families each own the one type of the same name. The chart type draws 7 chart types: bar, line, scatter, heatmap, timeline, gantt, and quadrant.
 
 ## Page Structure
 

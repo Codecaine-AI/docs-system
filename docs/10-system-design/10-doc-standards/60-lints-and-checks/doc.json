@@ -36,6 +36,10 @@
         "al-h3-components",
         "al-components-lead",
         "al-table-components",
+        "al-h3-rendered",
+        "al-rendered-lead",
+        "al-table-rendered",
+        "al-rendered-note",
         "al-h3-layout",
         "al-layout-lead",
         "al-table-layout",
@@ -1431,6 +1435,108 @@
         ],
         "title": "Cross-block asset lint rules"
       },
+      "children": []
+    },
+    "al-h3-rendered": {
+      "id": "al-h3-rendered",
+      "type": "heading",
+      "props": {
+        "level": 3
+      },
+      "text": [
+        {
+          "insert": "Canvas and Chart Render Checks"
+        }
+      ],
+      "children": []
+    },
+    "al-rendered-lead": {
+      "id": "al-rendered-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Canvas and chart blocks also render to a PNG that "
+        },
+        {
+          "insert": "judge.diagram-readable",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " reads. RenderRegistry renders each one under a 2 s budget and fails open, and the write reply holds the PNG. The table routes each block type through its checks."
+        }
+      ],
+      "children": []
+    },
+    "al-table-rendered": {
+      "id": "al-table-rendered",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Step",
+          "canvas",
+          "chart"
+        ],
+        "rows": [
+          [
+            "Rules",
+            "Canvas board checks from the canvas package",
+            "chart.cap, chart.min, chart.text, chart.unique-id, chart.focal, chart.dates and chart.threshold"
+          ],
+          [
+            "Render",
+            "Static SVG, then a resvg PNG",
+            "Own SVG at 720 units, then a resvg PNG"
+          ],
+          [
+            "Judge check",
+            [
+              {
+                "insert": "judge.diagram-readable",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "judge.diagram-readable",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            "Judge reads it",
+            "When the agent moves to another block or calls docs_check",
+            "In the write"
+          ]
+        ],
+        "title": "Routing for canvas and chart"
+      },
+      "children": []
+    },
+    "al-rendered-note": {
+      "id": "al-rendered-note",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Version 2 of "
+        },
+        {
+          "insert": "judge.diagram-readable",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " added chart PNG cases to its eval set. A canvas waits for the Judge because an agent builds a board over many calls. A chart is whole after one write, so the Judge reads it at once."
+        }
+      ],
       "children": []
     },
     "al-h3-layout": {
