@@ -40,7 +40,7 @@ const sequenceEmbed = (h: RendererH, embed: DocSequenceEmbed) =>
     props: { id: embed.id, sequenceId: embed.sequenceId, src: embed.src, title: embed.title },
   });
 
-const readHost = (path: string, selectable: boolean, colorScheme: ColorScheme): DocBlockRendererHost => ({
+const readHost = (path: string, selectable: boolean, colorScheme: ColorScheme, interactiveCharts: boolean): DocBlockRendererHost => ({
   renderCanvas: (h: RendererH, embed: DocCanvasEmbed) => {
     const canvasSrc = embed.src;
     return StandaloneCanvasEmbed(h, {
@@ -63,14 +63,18 @@ const readHost = (path: string, selectable: boolean, colorScheme: ColorScheme): 
   renderSequence: sequenceEmbed,
   resolveAssetSrc: (src: string) => assetUrl(resolveBundleAssetSrc(path, src)),
   colorScheme,
-  interactiveCharts: true,
+  interactiveCharts,
 });
 
-/** The read-only renderer's host (static pages): canvas embeds stay view-only. */
-export const staticRendererHost = perPath((path, colorScheme) => readHost(path, false, colorScheme));
+/**
+ * The read-only renderer's host (the static export site): canvas embeds stay
+ * view-only, and charts stay static with no tooltip or legend toggle, as in
+ * static publish.
+ */
+export const staticRendererHost = perPath((path, colorScheme) => readHost(path, false, colorScheme, false));
 
 /** The annotate flow's host: a click on a canvas object reports it, for canvas-object targets. */
-export const annotateRendererHost = perPath((path, colorScheme) => readHost(path, true, colorScheme));
+export const annotateRendererHost = perPath((path, colorScheme) => readHost(path, true, colorScheme, true));
 
 /** The editor's node-view context: canvas embeds offer their Studio edit action. */
 export const editorContext = perPath((path, colorScheme): DocEditorNodeViewContextValue => ({
