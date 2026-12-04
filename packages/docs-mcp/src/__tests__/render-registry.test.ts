@@ -54,6 +54,10 @@ describe("RenderRegistry (cp2)", () => {
     const docsRoot = mkdtempSync(join(tmpdir(), "docs-render-registry-"));
     const chromium = new LazyChromiumRenderer({ idleMs: 5_000 });
     try {
+      // Launch Chromium before the timed writes. A write renders each touched block once and
+      // records an overrun as tried, so a cold launch past the budget would leave the reply with
+      // no PNG. The launch is setup, not what this test measures.
+      await chromium.renderBlockPreview({ id: "warm", type: "html", props: { html: "<p>warm</p>" }, children: [] });
       const registry = createDefaultRenderRegistry();
       registry.register("html", async (input) => {
         const block = input.doc?.blocks[input.blockId];
