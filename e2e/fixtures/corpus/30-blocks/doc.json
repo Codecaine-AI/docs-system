@@ -14,7 +14,8 @@
         "b-shape",
         "b-surface",
         "b-tree",
-        "b-code"
+        "b-code",
+        "b-chart"
       ]
     },
     "b-lead": {
@@ -32,7 +33,6 @@
       "id": "b-table",
       "type": "structured-table",
       "props": {
-        "title": "Tide stations",
         "columns": [
           "Station",
           "High tide",
@@ -49,7 +49,8 @@
             "07:15",
             "Ben"
           ]
-        ]
+        ],
+        "title": "Tide stations"
       },
       "children": []
     },
@@ -57,7 +58,6 @@
       "id": "b-shape",
       "type": "state-shape",
       "props": {
-        "name": "TideReading",
         "description": "One reading at one station.",
         "fields": [
           {
@@ -71,7 +71,8 @@
             "required": false,
             "description": "Water height above datum."
           }
-        ]
+        ],
+        "name": "TideReading"
       },
       "children": []
     },
@@ -79,7 +80,6 @@
       "id": "b-surface",
       "type": "interaction-surface",
       "props": {
-        "title": "Tide log",
         "operations": [
           {
             "name": "log.record",
@@ -94,7 +94,8 @@
             ],
             "returns": "void"
           }
-        ]
+        ],
+        "title": "Tide log"
       },
       "children": []
     },
@@ -126,6 +127,45 @@
           "insert": "const tide = readTide(\"North Point\");"
         }
       ],
+      "children": []
+    },
+    "b-chart": {
+      "id": "b-chart",
+      "type": "chart",
+      "props": {
+        "chartType": "bar",
+        "data": {
+          "categories": [
+            "Mon",
+            "Tue",
+            "Wed"
+          ],
+          "series": [
+            {
+              "name": "North Point",
+              "values": [
+                180,
+                210,
+                95
+              ]
+            },
+            {
+              "name": "Gull Rock",
+              "values": [
+                30,
+                30,
+                35
+              ]
+            }
+          ]
+        },
+        "focal": "North Point",
+        "summary": "North Point logs far more readings than Gull Rock.",
+        "title": "Readings per day",
+        "y": {
+          "label": "Readings"
+        }
+      },
       "children": []
     }
   }
