@@ -24,7 +24,7 @@ The pure op reducer in `packages/docs-model/src/doc-ops.ts` transforms `retries-
     blockId: string  # New stable ASCII id not present in doc.blocks.
     parentId: string  # Existing parent block id.
     index: number  # Insertion slot in [0, parent.children.length].
-    blockType: DocBlockType  # One of the 23 canonical DOC_BLOCK_TYPES.
+    blockType: DocBlockType  # One of the 24 canonical DOC_BLOCK_TYPES.
     props: Record<string, unknown>  # Typed props validated against the block schema.
     text?: DeltaSpan[]  # Optional rich-text spans.
   Example call:

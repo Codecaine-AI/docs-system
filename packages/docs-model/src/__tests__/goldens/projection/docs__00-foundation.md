@@ -710,7 +710,7 @@ Start at the page that matches your question and follow references down when you
 
   - Translation Layer specifies how the human workbench, MCP tools, and CLI render and mutate the same canonical block tree.
 
-  - Block Vocabulary documents the closed catalog of 23 typed blocks and their dual-surface contracts.
+  - Block Vocabulary documents the closed catalog of 24 typed blocks and their dual-surface contracts.
 
 - **Implementation, Guides, and Reference**
 

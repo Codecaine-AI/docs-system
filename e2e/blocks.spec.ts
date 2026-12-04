@@ -148,3 +148,39 @@ test("changes a code block's language", async ({ page, request }) => {
   await page.reload();
   await expect(page.getByRole("main").getByRole("combobox", { name: "Code block language" })).toHaveValue("python");
 });
+
+// Stays async: a Playwright test callback; Playwright is the runner.
+test("draws a bar chart, shows a mark's value and hides a series from the legend", async ({ page }) => {
+  await page.goto("/#/30-blocks");
+  const chart = page.getByRole("main").getByRole("figure", { name: "Readings per day" });
+  await expect(chart).toHaveAttribute("data-chart-live", "");
+  // Two layouts are drawn; a container query shows one. Read the marks the reader sees.
+  const plot = chart.locator("[data-chart-plot]:visible");
+  await expect(plot).toHaveCount(1);
+  const marks = plot.locator(".docs-chart-mark");
+  const mark = (series: string, day: string) => plot.locator(`.docs-chart-mark[data-series="${series}"][data-id="${day}"]`);
+
+  await expect(marks).toHaveCount(6);
+  await expect(plot.locator('.docs-chart-mark[data-focal="true"]')).toHaveCount(3);
+  await expect(plot.locator('.docs-chart-mark[data-series="North Point"][data-focal="true"]')).toHaveCount(3);
+
+  // Bar heights on screen follow the values: 210 and 95 readings.
+  const tall = await mark("North Point", "Tue").boundingBox();
+  const short = await mark("North Point", "Wed").boundingBox();
+  if (!tall || !short) throw new Error("The North Point bars are not drawn");
+  expect(tall.height).toBeGreaterThan(0);
+  expect(Math.abs(short.height - (tall.height * 95) / 210)).toBeLessThanOrEqual(1);
+
+  await mark("Gull Rock", "Tue").hover();
+  const tip = chart.locator("[data-chart-tip]");
+  await expect(tip.locator("[data-chart-tip-value]")).toHaveText("Gull Rock, 30");
+
+  const gullRock = chart.getByRole("button", { name: "Gull Rock" });
+  await expect(gullRock).toHaveAttribute("aria-pressed", "true");
+  await gullRock.click();
+
+  await expect(gullRock).toHaveAttribute("aria-pressed", "false");
+  await expect(plot.locator(".docs-chart-mark:visible")).toHaveCount(3);
+  await expect(plot.locator('.docs-chart-mark[data-series="Gull Rock"]:visible')).toHaveCount(0);
+  await expect(tip).toHaveCount(0);
+});

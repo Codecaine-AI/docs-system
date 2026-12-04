@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import type { DocDocument } from "@codecaine-ai/docs-model";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { readChartSpec, type DocDocument } from "@codecaine-ai/docs-model";
+import { chartRasterSvg } from "../render-registry";
+import { CHART_FIXTURE_SPECS } from "./fixtures/chart/specs";
 import {
   JUDGE_CHECKS,
   JudgeClient,
@@ -145,6 +149,61 @@ describe("Decisions Judge and Eval Harness (cp3)", () => {
     expect(report.meetsBar).toBe(true);
   });
 
+  test("evaluateCheck sends each diagram-readable case its own fixture PNG as its own block type", async () => {
+    const check = JUDGE_CHECKS.find((c) => c.id === "judge.diagram-readable")!;
+    const seen = new Map<string, { blockType: string; image: string | undefined }>();
+    const adapter: JudgeAdapter = {
+      name: "mock",
+      model: "gpt-6-luna",
+      async evaluate({ block }) {
+        seen.set(block.blockId, { blockType: block.blockType, image: block.imageBase64 });
+        return new Map([[check.id, 0]]);
+      },
+    };
+    await evaluateCheck(check, adapter);
+    const sent = check.evalCases.map((c) => [c.id, seen.get(c.id)?.blockType, seen.get(c.id)?.image]);
+    const expected = check.evalCases.map((c) => [
+      c.id,
+      c.id.startsWith("drc-") ? "chart" : "canvas",
+      readFileSync(join(import.meta.dir, `fixtures/${c.id.startsWith("drc-") ? "chart" : "canvas"}/${c.id}.png`)).toString("base64"),
+    ]);
+    expect(sent).toEqual(expected);
+    // No two cases share one image.
+    expect(new Set(sent.map(([, , image]) => image)).size).toBe(check.evalCases.length);
+    // The writing-lints standard: each split holds at least 4 issue and 4 clean cases, here for both canvas and chart.
+    for (const split of ["tune", "held-out"] as const) {
+      const cases = check.evalCases.filter((c) => c.split === split);
+      const shape = {
+        split,
+        issues: Math.min(cases.filter((c) => c.label).length, 4),
+        clean: Math.min(cases.filter((c) => !c.label).length, 4),
+        types: [...new Set(cases.map((c) => c.blockType))].sort(),
+      };
+      expect(shape).toEqual({ split, issues: 4, clean: 4, types: ["canvas", "chart"] });
+    }
+  });
+
+  test("evaluateCheck refuses an image check whose case has no image, before it scores any case", async () => {
+    const check: JudgeCheck = {
+      ...JUDGE_CHECKS.find((c) => c.id === "judge.diagram-readable")!,
+      evalCases: [
+        { id: "with-image", split: "tune", label: false, imageBase64: "iVBORw0KGgo=" },
+        { id: "no-image", split: "held-out", label: true, note: "Note only" },
+      ],
+    };
+    let calls = 0;
+    const adapter: JudgeAdapter = {
+      name: "mock",
+      model: "gpt-6-luna",
+      async evaluate() {
+        calls++;
+        return new Map([[check.id, 0]]);
+      },
+    };
+    await expect(evaluateCheck(check, adapter)).rejects.toThrow("eval case no-image has none");
+    expect(calls).toBe(0);
+  });
+
   test("buildJudgeBlockInput attaches surrounding sibling prose to structured-table and invalidates contentHash on prose edits", () => {
     const makeDoc = (beforeText: string): DocDocument => ({
       schemaVersion: 1,
@@ -220,5 +279,16 @@ describe("Decisions Judge and Eval Harness (cp3)", () => {
     expect(inputA.text).toContain("phase (enum): align, plan, run.");
     expect(inputA.text).toContain("status (enum): active or paused.");
     expect(inputA.contentHash).not.toBe(inputB.contentHash);
+  });
+
+  test("each chart fixture is the current render of its spec, so a renderer change cannot leave a stale fixture", () => {
+    for (const [id, spec] of Object.entries(CHART_FIXTURE_SPECS)) {
+      const read = readChartSpec(spec);
+      if (!read.ok) throw new Error(`${id}: ${JSON.stringify(read.issues)}`);
+      const stored = readFileSync(join(import.meta.dir, `fixtures/chart/${id}.svg`), "utf8");
+      expect([id, chartRasterSvg(read.spec) === stored]).toEqual([id, true]);
+    }
+    const cases = JUDGE_CHECKS.find((c) => c.id === "judge.diagram-readable")!.evalCases.filter((c) => c.id.startsWith("drc-")).map((c) => c.id).sort();
+    expect(Object.keys(CHART_FIXTURE_SPECS).sort()).toEqual(cases);
   });
 });

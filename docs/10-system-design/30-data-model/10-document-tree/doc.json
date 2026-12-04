@@ -260,7 +260,7 @@
           }
         },
         {
-          "insert": " whose blocks draw from 23 closed block types in "
+          "insert": " whose blocks draw from 24 closed block types in "
         },
         {
           "insert": "DOC_BLOCK_TYPES",
@@ -269,7 +269,7 @@
           }
         },
         {
-          "insert": " across 14 component families in "
+          "insert": " across 15 component families in "
         },
         {
           "insert": "ALL_COMPONENTS",
@@ -336,7 +336,7 @@
                     "type": "string"
                   },
                   {
-                    "description": "One of 23 types in `DOC_BLOCK_TYPES`. Retired `quote` coerces to `paragraph` on read.",
+                    "description": "One of 24 types in `DOC_BLOCK_TYPES`. Retired `quote` coerces to `paragraph` on read.",
                     "name": "type",
                     "required": true,
                     "type": "DocBlockType"
@@ -898,7 +898,7 @@
       },
       "text": [
         {
-          "insert": "All 23 block types in "
+          "insert": "All 24 block types in "
         },
         {
           "insert": "DOC_BLOCK_TYPES",
@@ -907,7 +907,7 @@
           }
         },
         {
-          "insert": " partition across 14 component families in "
+          "insert": " partition across 15 component families in "
         },
         {
           "insert": "ALL_COMPONENTS",

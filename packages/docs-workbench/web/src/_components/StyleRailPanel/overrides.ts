@@ -249,6 +249,7 @@ const PANE_COMPONENT_FILE: Partial<Record<StyleRailPaneId, string>> = {
   "blocks.canvas": "canvas",
   "blocks.outline-rows": "outline-rows",
   "blocks.stack": "stack",
+  "blocks.chart": "chart",
   "theme.surfaces": "surfaces",
 } satisfies Record<ComponentPaneId, string>;
 

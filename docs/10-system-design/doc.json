@@ -193,7 +193,7 @@
               },
               {
                 "badge": "40",
-                "detail": "Closed catalog of 23 typed blocks in 14 families",
+                "detail": "Closed catalog of 24 typed blocks in 15 families",
                 "name": "Block Vocabulary"
               }
             ],
@@ -255,7 +255,7 @@
           ],
           [
             "Block Vocabulary",
-            "Closed catalog of 23 block types across 14 component families",
+            "Closed catalog of 24 block types across 15 component families",
             "Data Model"
           ],
           [
@@ -341,7 +341,7 @@
           }
         },
         {
-          "insert": " define canonical document state and the 23 registered block types."
+          "insert": " define canonical document state and the 24 registered block types."
         }
       ],
       "children": []

@@ -21,7 +21,7 @@ Seven child pages define the stored formats, hash scopes, and write invariants f
 | Page | Owned Artifact | Hash Scope | Core Invariant |
 | --- | --- | --- | --- |
 | Document Tree | `doc.json` | Canonical doc.json UTF-8 bytes | Flat ID-keyed block map forms a single-parent acyclic tree from root |
-| Block Design | `ALL_COMPONENTS` | Page doc.json or target sidecar bytes | 23 block types partition across 14 families with closed TypeBox schemas |
+| Block Design | `ALL_COMPONENTS` | Page doc.json or target sidecar bytes | 24 block types partition across 15 families with closed TypeBox schemas |
 | Annotations | `annotations.json` | Raw annotations.json bytes or null | Review requests live outside doc.json so annotation churn never alters doc hashes |
 | Serialization | Canonical JSON and markdown | `createContentHash` SHA-256 hex | Identical trees serialize to identical UTF-8 bytes in depth-first block order |
 | Mutation Model | Seven-op DocOp algebra | `expected_hash` on doc.json | Every valid op batch applies atomically and returns exact inverse ops |
@@ -56,7 +56,7 @@ Four adjacent system-design areas divide responsibilities so stored data contrac
 
 - **Block Vocabulary**
 
-  - Block Vocabulary owns per-type `props` schemas and authoring examples across all 23 block types.
+  - Block Vocabulary owns per-type `props` schemas and authoring examples across all 24 block types.
 
 - **Editor Design**
 

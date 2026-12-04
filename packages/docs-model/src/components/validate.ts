@@ -17,6 +17,7 @@ import { callStackComponent } from "./call-stack";
 import { componentTreeComponent } from "./component-tree";
 import { pseudocodeComponent } from "./pseudocode";
 import { fileExplorerComponent } from "./file-explorer";
+import { chartComponent } from "./chart";
 import type { ComponentBundle } from "./types";
 import { invariant } from "../lib/invariant";
 
@@ -35,6 +36,7 @@ const COMPONENTS: readonly ComponentBundle[] = [
   componentTreeComponent,
   pseudocodeComponent,
   fileExplorerComponent,
+  chartComponent,
 ];
 
 const stateChecks = new Map(
@@ -54,6 +56,8 @@ export function checkStateProps(
   const entry = stateChecks.get(type);
   invariant(entry, `No compiled component state registered for block type "${type}".`);
   if (!entry.compiled.Check(props)) {
+    const refined = entry.state.schemaIssues?.(props, "$.op.props");
+    if (refined && refined.length > 0) return refined;
     return schemaIssues(entry.compiled.Errors(props), "$.op.props");
   }
   // Custom per-component invariants (e.g. structured-table's canonical cell

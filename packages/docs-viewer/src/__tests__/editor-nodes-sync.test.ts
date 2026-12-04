@@ -13,6 +13,7 @@ import * as callStackEditorNodes from "../components/call-stack/editor-nodes";
 import * as componentTreeEditorNodes from "../components/component-tree/editor-nodes";
 import * as pseudocodeEditorNodes from "../components/pseudocode/editor-nodes";
 import * as fileExplorerEditorNodes from "../components/file-explorer/editor-nodes";
+import * as chartEditorNodes from "../components/chart/editor-nodes";
 import { BLOCK_TYPE_TO_NODE_TYPE, NODE_TYPE_TO_BLOCK_TYPE } from "../editor/core/schema";
 
 const componentNodeModules = [
@@ -30,6 +31,7 @@ const componentNodeModules = [
   componentTreeEditorNodes,
   pseudocodeEditorNodes,
   fileExplorerEditorNodes,
+  chartEditorNodes,
 ];
 
 describe("component editor nodes", () => {
@@ -65,6 +67,7 @@ describe("component editor nodes", () => {
       "component-tree": "docComponentTree",
       "pseudocode": "docPseudocode",
       "file-explorer": "docFileExplorer",
+      chart: "docChart",
     });
 
     for (const node of componentNodes) {

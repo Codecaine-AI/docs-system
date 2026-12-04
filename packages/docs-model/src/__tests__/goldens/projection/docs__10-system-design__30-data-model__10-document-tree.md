@@ -9,7 +9,7 @@ A page stores its content as one `DocDocument` block graph inside `doc.json`, us
 
 ## Document and Block Shape
 
-Every page parses into one `DocDocument` whose blocks draw from 23 closed block types in `DOC_BLOCK_TYPES` across 14 component families in `ALL_COMPONENTS`, shown below with `docs/10-guides/20-retries`.
+Every page parses into one `DocDocument` whose blocks draw from 24 closed block types in `DOC_BLOCK_TYPES` across 15 component families in `ALL_COMPONENTS`, shown below with `docs/10-guides/20-retries`.
 
 **DocDocument** — packages/docs-model/src/doc-schema.ts#DocDocument
 
@@ -21,7 +21,7 @@ root: string  # Block ID of the single tree root. Must exist in `blocks` and nev
 blocks: Record<string, DocBlock>  # Flat ID-keyed map of every block in the page. Every non-root block must be reachable from `root` once.
   <blockId>: DocBlock  # One block record whose `id` matches its enclosing map key.
     id: string  # Stable ASCII anchor matching the map key. Preserved by `updateBlock` and `moveBlock`.
-    type: DocBlockType  # One of 23 types in `DOC_BLOCK_TYPES`. Retired `quote` coerces to `paragraph` on read.
+    type: DocBlockType  # One of 24 types in `DOC_BLOCK_TYPES`. Retired `quote` coerces to `paragraph` on read.
     props: Record<string, unknown>  # Typed block properties validated against the block family's closed TypeBox schema.
     text?: DeltaSpan[]  # Inline rich-text spans carried only on block types where `carriesText` is `true`.
     children: string[]  # Ordered child block IDs defining tree nesting and depth-first document order.
@@ -166,4 +166,4 @@ Two structural conventions govern how surfaces anchor into the tree and keep blo
 
   - Any block can parent another in the schema, while editor conventions nest only `list-item` and `callout` children and keep other blocks flat.
 
-  - All 23 block types in `DOC_BLOCK_TYPES` partition across 14 component families in `ALL_COMPONENTS`, documented per type in Block Vocabulary.
+  - All 24 block types in `DOC_BLOCK_TYPES` partition across 15 component families in `ALL_COMPONENTS`, documented per type in Block Vocabulary.

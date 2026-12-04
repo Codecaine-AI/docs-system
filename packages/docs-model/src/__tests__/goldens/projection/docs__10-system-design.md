@@ -23,7 +23,7 @@ Surfaces and Standards
 ── Surfaces never edit raw JSON. Every write is a typed op. ──
 Canonical Core
   Data Model [30] — Normalized doc.json tree, ops, hashes, annotations
-  Block Vocabulary [40] — Closed catalog of 23 typed blocks in 14 families
+  Block Vocabulary [40] — Closed catalog of 24 typed blocks in 15 families
 ```
 
 ## Section Contracts
@@ -37,7 +37,7 @@ Each section owns one architectural boundary and links to its child contracts.
 | Doc Standards | Corpus layers, structure, numbering, linking, and style gates | 00-foundation |
 | Translation Layer | Human and agent projections, write authority, and symmetry | Data Model, Block Vocabulary |
 | Data Model | Document tree, block contract, annotations, hashing, ops, change-sets | Canonical schema invariants |
-| Block Vocabulary | Closed catalog of 23 block types across 14 component families | Data Model |
+| Block Vocabulary | Closed catalog of 24 block types across 15 component families | Data Model |
 | Editor Design | Workbench reading surface, editing interactions, style rail, visual tokens | Translation Layer, Block Vocabulary |
 | Product Versioning | Independent release versions apart from build, schema, and signing IDs | Package boundaries |
 | Central Docs Service | Single daemon process, project routing, request signing, auto-updates | Data Model, Product Versioning |
@@ -47,7 +47,7 @@ Each tier links directly to its section contract pages.
 
 - **Canonical Core**
 
-  - Data Model and Block Vocabulary define canonical document state and the 23 registered block types.
+  - Data Model and Block Vocabulary define canonical document state and the 24 registered block types.
 
 - **Surfaces and Standards**
 

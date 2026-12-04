@@ -15,6 +15,7 @@ export type GuidanceCardTarget =
   | "core"
   | "sequence"
   | "canvas"
+  | "chart"
   | "html"
   | "structured-table"
   | "code"
@@ -1151,6 +1152,63 @@ export const CORE_RULE_REGISTRY: readonly AuthoringRuleSpec[] = [
     mode: "gate",
     promptRule: "Set file-explorer props.title to what the files are, never a raw folder or repo path.",
   },
+  // --- chart block checks ---
+  {
+    id: "chart.cap",
+    card: "chart",
+    section: "component",
+    engine: "code",
+    mode: "gate",
+    promptRule: "Keep each chart within its chart type cap, such as 8 bar categories.",
+  },
+  {
+    id: "chart.min",
+    card: "chart",
+    section: "component",
+    engine: "code",
+    mode: "gate",
+    promptRule: "Meet each chart type minimum, such as 4 x values on a line chart.",
+  },
+  {
+    id: "chart.text",
+    card: "chart",
+    section: "component",
+    engine: "code",
+    mode: "gate",
+    promptRule: "Set a title within 60 UTF-16 code units, a summary, and no bar y.min.",
+  },
+  {
+    id: "chart.unique-id",
+    card: "chart",
+    section: "component",
+    engine: "code",
+    mode: "gate",
+    promptRule: "Give each chart category, x value, series, row, column, and item a unique name.",
+  },
+  {
+    id: "chart.focal",
+    card: "chart",
+    section: "component",
+    engine: "code",
+    mode: "gate",
+    promptRule: "Set a chart focal only to a category, series, heatmap row, or item id.",
+  },
+  {
+    id: "chart.dates",
+    card: "chart",
+    section: "component",
+    engine: "code",
+    mode: "gate",
+    promptRule: "End gantt tasks on or after start, keep today near, and order line dates.",
+  },
+  {
+    id: "chart.threshold",
+    card: "chart",
+    section: "component",
+    engine: "code",
+    mode: "advise",
+    promptRule: "Keep each quadrant chart score off 0.5 so every item sits in one quadrant.",
+  },
   // --- cp17 cross-block routing check ---
   {
     id: "judge.shape-in-prose",
@@ -1182,6 +1240,7 @@ export const GATED_CP4_RULE_IDS = new Set<string>(
         (r.id.startsWith("media.") && r.id !== "media.asset-missing") ||
         (r.id.startsWith("stack.") && r.id !== "stack.badge-repeats-name") ||
         r.id.startsWith("call-stack.") ||
+        r.id.startsWith("chart.") ||
         (r.id.startsWith("component-tree.") && r.id !== "component-tree.bare-ellipsis")),
   ).map((r) => r.id),
 );
@@ -1528,6 +1587,34 @@ export const COMPONENT_MICRO_CARDS: Readonly<Record<Exclude<GuidanceCardTarget, 
     `</file_tree_card>`,
   ].join("\n"),
 
+  chart: [
+    `<chart_card>`,
+    `  <when_to_use>`,
+    `    - Use to show one takeaway in numbers or dates as a bar, line, scatter, heatmap, timeline, gantt, or quadrant chart.`,
+    `    - Use structured-table for exact values a reader looks up, and canvas for boxes and wires.`,
+    `  </when_to_use>`,
+    `  <authoring_rules>`,
+    `    - Set chartType first. It picks the shape of data, and a write with data of another chart type is refused.`,
+    `    - Read docs_guidance with topic chart-bar, chart-line, chart-scatter, chart-heatmap, chart-timeline, chart-gantt, or chart-quadrant for the data fields and a worked example.`,
+    `    - Write the takeaway as the one-sentence summary, and name the one item it is about in focal.`,
+    `  </authoring_rules>`,
+    `  <gated_rules>`,
+    `    - Keep each chart within its cap. Bar takes 8 categories and 2 series, line 12 x values and 5 series, scatter 30 points with 3 labels, heatmap 7 rows and 8 columns, timeline 15 events, gantt 12 tasks, and quadrant 12 items (chart.cap).`,
+    `    - Give a line chart 4 or more x values, a scatter chart 5 or more points, and a heatmap 3 or more rows and columns. A chart with no data yet has no minimum (chart.min).`,
+    `    - Give every chart a title of 60 UTF-16 code units or fewer and a one-sentence summary, and leave y.min unset on a bar chart (chart.text).`,
+    `    - Give each category, x value, series name, row, column, and item id its own unique name (chart.unique-id).`,
+    `    - Set focal to a category of a 1-series bar, a series of a bar with 2 or more series, a line series, a heatmap row, or the id of a scatter point, event, task, or quadrant item (chart.focal).`,
+    `    - End each gantt task on or after its start, keep gantt today near the task span, and list line chart dates oldest first (chart.dates).`,
+    `  </gated_rules>`,
+    `  <advisory_rules>`,
+    `    - Keep each quadrant chart score off 0.5 so every item sits in one quadrant (chart.threshold).`,
+    `    - Each chart write with data returns a PNG of the chart. Read it. judge.diagram-readable reads the same PNG for overlapping, clipped, or unreadable labels.`,
+    `  </advisory_rules>`,
+    `  <tools>`,
+    `    - Insert a chart with docs_insert type chart and its props, and edit it with an updateBlock op in docs_apply_ops.`,
+    `  </tools>`,
+    `</chart_card>`,
+  ].join("\n"),
   "file-explorer": [
     `<file_explorer_card>`,
     `  <when_to_use>`,

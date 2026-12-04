@@ -302,6 +302,12 @@ const TOKEN_KEY_LABELS: Record<string, string> = {
   red: "Red layer",
   pink: "Pink layer",
   gray: "Gray layer",
+  accent: "Focal accent",
+  series1: "Series 1",
+  series2: "Series 2",
+  series3: "Series 3",
+  series4: "Series 4",
+  series5: "Series 5",
 };
 
 export { ACCENT_OPTIONS, FONT_OPTIONS, NUMBER_FONT_OPTIONS, CODE_FONT_OPTIONS, CODE_PANEL_OPTIONS, PAGE_ALIGNMENT_OPTIONS, PEEK_DIVIDER_STYLE_OPTIONS, REFERENCE_ICON_POSITION_OPTIONS, BLEND_OPTIONS, TOKEN_KEY_LABELS };

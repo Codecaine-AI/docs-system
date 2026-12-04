@@ -29,6 +29,7 @@ const WIDE_TYPES: DocBlockType[] = [
   "app-embed",
   "canvas",
   "sequence",
+  "chart",
 ];
 
 describe("per-block-type page layout", () => {

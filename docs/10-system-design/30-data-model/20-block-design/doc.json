@@ -56,7 +56,7 @@
           }
         },
         {
-          "insert": ". Fourteen component families in "
+          "insert": ". Fifteen component families in "
         },
         {
           "insert": "ALL_COMPONENTS",
@@ -65,7 +65,7 @@
           }
         },
         {
-          "insert": " partition all 23 types in "
+          "insert": " partition all 24 types in "
         },
         {
           "insert": "DOC_BLOCK_TYPES",
@@ -539,7 +539,7 @@
         "boundaries": [
           {
             "after": "ComponentBundle Registry",
-            "rule": "`assertComponentRegistry` enforces exact 23-type partitioning, closed TypeBox schemas, `<type>.<verb>` keys, and `KNOWN_AUTHORITIES`. Import-time `EMPTY_STATE_BY_TYPE` checks every derived blank with `checkStateProps`."
+            "rule": "`assertComponentRegistry` enforces exact 24-type partitioning, closed TypeBox schemas, `<type>.<verb>` keys, and `KNOWN_AUTHORITIES`. Import-time `EMPTY_STATE_BY_TYPE` checks every derived blank with `checkStateProps`."
           },
           {
             "after": "Dual-Surface Fan-Out",
@@ -599,7 +599,7 @@
           }
         },
         {
-          "insert": " holds 55 actions across 14 families and 23 block types, split into 46 local "
+          "insert": " holds 55 actions across 15 families and 24 block types, split into 46 local "
         },
         {
           "insert": "apply",

@@ -90,6 +90,12 @@ export type DocBlockRendererHost = {
   appEmbeds?: AppEmbedHost | undefined;
   /** The page's color scheme; static pages leave it out (light). */
   colorScheme?: "light" | "dark" | undefined;
+  /**
+   * True only in the workbench: a chart adds its tooltip, focusable marks and
+   * legend toggle. Static publish, its client script and PDF export leave it
+   * out, so a chart there keeps only the native title on each mark.
+   */
+  interactiveCharts?: boolean | undefined;
 };
 
 // A validated doc.json document. It is JSON data already, and the renderer
@@ -197,6 +203,7 @@ const DocBlockLanes = (h: H, lookup: DocBlockLookup): Array<DocNode<DocBlockRend
     resolveAssetSrc: host?.resolveAssetSrc,
     appEmbeds: host?.appEmbeds,
     colorScheme: host?.colorScheme,
+    interactiveCharts: host?.interactiveCharts,
   };
   const Block = (inner: H, blockId: string): DocView<DocBlockRendererMessage> => {
     const block = doc.blocks[blockId];

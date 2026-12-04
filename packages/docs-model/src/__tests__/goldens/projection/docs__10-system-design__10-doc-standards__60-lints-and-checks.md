@@ -154,6 +154,21 @@ Cross-block asset rules run on every media or sidecar block. Block-specific lint
 | bundle-relative-src | Rejects bare `assets/...` paths on canvas, sequence, image, video, and app-embed poster props | Error | Complete phase |
 | media.asset-missing | Checks that every local `./assets/...` media or poster file exists inside the bundle | Warning | `docs_check` |
 
+### Canvas and Chart Render Checks
+
+Canvas and chart blocks also render to a PNG that `judge.diagram-readable` reads. RenderRegistry renders each one under a 2 s budget and fails open, and the write reply holds the PNG. The table routes each block type through its checks.
+
+**Routing for canvas and chart**
+
+| Step | canvas | chart |
+| --- | --- | --- |
+| Rules | Canvas board checks from the canvas package | chart.cap, chart.min, chart.text, chart.unique-id, chart.focal, chart.dates and chart.threshold |
+| Render | Static SVG, then a resvg PNG | Own SVG at 720 units, then a resvg PNG |
+| Judge check | `judge.diagram-readable` | `judge.diagram-readable` |
+| Judge reads it | When the agent moves to another block or calls docs_check | In the write |
+
+Version 2 of `judge.diagram-readable` added chart PNG cases to its eval set. A canvas waits for the Judge because an agent builds a board over many calls. A chart is whole after one write, so the Judge reads it at once.
+
 ### Layout Rules
 
 Three rules in `layout/rules.ts` measure rendered text at stock theme settings in bundled Inter and IBM Plex Mono. Findings within 1px warn of possible overflow, and uncovered characters never count as overflows.

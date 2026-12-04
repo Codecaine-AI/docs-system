@@ -532,6 +532,17 @@
             ]
           ],
           [
+            "Numbers drawn as a bar, line, scatter, heatmap, timeline, Gantt or quadrant chart",
+            [
+              {
+                "insert": "chart",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
             "Vertical architectural layers and boundary rules",
             [
               {

@@ -27,6 +27,7 @@ import { DocCallStack } from "../../components/call-stack/editor-nodes";
 import { DocComponentTree } from "../../components/component-tree/editor-nodes";
 import { DocPseudocode } from "../../components/pseudocode/editor-nodes";
 import { DocFileExplorer } from "../../components/file-explorer/editor-nodes";
+import { DocChart } from "../../components/chart/editor-nodes";
 import { blockAttrs as sharedBlockAttrs } from "./node-helpers";
 
 export {
@@ -53,6 +54,7 @@ export {
   DocComponentTree,
   DocPseudocode,
   DocFileExplorer,
+  DocChart,
 };
 
 /**
@@ -139,6 +141,7 @@ const ATOM_BLOCK_TYPES = [
   "component-tree",
   "pseudocode",
   "file-explorer",
+  "chart",
 ] as const satisfies readonly DocBlockType[];
 
 /** PM node type name -> doc-schema block type. */
@@ -166,6 +169,7 @@ export const NODE_TYPE_TO_BLOCK_TYPE: Record<string, DocBlockType> = {
   docComponentTree: "component-tree",
   docPseudocode: "pseudocode",
   docFileExplorer: "file-explorer",
+  docChart: "chart",
 };
 
 /** Inverse of NODE_TYPE_TO_BLOCK_TYPE — doc-schema block type -> PM node type name. */
@@ -233,4 +237,5 @@ export const ATOM_BLOCK_NODES = [
   DocComponentTree,
   DocPseudocode,
   DocFileExplorer,
+  DocChart,
 ];

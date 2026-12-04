@@ -12,6 +12,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   callStackLintRules,
+  chartLintRules,
   codeExtraLintRules,
   componentTreeExtraLintRules,
   fileExplorerLintRules,
@@ -53,6 +54,7 @@ const CARD_TO_VOCAB_PATH: Record<string, string> = {
   stack: "10-system-design/40-block-vocabulary/50-flow-and-diagrams/30-stack",
   sequence: "10-system-design/40-block-vocabulary/50-flow-and-diagrams/40-sequence",
   canvas: "10-system-design/40-block-vocabulary/50-flow-and-diagrams/50-canvas",
+  chart: "10-system-design/40-block-vocabulary/60-charts",
   image: "10-system-design/40-block-vocabulary/10-text-and-media/10-rich-text/16-image",
   "image-grid": "10-system-design/40-block-vocabulary/10-text-and-media/10-rich-text/19-image-grid",
   video: "10-system-design/40-block-vocabulary/10-text-and-media/10-rich-text/17-video",
@@ -76,6 +78,7 @@ const ALL_CODE_RULES: readonly LintRule[] = [
   ...stackExtraLintRules,
   ...callStackLintRules,
   ...componentTreeExtraLintRules,
+  ...chartLintRules,
 ];
 
 interface RuleRow {
@@ -131,13 +134,15 @@ for (const reg of CORE_RULE_REGISTRY) {
   });
 }
 
-// Add canvas visual readability judge check to 50-canvas
-addRow(CARD_TO_VOCAB_PATH.canvas!, {
-  id: "judge.diagram-readable",
-  engine: "Judge",
-  policy: "Advise",
-  summary: "Flags overlapping labels, clipped text, or illegible layout on rendered PNG",
-});
+// The visual readability judge check reads the rendered PNG of a canvas and of a chart.
+for (const card of ["canvas", "chart"] as const) {
+  addRow(CARD_TO_VOCAB_PATH[card]!, {
+    id: "judge.diagram-readable",
+    engine: "Judge",
+    policy: "Advise",
+    summary: "Flags overlapping labels, clipped text, or illegible layout on rendered PNG",
+  });
+}
 
 // Add callout semantic judgment check to 14-callout alongside structure.callout-focus
 const calloutJudgment = regById.get("judgment.callout-message");

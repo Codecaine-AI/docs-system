@@ -53,6 +53,7 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
       expect(compText).toContain("### Shape-to-Block Lookup Table");
 
       // Canvas stays one block. Its five families reach the agent as subtypes of that block, chosen by the family field.
+      // Chart's seven chart types follow it the same way, chosen by the chartType field.
       const guide = String(begin.structuredContent!.authoring_guide);
       expect(guide.match(/<block type="canvas"/g)).toHaveLength(1);
       expect(guide).toContain(`<subtypes field="family">`);
@@ -62,6 +63,13 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
         ["hierarchy", "hierarchy"],
         ["state-machine", "state-machine"],
         ["data-model", "data-model"],
+        ["bar", "chart-bar"],
+        ["line", "chart-line"],
+        ["scatter", "chart-scatter"],
+        ["heatmap", "chart-heatmap"],
+        ["timeline", "chart-timeline"],
+        ["gantt", "chart-gantt"],
+        ["quadrant", "chart-quadrant"],
       ]);
       const catalog = String(comp.structuredContent!.guidance);
       for (const family of ["system-map", "flow", "hierarchy", "state-machine", "data-model"]) {

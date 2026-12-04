@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import type { Resvg as ResvgClass } from "@resvg/resvg-js";
-import type { DocDocument, Issue } from "@codecaine-ai/docs-model";
+import { readChartSpec, type ChartSpec, type DocDocument, type Issue } from "@codecaine-ai/docs-model";
+import { isChartEmpty, renderChartSvg, svgToString, type SvgNode } from "@codecaine-ai/docs-model/chart-render";
 import { renderDocumentToSvg } from "@codecaine-ai/canvas/render";
 import { renderSequenceSvgString, type SequenceDocument } from "@codecaine-ai/sequence";
 import type { RenderedImage } from "./component-lints";
@@ -38,6 +39,27 @@ export function resolveCssVariables(svg: string): string {
     out = out.replace(/var\(--[\w-]+\s*,\s*([^()]*)\)/g, (_, fallback: string) => fallback.trim());
   }
   return out;
+}
+
+/** A whole attribute value that is a CSS variable with a fallback, such as `var(--docs-chart-ink, #64748b)`. */
+const CSS_VARIABLE_VALUE = /^\s*var\(--[\w-]+\s*,[\s\S]*\)\s*$/;
+
+/**
+ * Resolve each paint attribute of the form var(--name, fallback) to its
+ * fallback (nested var() fallbacks too) on the tree, before serialization.
+ * Text nodes and the accessible-name attributes keep their author text.
+ */
+export function resolveSvgNodeVariables(node: SvgNode): SvgNode {
+  const attrs: Record<string, string | number> = {};
+  for (const [key, value] of Object.entries(node.attrs)) {
+    const authored = key.startsWith("aria-") || key.startsWith("data-");
+    attrs[key] = !authored && typeof value === "string" && CSS_VARIABLE_VALUE.test(value) ? resolveCssVariables(value) : value;
+  }
+  return {
+    tag: node.tag,
+    attrs,
+    children: node.children.map((child) => (typeof child === "string" ? child : resolveSvgNodeVariables(child))),
+  };
 }
 
 let resvgPromise: Promise<typeof ResvgClass> | undefined;
@@ -139,11 +161,17 @@ self.onmessage = async (event) => {
  */
 export async function rasterizeSvgToPng(
   svg: string,
-  options: { maxEdge?: number; maxBytes?: number; budgetMs?: number } = {},
+  options: {
+    maxEdge?: number;
+    maxBytes?: number;
+    budgetMs?: number;
+    /** false: the caller resolved its CSS variables already, so the whole-string resolver must not touch its text. */
+    resolveVariables?: boolean;
+  } = {},
 ): Promise<RenderedImage> {
   const maxEdge = options.maxEdge ?? RENDER_IMAGE_MAX_EDGE;
   const maxBytes = options.maxBytes ?? RENDER_IMAGE_MAX_BYTES;
-  const resolved = resolveCssVariables(svg);
+  const resolved = options.resolveVariables === false ? svg : resolveCssVariables(svg);
   const budgetMs = options.budgetMs;
 
   if (budgetMs === undefined || typeof Worker === "undefined" || typeof Blob === "undefined") {
@@ -213,6 +241,30 @@ export async function renderCanvasBlockPng(
   return rasterizeSvgToPng(svg, options);
 }
 
+/** The page color a chart sits on. Heatmap value halos use the same token. */
+const CHART_PAGE_FILL = "var(--docs-page, #fdfdfd)";
+
+/**
+ * The SVG markup resvg draws for a chart: the wide (720 unit) chart, sized in
+ * pixels and laid on the page color, so the PNG shows the chart as a reader
+ * sees it on a light page. Its paint variables resolve to their light values
+ * on the tree, so chart text reaches resvg as the author wrote it.
+ */
+export function chartRasterSvg(spec: ChartSpec): string {
+  const node = renderChartSvg(spec, { layout: "wide", legend: true });
+  const [, , width, height] = String(node.attrs.viewBox).split(/\s+/).map(Number);
+  const page: SvgNode = { tag: "rect", attrs: { x: 0, y: 0, width: width!, height: height!, fill: CHART_PAGE_FILL }, children: [] };
+  return svgToString(resolveSvgNodeVariables({ ...node, attrs: { ...node.attrs, width: width!, height: height! }, children: [page, ...node.children] }));
+}
+
+/** Render a chart spec to PNG via the pure chart SVG renderer and resvg. CSS variables resolve to their light values. */
+export async function renderChartBlockPng(
+  spec: ChartSpec,
+  options: { budgetMs?: number } = {},
+): Promise<RenderedImage> {
+  return rasterizeSvgToPng(chartRasterSvg(spec), { ...options, resolveVariables: false });
+}
+
 /**
  * Registry of block-type renderers with per-block timeout budgeting and fail-open semantics.
  * A renderer error or budget overrun logs the reason and returns null so writes still save.
@@ -272,7 +324,7 @@ export class RenderRegistry {
   }
 }
 
-/** Create a RenderRegistry pre-populated with the built-in Sequence and Canvas resvg renderers. */
+/** Create a RenderRegistry pre-populated with the built-in Sequence, Canvas and Chart resvg renderers. */
 export function createDefaultRenderRegistry(): RenderRegistry {
   const registry = new RenderRegistry();
   registry.register("sequence", async (input) => {
@@ -282,6 +334,14 @@ export function createDefaultRenderRegistry(): RenderRegistry {
   registry.register("canvas", async (input) => {
     if (!input.sidecar) return null;
     return renderCanvasBlockPng(input.sidecar as CanvasDocumentInput, { budgetMs: input.budgetMs });
+  });
+  // A chart keeps its spec in block props. An invalid or empty spec draws nothing: the write reports its issues.
+  registry.register("chart", async (input) => {
+    const block = input.doc?.blocks[input.blockId];
+    if (block?.type !== "chart") return null;
+    const read = readChartSpec(block.props);
+    if (!read.ok || isChartEmpty(read.spec)) return null;
+    return renderChartBlockPng(read.spec, { budgetMs: input.budgetMs });
   });
   return registry;
 }

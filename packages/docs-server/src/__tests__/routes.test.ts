@@ -760,6 +760,7 @@ describe("GET /api/blocks (edit-surface discovery)", () => {
     "component-tree",
     "pseudocode",
     "file-explorer",
+    "chart",
   ] as const;
   const ACTION_KEYS = [
     "call-stack.insertRow",
@@ -851,11 +852,11 @@ describe("GET /api/blocks (edit-surface discovery)", () => {
     }
   });
 
-  test("lists all 14 components and partitions the canonical block types", async () => {
+  test("lists all 15 components and partitions the canonical block types", async () => {
     const { body } = await getBlocks();
     const { DOC_BLOCK_TYPES } = await import("@codecaine-ai/docs-model/doc-schema");
 
-    expect(body.components).toHaveLength(14);
+    expect(body.components).toHaveLength(15);
     expect(body.components.map((component) => component.name)).toEqual([...COMPONENT_NAMES]);
 
     const servedTypes = body.components.flatMap((component) =>

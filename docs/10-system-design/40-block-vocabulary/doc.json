@@ -22,6 +22,7 @@
         "b-vocab-ov-grp-trees",
         "b-vocab-ov-grp-ref",
         "b-vocab-ov-grp-flow",
+        "b-vocab-ov-grp-charts",
         "b-vocab-ov-skel-h",
         "b-vocab-ov-skel-intro",
         "b-vocab-ov-skel-opener",
@@ -35,7 +36,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Every block type defines two forms of itself, rendering a visual component in the workbench and a deterministic, greppable markdown form on the agent surface. The vocabulary is the closed set of 23 types that both surfaces speak. Fourteen component families own those 23 types, and their reference pages sit in five groups."
+          "insert": "Every block type defines two forms of itself, rendering a visual component in the workbench and a deterministic, greppable markdown form on the agent surface. The vocabulary is the closed set of 24 types that both surfaces speak. Fifteen component families own those 24 types, and their reference pages sit in six groups."
         }
       ],
       "children": []
@@ -45,7 +46,7 @@
       "type": "callout",
       "props": {
         "kind": "Decision",
-        "title": "Twenty-Three Registered Types",
+        "title": "Twenty-Four Registered Types",
         "tone": "decision"
       },
       "text": [
@@ -72,7 +73,7 @@
           }
         },
         {
-          "insert": ", which lists 23 type strings. A small closed vocabulary keeps rendering predictable, the editor learnable, and the agent edit surface enumerable."
+          "insert": ", which lists 24 type strings. A small closed vocabulary keeps rendering predictable, the editor learnable, and the agent edit surface enumerable."
         }
       ],
       "children": []
@@ -175,7 +176,16 @@
           }
         },
         {
-          "insert": " carry the geometry directly. See "
+          "insert": " carry the geometry directly, and "
+        },
+        {
+          "insert": "chart",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " carries numbers and dates. See "
         },
         {
           "insert": "Structure",
@@ -200,7 +210,7 @@
       },
       "text": [
         {
-          "insert": "The Twenty-Three Types"
+          "insert": "The Twenty-Four Types"
         }
       ],
       "children": []
@@ -329,6 +339,11 @@
             "component-tree",
             "component-tree",
             "Render tree. props.nodes holds component, hook, and branch rows with comment, change, and path:line source."
+          ],
+          [
+            "chart",
+            "chart",
+            "Chart drawn from props. props.chartType picks bar, line, scatter, heatmap, timeline, gantt, or quadrant and the shape of props.data."
           ]
         ]
       },
@@ -342,7 +357,7 @@
       },
       "text": [
         {
-          "insert": "The Five Groups"
+          "insert": "The Six Groups"
         }
       ],
       "children": []
@@ -353,7 +368,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The family pages sit in five groups. Each group page opens with a table of its block types and links to each family page."
+          "insert": "The family pages sit in six groups. Five group pages link to their family pages, and Charts holds the chart family page with one child page per chart type."
         }
       ],
       "children": []
@@ -520,6 +535,45 @@
       ],
       "children": []
     },
+    "b-vocab-ov-grp-charts": {
+      "id": "b-vocab-ov-grp-charts",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Charts",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/40-block-vocabulary/60-charts"
+            }
+          }
+        }
+      ],
+      "children": [
+        "b-vocab-ov-grp-charts-sub"
+      ]
+    },
+    "b-vocab-ov-grp-charts-sub": {
+      "id": "b-vocab-ov-grp-charts-sub",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "The chart family owns one type, "
+        },
+        {
+          "insert": "chart",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", with seven child pages for bar, line, scatter, heatmap, timeline, gantt, and quadrant."
+        }
+      ],
+      "children": []
+    },
     "b-vocab-ov-skel-h": {
       "id": "b-vocab-ov-skel-h",
       "type": "heading",
@@ -656,7 +710,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Rich text keeps per-type reference pages as subpages."
+          "insert": "Rich text keeps per-type reference pages as subpages, and Charts keeps one child page per chart type."
         }
       ],
       "children": []

@@ -11,6 +11,7 @@ import {
 } from "../../../../../docs-viewer/src/effect-ui/icons";
 import type { LucideIcon } from "../../../../../docs-viewer/src/effect-ui/icon";
 import {
+  ChartColumnIcon,
   FileCode2Icon,
   FolderTreeIcon,
   GitForkIcon,
@@ -52,6 +53,7 @@ const COMPONENT_PICKER_FILES = [
   "canvas",
   "outline-rows",
   "stack",
+  "chart",
 ] as const;
 
 type ComponentPickerFile = (typeof COMPONENT_PICKER_FILES)[number];
@@ -98,6 +100,7 @@ const COMPONENT_ICONS: Record<ComponentPickerFile, StyleRailIcon> = {
   canvas: PenToolIcon,
   "outline-rows": ListTreeIcon,
   stack: SquareStackIcon,
+  chart: ChartColumnIcon,
 };
 
 function componentItem(file: ComponentPickerFile): StyleRailNavItem {
@@ -204,6 +207,7 @@ export const STYLE_RAIL_GROUPS: readonly StyleRailNavGroup[] = [
       componentItem("canvas"),
       componentItem("process-outline"),
       componentItem("stack"),
+      componentItem("chart"),
     ],
   },
 ] as const;

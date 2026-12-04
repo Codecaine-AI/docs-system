@@ -2,7 +2,7 @@
 
 `docs-system` (`Codecaine-AI/docs-system`) is a human-AI communication protocol for intent transfer across software systems, physical builds, plans, and research.
 
-Every document is a normalized, ID-keyed tree of **23 closed typed blocks** stored on disk as a `doc.json` bundle. Neither reader works in raw JSON directly. One canonical tree renders to two equal surfaces:
+Every document is a normalized, ID-keyed tree of **24 closed typed blocks** stored on disk as a `doc.json` bundle. Neither reader works in raw JSON directly. One canonical tree renders to two equal surfaces:
 
 - **Human surface** — an interactive visual reader and editor with diagrams, structured tables, state shapes, inline annotations, and bounded theming.
 - **Agent surface** — compact deterministic Markdown paired with rendered visuals, typed mutation tools, and automated style/structural gates.
@@ -14,12 +14,13 @@ Every write from the browser editor, MCP tools, or CLI flows through one validat
 ## Core Concepts
 
 - **One artifact, two native surfaces.** Humans grasp structure spatially; agents operate in structured, deterministic text. One canonical `doc.json` block tree serves both without forcing either reader through flat Markdown walls.
-- **23 closed typed blocks.** Every block type in `DOC_BLOCK_TYPES` owns its schema, typed actions, human renderer, agent renderer, and theme controls:
+- **24 closed typed blocks.** Every block type in `DOC_BLOCK_TYPES` owns its schema, typed actions, human renderer, agent renderer, and theme controls:
   - *Text and media:* `paragraph`, `heading`, `list-item`, `callout`, `divider`, `image`, `image-grid`, `video`, `html` (sandboxed escape hatch), `app-embed`
   - *Code:* `code`, `pseudocode`
-  - *Trees and paths:* `file-tree`, `file-explorer`, `component-tree`
+  - *Trees and paths:* `file-tree`, `file-explorer`, `call-stack`, `component-tree`
   - *Structured reference:* `structured-table`, `state-shape`, `interaction-surface`
-  - *Flow and diagrams:* `process-outline`, `stack`, `call-stack`, `sequence`, `canvas`
+  - *Flow and diagrams:* `process-outline`, `stack`, `sequence`, `canvas`
+  - *Charts:* `chart`
 - **Six flat standards.** Universal protocol standards (`structure`, `numbering`, `cross-doc-linking`, `layout-patterns`, `authoring-lints`) apply to any corpus. Corpora tied to a codebase can also opt into `code-mapping` for direct typed source links.
 - **MCP primary, CLI companion.** Agents read, edit, and verify corpora primarily through the **Docs MCP** server (`docs-mcp`), which serves pinned authoring guidance, enforces style and sequence gates, and executes typed block edits. The **`docs` CLI** (`docs-cli`) is the local companion for rendering, searching, link checking, structural auditing, style sweeps, Markdown migration, serving, and static export.
 
@@ -31,11 +32,11 @@ Every write from the browser editor, MCP tools, or CLI flows through one validat
 
 | Package | Role |
 |---|---|
-| [`packages/docs-model`](packages/docs-model) | Pure TypeScript, zero React, zero I/O. The `doc.json` schema for all 23 typed block types, component manifests and typed actions, the pure mutation engine (`applyOp` with inverses), Markdown projection (`projectToMarkdown`, Markdown-to-delta), annotation schemas, authoring lints, and shared guidance assembly. |
+| [`packages/docs-model`](packages/docs-model) | Pure TypeScript, zero React, zero I/O. The `doc.json` schema for all 24 typed block types, component manifests and typed actions, the pure mutation engine (`applyOp` with inverses), Markdown projection (`projectToMarkdown`, Markdown-to-delta), annotation schemas, authoring lints, and shared guidance assembly. |
 | [`packages/docs-style`](packages/docs-style) | Prose-style rule engine and CLI (`docs style lint\|sweep\|report\|stage`) enforcing the Simplified Technical English (STE) writing profile, vocabulary rules, and automated judgment gates. |
 | [`packages/docs-index`](packages/docs-index) | `bun:sqlite`-backed backlinks index (`<docsRoot>/.index/`, gitignored and rebuildable), reference matching, `move-doc` with inbound reference rewriting, and path-confinement helpers. |
 | [`packages/docs-server`](packages/docs-server) | Embeddable mutation authority. `createDocsStore(docsRoot)` provides per-path mutexed atomic writes, TTL draft locks (HTTP 423 on conflict), an inverse-op undo ledger, and SSE change events. `createDocsRoutes(store)` exposes the `/api/*` Elysia route table with `expected_hash` optimistic concurrency (HTTP 409 on staleness). |
-| [`packages/docs-viewer`](packages/docs-viewer) | Embeddable React UI: `DocBlockRenderer` across all 23 block types, TipTap-based in-place editor (slash menu, reference chips, link authoring, media drop), Plannotator-style annotations, `DocTargetingLayer`, and the `DocsClientProvider` seam for host integration. |
+| [`packages/docs-viewer`](packages/docs-viewer) | Embeddable React UI: `DocBlockRenderer` across all 24 block types, TipTap-based in-place editor (slash menu, reference chips, link authoring, media drop), Plannotator-style annotations, `DocTargetingLayer`, and the `DocsClientProvider` seam for host integration. |
 | [`packages/docs-workbench`](packages/docs-workbench) | Runnable browser and Electron workbench app (`docs serve`) plus static-site export (`docs export`) and PDF/ZIP export. Connects to the installed central service by default or runs isolated with `--standalone`. |
 | [`packages/docs-mcp`](packages/docs-mcp) | Primary agent interface: local stdio MCP server and authenticated loopback daemon exposing workspace discovery (`docs_capabilities`), pinned guidance tasks (`docs_begin`, `docs_guidance`), typed block/component/tree mutations, proposals/changesets, annotations, and gated completion checks (`docs_check`). |
 | [`packages/docs-cli`](packages/docs-cli) | Companion CLI (`docs`): `render`, `grep`, `backlinks rescan`, `links check`, `audit`, `style`, `migrate`, `serve`, `export`, and `code-theme`. |

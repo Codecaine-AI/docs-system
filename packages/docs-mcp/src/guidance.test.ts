@@ -3,7 +3,7 @@ import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promi
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { WRITING_GUIDE } from "@codecaine-ai/sequence/language";
-import { SEQUENCE_WRITING_SOURCE, loadGuidance, guidanceTopics, trimLintedSequenceWritingGuide } from "./guidance";
+import { SEQUENCE_WRITING_SOURCE, chartGuidesSection, loadGuidance, guidanceTopics, trimLintedSequenceWritingGuide } from "./guidance";
 import { ALL_COMPONENTS } from "../../docs-model/src/components";
 import { AUTHORING_BUNDLES, STANDARDS_BUNDLES, STYLE_GUIDE_BUNDLES, WORKFLOW_BUNDLES, assembleAuthoringGuidance, componentGuidance } from "../../docs-model/src/authoring-guidance";
 
@@ -22,7 +22,8 @@ test("external guidance uses the shared renderer and covers every registered com
   })));
   // The trimmed sequence package WRITING_GUIDE follows the corpus guidance (lint-covered reader rules removed).
   const trimmedSequence = trimLintedSequenceWritingGuide(WRITING_GUIDE);
-  expect(snapshot.text).toBe(`${assembled}\n<sequence_writing source="${SEQUENCE_WRITING_SOURCE}">\n${trimmedSequence.trimEnd()}\n</sequence_writing>`);
+  // The chart guides close the text, one page per chartType.
+  expect(snapshot.text).toBe(`${assembled}\n<sequence_writing source="${SEQUENCE_WRITING_SOURCE}">\n${trimmedSequence.trimEnd()}\n</sequence_writing>\n${chartGuidesSection()}`);
   expect(trimmedSequence).not.toContain("Keep a plain-words label to 40 characters or fewer");
   expect(trimmedSequence).not.toContain("Keep a guard to 60 characters or fewer");
   expect(trimmedSequence).not.toContain("Keep a diagram to about 5 participants and 20 messages");

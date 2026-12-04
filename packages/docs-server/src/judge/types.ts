@@ -10,6 +10,8 @@ export interface JudgeEvalCase {
   imageBase64?: string;
   /** Relative fixture path resolved lazily by the eval harness (never read at module import time). */
   imageFixture?: string;
+  /** The block type the case shows, when the check applies to more than one. Defaults to the first of appliesTo. */
+  blockType?: DocBlockType;
   note?: string;
 }
 

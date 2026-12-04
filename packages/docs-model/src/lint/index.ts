@@ -147,6 +147,18 @@ export {
   isFileExplorerPathTitle,
 } from "../components/file-explorer/lint";
 export {
+  CHART_LIMITS,
+  CHART_TITLE_MAX,
+  chartCapRule,
+  chartDatesRule,
+  chartFocalRule,
+  chartLintRules,
+  chartMinRule,
+  chartTextRule,
+  chartThresholdRule,
+  chartUniqueIdRule,
+} from "../components/chart/lint";
+export {
   OUTLINE_COMMENT_MAX_WORDS,
   hasBranchQuestionPrefix,
   isValidOutlineSource,
