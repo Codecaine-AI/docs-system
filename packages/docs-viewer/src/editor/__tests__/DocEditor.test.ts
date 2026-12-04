@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { fireEvent, screen, waitFor } from "@testing-library/dom";
 import { DOMParser as PMDOMParser } from "@tiptap/pm/model";
+import { NodeSelection } from "@tiptap/pm/state";
 import type { Editor } from "@tiptap/core";
 import sampleDoc from "@codecaine-ai/docs-model/fixtures/sample.doc.json";
 import { validateDocDocument, type DocDocument } from "@codecaine-ai/docs-model/doc-schema";
@@ -313,6 +314,59 @@ describe("DocEditor save boundary", () => {
       const saved = applyOps(doc, batches[0]!);
       if (!saved.ok) throw new Error(JSON.stringify(saved.issues));
       expect(saved.doc.blocks.chart1!.props).toEqual(chartProps);
+    }],
+    ["typing while a chart is selected keeps the chart and starts a paragraph after it", async () => {
+      const chartProps = {
+        chartType: "bar",
+        title: "Weekly page saves",
+        summary: "Saves rose to 412 in week 6.",
+        data: { categories: ["W5", "W6"], series: [{ name: "saves", values: [280, 412] }] },
+      };
+      const doc: DocDocument = {
+        schemaVersion: 1,
+        id: "chart-typing",
+        root: "root",
+        blocks: {
+          root: { id: "root", type: "paragraph", props: {}, children: ["p1", "chart1"] },
+          p1: { id: "p1", type: "paragraph", props: {}, text: [{ insert: "Saves by week" }], children: [] },
+          chart1: { id: "chart1", type: "chart", props: chartProps, children: [] },
+        },
+      };
+      const batches: DocOp[][] = [];
+      let editorInstance: Editor | null = null;
+      await renderWithClient({
+        document: doc,
+        onApplyOps: async (ops) => {
+          batches.push(ops);
+          return { ok: true };
+        },
+        onEditorReady: (e) => {
+          editorInstance = e;
+        },
+      });
+      await waitFor(() => expect(editorInstance).toBeTruthy());
+
+      const view = editorInstance!.view;
+      let chartPos = -1;
+      view.state.doc.descendants((node, pos) => {
+        if (node.attrs.blockId === "chart1") chartPos = pos;
+        return chartPos < 0;
+      });
+      view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, chartPos)));
+      // The same prop chain ProseMirror runs for a keystroke; insertText is its fallback.
+      const { from, to } = view.state.selection;
+      const handled = view.someProp("handleTextInput", (handle) => handle(view, from, to, "Next", () => view.state.tr.insertText("Next", from, to)));
+      if (!handled) view.dispatch(view.state.tr.insertText("Next", from, to));
+      await waitFor(() => expect(screen.getByText("Unsaved changes")).toBeTruthy());
+      fireEvent.click(await screen.findByRole("button", { name: "Save" }));
+
+      await waitFor(() => expect(batches).toHaveLength(1));
+      const saved = applyOps(doc, batches[0]!);
+      if (!saved.ok) throw new Error(JSON.stringify(saved.issues));
+      expect(saved.doc.blocks.chart1!.props).toEqual(chartProps);
+      const order = saved.doc.blocks.root!.children.map((id) => saved.doc.blocks[id]!);
+      expect(order.map((block) => block.type)).toEqual(["paragraph", "chart", "paragraph"]);
+      expect(order[2]!.text).toEqual([{ insert: "Next" }]);
     }],
   ])("%s", (_title: string, run: () => void | Promise<void>) => run());
 

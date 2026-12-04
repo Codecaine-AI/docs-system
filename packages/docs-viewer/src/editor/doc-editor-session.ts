@@ -15,6 +15,7 @@ import { ChangedFlash, setChangedFlashIds } from "./decorations/changed-flash";
 import { DocPlaceholder } from "./decorations/placeholder";
 import type { RegisteredEditor } from "./editor-registry";
 import { DocBlockPaste } from "./input/block-paste";
+import { DocAtomTyping } from "./input/atom-typing";
 import { buildDocInputRules } from "./input/input-rules";
 import { DocKeymap } from "./input/keymap";
 import { VideoDropHandler, type UploadVideoAsset } from "./input/video-embed";
@@ -265,6 +266,7 @@ const docEditorExtensions = (
   // nest them into the caret block's `block*` slot and merge the first
   // block's text (R2-D16; see input/block-paste.ts).
   DocBlockPaste,
+  DocAtomTyping,
   DocInputRules,
   ChangedFlash,
   // Notion-style Enter/Backspace behavior (sibling paragraph after a
