@@ -28,7 +28,7 @@ const cellById = (root: SvgNode, id: string) => cells(root).find((cell) => cell.
 
 describe("heatmap renderer", () => {
   it("draws one cell per row and column", () => {
-    const root = renderChartSvg(heatmap([[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]]), { layout: "wide", idPrefix: "h" });
+    const root = renderChartSvg(heatmap([[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]]), { layout: "wide"});
     expect(cells(root).map((cell) => cell.attrs["data-id"])).toEqual([
       "R0:C0", "R0:C1", "R0:C2", "R0:C3",
       "R1:C0", "R1:C1", "R1:C2", "R1:C3",
@@ -37,7 +37,7 @@ describe("heatmap renderer", () => {
   });
 
   it("darkens a cell with its value from 0.08 at zero to 1 at the largest value", () => {
-    const root = renderChartSvg(heatmap([[0, 5, 10], [2, 8, 4], [1, 1, 1]]), { layout: "narrow", idPrefix: "h" });
+    const root = renderChartSvg(heatmap([[0, 5, 10], [2, 8, 4], [1, 1, 1]]), { layout: "narrow"});
     const opacity = (id: string) => Number(cellById(root, id).attrs["fill-opacity"]);
     expect(opacity("R0:C2")).toBe(1);
     expect(opacity("R0:C0")).toBe(0.08);
@@ -48,7 +48,7 @@ describe("heatmap renderer", () => {
   });
 
   it("draws a null cell empty, with a dashed edge", () => {
-    const root = renderChartSvg(heatmap([[1, null, 3], [4, 5, 6], [7, 8, 9]]), { layout: "wide", idPrefix: "h" });
+    const root = renderChartSvg(heatmap([[1, null, 3], [4, 5, 6], [7, 8, 9]]), { layout: "wide"});
     const empty = cellById(root, "R0:C1");
     expect(empty.attrs["data-value"]).toBe("null");
     expect(empty.attrs.fill).toBe("none");
@@ -58,7 +58,7 @@ describe("heatmap renderer", () => {
   });
 
   it("paints the focal row in accent and bolds its label", () => {
-    const root = renderChartSvg(heatmap([[1, 2, 3], [4, 5, 6], [7, 8, 9]], "R1"), { layout: "wide", idPrefix: "h" });
+    const root = renderChartSvg(heatmap([[1, 2, 3], [4, 5, 6], [7, 8, 9]], "R1"), { layout: "wide"});
     for (const cell of cells(root)) {
       const inFocalRow = String(cell.attrs["data-id"]).startsWith("R1:");
       expect([cell.attrs["data-id"], String(cell.attrs.fill).startsWith("var(--docs-chart-accent")]).toEqual([cell.attrs["data-id"], inFocalRow]);
@@ -76,7 +76,7 @@ describe("heatmap renderer", () => {
     ["wide", 720],
   ] as const)("uses a %s viewBox %i wide and only docs tokens for paint", (layout: ChartLayout, width) => {
     const spec = heatmap([[0, 3, null], [9, 12, 1], [4, 2, 7]], "R2");
-    const root = renderChartSvg(spec, { layout, idPrefix: "p" });
+    const root = renderChartSvg(spec, { layout});
     expect(String(root.attrs.viewBox).split(" ")[2]).toBe(String(width));
     const paints = nodes(root).flatMap((node) => [node.attrs.fill, node.attrs.stroke].filter((paint) => paint !== undefined && paint !== "none"));
     expect(paints.length).toBeGreaterThan(0);

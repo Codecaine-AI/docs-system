@@ -28,7 +28,7 @@ export type TimelineLabel = { lane: number; x0: number; x1: number; text: string
  * one of these boundaries, so two ticks never share a label within a year.
  * A month tick names its year on the first tick, so a reader can place it.
  */
-function tickLabel(date: Date, spanDays: number, first: boolean): string {
+export function chartDateTickLabel(date: Date, spanDays: number, first: boolean): string {
   const month = MONTHS[date.getUTCMonth()]!;
   const year = date.getUTCFullYear();
   const day = date.getUTCDate();
@@ -179,7 +179,7 @@ type Tick = { x: number; center: number; text: string };
 function timeTicks(x: ReturnType<typeof scaleUtc<number>>, spanDays: number, width: number): Tick[] {
   for (let count = width < 500 ? 4 : 8; count >= 1; count--) {
     const ticks = x.ticks(count).map((date, index) => {
-      const text = tickLabel(date, spanDays, index === 0);
+      const text = chartDateTickLabel(date, spanDays, index === 0);
       const half = measureChartText(text, CHART_FONT_SIZE.tick) / 2;
       const px = x(date);
       return { x: px, center: Math.min(width - 2 - half, Math.max(2 + half, px)), text, half };

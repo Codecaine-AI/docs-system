@@ -26,7 +26,7 @@ describe("chart text measurement", () => {
         ],
       },
     };
-    const render = () => ["narrow", "wide"].map((layout) => svgToString(renderChartSvg(spec, { layout: layout as "narrow" | "wide", idPrefix: "p" })));
+    const render = () => ["narrow", "wide"].map((layout) => svgToString(renderChartSvg(spec, { layout: layout as "narrow" | "wide"})));
     useTableBackend();
     const withTable = render();
     const widths = () => ["naïve café", "Ångström fjord", "東京データセンター"].map((label) => measureChartText(label));

@@ -14,7 +14,7 @@ function scatter(points: ScatterData["points"], focal?: string): ChartSpec {
   return { chartType: "scatter", title: "Cost and speed", summary: "C is best.", focal, data: { points } };
 }
 
-const render = (spec: ChartSpec, layout: ChartLayout = "wide") => renderChartSvg(spec, { layout, idPrefix: "s" });
+const render = (spec: ChartSpec, layout: ChartLayout = "wide") => renderChartSvg(spec, { layout});
 
 describe("renderScatter", () => {
   it("places points linearly in x and y", () => {

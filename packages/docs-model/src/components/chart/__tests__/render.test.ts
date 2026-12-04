@@ -29,7 +29,7 @@ function timeline(events: { id: string; date: string; label: string }[]): ChartS
 describe("renderChartSvg", () => {
   it("draws bar heights in proportion to values on one baseline, with only the focal bar in accent", () => {
     const values = [210, 240, 412, 0, 105];
-    const rects = marks(renderChartSvg(bar(values, "C2"), { layout: "wide", idPrefix: "b" }));
+    const rects = marks(renderChartSvg(bar(values, "C2"), { layout: "wide"}));
     expect(rects.map((rect) => rect.attrs["data-id"])).toEqual(["C0", "C1", "C2", "C3", "C4"]);
 
     const heights = rects.map((rect) => num(rect, "height"));
@@ -45,7 +45,7 @@ describe("renderChartSvg", () => {
   });
 
   it("draws a negative bar below the zero baseline", () => {
-    const [positive, negative] = marks(renderChartSvg(bar([120, -60]), { layout: "narrow", idPrefix: "n" }));
+    const [positive, negative] = marks(renderChartSvg(bar([120, -60]), { layout: "narrow"}));
     const baseline = num(positive!, "y") + num(positive!, "height");
     expect(Math.abs(num(negative!, "y") - baseline)).toBeLessThan(0.5);
     expect(num(negative!, "height")).toBeGreaterThan(0);
@@ -58,7 +58,7 @@ describe("renderChartSvg", () => {
       { id: "b", date: "2026-01-02", label: "B" },
       { id: "c", date: "2026-03-01", label: "C" },
     ]);
-    const xs = marks(renderChartSvg(spec, { layout: "wide", idPrefix: "t" })).map((dot) => num(dot, "cx"));
+    const xs = marks(renderChartSvg(spec, { layout: "wide"})).map((dot) => num(dot, "cx"));
     const total = xs[2]! - xs[0]!;
     // 1 day, then 58 days, out of 59.
     expect(Math.abs(xs[1]! - xs[0]! - total / 59)).toBeLessThan(0.5);
@@ -71,7 +71,7 @@ describe("renderChartSvg", () => {
       { id: "b", date: "2026-03-04", label: "Release candidate with signed installers" },
       { id: "c", date: "2026-03-06", label: "Beta" },
     ]);
-    const root = renderChartSvg(spec, { layout: "narrow", idPrefix: "d" });
+    const root = renderChartSvg(spec, { layout: "narrow"});
     const labels = nodes(root).filter((node) => node.attrs.class === "docs-chart-event-label");
     expect(labels.map((label) => String(label.children[0]).length)).toEqual([5, 40, 4]);
 
@@ -108,7 +108,7 @@ describe("renderChartSvg", () => {
       ]),
     ];
     for (const spec of specs) {
-      const root = renderChartSvg(spec, { layout, idPrefix: "p" });
+      const root = renderChartSvg(spec, { layout});
       expect(String(root.attrs.viewBox).split(" ")[2]).toBe(String(width));
       const paints = nodes(root).flatMap((node) => [node.attrs.fill, node.attrs.stroke].filter((paint) => paint !== undefined));
       expect(paints.length).toBeGreaterThan(0);
@@ -123,7 +123,7 @@ describe("renderChartSvg", () => {
       summary: "S",
       data: { categories: ['A<B & "C"'], series: [{ name: "s", values: [1] }] },
     };
-    const markup = svgToString(renderChartSvg(spec, { layout: "wide", idPrefix: "e" }));
+    const markup = svgToString(renderChartSvg(spec, { layout: "wide"}));
     expect(markup).toContain('data-id="A&lt;B &amp; &quot;C&quot;"');
     expect(markup).toContain("<title>A&lt;B &amp; \"C\": 1</title>");
     expect(markup).not.toContain("A<B");
@@ -131,7 +131,7 @@ describe("renderChartSvg", () => {
   it.each(["vertical", "horizontal"] as const)("keeps a negative focal value label clear of the category labels (%s)", (orientation) => {
     const spec = bar([100, -100], "C1");
     if (spec.chartType === "bar") spec.data.orientation = orientation;
-    const svg = renderChartSvg(spec, { layout: "wide", idPrefix: "neg" });
+    const svg = renderChartSvg(spec, { layout: "wide"});
     const textIn = (className: string) =>
       nodes(svg).find((node) => node.attrs.class === className)!.children.filter((child): child is SvgNode => typeof child !== "string");
     const value = textIn("docs-chart-value-labels")[0]!;
@@ -156,14 +156,14 @@ describe("renderChartSvg", () => {
   });
 
   it("gives every timeline tick its own label when all events share one day", () => {
-    const svg = renderChartSvg(timeline([{ id: "a", date: "2026-12-31", label: "Cutover" }]), { layout: "wide", idPrefix: "one" });
+    const svg = renderChartSvg(timeline([{ id: "a", date: "2026-12-31", label: "Cutover" }]), { layout: "wide"});
     const tickGroup = nodes(svg).find((node) => node.attrs.class === "docs-chart-ticks")!;
     const labels = tickGroup.children.map((child) => (typeof child === "string" ? child : String(child.children[0])));
     expect(labels.length).toBeGreaterThan(1);
     expect(new Set(labels).size).toBe(labels.length);
   });
   const tickLabels = (spec: ChartSpec, layout: ChartLayout) => {
-    const group = nodes(renderChartSvg(spec, { layout, idPrefix: "t" })).find((node) => node.attrs.class === "docs-chart-ticks")!;
+    const group = nodes(renderChartSvg(spec, { layout})).find((node) => node.attrs.class === "docs-chart-ticks")!;
     return group.children.map((child) => (typeof child === "string" ? child : String(child.children[0])));
   };
 

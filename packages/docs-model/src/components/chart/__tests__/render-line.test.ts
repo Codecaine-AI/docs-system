@@ -15,7 +15,7 @@ function lineChart(data: LineData, extra: Partial<Omit<Extract<ChartSpec, { char
   return { chartType: "line", title: "Latency", summary: "It rose.", ...extra, data };
 }
 
-const render = (spec: ChartSpec, layout: ChartLayout = "wide") => renderChartSvg(spec, { layout, idPrefix: "l" });
+const render = (spec: ChartSpec, layout: ChartLayout = "wide") => renderChartSvg(spec, { layout});
 
 describe("renderLine", () => {
   it.each([

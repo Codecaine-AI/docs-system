@@ -122,21 +122,33 @@ function renderVertical(spec: BarSpec, ctx: RenderContext): ChartBody {
   }
 
   const bars: SvgNode[] = [];
-  const valueLabels: SvgNode[] = [];
+  const candidates: { mark: Mark; center: number; half: number; y: number; label: string }[] = [];
   for (const mark of all) {
     const bx = x(mark.categoryIndex)! + inner(mark.seriesIndex)!;
     const vy = y(mark.value);
     bars.push(barRect(spec, mark, { x: bx, y: Math.min(vy, zero), width: inner.bandwidth(), height: Math.abs(vy - zero) }));
     if (mark.focal) {
-      const below = mark.value < 0;
-      valueLabels.push(
-        text(
-          { x: r(bx + inner.bandwidth() / 2), y: r(below ? vy + 13 : vy - 5), "data-id": mark.category, "data-series": spec.data.series[mark.seriesIndex]!.name },
-          formatValue(mark.value, spec.y),
-        ),
-      );
+      const label = formatValue(mark.value, spec.y);
+      const half = measureChartText(label, CHART_FONT_SIZE.label, 600) / 2;
+      // Clamp the label inside the chart, so the last bar's label never runs off the edge.
+      const center = Math.min(W - 2 - half, Math.max(2 + half, bx + inner.bandwidth() / 2));
+      candidates.push({ mark, center, half, y: mark.value < 0 ? vy + 13 : vy - 5, label });
     }
   }
+  // Value labels draw only when no two touch. A whole focal series at 360 units
+  // often does not fit: then only the largest value keeps its label, and every
+  // bar keeps its value in its title and the workbench tooltip.
+  const byX = [...candidates].sort((a, b) => a.center - b.center);
+  const fits = byX.every((one, index) => index === 0 || byX[index - 1]!.center + byX[index - 1]!.half + 4 <= one.center - one.half);
+  const shown = fits || candidates.length === 0
+    ? candidates
+    : [candidates.reduce((best, one) => (Math.abs(one.mark.value) > Math.abs(best.mark.value) ? one : best))];
+  const valueLabels = shown.map((one) =>
+    text(
+      { x: r(one.center), y: r(one.y), "data-id": one.mark.category, "data-series": spec.data.series[one.mark.seriesIndex]!.name },
+      one.label,
+    ),
+  );
   children.push(svg("g", { class: "docs-chart-marks" }, bars));
 
   const labelWidth = x.step() - 4;

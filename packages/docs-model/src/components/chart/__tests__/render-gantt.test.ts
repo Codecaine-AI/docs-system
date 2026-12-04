@@ -24,7 +24,7 @@ describe("gantt renderer", () => {
       { id: "a", task: "Align", start: "2026-01-01", end: "2026-01-02" },
       { id: "b", task: "Build", start: "2026-01-02", end: "2026-01-31" },
     ]);
-    const [a, b] = bars(renderChartSvg(spec, { layout: "wide", idPrefix: "g" }));
+    const [a, b] = bars(renderChartSvg(spec, { layout: "wide"}));
     const total = num(b!, "x") + num(b!, "width") - num(a!, "x");
     // 1 day, then 29 days, out of 30.
     expect(Math.abs(num(a!, "width") - total / 30)).toBeLessThan(0.05);
@@ -37,7 +37,7 @@ describe("gantt renderer", () => {
       { id: "a", task: "Forward", start: "2026-01-01", end: "2026-01-11" },
       { id: "b", task: "Backward", start: "2026-01-11", end: "2026-01-06" },
     ]);
-    const [a, b] = bars(renderChartSvg(spec, { layout: "narrow", idPrefix: "g" }));
+    const [a, b] = bars(renderChartSvg(spec, { layout: "narrow"}));
     const end = num(a!, "x") + num(a!, "width");
     expect(Math.abs(num(b!, "x") - (num(a!, "x") + end) / 2)).toBeLessThan(0.05);
     expect(Math.abs(num(b!, "x") + num(b!, "width") - end)).toBeLessThan(0.05);
@@ -50,7 +50,7 @@ describe("gantt renderer", () => {
       { id: "t3", task: "Link", phase: "Build", start: "2026-01-09", end: "2026-01-12" },
       { id: "t4", task: "Release", phase: "Ship", start: "2026-01-12", end: "2026-01-13" },
     ]);
-    const root = renderChartSvg(spec, { layout: "wide", idPrefix: "g" });
+    const root = renderChartSvg(spec, { layout: "wide"});
     const headers = nodes(root).filter((node) => node.attrs["data-phase"] !== undefined);
     expect(headers.map((header) => header.children[0])).toEqual(["Build", "Plan", "Ship"]);
 
@@ -63,7 +63,7 @@ describe("gantt renderer", () => {
 
   it("draws today's line at its date", () => {
     const spec = gantt([{ id: "a", task: "Build", start: "2026-01-01", end: "2026-01-11" }], { today: "2026-01-06" });
-    const root = renderChartSvg(spec, { layout: "wide", idPrefix: "g" });
+    const root = renderChartSvg(spec, { layout: "wide"});
     const [bar] = bars(root);
     const line = nodes(root).find((node) => node.attrs.class === "docs-chart-today")!.children[0] as SvgNode;
     expect(num(line, "x1")).toBe(num(line, "x2"));
@@ -79,7 +79,7 @@ describe("gantt renderer", () => {
       ],
       { focal: "b" },
     );
-    const fills = bars(renderChartSvg(spec, { layout: "narrow", idPrefix: "g" })).map((bar) => String(bar.attrs.fill).split(",")[0]);
+    const fills = bars(renderChartSvg(spec, { layout: "narrow"})).map((bar) => String(bar.attrs.fill).split(",")[0]);
     expect(fills).toEqual(["var(--docs-chart-ink", "var(--docs-chart-accent", "var(--docs-chart-ink"]);
   });
 
@@ -94,7 +94,7 @@ describe("gantt renderer", () => {
       ],
       { focal: "b", today: "2026-01-20" },
     );
-    const root = renderChartSvg(spec, { layout, idPrefix: "p" });
+    const root = renderChartSvg(spec, { layout});
     expect(String(root.attrs.viewBox).split(" ")[2]).toBe(String(width));
     const paints = nodes(root).flatMap((node) => [node.attrs.fill, node.attrs.stroke].filter((paint) => paint !== undefined));
     expect(paints.length).toBeGreaterThan(0);

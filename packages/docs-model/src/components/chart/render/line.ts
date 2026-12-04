@@ -5,6 +5,7 @@ import { formatTicks, formatValue, r, type ChartBody, type RenderContext } from 
 import { svg, type SvgNode } from "./svg-node";
 import { CHART_FONT_SIZE, measureChartText, truncateChartText } from "./text";
 import { chartColor, chartSeriesToken, type ChartToken } from "./tokens";
+import { chartDateTickLabel } from "./timeline";
 
 type LineSpec = Extract<ChartSpec, { chartType: "line" }>;
 
@@ -16,7 +17,6 @@ const END_LABEL_STEP = 14;
 /** The first and last x positions sit this far inside the plot, so a point is never cut by the edge. */
 const INSET = 6;
 const DAY = 86_400_000;
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /**
  * The value scale. It starts at y.min when set (or lower, when the data goes
@@ -36,20 +36,6 @@ function valueScale(spec: LineSpec): { scale: ScaleLinear<number, number>; floor
   const scale = scaleLinear().domain([lo, hi]).nice(TICK_COUNT);
   if (floor !== undefined) scale.domain([floor, scale.domain()[1]!]);
   return { scale, floor };
-}
-
-/** Same rule as the timeline axis: a tick's label follows the tick's own alignment. */
-function dateTickLabel(date: Date, spanDays: number, first: boolean): string {
-  const month = MONTHS[date.getUTCMonth()]!;
-  const year = date.getUTCFullYear();
-  const day = date.getUTCDate();
-  const midnight = date.getUTCHours() === 0 && date.getUTCMinutes() === 0 && date.getUTCSeconds() === 0;
-  if (midnight && day === 1 && date.getUTCMonth() === 0 && spanDays > 120) return String(year);
-  if (midnight && day === 1 && spanDays > 120) return first ? `${month} ${year}` : month;
-  if (midnight) return `${month} ${day}`;
-  const hh = String(date.getUTCHours()).padStart(2, "0");
-  const mm = String(date.getUTCMinutes()).padStart(2, "0");
-  return `${month} ${day} ${hh}:${mm}`;
 }
 
 type Tick = { x: number; center: number; text: string; half: number };
@@ -105,7 +91,7 @@ function xAxis(spec: LineSpec, range: [number, number], width: number): XAxis {
     const spanDays = (hi - lo) / DAY;
     function* attempts() {
       for (let count = maxCount; count >= 1; count--) {
-        yield scale.ticks(count).map((date, index) => tick(scale(date), dateTickLabel(date, spanDays, index === 0), width));
+        yield scale.ticks(count).map((date, index) => tick(scale(date), chartDateTickLabel(date, spanDays, index === 0), width));
       }
     }
     return {

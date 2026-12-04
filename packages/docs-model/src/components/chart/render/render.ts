@@ -14,7 +14,7 @@ import { renderQuadrant } from "./quadrant";
 export const CHART_LAYOUTS = { narrow: 360, wide: 720 } as const;
 export type ChartLayout = keyof typeof CHART_LAYOUTS;
 
-export type RenderChartOptions = { layout: ChartLayout; idPrefix: string };
+export type RenderChartOptions = { layout: ChartLayout };
 
 const EMPTY_HEIGHT = 120;
 
@@ -44,27 +44,6 @@ export function isChartTypeRendered(chartType: ChartSpec["chartType"]): boolean 
   return RENDERED.has(chartType);
 }
 
-/** FNV-1a over the UTF-16 code units, in base 36: a short, stable fingerprint of a string. */
-function fingerprint(text: string): string {
-  let hash = 0x811c9dc5;
-  for (let index = 0; index < text.length; index++) {
-    hash ^= text.charCodeAt(index);
-    hash = Math.imul(hash, 0x01000193) >>> 0;
-  }
-  return hash.toString(36);
-}
-
-/**
- * A safe id fragment: `idPrefix` with anything but letters, digits, `-` and
- * `_` replaced. A prefix that needed a replacement gets a fingerprint of the
- * original, so block ids such as `sales.q1` and `sales-q1` stay distinct.
- */
-function idSafe(prefix: string): string {
-  const clean = prefix.replace(/[^A-Za-z0-9_-]/g, "-");
-  const unique = clean === prefix ? clean : `${clean}-${fingerprint(prefix)}`;
-  return /^[A-Za-z]/.test(unique) ? unique : `c-${unique}`;
-}
-
 /**
  * Draws the chart as an SVG tree, with no DOM. Title, summary, legend and
  * source are not in the SVG: the host draws them as HTML. The SVG carries
@@ -72,7 +51,7 @@ function idSafe(prefix: string): string {
  */
 export function renderChartSvg(spec: ChartSpec, options: RenderChartOptions): SvgNode {
   const width = CHART_LAYOUTS[options.layout];
-  const ctx = { width, idPrefix: options.idPrefix };
+  const ctx = { width};
   const supported = isChartTypeRendered(spec.chartType);
   let body: ChartBody = { height: EMPTY_HEIGHT, children: [] };
   if (supported && !isChartEmpty(spec)) {
@@ -100,16 +79,15 @@ export function renderChartSvg(spec: ChartSpec, options: RenderChartOptions): Sv
         break;
     }
   }
-  const id = idSafe(options.idPrefix);
-  const titleId = `${id}-title`;
-  const descId = `${id}-desc`;
+  // No ids: a page can hold the same block id twice (the workbench side peek
+  // shows a second document), so the SVG names itself with aria-label and
+  // its first-child <title>, and SVG-AAM reads the <desc> child as its description.
   return svg(
     "svg",
     {
       viewBox: `0 0 ${width} ${Math.ceil(body.height)}`,
       role: "img",
-      "aria-labelledby": titleId,
-      "aria-describedby": descId,
+      "aria-label": spec.title.trim() || "Chart",
       class: "docs-chart-svg",
       "data-chart-type": spec.chartType,
       "data-layout": options.layout,
@@ -117,6 +95,6 @@ export function renderChartSvg(spec: ChartSpec, options: RenderChartOptions): Sv
       "font-family": CHART_FONT_FAMILY,
       "font-size": CHART_FONT_SIZE.label,
     },
-    [svg("title", { id: titleId }, [spec.title]), svg("desc", { id: descId }, [spec.summary]), ...body.children],
+    [svg("title", {}, [spec.title]), svg("desc", {}, [spec.summary]), ...body.children],
   );
 }

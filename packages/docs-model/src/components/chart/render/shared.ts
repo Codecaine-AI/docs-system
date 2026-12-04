@@ -27,7 +27,7 @@ export function formatValue(value: number, axis?: ChartAxis): string {
 }
 
 /** What a renderer needs besides the spec. */
-export type RenderContext = { width: number; idPrefix: string };
+export type RenderContext = { width: number };
 
 /** A drawn chart body: its children and the height it needs. */
 export type ChartBody = { height: number; children: SvgNode[] };

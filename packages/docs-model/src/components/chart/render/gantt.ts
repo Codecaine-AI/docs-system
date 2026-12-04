@@ -4,6 +4,7 @@ import { r, type ChartBody, type RenderContext } from "./shared";
 import { svg, type SvgNode } from "./svg-node";
 import { CHART_FONT_SIZE, measureChartText, truncateChartText } from "./text";
 import { chartColor } from "./tokens";
+import { chartDateTickLabel } from "./timeline";
 
 type GanttSpec = Extract<ChartSpec, { chartType: "gantt" }>;
 type GanttTask = GanttSpec["data"]["tasks"][number];
@@ -14,22 +15,6 @@ const TOP = 8;
 const TODAY_ROW = 16;
 const BAR_HEIGHT = 12;
 const PHASE_INDENT = 8;
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-/** Same rule as the timeline: a tick's label follows the tick's own alignment. */
-function tickLabel(date: Date, spanDays: number, first: boolean): string {
-  const month = MONTHS[date.getUTCMonth()]!;
-  const year = date.getUTCFullYear();
-  const day = date.getUTCDate();
-  const midnight = date.getUTCHours() === 0 && date.getUTCMinutes() === 0 && date.getUTCSeconds() === 0;
-  if (midnight && day === 1 && date.getUTCMonth() === 0 && spanDays > 120) return String(year);
-  if (midnight && day === 1 && spanDays > 120) return first ? `${month} ${year}` : month;
-  if (midnight) return `${month} ${day}`;
-  const hh = String(date.getUTCHours()).padStart(2, "0");
-  const mm = String(date.getUTCMinutes()).padStart(2, "0");
-  const ss = date.getUTCSeconds();
-  return `${month} ${day} ${hh}:${mm}${ss ? `:${String(ss).padStart(2, "0")}` : ""}`;
-}
 
 type Tick = { x: number; center: number; text: string };
 
@@ -47,7 +32,7 @@ function timeTicks(x: ReturnType<typeof scaleUtc<number>>, spanDays: number, min
         .ticks(count)
         .filter((_, index) => index % stride === 0)
         .map((date, index) => {
-          const text = tickLabel(date, spanDays, index === 0);
+          const text = chartDateTickLabel(date, spanDays, index === 0);
           const half = measureChartText(text, CHART_FONT_SIZE.tick) / 2;
           const px = x(date);
           return { x: px, center: Math.min(maxX - half, Math.max(minX + half, px)), text, half };

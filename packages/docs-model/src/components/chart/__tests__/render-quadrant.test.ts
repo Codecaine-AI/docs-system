@@ -36,7 +36,7 @@ describe("quadrant renderer", () => {
       { id: "c", name: "C", x: 0.5, y: 0 },
     ];
     for (const layout of ["narrow", "wide"] as const) {
-      const root = renderChartSvg(quadrant(items), { layout, idPrefix: "q" });
+      const root = renderChartSvg(quadrant(items), { layout});
       const plot = plotOf(root);
       expect(plot.width).toBe(plot.height);
       dots(root).forEach((dot, index) => {
@@ -48,7 +48,7 @@ describe("quadrant renderer", () => {
   });
 
   it("splits the plot at 0.5 on both axes", () => {
-    const root = renderChartSvg(quadrant([{ id: "a", name: "A", x: 0.2, y: 0.2 }]), { layout: "wide", idPrefix: "q" });
+    const root = renderChartSvg(quadrant([{ id: "a", name: "A", x: 0.2, y: 0.2 }]), { layout: "wide"});
     const plot = plotOf(root);
     const [vertical, horizontal] = nodes(root).find((node) => node.attrs.class === "docs-chart-thresholds")!.children as SvgNode[];
     expect(num(vertical!, "x1")).toBe(plot.x + plot.width / 2);
@@ -60,7 +60,7 @@ describe("quadrant renderer", () => {
   it("keeps 12 crowded labels apart and inside the narrow viewBox", () => {
     const names = ["Search", "Sync engine", "Offline mode", "Dark theme", "Export to PDF", "Comments", "Realtime cursors", "Templates", "API keys", "Audit log", "Single sign-on", "Mobile app"];
     const items = names.map((name, index) => ({ id: `i${index}`, name, x: 0.4 + (index % 4) * 0.06, y: 0.4 + Math.floor(index / 4) * 0.06 }));
-    const root = renderChartSvg(quadrant(items, "i5"), { layout: "narrow", idPrefix: "q" });
+    const root = renderChartSvg(quadrant(items, "i5"), { layout: "narrow"});
     const height = Number(String(root.attrs.viewBox).split(" ")[3]);
     const labels = nodes(root).filter((node) => node.attrs.class === "docs-chart-item-label");
     expect(labels.length).toBeGreaterThanOrEqual(8);
@@ -100,7 +100,7 @@ describe("quadrant renderer", () => {
       ],
       "a",
     );
-    const root = renderChartSvg(spec, { layout, idPrefix: "p" });
+    const root = renderChartSvg(spec, { layout});
     expect(String(root.attrs.viewBox).split(" ")[2]).toBe(String(width));
     const paints = nodes(root).flatMap((node) => [node.attrs.fill, node.attrs.stroke].filter((paint) => paint !== undefined && paint !== "none"));
     expect(paints.length).toBeGreaterThan(0);
