@@ -331,7 +331,8 @@ export const ChartBlock = Html.component({
   view: (h, model) => {
     const live: Live<ChartBlockMessage> | null = model.live
       ? {
-          hidden: new Set(model.hidden),
+          // A spec edit can drop a series the reader hid: keep only names the chart still has.
+          hidden: new Set(model.hidden.filter((name) => seriesNames(h.props.spec).includes(name))),
           tip: model.tip,
           enter: (tip) => ChartBlockMessage.EnteredMark({ tip }),
           focus: (tip) => ChartBlockMessage.FocusedMark({ tip }),

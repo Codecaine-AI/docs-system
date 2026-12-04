@@ -8,7 +8,6 @@ import { chartColor } from "./tokens";
 type GanttSpec = Extract<ChartSpec, { chartType: "gantt" }>;
 type GanttTask = GanttSpec["data"]["tasks"][number];
 
-const MAX_TASKS = 12;
 const DAY = 86_400_000;
 const TOP = 8;
 /** The row above the plot that holds the "Today" label. */
@@ -95,7 +94,7 @@ function layoutRows(tasks: readonly GanttTask[]): Row[] {
 export function renderGantt(spec: GanttSpec, ctx: RenderContext): ChartBody {
   const W = ctx.width;
   const narrow = W < 500;
-  const rows = layoutRows(spec.data.tasks.slice(0, MAX_TASKS));
+  const rows = layoutRows(spec.data.tasks);
   const hasPhases = rows.some((row) => row.kind === "phase");
   const indent = hasPhases ? PHASE_INDENT : 0;
 
@@ -110,7 +109,12 @@ export function renderGantt(spec: GanttSpec, ctx: RenderContext): ChartBody {
   }
 
   const maxLabel = narrow ? 110 : 180;
-  const taskWidths = rows.flatMap((row) => (row.kind === "task" ? [measureChartText(row.task.task) + indent] : []));
+  // Phase headers and the focal task draw at weight 600, so they measure at 600.
+  const taskWidths = rows.map((row) =>
+    row.kind === "phase"
+      ? measureChartText(row.phase, CHART_FONT_SIZE.label, 600)
+      : measureChartText(row.task.task, CHART_FONT_SIZE.label, spec.focal === row.task.id ? 600 : 400) + indent,
+  );
   const labelColumn = Math.min(maxLabel, Math.max(0, ...taskWidths));
   const plotLeft = Math.ceil(labelColumn) + 12;
   const plotRight = W - 12;

@@ -131,7 +131,7 @@ function renderVertical(spec: BarSpec, ctx: RenderContext): ChartBody {
       const below = mark.value < 0;
       valueLabels.push(
         text(
-          { x: r(bx + inner.bandwidth() / 2), y: r(below ? vy + 13 : vy - 5), "data-id": mark.category },
+          { x: r(bx + inner.bandwidth() / 2), y: r(below ? vy + 13 : vy - 5), "data-id": mark.category, "data-series": spec.data.series[mark.seriesIndex]!.name },
           formatValue(mark.value, spec.y),
         ),
       );
@@ -235,7 +235,7 @@ function renderHorizontal(spec: BarSpec, ctx: RenderContext): ChartBody {
       const before = mark.value < 0;
       valueLabels.push(
         text(
-          { x: r(before ? vx - 5 : vx + 5), y: r(by + inner.bandwidth() / 2), dy: "0.32em", "text-anchor": before ? "end" : "start", "data-id": mark.category },
+          { x: r(before ? vx - 5 : vx + 5), y: r(by + inner.bandwidth() / 2), dy: "0.32em", "text-anchor": before ? "end" : "start", "data-id": mark.category, "data-series": spec.data.series[mark.seriesIndex]!.name },
           formatValue(mark.value, spec.y),
         ),
       );

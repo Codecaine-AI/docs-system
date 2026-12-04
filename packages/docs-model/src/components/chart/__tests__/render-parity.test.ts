@@ -80,4 +80,16 @@ describe("chart output that must not vary", () => {
     const empty = nodes(renderChartSvg(spec, { layout: "wide", idPrefix: "h" })).find((node) => node.attrs["data-value"] === "null")!;
     expect([empty.attrs.fill, empty.attrs["pointer-events"]]).toEqual(["none", "all"]);
   });
+
+  it("draws every row of a heatmap past its cap, so the cap lint, not the drawing, flags it", () => {
+    const rows = Array.from({ length: 9 }, (_, index) => `r${index}`);
+    const spec: ChartSpec = {
+      chartType: "heatmap",
+      title: "Findings",
+      summary: "Nine rows, two over the cap.",
+      data: { rows, cols: ["a", "b", "c"], values: rows.map((_, index) => [index, index + 1, index + 2]) },
+    };
+    const cells = nodes(renderChartSvg(spec, { layout: "wide", idPrefix: "cap" })).filter((node) => String(node.attrs.class ?? "").split(" ").includes("docs-chart-mark"));
+    expect(cells).toHaveLength(27);
+  });
 });

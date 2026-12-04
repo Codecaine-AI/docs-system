@@ -7,8 +7,6 @@ import { chartColor } from "./tokens";
 
 type HeatmapSpec = Extract<ChartSpec, { chartType: "heatmap" }>;
 
-const MAX_ROWS = 7;
-const MAX_COLS = 8;
 const TOP = 8;
 const COL_LABEL_ROW = 16;
 const CELL_GAP = 2;
@@ -31,8 +29,8 @@ const LIGHT_TEXT = "var(--docs-page, #fdfdfd)";
 export function renderHeatmap(spec: HeatmapSpec, ctx: RenderContext): ChartBody {
   const W = ctx.width;
   const narrow = W < 500;
-  const rows = spec.data.rows.slice(0, MAX_ROWS);
-  const cols = spec.data.cols.slice(0, MAX_COLS);
+  const rows = spec.data.rows;
+  const cols = spec.data.cols;
   const cell = (row: number, col: number): number | null => {
     const value = spec.data.values[row]?.[col];
     return typeof value === "number" && Number.isFinite(value) ? value : null;

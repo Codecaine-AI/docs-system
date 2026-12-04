@@ -8,7 +8,6 @@ import { chartColor } from "./tokens";
 type QuadrantSpec = Extract<ChartSpec, { chartType: "quadrant" }>;
 type QuadrantItem = QuadrantSpec["data"]["items"][number];
 
-const MAX_ITEMS = 12;
 const DOT_R = 5;
 const TOP = 8;
 /** The row under the plot that holds the x axis end labels. */
@@ -126,7 +125,7 @@ function placeLabels(points: readonly { name: string; cx: number; cy: number; fo
 export function renderQuadrant(spec: QuadrantSpec, ctx: RenderContext): ChartBody {
   const W = ctx.width;
   const narrow = W < 500;
-  const items = spec.data.items.slice(0, MAX_ITEMS);
+  const items = spec.data.items;
   const [xLow, xHigh] = spec.data.xAxis;
   const [yLow, yHigh] = spec.data.yAxis;
 
