@@ -1,7 +1,8 @@
 import { inflateSync } from "node:zlib";
 import { describe, expect, test } from "bun:test";
 import type { DocDocument } from "@codecaine-ai/docs-model";
-import { createDefaultRenderRegistry } from "../render-registry";
+import { readChartSpec } from "@codecaine-ai/docs-model";
+import { chartRasterSvg, createDefaultRenderRegistry } from "../render-registry";
 
 /** A doc that holds one chart block with these props. */
 function chartDoc(props: Record<string, unknown>): DocDocument {
@@ -64,6 +65,38 @@ describe("chart renderer in the default render registry", () => {
     // The page color #fdfdfd fills the corner, and the focal bar W3 is the light accent #d9572b.
     expect(png.pixel(0, 0)).toBe("#fdfdfd");
     expect(png.colors.has("#d9572b")).toBe(true);
+  });
+
+  test("chart text that looks like a CSS variable reaches resvg as written, and the paint still resolves", async () => {
+    const props = { ...BAR_PROPS, data: { categories: ["var(--a,red)", "var(--b,red)", "W3"], series: [{ name: "Saves", values: [12, 18, 31] }] } };
+    const read = readChartSpec(props);
+    if (!read.ok) throw new Error("the spec must parse");
+    const svg = chartRasterSvg(read.spec);
+    expect(svg.match(/>var\(--[ab],red\)</g)).toEqual([">var(--a,red)<", ">var(--b,red)<"]);
+    expect(svg).not.toContain("var(--docs-");
+
+    const render = (categories: string[]) =>
+      createDefaultRenderRegistry().renderBlock({ blockId: "c1", blockType: "chart", doc: chartDoc({ ...props, data: { ...props.data, categories } }) });
+    const asWritten = await render(["var(--a,red)", "var(--b,red)", "W3"]);
+    const asFallback = await render(["red", "red", "W3"]);
+    expect(asWritten!.data).not.toBe(asFallback!.data);
+    expect(decodeRgbaPng(asWritten!.data).colors.has("#d9572b")).toBe(true);
+  });
+
+  test("a 2-series bar PNG carries its legend, so each series name reads next to its color", async () => {
+    const grouped = (names: [string, string]) => ({
+      ...BAR_PROPS,
+      focal: "Production",
+      data: { categories: ["W1", "W2", "W3"], series: [{ name: names[0], values: [3, 5, 7] }, { name: names[1], values: [4, 6, 5] }] },
+    });
+    const read = readChartSpec(grouped(["Canary", "Production"]));
+    if (!read.ok) throw new Error("the spec must parse");
+    expect(chartRasterSvg(read.spec).match(/>(Canary|Production)<\/text>/g)).toEqual([">Canary</text>", ">Production</text>"]);
+
+    const render = (names: [string, string]) =>
+      createDefaultRenderRegistry().renderBlock({ blockId: "c1", blockType: "chart", doc: chartDoc({ ...grouped(names), focal: names[1] }) });
+    const [named, swapped] = await Promise.all([render(["Canary", "Production"]), render(["Production", "Canary"])]);
+    expect(named!.data).not.toBe(swapped!.data);
   });
 
   test.each([

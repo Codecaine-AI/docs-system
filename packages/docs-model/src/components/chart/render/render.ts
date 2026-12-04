@@ -1,8 +1,9 @@
 import { parseChartDate, type ChartSpec } from "../state";
 import { renderBar } from "./bar";
-import type { ChartBody } from "./shared";
+import { r, type ChartBody } from "./shared";
 import { svg, type SvgNode } from "./svg-node";
-import { CHART_FONT_FAMILY, CHART_FONT_SIZE } from "./text";
+import { CHART_FONT_FAMILY, CHART_FONT_SIZE, measureChartText, truncateChartText } from "./text";
+import { chartColor, chartSeriesToken, type ChartToken } from "./tokens";
 import { renderTimeline } from "./timeline";
 import { renderLine } from "./line";
 import { renderScatter } from "./scatter";
@@ -14,7 +15,15 @@ import { renderQuadrant } from "./quadrant";
 export const CHART_LAYOUTS = { narrow: 360, wide: 720 } as const;
 export type ChartLayout = keyof typeof CHART_LAYOUTS;
 
-export type RenderChartOptions = { layout: ChartLayout };
+export type RenderChartOptions = {
+  layout: ChartLayout;
+  /**
+   * Draw the series legend inside the SVG, below the plot, for a bar or line
+   * chart with 2 or more series. For a host with no HTML legend, such as the
+   * PNG an agent reads. The viewer draws its own HTML legend and leaves it off.
+   */
+  legend?: boolean;
+};
 
 const EMPTY_HEIGHT = 120;
 
@@ -44,10 +53,53 @@ export function isChartTypeRendered(chartType: ChartSpec["chartType"]): boolean 
   return RENDERED.has(chartType);
 }
 
+const LEGEND_GAP = 12;
+const LEGEND_ROW = 18;
+const LEGEND_SWATCH = 10;
+const LEGEND_SWATCH_GAP = 6;
+const LEGEND_ITEM_GAP = 16;
+
+/** The legend entries, colored as the viewer legend: each series token, and accent for the focal series. */
+function legendEntries(spec: ChartSpec): Array<{ name: string; token: ChartToken }> {
+  if ((spec.chartType !== "bar" && spec.chartType !== "line") || spec.data.series.length < 2) return [];
+  return spec.data.series.map((series, index) => ({
+    name: series.name,
+    token: spec.focal === series.name ? "accent" : chartSeriesToken(index),
+  }));
+}
+
+/** The legend as rows of swatch and name, wrapped to the width, starting at `top`. */
+function legendBody(spec: ChartSpec, width: number, top: number): ChartBody {
+  const entries = legendEntries(spec);
+  if (entries.length === 0) return { height: 0, children: [] };
+  const size = CHART_FONT_SIZE.label;
+  const children: SvgNode[] = [];
+  let x = 0;
+  let row = 0;
+  for (const entry of entries) {
+    const name = truncateChartText(entry.name, width - LEGEND_SWATCH - LEGEND_SWATCH_GAP, size);
+    const itemWidth = LEGEND_SWATCH + LEGEND_SWATCH_GAP + measureChartText(name, size);
+    if (x > 0 && x + itemWidth > width) {
+      x = 0;
+      row++;
+    }
+    const y = top + LEGEND_GAP + row * LEGEND_ROW;
+    children.push(
+      svg("g", { class: "docs-chart-legend-entry", "data-series": entry.name }, [
+        svg("rect", { x: r(x), y: y + (LEGEND_ROW - LEGEND_SWATCH) / 2, width: LEGEND_SWATCH, height: LEGEND_SWATCH, rx: 2, fill: chartColor(entry.token) }),
+        svg("text", { x: r(x + LEGEND_SWATCH + LEGEND_SWATCH_GAP), y: y + LEGEND_ROW / 2 + 4, fill: chartColor("muted") }, [name]),
+      ]),
+    );
+    x += itemWidth + LEGEND_ITEM_GAP;
+  }
+  return { height: LEGEND_GAP + (row + 1) * LEGEND_ROW, children: [svg("g", { class: "docs-chart-legend" }, children)] };
+}
+
 /**
- * Draws the chart as an SVG tree, with no DOM. Title, summary, legend and
- * source are not in the SVG: the host draws them as HTML. The SVG carries
- * the title and summary only as its accessible name and description.
+ * Draws the chart as an SVG tree, with no DOM. Title, summary and source are
+ * not in the SVG: the host draws them as HTML. The legend is in the SVG only
+ * with `legend: true`. The SVG carries the title and summary only as its
+ * accessible name and description.
  */
 export function renderChartSvg(spec: ChartSpec, options: RenderChartOptions): SvgNode {
   const width = CHART_LAYOUTS[options.layout];
@@ -77,6 +129,10 @@ export function renderChartSvg(spec: ChartSpec, options: RenderChartOptions): Sv
       case "quadrant":
         body = renderQuadrant(spec, ctx);
         break;
+    }
+    if (options.legend) {
+      const legend = legendBody(spec, width, body.height);
+      body = { height: body.height + legend.height, children: [...body.children, ...legend.children] };
     }
   }
   // No ids: a page can hold the same block id twice (the workbench side peek

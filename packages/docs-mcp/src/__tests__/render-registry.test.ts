@@ -6,6 +6,7 @@ import {
   RenderRegistry,
   createDefaultRenderRegistry,
 } from "@codecaine-ai/docs-server/render-registry";
+import { JUDGE_CHECKS, JudgeClient } from "@codecaine-ai/docs-server/judge";
 import { createDocsTools } from "../tools";
 import { LazyChromiumRenderer } from "../chromium-renderer";
 
@@ -303,6 +304,73 @@ describe("RenderRegistry (cp2)", () => {
 
       const invalid = await insertChart(String(valid.structuredContent!.hash), 1, { chartType: "bar", title: "No data", summary: "None." });
       expect(invalid.content.filter((c) => c.type === "image")).toHaveLength(0);
+    } finally {
+      rmSync(docsRoot, { recursive: true, force: true });
+    }
+  });
+  test("a write renders each touched chart or sequence block once, even when its renderer stalls past the budget", async () => {
+    const docsRoot = mkdtempSync(join(tmpdir(), "docs-render-once-"));
+    try {
+      const calls: string[] = [];
+      const stalling = new RenderRegistry();
+      for (const type of ["chart", "sequence"]) {
+        stalling.register(type, (input) => {
+          calls.push(input.blockId);
+          return new Promise(() => {});
+        });
+      }
+      const tools = createDocsTools({
+        resolveProject: async () => ({ id: "p", docsRoot }),
+        renderRegistry: stalling,
+        renderBudgetMs: 20,
+        judgeClient: new JudgeClient({
+          adapter: { name: "fake", model: "fake", async evaluate(input) { return new Map(input.checks.map((c) => [c.id, 0])); } },
+        }),
+        judgeChecks: JUDGE_CHECKS.filter((c) => c.id === "judge.diagram-readable" || c.id === "judge.sequence-visual-quality"),
+      });
+      const byName = new Map(tools.map((t) => [t.name, t]));
+      const ctx = { taskId: "task-render-once" };
+      const created = await byName.get("docs_create")!.execute({ project: "p", path: "30-once", title: "Once", expected_absent: true }, ctx);
+
+      const chart = await byName.get("docs_insert")!.execute(
+        {
+          project: "p", path: "30-once", expected_hash: String(created.structuredContent!.hash), parentId: "root", index: 0, type: "chart",
+          props: { chartType: "bar", title: "Weekly saves", summary: "W2 peaked.", data: { categories: ["W1", "W2"], series: [{ name: "Saves", values: [3, 9] }] } },
+        },
+        ctx,
+      );
+      const chartId = String(chart.structuredContent!.blockId);
+      expect(chart.content.filter((c) => c.type === "image")).toHaveLength(0);
+      expect(calls).toEqual([chartId]);
+
+      await byName.get("docs_component_create")!.execute(
+        {
+          project: "p", path: "30-once", expected_hash: String(chart.structuredContent!.hash), component: "sequence", src: "./assets/sequences/flow.sequence.json",
+          document: {
+            version: 1, id: "flow", title: "Flow", style: {},
+            participants: [{ id: "a", name: "Agent", kind: "actor" }, { id: "g", name: "Gate", kind: "participant" }],
+            items: [{ kind: "message", id: "m1", from: "a", to: "g", line: "sync", text: "write" }],
+          },
+        },
+        ctx,
+      );
+      const seqInsert = await byName.get("docs_insert")!.execute(
+        { project: "p", path: "30-once", expected_hash: String(chart.structuredContent!.hash), parentId: "root", index: 1, type: "sequence", props: { src: "./assets/sequences/flow.sequence.json" } },
+        ctx,
+      );
+      const seqId = String(seqInsert.structuredContent!.blockId);
+      const seqRead = await byName.get("docs_component_read")!.execute({ project: "p", path: "30-once", blockId: seqId }, ctx);
+      calls.length = 0;
+      const seqEdit = await byName.get("docs_sequence_set_program")!.execute(
+        {
+          project: "p", path: "30-once", blockId: seqId,
+          expected_hash: String(seqRead.structuredContent!.doc_hash), expected_component_hash: String(seqRead.structuredContent!.hash),
+          params: { program: "participant 1 text=Agent kind=actor\nparticipant 2 text=Gate kind=participant\n\nseq\n  1 > 2 text=write\n" },
+        },
+        ctx,
+      );
+      expect(seqEdit.content.filter((c) => c.type === "image")).toHaveLength(0);
+      expect(calls).toEqual([seqId]);
     } finally {
       rmSync(docsRoot, { recursive: true, force: true });
     }

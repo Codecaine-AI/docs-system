@@ -98,7 +98,23 @@ function minCounts(spec: ChartSpec): Counted[] {
   }
 }
 
-const items = (count: number) => `${count} ${count === 1 ? "item" : "items"}`;
+const items = (count: number, field: string) =>
+  field === "series" ? `${count} series` : `${count} ${count === 1 ? "item" : "items"}`;
+
+/**
+ * One match per rule and block. The write gate keeps one issue per rule and
+ * block, so the match names every failing field path, in order, in one
+ * message. Its field is the first failing field.
+ */
+function oneMatch(blockId: string, failures: readonly Omit<RuleMatch, "blockId">[]): RuleMatch[] {
+  if (failures.length === 0) return [];
+  return [{
+    blockId,
+    field: failures[0]!.field,
+    evidence: failures.map((failure) => failure.evidence).join("; "),
+    message: failures.map((failure) => failure.message).join(" "),
+  }];
+}
 
 export const chartCapRule: LintRule = {
   id: "chart.cap",
@@ -110,16 +126,15 @@ export const chartCapRule: LintRule = {
   suggestion: "Cut the chart to its cap: keep the items that carry the takeaway, or split it into two charts.",
   check({ blocks }) {
     return charts(blocks).flatMap(({ block, spec }) =>
-      capCounts(spec)
+      oneMatch(block.id, capCounts(spec)
         .filter(({ count, limit }) => count > limit)
-        .map(({ field, count, limit, noun }): RuleMatch => ({
-          blockId: block.id,
+        .map(({ field, count, limit, noun }) => ({
           field: `props.data.${field}`,
           evidence: `${spec.chartType} ${noun ?? field} ${count}>${limit}`,
           message: noun === "labeled"
             ? `data.${field} has ${count} labeled points, and the ${spec.chartType} cap is ${limit}.`
-            : `data.${field} has ${items(count)}, and the ${spec.chartType} cap is ${limit}.`,
-        })),
+            : `data.${field} has ${items(count, field)}, and the ${spec.chartType} cap is ${limit}.`,
+        }))),
     );
   },
 };
@@ -135,14 +150,13 @@ export const chartMinRule: LintRule = {
   check({ blocks }) {
     return charts(blocks).flatMap(({ block, spec }) => {
       if (isBlank(spec)) return [];
-      return minCounts(spec)
+      return oneMatch(block.id, minCounts(spec)
         .filter(({ count, limit }) => count < limit)
-        .map(({ field, count, limit }): RuleMatch => ({
-          blockId: block.id,
+        .map(({ field, count, limit }) => ({
           field: `props.data.${field}`,
           evidence: `${spec.chartType} ${field} ${count}<${limit}`,
-          message: `data.${field} has ${items(count)}, and the ${spec.chartType} minimum is ${limit}.`,
-        }));
+          message: `data.${field} has ${items(count, field)}, and the ${spec.chartType} minimum is ${limit}.`,
+        })));
     });
   },
 };
@@ -157,8 +171,8 @@ export const chartTextRule: LintRule = {
   suggestion: `Give the chart a title of ${CHART_TITLE_MAX} characters or fewer and a one-sentence summary with the takeaway. Leave y.min unset on a bar chart.`,
   check({ blocks }) {
     return charts(blocks).flatMap(({ block, spec }) => {
-      const matches: RuleMatch[] = [];
-      const add = (field: string, evidence: string, message: string) => matches.push({ blockId: block.id, field, evidence, message });
+      const failures: Omit<RuleMatch, "blockId">[] = [];
+      const add = (field: string, evidence: string, message: string) => failures.push({ field, evidence, message });
       if (spec.title.trim() === "") add("props.title", "empty", "title is empty.");
       else if (spec.title.length > CHART_TITLE_MAX) {
         add("props.title", spec.title, `title has ${spec.title.length} UTF-16 code units, and the cap is ${CHART_TITLE_MAX}.`);
@@ -167,7 +181,7 @@ export const chartTextRule: LintRule = {
       if (spec.chartType === "bar" && spec.y?.min !== undefined) {
         add("props.y.min", String(spec.y.min), `y.min is ${spec.y.min} on a bar chart, and bars always start at 0.`);
       }
-      return matches;
+      return oneMatch(block.id, failures);
     });
   },
 };
@@ -214,9 +228,9 @@ export const chartUniqueIdRule: LintRule = {
   suggestion: "Give each category, x value, series, row, column and item its own name or id.",
   check({ blocks }) {
     return charts(blocks).flatMap(({ block, spec }) =>
-      uniqueLists(spec).flatMap(({ field, keys }) => {
+      oneMatch(block.id, uniqueLists(spec).flatMap(({ field, keys }) => {
         const first = new Map<string | number, number>();
-        const matches: RuleMatch[] = [];
+        const matches: Omit<RuleMatch, "blockId">[] = [];
         keys.forEach((key, index) => {
           const earlier = first.get(key);
           if (earlier === undefined) {
@@ -225,38 +239,40 @@ export const chartUniqueIdRule: LintRule = {
           }
           const suffix = KEY_SUFFIX[field] ?? "";
           matches.push({
-            blockId: block.id,
             field: `props.data.${field}[${index}]${suffix}`,
             evidence: `${field} ${JSON.stringify(key)}`,
             message: `data.${field}[${index}]${suffix} repeats ${JSON.stringify(key)}, which data.${field}[${earlier}]${suffix} already uses.`,
           });
         });
         return matches;
-      }),
+      })),
     );
   },
 };
 
-/** What a chart's focal may name, and how a finding says it. */
+/**
+ * What a chart's focal may name, and how a finding says it. It matches what
+ * the renderer highlights: a 1-series bar highlights a category, and a bar
+ * with 2 or more series highlights a series.
+ */
 function focalTargets(spec: ChartSpec): { names: ReadonlySet<string>; what: string } {
   switch (spec.chartType) {
     case "bar":
-      return {
-        names: new Set([...spec.data.categories, ...spec.data.series.map((series) => series.name)]),
-        what: "a category or a series name",
-      };
+      return spec.data.series.length < 2
+        ? { names: new Set(spec.data.categories), what: "a category in data. A bar with 1 series highlights a category" }
+        : { names: new Set(spec.data.series.map((series) => series.name)), what: "a series name in data. A bar with 2 or more series highlights a series" };
     case "line":
-      return { names: new Set(spec.data.series.map((series) => series.name)), what: "a series name" };
+      return { names: new Set(spec.data.series.map((series) => series.name)), what: "a series name in data" };
     case "heatmap":
-      return { names: new Set(spec.data.rows), what: "a row" };
+      return { names: new Set(spec.data.rows), what: "a row in data" };
     case "scatter":
-      return { names: new Set(spec.data.points.map((point) => point.id)), what: "a point id" };
+      return { names: new Set(spec.data.points.map((point) => point.id)), what: "a point id in data" };
     case "timeline":
-      return { names: new Set(spec.data.events.map((event) => event.id)), what: "an event id" };
+      return { names: new Set(spec.data.events.map((event) => event.id)), what: "an event id in data" };
     case "gantt":
-      return { names: new Set(spec.data.tasks.map((task) => task.id)), what: "a task id" };
+      return { names: new Set(spec.data.tasks.map((task) => task.id)), what: "a task id in data" };
     case "quadrant":
-      return { names: new Set(spec.data.items.map((item) => item.id)), what: "an item id" };
+      return { names: new Set(spec.data.items.map((item) => item.id)), what: "an item id in data" };
   }
 }
 
@@ -267,7 +283,7 @@ export const chartFocalRule: LintRule = {
   enforcement: [],
   applicability: "The focal field of every chart block that sets one.",
   exclusions: ["A chart with no focal, which draws every item in the muted color"],
-  suggestion: "Set focal to a name in data: a bar category or series, a line series, a heatmap row, or an item id. Or remove focal.",
+  suggestion: "Set focal to a name in data: a category of a 1-series bar, a series of a bar with 2 or more series, a line series, a heatmap row, or an item id. Or remove focal.",
   check({ blocks }) {
     return charts(blocks).flatMap(({ block, spec }) => {
       const focal = spec.focal;
@@ -278,7 +294,7 @@ export const chartFocalRule: LintRule = {
         blockId: block.id,
         field: "props.focal",
         evidence: focal,
-        message: `focal ${JSON.stringify(focal)} is not ${what} in data.`,
+        message: `focal ${JSON.stringify(focal)} is not ${what}.`,
       }];
     });
   },
@@ -297,8 +313,8 @@ export const chartDatesRule: LintRule = {
   suggestion: "End each task on or after its start, keep today near the task span, and list date x values from oldest to newest.",
   check({ blocks }) {
     return charts(blocks).flatMap(({ block, spec }) => {
-      const matches: RuleMatch[] = [];
-      const add = (field: string, evidence: string, message: string) => matches.push({ blockId: block.id, field, evidence, message });
+      const failures: Omit<RuleMatch, "blockId">[] = [];
+      const add = (field: string, evidence: string, message: string) => failures.push({ field, evidence, message });
       if (spec.chartType === "gantt") {
         const spans = spec.data.tasks.map((task) => ({ start: parseChartDate(task.start), end: parseChartDate(task.end) }));
         spec.data.tasks.forEach((task, index) => {
@@ -338,7 +354,7 @@ export const chartDatesRule: LintRule = {
           }
         }
       }
-      return matches;
+      return oneMatch(block.id, failures);
     });
   },
 };
@@ -357,16 +373,15 @@ export const chartThresholdRule: LintRule = {
   check({ blocks }) {
     return charts(blocks).flatMap(({ block, spec }) => {
       if (spec.chartType !== "quadrant") return [];
-      return spec.data.items.flatMap((item, index): RuleMatch[] => {
+      return oneMatch(block.id, spec.data.items.flatMap((item, index): Omit<RuleMatch, "blockId">[] => {
         const axes = (["x", "y"] as const).filter((axis) => item[axis] === QUADRANT_SPLIT);
         if (axes.length === 0) return [];
         return [{
-          blockId: block.id,
           field: axes.length === 1 ? `props.data.items[${index}].${axes[0]}` : `props.data.items[${index}]`,
           evidence: `${item.id} ${axes.join(",")}`,
           message: `data.items[${index}] (${item.id}) sits on ${axes.map((axis) => `${axis} ${QUADRANT_SPLIT}`).join(" and ")}, so its quadrant is unclear.`,
         }];
-      });
+      }));
     });
   },
 };

@@ -41,6 +41,27 @@ export function resolveCssVariables(svg: string): string {
   return out;
 }
 
+/** A whole attribute value that is a CSS variable with a fallback, such as `var(--docs-chart-ink, #64748b)`. */
+const CSS_VARIABLE_VALUE = /^\s*var\(--[\w-]+\s*,[\s\S]*\)\s*$/;
+
+/**
+ * Resolve each paint attribute of the form var(--name, fallback) to its
+ * fallback (nested var() fallbacks too) on the tree, before serialization.
+ * Text nodes and the accessible-name attributes keep their author text.
+ */
+export function resolveSvgNodeVariables(node: SvgNode): SvgNode {
+  const attrs: Record<string, string | number> = {};
+  for (const [key, value] of Object.entries(node.attrs)) {
+    const authored = key.startsWith("aria-") || key.startsWith("data-");
+    attrs[key] = !authored && typeof value === "string" && CSS_VARIABLE_VALUE.test(value) ? resolveCssVariables(value) : value;
+  }
+  return {
+    tag: node.tag,
+    attrs,
+    children: node.children.map((child) => (typeof child === "string" ? child : resolveSvgNodeVariables(child))),
+  };
+}
+
 let resvgPromise: Promise<typeof ResvgClass> | undefined;
 function loadResvg(): Promise<typeof ResvgClass> {
   const packageRoot = process.env.CODECAINE_DOCS_PACKAGE_ROOT;
@@ -140,11 +161,17 @@ self.onmessage = async (event) => {
  */
 export async function rasterizeSvgToPng(
   svg: string,
-  options: { maxEdge?: number; maxBytes?: number; budgetMs?: number } = {},
+  options: {
+    maxEdge?: number;
+    maxBytes?: number;
+    budgetMs?: number;
+    /** false: the caller resolved its CSS variables already, so the whole-string resolver must not touch its text. */
+    resolveVariables?: boolean;
+  } = {},
 ): Promise<RenderedImage> {
   const maxEdge = options.maxEdge ?? RENDER_IMAGE_MAX_EDGE;
   const maxBytes = options.maxBytes ?? RENDER_IMAGE_MAX_BYTES;
-  const resolved = resolveCssVariables(svg);
+  const resolved = options.resolveVariables === false ? svg : resolveCssVariables(svg);
   const budgetMs = options.budgetMs;
 
   if (budgetMs === undefined || typeof Worker === "undefined" || typeof Blob === "undefined") {
@@ -218,14 +245,16 @@ export async function renderCanvasBlockPng(
 const CHART_PAGE_FILL = "var(--docs-page, #fdfdfd)";
 
 /**
- * The wide (720 unit) chart SVG, sized in pixels and laid on the page color,
- * so the PNG shows the chart as a reader sees it on a light page.
+ * The SVG markup resvg draws for a chart: the wide (720 unit) chart, sized in
+ * pixels and laid on the page color, so the PNG shows the chart as a reader
+ * sees it on a light page. Its paint variables resolve to their light values
+ * on the tree, so chart text reaches resvg as the author wrote it.
  */
 export function chartRasterSvg(spec: ChartSpec): string {
-  const node = renderChartSvg(spec, { layout: "wide" });
+  const node = renderChartSvg(spec, { layout: "wide", legend: true });
   const [, , width, height] = String(node.attrs.viewBox).split(/\s+/).map(Number);
   const page: SvgNode = { tag: "rect", attrs: { x: 0, y: 0, width: width!, height: height!, fill: CHART_PAGE_FILL }, children: [] };
-  return svgToString({ ...node, attrs: { ...node.attrs, width: width!, height: height! }, children: [page, ...node.children] });
+  return svgToString(resolveSvgNodeVariables({ ...node, attrs: { ...node.attrs, width: width!, height: height! }, children: [page, ...node.children] }));
 }
 
 /** Render a chart spec to PNG via the pure chart SVG renderer and resvg. CSS variables resolve to their light values. */
@@ -233,7 +262,7 @@ export async function renderChartBlockPng(
   spec: ChartSpec,
   options: { budgetMs?: number } = {},
 ): Promise<RenderedImage> {
-  return rasterizeSvgToPng(chartRasterSvg(spec), options);
+  return rasterizeSvgToPng(chartRasterSvg(spec), { ...options, resolveVariables: false });
 }
 
 /**

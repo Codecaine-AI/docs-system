@@ -513,7 +513,7 @@
             ],
             "Rules",
             "Error",
-            "focal W7 is not a category or a series name in data."
+            "focal \"W7\" is not a category in data. A bar with 1 series highlights a category."
           ],
           [
             [

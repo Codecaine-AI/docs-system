@@ -97,7 +97,7 @@ const discoverOnEffect = (runtime: Runtime, workspace: string) => Effect.gen(fun
 const discoverOn = (runtime: Runtime, workspace: string) => Effect.runPromise(discoverOnEffect(runtime, workspace));
 /** Bundle the managed runtime with the hashes of its guidance sources, and keep the artifact under builds/ by its hash. */
 const buildRuntime = Effect.gen(function* () {
-  const sourcePaths = ['authoring-guidance.ts', 'visual-component-guidance.ts', 'project-markdown.ts'].map(p => `packages/docs-model/src/${p}`);
+  const sourcePaths = ['authoring-guidance.ts', 'visual-component-guidance.ts', 'project-markdown.ts', 'components/chart/guide.ts'].map(p => `packages/docs-model/src/${p}`);
   sourcePaths.push(...yield* attempt(() => Array.fromAsync(new Bun.Glob('packages/docs-model/src/components/*/manifest.ts').scan(config.sourceRoot))));
   const sourceHashes = Object.fromEntries(yield* Effect.forEach(sourcePaths, path => attempt(() => readFile(join(config.sourceRoot, path))).pipe(Effect.map(bytes => [path, createHash('sha256').update(bytes).digest('hex')] as const)), { concurrency: 'unbounded' }));
   const entry = join(packageRoot, 'src/managed-runtime.ts');

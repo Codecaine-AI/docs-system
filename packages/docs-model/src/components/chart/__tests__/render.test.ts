@@ -44,6 +44,43 @@ describe("renderChartSvg", () => {
     for (const index of [0, 1, 3, 4]) expect(rects[index]!.attrs.fill).toBe("var(--docs-chart-ink, #64748b)");
   });
 
+  it("draws the legend only on request, colors it as the viewer legend, and wraps long names into rows the height makes room for", () => {
+    const grouped = (names: string[], focal?: string): ChartSpec => ({
+      chartType: "bar",
+      title: "Deploys",
+      summary: "Canary leads.",
+      focal,
+      data: { categories: ["W1", "W2"], series: names.map((name, index) => ({ name, values: [index + 1, index + 2] })) },
+    });
+    const legend = (spec: ChartSpec, withLegend: boolean) => {
+      const root = renderChartSvg(spec, { layout: "wide", legend: withLegend });
+      const entries = nodes(root).filter((node) => node.attrs.class === "docs-chart-legend-entry");
+      return {
+        height: Number(String(root.attrs.viewBox).split(" ")[3]),
+        entries: entries.map((entry) => {
+          const [swatch, label] = entry.children as SvgNode[];
+          return { name: label!.children[0], fill: swatch!.attrs.fill, y: num(swatch!, "y") };
+        }),
+      };
+    };
+
+    const two = grouped(["Canary", "Production"], "Production");
+    expect(legend(two, false).entries).toEqual([]);
+    const shown = legend(two, true);
+    expect(shown.entries.map(({ name, fill }) => [name, fill])).toEqual([
+      ["Canary", "var(--docs-chart-series-1, #3b6fb6)"],
+      ["Production", "var(--docs-chart-accent, #d9572b)"],
+    ]);
+    expect(shown.entries[0]!.y).toBe(shown.entries[1]!.y);
+    expect(shown.height).toBeGreaterThan(legend(two, false).height);
+    expect(legend(grouped(["Only"]), true).entries).toEqual([]);
+
+    const long = legend(grouped(Array.from({ length: 4 }, (_, i) => `docs-server request latency p9${i} in milliseconds`)), true);
+    const rows = [...new Set(long.entries.map((entry) => entry.y))];
+    expect(rows).toHaveLength(2);
+    expect(long.height).toBeGreaterThan(rows[1]! + 10);
+  });
+
   it("draws a negative bar below the zero baseline", () => {
     const [positive, negative] = marks(renderChartSvg(bar([120, -60]), { layout: "narrow"}));
     const baseline = num(positive!, "y") + num(positive!, "height");

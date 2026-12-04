@@ -250,7 +250,8 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
     blockIds: Iterable<string>;
     docsRoot: string;
     bundlePath: string;
-    renderedImages?: ReadonlyMap<string, string>;
+    /** The renders this reply already attempted: a PNG, or null when the renderer failed, overran or drew nothing. */
+    renderedImages?: ReadonlyMap<string, string | null>;
     sidecars?: ReadonlyMap<string, unknown>;
     loadSidecar?: (blockId: string) => Promise<unknown>;
   }): Promise<{ blocking: Issue[]; advisory: Issue[]; completedChecks: Set<string> }> {
@@ -297,8 +298,10 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
         const applicable = judgeChecks.filter((c) => c.appliesTo.includes(block.type));
         if (applicable.length === 0) continue;
 
-        let imageBase64 = params.renderedImages?.get(blockId);
-        if (!imageBase64 && applicable.some((c) => c.requiresImage)) {
+        // One reply renders a block at most once: a failed or overrun attempt is not retried here.
+        const attempted = params.renderedImages?.has(blockId) ?? false;
+        let imageBase64 = params.renderedImages?.get(blockId) ?? undefined;
+        if (!attempted && applicable.some((c) => c.requiresImage)) {
           if (block.type === "html" || block.type === "chart") {
             const rendered = await raceDeadline(renderRegistry.renderBlock({ blockId, blockType: block.type, doc: params.doc }, renderOpts));
             imageBase64 = rendered?.data;
@@ -448,7 +451,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
           .findings.filter((f) => f.ruleId.startsWith("layout.") && f.blockId && touched.has(f.blockId))
           .map((f) => ruleMatchToIssue(f, pageKey)),
       ];
-      const renderedByBlock = new Map<string, string>();
+      const renderedByBlock = new Map<string, string | null>();
       for (const blockId of touched) {
         const block = result.doc.blocks[blockId];
         if (!block) continue;
@@ -457,8 +460,8 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
             { blockId, blockType: block.type, doc: result.doc, issues: layoutIssues },
             renderOpts,
           );
+          renderedByBlock.set(blockId, rendered?.data ?? null);
           if (rendered) {
-            renderedByBlock.set(blockId, rendered.data);
             images.push(
               { type: "text", text: `block: ${blockId}` },
               { type: "image", data: rendered.data, mimeType: rendered.mimeType },
@@ -1087,7 +1090,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
           if (judgeClient) {
             const page = await store.docGet(args.path);
             if (page.ok) {
-              const renderedMap = image ? new Map([[args.blockId, image.data]]) : undefined;
+              const renderedMap = new Map([[args.blockId, image?.data ?? null]]);
               const judged = await evaluateBlocksWithJudge({
                 doc: page.doc,
                 blockIds: [args.blockId],

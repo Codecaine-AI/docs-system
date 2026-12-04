@@ -38,17 +38,29 @@ describe("chart lints", () => {
 
   test("a blank chart gives no min finding, and its empty title and summary still fail chart.text", () => {
     const blank = { chartType: "line", title: "", summary: "", data: { xType: "category", x: [], series: [] } };
-    expect(findings(blank).map((f) => [f.ruleId, f.field])).toEqual([
-      ["chart.text", "props.title"],
-      ["chart.text", "props.summary"],
+    expect(findings(blank)).toEqual([
+      { ruleId: "chart.text", severity: "error", block: "c1", field: "props.title", message: "title is empty. summary is empty." },
     ]);
+  });
+
+  test.each([
+    ["a bar over its category and series caps", bar({ categories: names(9), series: ["s1", "s2", "s3"].map((name) => ({ name, values: names(9).map(() => 1) })) }),
+      "chart.cap", "props.data.categories", "data.categories has 9 items, and the bar cap is 8. data.series has 3 series, and the bar cap is 2."],
+    ["a heatmap under both minimums", heatmap(["a", "b"], ["x", "y"]),
+      "chart.min", "props.data.rows", "data.rows has 2 items, and the heatmap minimum is 3. data.cols has 2 items, and the heatmap minimum is 3."],
+    ["a bar that repeats a category and a series name", bar({ categories: ["W1", "W1"], series: [{ name: "s", values: [1, 2] }, { name: "s", values: [3, 4] }] }),
+      "chart.unique-id", "props.data.categories[1]",
+      'data.categories[1] repeats "W1", which data.categories[0] already uses. data.series[1].name repeats "s", which data.series[0].name already uses.'],
+  ])("%s gives one error that names every failing field in order", (_name, props, ruleId, field, message) => {
+    expect(checkStateProps("chart", props)).toEqual([]);
+    expect(findings(props)).toEqual([{ ruleId, severity: "error", block: "c1", field, message }]);
   });
 
   const BAD: [string, Props, string, string][] = [
     ["bar over its category cap", bar({ categories: names(9), series: [{ name: "saves", values: names(9).map(() => 1) }] }),
       "props.data.categories", "data.categories has 9 items, and the bar cap is 8."],
     ["bar over its series cap", bar({ categories: ["a"], series: ["s1", "s2", "s3"].map((name) => ({ name, values: [1] })) }),
-      "props.data.series", "data.series has 3 items, and the bar cap is 2."],
+      "props.data.series", "data.series has 3 series, and the bar cap is 2."],
     ["scatter with 4 labeled points", { ...base, chartType: "scatter", data: { points: points(6, 4) } },
       "props.data.points", "data.points has 4 labeled points, and the scatter cap is 3."],
     ["heatmap over its row cap", heatmap(names(8, "r"), ["a", "b", "c"]),
@@ -83,7 +95,12 @@ describe("chart lints", () => {
       "props.data.items[1].id", 'data.items[1].id repeats "a", which data.items[0].id already uses.'],
   ];
   const FOCAL: [string, Props, string, string][] = [
-    ["bar focal names nothing", { ...CLEAN.bar, focal: "W9" }, "props.focal", 'focal "W9" is not a category or a series name in data.'],
+    ["bar focal names nothing", { ...CLEAN.bar, focal: "W9" }, "props.focal", 'focal "W9" is not a category in data. A bar with 1 series highlights a category.'],
+    ["1-series bar focal names its series, which the renderer never highlights", { ...CLEAN.bar, focal: "saves" },
+      "props.focal", 'focal "saves" is not a category in data. A bar with 1 series highlights a category.'],
+    ["2-series bar focal names a category, which the renderer never highlights",
+      bar({ categories: ["W1", "W2"], series: [{ name: "canary", values: [1, 2] }, { name: "prod", values: [3, 4] }] }, { focal: "W2" }),
+      "props.focal", 'focal "W2" is not a series name in data. A bar with 2 or more series highlights a series.'],
     ["line focal names an x value, not a series", line({ xType: "category", x: ["a", "b", "c", "d"], series: [{ name: "s", values: [1, 2, 3, 4] }] }, { focal: "a" }),
       "props.focal", 'focal "a" is not a series name in data.'],
     ["heatmap focal names a column, not a row", { ...CLEAN.heatmap, focal: "08" }, "props.focal", 'focal "08" is not a row in data.'],

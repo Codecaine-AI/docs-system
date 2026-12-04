@@ -74,6 +74,36 @@ describe("chart block in the docs tools", () => {
     expect(((check.structuredContent?.issues as { check: string }[]) ?? []).map((issue) => issue.check)).toEqual(["chart.cap"]);
   });
 
+  test("a chart write reports every failing field of one rule: both caps, and an empty title and summary", async () => {
+    const projectId = ((await service.call(workspace, "docs_capabilities", {})).structuredContent?.projects as { id: string }[])[0]!.id;
+    const taskId = String((await service.call(workspace, "docs_begin", {})).structuredContent!.task_id);
+    const created = await service.call(workspace, "docs_create", { project: projectId, path: "15-fields", title: "Fields", expected_absent: true, task_id: taskId });
+    const intro = await service.call(workspace, "docs_insert", {
+      project: projectId, path: "15-fields", expected_hash: String(created.structuredContent!.hash), parentId: "root", index: 0, type: "paragraph", task_id: taskId,
+      markdown: "This page compares deploys.",
+    });
+    const categories = Array.from({ length: 9 }, (_, i) => `W${i + 1}`);
+    const overCaps = await service.call(workspace, "docs_insert", {
+      project: projectId, path: "15-fields", expected_hash: String(intro.structuredContent!.hash), parentId: "root", index: 1, type: "chart", task_id: taskId,
+      props: {
+        chartType: "bar", title: "Deploys by week", summary: "Canary leads.",
+        data: { categories, series: ["canary", "prod", "beta"].map((name) => ({ name, values: categories.map(() => 1) })) },
+      },
+    });
+    expect(overCaps.structuredContent?.issues).toEqual([{
+      check: "chart.cap", block: String(overCaps.structuredContent!.blockId),
+      problem: "data.categories has 9 items, and the bar cap is 8. data.series has 3 series, and the bar cap is 2.",
+    }]);
+
+    const untitled = await service.call(workspace, "docs_insert", {
+      project: projectId, path: "15-fields", expected_hash: String(overCaps.structuredContent!.hash), parentId: "root", index: 2, type: "chart", task_id: taskId,
+      props: { chartType: "bar", title: "", summary: "", data: { categories: ["W1", "W2"], series: [{ name: "saves", values: [1, 2] }] } },
+    });
+    expect(untitled.structuredContent?.issues).toEqual([{
+      check: "chart.text", block: String(untitled.structuredContent!.blockId), problem: "title is empty. summary is empty.",
+    }]);
+  });
+
   test("a chart write returns its PNG and its focal and id issues, an updateBlock fixes it, and docs_search finds its title", async () => {
     const projectId = ((await service.call(workspace, "docs_capabilities", {})).structuredContent?.projects as { id: string }[])[0]!.id;
     const taskId = String((await service.call(workspace, "docs_begin", {})).structuredContent!.task_id);

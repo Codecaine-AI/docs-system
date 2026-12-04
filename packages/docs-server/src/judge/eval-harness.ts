@@ -48,8 +48,17 @@ export async function evaluateCheck(
   const tunePairs: Array<{ label: boolean; prob: number }> = [];
   const heldOutPairs: Array<{ label: boolean; prob: number }> = [];
 
-  for (const c of check.evalCases) {
-    const imageBase64 = resolveEvalCaseImage(c);
+  // An image check scored on an empty input measures nothing: refuse before any case runs.
+  const images = check.evalCases.map((c) => {
+    const image = resolveEvalCaseImage(c);
+    if (check.requiresImage && !image) {
+      throw new Error(`${check.id} requires an image, but eval case ${c.id} has none.`);
+    }
+    return image;
+  });
+
+  for (const [index, c] of check.evalCases.entries()) {
+    const imageBase64 = images[index];
     const contentHash = createHash("sha256")
       .update(JSON.stringify({ text: c.text, json: c.json, image: imageBase64 }))
       .digest("hex");

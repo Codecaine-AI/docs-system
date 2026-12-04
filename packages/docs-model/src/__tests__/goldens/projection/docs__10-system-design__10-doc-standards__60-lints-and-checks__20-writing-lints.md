@@ -84,7 +84,7 @@ The chart family follows this workflow end to end. Its 7 Rules checks run in doc
 | `chart.min` | Rules | Error | data.x has 3 items, and the line minimum is 4. |
 | `chart.text` | Rules | Error | y.min is 10 on a bar chart, and bars always start at 0. |
 | `chart.unique-id` | Rules | Error | data.categories[5] repeats W6, which data.categories[4] already uses. |
-| `chart.focal` | Rules | Error | focal W7 is not a category or a series name in data. |
+| `chart.focal` | Rules | Error | focal "W7" is not a category in data. A bar with 1 series highlights a category. |
 | `chart.dates` | Rules | Error | data.tasks[2].end (2026-03-01) is before data.tasks[2].start (2026-03-10). |
 | `chart.threshold` | Rules | Warning | data.items[1] (i2) sits on x 0.5, so its quadrant is unclear. |
 | `judge.diagram-readable` | Judge | Advise | Rendered diagram or chart has overlapping, clipped, or unreadable labels. |

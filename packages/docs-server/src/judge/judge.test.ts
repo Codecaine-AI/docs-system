@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { DocDocument } from "@codecaine-ai/docs-model";
 import {
   JUDGE_CHECKS,
@@ -145,21 +147,51 @@ describe("Decisions Judge and Eval Harness (cp3)", () => {
     expect(report.meetsBar).toBe(true);
   });
 
-  test("evaluateCheck sends each diagram-readable case as its own block type with its fixture PNG", async () => {
+  test("evaluateCheck sends each diagram-readable case its own fixture PNG as its own block type", async () => {
     const check = JUDGE_CHECKS.find((c) => c.id === "judge.diagram-readable")!;
-    const seen = new Map<string, { blockType: string; hasImage: boolean }>();
+    const seen = new Map<string, { blockType: string; image: string | undefined }>();
     const adapter: JudgeAdapter = {
       name: "mock",
       model: "gpt-6-luna",
       async evaluate({ block }) {
-        seen.set(block.blockId, { blockType: block.blockType, hasImage: Boolean(block.imageBase64) });
+        seen.set(block.blockId, { blockType: block.blockType, image: block.imageBase64 });
         return new Map([[check.id, 0]]);
       },
     };
     await evaluateCheck(check, adapter);
-    expect(seen.get("dr-t1")).toEqual({ blockType: "canvas", hasImage: false });
-    expect(seen.get("drc-t1")).toEqual({ blockType: "chart", hasImage: true });
-    expect(seen.get("drc-h4")).toEqual({ blockType: "chart", hasImage: true });
+    const sent = check.evalCases.map((c) => [c.id, seen.get(c.id)?.blockType, seen.get(c.id)?.image]);
+    const expected = check.evalCases.map((c) => [
+      c.id,
+      c.id.startsWith("drc-") ? "chart" : "canvas",
+      readFileSync(join(import.meta.dir, `fixtures/${c.id.startsWith("drc-") ? "chart" : "canvas"}/${c.id}.png`)).toString("base64"),
+    ]);
+    expect(sent).toEqual(expected);
+    // Each split stays balanced: as many issue cases as clean ones.
+    for (const split of ["tune", "held-out"] as const) {
+      const labels = check.evalCases.filter((c) => c.split === split).map((c) => c.label);
+      expect([split, labels.filter(Boolean).length]).toEqual([split, labels.length / 2]);
+    }
+  });
+
+  test("evaluateCheck refuses an image check whose case has no image, before it scores any case", async () => {
+    const check: JudgeCheck = {
+      ...JUDGE_CHECKS.find((c) => c.id === "judge.diagram-readable")!,
+      evalCases: [
+        { id: "with-image", split: "tune", label: false, imageBase64: "iVBORw0KGgo=" },
+        { id: "no-image", split: "held-out", label: true, note: "Note only" },
+      ],
+    };
+    let calls = 0;
+    const adapter: JudgeAdapter = {
+      name: "mock",
+      model: "gpt-6-luna",
+      async evaluate() {
+        calls++;
+        return new Map([[check.id, 0]]);
+      },
+    };
+    await expect(evaluateCheck(check, adapter)).rejects.toThrow("eval case no-image has none");
+    expect(calls).toBe(0);
   });
 
   test("buildJudgeBlockInput attaches surrounding sibling prose to structured-table and invalidates contentHash on prose edits", () => {
