@@ -1531,7 +1531,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The docs theme owns one token here: the "
+          "insert": "The "
         },
         {
           "insert": "sequence",
@@ -1562,16 +1562,7 @@
           }
         },
         {
-          "insert": ") registers "
-        },
-        {
-          "insert": "border",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", set through "
+          "insert": ") registers 15 tokens (10 colors and 5 lengths) in "
         },
         {
           "insert": "components/sequence.json",
@@ -1580,7 +1571,7 @@
           }
         },
         {
-          "insert": " in the active theme folder. By default that folder is the "
+          "insert": ". Those tokens style the embed frame and default diagram colors in the active "
         },
         {
           "insert": "Global theme",
@@ -1601,7 +1592,7 @@
           }
         },
         {
-          "insert": ". Diagram visuals live in the "
+          "insert": ". Explicit colors in a "
         },
         {
           "insert": "SequenceDocument",
@@ -1619,7 +1610,7 @@
           }
         },
         {
-          "insert": " section, edited through "
+          "insert": " section still win over theme defaults, edited through "
         },
         {
           "insert": "sequence.setStyle",
@@ -1640,7 +1631,7 @@
           }
         },
         {
-          "insert": " for the contract this deviates from."
+          "insert": " for the base theme contract."
         }
       ],
       "children": []

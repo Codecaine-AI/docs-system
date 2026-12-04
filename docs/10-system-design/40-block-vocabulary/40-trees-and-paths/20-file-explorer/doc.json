@@ -1000,7 +1000,7 @@
           }
         },
         {
-          "insert": " draws one row per file or folder, with folders sorted first."
+          "insert": " draws rows with folders sorted first, collapsing eligible single-child folder chains into one row."
         }
       ],
       "children": []

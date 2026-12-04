@@ -392,7 +392,7 @@ and this `json` fence:
 
 ## Theme
 
-The Theming contract sets the theme file `components/state-shape.json` in the active theme folder. By default that folder is the Global theme at `~/.local/state/codecaine-docs/themes/global/`, and a repo `themes/<id>/` folder is active only when the host serves no Global theme. Every value is one string for both modes or a `{ light, dark }` pair, validated against the `state-shape` entry of `THEME_TOKEN_REGISTRY` in `packages/docs-workbench/web/src/theme/theme-folders/index.ts`. Thirteen tokens, twelve colors and one length:
+The Theming contract sets `components/state-shape.json` in the active theme folder. By default that folder is the Global theme at `~/.local/state/codecaine-docs/themes/global/`, with repo `themes/<id>/` used only when no Global theme is served. Each token validates against the `state-shape` entry of `THEME_TOKEN_REGISTRY` in `packages/docs-workbench/web/src/theme/theme-folders/index.ts`. The registry defines 30 tokens (12 colors, 16 lengths, and 2 numbers), with representative tokens listed below:
 
 | Key | CSS variable | Styles |
 | --- | --- | --- |
