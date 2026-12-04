@@ -245,5 +245,8 @@ describe("renderChartSvg", () => {
     expect(withUnit("%")).toContain(">Failures (%)<");
     expect(withUnit("requests")).toContain(">Failures (requests)<");
     expect(svgToString(renderChartSvg({ ...bar([12, 30, 21]), y: { unit: "ms" } }, { layout: "wide" }))).toContain(">ms<");
+    const sameAsUnit = svgToString(renderChartSvg({ ...bar([12, 30, 21]), y: { label: "ms", unit: "ms" } }, { layout: "wide" }));
+    expect(sameAsUnit).toContain(">ms<");
+    expect(sameAsUnit).not.toContain("ms (ms)");
   });
 });

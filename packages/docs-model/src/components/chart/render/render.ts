@@ -110,7 +110,9 @@ function titledAxis(axis: ChartAxis | undefined): ChartAxis | undefined {
   const unit = axis?.unit?.trim();
   if (!axis || !unit) return axis;
   const label = axis.label?.trim();
-  return { ...axis, label: label ? `${label} (${unit})` : unit };
+  // A label that is already the unit ("ms" with unit "ms") shows once, not as "ms (ms)".
+  if (!label || label.toLowerCase() === unit.toLowerCase()) return { ...axis, label: label || unit };
+  return { ...axis, label: `${label} (${unit})` };
 }
 
 export function renderChartSvg(chart: ChartSpec, options: RenderChartOptions): SvgNode {
