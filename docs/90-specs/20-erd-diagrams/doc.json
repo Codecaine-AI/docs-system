@@ -5825,7 +5825,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The default is not settled. The owner picks text or crow's foot after a side-by-side review of the same board in both notations."
+          "insert": "Settled on 2026-12-03: crow's-foot (`crows-foot`) is the default when `cardinalityNotation` is omitted, after side-by-side review of text vs crow's-foot boards."
         }
       ],
       "children": []
