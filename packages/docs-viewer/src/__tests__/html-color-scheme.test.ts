@@ -15,6 +15,12 @@ const flush = async () => {
   for (let i = 0; i < 8; i++) await new Promise((resolve) => setTimeout(resolve, 0));
 };
 
+/** Waits up to 1 s for `ready`: a loaded CI runner can need more than a few ticks for the theme observer. */
+const until = async (ready: () => boolean) => {
+  const end = Date.now() + 1_000;
+  while (!ready() && Date.now() < end) await new Promise((resolve) => setTimeout(resolve, 5));
+};
+
 test("a dark page sets the frame's srcdoc once, dark, and a later theme toggle updates it", async () => {
   const root = document.documentElement;
   root.classList.add("dark");
@@ -41,6 +47,7 @@ test("a dark page sets the frame's srcdoc once, dark, and a later theme toggle u
   expect(writes).toEqual([]);
 
   root.classList.remove("dark");
+  await until(() => writes.length > 0);
   await flush();
   expect(writes).toHaveLength(1);
   expect(writes[0]).toContain("color-scheme:light");
