@@ -41,6 +41,7 @@
  * Like the live supervisor's builds/ folder, the build folder has no harfbuzz.wasm, so layout lints stay approximate.
  */
 import { createHash, randomBytes } from 'node:crypto';
+import { collectRuntimeSourceHashes } from '../packages/docs-mcp/src/background/runtime-sources';
 import { existsSync } from 'node:fs';
 import { cp, copyFile, mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -223,10 +224,9 @@ return yield* Effect.gen(function* () {
   if (args['runtime-build']) {
     bytes = yield* io(() => Bun.file(resolve(args['runtime-build']!)).arrayBuffer());
   } else {
-    const sourcePaths = ['authoring-guidance.ts', 'visual-component-guidance.ts', 'project-markdown.ts'].map(p => `packages/docs-model/src/${p}`);
-    yield* io(async () => { for await (const path of new Bun.Glob('packages/docs-model/src/components/*/manifest.ts').scan(sourceRoot)) sourcePaths.push(path); });
-    const sourceHashes = Object.fromEntries(yield* io(() => Promise.all(sourcePaths.map(async path => [path, createHash('sha256').update(await readFile(join(sourceRoot, path))).digest('hex')]))));
-    const built = yield* io(() => Bun.build({ entrypoints: [join(packageRoot, 'src/managed-runtime.ts')], target: 'bun', format: 'esm', packages: 'bundle', define: { __DOCS_RUNTIME_SOURCES__: JSON.stringify(sourceHashes) } }));
+    const entry = join(packageRoot, 'src/managed-runtime.ts');
+    const sourceHashes = yield* io(() => collectRuntimeSourceHashes(sourceRoot, entry));
+    const built = yield* io(() => Bun.build({ entrypoints: [entry], target: 'bun', format: 'esm', packages: 'bundle', define: { __DOCS_RUNTIME_SOURCES__: JSON.stringify(sourceHashes) } }));
     if (!built.success) return yield* new ScriptFailure({ message: built.logs.map(String).join('\n') });
     if (built.outputs.length !== 1) return yield* new ScriptFailure({ message: 'Managed runtime must produce one JavaScript artifact' });
     bytes = yield* io(() => built.outputs[0]!.arrayBuffer());
