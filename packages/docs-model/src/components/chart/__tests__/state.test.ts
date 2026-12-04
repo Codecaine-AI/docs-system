@@ -78,4 +78,23 @@ describe("chart state", () => {
       ].join("\n"),
     );
   });
+
+  it("refuses an impossible date in a line x value and in gantt today", () => {
+    expect(
+      paths({
+        chartType: "line",
+        title: "Saves",
+        summary: "Saves rose.",
+        data: { xType: "date", x: ["2026-02-28", "2026-02-30"], series: [{ name: "saves", values: [1, 2] }] },
+      }),
+    ).toEqual(["$.op.props.data.x[1]"]);
+    expect(
+      paths({
+        chartType: "gantt",
+        title: "Plan",
+        summary: "Two tasks.",
+        data: { tasks: [{ id: "t1", task: "Build", start: "2026-02-01", end: "2026-02-10" }], today: "2026-02-30" },
+      }),
+    ).toEqual(["$.op.props.data.today"]);
+  });
 });

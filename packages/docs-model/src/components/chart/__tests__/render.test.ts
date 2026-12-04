@@ -152,6 +152,7 @@ describe("renderChartSvg", () => {
     expect(parseChartDate("2026-03-02T09:30:00")).toBe(Date.UTC(2026, 2, 2, 9, 30));
     expect(parseChartDate("2026-03-02T09:30:00+02:00")).toBe(Date.UTC(2026, 2, 2, 7, 30));
     expect(parseChartDate("2026-03-02")).toBe(Date.UTC(2026, 2, 2));
+    expect(parseChartDate("2026-02-30")).toBeNaN();
   });
 
   it("gives every timeline tick its own label when all events share one day", () => {
@@ -160,5 +161,44 @@ describe("renderChartSvg", () => {
     const labels = tickGroup.children.map((child) => (typeof child === "string" ? child : String(child.children[0])));
     expect(labels.length).toBeGreaterThan(1);
     expect(new Set(labels).size).toBe(labels.length);
+  });
+  const tickLabels = (spec: ChartSpec, layout: ChartLayout) => {
+    const group = nodes(renderChartSvg(spec, { layout, idPrefix: "t" })).find((node) => node.attrs.class === "docs-chart-ticks")!;
+    return group.children.map((child) => (typeof child === "string" ? child : String(child.children[0])));
+  };
+
+  it.each([
+    ["2026-03-02T09:00Z", "2026-03-02T10:00Z"],
+    ["2026-03-02", "2026-03-03"],
+    ["2026-03-02", "2026-03-05"],
+    ["2026-03-02", "2026-03-16"],
+    ["2026-01-10", "2026-04-20"],
+    ["2026-01-10", "2026-09-01"],
+    ["2025-06-01", "2026-12-01"],
+    ["2023-01-15", "2026-07-01"],
+    ["2014-05-01", "2026-05-01"],
+  ])("never gives two neighboring timeline ticks the same label (%s to %s)", (from, to) => {
+    const spec = timeline([
+      { id: "a", date: from, label: "Start" },
+      { id: "b", date: to, label: "End" },
+    ]);
+    for (const layout of ["narrow", "wide"] as const) {
+      const labels = tickLabels(spec, layout);
+      expect(labels.length).toBeGreaterThan(1);
+      labels.slice(1).forEach((label, index) => expect([layout, labels[index], label]).not.toEqual([layout, label, label]));
+    }
+  });
+
+  it("names each year once on a timeline that spans three and a half years", () => {
+    const labels = tickLabels(
+      timeline([
+        { id: "a", date: "2023-01-15", label: "Start" },
+        { id: "b", date: "2026-07-01", label: "End" },
+      ]),
+      "wide",
+    );
+    const years = labels.filter((label) => /^\d{4}$/.test(label));
+    expect(years.length).toBeGreaterThan(0);
+    expect(new Set(years).size).toBe(years.length);
   });
 });

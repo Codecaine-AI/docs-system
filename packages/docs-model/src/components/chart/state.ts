@@ -224,7 +224,8 @@ function shapeIssues(spec: ChartSpec, basePath: string): DocValidationIssue[] {
         const ok =
           spec.data.xType === "number"
             ? typeof value === "number"
-            : typeof value === "string" && (spec.data.xType === "category" || IsoDateRe.test(value));
+            : typeof value === "string" &&
+              (spec.data.xType === "category" || (IsoDateRe.test(value) && !Number.isNaN(parseChartDate(value))));
         if (!ok) {
           issues.push({
             path: `${data}.x[${index}]`,
@@ -275,6 +276,9 @@ function shapeIssues(spec: ChartSpec, basePath: string): DocValidationIssue[] {
           }
         }
       });
+      if (spec.data.today !== undefined && Number.isNaN(parseChartDate(spec.data.today))) {
+        issues.push({ path: `${data}.today`, message: "data.today is not a real date." });
+      }
       break;
     case "scatter":
     case "quadrant":
@@ -292,6 +296,13 @@ const IsoDateRe = new RegExp(IsoDate.pattern!);
  * NaN when the text is not a real date.
  */
 export function parseChartDate(value: string): number {
+  // Engines differ on an impossible day such as 2026-02-30: some roll it into March. Refuse it here.
+  const calendar = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  if (calendar) {
+    const [year, month, day] = [Number(calendar[1]), Number(calendar[2]), Number(calendar[3])];
+    const check = new Date(Date.UTC(year, month - 1, day));
+    if (check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) return Number.NaN;
+  }
   const hasTime = value.includes("T");
   const hasOffset = /(Z|[+-]\d{2}:\d{2})$/.test(value);
   return Date.parse(hasTime && !hasOffset ? `${value}Z` : value);

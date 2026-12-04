@@ -95,8 +95,8 @@ export const ChartBlock = <M>(h: Html.H<M>, { id, spec }: ChartBlockProps): DocV
       : h.div.children(...(Object.keys(CHART_LAYOUTS) as ChartLayout[]).map((layout) => plot(h, spec, id, layout))),
     !empty && legend.length > 0
       ? h.ul.attr("data-chart-legend", "").children(
-          ...legend.map((entry) =>
-            h.li.key(entry.name).children(
+          ...legend.map((entry, index) =>
+            h.li.key(String(index)).children(
               h.span.attrs({ "data-chart-swatch": "", style: `background:${entry.color}` }),
               entry.name,
             ),

@@ -20,7 +20,7 @@ export const DocAtomTyping = Extension.create({
         props: {
           handleTextInput(view, _from, _to, text) {
             const { selection, schema } = view.state;
-            if (!(selection instanceof NodeSelection)) return false;
+            if (text.length === 0 || !(selection instanceof NodeSelection)) return false;
             const node = selection.node;
             if (!node.isAtom || !node.isBlock) return false;
             const paragraph = schema.nodes.docParagraph!.create(

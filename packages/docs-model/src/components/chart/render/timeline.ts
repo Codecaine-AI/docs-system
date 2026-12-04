@@ -21,16 +21,25 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 /** A placed label: its lane and its box on x. The text is centered in the box. */
 export type TimelineLabel = { lane: number; x0: number; x1: number; text: string };
 
+/**
+ * A tick's label follows the tick's own alignment, not the span: a year tick
+ * (Jan 1) shows the year, a month tick shows the month, a day tick shows the
+ * day, and a tick inside a day shows its time. d3's UTC ticks always land on
+ * one of these boundaries, so two ticks never share a label within a year.
+ * A month tick names its year on the first tick, so a reader can place it.
+ */
 function tickLabel(date: Date, spanDays: number, first: boolean): string {
   const month = MONTHS[date.getUTCMonth()]!;
-  if (spanDays > 3 * 365) return String(date.getUTCFullYear());
-  if (spanDays > 120) return date.getUTCMonth() === 0 || first ? `${month} ${date.getUTCFullYear()}` : month;
-  // A tick off midnight carries its time, so two ticks on one day never share a label.
-  const midnight = date.getUTCHours() === 0 && date.getUTCMinutes() === 0;
-  if (spanDays >= 2 && midnight) return `${month} ${date.getUTCDate()}`;
+  const year = date.getUTCFullYear();
+  const day = date.getUTCDate();
+  const midnight = date.getUTCHours() === 0 && date.getUTCMinutes() === 0 && date.getUTCSeconds() === 0;
+  if (midnight && day === 1 && date.getUTCMonth() === 0 && spanDays > 120) return String(year);
+  if (midnight && day === 1 && spanDays > 120) return first ? `${month} ${year}` : month;
+  if (midnight) return `${month} ${day}`;
   const hh = String(date.getUTCHours()).padStart(2, "0");
   const mm = String(date.getUTCMinutes()).padStart(2, "0");
-  return `${month} ${date.getUTCDate()} ${hh}:${mm}`;
+  const ss = date.getUTCSeconds();
+  return `${month} ${day} ${hh}:${mm}${ss ? `:${String(ss).padStart(2, "0")}` : ""}`;
 }
 
 /**
