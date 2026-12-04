@@ -1,4 +1,4 @@
-import { parseChartDate, type ChartSpec } from "../state";
+import { parseChartDate, type ChartAxis, type ChartSpec } from "../state";
 import { renderBar } from "./bar";
 import { r, type ChartBody } from "./shared";
 import { svg, type SvgNode } from "./svg-node";
@@ -101,9 +101,22 @@ function legendBody(spec: ChartSpec, width: number, top: number): ChartBody {
  * with `legend: true`. The SVG carries the title and summary only as its
  * accessible name and description.
  */
-export function renderChartSvg(spec: ChartSpec, options: RenderChartOptions): SvgNode {
+/**
+ * An axis whose unit shows in its title: "Saves (requests)", or the unit
+ * alone when the axis has no label. Tick labels stay plain numbers, so the
+ * unit must be in the drawn chart, or a PNG reader cannot tell % from counts.
+ */
+function titledAxis(axis: ChartAxis | undefined): ChartAxis | undefined {
+  const unit = axis?.unit?.trim();
+  if (!axis || !unit) return axis;
+  const label = axis.label?.trim();
+  return { ...axis, label: label ? `${label} (${unit})` : unit };
+}
+
+export function renderChartSvg(chart: ChartSpec, options: RenderChartOptions): SvgNode {
+  const spec = { ...chart, x: titledAxis(chart.x), y: titledAxis(chart.y) } as ChartSpec;
   const width = CHART_LAYOUTS[options.layout];
-  const ctx = { width};
+  const ctx = { width };
   const supported = isChartTypeRendered(spec.chartType);
   let body: ChartBody = { height: EMPTY_HEIGHT, children: [] };
   if (supported && !isChartEmpty(spec)) {

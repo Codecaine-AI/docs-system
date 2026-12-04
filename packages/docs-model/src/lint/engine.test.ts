@@ -47,6 +47,15 @@ describe("authoring lint engine", () => {
       expect(report.blocking).toHaveLength(1);
       expect(report.findings.filter((f) => !f.introduced)).toHaveLength(1);
     }],
+    ["a new block with the same problem as an unchanged block is new, wherever it sits", () => {
+      const baseline = document(paragraph("old", "Old — prose."));
+      const report = lintDocument(
+        document(paragraph("added", "Old — prose."), paragraph("old", "Old — prose.")),
+        { phase: "complete", baseline },
+      );
+      expect(report.blocking.map((f) => f.blockId)).toEqual(["added"]);
+      expect(report.findings.filter((f) => !f.introduced).map((f) => f.blockId)).toEqual(["old"]);
+    }],
     ["changed content does not inherit old errors", () => {
       const baseline = document(paragraph("p", "Old — prose."));
       expect(

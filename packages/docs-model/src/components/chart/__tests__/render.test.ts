@@ -238,4 +238,12 @@ describe("renderChartSvg", () => {
     expect(years.length).toBeGreaterThan(0);
     expect(new Set(years).size).toBe(years.length);
   });
+
+  it("shows the axis unit in the drawn chart, so % and counts draw differently", () => {
+    const withUnit = (unit: string) =>
+      svgToString(renderChartSvg({ ...bar([12, 30, 21]), y: { label: "Failures", unit } }, { layout: "wide" }));
+    expect(withUnit("%")).toContain(">Failures (%)<");
+    expect(withUnit("requests")).toContain(">Failures (requests)<");
+    expect(svgToString(renderChartSvg({ ...bar([12, 30, 21]), y: { unit: "ms" } }, { layout: "wide" }))).toContain(">ms<");
+  });
 });

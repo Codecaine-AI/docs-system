@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { DocDocument } from "@codecaine-ai/docs-model";
+import { readChartSpec, type DocDocument } from "@codecaine-ai/docs-model";
+import { chartRasterSvg } from "../render-registry";
+import { CHART_FIXTURE_SPECS } from "./fixtures/chart/specs";
 import {
   JUDGE_CHECKS,
   JudgeClient,
@@ -277,5 +279,16 @@ describe("Decisions Judge and Eval Harness (cp3)", () => {
     expect(inputA.text).toContain("phase (enum): align, plan, run.");
     expect(inputA.text).toContain("status (enum): active or paused.");
     expect(inputA.contentHash).not.toBe(inputB.contentHash);
+  });
+
+  test("each chart fixture is the current render of its spec, so a renderer change cannot leave a stale fixture", () => {
+    for (const [id, spec] of Object.entries(CHART_FIXTURE_SPECS)) {
+      const read = readChartSpec(spec);
+      if (!read.ok) throw new Error(`${id}: ${JSON.stringify(read.issues)}`);
+      const stored = readFileSync(join(import.meta.dir, `fixtures/chart/${id}.svg`), "utf8");
+      expect([id, chartRasterSvg(read.spec) === stored]).toEqual([id, true]);
+    }
+    const cases = JUDGE_CHECKS.find((c) => c.id === "judge.diagram-readable")!.evalCases.filter((c) => c.id.startsWith("drc-")).map((c) => c.id).sort();
+    expect(Object.keys(CHART_FIXTURE_SPECS).sort()).toEqual(cases);
   });
 });

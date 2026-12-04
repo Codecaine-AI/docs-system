@@ -80,23 +80,32 @@ export function runLintRules(
       }));
     });
   }
-  // Match exact semantic evidence with multiplicity. IDs and array positions may
-  // change during full-document writes; different content never inherits a waiver.
+  // Match exact semantic evidence with multiplicity, in two passes. First a
+  // finding takes the waiver of the same block's baseline finding, so a new
+  // block with the same problem as an unchanged one never inherits its waiver.
+  // Then a leftover finding falls back to evidence alone: IDs and array
+  // positions may change during full-document writes, and different content
+  // never inherits a waiver.
   const key = (f: LintFinding) =>
     JSON.stringify([f.ruleId, f.field.replace(/\[\d+\]/g, "[]"), f.evidence]);
-  const remaining = new Map<string, number>();
+  const blockKey = (f: LintFinding) => JSON.stringify([f.blockId ?? null, key(f)]);
+  const take = (counts: Map<string, number>, k: string) => {
+    const count = counts.get(k) ?? 0;
+    if (count > 0) counts.set(k, count - 1);
+    return count > 0;
+  };
+  const sameBlock = new Map<string, number>();
+  const anyBlock = new Map<string, number>();
   if (options.baseline)
-    for (const finding of collect(options.baseline))
-      remaining.set(key(finding), (remaining.get(key(finding)) ?? 0) + 1);
-  const findings = collect(document).map((finding) => {
-    const k = key(finding),
-      count = remaining.get(k) ?? 0;
-    if (count) {
-      remaining.set(k, count - 1);
-      return { ...finding, introduced: false };
+    for (const finding of collect(options.baseline)) {
+      sameBlock.set(blockKey(finding), (sameBlock.get(blockKey(finding)) ?? 0) + 1);
+      anyBlock.set(key(finding), (anyBlock.get(key(finding)) ?? 0) + 1);
     }
-    return finding;
-  });
+  const current = collect(document);
+  const waived = current.map((finding) => finding.blockId !== undefined && take(sameBlock, blockKey(finding)) && take(anyBlock, key(finding)));
+  const findings = current.map((finding, index) =>
+    waived[index] || take(anyBlock, key(finding)) ? { ...finding, introduced: false } : finding,
+  );
   const blocking = findings.filter(
     (f) =>
       f.introduced &&

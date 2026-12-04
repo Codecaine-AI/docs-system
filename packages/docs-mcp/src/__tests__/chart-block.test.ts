@@ -166,4 +166,28 @@ describe("chart block in the docs tools", () => {
     expect(fixed.structuredContent?.ok).toBe(true);
     expect(fixed.structuredContent?.issues ?? []).toEqual([]);
   });
+
+  test("a new chart with the same problem as an unchanged legacy chart is blocked, wherever it sits", async () => {
+    const legacyProps = { chartType: "bar", title: "Old saves", summary: "", data: { categories: ["a", "b"], series: [{ name: "s", values: [1, 2] }] } };
+    mkdirSync(join(workspace, "docs", "50-twin"), { recursive: true });
+    writeFileSync(join(workspace, "docs", "50-twin", "doc.json"), JSON.stringify({
+      schemaVersion: 1, id: "twin-chart", title: "Twin", root: "root",
+      blocks: {
+        root: { id: "root", type: "paragraph", props: {}, children: ["p1", "old"] },
+        p1: { id: "p1", type: "paragraph", props: {}, text: [{ insert: "This page holds an old chart." }], children: [] },
+        old: { id: "old", type: "chart", props: legacyProps, children: [] },
+      },
+    }));
+    const projectId = ((await service.call(workspace, "docs_capabilities", {})).structuredContent?.projects as { id: string }[])[0]!.id;
+    const taskId = String((await service.call(workspace, "docs_begin", {})).structuredContent!.task_id);
+    const read = await service.call(workspace, "docs_read", { project: projectId, path: "50-twin" });
+    const inserted = await service.call(workspace, "docs_insert", {
+      project: projectId, path: "50-twin", expected_hash: String(read.structuredContent!.hash), parentId: "root", index: 1, type: "chart", task_id: taskId,
+      props: legacyProps,
+    });
+    expect(inserted.structuredContent?.ok).toBe(false);
+    expect(inserted.structuredContent?.issues).toEqual([
+      { check: "chart.text", block: String(inserted.structuredContent!.blockId), problem: "summary is empty." },
+    ]);
+  });
 });
