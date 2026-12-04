@@ -12,7 +12,7 @@ import { denyListRule } from "../replacement/match";
 export function modalVerbsRuleFor(rules: readonly ModalRule[]): StyleRule {
   return denyListRule({
     id: "ste.modal-verbs",
-    docsPath: "99-appendix/10-style-guide/30-ste-profile",
+    docsPath: "99-appendix/30-ste-profile",
     summary: "Flags should, may, might, could, and would, and names the modal to write.",
     hint: 'Write "must" for a requirement and "can" for an ability or an option. Otherwise rewrite the sentence as a command.',
     rows: rules.map((modal) => ({

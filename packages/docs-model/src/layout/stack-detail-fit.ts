@@ -263,7 +263,7 @@ function finding(block: DocBlock, line: StackDetailLine): RuleMatch | null {
 
 export const stackDetailFitRule: LintRule = {
   id: "layout.stack-detail-fit",
-  docsPath: "10-system-design/40-block-vocabulary/50-flow-and-diagrams/30-stack",
+  docsPath: "10-system-design/40-block-vocabulary/50-flow-and-diagrams/20-stack",
   severity: "warning",
   enforcement: [],
   applicability:

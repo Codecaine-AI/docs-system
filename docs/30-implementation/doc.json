@@ -144,7 +144,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "30-implementation/10-packages/80-external-canvas",
+              "path": "30-implementation/10-packages/20-viewer-and-workbench/30-external-canvas",
               "label": "External Canvas and Sequence"
             }
           }

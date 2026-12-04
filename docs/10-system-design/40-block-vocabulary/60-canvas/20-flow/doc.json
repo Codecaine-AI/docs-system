@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "doc-006d0b5b9f3fac7e83a884f555ae4531",
+  "title": "Flow",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": [
+        "opener"
+      ]
+    },
+    "opener": {
+      "id": "opener",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "A flow canvas shows the steps of a process and the order in which they run."
+        }
+      ],
+      "children": []
+    }
+  }
+}

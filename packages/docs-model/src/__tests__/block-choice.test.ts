@@ -121,8 +121,8 @@ describe("cp17 block-choice catalog", () => {
     ]);
   });
 
-  it("stays in sync with the shape table on docs/99-appendix/10-style-guide/20-structure", () => {
-    const structurePath = resolve(import.meta.dir, "../../../../docs/99-appendix/10-style-guide/20-structure/doc.json");
+  it("stays in sync with the shape table on docs/99-appendix/20-structure", () => {
+    const structurePath = resolve(import.meta.dir, "../../../../docs/99-appendix/20-structure/doc.json");
     const doc = JSON.parse(readFileSync(structurePath, "utf8")) as DocDocument;
     const table = doc.blocks["85998fe4-8918-4545-8d1b-db40087ffab5"];
     expect(table?.type).toBe("structured-table");

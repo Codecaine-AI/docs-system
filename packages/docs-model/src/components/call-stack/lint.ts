@@ -2,7 +2,7 @@ import type { LintRule } from "../../lint/types";
 import { createOutlineLintRules } from "../shared/outline-lint";
 import { readCallStack } from "./state";
 
-const CALL_STACK_DOCS_PATH = "10-system-design/40-block-vocabulary/30-trees-and-paths/30-call-stack";
+const CALL_STACK_DOCS_PATH = "10-system-design/40-block-vocabulary/40-trees-and-paths/30-call-stack";
 
 const rules = createOutlineLintRules({
   blockType: "call-stack",

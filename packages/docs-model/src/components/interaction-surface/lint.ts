@@ -42,7 +42,7 @@ function returnsHoldsProse(returns: string): boolean {
  */
 export const interactionSurfaceReturnsProseRule: LintRule = {
   id: "interaction-surface.returns-prose",
-  docsPath: "10-system-design/40-block-vocabulary/40-structured-reference/20-interaction-surface",
+  docsPath: "10-system-design/40-block-vocabulary/30-code/40-interaction-surface",
   severity: "warning",
   enforcement: [],
   applicability: "The returns string of each operation in an Interaction Surface block.",
@@ -74,7 +74,7 @@ export const interactionSurfaceReturnsProseRule: LintRule = {
  */
 export const interactionSurfaceExampleMissingRule: LintRule = {
   id: "interaction-surface.example-missing",
-  docsPath: "10-system-design/40-block-vocabulary/40-structured-reference/20-interaction-surface",
+  docsPath: "10-system-design/40-block-vocabulary/30-code/40-interaction-surface",
   severity: "warning",
   enforcement: [],
   applicability: "Each operation of an Interaction Surface block, and each returnShape that lists fields.",
@@ -112,7 +112,7 @@ const PRIMITIVE_TYPE = /^(?:string|number|boolean|bigint|true|false|null|undefin
  */
 export const interactionSurfaceFieldShapeRule: LintRule = {
   id: "interaction-surface.field-shape",
-  docsPath: "10-system-design/40-block-vocabulary/40-structured-reference/20-interaction-surface",
+  docsPath: "10-system-design/40-block-vocabulary/30-code/40-interaction-surface",
   severity: "warning",
   enforcement: [],
   applicability: "Each param and returned field of an Interaction Surface operation, at every depth.",
@@ -149,7 +149,7 @@ export const interactionSurfaceFieldShapeRule: LintRule = {
   },
 };
 
-const IS_DOCS_PATH = "10-system-design/40-block-vocabulary/40-structured-reference/20-interaction-surface";
+const IS_DOCS_PATH = "10-system-design/40-block-vocabulary/30-code/40-interaction-surface";
 
 type IndexedRawOperation = {
   index: number;

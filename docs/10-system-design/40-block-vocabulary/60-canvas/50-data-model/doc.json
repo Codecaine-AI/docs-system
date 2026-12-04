@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "doc-31a729fb9a516d1d305441a70b469320",
+  "title": "Data Model",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": [
+        "opener"
+      ]
+    },
+    "opener": {
+      "id": "opener",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "A data model canvas shows entities, their fields, and the relations between them."
+        }
+      ],
+      "children": []
+    }
+  }
+}

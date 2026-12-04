@@ -27,15 +27,15 @@ describe("fact-ledger rejects a rewrite that loses a fact", () => {
   });
 
   test("a changed reference target is a lost fact, a changed label is not", () => {
-    const vocabulary = { kind: "doc" as const, path: "99-appendix/10-style-guide/40-vocabulary" };
+    const vocabulary = { kind: "doc" as const, path: "99-appendix/40-vocabulary" };
     const before: DeltaSpan[] = [{ insert: "Read " }, { insert: "Vocabulary", attributes: { reference: vocabulary } }, { insert: " first." }];
     const relabeled: DeltaSpan[] = [{ insert: "Read " }, { insert: "the word list", attributes: { reference: vocabulary } }, { insert: " first." }];
-    const retargeted: DeltaSpan[] = [{ insert: "Read " }, { insert: "Vocabulary", attributes: { reference: { kind: "doc", path: "99-appendix/10-style-guide/30-ste-profile" } } }, { insert: " first." }];
+    const retargeted: DeltaSpan[] = [{ insert: "Read " }, { insert: "Vocabulary", attributes: { reference: { kind: "doc", path: "99-appendix/30-ste-profile" } } }, { insert: " first." }];
     expect(checkFactLedger({ beforeSpans: before, afterBlocks: [relabeled] }).ok).toBe(true);
     expect(checkFactLedger({ beforeSpans: before, afterBlocks: [retargeted] })).toEqual({
       id: "fact-ledger",
       ok: false,
-      detail: 'missing reference "99-appendix/10-style-guide/40-vocabulary" | added: reference "99-appendix/10-style-guide/30-ste-profile"',
+      detail: 'missing reference "99-appendix/40-vocabulary" | added: reference "99-appendix/30-ste-profile"',
     });
   });
 

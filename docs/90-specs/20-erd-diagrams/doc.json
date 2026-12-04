@@ -4935,7 +4935,7 @@
           "insert": "A family page under "
         },
         {
-          "insert": "40-block-vocabulary/40-structured-reference",
+          "insert": "40-block-vocabulary/30-code",
           "attributes": {
             "code": true
           }

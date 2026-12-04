@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "doc-5cbab95aa2bf849218b80689f8ca5756",
-  "title": "Flow and diagrams",
+  "title": "Flow and Diagrams",
   "root": "root",
   "blocks": {
     "root": {
@@ -19,19 +19,31 @@
       "props": {},
       "text": [
         {
-          "insert": "Flow and diagrams blocks show how work moves and how parts connect. They draw nested outlines, layer stacks, sequence diagrams, and free-form canvases. Charts for numbers and dates sit in their own "
+          "insert": "Flow and diagrams blocks show how work moves through nested outlines, layer stacks, and sequence diagrams. Free-form boards sit in "
+        },
+        {
+          "insert": "Canvas",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/40-block-vocabulary/60-canvas"
+            }
+          }
+        },
+        {
+          "insert": ", and charts for numbers and dates sit in "
         },
         {
           "insert": "Charts",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/40-block-vocabulary/60-charts"
+              "path": "10-system-design/40-block-vocabulary/70-charts"
             }
           }
         },
         {
-          "insert": " section."
+          "insert": "."
         }
       ],
       "children": []
@@ -49,76 +61,57 @@
           [
             [
               {
-                "insert": "process-outline",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "process-outline"
               }
             ],
             "The expected execution path in nested phases, comparable with a trace.",
             [
               {
-                "insert": "Process outline",
                 "attributes": {
                   "link": "#/10-system-design/40-block-vocabulary/50-flow-and-diagrams/10-process-outline"
-                }
+                },
+                "insert": "Process outline"
               }
             ]
           ],
           [
             [
               {
-                "insert": "stack",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "stack"
               }
             ],
             "Layering and the rule enforced at each boundary.",
             [
               {
-                "insert": "Stack",
                 "attributes": {
-                  "link": "#/10-system-design/40-block-vocabulary/50-flow-and-diagrams/30-stack"
-                }
+                  "link": "#/10-system-design/40-block-vocabulary/50-flow-and-diagrams/20-stack"
+                },
+                "insert": "Stack"
               }
             ]
           ],
           [
             [
               {
-                "insert": "sequence",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "sequence"
               }
             ],
             "A bounded interaction where participant order, calls, and returns explain behavior.",
             [
               {
-                "insert": "Sequence",
                 "attributes": {
-                  "link": "#/10-system-design/40-block-vocabulary/50-flow-and-diagrams/40-sequence"
-                }
-              }
-            ]
-          ],
-          [
-            [
-              {
-                "insert": "canvas",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
-            "System connections, ownership boundaries, and dependencies.",
-            [
-              {
-                "insert": "Canvas",
-                "attributes": {
-                  "link": "#/10-system-design/40-block-vocabulary/50-flow-and-diagrams/50-canvas"
-                }
+                  "link": "#/10-system-design/40-block-vocabulary/50-flow-and-diagrams/30-sequence"
+                },
+                "insert": "Sequence"
               }
             ]
           ]

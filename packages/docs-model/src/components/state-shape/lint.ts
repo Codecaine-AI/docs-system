@@ -3,7 +3,7 @@ import type { LintRule, RuleMatch } from "../../lint/types";
 import type { Field } from "../shared/field";
 import { readStateShapeExample, readStateShapeFields, readStateShapeSource } from "./state";
 
-const DOCS_PATH = "10-system-design/40-block-vocabulary/40-structured-reference/10-state-shape";
+const DOCS_PATH = "10-system-design/40-block-vocabulary/30-code/30-state-shape";
 
 function stateShapeBlocks(blocks: readonly DocBlock[]): DocBlock[] {
   return blocks.filter((b) => b.type === "state-shape");

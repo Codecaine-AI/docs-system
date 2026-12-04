@@ -1,7 +1,7 @@
 import type { DocBlock } from "../../doc-schema";
 import type { LintRule, RuleMatch } from "../../lint/types";
 
-const DOCS_PATH = "10-system-design/40-block-vocabulary/30-trees-and-paths/10-file-tree";
+const DOCS_PATH = "10-system-design/40-block-vocabulary/40-trees-and-paths/10-file-tree";
 
 /** Calibrated from 109 real corpus notes across 14 trees: p50=7, p90=12, p95=16 words. */
 export const MAX_FILE_TREE_NOTE_WORDS = 18;

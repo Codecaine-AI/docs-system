@@ -116,7 +116,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "99-appendix/10-style-guide/30-ste-profile"
+              "path": "99-appendix/30-ste-profile"
             }
           }
         },
@@ -128,7 +128,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "99-appendix/10-style-guide/40-vocabulary"
+              "path": "99-appendix/40-vocabulary"
             }
           }
         },
@@ -718,7 +718,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "99-appendix/10-style-guide/40-vocabulary"
+              "path": "99-appendix/40-vocabulary"
             }
           }
         },
@@ -1353,7 +1353,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "99-appendix/10-style-guide/40-vocabulary"
+              "path": "99-appendix/40-vocabulary"
             }
           }
         },

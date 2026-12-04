@@ -161,7 +161,7 @@ describe("span round trip (real editor schema)", () => {
   it("the structured-table page loads and saves with zero ops", () => {
     const path = fileURLToPath(
       new URL(
-        "../../../../../docs/10-system-design/40-block-vocabulary/40-structured-reference/30-structured-table/doc.json",
+        "../../../../../docs/10-system-design/40-block-vocabulary/10-text/60-structured-table/doc.json",
         import.meta.url,
       ),
     );

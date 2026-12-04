@@ -17,7 +17,7 @@ const isLabel = (value: string) => {
  *   no lead to join, each label is a subsection title inside a list.
  */
 export const loneLabelParentRule: LintRule = {
-  docsPath: "99-appendix/10-style-guide/20-structure",
+  docsPath: "99-appendix/20-structure",
   id: "structure.lone-label-parent",
   severity: "warning",
   enforcement: [],

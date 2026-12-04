@@ -10,6 +10,6 @@ export const manifest: ComponentManifest = {
   authoring: {
     "whenToUse": "Use Canvas for a system map, a flow, a hierarchy, a state machine, or a data model of two or more related records. Use Sequence for individual calls and waits, and State Shape for one record.",
     "example": "Map the external client, shared docs service, and project corpora, labeling the read and write connections.",
-    "docsPath": "10-system-design/40-block-vocabulary/50-flow-and-diagrams/50-canvas"
+    "docsPath": "10-system-design/40-block-vocabulary/60-canvas"
 }
 };

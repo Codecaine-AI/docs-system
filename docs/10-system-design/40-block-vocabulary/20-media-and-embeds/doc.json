@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "doc-6732958ac5c38a4b14d6eb5f85f1aa16",
+  "title": "Media and Embeds",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": [
+        "opener"
+      ]
+    },
+    "opener": {
+      "id": "opener",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Media and embed blocks place images, image grids, video, HTML, and live app views in the page flow."
+        }
+      ],
+      "children": []
+    }
+  }
+}

@@ -27,7 +27,7 @@ function topLevelChildren(doc: DocDocument): DocBlock[] {
 /** Flags 3+ consecutive prose paragraphs without a heading, list, table, or diagram. */
 export const wallOfTextRule: LintRule = {
   id: "page.wall-of-text",
-  docsPath: "99-appendix/10-style-guide/20-structure",
+  docsPath: "99-appendix/20-structure",
   severity: "warning",
   enforcement: [],
   applicability: "Top-level prose paragraph runs.",
@@ -58,7 +58,7 @@ export const wallOfTextRule: LintRule = {
 /** Flags a section whose prose paragraphs exceed MAX_SECTION_PROSE_WORDS. */
 export const sectionProseRule: LintRule = {
   id: "page.section-prose",
-  docsPath: "99-appendix/10-style-guide/20-structure",
+  docsPath: "99-appendix/20-structure",
   severity: "warning",
   enforcement: [],
   applicability: "Prose words per heading section.",
@@ -105,7 +105,7 @@ export const sectionProseRule: LintRule = {
 /** Flags a page whose total prose words exceed MAX_PAGE_PROSE_WORDS. */
 export const totalProseRule: LintRule = {
   id: "page.total-prose",
-  docsPath: "99-appendix/10-style-guide/20-structure",
+  docsPath: "99-appendix/20-structure",
   severity: "warning",
   enforcement: [],
   applicability: "Total prose words across a page.",

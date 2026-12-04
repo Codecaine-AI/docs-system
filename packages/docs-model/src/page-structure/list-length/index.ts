@@ -1,7 +1,7 @@
 import type { DocBlock } from "../../doc-schema";
 import type { LintRule, RuleMatch } from "../../lint/types";
 import { excludedBlockIds } from "../../writing/prose";
-const docsPath = "99-appendix/10-style-guide/20-structure";
+const docsPath = "99-appendix/20-structure";
 const limit = 6;
 const text = (b: { text?: { insert: string }[] | undefined }) =>
   b.text?.map((s) => s.insert).join("") ?? "";

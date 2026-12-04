@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import type { DeltaSpan } from "@codecaine-ai/docs-model";
 import { protectSpans, restoreSpans } from "./index";
 
-const styleGuide = { kind: "doc" as const, path: "99-appendix/10-style-guide", label: "Style guide" };
+const styleGuide = { kind: "doc" as const, path: "99-appendix", label: "Style guide" };
 const docSchema = { kind: "source" as const, path: "packages/docs-model/src/doc-schema.ts" };
 
 test("masks code, links, references, and markdown-like words, and an unchanged answer restores the exact spans", () => {

@@ -2,36 +2,36 @@
   "pages": [
     {
       "path": "40-guides",
-      "hash": "63b09348934c52a546a14f82ed0ec4e05d077b60a473182a8826e8856f3d19db"
+      "hash": "505622a7101bc04ad89290f1199a0a1ef76b6733071229a91c14b25d51936891"
     },
     {
       "path": "40-guides/10-docs-mcp",
-      "hash": "1ea2800480f0451e84e6326e3d846f5a88d8d23f762edb0396b6abb86ad9df6b"
+      "hash": "8a5b88d851edaf606bc9a1d30644d265b6e0654b1bc282028960a4b8f3948fd0"
     },
     {
       "path": "40-guides/10-docs-mcp/10-setup",
-      "hash": "201d5bea463045919ad5f0b498ad2fb483f81786174b8f225960ff67349b0f93"
+      "hash": "881c8f54a823cf1a6b35e67f33a9b79a3c1339fe6d9fe4f8e041023228b4d51d"
     },
     {
       "path": "40-guides/10-docs-mcp/20-skills",
-      "hash": "7aa1f1b7059957418deefdca9bc7a4a70c1423066a6baecf9dea947aeb4f386f"
+      "hash": "9297acf1ea2e602525ab182fc8acc406550bec5052ed15218aba5ccc72a406a8"
     },
     {
       "path": "40-guides/10-docs-mcp/30-sync",
-      "hash": "ef6a1821fde8957e495393968b292ddc3f79c9f9dcfc161d6e20fb2e30d04575"
+      "hash": "26700c3f44da596d4fdd82eacaa9c3e635cd0f12be85dcdc50b7c07ca0752882"
     },
     {
       "path": "40-guides/10-docs-mcp/40-recovery",
-      "hash": "236f76a6567bd6a8bfea723d62d6c9192518096b54ca20036126ba953a3e38f3"
+      "hash": "450b563e79679b76dd86028c6822096ad022ef8031dbc13adc30457f7ef13e34"
     },
     {
       "path": "40-guides/10-docs-mcp/50-document-management",
-      "hash": "d63ed33d4d6339fceb06f4ac1c2d0d944833a1c0c8816fa0a86fa11dc469476a"
+      "hash": "9c7f598e08d4dc68080fb2f235f692b277ef68fbe5f2ce04ff608a59ffaf0fa6"
     },
     {
-      "path": "30-implementation/10-packages/85-docs-mcp",
-      "hash": "bcb983ae40f3eecf6159f23ec6ddf6bfa99b91138d1e661f99e7172b2d9a66ee"
+      "path": "30-implementation/10-packages/30-tools-and-delivery/30-docs-mcp",
+      "hash": "ffaf2cb1679e10f7885638448b748879724e63f1e1a63339ef40f23d1fc684c2"
     }
   ],
-  "validatedReferences": 22
+  "validatedReferences": 50
 }

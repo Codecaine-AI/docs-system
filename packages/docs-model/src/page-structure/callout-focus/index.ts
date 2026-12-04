@@ -43,7 +43,7 @@ function bodyText(block: DocBlock, blocks: Record<string, DocBlock>): string {
  * The quality climb judges flagged each one on most callouts in the rich-text lane's round 0.
  */
 export const calloutFocusRule: LintRule = {
-  docsPath: "10-system-design/40-block-vocabulary/10-text-and-media/10-rich-text/14-callout",
+  docsPath: "10-system-design/40-block-vocabulary/10-text/40-callout",
   id: "structure.callout-focus",
   severity: "warning",
   enforcement: [],

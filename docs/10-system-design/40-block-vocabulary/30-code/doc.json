@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "id": "doc-47450ba2e41d1e93c523c8bbd5ba5ab2",
+  "title": "Code",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": [
+        "b-vocab-code-opener",
+        "b-vocab-code-table"
+      ]
+    },
+    "b-vocab-code-opener": {
+      "id": "b-vocab-code-opener",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Code blocks hold source listings, plain-word algorithms, persisted state schemas, and operation surfaces."
+        }
+      ],
+      "children": []
+    },
+    "b-vocab-code-table": {
+      "id": "b-vocab-code-table",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Block type",
+          "What it's for",
+          "Page"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "code"
+              }
+            ],
+            "An annotated source listing as evidence of the implementation.",
+            [
+              {
+                "attributes": {
+                  "link": "#/10-system-design/40-block-vocabulary/30-code/10-code-block"
+                },
+                "insert": "Code block"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "pseudocode"
+              }
+            ],
+            "An algorithm or logic change sketched without real syntax.",
+            [
+              {
+                "attributes": {
+                  "link": "#/10-system-design/40-block-vocabulary/30-code/20-pseudocode"
+                },
+                "insert": "Pseudocode"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "state-shape"
+              }
+            ],
+            "A recursive field tree and JSON example defining a record or state contract.",
+            [
+              {
+                "attributes": {
+                  "link": "#/10-system-design/40-block-vocabulary/30-code/30-state-shape"
+                },
+                "insert": "State shape"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "interaction-surface"
+              }
+            ],
+            "Operation signatures, parameters, and return shapes on a state or system.",
+            [
+              {
+                "attributes": {
+                  "link": "#/10-system-design/40-block-vocabulary/30-code/40-interaction-surface"
+                },
+                "insert": "Interaction surface"
+              }
+            ]
+          ]
+        ]
+      },
+      "children": []
+    }
+  }
+}

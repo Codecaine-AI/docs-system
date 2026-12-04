@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "doc-b05c29f1593939b9904a72b676b416c9",
+  "title": "Viewer and Workbench Packages",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": [
+        "opener"
+      ]
+    },
+    "opener": {
+      "id": "opener",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The viewer and workbench packages render documents, host the editor, and embed external canvas and sequence views."
+        }
+      ],
+      "children": []
+    }
+  }
+}

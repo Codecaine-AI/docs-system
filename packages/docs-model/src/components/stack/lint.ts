@@ -1,7 +1,7 @@
 import type { LintRule, RuleMatch } from "../../lint/types";
 import { readStack, type StackNode } from "./state";
 
-const STACK_DOCS_PATH = "10-system-design/40-block-vocabulary/50-flow-and-diagrams/30-stack";
+const STACK_DOCS_PATH = "10-system-design/40-block-vocabulary/50-flow-and-diagrams/20-stack";
 const LOWERCASE_FILE_NAME_RE = /^[a-z0-9._-]+\.(?:ts|tsx|js|jsx|mjs|cjs|json|py|go|rs|md|css|scss|html|yml|yaml|toml|sql|sh)$/;
 const LEADING_PATH_PREFIX_RE = /^(?:\/|~\/|\.\.?\/|[a-zA-Z]:\\)/;
 const KNOWN_ROOT_DIR_RE = /^(?:src|packages|apps|docs|scripts|lib|server|app|web|e2e|themes)\//;

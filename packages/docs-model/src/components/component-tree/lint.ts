@@ -3,7 +3,7 @@ import { createOutlineLintRules, flattenOutlineRows } from "../shared/outline-li
 import type { OutlineRow } from "../shared/outline-rows";
 import { readComponentTree } from "./state";
 
-const COMPONENT_TREE_DOCS_PATH = "10-system-design/40-block-vocabulary/30-trees-and-paths/40-component-tree";
+const COMPONENT_TREE_DOCS_PATH = "10-system-design/40-block-vocabulary/40-trees-and-paths/40-component-tree";
 const MEMO_HOOK_RE = /\b(?:useMemo|useCallback)\s*(?:<[^>]*>)?\s*\(/;
 
 /**

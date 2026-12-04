@@ -1,6 +1,6 @@
 import type { LintRule, RuleMatch } from "../../lint/types";
 
-const FILE_EXPLORER_DOCS_PATH = "10-system-design/40-block-vocabulary/30-trees-and-paths/20-file-explorer";
+const FILE_EXPLORER_DOCS_PATH = "10-system-design/40-block-vocabulary/40-trees-and-paths/20-file-explorer";
 
 const PATH_PREFIX_RE = /^(?:\/|~\/|\.\.?\/|[a-zA-Z]:\\)/;
 const MULTI_SLASH_PATH_RE = /^[a-zA-Z0-9._-]+(?:\/[a-zA-Z0-9._-]+){2,}\/?$/;

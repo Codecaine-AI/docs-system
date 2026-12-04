@@ -1,10 +1,10 @@
 import { isBareBundleSrc } from "@codecaine-ai/docs-model/bundle-src";
 import type { LintRule, RuleMatch } from "../../lint/types";
 
-const IMAGE_DOCS_PATH = "10-system-design/40-block-vocabulary/10-text-and-media/10-rich-text/16-image";
-const IMAGE_GRID_DOCS_PATH = "10-system-design/40-block-vocabulary/10-text-and-media/10-rich-text/19-image-grid";
-const VIDEO_DOCS_PATH = "10-system-design/40-block-vocabulary/10-text-and-media/10-rich-text/17-video";
-const RICH_TEXT_DOCS_PATH = "10-system-design/40-block-vocabulary/10-text-and-media/10-rich-text";
+const IMAGE_DOCS_PATH = "10-system-design/40-block-vocabulary/20-media-and-embeds/10-image";
+const IMAGE_GRID_DOCS_PATH = "10-system-design/40-block-vocabulary/20-media-and-embeds/20-image-grid";
+const VIDEO_DOCS_PATH = "10-system-design/40-block-vocabulary/20-media-and-embeds/30-video";
+const APP_EMBED_DOCS_PATH = "10-system-design/40-block-vocabulary/20-media-and-embeds/50-app-embed";
 
 const GENERIC_ALT_RE = /^(?:image|img|photo|picture|screenshot|figure|diagram|pic|graphic|untitled|placeholder|test)\.?$/i;
 
@@ -292,7 +292,7 @@ export const mediaVideoTitleMissingRule: LintRule = {
 
 export const mediaAppEmbedAppMissingRule: LintRule = {
   id: "media.app-embed-app-missing",
-  docsPath: RICH_TEXT_DOCS_PATH,
+  docsPath: APP_EMBED_DOCS_PATH,
   severity: "warning",
   enforcement: [],
   applicability: "Every app-embed block in a document.",
@@ -325,7 +325,7 @@ export const mediaAppEmbedAppMissingRule: LintRule = {
 
 export const mediaAppEmbedParamsPrefixRule: LintRule = {
   id: "media.app-embed-params-prefix",
-  docsPath: RICH_TEXT_DOCS_PATH,
+  docsPath: APP_EMBED_DOCS_PATH,
   severity: "warning",
   enforcement: [],
   applicability: "App embed blocks with a non-empty props.params query string.",
@@ -351,7 +351,7 @@ export const mediaAppEmbedParamsPrefixRule: LintRule = {
 
 export const mediaAppEmbedTitleMissingRule: LintRule = {
   id: "media.app-embed-title-missing",
-  docsPath: RICH_TEXT_DOCS_PATH,
+  docsPath: APP_EMBED_DOCS_PATH,
   severity: "warning",
   enforcement: [],
   applicability: "Advisory check for app-embed blocks missing props.title.",

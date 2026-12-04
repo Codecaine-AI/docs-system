@@ -357,7 +357,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "99-appendix/10-style-guide/10-writing-style",
+              "path": "99-appendix/10-writing-style",
               "label": "Writing Style"
             }
           }
@@ -393,7 +393,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "99-appendix/10-style-guide/20-structure",
+              "path": "99-appendix/20-structure",
               "label": "Structure"
             }
           }

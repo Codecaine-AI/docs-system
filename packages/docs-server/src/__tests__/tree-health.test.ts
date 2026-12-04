@@ -71,15 +71,9 @@ describe("tree health", () => {
     expect(parentBundlePath("10-foo")).toBe("");
   });
 
-  test("this repo's docs tree reports its known debt and keeps the doc standards clean", async () => {
+  test("this repo's docs tree has no tree health findings", async () => {
     const tree = await walkDocsDir(join(import.meta.dir, "../../../../docs"));
     const found = rules(tree);
-    expect(found).toEqual(expect.arrayContaining([
-      "tree.sibling-cap 30-implementation/10-packages",
-      "tree.single-child 10-system-design/40-block-vocabulary/10-text-and-media",
-      "tree.dense-numbering 10-system-design/40-block-vocabulary/10-text-and-media/10-rich-text",
-      "tree.max-depth 10-system-design/40-block-vocabulary/10-text-and-media/10-rich-text",
-    ]));
-    expect(treeHealthForPaths(tree, ["10-system-design/10-doc-standards"])).toEqual({ ok: true, findings: [] });
+    expect(found).toEqual([]);
   });
 });

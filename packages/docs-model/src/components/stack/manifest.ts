@@ -24,6 +24,6 @@ export const manifest: ComponentManifest = {
       "Keep the layer count in the prose equal to the nodes the stack draws. Use Canvas instead when the picture needs free placement or arbitrary edges.",
     example:
       "Show the package layering: host apps above the docs framework, docs-model nested as the pure layer, and the import rule between each layer.",
-    docsPath: "10-system-design/40-block-vocabulary/50-flow-and-diagrams/30-stack",
+    docsPath: "10-system-design/40-block-vocabulary/50-flow-and-diagrams/20-stack",
   },
 };

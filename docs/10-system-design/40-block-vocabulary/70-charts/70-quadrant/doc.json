@@ -1,0 +1,1024 @@
+{
+  "schemaVersion": 1,
+  "id": "10-system-design-40-block-vocabulary-60-charts-70-quadrant",
+  "title": "Quadrant Chart",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": [
+        "quadrant-intro",
+        "quadrant-h-example",
+        "quadrant-example-lead",
+        "quadrant-example",
+        "quadrant-h-use",
+        "quadrant-use-lead",
+        "quadrant-use-best",
+        "quadrant-use-not",
+        "quadrant-h-data",
+        "quadrant-data-lead",
+        "quadrant-data-shape",
+        "quadrant-h-limits",
+        "quadrant-limits-lead",
+        "quadrant-limits-table",
+        "quadrant-h-draw",
+        "quadrant-draw-lead",
+        "quadrant-draw-1",
+        "quadrant-draw-2",
+        "quadrant-draw-3",
+        "quadrant-draw-4",
+        "quadrant-h-guidance",
+        "quadrant-guidance"
+      ]
+    },
+    "quadrant-intro": {
+      "id": "quadrant-intro",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "A quadrant chart ("
+        },
+        {
+          "insert": "chartType: \"quadrant\"",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ") on a "
+        },
+        {
+          "insert": "Charts",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/40-block-vocabulary/70-charts"
+            }
+          }
+        },
+        {
+          "insert": " block sorts up to 12 items into four quadrants with two 0-to-1 scores. Threshold lines split the square plot at "
+        },
+        {
+          "insert": "0.5",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and "
+        },
+        {
+          "insert": "chart.threshold",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " warns on split-line scores. Read "
+        },
+        {
+          "insert": "docs_guidance",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " topic "
+        },
+        {
+          "insert": "chart-quadrant",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " before writing one."
+        }
+      ],
+      "children": []
+    },
+    "quadrant-h-example": {
+      "id": "quadrant-h-example",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Example"
+        }
+      ],
+      "children": []
+    },
+    "quadrant-example-lead": {
+      "id": "quadrant-example-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "This quadrant chart scores backlog work by effort and value, highlighting "
+        },
+        {
+          "insert": "Offline drafts",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in the high-value, low-effort quadrant."
+        }
+      ],
+      "children": []
+    },
+    "quadrant-example": {
+      "id": "quadrant-example",
+      "type": "chart",
+      "props": {
+        "chartType": "quadrant",
+        "data": {
+          "xAxis": [
+            "Low effort",
+            "High effort"
+          ],
+          "yAxis": [
+            "Low value",
+            "High value"
+          ],
+          "items": [
+            {
+              "id": "offline",
+              "name": "Offline drafts",
+              "x": 0.3,
+              "y": 0.85
+            },
+            {
+              "id": "sso",
+              "name": "SSO",
+              "x": 0.8,
+              "y": 0.75
+            },
+            {
+              "id": "themes",
+              "name": "More themes",
+              "x": 0.2,
+              "y": 0.25
+            },
+            {
+              "id": "export",
+              "name": "DOCX export",
+              "x": 0.7,
+              "y": 0.3
+            }
+          ]
+        },
+        "focal": "offline",
+        "summary": "Offline drafts is the one high-value item with low effort.",
+        "title": "Backlog by effort and value"
+      },
+      "children": []
+    },
+    "quadrant-h-use": {
+      "id": "quadrant-h-use",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "When to Use"
+        }
+      ],
+      "children": []
+    },
+    "quadrant-use-lead": {
+      "id": "quadrant-use-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Select a quadrant chart for two-axis prioritization where relative quadrant placement is the takeaway."
+        }
+      ],
+      "children": []
+    },
+    "quadrant-use-best": {
+      "id": "quadrant-use-best",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Best For",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "quadrant-use-best-sub"
+      ]
+    },
+    "quadrant-use-best-sub": {
+      "id": "quadrant-use-best-sub",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Sort up to 12 items into four quadrants by two normalized 0 to 1 scores, such as effort against value."
+        }
+      ],
+      "children": []
+    },
+    "quadrant-use-not": {
+      "id": "quadrant-use-not",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Not For",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "quadrant-use-not-sub"
+      ]
+    },
+    "quadrant-use-not-sub": {
+      "id": "quadrant-use-not-sub",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Exact numeric measurements with units belong in a "
+        },
+        {
+          "insert": "Scatter Chart",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/40-block-vocabulary/70-charts/30-scatter"
+            }
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "quadrant-h-data": {
+      "id": "quadrant-h-data",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Data Schema"
+        }
+      ],
+      "children": []
+    },
+    "quadrant-data-lead": {
+      "id": "quadrant-data-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "When "
+        },
+        {
+          "insert": "chartType",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " is "
+        },
+        {
+          "insert": "quadrant",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "ChartState.data",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " uses "
+        },
+        {
+          "insert": "QuadrantData",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". The schema enforces "
+        },
+        {
+          "insert": "0 <= x <= 1",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "0 <= y <= 1",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " on every item."
+        }
+      ],
+      "children": []
+    },
+    "quadrant-data-shape": {
+      "id": "quadrant-data-shape",
+      "type": "state-shape",
+      "props": {
+        "example": "{\n  \"xAxis\": [\n    \"Low effort\",\n    \"High effort\"\n  ],\n  \"yAxis\": [\n    \"Low value\",\n    \"High value\"\n  ],\n  \"items\": [\n    {\n      \"id\": \"offline\",\n      \"name\": \"Offline drafts\",\n      \"x\": 0.3,\n      \"y\": 0.85\n    },\n    {\n      \"id\": \"sso\",\n      \"name\": \"SSO\",\n      \"x\": 0.8,\n      \"y\": 0.75\n    },\n    {\n      \"id\": \"themes\",\n      \"name\": \"More themes\",\n      \"x\": 0.2,\n      \"y\": 0.25\n    },\n    {\n      \"id\": \"export\",\n      \"name\": \"DOCX export\",\n      \"x\": 0.7,\n      \"y\": 0.3\n    }\n  ]\n}",
+        "fields": [
+          {
+            "name": "xAxis",
+            "type": "[string, string]",
+            "description": "Low and high labels for the horizontal axis, drawn at the bottom-left and bottom-right corners."
+          },
+          {
+            "name": "yAxis",
+            "type": "[string, string]",
+            "description": "Low and high labels for the vertical axis, drawn at the bottom and top of the left edge."
+          },
+          {
+            "name": "items",
+            "type": "{ id: string; name: string; x: number; y: number }[]",
+            "description": "Scored items plotted inside the square grid.",
+            "fields": [
+              {
+                "name": "id",
+                "type": "string",
+                "description": "Unique non-empty identifier used by `focal`."
+              },
+              {
+                "name": "name",
+                "type": "string",
+                "description": "Item label drawn beside its dot."
+              },
+              {
+                "name": "x",
+                "type": "number",
+                "description": "Normalized horizontal score from 0 to 1. Keep off `0.5`."
+              },
+              {
+                "name": "y",
+                "type": "number",
+                "description": "Normalized vertical score from 0 to 1. Keep off `0.5`."
+              }
+            ]
+          }
+        ],
+        "name": "QuadrantData",
+        "source": {
+          "path": "packages/docs-model/src/components/chart/state.ts",
+          "symbol": "QuadrantData"
+        }
+      },
+      "children": []
+    },
+    "quadrant-h-limits": {
+      "id": "quadrant-h-limits",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Caps and Lint Rules"
+        }
+      ],
+      "children": []
+    },
+    "quadrant-limits-lead": {
+      "id": "quadrant-limits-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "A quadrant chart caps at 12 items, with no "
+        },
+        {
+          "insert": "chart.min",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " minimum. Six rules check quadrant charts."
+        }
+      ],
+      "children": []
+    },
+    "quadrant-limits-table": {
+      "id": "quadrant-limits-table",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Rule ID",
+          "Policy",
+          "Limit"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "insert": "chart.cap",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Gate",
+            [
+              {
+                "insert": "At most 12 "
+              },
+              {
+                "insert": "items",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "chart.text",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Gate",
+            [
+              {
+                "insert": "Non-empty "
+              },
+              {
+                "insert": "title",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " (60 UTF-16 units max) and non-empty "
+              },
+              {
+                "insert": "summary",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "chart.unique-id",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Gate",
+            [
+              {
+                "insert": "Unique "
+              },
+              {
+                "insert": "id",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " across "
+              },
+              {
+                "insert": "data.items",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "chart.focal",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Gate",
+            [
+              {
+                "insert": "Must match an item "
+              },
+              {
+                "insert": "id",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " in "
+              },
+              {
+                "insert": "data.items",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "chart.threshold",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Advise",
+            [
+              {
+                "insert": "Warns when an item has "
+              },
+              {
+                "insert": "x === 0.5",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " or "
+              },
+              {
+                "insert": "y === 0.5",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ", placing it on a quadrant divider"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "judge.diagram-readable",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Advise",
+            "Flags dense blobs where labels drop or truncate on the rendered PNG"
+          ]
+        ],
+        "title": "Quadrant Chart lint rules"
+      },
+      "children": []
+    },
+    "quadrant-h-draw": {
+      "id": "quadrant-h-draw",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "How It Draws"
+        }
+      ],
+      "children": []
+    },
+    "quadrant-draw-lead": {
+      "id": "quadrant-draw-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "renderQuadrant",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "quadrant.ts",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-model/src/components/chart/render/quadrant.ts"
+            }
+          }
+        },
+        {
+          "insert": " draws a centered square plot split at 0.5 with haloed item labels."
+        }
+      ],
+      "children": []
+    },
+    "quadrant-draw-1": {
+      "id": "quadrant-draw-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Square Plot and Thresholds",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "quadrant-draw-1-sub-1",
+        "quadrant-draw-1-sub-2"
+      ]
+    },
+    "quadrant-draw-1-sub-1": {
+      "id": "quadrant-draw-1-sub-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Draws a bordered square plot (up to 280 narrow or 400 wide units per side) spanning "
+        },
+        {
+          "insert": "[0, 1]",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " on both axes."
+        }
+      ],
+      "children": []
+    },
+    "quadrant-draw-1-sub-2": {
+      "id": "quadrant-draw-1-sub-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Two "
+        },
+        {
+          "insert": "1.25",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "-unit "
+        },
+        {
+          "insert": "rule",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " lines split the plot at "
+        },
+        {
+          "insert": "x = 0.5",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "y = 0.5",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "quadrant-draw-2": {
+      "id": "quadrant-draw-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Axis End Labels",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "quadrant-draw-2-sub-1",
+        "quadrant-draw-2-sub-2"
+      ]
+    },
+    "quadrant-draw-2-sub-1": {
+      "id": "quadrant-draw-2-sub-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "xAxis",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " low and high labels align to the left and right edges under the plot, each capped at half the plot width."
+        }
+      ],
+      "children": []
+    },
+    "quadrant-draw-2-sub-2": {
+      "id": "quadrant-draw-2-sub-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "yAxis",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " low and high labels right-align along the left edge (up to 72 narrow or 120 wide units)."
+        }
+      ],
+      "children": []
+    },
+    "quadrant-draw-3": {
+      "id": "quadrant-draw-3",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Marks and Focal",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "quadrant-draw-3-sub-1",
+        "quadrant-draw-3-sub-2"
+      ]
+    },
+    "quadrant-draw-3-sub-1": {
+      "id": "quadrant-draw-3-sub-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Each item plots as a radius-5 circle in "
+        },
+        {
+          "insert": "ink",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", or "
+        },
+        {
+          "insert": "accent",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for the "
+        },
+        {
+          "insert": "focal",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " item."
+        }
+      ],
+      "children": []
+    },
+    "quadrant-draw-3-sub-2": {
+      "id": "quadrant-draw-3-sub-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Quadrant charts draw no legend."
+        }
+      ],
+      "children": []
+    },
+    "quadrant-draw-4": {
+      "id": "quadrant-draw-4",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Item Labels",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "quadrant-draw-4-sub-1",
+        "quadrant-draw-4-sub-2",
+        "quadrant-draw-4-sub-3",
+        "quadrant-draw-4-sub-4"
+      ]
+    },
+    "quadrant-draw-4-sub-1": {
+      "id": "quadrant-draw-4-sub-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Labels draw in bold "
+        },
+        {
+          "insert": "accent",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for the focal item and "
+        },
+        {
+          "insert": "muted",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for others, placing the focal item first."
+        }
+      ],
+      "children": []
+    },
+    "quadrant-draw-4-sub-2": {
+      "id": "quadrant-draw-4-sub-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Placement tries 8 sides inside the plot and shortens labels to 75%, 50%, or 33% width when crowded."
+        }
+      ],
+      "children": []
+    },
+    "quadrant-draw-4-sub-3": {
+      "id": "quadrant-draw-4-sub-3",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "The focal item gets a second pass that can cover other dots. When no box fits inside the plot, any item (including the focal item) drops its inline label and keeps only its native SVG "
+        },
+        {
+          "insert": "title",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "quadrant-draw-4-sub-4": {
+      "id": "quadrant-draw-4-sub-4",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "A 3-unit "
+        },
+        {
+          "insert": "--docs-page",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " halo keeps placed labels readable over dots and threshold lines."
+        }
+      ],
+      "children": []
+    },
+    "quadrant-h-guidance": {
+      "id": "quadrant-h-guidance",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Agent Guidance"
+        }
+      ],
+      "children": []
+    },
+    "quadrant-guidance": {
+      "id": "quadrant-guidance",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Agents read "
+        },
+        {
+          "insert": "docs_guidance",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " with topic "
+        },
+        {
+          "insert": "chart-quadrant",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " on the "
+        },
+        {
+          "insert": "Agent surface",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/20-translation-layer/20-agent-surface"
+            }
+          }
+        },
+        {
+          "insert": " before writing this chart type. The compact topic text is assembled from "
+        },
+        {
+          "insert": "packages/docs-model/src/components/chart/guide.ts",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-model/src/components/chart/guide.ts"
+            }
+          }
+        },
+        {
+          "insert": " and carries the rules, fields, and validated example."
+        }
+      ],
+      "children": []
+    }
+  }
+}

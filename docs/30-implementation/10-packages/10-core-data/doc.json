@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "doc-f222ba9674992690afc10ca066567c86",
+  "title": "Core Data Packages",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": [
+        "opener"
+      ]
+    },
+    "opener": {
+      "id": "opener",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The core data packages define the document model, index the corpus, and serve documents to every client."
+        }
+      ],
+      "children": []
+    }
+  }
+}

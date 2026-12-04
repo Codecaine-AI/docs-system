@@ -270,7 +270,7 @@ function readCellAt(block: DocBlock, cell: TableCellWidth): TableCell {
 
 export const tableFitRule: LintRule = {
   id: "layout.table-fit",
-  docsPath: "10-system-design/40-block-vocabulary/40-structured-reference/30-structured-table",
+  docsPath: "10-system-design/40-block-vocabulary/10-text/60-structured-table",
   severity: "warning",
   enforcement: [],
   applicability:

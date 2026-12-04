@@ -40,7 +40,7 @@ agentView: (block: DocBlock, ctx: ProjectionContext) => string | null  # Project
     "authoring": {
       "whenToUse": "Document a persisted or in-memory record.",
       "example": "Define DocDocument and its fields.",
-      "docsPath": "10-system-design/40-block-vocabulary/40-structured-reference/10-state-shape"
+      "docsPath": "10-system-design/40-block-vocabulary/30-code/30-state-shape"
     }
   },
   "states": {

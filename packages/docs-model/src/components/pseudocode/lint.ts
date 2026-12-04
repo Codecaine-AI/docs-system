@@ -43,7 +43,7 @@ function pseudocodeSyntaxIn(line: string): string[] {
  */
 export const pseudocodeCodeSyntaxRule: LintRule = {
   id: "pseudocode.code-syntax",
-  docsPath: "10-system-design/40-block-vocabulary/20-code/20-pseudocode",
+  docsPath: "10-system-design/40-block-vocabulary/30-code/20-pseudocode",
   severity: "warning",
   enforcement: [],
   applicability: "Each line of a pseudocode block, outside its double-quoted strings and its trailing // comment.",
@@ -69,7 +69,7 @@ export const pseudocodeCodeSyntaxRule: LintRule = {
   },
 };
 
-const PSEUDOCODE_DOCS_PATH = "10-system-design/40-block-vocabulary/20-code/20-pseudocode";
+const PSEUDOCODE_DOCS_PATH = "10-system-design/40-block-vocabulary/30-code/20-pseudocode";
 
 /** Advisory max character width for the code portion of one pseudocode line (before trailing // comment). */
 export const MAX_PSEUDOCODE_CODE_CHARS = 80;

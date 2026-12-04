@@ -29,7 +29,7 @@ describe("authoring lint engine", () => {
     ]);
     expect(formatLintReport(report)).toContain("p.text");
     expect(formatLintReport(report)).toContain(
-      "99-appendix/10-style-guide/10-writing-style",
+      "99-appendix/10-writing-style",
     );
   });
   test.each([
@@ -142,7 +142,7 @@ test("hidden root metadata is not rendered body prose or an opening paragraph", 
 
 test("a rule that throws becomes one warning that never blocks, and every other rule still runs", () => {
   const throwing: LintRule = {
-    id: "test.throws", docsPath: "99-appendix/10-style-guide/10-writing-style", severity: "error", enforcement: ["draft", "complete"],
+    id: "test.throws", docsPath: "99-appendix/10-writing-style", severity: "error", enforcement: ["draft", "complete"],
     audit: { id: "E9", severity: "error" }, applicability: "Always.", exclusions: [], suggestion: "None.",
     check: () => { throw new Error("fixture failure."); },
   };

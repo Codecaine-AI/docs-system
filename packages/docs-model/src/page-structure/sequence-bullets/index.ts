@@ -12,7 +12,7 @@ const ORDER_OPENER = /^(first|firstly|second|secondly|third|then|next|after that
  * flagged a "Start with" and "Then read" bullet pair on most samples of the rich-text lane's round 0.
  */
 export const sequenceBulletsRule: LintRule = {
-  docsPath: "99-appendix/10-style-guide/20-structure",
+  docsPath: "99-appendix/20-structure",
   id: "structure.sequence-bullets",
   severity: "warning",
   enforcement: [],
