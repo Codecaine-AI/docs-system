@@ -89,7 +89,7 @@ jobs:
           done <<'EOF'
           annotations 44e30aabc23f482c034a1cb34dab1dd3015437d5 # Exports the Effect UI panel used by Plannotator.
           prompt-kit 94af24bb636951e417bafab577ec1d0e20bf27c9 # Uses the Core lockfile for the prompt packages.
-          canvas 03923f63c5d54b47492d62753c7f5ebac0075ff4 # Uses the Core lockfile and provides CanvasViewer.
+          canvas 9f50adacc81c65c5ba4b4a2b9fd8efea2a27ce29 # Canvas PR #63: diagram families, entity cards, dual cardinality, self-loops, pure patch reducer.
           sequence 38e6d40c67bd1a0dbfc4275ebe283178cf6d0f7a # Uses the Core lockfile and provides SequenceDiagram.
           agent-kernel da62360f797c863859b2c4457c3e8f3a79479202 # Uses the Core lockfile for packages and examples.
           observatory 6897b5e38b0abdedc710dd751d8ef0ac47a83ea3 # Matches the Core member's Effect UI DevTools setup.
@@ -189,7 +189,7 @@ jobs:
           done <<'EOF'
           annotations 44e30aabc23f482c034a1cb34dab1dd3015437d5 # Exports the Effect UI panel used by Plannotator.
           prompt-kit 94af24bb636951e417bafab577ec1d0e20bf27c9 # Uses the Core lockfile for the prompt packages.
-          canvas 03923f63c5d54b47492d62753c7f5ebac0075ff4 # Uses the Core lockfile and provides CanvasViewer.
+          canvas 9f50adacc81c65c5ba4b4a2b9fd8efea2a27ce29 # Canvas PR #63: diagram families, entity cards, dual cardinality, self-loops, pure patch reducer.
           sequence 38e6d40c67bd1a0dbfc4275ebe283178cf6d0f7a # Uses the Core lockfile and provides SequenceDiagram.
           agent-kernel da62360f797c863859b2c4457c3e8f3a79479202 # Uses the Core lockfile for packages and examples.
           observatory 6897b5e38b0abdedc710dd751d8ef0ac47a83ea3 # Matches the Core member's Effect UI DevTools setup.
@@ -278,7 +278,7 @@ jobs:
           done <<'EOF'
           annotations 44e30aabc23f482c034a1cb34dab1dd3015437d5 # Exports the Effect UI panel used by Plannotator.
           prompt-kit 94af24bb636951e417bafab577ec1d0e20bf27c9 # Uses the Core lockfile for the prompt packages.
-          canvas 03923f63c5d54b47492d62753c7f5ebac0075ff4 # Uses the Core lockfile and provides CanvasViewer.
+          canvas 9f50adacc81c65c5ba4b4a2b9fd8efea2a27ce29 # Canvas PR #63: diagram families, entity cards, dual cardinality, self-loops, pure patch reducer.
           sequence 38e6d40c67bd1a0dbfc4275ebe283178cf6d0f7a # Uses the Core lockfile and provides SequenceDiagram.
           agent-kernel da62360f797c863859b2c4457c3e8f3a79479202 # Uses the Core lockfile for packages and examples.
           observatory 6897b5e38b0abdedc710dd751d8ef0ac47a83ea3 # Matches the Core member's Effect UI DevTools setup.

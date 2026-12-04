@@ -25,12 +25,15 @@ import {
   type DocsPreflightTarget,
 } from "@codecaine-ai/docs-index/safe-path";
 import type { AnnotationsDocument, DocAnnotation } from "@codecaine-ai/docs-model/annotations-schema";
-import { sectionDescendantIds } from "@codecaine-ai/canvas/geometry";
 import {
   validateInteractiveCanvasDocument,
   type InteractiveCanvasDocument,
 } from "@codecaine-ai/canvas/schema";
-import type { CanvasAgentPatchOperation } from "@codecaine-ai/canvas/actions";
+import {
+  applyAgentPatchOperations,
+  type CanvasAgentPatchOperation,
+  type CanvasAgentPatchSkip,
+} from "@codecaine-ai/canvas/actions";
 import { applySequenceOperations } from "@codecaine-ai/sequence";
 import {
   validateSequenceDocument,
@@ -105,12 +108,6 @@ export {
   restoreStoredPatch,
   type StoredPatch,
 } from "./patch-ledger";
-
-// A canvas patch spells a clear as `null` (CanvasClearablePatch). Read each
-// `null` back as an own `undefined`, as the canvas reducer does.
-function clearsAsUndefined<Patch extends object>(patch: Patch): { [K in keyof Patch]: Exclude<Patch[K], null> } {
-  return Object.fromEntries(Object.entries(patch).map(([key, value]) => [key, value === null ? undefined : value])) as { [K in keyof Patch]: Exclude<Patch[K], null> };
-}
 
 // ---------------------------------------------------------------------------
 // doc_get
@@ -311,183 +308,25 @@ export async function canvas_get(
 // `agent-tools.ts`.
 export type { CanvasAgentPatchOperation };
 
-function applyCanvasPatchOperation(
-  document: InteractiveCanvasDocument,
-  operation: CanvasAgentPatchOperation,
-): { document: InteractiveCanvasDocument; changedIds: string[] } {
-  switch (operation.type) {
-    case "addObject":
-      return {
-        document: { ...document, objects: [...document.objects, operation.object] },
-        changedIds: [operation.object.id],
-      };
-    case "updateObject": {
-      let changed = false;
-      const objects = document.objects.map((object) => {
-        if (object.id !== operation.objectId) return object;
-        changed = true;
-        // Mirror the client reducer's `canvas.updateObject` semantics:
-        // `style` is DEEP-merged so a partial style patch (e.g.
-        // `{style: {fill}}`) augments the object's existing style instead
-        // of replacing it wholesale and dropping stroke/shape/etc.
-        const style = operation.patch.style
-          ? { ...object.style, ...operation.patch.style }
-          : object.style;
-        const { style: _patchStyle, ...patch } = clearsAsUndefined(operation.patch);
-        return {
-          ...object,
-          ...patch,
-          id: object.id,
-          ...(style !== undefined ? { style } : {}),
-        };
-      });
-      return { document: { ...document, objects }, changedIds: changed ? [operation.objectId] : [] };
-    }
-    case "removeObject": {
-      const existing = document.objects.find((object) => object.id === operation.objectId);
-      if (!existing) return { document, changedIds: [] };
-      // Mirror the canvas package's agent-patch semantics: removing a section
-      // removes its recorded descendants, connections touching any removed
-      // object cascade away, and annotations pointing at removed objects or
-      // cascaded connections are dropped.
-      const idSet = new Set([operation.objectId]);
-      if (existing.type === "section") {
-        for (const descendantId of sectionDescendantIds(document, operation.objectId)) {
-          idSet.add(descendantId);
-        }
-      }
-      const removedConnectionIds = new Set(
-        document.connections
-          .filter(
-            (connection) =>
-              idSet.has(connection.from.objectId) || idSet.has(connection.to.objectId),
-          )
-          .map((connection) => connection.id),
-      );
-      return {
-        document: {
-          ...document,
-          objects: document.objects.filter((object) => !idSet.has(object.id)),
-          connections: document.connections.filter(
-            (connection) => !removedConnectionIds.has(connection.id),
-          ),
-          ...(document.annotations
-            ? {
-                annotations: document.annotations.filter((annotation) => {
-                  if (annotation.target.kind === "object") return !idSet.has(annotation.target.objectId);
-                  if (annotation.target.kind === "connection") {
-                    return !removedConnectionIds.has(annotation.target.connectionId);
-                  }
-                  return true;
-                }),
-              }
-            : {}),
-        },
-        changedIds: [...idSet, ...removedConnectionIds],
-      };
-    }
-    case "addConnection":
-      return {
-        document: { ...document, connections: [...document.connections, operation.connection] },
-        changedIds: [operation.connection.id],
-      };
-    case "updateConnection": {
-      let changed = false;
-      const connections = document.connections.map((connection) => {
-        if (connection.id !== operation.connectionId) return connection;
-        changed = true;
-        return { ...connection, ...clearsAsUndefined(operation.patch), id: connection.id };
-      });
-      return {
-        document: { ...document, connections },
-        changedIds: changed ? [operation.connectionId] : [],
-      };
-    }
-    case "removeConnection": {
-      if (!document.connections.some((connection) => connection.id === operation.connectionId)) {
-        return { document, changedIds: [] };
-      }
-      return {
-        document: {
-          ...document,
-          connections: document.connections.filter(
-            (connection) => connection.id !== operation.connectionId,
-          ),
-          ...(document.annotations
-            ? {
-                annotations: document.annotations.filter(
-                  (annotation) =>
-                    !(
-                      annotation.target.kind === "connection" &&
-                      annotation.target.connectionId === operation.connectionId
-                    ),
-                ),
-              }
-            : {}),
-        },
-        changedIds: [operation.connectionId],
-      };
-    }
-    case "updateTitle": {
-      // Same rule as the canvas package's agent path: trim, and treat an
-      // empty or unchanged title as nothing to do.
-      const title = operation.title.trim();
-      if (!title || document.title === title) return { document, changedIds: [] };
-      return { document: { ...document, title }, changedIds: [] };
-    }
-    case "updateDescription": {
-      const description = operation.description.trim() ? operation.description : undefined;
-      if (document.description === description) return { document, changedIds: [] };
-      const { description: _previous, ...rest } = document;
-      return { document: description === undefined ? rest : { ...rest, description }, changedIds: [] };
-    }
-    case "addAnnotation":
-      return {
-        document: {
-          ...document,
-          annotations: [...(document.annotations ?? []), operation.annotation],
-        },
-        changedIds: [operation.annotation.id],
-      };
-    case "appendAnnotationReply": {
-      const annotations = document.annotations ?? [];
-      const existing = annotations.find((annotation) => annotation.id === operation.annotationId);
-      if (!existing || existing.replies.some((reply) => reply.id === operation.reply.id)) {
-        return { document, changedIds: [] };
-      }
-      return {
-        document: {
-          ...document,
-          annotations: annotations.map((annotation) =>
-            annotation.id === operation.annotationId
-              ? { ...annotation, replies: [...annotation.replies, operation.reply] }
-              : annotation,
-          ),
-        },
-        changedIds: [operation.annotationId],
-      };
-    }
-    case "setAnnotationStatus": {
-      const annotations = document.annotations ?? [];
-      const existing = annotations.find((annotation) => annotation.id === operation.annotationId);
-      if (!existing || existing.status === operation.status) return { document, changedIds: [] };
-      return {
-        document: {
-          ...document,
-          annotations: annotations.map((annotation) =>
-            annotation.id === operation.annotationId
-              ? { ...annotation, status: operation.status }
-              : annotation,
-          ),
-        },
-        changedIds: [operation.annotationId],
-      };
-    }
-    default: {
-      const _exhaustive: never = operation;
-      return { document, changedIds: [] };
-    }
-  }
+/**
+ * The refusal of a patch the canvas fold could not apply whole. The fold
+ * skips an operation it cannot apply (an unknown id, a colliding id, a wire
+ * end that is not on the board, an empty title) and applies the rest. This
+ * host is strict: one skipped operation refuses the patch, and nothing saves.
+ * `detail` and `issues` name each skipped operation by its position, its
+ * type and the fold's own reason.
+ */
+function skippedPatchRefusal(skipped: readonly CanvasAgentPatchSkip[]): Extract<CanvasApplyPatchResult, { ok: false }> {
+  const lines = skipped.map(({ index, operation, reason }) => `operation ${index + 1} (${operation.type}): ${reason}`);
+  return {
+    ok: false,
+    status: 400,
+    detail: `Canvas patch refused, nothing saved. ${lines.join(". ")}.`,
+    issues: skipped.map(({ index, operation, reason }) => ({
+      path: `$.operations[${index}]`,
+      message: `${operation.type}: ${reason}`,
+    })),
+  };
 }
 
 // Port note (S-ALIAS): CanvasApplyPatchResult stays a TypeScript type: it uses the imported type InteractiveCanvasDocument.
@@ -553,14 +392,18 @@ export async function canvas_apply_patch(
       };
     }
 
-    let nextDocument = loaded.canvas;
+    // The canvas package's own pure fold lands the document Studio lands for
+    // the same patch: parentId is derived from geometry, a removed object
+    // takes its wires and annotations with it, and a `null` in a patch clears.
     const priorSnapshot = loaded.canvas;
-    const changedIds: string[] = [];
-    for (const operation of operations) {
-      const applied = applyCanvasPatchOperation(nextDocument, operation);
-      nextDocument = applied.document;
-      changedIds.push(...applied.changedIds);
-    }
+    const patched = applyAgentPatchOperations(loaded.canvas, operations);
+    if (patched.skipped.length > 0) return skippedPatchRefusal(patched.skipped);
+    const nextDocument = patched.document;
+    const changedIds = [
+      ...patched.changedObjectIds,
+      ...patched.changedConnectionIds,
+      ...patched.changedAnnotationIds,
+    ];
 
     const revalidated = validateInteractiveCanvasDocument(nextDocument);
     if (!revalidated.ok) {

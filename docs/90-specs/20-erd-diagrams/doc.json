@@ -64,8 +64,6 @@
         "erd-reuse-lead",
         "erd-reuse-table",
         "erd-gap-lead",
-        "erd-gap-entity",
-        "erd-gap-ends",
         "erd-gap-layout",
         "erd-gap-sync",
         "erd-opt-h",
@@ -147,7 +145,8 @@
         "erd-open-layout",
         "erd-open-router",
         "erd-open-tables",
-        "erd-open-types"
+        "erd-open-types",
+        "erd-open-notation"
       ]
     },
     "erd-intro": {
@@ -191,7 +190,25 @@
       },
       "text": [
         {
-          "insert": "Proposed and non-normative. Nothing on this page is built. Every type, tool, and lint rule named here as new is a proposal."
+          "insert": "Partly built: Canvas ships Phase 1, the entity card and the "
+        },
+        {
+          "insert": "data-model",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " family. The inline "
+        },
+        {
+          "insert": "erd",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " block, the generators, and the layout engine are proposals."
         }
       ],
       "children": []
@@ -388,7 +405,16 @@
       "props": {},
       "text": [
         {
-          "insert": "The board below draws the trace store with today's canvas objects. Each table is a section and each key column is a rectangle, so edges attach to single columns. Every box position and edge lane is set by hand, and no line end shows cardinality."
+          "insert": "The board below draws the trace store as a "
+        },
+        {
+          "insert": "data-model",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " board. Each table is an entity card, each wire attaches to a field row, and each wire end shows its cardinality. A solid wire is a declared foreign key, and a dashed wire is a logical link. An author still places each card by hand, and nothing compares a card with its schema."
         }
       ],
       "children": []
@@ -398,7 +424,7 @@
       "type": "canvas",
       "props": {
         "src": "./assets/canvases/trace-store-today.canvas.json",
-        "title": "Trace store drawn with today's canvas objects"
+        "title": "Trace store as a data-model board"
       },
       "children": []
     },
@@ -1965,7 +1991,7 @@
       "props": {},
       "text": [
         {
-          "insert": "No block, canvas object, or connector in the workspace draws an entity, a field row, or a cardinality mark. The table maps each existing piece to what an ERD component would reuse."
+          "insert": "Canvas draws entity cards, row wire ends, and cardinality marks. No inline block draws them, and nothing lays a diagram out. The table maps each existing piece to what an ERD component reuses."
         }
       ],
       "children": []
@@ -2057,16 +2083,16 @@
             ],
             [
               {
-                "insert": "Sections, connectors, and endpoint "
+                "insert": "Entity cards with field rows, wire ends on a row ("
               },
               {
-                "insert": "position",
+                "insert": "rowId",
                 "attributes": {
                   "code": true
                 }
               },
               {
-                "insert": " on a row edge"
+                "insert": "), cardinality marks, and self-loops"
               }
             ]
           ],
@@ -2166,133 +2192,7 @@
           }
         },
         {
-          "insert": ", and the router lives in the canvas package. Four pieces are missing."
-        }
-      ],
-      "children": []
-    },
-    "erd-gap-entity": {
-      "id": "erd-gap-entity",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "No entity object",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "erd-gap-entity-1",
-        "erd-gap-entity-3",
-        "erd-gap-entity-2"
-      ]
-    },
-    "erd-gap-entity-1": {
-      "id": "erd-gap-entity-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A canvas object has one text slot, so it cannot hold one row per field."
-        }
-      ],
-      "children": []
-    },
-    "erd-gap-entity-3": {
-      "id": "erd-gap-entity-3",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The "
-        },
-        {
-          "insert": "label-is-prose",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " lint flags a name that packs fields onto several lines."
-        }
-      ],
-      "children": []
-    },
-    "erd-gap-entity-2": {
-      "id": "erd-gap-entity-2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The "
-        },
-        {
-          "insert": "crowding",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " lint requires 16 px between stacked objects, so key rows on the board above cannot touch the way table rows do."
-        }
-      ],
-      "children": []
-    },
-    "erd-gap-ends": {
-      "id": "erd-gap-ends",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "No field anchors or cardinality ends",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "erd-gap-ends-1",
-        "erd-gap-ends-2"
-      ]
-    },
-    "erd-gap-ends-1": {
-      "id": "erd-gap-ends-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A connection endpoint names an object, a side, and an optional "
-        },
-        {
-          "insert": "position",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " that drifts when the object resizes."
-        }
-      ],
-      "children": []
-    },
-    "erd-gap-ends-2": {
-      "id": "erd-gap-ends-2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A line end draws an arrowhead or nothing, from "
-        },
-        {
-          "insert": "CanvasArrowDirection",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
+          "insert": ", and the router lives in the canvas package. Two pieces are missing."
         }
       ],
       "children": []
@@ -3258,16 +3158,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Build one entity and relationship model, then host it twice. Ship the inline "
-        },
-        {
-          "insert": "erd",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " block (option 1) first and the canvas "
+          "insert": "Build one entity and relationship model, then host it twice. The canvas "
         },
         {
           "insert": "entity",
@@ -3276,7 +3167,16 @@
           }
         },
         {
-          "insert": " object (option 2) second. The text DSL (option 4) survives only as the agent projection and generator format. Option 3 is deferred, because a generator that reads state-shape blocks gives the same single source."
+          "insert": " card (option 2) ships first, and the inline "
+        },
+        {
+          "insert": "erd",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " block (option 1) follows. The text DSL (option 4) survives only as the agent projection and generator format. Option 3 is deferred, because a generator that reads state-shape blocks gives the same single source."
         }
       ],
       "children": []
@@ -3335,7 +3235,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The same staging as UI mockups",
+          "insert": "The canvas card proves the model first",
           "attributes": {
             "bold": true
           }
@@ -3352,7 +3252,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The shared model, lint rules, and field anchors cost the most to build."
+          "insert": "The entity card, its row wire ends, and the cardinality marks are the parts a reader sees. Canvas ships them, with lint rules for a wire end with no row and for a relation with no cardinality."
         }
       ],
       "children": []
@@ -3363,7 +3263,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The inline block proves them without touching the canvas packages, as the "
+          "insert": "The inline block reuses that model and adds what a board lacks: automatic layout, detail levels, and generation from a schema. It follows the staging of the "
         },
         {
           "insert": "mockup",
@@ -3372,7 +3272,7 @@
           }
         },
         {
-          "insert": " block does for screens in "
+          "insert": " block in "
         },
         {
           "insert": "UI Mockups in Docs and Plans",
@@ -3525,13 +3425,7 @@
       "props": {},
       "text": [
         {
-          "insert": "ErdModel",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " is the props of an "
+          "insert": "ErdModel is the props of an "
         },
         {
           "insert": "erd",
@@ -3540,16 +3434,16 @@
           }
         },
         {
-          "insert": " block. In Phase 4 its entities become canvas "
+          "insert": " block. A canvas "
         },
         {
-          "insert": "entity",
+          "insert": "data-model",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " objects and its relationships become connectors. The example is a slice of the trace store."
+          "insert": " board holds the same facts as entity cards and wires. The example is a slice of the trace store."
         }
       ],
       "children": []
@@ -4430,7 +4324,7 @@
           }
         },
         {
-          "insert": " from Phase 2."
+          "insert": " from Phase 3."
         }
       ],
       "children": []
@@ -5131,7 +5025,16 @@
       "props": {},
       "text": [
         {
-          "insert": "Phase 1 is the smallest cut that proves the approach. It adds one block type and changes no external package."
+          "insert": "Canvas ships Phase 1, the entity card and the "
+        },
+        {
+          "insert": "data-model",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " family, so a board draws an ERD today. Phase 2 is the smallest cut of the inline block. The earlier Phase 0, guidance for a section-and-row board, is dropped, because entity cards replace that workaround."
         }
       ],
       "children": []
@@ -5143,16 +5046,55 @@
         "columns": [
           "Phase",
           "Ships",
-          "Proves"
+          "Proves",
+          "Status"
         ],
         "rows": [
           [
-            "0",
-            "Guidance for the section-and-row board under Problem",
-            "Field-level lines work today without code"
+            "1",
+            [
+              {
+                "insert": "Canvas "
+              },
+              {
+                "insert": "entity",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " card, row wire ends, cardinality marks as text or crow's foot, routed self-loops, the "
+              },
+              {
+                "insert": "data-model",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " family and its budget, "
+              },
+              {
+                "insert": "place_entity",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " and "
+              },
+              {
+                "insert": "edit_rows",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "The trace-store board under Problem draws 6 tables and 14 links, 4 of them self-references",
+            "Built"
           ],
           [
-            "1",
+            "2",
             [
               {
                 "insert": "erd",
@@ -5182,10 +5124,11 @@
                 "insert": " levels, elkjs layout, crow's foot SVG, save-time lint"
               }
             ],
-            "An agent writes the trace-store ERD for the Observability Model page through typed actions"
+            "An agent writes the trace-store ERD for the Observability Model page through typed actions",
+            "Proposed"
           ],
           [
-            "2",
+            "3",
             [
               {
                 "insert": "Drizzle and TypeBox generators, "
@@ -5228,10 +5171,11 @@
               {
                 "insert": " finding"
               }
-            ]
+            ],
+            "Proposed"
           ],
           [
-            "3",
+            "4",
             [
               {
                 "insert": "names",
@@ -5252,31 +5196,8 @@
                 "insert": " field anchors"
               }
             ],
-            "A reviewer comments on one field, and a plan shows an added field"
-          ],
-          [
-            "4",
-            [
-              {
-                "insert": "Canvas "
-              },
-              {
-                "insert": "entity",
-                "attributes": {
-                  "code": true
-                }
-              },
-              {
-                "insert": " object, field endpoints, cardinality ends, "
-              },
-              {
-                "insert": "place_entity",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
-            "Boards such as the observability data flow show real tables"
+            "A reviewer comments on one field, and a plan shows an added field",
+            "Proposed"
           ]
         ],
         "title": "ERD phases"
@@ -5313,7 +5234,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Five choices become expensive to change once pages and annotations depend on them. Each one is settled here before Phase 1."
+          "insert": "Five choices become expensive to change once pages and annotations depend on them. Each one is settled here before the inline block in Phase 2."
         }
       ],
       "children": []
@@ -5655,7 +5576,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Each question carries a recommended default, so Phase 1 can start before it is answered."
+          "insert": "Each question carries a recommended default, so Phase 2 can start before it is answered."
         }
       ],
       "children": []
@@ -5737,7 +5658,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Recommended default is no for Phase 1, because docs-viewer has no canvas dependency today."
+          "insert": "Recommended default is no for Phase 2, because docs-viewer has no canvas dependency today."
         }
       ],
       "children": []
@@ -5748,7 +5669,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The block routes its own row-attached lines, and Phase 4 revisits sharing the canvas router."
+          "insert": "The block routes its own row-attached lines. A later phase revisits sharing the canvas router."
         }
       ],
       "children": []
@@ -5830,6 +5751,81 @@
         },
         {
           "insert": " block cannot meet."
+        }
+      ],
+      "children": []
+    },
+    "erd-open-notation": {
+      "id": "erd-open-notation",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Which cardinality notation does a board draw by default?",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "erd-open-notation-1",
+        "erd-open-notation-2"
+      ]
+    },
+    "erd-open-notation-1": {
+      "id": "erd-open-notation-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Canvas draws text marks such as "
+        },
+        {
+          "insert": "1",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "0..*",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " unless a board sets "
+        },
+        {
+          "insert": "cardinalityNotation",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to "
+        },
+        {
+          "insert": "crows-foot",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". One setting draws every mark on a board."
+        }
+      ],
+      "children": []
+    },
+    "erd-open-notation-2": {
+      "id": "erd-open-notation-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Settled on 2026-12-03: crow's-foot (`crows-foot`) is the default when `cardinalityNotation` is omitted, after side-by-side review of text vs crow's-foot boards."
         }
       ],
       "children": []

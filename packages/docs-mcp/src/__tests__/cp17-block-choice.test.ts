@@ -9,7 +9,7 @@ import { runWriteGate } from "../gate";
 import { createInteractionService } from "../service";
 
 describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () => {
-  test("docs_begin XML and docs_guidance(components) both expose all registered block types", async () => {
+  test("docs_begin XML and docs_guidance(components) both expose all registered block types, and canvas's five families as its subtypes", async () => {
     const workspace = mkdtempSync(join(tmpdir(), "docs-cp17-choice-"));
     const docsDir = join(workspace, "docs");
     mkdirSync(docsDir, { recursive: true });
@@ -51,6 +51,26 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
       }
       expect(compText).toContain("## Block Choice Map");
       expect(compText).toContain("### Shape-to-Block Lookup Table");
+
+      // Canvas stays one block. Its five families reach the agent as subtypes of that block, chosen by the family field.
+      const guide = String(begin.structuredContent!.authoring_guide);
+      expect(guide.match(/<block type="canvas"/g)).toHaveLength(1);
+      expect(guide).toContain(`<subtypes field="family">`);
+      expect([...guide.matchAll(/<subtype id="([^"]+)"[^>]* guide="([^"]+)">/g)].map((match) => [match[1], match[2]])).toEqual([
+        ["system-map", "system-map"],
+        ["flow", "flow"],
+        ["hierarchy", "hierarchy"],
+        ["state-machine", "state-machine"],
+        ["data-model", "data-model"],
+      ]);
+      const catalog = String(comp.structuredContent!.guidance);
+      for (const family of ["system-map", "flow", "hierarchy", "state-machine", "data-model"]) {
+        expect(catalog).toContain(`\`family: "${family}"\``);
+        expect(registeredTypes).not.toContain(family);
+      }
+      // One record is a state-shape block. Two or more related records are a data-model board.
+      expect(guide).toContain("Avoid for one record with its fields and an example (use state-shape).");
+      expect(guide).toContain("Avoid for two or more related records with cardinality (use canvas with family data-model)");
     } finally {
       await service.close();
       rmSync(workspace, { recursive: true, force: true });

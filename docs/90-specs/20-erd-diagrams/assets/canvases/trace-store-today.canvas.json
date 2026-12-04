@@ -1,357 +1,285 @@
 {
   "schemaVersion": 1,
   "id": "trace-store-today",
-  "title": "Trace store drawn with today's canvas objects",
+  "title": "Trace store as a data-model board",
+  "description": "The six trace-store tables as entity cards, with their key columns. A solid wire is a declared foreign key and a dashed wire is an id link that only code checks. Each wire end shows its cardinality.",
+  "family": "data-model",
   "mode": "diagram",
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  },
   "objects": [
     {
-      "id": "containers",
+      "id": "page-frame",
       "type": "section",
-      "text": "containers",
-      "icon": "table",
+      "text": "Trace store as a data-model board",
+      "color": "white",
       "parentId": null,
       "geometry": {
-        "x": 0,
-        "y": 0,
-        "width": 300,
-        "height": 180
+        "x": 80,
+        "y": 40,
+        "width": 2120,
+        "height": 900
+      },
+      "style": {
+        "shape": "section"
       }
     },
     {
-      "id": "containers.id",
-      "type": "rectangle",
-      "text": "id · PK",
-      "color": "yellow",
-      "parentId": "containers",
+      "id": "containers",
+      "type": "entity",
+      "text": "containers",
+      "color": "gray",
+      "parentId": "page-frame",
       "geometry": {
-        "x": 20,
-        "y": 60,
-        "width": 260,
-        "height": 40
-      }
-    },
-    {
-      "id": "containers.parent_container_id",
-      "type": "rectangle",
-      "text": "parent_container_id · FK",
-      "color": "blue",
-      "parentId": "containers",
-      "geometry": {
-        "x": 20,
+        "x": 120,
         "y": 120,
         "width": 260,
-        "height": 40
-      }
-    },
-    {
-      "id": "pi_agent_sessions",
-      "type": "section",
-      "text": "pi_agent_sessions",
-      "icon": "table",
-      "parentId": null,
-      "geometry": {
-        "x": 0,
-        "y": 260,
-        "width": 300,
-        "height": 300
-      }
-    },
-    {
-      "id": "pi_agent_sessions.id",
-      "type": "rectangle",
-      "text": "id · PK",
-      "color": "yellow",
-      "parentId": "pi_agent_sessions",
-      "geometry": {
-        "x": 20,
-        "y": 320,
-        "width": 260,
-        "height": 40
-      }
-    },
-    {
-      "id": "pi_agent_sessions.parent_session_id",
-      "type": "rectangle",
-      "text": "parent_session_id · FK",
-      "color": "blue",
-      "parentId": "pi_agent_sessions",
-      "geometry": {
-        "x": 20,
-        "y": 380,
-        "width": 260,
-        "height": 40
-      }
-    },
-    {
-      "id": "pi_agent_sessions.container_id",
-      "type": "rectangle",
-      "text": "container_id · FK",
-      "color": "blue",
-      "parentId": "pi_agent_sessions",
-      "geometry": {
-        "x": 20,
-        "y": 440,
-        "width": 260,
-        "height": 40
-      }
-    },
-    {
-      "id": "pi_agent_sessions.prompt_hash",
-      "type": "rectangle",
-      "text": "prompt_hash · ref",
-      "color": "white",
-      "parentId": "pi_agent_sessions",
-      "geometry": {
-        "x": 20,
-        "y": 500,
-        "width": 260,
-        "height": 40
-      }
+        "height": 156
+      },
+      "style": {
+        "shape": "entity"
+      },
+      "rows": [
+        {
+          "id": "id",
+          "name": "id",
+          "type": "text",
+          "key": "PK"
+        },
+        {
+          "id": "kind",
+          "name": "kind",
+          "type": "text"
+        },
+        {
+          "id": "status",
+          "name": "status",
+          "type": "text"
+        },
+        {
+          "id": "parent_container_id",
+          "name": "parent_container_id",
+          "type": "text",
+          "key": "FK",
+          "optional": true
+        }
+      ]
     },
     {
       "id": "prompt_revisions",
-      "type": "section",
+      "type": "entity",
       "text": "prompt_revisions",
-      "icon": "table",
-      "parentId": null,
+      "color": "gray",
+      "parentId": "page-frame",
       "geometry": {
-        "x": -400,
-        "y": 440,
-        "width": 300,
-        "height": 120
-      }
-    },
-    {
-      "id": "prompt_revisions.hash",
-      "type": "rectangle",
-      "text": "hash · PK",
-      "color": "yellow",
-      "parentId": "prompt_revisions",
-      "geometry": {
-        "x": -380,
-        "y": 500,
-        "width": 260,
-        "height": 40
-      }
+        "x": 1960,
+        "y": 200,
+        "width": 200,
+        "height": 72
+      },
+      "style": {
+        "shape": "entity"
+      },
+      "rows": [
+        {
+          "id": "hash",
+          "name": "hash",
+          "type": "text",
+          "key": "PK"
+        }
+      ]
     },
     {
       "id": "agent_runs",
-      "type": "section",
+      "type": "entity",
       "text": "agent_runs",
-      "icon": "table",
-      "parentId": null,
+      "color": "gray",
+      "parentId": "page-frame",
       "geometry": {
-        "x": 560,
-        "y": 0,
-        "width": 300,
-        "height": 420
-      }
+        "x": 720,
+        "y": 400,
+        "width": 240,
+        "height": 212
+      },
+      "style": {
+        "shape": "entity"
+      },
+      "rows": [
+        {
+          "id": "id",
+          "name": "id",
+          "type": "text",
+          "key": "PK"
+        },
+        {
+          "id": "container_id",
+          "name": "container_id",
+          "type": "text",
+          "key": "FK"
+        },
+        {
+          "id": "parent_run_id",
+          "name": "parent_run_id",
+          "type": "text",
+          "key": "FK",
+          "optional": true
+        },
+        {
+          "id": "pi_session_id",
+          "name": "pi_session_id",
+          "type": "text",
+          "key": "FK"
+        },
+        {
+          "id": "inbound_event_id",
+          "name": "inbound_event_id",
+          "type": "text",
+          "optional": true
+        },
+        {
+          "id": "outbound_event_id",
+          "name": "outbound_event_id",
+          "type": "text",
+          "optional": true
+        }
+      ]
     },
     {
-      "id": "agent_runs.id",
-      "type": "rectangle",
-      "text": "id · PK",
-      "color": "yellow",
-      "parentId": "agent_runs",
+      "id": "pi_agent_sessions",
+      "type": "entity",
+      "text": "pi_agent_sessions",
+      "color": "gray",
+      "parentId": "page-frame",
       "geometry": {
-        "x": 580,
-        "y": 60,
-        "width": 260,
-        "height": 40
-      }
-    },
-    {
-      "id": "agent_runs.parent_run_id",
-      "type": "rectangle",
-      "text": "parent_run_id · FK",
-      "color": "blue",
-      "parentId": "agent_runs",
-      "geometry": {
-        "x": 580,
+        "x": 1360,
         "y": 120,
-        "width": 260,
-        "height": 40
-      }
-    },
-    {
-      "id": "agent_runs.container_id",
-      "type": "rectangle",
-      "text": "container_id · FK",
-      "color": "blue",
-      "parentId": "agent_runs",
-      "geometry": {
-        "x": 580,
-        "y": 180,
-        "width": 260,
-        "height": 40
-      }
-    },
-    {
-      "id": "agent_runs.pi_session_id",
-      "type": "rectangle",
-      "text": "pi_session_id · FK",
-      "color": "blue",
-      "parentId": "agent_runs",
-      "geometry": {
-        "x": 580,
-        "y": 240,
-        "width": 260,
-        "height": 40
-      }
-    },
-    {
-      "id": "agent_runs.inbound_event_id",
-      "type": "rectangle",
-      "text": "inbound_event_id · ref",
-      "color": "white",
-      "parentId": "agent_runs",
-      "geometry": {
-        "x": 580,
-        "y": 300,
-        "width": 260,
-        "height": 40
-      }
-    },
-    {
-      "id": "agent_runs.outbound_event_id",
-      "type": "rectangle",
-      "text": "outbound_event_id · ref",
-      "color": "white",
-      "parentId": "agent_runs",
-      "geometry": {
-        "x": 580,
-        "y": 360,
-        "width": 260,
-        "height": 40
-      }
+        "width": 240,
+        "height": 156
+      },
+      "style": {
+        "shape": "entity"
+      },
+      "rows": [
+        {
+          "id": "id",
+          "name": "id",
+          "type": "text",
+          "key": "PK"
+        },
+        {
+          "id": "container_id",
+          "name": "container_id",
+          "type": "text",
+          "key": "FK"
+        },
+        {
+          "id": "parent_session_id",
+          "name": "parent_session_id",
+          "type": "text",
+          "key": "FK",
+          "optional": true
+        },
+        {
+          "id": "prompt_hash",
+          "name": "prompt_hash",
+          "type": "text",
+          "optional": true
+        }
+      ]
     },
     {
       "id": "trace_events",
-      "type": "section",
+      "type": "entity",
       "text": "trace_events",
-      "icon": "table",
-      "parentId": null,
+      "color": "gray",
+      "parentId": "page-frame",
       "geometry": {
-        "x": 560,
-        "y": 500,
-        "width": 300,
-        "height": 420
-      }
-    },
-    {
-      "id": "trace_events.event_id",
-      "type": "rectangle",
-      "text": "event_id · PK",
-      "color": "yellow",
-      "parentId": "trace_events",
-      "geometry": {
-        "x": 580,
-        "y": 560,
-        "width": 260,
-        "height": 40
-      }
-    },
-    {
-      "id": "trace_events.parent_event_id",
-      "type": "rectangle",
-      "text": "parent_event_id · ref",
-      "color": "white",
-      "parentId": "trace_events",
-      "geometry": {
-        "x": 580,
-        "y": 620,
-        "width": 260,
-        "height": 40
-      }
-    },
-    {
-      "id": "trace_events.run_id",
-      "type": "rectangle",
-      "text": "run_id · ref",
-      "color": "white",
-      "parentId": "trace_events",
-      "geometry": {
-        "x": 580,
+        "x": 1360,
         "y": 680,
-        "width": 260,
-        "height": 40
-      }
-    },
-    {
-      "id": "trace_events.container_id",
-      "type": "rectangle",
-      "text": "container_id · ref",
-      "color": "white",
-      "parentId": "trace_events",
-      "geometry": {
-        "x": 580,
-        "y": 740,
-        "width": 260,
-        "height": 40
-      }
-    },
-    {
-      "id": "trace_events.pi_session_id",
-      "type": "rectangle",
-      "text": "pi_session_id · ref",
-      "color": "white",
-      "parentId": "trace_events",
-      "geometry": {
-        "x": 580,
-        "y": 800,
-        "width": 260,
-        "height": 40
-      }
-    },
-    {
-      "id": "trace_events.event_data",
-      "type": "rectangle",
-      "text": "event_data · ref",
-      "color": "white",
-      "parentId": "trace_events",
-      "geometry": {
-        "x": 580,
-        "y": 860,
-        "width": 260,
-        "height": 40
-      }
+        "width": 240,
+        "height": 212
+      },
+      "style": {
+        "shape": "entity"
+      },
+      "rows": [
+        {
+          "id": "event_id",
+          "name": "event_id",
+          "type": "text",
+          "key": "PK"
+        },
+        {
+          "id": "container_id",
+          "name": "container_id",
+          "type": "text"
+        },
+        {
+          "id": "run_id",
+          "name": "run_id",
+          "type": "text",
+          "optional": true
+        },
+        {
+          "id": "parent_event_id",
+          "name": "parent_event_id",
+          "type": "text",
+          "optional": true
+        },
+        {
+          "id": "pi_session_id",
+          "name": "pi_session_id",
+          "type": "text",
+          "optional": true
+        },
+        {
+          "id": "event_data",
+          "name": "event_data",
+          "type": "json"
+        }
+      ]
     },
     {
       "id": "trace_blobs",
-      "type": "section",
+      "type": "entity",
       "text": "trace_blobs",
-      "icon": "table",
-      "parentId": null,
+      "color": "gray",
+      "parentId": "page-frame",
       "geometry": {
-        "x": 1060,
-        "y": 800,
-        "width": 300,
-        "height": 120
-      }
-    },
-    {
-      "id": "trace_blobs.hash",
-      "type": "rectangle",
-      "text": "hash · PK",
-      "color": "yellow",
-      "parentId": "trace_blobs",
-      "geometry": {
-        "x": 1080,
-        "y": 860,
-        "width": 260,
-        "height": 40
-      }
+        "x": 1960,
+        "y": 820,
+        "width": 160,
+        "height": 72
+      },
+      "style": {
+        "shape": "entity"
+      },
+      "rows": [
+        {
+          "id": "hash",
+          "name": "hash",
+          "type": "text",
+          "key": "PK"
+        }
+      ]
     },
     {
       "id": "legend",
       "type": "sticky",
-      "text": "Today's canvas, keys only. A section is a table and a rectangle is a key column. Solid edges are declared foreign keys. Dashed edges are id links that only code checks.",
-      "parentId": null,
+      "text": "Solid wires are declared foreign keys. Dashed wires are id links that only code checks.",
+      "color": "yellow",
+      "parentId": "page-frame",
       "geometry": {
-        "x": 1060,
-        "y": 0,
-        "width": 280,
-        "height": 200
+        "x": 120,
+        "y": 480,
+        "width": 180,
+        "height": 180
+      },
+      "style": {
+        "shape": "note"
       }
     }
   ],
@@ -359,348 +287,412 @@
     {
       "id": "fk-containers-parent",
       "from": {
-        "objectId": "containers.parent_container_id",
+        "objectId": "containers",
+        "rowId": "parent_container_id",
         "anchor": "left"
       },
       "to": {
-        "objectId": "containers.id",
-        "anchor": "left",
-        "position": [
-          0,
-          0.7
-        ]
+        "objectId": "containers",
+        "rowId": "id",
+        "anchor": "left"
       },
       "style": "solid",
-      "arrow": "forward",
-      "waypoints": [
-        [
-          -20,
-          140
-        ],
-        [
-          -20,
-          88
-        ]
-      ]
+      "arrow": "none",
+      "cardinality": {
+        "from": "0..*",
+        "to": "0..1"
+      }
     },
     {
       "id": "fk-sessions-container",
       "from": {
-        "objectId": "pi_agent_sessions.container_id",
-        "anchor": "left"
-      },
-      "to": {
-        "objectId": "containers.id",
+        "objectId": "pi_agent_sessions",
+        "rowId": "container_id",
         "anchor": "left",
         "position": [
           0,
-          0.3
+          0.5256410256410257
+        ]
+      },
+      "to": {
+        "objectId": "containers",
+        "rowId": "id",
+        "anchor": "right",
+        "position": [
+          1,
+          0.34615384615384615
         ]
       },
       "style": "solid",
-      "arrow": "forward",
+      "arrow": "none",
+      "cardinality": {
+        "from": "0..*",
+        "to": "1"
+      },
       "waypoints": [
         [
-          -60,
-          460
+          560,
+          202
         ],
         [
-          -60,
-          72
+          560,
+          174
         ]
       ]
     },
     {
       "id": "fk-sessions-parent",
       "from": {
-        "objectId": "pi_agent_sessions.parent_session_id",
-        "anchor": "left"
-      },
-      "to": {
-        "objectId": "pi_agent_sessions.id",
-        "anchor": "left"
-      },
-      "style": "solid",
-      "arrow": "forward",
-      "waypoints": [
-        [
-          -20,
-          400
-        ],
-        [
-          -20,
-          340
-        ]
-      ]
-    },
-    {
-      "id": "ref-sessions-prompt",
-      "from": {
-        "objectId": "pi_agent_sessions.prompt_hash",
-        "anchor": "left"
-      },
-      "to": {
-        "objectId": "prompt_revisions.hash",
+        "objectId": "pi_agent_sessions",
+        "rowId": "parent_session_id",
         "anchor": "right"
       },
-      "style": "dashed",
-      "arrow": "forward"
+      "to": {
+        "objectId": "pi_agent_sessions",
+        "rowId": "id",
+        "anchor": "right"
+      },
+      "style": "solid",
+      "arrow": "none",
+      "cardinality": {
+        "from": "0..*",
+        "to": "0..1"
+      }
     },
     {
       "id": "fk-runs-session",
       "from": {
-        "objectId": "agent_runs.pi_session_id",
-        "anchor": "left"
-      },
-      "to": {
-        "objectId": "pi_agent_sessions.id",
+        "objectId": "agent_runs",
+        "rowId": "pi_session_id",
         "anchor": "right",
         "position": [
           1,
-          0.3
+          0.6509433962264151
+        ]
+      },
+      "to": {
+        "objectId": "pi_agent_sessions",
+        "rowId": "id",
+        "anchor": "left",
+        "position": [
+          0,
+          0.34615384615384615
         ]
       },
       "style": "solid",
-      "arrow": "forward",
+      "arrow": "none",
+      "cardinality": {
+        "from": "0..*",
+        "to": "1"
+      },
       "waypoints": [
         [
-          340,
-          260
+          1100,
+          538
         ],
         [
-          340,
-          332
-        ]
-      ]
-    },
-    {
-      "id": "ref-events-session",
-      "from": {
-        "objectId": "trace_events.pi_session_id",
-        "anchor": "left"
-      },
-      "to": {
-        "objectId": "pi_agent_sessions.id",
-        "anchor": "right",
-        "position": [
-          1,
-          0.7
-        ]
-      },
-      "style": "dashed",
-      "arrow": "forward",
-      "waypoints": [
-        [
-          400,
-          820
-        ],
-        [
-          400,
-          348
-        ]
-      ]
-    },
-    {
-      "id": "ref-events-container",
-      "from": {
-        "objectId": "trace_events.container_id",
-        "anchor": "left"
-      },
-      "to": {
-        "objectId": "containers.id",
-        "anchor": "right",
-        "position": [
-          1,
-          0.7
-        ]
-      },
-      "style": "dashed",
-      "arrow": "forward",
-      "waypoints": [
-        [
-          460,
-          760
-        ],
-        [
-          460,
-          88
+          1100,
+          174
         ]
       ]
     },
     {
       "id": "fk-runs-container",
       "from": {
-        "objectId": "agent_runs.container_id",
-        "anchor": "left"
+        "objectId": "agent_runs",
+        "rowId": "container_id",
+        "anchor": "left",
+        "position": [
+          0,
+          0.3867924528301887
+        ]
       },
       "to": {
-        "objectId": "containers.id",
+        "objectId": "containers",
+        "rowId": "id",
         "anchor": "right",
         "position": [
           1,
-          0.3
+          0.34615384615384615
         ]
       },
       "style": "solid",
-      "arrow": "forward",
+      "arrow": "none",
+      "cardinality": {
+        "from": "0..*",
+        "to": "1"
+      },
       "waypoints": [
         [
-          520,
-          200
+          500,
+          482
         ],
         [
-          520,
-          72
+          500,
+          174
         ]
       ]
     },
     {
       "id": "fk-runs-parent",
       "from": {
-        "objectId": "agent_runs.parent_run_id",
+        "objectId": "agent_runs",
+        "rowId": "parent_run_id",
         "anchor": "right"
       },
       "to": {
-        "objectId": "agent_runs.id",
+        "objectId": "agent_runs",
+        "rowId": "id",
+        "anchor": "right"
+      },
+      "style": "solid",
+      "arrow": "none",
+      "cardinality": {
+        "from": "0..*",
+        "to": "0..1"
+      }
+    },
+    {
+      "id": "ref-sessions-prompt",
+      "from": {
+        "objectId": "pi_agent_sessions",
+        "rowId": "prompt_hash",
+        "anchor": "right"
+      },
+      "to": {
+        "objectId": "prompt_revisions",
+        "rowId": "hash",
+        "anchor": "left"
+      },
+      "style": "dashed",
+      "arrow": "none",
+      "cardinality": {
+        "from": "0..*",
+        "to": "0..1"
+      }
+    },
+    {
+      "id": "ref-events-session",
+      "from": {
+        "objectId": "trace_events",
+        "rowId": "pi_session_id",
         "anchor": "right",
         "position": [
           1,
-          0.7
+          0.7830188679245284
         ]
       },
-      "style": "solid",
-      "arrow": "forward",
+      "to": {
+        "objectId": "pi_agent_sessions",
+        "rowId": "id",
+        "anchor": "right",
+        "position": [
+          1,
+          0.34615384615384615
+        ]
+      },
+      "style": "dashed",
+      "arrow": "none",
+      "cardinality": {
+        "from": "0..*",
+        "to": "0..1"
+      },
       "waypoints": [
         [
-          880,
-          140
+          1720,
+          846
         ],
         [
-          880,
-          88
+          1720,
+          174
+        ]
+      ]
+    },
+    {
+      "id": "ref-events-container",
+      "from": {
+        "objectId": "trace_events",
+        "rowId": "container_id",
+        "anchor": "left",
+        "position": [
+          0,
+          0.3867924528301887
+        ]
+      },
+      "to": {
+        "objectId": "containers",
+        "rowId": "id",
+        "anchor": "right",
+        "position": [
+          1,
+          0.34615384615384615
+        ]
+      },
+      "style": "dashed",
+      "arrow": "none",
+      "cardinality": {
+        "from": "0..*",
+        "to": "1"
+      },
+      "waypoints": [
+        [
+          440,
+          762
+        ],
+        [
+          440,
+          174
         ]
       ]
     },
     {
       "id": "ref-events-run",
       "from": {
-        "objectId": "trace_events.run_id",
-        "anchor": "right"
+        "objectId": "trace_events",
+        "rowId": "run_id",
+        "anchor": "left",
+        "position": [
+          0,
+          0.5188679245283019
+        ]
       },
       "to": {
-        "objectId": "agent_runs.id",
-        "anchor": "right",
+        "objectId": "agent_runs",
+        "rowId": "id",
+        "anchor": "left",
         "position": [
-          1,
-          0.3
+          0,
+          0.25471698113207547
         ]
       },
       "style": "dashed",
-      "arrow": "forward",
+      "arrow": "none",
+      "cardinality": {
+        "from": "0..*",
+        "to": "0..1"
+      },
       "waypoints": [
         [
-          960,
-          700
+          640,
+          790
         ],
         [
-          960,
-          72
+          640,
+          454
         ]
       ]
     },
     {
       "id": "ref-runs-inbound",
       "from": {
-        "objectId": "agent_runs.inbound_event_id",
-        "anchor": "right"
-      },
-      "to": {
-        "objectId": "trace_events.event_id",
+        "objectId": "agent_runs",
+        "rowId": "inbound_event_id",
         "anchor": "right",
         "position": [
           1,
-          0.5
+          0.7830188679245284
+        ]
+      },
+      "to": {
+        "objectId": "trace_events",
+        "rowId": "event_id",
+        "anchor": "left",
+        "position": [
+          0,
+          0.25471698113207547
         ]
       },
       "style": "dashed",
-      "arrow": "forward",
+      "arrow": "none",
+      "cardinality": {
+        "from": "0..*",
+        "to": "0..1"
+      },
       "waypoints": [
         [
-          920,
-          320
+          1220,
+          566
         ],
         [
-          920,
-          580
+          1220,
+          734
         ]
       ]
     },
     {
       "id": "ref-runs-outbound",
       "from": {
-        "objectId": "agent_runs.outbound_event_id",
-        "anchor": "right"
-      },
-      "to": {
-        "objectId": "trace_events.event_id",
+        "objectId": "agent_runs",
+        "rowId": "outbound_event_id",
         "anchor": "right",
         "position": [
           1,
-          0.25
+          0.9150943396226415
+        ]
+      },
+      "to": {
+        "objectId": "trace_events",
+        "rowId": "event_id",
+        "anchor": "left",
+        "position": [
+          0,
+          0.25471698113207547
         ]
       },
       "style": "dashed",
-      "arrow": "forward",
+      "arrow": "none",
+      "cardinality": {
+        "from": "0..*",
+        "to": "0..1"
+      },
       "waypoints": [
         [
-          880,
-          380
+          1220,
+          594
         ],
         [
-          880,
-          570
+          1220,
+          734
         ]
       ]
     },
     {
       "id": "ref-events-parent",
       "from": {
-        "objectId": "trace_events.parent_event_id",
+        "objectId": "trace_events",
+        "rowId": "parent_event_id",
         "anchor": "right"
       },
       "to": {
-        "objectId": "trace_events.event_id",
-        "anchor": "right",
-        "position": [
-          1,
-          0.75
-        ]
+        "objectId": "trace_events",
+        "rowId": "event_id",
+        "anchor": "right"
       },
       "style": "dashed",
-      "arrow": "forward",
-      "waypoints": [
-        [
-          880,
-          640
-        ],
-        [
-          880,
-          590
-        ]
-      ]
+      "arrow": "none",
+      "cardinality": {
+        "from": "0..*",
+        "to": "0..1"
+      }
     },
     {
       "id": "ref-events-blob",
       "from": {
-        "objectId": "trace_events.event_data",
+        "objectId": "trace_events",
+        "rowId": "event_data",
         "anchor": "right"
       },
       "to": {
-        "objectId": "trace_blobs.hash",
+        "objectId": "trace_blobs",
+        "rowId": "hash",
         "anchor": "left"
       },
       "style": "dashed",
-      "arrow": "forward"
+      "arrow": "none",
+      "cardinality": {
+        "from": "0..*",
+        "to": "0..*"
+      }
     }
   ],
   "annotations": []

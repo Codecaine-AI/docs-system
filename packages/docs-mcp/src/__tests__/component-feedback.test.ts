@@ -25,6 +25,16 @@ const flow = {
 const GATEWAY = { id: "gateway", type: "process", text: "Gateway", geometry: { x: 96, y: 96, width: 288, height: 96 } };
 /** A box over most of GATEWAY, which the canvas covered-content lint reports. */
 const CACHE_ON_GATEWAY = { id: "cache", type: "process", text: "Cache", geometry: { x: 128, y: 96, width: 288, height: 96 } };
+/** Two entity cards of a data-model board. */
+const RUNS = {
+  id: "runs", type: "entity", text: "agent_runs", geometry: { x: 80, y: 80, width: 280, height: 160 },
+  rows: [
+    { id: "id", name: "id", type: "text", key: "PK" },
+    { id: "parent", name: "parent_run_id", type: "text", key: "FK", optional: true },
+    { id: "session", name: "pi_session_id", type: "text", key: "FK" },
+  ],
+};
+const SESSIONS = { id: "sessions", type: "entity", text: "pi_agent_sessions", geometry: { x: 640, y: 80, width: 280, height: 80 }, rows: [{ id: "id", name: "id", type: "text", key: "PK" }] };
 const PROGRAM = "participant 1 text=client kind=actor\nparticipant 2 text=service\n\nseq\n  1 > 2 text=request\n  2 --> 1 text=response\n";
 const task: DocsToolCallContext = { taskId: "task-1" };
 /** The sequence package's crossed-columns lint: a message that crosses 2 or more other lifelines. */
@@ -204,6 +214,53 @@ describe("component feedback", () => {
     expect(moved.ok).toBe(true);
     expect("issues" in moved).toBe(false);
     expect((await call("docs_check", {}, task)).ok).toBe(true);
+  });
+
+  test("on a data-model board, an edit returns the PNG and blocks only on a wire end with no row, and docs_check lists the warnings as advisory", async () => {
+    await writeFile(join(temp, "page/assets/canvases/board.canvas.json"), JSON.stringify({ ...board, family: "data-model", objects: [RUNS, SESSIONS] }));
+    const edit = async (name: string, params: Record<string, unknown>) => {
+      const tool = tools.find((entry) => entry.name === name)!;
+      return tool.execute({ project: "a", path: "page", ...await hashes("board"), params }, task);
+    };
+
+    // A row-to-row self-loop with a cardinality at each end is a clean edit, drawn in the returned PNG.
+    const loop = await edit("docs_canvas_add_connection", {
+      connection: { id: "runs-parent", from: { objectId: "runs", rowId: "parent" }, to: { objectId: "runs", rowId: "id" }, cardinality: { from: "0..*", to: "0..1" } },
+    });
+    expect(loop.structuredContent).toMatchObject({ ok: true });
+    expect("issues" in (loop.structuredContent as object)).toBe(false);
+    expect(loop.content).toContainEqual({ type: "text", text: "block: board" });
+    const image = loop.content.find((item) => item.type === "image") as { data: string; mimeType: string };
+    expect(image.mimeType).toBe("image/png");
+    expect(Buffer.from(image.data, "base64").subarray(1, 4).toString("latin1")).toBe("PNG");
+
+    // A relation with no cardinality is a warning: the edit is clean, and docs_check passes with the advice.
+    const bare = await edit("docs_canvas_add_connection", {
+      connection: { id: "runs-session", from: { objectId: "runs", rowId: "session" }, to: { objectId: "sessions", rowId: "id" } },
+    });
+    expect(bare.structuredContent).toMatchObject({ ok: true });
+    expect("issues" in (bare.structuredContent as object)).toBe(false);
+    const advised = await call("docs_check", {}, task);
+    expect(advised.ok).toBe(true);
+    expect(advised.advisory).toContainEqual({
+      check: "cardinality-end", block: "board", problem: "relation runs-session (runs→sessions) has no cardinality at either end",
+    });
+
+    // A wire end on a row the card does not have is an error: the edit saves, reports it, and docs_check fails.
+    const dangling = await call("docs_canvas_update_connection", {
+      ...await hashes("board"), params: { connectionId: "runs-session", patch: { from: { objectId: "runs", rowId: "gone" }, cardinality: { from: "0..*", to: "1" } } },
+    }, task);
+    expect(dangling.ok).toBe(false);
+    expect(dangling.issues).toEqual([{ check: "dangling-row", block: "board", problem: "wire runs-session from end names row gone: entity runs has no row gone" }]);
+    const failed = await call("docs_check", {}, task);
+    expect(failed.ok).toBe(false);
+    expect(failed.issues).toEqual(dangling.issues);
+
+    // A patch that names a wire the board does not have is refused, and nothing saves.
+    const before = await readFile(join(temp, "page/assets/canvases/board.canvas.json"), "utf8");
+    const refused = await call("docs_canvas_update_connection", { ...await hashes("board"), params: { connectionId: "no-such-wire", patch: { label: "owns" } } }, task);
+    expect(refused).toMatchObject({ ok: false, status: 400, detail: expect.stringContaining("no-such-wire") });
+    expect(await readFile(join(temp, "page/assets/canvases/board.canvas.json"), "utf8")).toBe(before);
   });
 
   test("without a task, docs_check reports a board's overlap and blocks on it", async () => {
