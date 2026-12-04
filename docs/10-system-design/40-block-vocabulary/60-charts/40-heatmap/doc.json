@@ -691,7 +691,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Cells draw as rounded rectangles ("
+          "insert": "Cells step up to 88 units across and 28 (narrow) or 32 (wide) units down. After the 2-unit gap, each rounded rectangle ("
         },
         {
           "insert": "rx: 2",
@@ -700,7 +700,7 @@
           }
         },
         {
-          "insert": ", 2-unit gap, cell width capped at 88 units, height 28 narrow or 32 wide)."
+          "insert": ") is at most 86 units wide and 26 (narrow) or 30 (wide) units high."
         }
       ],
       "children": []
@@ -729,7 +729,16 @@
           }
         },
         {
-          "insert": " at the grid maximum so zero stays visible. A "
+          "insert": " at the grid maximum, or stays "
+        },
+        {
+          "insert": "0.08",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " when all numeric cells are 0. A "
         },
         {
           "insert": "null",
@@ -747,7 +756,16 @@
           }
         },
         {
-          "insert": ") titled "
+          "insert": ") with an SVG "
+        },
+        {
+          "insert": "title",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " naming the row, column, and "
         },
         {
           "insert": "no data",

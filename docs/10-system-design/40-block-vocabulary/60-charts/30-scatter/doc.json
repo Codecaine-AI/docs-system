@@ -726,7 +726,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Setting "
+          "insert": "When "
         },
         {
           "insert": "x.min",
@@ -744,7 +744,7 @@
           }
         },
         {
-          "insert": " floors that axis. Otherwise neither axis forces zero, and x ticks thin until labels clear an 8-unit gap."
+          "insert": " is set, that axis starts at the lower of the configured minimum and the smallest data value. Otherwise neither axis forces zero, and x ticks thin until labels clear an 8-unit gap."
         }
       ],
       "children": []

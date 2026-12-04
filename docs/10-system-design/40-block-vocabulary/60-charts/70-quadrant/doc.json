@@ -869,7 +869,8 @@
       "children": [
         "quadrant-draw-4-sub-1",
         "quadrant-draw-4-sub-2",
-        "quadrant-draw-4-sub-3"
+        "quadrant-draw-4-sub-3",
+        "quadrant-draw-4-sub-4"
       ]
     },
     "quadrant-draw-4-sub-1": {
@@ -918,7 +919,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Non-focal items drop crowded labels to native "
+          "insert": "The focal item gets a second pass that can cover other dots. When no box fits inside the plot, any item (including the focal item) drops its inline label and keeps only its native SVG "
         },
         {
           "insert": "title",
@@ -927,7 +928,18 @@
           }
         },
         {
-          "insert": ", while the focal item always keeps a label. A 3-unit "
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "quadrant-draw-4-sub-4": {
+      "id": "quadrant-draw-4-sub-4",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "A 3-unit "
         },
         {
           "insert": "--docs-page",
@@ -936,7 +948,7 @@
           }
         },
         {
-          "insert": " halo keeps text readable over threshold lines."
+          "insert": " halo keeps placed labels readable over dots and threshold lines."
         }
       ],
       "children": []

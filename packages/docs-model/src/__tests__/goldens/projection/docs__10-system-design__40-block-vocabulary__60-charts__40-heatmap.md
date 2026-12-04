@@ -111,9 +111,9 @@ A non-blank heatmap must have 3 to 7 rows and 3 to 8 columns. Six rules check he
 
 - **Cells and Opacity Scale**
 
-  - Cells draw as rounded rectangles (`rx: 2`, 2-unit gap, cell width capped at 88 units, height 28 narrow or 32 wide).
+  - Cells step up to 88 units across and 28 (narrow) or 32 (wide) units down. After the 2-unit gap, each rounded rectangle (`rx: 2`) is at most 86 units wide and 26 (narrow) or 30 (wide) units high.
 
-  - Opacity maps linearly from `0.08` at 0 to `1` at the grid maximum so zero stays visible. A `null` cell draws an unfilled dashed box (`3 2`) titled `no data`.
+  - Opacity maps linearly from `0.08` at 0 to `1` at the grid maximum, or stays `0.08` when all numeric cells are 0. A `null` cell draws an unfilled dashed box (`3 2`) with an SVG `title` naming the row, column, and `no data`.
 
 - **Focal Row**
 

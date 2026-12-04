@@ -17,9 +17,9 @@ Every write from the browser editor, MCP tools, or CLI flows through one validat
 - **24 closed typed blocks.** Every block type in `DOC_BLOCK_TYPES` owns its schema, typed actions, human renderer, agent renderer, and theme controls:
   - *Text and media:* `paragraph`, `heading`, `list-item`, `callout`, `divider`, `image`, `image-grid`, `video`, `html` (sandboxed escape hatch), `app-embed`
   - *Code:* `code`, `pseudocode`
-  - *Trees and paths:* `file-tree`, `file-explorer`, `component-tree`
+  - *Trees and paths:* `file-tree`, `file-explorer`, `call-stack`, `component-tree`
   - *Structured reference:* `structured-table`, `state-shape`, `interaction-surface`
-  - *Flow and diagrams:* `process-outline`, `stack`, `call-stack`, `sequence`, `canvas`
+  - *Flow and diagrams:* `process-outline`, `stack`, `sequence`, `canvas`
   - *Charts:* `chart`
 - **Six flat standards.** Universal protocol standards (`structure`, `numbering`, `cross-doc-linking`, `layout-patterns`, `authoring-lints`) apply to any corpus. Corpora tied to a codebase can also opt into `code-mapping` for direct typed source links.
 - **MCP primary, CLI companion.** Agents read, edit, and verify corpora primarily through the **Docs MCP** server (`docs-mcp`), which serves pinned authoring guidance, enforces style and sequence gates, and executes typed block edits. The **`docs` CLI** (`docs-cli`) is the local companion for rendering, searching, link checking, structural auditing, style sweeps, Markdown migration, serving, and static export.

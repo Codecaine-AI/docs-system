@@ -601,7 +601,8 @@
       ],
       "children": [
         "timeline-draw-1-sub-1",
-        "timeline-draw-1-sub-2"
+        "timeline-draw-1-sub-2",
+        "timeline-draw-1-sub-3"
       ]
     },
     "timeline-draw-1-sub-1": {
@@ -639,16 +640,27 @@
       "props": {},
       "text": [
         {
-          "insert": "Date ticks adapt to UTC alignment: year on Jan 1, month over 120-day spans, month and day at midnight, or "
+          "insert": "For spans over 120 days, UTC midnight ticks show the year on Jan 1, or the month on other month starts (with the year on the first). Other midnight ticks show month and day, and intraday ticks show month, day, and "
         },
         {
-          "insert": "HH:MM[:SS]",
+          "insert": "HH:MM",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " within a day. Ticks thin until labels clear an 8-unit gap."
+          "insert": " plus seconds and milliseconds when nonzero."
+        }
+      ],
+      "children": []
+    },
+    "timeline-draw-1-sub-3": {
+      "id": "timeline-draw-1-sub-3",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Ticks thin until neighbor labels clear an 8-unit gap."
         }
       ],
       "children": []

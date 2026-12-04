@@ -92,13 +92,13 @@ A bar chart caps at 8 categories and 2 series, with no `chart.min` minimum. Five
 
 - **Marks and Orientation**
 
-  - Vertical mode caps each bar group at 72 units wide over a 180-unit (narrow) or 220-unit (wide) plot height.
+  - Vertical mode targets a 72-unit bar group width (limiting inner padding to 0.8) over a 180-unit narrow or 220-unit wide plot height.
 
   - Horizontal mode gives category names up to 110 (narrow) or 180 (wide) units on the left and sizes row height to the series count.
 
 - **Axes and Zero Baseline**
 
-  - The linear value scale always includes 0 with nice ticks (5 vertical, or 4 narrow and 5 wide horizontal) and a thicker 1.25-unit zero grid line.
+  - The linear value scale includes 0 with a 1.25-unit zero grid line. It passes D3 a target of 5 vertical ticks, or 4 narrow and 5 wide horizontal ticks.
 
   - Axis `unit` appears in the axis label while tick numbers stay plain.
 

@@ -122,13 +122,13 @@ One pure SVG renderer drives every surface, and only the workbench adds live con
 
 ## Theme
 
-Nine `--docs-chart-*` tokens set every chart color in the light and dark themes. The SVG reads each token with its light value as the fallback, so a static export with no theme CSS keeps the light colors.
+Nine `--docs-chart-*` tokens set the plot mark, axis, rule, and series colors in the light and dark themes. Heatmap and quadrant label halos read `--docs-page`, and the viewer takes caption and tooltip colors from `--docs-ink`, `--docs-text`, and `--docs-panel`. Each token carries its light value as fallback, so a static export without theme CSS keeps the light colors.
 
 **Chart color tokens**
 
 | Token | Light | Dark | Styles |
 | --- | --- | --- | --- |
-| `--docs-chart-ink` | #64748b | #8b949e | Marks that are not focal, and the one-series bar and line |
+| `--docs-chart-ink` | #64748b | #8b949e | Non-focal marks, including a one-series bar or line with no focal |
 | `--docs-chart-muted` | #475569 | #a3acb6 | Tick labels, axis labels, category names, and the summary |
 | `--docs-chart-rule` | #e2e8f0 | #30363d | Grid lines, quadrant thresholds, and the empty-state border |
 | `--docs-chart-accent` | #d9572b | #f0794f | The focal mark, its value label, and the gantt today line |
@@ -144,7 +144,7 @@ In the Style Rail, the **Chart** pane (`blocks.chart`) sits under **Diagrams**. 
 
 ## Write Feedback
 
-A write that touches a chart returns the feedback envelope with `ok`, `hash`, and `issues`. When the chart is valid and non-empty, the reply also holds a PNG of each touched chart as an image item.
+A saved write that touches a chart returns `ok` and `hash`, and includes `issues` only when the write has blocking issues. When the chart is valid, non-empty, and renders within budget, the reply also attaches a PNG image item.
 
 ```process-outline
 Chart Write Feedback
@@ -152,16 +152,17 @@ Chart Write Feedback
           -> checkStateProps runs the chartType TypeBox schema and cross-field shape checks
           -> A bad shape refuses the write, and nothing saves
      -> Run the Chart Lints
-          -> Six error rules check caps, minimums, text, unique ids, focal, and dates, and chart.threshold warns on quadrant 0.5 scores
-          -> Each issue names the check, the block, and every failing field
+          -> Six error rules check caps, minimums, text, unique ids, focal, and dates, and report blocking issues in write replies
+          -> chart.threshold warns on quadrant 0.5 scores in docs_check advisory, and each issue names the check, block, and failing fields
      -> Render the PNG
           > A render over the 2 s budget fails open. The reply has no PNG, and the write stands.
           -> RenderRegistry calls the chart renderer for each touched valid, non-empty chart
           -> chartRasterSvg draws the 720-unit wide SVG with legend in light tokens, and resvg rasterizes it up to 1568 px and 3 MB
           -> An empty or invalid chart draws no PNG, and its issues explain why
      -> Run the Judge
-          -> judge.diagram-readable, version 2, reads the chart PNG in the same write
-          -> The check advises, so its finding never blocks the write
+          -> When a Judge is configured and a PNG is available, judge.diagram-readable (version 2) reads the chart image
+          -> Write envelopes include only blocking issues, so this advisory check never blocks a write or appears in write issues
+          -> docs_check exposes judge.diagram-readable findings in its advisory array
 ```
 
 The Lints and Checks table at the end of this page lists the 7 chart rules and the visual Judge check. Writing Lints and Checks gives an example problem for each check.
@@ -175,10 +176,10 @@ These block-specific checks run under Lints and Checks when an agent writes or c
 | Rule ID | Engine | Policy | What It Checks |
 | --- | --- | --- | --- |
 | `chart.cap` | Rules | Gate | Keep each chart within its chart type cap, such as 8 bar categories |
-| `chart.dates` | Rules | Gate | End gantt tasks after they start, keep today near them, and order line dates |
+| `chart.dates` | Rules | Gate | End gantt tasks on or after start, keep today near, and order line dates |
 | `chart.focal` | Rules | Gate | Set a chart focal only to a category, series, heatmap row, or item id |
 | `chart.min` | Rules | Gate | Meet each chart type minimum, such as 4 x values on a line chart |
-| `chart.text` | Rules | Gate | Set a title of 60 characters or fewer, a summary, and no bar y.min |
+| `chart.text` | Rules | Gate | Set a title within 60 UTF-16 code units, a summary, and no bar y.min |
 | `chart.unique-id` | Rules | Gate | Give each chart category, x value, series, row, column, and item a unique name |
 | `chart.threshold` | Rules | Advise | Keep each quadrant chart score off 0.5 so every item sits in one quadrant |
 | `judge.diagram-readable` | Judge | Advise | Flags overlapping labels, clipped text, or illegible layout on rendered PNG |

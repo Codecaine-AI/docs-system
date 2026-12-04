@@ -886,7 +886,34 @@
           }
         },
         {
-          "insert": ". Multiple series use "
+          "insert": " when it has no matching "
+        },
+        {
+          "insert": "focal",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and "
+        },
+        {
+          "insert": "accent",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " when "
+        },
+        {
+          "insert": "focal",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " matches its name. Multiple series use "
         },
         {
           "insert": "series-1",

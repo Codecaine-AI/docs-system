@@ -955,7 +955,43 @@
           }
         },
         {
-          "insert": " tokens set every chart color in the light and dark themes. The SVG reads each token with its light value as the fallback, so a static export with no theme CSS keeps the light colors."
+          "insert": " tokens set the plot mark, axis, rule, and series colors in the light and dark themes. Heatmap and quadrant label halos read "
+        },
+        {
+          "insert": "--docs-page",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and the viewer takes caption and tooltip colors from "
+        },
+        {
+          "insert": "--docs-ink",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "--docs-text",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and "
+        },
+        {
+          "insert": "--docs-panel",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Each token carries its light value as fallback, so a static export without theme CSS keeps the light colors."
         }
       ],
       "children": []
@@ -982,7 +1018,7 @@
             ],
             "#64748b",
             "#8b949e",
-            "Marks that are not focal, and the one-series bar and line"
+            "Non-focal marks, including a one-series bar or line with no focal"
           ],
           [
             [
@@ -1285,7 +1321,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A write that touches a chart returns the feedback envelope with "
+          "insert": "A saved write that touches a chart returns "
         },
         {
           "insert": "ok",
@@ -1294,7 +1330,7 @@
           }
         },
         {
-          "insert": ", "
+          "insert": " and "
         },
         {
           "insert": "hash",
@@ -1303,7 +1339,7 @@
           }
         },
         {
-          "insert": ", and "
+          "insert": ", and includes "
         },
         {
           "insert": "issues",
@@ -1312,7 +1348,7 @@
           }
         },
         {
-          "insert": ". When the chart is valid and non-empty, the reply also holds a PNG of each touched chart as an image item."
+          "insert": " only when the write has blocking issues. When the chart is valid, non-empty, and renders within budget, the reply also attaches a PNG image item."
         }
       ],
       "children": []
@@ -1340,10 +1376,10 @@
                 "text": "Run the Chart Lints",
                 "steps": [
                   {
-                    "text": "Six error rules check caps, minimums, text, unique ids, focal, and dates, and chart.threshold warns on quadrant 0.5 scores"
+                    "text": "Six error rules check caps, minimums, text, unique ids, focal, and dates, and report blocking issues in write replies"
                   },
                   {
-                    "text": "Each issue names the check, the block, and every failing field"
+                    "text": "chart.threshold warns on quadrant 0.5 scores in docs_check advisory, and each issue names the check, block, and failing fields"
                   }
                 ]
               },
@@ -1369,10 +1405,13 @@
                 "text": "Run the Judge",
                 "steps": [
                   {
-                    "text": "judge.diagram-readable, version 2, reads the chart PNG in the same write"
+                    "text": "When a Judge is configured and a PNG is available, judge.diagram-readable (version 2) reads the chart image"
                   },
                   {
-                    "text": "The check advises, so its finding never blocks the write"
+                    "text": "Write envelopes include only blocking issues, so this advisory check never blocks a write or appears in write issues"
+                  },
+                  {
+                    "text": "docs_check exposes judge.diagram-readable findings in its advisory array"
                   }
                 ]
               }
@@ -1476,7 +1515,7 @@
             ],
             "Rules",
             "Gate",
-            "End gantt tasks after they start, keep today near them, and order line dates"
+            "End gantt tasks on or after start, keep today near, and order line dates"
           ],
           [
             [
@@ -1515,7 +1554,7 @@
             ],
             "Rules",
             "Gate",
-            "Set a title of 60 characters or fewer, a summary, and no bar y.min"
+            "Set a title within 60 UTF-16 code units, a summary, and no bar y.min"
           ],
           [
             [

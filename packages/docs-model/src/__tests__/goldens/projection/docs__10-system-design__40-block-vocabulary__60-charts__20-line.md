@@ -115,7 +115,7 @@ A non-blank line chart must have 4 to 12 x values and caps at 5 series. Seven ru
 
 - **Focal and End Labels**
 
-  - A single series uses `ink`. Multiple series use `series-1` to `series-5` with the focal series in `accent`.
+  - A single series uses `ink` when it has no matching `focal`, and `accent` when `focal` matches its name. Multiple series use `series-1` to `series-5` with the focal series in `accent`.
 
   - Multi-series charts place bold series names in a right-hand column (up to 90 narrow or 150 wide units), spread at least 14 units apart vertically.
 

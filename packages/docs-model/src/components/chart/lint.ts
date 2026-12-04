@@ -163,7 +163,7 @@ export const chartTextRule: LintRule = {
   enforcement: [],
   applicability: "The title, summary and y axis of every chart block.",
   exclusions: [],
-  suggestion: `Give the chart a title of ${CHART_TITLE_MAX} characters or fewer and a one-sentence summary with the takeaway. Leave y.min unset on a bar chart.`,
+  suggestion: `Give the chart a title of ${CHART_TITLE_MAX} UTF-16 code units or fewer and a one-sentence summary with the takeaway. Leave y.min unset on a bar chart.`,
   check({ blocks }) {
     return charts(blocks).flatMap(({ block, spec }) => {
       const failures: Omit<RuleMatch, "blockId">[] = [];

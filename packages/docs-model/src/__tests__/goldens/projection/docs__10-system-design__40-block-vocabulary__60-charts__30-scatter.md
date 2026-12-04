@@ -110,7 +110,7 @@ A non-blank scatter chart must have 5 to 30 points and caps inline labels at 3. 
 
   - Both axes use nice linear scales (plot height 220 narrow or 300 wide) with horizontal and vertical grid lines.
 
-  - Setting `x.min` or `y.min` floors that axis. Otherwise neither axis forces zero, and x ticks thin until labels clear an 8-unit gap.
+  - When `x.min` or `y.min` is set, that axis starts at the lower of the configured minimum and the smallest data value. Otherwise neither axis forces zero, and x ticks thin until labels clear an 8-unit gap.
 
 - **Point Labels and Leaders**
 

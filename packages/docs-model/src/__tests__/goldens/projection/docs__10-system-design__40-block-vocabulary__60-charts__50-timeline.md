@@ -99,7 +99,9 @@ A timeline chart caps at 15 events, with no `chart.min` minimum. Five rules chec
 
   - Events parse in UTC with `parseChartDate` (naive date-times are treated as UTC) and sort earliest first onto `scaleUtc`.
 
-  - Date ticks adapt to UTC alignment: year on Jan 1, month over 120-day spans, month and day at midnight, or `HH:MM[:SS]` within a day. Ticks thin until labels clear an 8-unit gap.
+  - For spans over 120 days, UTC midnight ticks show the year on Jan 1, or the month on other month starts (with the year on the first). Other midnight ticks show month and day, and intraday ticks show month, day, and `HH:MM` plus seconds and milliseconds when nonzero.
+
+  - Ticks thin until neighbor labels clear an 8-unit gap.
 
 - **Marks and Focal**
 

@@ -125,7 +125,9 @@ A quadrant chart caps at 12 items, with no `chart.min` minimum. Six rules check 
 
   - Placement tries 8 sides inside the plot and shortens labels to 75%, 50%, or 33% width when crowded.
 
-  - Non-focal items drop crowded labels to native `title`, while the focal item always keeps a label. A 3-unit `--docs-page` halo keeps text readable over threshold lines.
+  - The focal item gets a second pass that can cover other dots. When no box fits inside the plot, any item (including the focal item) drops its inline label and keeps only its native SVG `title`.
+
+  - A 3-unit `--docs-page` halo keeps placed labels readable over dots and threshold lines.
 
 ## Agent Guidance
 
