@@ -73,6 +73,7 @@ const atomContextOf = (context: DocEditorNodeViewContextValue): DocBlockRenderCo
     resolveAssetSrc: context.resolveAssetSrc,
     appEmbeds: context.appEmbeds,
     colorScheme: context.colorScheme,
+    interactiveCharts: context.interactiveCharts,
   };
   atomContexts.set(context, made);
   return made;

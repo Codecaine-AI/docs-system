@@ -66,7 +66,12 @@ const ChartSpecData = Schema.declare(
   (value: unknown): value is ChartSpec => typeof value === "object" && value !== null && typeof (value as ChartSpec).chartType === "string",
 );
 
-export const ChartBlockProps = Schema.Struct({ id: Schema.String, spec: ChartSpecData });
+export const ChartBlockProps = Schema.Struct({
+  id: Schema.String,
+  spec: ChartSpecData,
+  /** True only where the host asks for it (the workbench). Without it the chart stays static even in a browser. */
+  interactive: Schema.Boolean,
+});
 export type ChartBlockProps = typeof ChartBlockProps.Type;
 
 /**
@@ -318,8 +323,8 @@ export const ChartBlock = Html.component({
       return $.evolve({ hidden, tip });
     },
   },
-  subscriptions: ({ model }) => [
-    !model.live && chartLive,
+  subscriptions: ({ model, props }) => [
+    !model.live && props.interactive && chartLive,
     model.tip !== null &&
       HtmlSubscription.onDocument("keydown", ({ key }) => (key === "Escape" ? ChartBlockMessage.PressedEscape() : undefined)),
   ],

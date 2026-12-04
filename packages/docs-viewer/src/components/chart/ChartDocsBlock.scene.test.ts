@@ -12,7 +12,7 @@ afterEach(async () => {
   for (const mounted of mounts.splice(0)) await mounted.unmount();
 });
 
-const ctx: DocBlockRenderContext = { renderText: () => null, renderChildren: () => null, renderMarkdown: () => null };
+const ctx: DocBlockRenderContext = { renderText: () => null, renderChildren: () => null, renderMarkdown: () => null, interactiveCharts: true };
 
 const block: DocBlock = {
   id: "c1",
@@ -32,8 +32,8 @@ const block: DocBlock = {
   children: [],
 };
 
-const mount = async () => {
-  const mounted = await mountView((h) => descriptors[0]!.render(h, block, ctx));
+const mount = async (context: DocBlockRenderContext = ctx) => {
+  const mounted = await mountView((h) => descriptors[0]!.render(h, block, context));
   mounts.push(mounted as Mounted<unknown, unknown>);
   // The wide layout's marks: happy-dom applies no container query, so both layouts are in the tree.
   const plot = mounted.container.querySelector<HTMLElement>('[data-chart-plot][data-layout="wide"]')!;
@@ -46,6 +46,14 @@ const mount = async () => {
 };
 
 describe("chart block, live", () => {
+  test("scene: a browser mount without interactiveCharts, as the static publish script runs it, stays static", async () => {
+    const { mounted, mark, entry } = await mount({ ...ctx, interactiveCharts: undefined });
+    await mounted.settle();
+    expect(mark("Mac", "Link").hasAttribute("tabindex")).toBe(false);
+    expect(mounted.container.querySelector("[data-chart-live]")).toBeNull();
+    expect(entry("Mac")).toBeNull();
+  });
+
   test("scene: focus and hover on a mark show its label and value, and blur, leave and Escape hide it", async () => {
     const { mounted, plot, mark } = await mount();
     expect(mark("Mac", "Link").getAttribute("tabindex")).toBe("0");

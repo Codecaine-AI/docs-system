@@ -61,6 +61,12 @@ export type DocBlockRenderContext<M = never> = {
   appEmbeds?: AppEmbedHost | undefined;
   /** The page's color scheme; static pages leave it out (light). */
   colorScheme?: "light" | "dark" | undefined;
+  /**
+   * True only in the workbench: a chart adds its tooltip, focusable marks and
+   * legend toggle. Static publish, its client script and PDF export leave it
+   * out, so a chart there keeps only the native title on each mark.
+   */
+  interactiveCharts?: boolean | undefined;
 };
 
 /**

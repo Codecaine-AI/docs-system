@@ -12,7 +12,7 @@ const TICK_COUNT = 5;
 const AXIS_LABEL_ROW = 16;
 /** Space between two x tick labels, and the vertical step between two end labels. */
 const TICK_GAP = 8;
-const END_LABEL_STEP = 13;
+const END_LABEL_STEP = 14;
 /** The first and last x positions sit this far inside the plot, so a point is never cut by the edge. */
 const INSET = 6;
 const DAY = 86_400_000;

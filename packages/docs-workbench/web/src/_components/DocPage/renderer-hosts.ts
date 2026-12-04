@@ -63,6 +63,7 @@ const readHost = (path: string, selectable: boolean, colorScheme: ColorScheme): 
   renderSequence: sequenceEmbed,
   resolveAssetSrc: (src: string) => assetUrl(resolveBundleAssetSrc(path, src)),
   colorScheme,
+  interactiveCharts: true,
 });
 
 /** The read-only renderer's host (static pages): canvas embeds stay view-only. */
@@ -97,4 +98,5 @@ export const editorContext = perPath((path, colorScheme): DocEditorNodeViewConte
     }),
   resolveAssetSrc: (src: string) => assetUrl(resolveBundleAssetSrc(path, src)),
   colorScheme,
+  interactiveCharts: true,
 }));
