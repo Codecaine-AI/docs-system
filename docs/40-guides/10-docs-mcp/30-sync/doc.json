@@ -18,14 +18,13 @@
         "maintenance-6",
         "maintenance-7",
         "maintenance-8",
-        "maintenance-9",
         "maintenance-10",
         "maintenance-11",
-        "maintenance-12",
         "maintenance-13",
         "maintenance-14",
-        "maintenance-15",
-        "maintenance-16",
+        "sync-snap-1",
+        "sync-snap-2",
+        "sync-snap-3",
         "maintenance-17",
         "maintenance-18"
       ]
@@ -36,7 +35,7 @@
       "props": {},
       "text": [
         {
-          "insert": "When code, standards, or checkout locations change, use this runbook. Synchronization currently means shared source rendering and explicit process reloads. It is not an automatic package-release resolver."
+          "insert": "Use this runbook when code, standards, or checkout paths change. Sync works through shared source rendering and explicit process reloads, not an automatic package-release resolver."
         }
       ],
       "children": []
@@ -56,7 +55,7 @@
           }
         },
         {
-          "insert": " defines the runtime boundaries this runbook operates within."
+          "insert": " defines the runtime boundaries for this runbook."
         }
       ],
       "children": []
@@ -69,7 +68,7 @@
       },
       "text": [
         {
-          "insert": "Choose the Refresh"
+          "insert": "Select the Refresh"
         }
       ],
       "children": []
@@ -79,30 +78,91 @@
       "type": "structured-table",
       "props": {
         "columns": [
-          "Changed item",
-          "Refresh required",
-          "Verify"
+          "Changed Item",
+          "Refresh Action",
+          "Check"
         ],
         "rows": [
           [
-            "Canonical standard, style, or component document",
-            "New docs_begin loads current corpus text. Existing tasks retain their snapshot.",
-            "Inspect docs_guidance and the new snapshot ID."
+            "Canonical standard, style, or component page",
+            [
+              {
+                "insert": "New "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_begin"
+              },
+              {
+                "insert": " loads current corpus text. Open tasks keep their snapshot."
+              }
+            ],
+            [
+              {
+                "insert": "Inspect "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_guidance"
+              },
+              {
+                "insert": " and the new snapshot ID."
+              }
+            ]
           ],
           [
-            "Manifest, renderer, tool schema, store, or imported runtime code",
-            "Finish tasks and stop the service. Reconnect clients and restart the shared UI.",
-            "New docs_begin, tools listing, affected tests, and a real edit."
+            "Manifest, renderer, tool schema, store, or runtime code",
+            "End open tasks and stop the service. Reconnect clients and restart the shared UI.",
+            [
+              {
+                "insert": "Run "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_begin"
+              },
+              {
+                "insert": ", list tools, run tests, and test a real edit."
+              }
+            ]
           ],
           [
-            "Checkout location or Bun path",
-            "Reinstall the absolute client paths, and stop the old checkout service before you switch. Rediscover projects.",
-            "Doctor, discovery, and docs_begin."
+            "Checkout path or Bun path",
+            "Reinstall absolute client paths and stop the old checkout service. Rediscover projects.",
+            [
+              {
+                "insert": "Run "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "doctor"
+              },
+              {
+                "insert": ", discovery, and "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_begin"
+              },
+              {
+                "insert": "."
+              }
+            ]
           ],
           [
             "Package dependency or version",
-            "Install dependencies at the Core root. Restart the affected processes and record a new snapshot.",
-            "Typecheck and affected package/internal-session tests."
+            "Install dependencies at the Core root. Restart affected processes and save a snapshot.",
+            "Run typecheck and affected package tests."
           ]
         ]
       },
@@ -140,7 +200,16 @@
       "props": {},
       "text": [
         {
-          "insert": "The installer writes the MCP entries of Codex and Claude Code and the pi extension. After the first install, reinstall when the checkout location, the Bun path, or the installer code changes, or when doctor reports a file as missing or outdated. The Docs tools serve the guidance from the corpus, so a guidance change needs no reinstall."
+          "insert": "The installer writes MCP entries for Codex and Claude Code plus the pi extension. Reinstall when the checkout path, Bun path, or installer changes, or when "
+        },
+        {
+          "insert": "doctor",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " flags a file. Because Docs tools read guidance from the corpus, guidance edits take no reinstall."
         }
       ],
       "children": []
@@ -160,14 +229,18 @@
     },
     "maintenance-8": {
       "id": "maintenance-8",
-      "type": "paragraph",
-      "props": {},
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
       "text": [
         {
-          "insert": "1. End active documentation tasks after checking their changed pages. Finish any standalone or kernel editing activity on the same documents."
+          "insert": "Check all changed pages, end open docs tasks, and stop standalone or kernel edits on those pages."
         }
       ],
-      "children": []
+      "children": [
+        "maintenance-9"
+      ]
     },
     "maintenance-9": {
       "id": "maintenance-9",
@@ -184,25 +257,31 @@
     },
     "maintenance-10": {
       "id": "maintenance-10",
-      "type": "paragraph",
-      "props": {},
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
       "text": [
         {
-          "insert": "2. Reconnect coding clients and restart shared workbenches. Workbenches bind to the service URL and token at launch. Begin a new task and read fresh hashes before continuing."
+          "insert": "Reconnect coding clients and restart shared workbenches, which bind to the service URL and token at start. Start a new task and read fresh hashes."
         }
       ],
       "children": []
     },
     "maintenance-11": {
       "id": "maintenance-11",
-      "type": "paragraph",
-      "props": {},
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
       "text": [
         {
-          "insert": "3. Run the affected validation checks and record a snapshot after the code and guidance settle."
+          "insert": "Run affected tests and typechecks, then save a snapshot after code and guidance settle."
         }
       ],
-      "children": []
+      "children": [
+        "maintenance-12"
+      ]
     },
     "maintenance-12": {
       "id": "maintenance-12",
@@ -212,7 +291,7 @@
       },
       "text": [
         {
-          "insert": "bun test packages/docs-mcp/src\nbunx tsc -p packages/docs-mcp/tsconfig.json --noEmit\nbun packages/docs-mcp/src/cli.ts snapshot --out /tmp/codecaine-docs-snapshot.json"
+          "insert": "make test-docs-mcp\nbunx tsc -p packages/docs-mcp/tsconfig.json --noEmit\nbun packages/docs-mcp/src/cli.ts snapshot \\\n  --out /tmp/codecaine-docs-snapshot.json"
         }
       ],
       "children": []
@@ -236,29 +315,263 @@
       "props": {},
       "text": [
         {
-          "insert": "The development manifest records runtime package source hashes, repository commits and dirty flags, guidance sources and identity, client declarations, and the tool-contract hash. Source hashing covers package.json and selected src TypeScript and JSON files, excluding tests and fixtures. A snapshot identifies these inputs. It is not a full repository archive."
+          "insert": "A development snapshot identifies the exact code, guidance, and tool inputs rather than archiving the repo."
         }
       ],
       "children": []
     },
-    "maintenance-15": {
-      "id": "maintenance-15",
-      "type": "paragraph",
-      "props": {},
+    "sync-snap-1": {
+      "id": "sync-snap-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
-          "insert": "Runtime coverage includes docs-mcp, docs-model, docs-server, docs-index, docs-workbench, Canvas, Sequence, and Annotations. Repository metadata includes docs-system, canvas, sequence, annotations, agent-kernel, and prompt-kit. A recorded repository is not proof that it has a product adapter or normalized documentation corpus."
+          "insert": "Source hashes",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "sync-snap-1a"
+      ]
+    },
+    "sync-snap-1a": {
+      "id": "sync-snap-1a",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Cover "
+        },
+        {
+          "insert": "package.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and non-test "
+        },
+        {
+          "insert": "src",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " files in "
+        },
+        {
+          "insert": "docs-mcp",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "docs-model",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "docs-server",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "docs-index",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "docs-workbench",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", Canvas, Sequence, and Annotations."
         }
       ],
       "children": []
     },
-    "maintenance-16": {
-      "id": "maintenance-16",
-      "type": "paragraph",
-      "props": {},
+    "sync-snap-2": {
+      "id": "sync-snap-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
-          "insert": "The package is currently private and uses workspace dependencies. The package.json version is metadata, while snapshot hashes identify the actual development sources. No release lockfile installer, published compatibility matrix, or automatic six-package version selection exists. Changing a version field alone does not update installed files or running services."
+          "insert": "Repo metadata",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "sync-snap-2a",
+        "sync-snap-2b"
+      ]
+    },
+    "sync-snap-2a": {
+      "id": "sync-snap-2a",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Records commits and dirty flags for "
+        },
+        {
+          "insert": "docs-system",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "canvas",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "sequence",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "annotations",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "agent-kernel",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and "
+        },
+        {
+          "insert": "prompt-kit",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "sync-snap-2b": {
+      "id": "sync-snap-2b",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "A listed repo does not prove adapter or corpus support."
+        }
+      ],
+      "children": []
+    },
+    "sync-snap-3": {
+      "id": "sync-snap-3",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Guidance and contract",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "sync-snap-3a",
+        "sync-snap-3b"
+      ]
+    },
+    "sync-snap-3a": {
+      "id": "sync-snap-3a",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Records guidance sources, the snapshot ID, client targets, and "
+        },
+        {
+          "insert": "toolContractHash",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "sync-snap-3b": {
+      "id": "sync-snap-3b",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Editing "
+        },
+        {
+          "insert": "package.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " versions alone never updates installed files or running services."
         }
       ],
       "children": []
@@ -271,7 +584,7 @@
       },
       "text": [
         {
-          "insert": "Maintain Documentation with Code"
+          "insert": "Keep Documentation Aligned With Code"
         }
       ],
       "children": []
@@ -282,7 +595,7 @@
       "props": {},
       "text": [
         {
-          "insert": "When ownership or behavior changes, update the implementation contract. When commands or refresh steps change, update these procedures. Keep installation examples in the package README and the HTML handoff linked to the maintained corpus. Keep dated test results and user acceptance reports in objective artifacts rather than turning reference pages into status reports."
+          "insert": "Update the implementation contract when ownership or behavior changes, and update these guides when commands change. Link README and HTML handoff examples to the corpus. Store dated test and acceptance logs in objective artifacts, not reference pages."
         }
       ],
       "children": []

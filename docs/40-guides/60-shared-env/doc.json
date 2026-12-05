@@ -56,7 +56,7 @@
           }
         },
         {
-          "insert": " never reaches them. Add a key to this file once and every service can use it."
+          "insert": " never reaches them. Add a key to this file one time and every service can read it."
         }
       ],
       "children": []
@@ -180,7 +180,7 @@
       },
       "text": [
         {
-          "insert": "Restart the docs service and start a new client session, so services that load the file at startup pick up the key."
+          "insert": "Restart the docs service and open a new client session so startup readers load the key."
         }
       ],
       "children": [
@@ -206,7 +206,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Never commit the file or paste a key into an agent chat."
+          "insert": "Never commit the file or paste a key into an agent session."
         }
       ],
       "children": []
@@ -230,7 +230,7 @@
       "props": {},
       "text": [
         {
-          "insert": "One small loader reads the file. The loader lives in "
+          "insert": "One small loader in "
         },
         {
           "insert": "packages/docs-mcp/src/codecaine-env.ts",
@@ -239,7 +239,25 @@
           }
         },
         {
-          "insert": ", with identical copies in canvas-mcp and prompt-kit-mcp."
+          "insert": " reads the file, with the same loader in "
+        },
+        {
+          "insert": "canvas-mcp",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "prompt-kit-mcp",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []
@@ -280,6 +298,15 @@
           }
         },
         {
+          "insert": " or "
+        },
+        {
+          "insert": "export NAME=value",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
           "insert": ". Lines starting with "
         },
         {
@@ -289,7 +316,7 @@
           }
         },
         {
-          "insert": " are comments, and quotes around a value are removed."
+          "insert": " are comments, and surrounding quotes are removed."
         }
       ],
       "children": []
@@ -395,7 +422,16 @@
       },
       "text": [
         {
-          "insert": "The docs-mcp command line and the docs background supervisor load the file at startup. The supervisor passes the values to the runtime it starts."
+          "insert": "The docs background supervisor passes "
+        },
+        {
+          "insert": "currentEnv()",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to each runtime it starts, so a restart updates startup readers."
         }
       ],
       "children": []
@@ -408,7 +444,25 @@
       },
       "text": [
         {
-          "insert": "The canvas-mcp and prompt-kit-mcp command lines load the file at startup."
+          "insert": "The "
+        },
+        {
+          "insert": "canvas-mcp",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "prompt-kit-mcp",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " command lines load the file at startup."
         }
       ],
       "children": []
@@ -421,16 +475,34 @@
       },
       "text": [
         {
-          "insert": "Code that calls "
+          "insert": "Calls through "
         },
         {
-          "insert": "codecaineEnv(name)",
+          "insert": "readSetting",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " reads the file at call time, so a key added later works without a restart."
+          "insert": ", "
+        },
+        {
+          "insert": "codecaineEnv",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", or "
+        },
+        {
+          "insert": "currentEnv",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " read the file at call time, so new keys work without a restart."
         }
       ],
       "children": []
@@ -470,39 +542,99 @@
         ],
         "rows": [
           [
-            "`TYPESAFE_API_KEY`",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "TYPESAFE_API_KEY"
+              }
+            ],
             "docs-mcp",
             [
               {
-                "insert": "Jev calls for the judgment rules in write results and "
+                "insert": "Jev calls for judgment rules on writes and "
               },
               {
-                "insert": "docs_check",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "docs_check"
+              },
+              {
+                "insert": "."
               }
             ]
           ],
           [
             [
               {
-                "insert": "CODECAINE_DOCS_JUDGMENT",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "CODECAINE_DOCS_JUDGMENT"
               }
             ],
             "docs-mcp",
             [
               {
-                "insert": "off",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "off"
               },
               {
-                "insert": " turns the judgment rules off"
+                "insert": " turns judgment rules off."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "CODECAINE_DOCS_JUDGMENT_MODEL"
+              }
+            ],
+            "docs-mcp",
+            [
+              {
+                "insert": "Overrides the default Jev model ("
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "jev-1.13.0"
+              },
+              {
+                "insert": ")."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "OPENAI_API_KEY"
+              }
+            ],
+            "docs-mcp",
+            [
+              {
+                "insert": "Optional judge key for "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs-server"
+              },
+              {
+                "insert": " judge checks."
               }
             ]
           ]
@@ -604,7 +736,7 @@
       },
       "text": [
         {
-          "insert": "Repositories",
+          "insert": "Repos",
           "attributes": {
             "bold": true
           }
@@ -622,7 +754,7 @@
       },
       "text": [
         {
-          "insert": "A file outside every repository cannot be committed by accident."
+          "insert": "A file outside every repo cannot be committed by accident."
         }
       ],
       "children": []

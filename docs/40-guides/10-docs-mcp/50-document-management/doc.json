@@ -26,10 +26,12 @@
         "full-management-13",
         "full-management-14",
         "full-management-15",
-        "full-management-16",
-        "full-management-17",
-        "full-management-18",
+        "mgmt-coord-1",
+        "mgmt-coord-2",
+        "mgmt-coord-3",
+        "mgmt-coord-4",
         "full-management-19",
+        "mgmt-src-lead",
         "full-management-20",
         "full-management-21",
         "full-management-22",
@@ -42,7 +44,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Use the connected tools for normal authoring and for reorganizing documentation. Section moves include descendants. Asset relocation transfers ownership while updating the pages that use the asset. These procedures use the shared Docs service and do not run an internal model agent."
+          "insert": "Use the connected Docs tools for authoring and reorganizing pages. Section moves include descendants, and asset moves transfer ownership while rewriting links. These operations run in the shared Docs service without an internal model agent."
         }
       ],
       "children": []
@@ -65,35 +67,253 @@
       "type": "structured-table",
       "props": {
         "columns": [
-          "Need",
+          "Area",
           "Tools",
           "Behavior"
         ],
         "rows": [
           [
             "Pages and sections",
-            "docs_create, docs_move, docs_delete, docs_set_title",
-            "Create pages, relocate or renumber subtrees, change display titles, and delete reviewed pages or subtrees."
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_create"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_move"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_delete"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_set_title"
+              }
+            ],
+            "Create pages, move or renumber subtrees, change page titles, and delete reviewed pages or subtrees."
           ],
           [
             "Assets and components",
-            "docs_assets, docs_asset_upload, docs_move, docs_delete, docs_component_create",
-            "Inventory unused files, upload media, and create validated Canvas or Sequence sidecars. Transfer or remove assets without dangling references."
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_assets"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_asset_upload"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_move"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_delete"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_component_create"
+              }
+            ],
+            "Inventory unused files, upload media, and create validated Canvas or Sequence sidecars. Move or delete assets without broken links."
           ],
           [
             "Content",
-            "docs_apply_ops, docs_insert, docs_write_text, docs_component_read, generated component actions",
-            "Edit typed block structure and component state with revisions. Document and block IDs stay the same."
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_apply_ops"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_insert"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_write_text"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_component_read"
+              },
+              {
+                "insert": ", component actions"
+              }
+            ],
+            "Edit typed block structure and component state with revision hashes while keeping page and block IDs stable."
           ],
           [
             "Review and recovery",
-            "docs_annotation_*, docs_proposals, docs_proposal_*, docs_changesets, docs_changeset_*, docs_undo, docs_management_restore",
-            "Handle discussion and staged review. Content patches and management journals have separate restore mechanisms."
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_annotation_*"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_proposal*"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_changeset*"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_undo"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_management_restore"
+              }
+            ],
+            "Handle discussion and staged review. Content patches and management journals use separate restore tools."
           ],
           [
-            "Discovery and verification",
-            "docs_capabilities, docs_tree, docs_search, docs_backlinks, docs_begin, docs_guidance, docs_check",
-            "Find the project and pages, load maintained guidance, and verify every affected document."
+            "Discovery and checks",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_capabilities"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_tree"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_search"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_backlinks"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_begin"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_guidance"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_check"
+              }
+            ],
+            "Find projects and pages, load kept guidance, and check every changed page."
           ]
         ]
       },
@@ -105,7 +325,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The advertised schemas are the current tool contract. Runtime administration, client installation, publication, and arbitrary filesystem commands are separate from document authoring. An unavailable future operation still requires an explicit service adapter rather than direct storage-file edits."
+          "insert": "Advertised schemas define the tool contract, while runtime administration, client install, and publishing stay separate. Any new capability must add a service adapter instead of direct file edits."
         }
       ],
       "children": []
@@ -125,44 +345,178 @@
     },
     "full-management-5": {
       "id": "full-management-5",
-      "type": "paragraph",
-      "props": {},
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
       "text": [
         {
-          "insert": "1. Discover the project, begin a task, and read the section root with docs_read. Keep its hash. docs_move takes the section path and one more field. Pass name for a new directory name, or pass to for a destination path in the same project."
+          "insert": "Discover the project, start a task with "
+        },
+        {
+          "insert": "docs_begin",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and read the section root with "
+        },
+        {
+          "insert": "docs_read",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for its hash. Call "
+        },
+        {
+          "insert": "docs_move",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " with "
+        },
+        {
+          "insert": "name",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to rename in place, or "
+        },
+        {
+          "insert": "to",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for a new path."
         }
       ],
       "children": []
     },
     "full-management-6": {
       "id": "full-management-6",
-      "type": "paragraph",
-      "props": {},
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
       "text": [
         {
-          "insert": "2. Call the operation with its source expected_hash. Preview is the default. Review files, children, and rewritten_sources. The service plans descendant document links, Canvas links, media references, and paths to assets outside the moving subtree."
+          "insert": "Preview first with "
+        },
+        {
+          "insert": "expected_hash",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and inspect "
+        },
+        {
+          "insert": "files",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "children",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and "
+        },
+        {
+          "insert": "rewritten_sources",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". The plan covers descendant links, Canvas links, media refs, and external asset paths."
         }
       ],
       "children": []
     },
     "full-management-7": {
       "id": "full-management-7",
-      "type": "paragraph",
-      "props": {},
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
       "text": [
         {
-          "insert": "3. Apply with preview:false and expected_tree_hash set to the preview tree_hash. The tree_hash is a hash of the move plan and of each file the plan reads or writes. If the apply refuses with changed_paths, the list of plan files that changed, preview the move again. Read the destination and run docs_check on each affected document. A directory rename preserves page IDs, block IDs, and titles. When the display title should change, use docs_set_title."
+          "insert": "Apply with "
+        },
+        {
+          "insert": "preview: false",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "expected_tree_hash",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", then run "
+        },
+        {
+          "insert": "docs_check",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " on each affected page. If "
+        },
+        {
+          "insert": "changed_paths",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " refuses apply, preview again, and use "
+        },
+        {
+          "insert": "docs_set_title",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to change a page title."
         }
       ],
       "children": []
     },
     "full-management-7-note": {
       "id": "full-management-7-note",
-      "type": "paragraph",
-      "props": {},
+      "type": "callout",
+      "props": {
+        "tone": "info"
+      },
       "text": [
         {
-          "insert": "A write to a file outside the plan never refuses the apply. A write to a moving file or to a file that links into the moved pages refuses it."
+          "insert": "Edits outside the move plan never block apply. Edits to a moving file or a page linking into it refuse apply."
         }
       ],
       "children": []
@@ -182,55 +536,173 @@
     },
     "full-management-9": {
       "id": "full-management-9",
-      "type": "paragraph",
-      "props": {},
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
       "text": [
         {
-          "insert": "1. Use docs_assets or the referencing block to locate the Canvas. Pass its source path to docs_assets to get the asset hash. Asset paths are relative to the docs root."
+          "insert": "Find the Canvas path with "
+        },
+        {
+          "insert": "docs_assets",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " or the referencing block, and pass that docs-root-relative path to "
+        },
+        {
+          "insert": "docs_assets",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for its hash."
         }
       ],
       "children": []
     },
     "full-management-10": {
       "id": "full-management-10",
-      "type": "paragraph",
-      "props": {},
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
       "text": [
         {
-          "insert": "2. Preview docs_move with the asset path as path, to, and expected_hash. The destination must be in an existing page assets directory and keep the component file type. For example, move an Architecture Canvas into System Design assets/canvases before removing Architecture."
+          "insert": "Preview "
+        },
+        {
+          "insert": "docs_move",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " with the asset path as "
+        },
+        {
+          "insert": "path",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "to",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and "
+        },
+        {
+          "insert": "expected_hash",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". The destination must sit inside an existing page "
+        },
+        {
+          "insert": "assets",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " folder and keep the component file type."
         }
       ],
       "children": []
     },
     "full-management-11": {
       "id": "full-management-11",
-      "type": "paragraph",
-      "props": {},
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
       "text": [
         {
-          "insert": "3. Apply the reviewed preview. The service moves the asset bytes and rewrites referring src values. It also maintains attachment links, media posters, and annotation Canvas targets. Read the System Design page and component, then run docs_check to verify the surviving embed."
+          "insert": "Apply the preview to move the asset and rewrite "
+        },
+        {
+          "insert": "src",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " values, attachment links, media posters, and annotation targets. Read the target page and Canvas, then run "
+        },
+        {
+          "insert": "docs_check",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []
     },
     "full-management-12": {
       "id": "full-management-12",
-      "type": "paragraph",
-      "props": {},
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
       "text": [
         {
-          "insert": "4. Preview docs_delete on the old page with its fresh document hash. Repair any remaining inbound links. Only when the intended deletion includes all children, use recursive:true. Apply the reviewed preview and inspect the remaining tree."
+          "insert": "Preview "
+        },
+        {
+          "insert": "docs_delete",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " on the old page with its fresh hash and fix other inbound links. Pass "
+        },
+        {
+          "insert": "recursive: true",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " only to delete children too, then apply and inspect "
+        },
+        {
+          "insert": "docs_tree",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []
     },
     "full-management-13": {
       "id": "full-management-13",
-      "type": "paragraph",
-      "props": {},
+      "type": "callout",
+      "props": {
+        "tone": "warning"
+      },
       "text": [
         {
-          "insert": "A reference to a file inside an old page does not transfer ownership. Move the asset itself before deleting the owning page. Deletion refuses references from outside the deletion set, including references to descendant pages and bundled assets."
+          "insert": "Referencing an asset in another page never transfers ownership. Deletion refuses external links to pages or assets inside the target subtree, so move shared assets first."
         }
       ],
       "children": []
@@ -254,40 +726,209 @@
       "props": {},
       "text": [
         {
-          "insert": "Keep tree_change_id from every applied management operation. docs_management_restore previews restoring that change. Apply its reviewed tree hash to restore captured content. Restore refuses changed files, added descendants, occupied original paths, and active draft locks. It does not overwrite later work."
+          "insert": "Keep "
+        },
+        {
+          "insert": "tree_change_id",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " from every applied management change so you can preview and apply a guarded restore with "
+        },
+        {
+          "insert": "docs_management_restore",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []
     },
-    "full-management-16": {
-      "id": "full-management-16",
-      "type": "paragraph",
-      "props": {},
+    "mgmt-coord-1": {
+      "id": "mgmt-coord-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
-          "insert": "Management journals live under .changesets/file-management/<id>. They record the plan, captured bytes, application status, and hashes after application. Deleted bundles remain in the journal for recovery. Journals are not published documentation. A process or storage failure may require inspecting the retained journal. A failed rollback is reported explicitly."
+          "insert": "Guarded restore",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "mgmt-coord-1a"
+      ]
+    },
+    "mgmt-coord-1a": {
+      "id": "mgmt-coord-1a",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Restore refuses changed files, added descendants, occupied original paths, and active draft locks."
         }
       ],
       "children": []
     },
-    "full-management-17": {
-      "id": "full-management-17",
-      "type": "paragraph",
-      "props": {},
+    "mgmt-coord-2": {
+      "id": "mgmt-coord-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
-          "insert": "Document and sidecar locks coordinate edits in the shared runtime. Management checks the read set of its plan and the draft locks on affected files before it applies. The read set is the files that the plan moves, deletes, or rewrites, plus each file that references them. Separate service processes share no in-memory locks, so the apply refuses when one of them changed a read-set file."
+          "insert": "Recovery journals",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "mgmt-coord-2a",
+        "mgmt-coord-2b"
+      ]
+    },
+    "mgmt-coord-2a": {
+      "id": "mgmt-coord-2a",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Journals under "
+        },
+        {
+          "insert": ".changesets/file-management/<id>",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " store the plan, captured bytes, status, and post-apply hashes."
         }
       ],
       "children": []
     },
-    "full-management-18": {
-      "id": "full-management-18",
-      "type": "paragraph",
-      "props": {},
+    "mgmt-coord-2b": {
+      "id": "mgmt-coord-2b",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
-          "insert": "Symlinks, overlapping source/destination paths, destination collisions, invalid rewritten documents, and ambiguous asset paths are rejected. Management restore is distinct from docs_undo, which handles tracked content patches. Cross-project relocation is not an operation. Use each project's explicit tools and ownership."
+          "insert": "A failed rollback reports an explicit error and keeps the journal for inspection."
+        }
+      ],
+      "children": []
+    },
+    "mgmt-coord-3": {
+      "id": "mgmt-coord-3",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Locks and read sets",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "mgmt-coord-3a",
+        "mgmt-coord-3b"
+      ]
+    },
+    "mgmt-coord-3a": {
+      "id": "mgmt-coord-3a",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Before apply, the service checks draft locks and the read set of moved, deleted, rewritten, and referencing files."
+        }
+      ],
+      "children": []
+    },
+    "mgmt-coord-3b": {
+      "id": "mgmt-coord-3b",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Separate server processes share no memory locks, so external read-set edits refuse apply."
+        }
+      ],
+      "children": []
+    },
+    "mgmt-coord-4": {
+      "id": "mgmt-coord-4",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Rejected shapes and scope",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "mgmt-coord-4a",
+        "mgmt-coord-4b"
+      ]
+    },
+    "mgmt-coord-4a": {
+      "id": "mgmt-coord-4a",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "The service rejects symlinks, overlapping paths, collisions, invalid rewritten docs, and ambiguous asset paths."
+        }
+      ],
+      "children": []
+    },
+    "mgmt-coord-4b": {
+      "id": "mgmt-coord-4b",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Use "
+        },
+        {
+          "insert": "docs_undo",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for content patches, and run cross-project moves per project."
         }
       ],
       "children": []
@@ -305,10 +946,23 @@
       ],
       "children": []
     },
-    "full-management-20": {
-      "id": "full-management-20",
+    "mgmt-src-lead": {
+      "id": "mgmt-src-lead",
       "type": "paragraph",
       "props": {},
+      "text": [
+        {
+          "insert": "Four files own management planning, locking, MCP schemas, and agent workflow rules:"
+        }
+      ],
+      "children": []
+    },
+    "full-management-20": {
+      "id": "full-management-20",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
           "insert": "packages/docs-server/src/manage-files.ts",
@@ -320,15 +974,17 @@
           }
         },
         {
-          "insert": " owns preview planning, reference rewrites, file locking, recovery journals, and guarded restoration."
+          "insert": " owns preview planning, reference rewrites, file locking, recovery journals, and guarded restore."
         }
       ],
       "children": []
     },
     "full-management-21": {
       "id": "full-management-21",
-      "type": "paragraph",
-      "props": {},
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
           "insert": "packages/docs-server/src/store.ts",
@@ -347,8 +1003,10 @@
     },
     "full-management-22": {
       "id": "full-management-22",
-      "type": "paragraph",
-      "props": {},
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
           "insert": "packages/docs-mcp/src/tools.ts",
@@ -360,15 +1018,17 @@
           }
         },
         {
-          "insert": " owns typed schemas and adapters for external clients. The tool list is generated from these definitions and component actions."
+          "insert": " owns typed schemas and adapters for external clients."
         }
       ],
       "children": []
     },
     "full-management-23": {
       "id": "full-management-23",
-      "type": "paragraph",
-      "props": {},
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
           "insert": "Editor Workflow",
@@ -380,7 +1040,7 @@
           }
         },
         {
-          "insert": " teaches agents how to choose management and review tools. "
+          "insert": " teaches agents how to select management and review tools. "
         },
         {
           "insert": "docs_guidance",
@@ -398,7 +1058,7 @@
           }
         },
         {
-          "insert": ", so the next task reads a change to it."
+          "insert": "."
         }
       ],
       "children": []

@@ -42,7 +42,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Agents get the Docs workflow, the writing rules, and the component knowledge from the Docs tools, not from an installed skill. To change a rule, change its maintained source. "
+          "insert": "Agents read the Docs workflow, writing rules, and component knowledge from the Docs tools, not from an installed skill. To change a rule, edit its source. "
         },
         {
           "insert": "docs_begin",
@@ -51,7 +51,7 @@
           }
         },
         {
-          "insert": " loads the guidance again for each new task, so the next task reads the change."
+          "insert": " loads the current guidance for each new task, so the next task reads the change."
         }
       ],
       "children": []
@@ -84,7 +84,7 @@
       },
       "text": [
         {
-          "insert": "Maintained Sources"
+          "insert": "Guidance Sources"
         }
       ],
       "children": []
@@ -104,7 +104,7 @@
           }
         },
         {
-          "insert": " owns the external-agent workflow. "
+          "insert": " owns the external-agent workflow, which "
         },
         {
           "insert": "docs_guidance",
@@ -113,7 +113,7 @@
           }
         },
         {
-          "insert": " serves it as topic "
+          "insert": " serves as topic "
         },
         {
           "insert": "workflow",
@@ -122,15 +122,17 @@
           }
         },
         {
-          "insert": "."
+          "insert": ". Five source files assemble and serve the guidance topics:"
         }
       ],
       "children": []
     },
     "maintenance-4": {
       "id": "maintenance-4",
-      "type": "paragraph",
-      "props": {},
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
           "insert": "packages/docs-model/src/authoring-guidance.ts",
@@ -142,15 +144,26 @@
           }
         },
         {
-          "insert": " owns AUTHORING_BUNDLES, the standard and style document lists, component catalog assembly, and shared rendering."
+          "insert": " owns "
+        },
+        {
+          "insert": "AUTHORING_BUNDLES",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", standard and style bundle lists, component catalog assembly, and shared rendering."
         }
       ],
       "children": []
     },
     "maintenance-5": {
       "id": "maintenance-5",
-      "type": "paragraph",
-      "props": {},
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
           "insert": "packages/docs-model/src/components/index.ts",
@@ -162,15 +175,44 @@
           }
         },
         {
-          "insert": " registers component bundles. Each component manifest supplies authoring metadata with whenToUse, example, and docsPath."
+          "insert": " registers all 15 component bundles. Each manifest supplies "
+        },
+        {
+          "insert": "whenToUse",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "example",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and "
+        },
+        {
+          "insert": "docsPath",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []
     },
     "maintenance-6": {
       "id": "maintenance-6",
-      "type": "paragraph",
-      "props": {},
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
           "insert": "packages/docs-model/src/visual-component-guidance.ts",
@@ -182,15 +224,17 @@
           }
         },
         {
-          "insert": " owns the shared visual-selection text used with the component catalog."
+          "insert": " owns the shared visual-selection text served with the component catalog."
         }
       ],
       "children": []
     },
     "maintenance-7": {
       "id": "maintenance-7",
-      "type": "paragraph",
-      "props": {},
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
           "insert": "packages/docs-mcp/src/guidance.ts",
@@ -202,7 +246,7 @@
           }
         },
         {
-          "insert": " loads and validates canonical documents, hashes guidance sources, and splits the guidance into "
+          "insert": " loads and validates canonical docs, hashes guidance sources, and splits guidance into "
         },
         {
           "insert": "docs_guidance",
@@ -218,8 +262,10 @@
     },
     "skill-source-instructions": {
       "id": "skill-source-instructions",
-      "type": "paragraph",
-      "props": {},
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
           "insert": "packages/docs-mcp/src/instructions.ts",
@@ -240,7 +286,7 @@
           }
         },
         {
-          "insert": ", the prompt block that MCP clients load as the server instructions."
+          "insert": ", the prompt block that MCP clients load as server instructions."
         }
       ],
       "children": []
@@ -273,7 +319,7 @@
           }
         },
         {
-          "insert": " prompt block. It has no MCP prompts capability. Guidance is split into topics so a result stays small enough for a client to show inline."
+          "insert": " prompt block without MCP prompts. Guidance splits into topics so each reply stays small enough to show inline."
         }
       ],
       "children": []
@@ -320,10 +366,46 @@
       "props": {},
       "text": [
         {
-          "insert": "It returns the task ID, the pinned snapshot ID, and "
+          "insert": "It returns "
+        },
+        {
+          "insert": "task_id",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "snapshot_id",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
         },
         {
           "insert": "topics_read",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " with "
+        },
+        {
+          "insert": "style",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " marked read, and the compact XML "
+        },
+        {
+          "insert": "authoring_guide",
           "attributes": {
             "code": true
           }
@@ -484,7 +566,7 @@
           }
         },
         {
-          "insert": " prompt block tells the coding agent when to use those tools and to call "
+          "insert": " block tells agents to call "
         },
         {
           "insert": "docs_capabilities",
@@ -493,7 +575,43 @@
           }
         },
         {
-          "insert": " first. The topics hold the rules. They are rendered from the canonical corpus and manifests, and they are not independent standards."
+          "insert": " first and use typed tools. First use of a block through "
+        },
+        {
+          "insert": "docs_insert",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "docs_component_create",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", or "
+        },
+        {
+          "insert": "docs_component_read",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " with "
+        },
+        {
+          "insert": "task_id",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " pushes its XML micro-card."
         }
       ],
       "children": []
@@ -504,16 +622,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The catalog covers all 15 component bundles (including Chart, Stack, Call Stack, Component Tree, Pseudocode, File Explorer, and Canvas families). "
-        },
-        {
-          "insert": "docs_guidance",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " topic "
+          "insert": "The catalog covers all 15 component bundles, including Chart, Stack, Call Stack, Component Tree, Pseudocode, File Explorer, and Canvas families. Topic "
         },
         {
           "insert": "components",
@@ -522,7 +631,7 @@
           }
         },
         {
-          "insert": " returns the full catalog, and a component or family name returns its reference. Test a first task in each client to confirm instruction loading."
+          "insert": " returns the full catalog, and passing a component name returns its reference. Test a first task in each client to confirm instruction loading."
         }
       ],
       "children": []
@@ -542,20 +651,13 @@
     },
     "maintenance-13": {
       "id": "maintenance-13",
-      "type": "paragraph",
-      "props": {},
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
       "text": [
         {
-          "insert": "1. For wording and standards, read the canonical document through Docs tools, apply a typed edit, and run "
-        },
-        {
-          "insert": "docs_check",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " with the task ID. Edit the tool-use workflow on "
+          "insert": "Edit standards, style docs, or "
         },
         {
           "insert": "Editor Workflow",
@@ -567,40 +669,64 @@
           }
         },
         {
-          "insert": " the same way. Project-specific standards overrides are not implemented."
+          "insert": " through Docs tools, then run "
+        },
+        {
+          "insert": "docs_check",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Project-level standard overrides are not supported."
         }
       ],
       "children": []
     },
     "maintenance-14": {
       "id": "maintenance-14",
-      "type": "paragraph",
-      "props": {},
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
       "text": [
         {
-          "insert": "2. For component selection, update the component manifest authoring metadata and its canonical reference together. Only when the selection rule itself changes, change the shared visual guidance."
+          "insert": "Update a component manifest and its canonical reference together. Change the shared visual guidance only when the selection rule changes."
         }
       ],
       "children": []
     },
     "maintenance-15": {
       "id": "maintenance-15",
-      "type": "paragraph",
-      "props": {},
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
       "text": [
         {
-          "insert": "3. For a new component, register its bundle, state schema, typed actions, and rendering using the existing component contract. Add its canonical documentation and manifest metadata. A reference page alone does not implement editing tools."
+          "insert": "For a new component, register its bundle, schema, typed actions, renderer, and docs. A reference page alone adds no editing tools."
         }
       ],
       "children": []
     },
     "maintenance-16": {
       "id": "maintenance-16",
-      "type": "paragraph",
-      "props": {},
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
       "text": [
         {
-          "insert": "4. Begin a new authoring task. When imported TypeScript changed, restart the service first. Inspect docs_guidance for the changed component and verify a real typed edit."
+          "insert": "Restart the service if imported TypeScript changed, then start a new task. Inspect "
+        },
+        {
+          "insert": "docs_guidance",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and check a real typed edit."
         }
       ],
       "children": []
@@ -644,7 +770,16 @@
       "props": {},
       "text": [
         {
-          "insert": "The agent-kernel docs-writer context at agent-kernel/catalog/docs-writer/context/index.ts uses the shared authoring-guidance renderer. Its prompt, model configuration, context loading, and staged editing sessions remain owned by that agent. External MCP edits do not run that agent."
+          "insert": "The "
+        },
+        {
+          "insert": "agent-kernel/catalog/docs-writer/context/index.ts",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " context uses the shared authoring-guidance renderer. That agent keeps ownership of its prompt, model config, context loading, and staged sessions. External MCP edits never run that agent."
         }
       ],
       "children": []
@@ -655,7 +790,7 @@
       "props": {},
       "text": [
         {
-          "insert": "PromptKit remains responsible for its own prompt machinery. This integration has no PromptKit editing adapter and does not turn every internal prompt into an MCP prompt. A future product service can follow the same separation between typed operations, maintained knowledge, and client installation. Such adapters must document their own state ownership and validation before claiming coverage."
+          "insert": "PromptKit owns its prompt system, and this integration includes no PromptKit editing adapter. Future product services can follow the same split between typed operations, kept knowledge, and client install. Each adapter must document its state ownership and validation before claiming coverage."
         }
       ],
       "children": []

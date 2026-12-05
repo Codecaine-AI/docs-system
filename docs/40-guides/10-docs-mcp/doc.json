@@ -10,8 +10,10 @@
       "props": {},
       "children": [
         "maintenance-0",
-        "central-host-guide-link",
         "maintenance-1",
+        "central-host-guide-link",
+        "mcp-procedures-h",
+        "mcp-procedures-lead",
         "maintenance-2",
         "maintenance-3",
         "maintenance-4",
@@ -25,27 +27,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Start with the procedure that matches the change. These guides cover the local development checkout and its external coding-agent connections."
-        }
-      ],
-      "children": []
-    },
-    "central-host-guide-link": {
-      "id": "central-host-guide-link",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Run the Central Docs Service",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "40-guides/30-run-central-docs"
-            }
-          }
-        },
-        {
-          "insert": " covers the signed installation on port 4820. Its managed runtime updates automatically. Manual daemon restart instructions apply to standalone installations."
+          "insert": "Select the procedure that matches your change. These guides cover the local development checkout and its external coding-agent connections."
         }
       ],
       "children": []
@@ -70,10 +52,58 @@
       ],
       "children": []
     },
-    "maintenance-2": {
-      "id": "maintenance-2",
+    "central-host-guide-link": {
+      "id": "central-host-guide-link",
+      "type": "callout",
+      "props": {
+        "tone": "info"
+      },
+      "text": [
+        {
+          "insert": "Run the Central Docs Service",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "40-guides/30-run-central-docs"
+            }
+          }
+        },
+        {
+          "insert": " covers the signed installation on port 4820. Its managed runtime updates on save, while manual restarts apply to standalone installs."
+        }
+      ],
+      "children": []
+    },
+    "mcp-procedures-h": {
+      "id": "mcp-procedures-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Maintenance Guides"
+        }
+      ],
+      "children": []
+    },
+    "mcp-procedures-lead": {
+      "id": "mcp-procedures-lead",
       "type": "paragraph",
       "props": {},
+      "text": [
+        {
+          "insert": "Each guide covers one stage of client connection, authoring guidance, or service operation."
+        }
+      ],
+      "children": []
+    },
+    "maintenance-2": {
+      "id": "maintenance-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
           "insert": "Client Setup and Project Discovery",
@@ -92,8 +122,10 @@
     },
     "maintenance-3": {
       "id": "maintenance-3",
-      "type": "paragraph",
-      "props": {},
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
           "insert": "Guidance and Component Knowledge",
@@ -105,15 +137,17 @@
           }
         },
         {
-          "insert": " identifies the maintained sources and explains how to change them."
+          "insert": " lists the kept guidance sources and explains how to change them."
         }
       ],
       "children": []
     },
     "maintenance-4": {
       "id": "maintenance-4",
-      "type": "paragraph",
-      "props": {},
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
           "insert": "Synchronization and Updates",
@@ -125,15 +159,17 @@
           }
         },
         {
-          "insert": " maps each change to regeneration, installation, restart, and verification."
+          "insert": " maps each change to reload, install, and check steps."
         }
       ],
       "children": []
     },
     "maintenance-5": {
       "id": "maintenance-5",
-      "type": "paragraph",
-      "props": {},
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
           "insert": "Validation and Recovery",
@@ -145,15 +181,17 @@
           }
         },
         {
-          "insert": " provides repeatable acceptance checks and failure recovery."
+          "insert": " gives repeatable acceptance checks and failure recovery steps."
         }
       ],
       "children": []
     },
     "full-management-0": {
       "id": "full-management-0",
-      "type": "paragraph",
-      "props": {},
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
           "insert": "Document and Asset Management",
@@ -165,7 +203,7 @@
           }
         },
         {
-          "insert": " covers section renumbering, shared assets, titles, review tools, and restoration."
+          "insert": " covers section moves, shared assets, page titles, review tools, and restoration."
         }
       ],
       "children": []

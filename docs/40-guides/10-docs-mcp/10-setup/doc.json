@@ -12,15 +12,13 @@
         "maintenance-0",
         "maintenance-1",
         "maintenance-2",
-        "maintenance-3",
         "maintenance-4",
-        "maintenance-5",
         "maintenance-6",
-        "maintenance-7",
         "maintenance-8",
         "maintenance-9",
         "maintenance-10",
         "maintenance-11",
+        "setup-retired-skills-h",
         "setup-retired-skills",
         "setup-retired-skills-root",
         "setup-retired-skills-owner",
@@ -46,7 +44,16 @@
       "props": {},
       "text": [
         {
-          "insert": "Run commands from the docs-system repository unless a step names another directory. This installation references the development checkout through absolute paths. Keep Bun and the checkout available to each client."
+          "insert": "Run commands from the "
+        },
+        {
+          "insert": "docs-system",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " repo unless a step names another folder. This install references the local checkout through absolute paths. Keep Bun and the checkout available to each client."
         }
       ],
       "children": []
@@ -66,14 +73,18 @@
     },
     "maintenance-2": {
       "id": "maintenance-2",
-      "type": "paragraph",
-      "props": {},
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
       "text": [
         {
-          "insert": "1. Install workspace dependencies from the parent Core directory. Its workspace lockfile owns the linked package dependencies."
+          "insert": "Install workspace dependencies from the parent Core folder. Its lockfile owns the linked package dependencies."
         }
       ],
-      "children": []
+      "children": [
+        "maintenance-3"
+      ]
     },
     "maintenance-3": {
       "id": "maintenance-3",
@@ -90,14 +101,27 @@
     },
     "maintenance-4": {
       "id": "maintenance-4",
-      "type": "paragraph",
-      "props": {},
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
       "text": [
         {
-          "insert": "2. Preview the installation. Use --clients codex,claude,pi to select clients, or omit the flag for all three. Preview does not change client files."
+          "insert": "Preview the install without changing client files. Pass "
+        },
+        {
+          "insert": "--clients codex,claude,pi",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to select clients, or omit it for all three."
         }
       ],
-      "children": []
+      "children": [
+        "maintenance-5"
+      ]
     },
     "maintenance-5": {
       "id": "maintenance-5",
@@ -114,14 +138,18 @@
     },
     "maintenance-6": {
       "id": "maintenance-6",
-      "type": "paragraph",
-      "props": {},
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
       "text": [
         {
-          "insert": "3. Write the installation and save its report. Changed files receive backups. The saved report is the input to the guarded restore command."
+          "insert": "Write the install and save its report for guarded restore. Changed files receive backups before overwrite."
         }
       ],
-      "children": []
+      "children": [
+        "maintenance-7"
+      ]
     },
     "maintenance-7": {
       "id": "maintenance-7",
@@ -131,18 +159,29 @@
       },
       "text": [
         {
-          "insert": "bun packages/docs-mcp/src/cli.ts install --write > /tmp/codecaine-docs-install.json\nbun packages/docs-mcp/src/cli.ts doctor"
+          "insert": "bun packages/docs-mcp/src/cli.ts install --write \\\n  > /tmp/codecaine-docs-install.json\nbun packages/docs-mcp/src/cli.ts doctor"
         }
       ],
       "children": []
     },
     "maintenance-8": {
       "id": "maintenance-8",
-      "type": "paragraph",
-      "props": {},
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
       "text": [
         {
-          "insert": "4. Restart Codex and Claude Code. In pi, run /reload. Open a new task in the target workspace so the client loads the Docs tools. The agent calls "
+          "insert": "Restart Codex and Claude Code, or run "
+        },
+        {
+          "insert": "/reload",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in pi. Start a new task so the agent calls "
         },
         {
           "insert": "docs_capabilities",
@@ -151,7 +190,7 @@
           }
         },
         {
-          "insert": " first for the projects and the guidance topics."
+          "insert": " first."
         }
       ],
       "children": []
@@ -180,15 +219,87 @@
         "rows": [
           [
             "Codex",
-            "MCP stdio entry mcp_servers.docs-system in ~/.codex/config.toml. CODEX_HOME changes the config directory."
+            [
+              {
+                "insert": "MCP stdio entry "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "mcp_servers.docs-system"
+              },
+              {
+                "insert": " in "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "~/.codex/config.toml"
+              },
+              {
+                "insert": ". "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "CODEX_HOME"
+              },
+              {
+                "insert": " overrides the config folder."
+              }
+            ]
           ],
           [
             "Claude Code",
-            "MCP stdio entry mcpServers.docs-system in ~/.claude.json."
+            [
+              {
+                "insert": "MCP stdio entry "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "mcpServers.docs-system"
+              },
+              {
+                "insert": " in "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "~/.claude.json"
+              },
+              {
+                "insert": "."
+              }
+            ]
           ],
           [
             "pi Agent",
-            "~/.pi/agent/extensions/docs-system.ts imports the bridge from the checkout. PI_CODING_AGENT_DIR changes the pi directory."
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "~/.pi/agent/extensions/docs-system.ts"
+              },
+              {
+                "insert": " imports the checkout bridge. "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "PI_CODING_AGENT_DIR"
+              },
+              {
+                "insert": " overrides the pi folder."
+              }
+            ]
           ]
         ]
       },
@@ -200,7 +311,38 @@
       "props": {},
       "text": [
         {
-          "insert": "The installer preserves unrelated settings and refuses an unmanaged entry with the same name. It removes the codecaine-docs entries and the pi bridge that earlier installs wrote, and it leaves unmanaged codecaine-docs entries in place. Its --home option supports alternate home directories. Custom Claude paths require installer API options, because the CLI does not expose every custom path setting. Inspect the preview before writing a customized installation."
+          "insert": "The installer keeps unrelated settings and refuses an unmanaged entry with the same name. It removes earlier installer-owned "
+        },
+        {
+          "insert": "codecaine-docs",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " entries and pi bridges, while unmanaged entries stay untouched. Use "
+        },
+        {
+          "insert": "--home",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for an alternate home folder. Custom paths for Claude must use the installer API options, so inspect the preview before writing."
+        }
+      ],
+      "children": []
+    },
+    "setup-retired-skills-h": {
+      "id": "setup-retired-skills-h",
+      "type": "heading",
+      "props": {
+        "level": 3
+      },
+      "text": [
+        {
+          "insert": "Retired Skill Copies"
         }
       ],
       "children": []
@@ -211,7 +353,25 @@
       "props": {},
       "text": [
         {
-          "insert": "Earlier installs also wrote docs-system and codecaine-docs skill copies, and the installer removes the files they wrote. For Codex or pi, it checks "
+          "insert": "Earlier installs wrote "
+        },
+        {
+          "insert": "docs-system",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "codecaine-docs",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " skill copies, and the installer removes the generated files they own. For Codex or pi, it checks "
         },
         {
           "insert": "~/.agents/skills",
@@ -220,7 +380,16 @@
           }
         },
         {
-          "insert": ". For Claude Code, it checks the skills folder of the Claude directory."
+          "insert": ". For Claude Code, it checks the "
+        },
+        {
+          "insert": "skills",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " folder inside the Claude config folder."
         }
       ],
       "children": []
@@ -231,7 +400,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The installer and doctor skip a skills folder that is a symlink or sits under a symlink inside the home directory. Another tool, such as a config sync, manages that folder."
+          "insert": "The installer and doctor skip any skills folder that is a symlink or sits under a symlink inside the home folder. Another tool manages that folder."
         }
       ],
       "children": []
@@ -242,7 +411,25 @@
       "props": {},
       "text": [
         {
-          "insert": "A copy is installer-owned when it is a real directory, its SKILL.md frontmatter names the skill, and its snapshot.json has the generated shape."
+          "insert": "A copy is installer-owned when it is a real folder, its "
+        },
+        {
+          "insert": "SKILL.md",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " frontmatter names the skill, and its "
+        },
+        {
+          "insert": "snapshot.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " matches the generated shape."
         }
       ],
       "children": []
@@ -253,7 +440,52 @@
       "props": {},
       "text": [
         {
-          "insert": "From an installer-owned copy, the installer removes the regular files references/standards.md, references/components.md, and references/components/<name>.md for each registered component, then snapshot.json and SKILL.md."
+          "insert": "From an installer-owned copy, the installer removes "
+        },
+        {
+          "insert": "references/standards.md",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "references/components.md",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and "
+        },
+        {
+          "insert": "references/components/<name>.md",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for each component, then "
+        },
+        {
+          "insert": "snapshot.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "SKILL.md",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": [
@@ -279,7 +511,22 @@
       "props": {},
       "text": [
         {
-          "insert": "SKILL.md and snapshot.json go last, so an install that stops partway still finds the copy on the next run."
+          "insert": "SKILL.md",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "snapshot.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " go last, so a partial install still finds the copy on the next run."
         }
       ],
       "children": []
@@ -325,7 +572,43 @@
       "props": {},
       "text": [
         {
-          "insert": "A single connection routes operations to explicit project IDs. Start in a project to work on its docs, or in Core to discover multiple declared projects. Discovery uses the workspace itself, members.json directory entries, supported package workspace patterns, and explicit projects in codecaine.docs.json. It does not scan the whole machine."
+          "insert": "One connection routes calls to explicit project IDs. Start in a project for its docs, or in Core to discover multiple declared projects. Discovery reads the workspace itself, "
+        },
+        {
+          "insert": "members.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " folder entries, supported "
+        },
+        {
+          "insert": "package.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " workspace globs, and "
+        },
+        {
+          "insert": "projects",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "codecaine.docs.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". It never scans the whole machine."
         }
       ],
       "children": []
@@ -349,7 +632,34 @@
       "props": {},
       "text": [
         {
-          "insert": "The workspace defaults to --workspace, then CLAUDE_PROJECT_DIR, then the process working directory. MCP roots can update the client workspace. pi passes its session directory. If discovery is wrong, explicitly supply the intended absolute workspace to docs_capabilities and begin a new task there."
+          "insert": "Workspace resolution checks "
+        },
+        {
+          "insert": "--workspace",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", then "
+        },
+        {
+          "insert": "CLAUDE_PROJECT_DIR",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", then the current working folder. MCP roots can update the client workspace, and the pi client passes its session folder. If discovery is incorrect, pass the absolute workspace path to "
+        },
+        {
+          "insert": "docs_capabilities",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and start a new task there."
         }
       ],
       "children": []
@@ -360,7 +670,34 @@
       "props": {},
       "text": [
         {
-          "insert": "Use this optional configuration in a project or umbrella workspace. Omit projects for a single repository. The docsRoot directory must contain at least one valid normalized doc.json bundle."
+          "insert": "Add this optional config to a project or umbrella workspace, and omit "
+        },
+        {
+          "insert": "projects",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for one repo. The "
+        },
+        {
+          "insert": "docsRoot",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " folder must hold at least one valid normalized "
+        },
+        {
+          "insert": "doc.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " bundle."
         }
       ],
       "children": []
@@ -384,7 +721,25 @@
       "props": {},
       "text": [
         {
-          "insert": "Member paths must remain inside the workspace. docsRoot must remain inside its project, including after resolving symlinks. Absolute member paths and recursive ** globs are unsupported. Declare explicit relative members instead. Markdown-only repositories are not migrated; malformed candidate bundles produce discovery warnings."
+          "insert": "Member paths must stay inside the workspace, and "
+        },
+        {
+          "insert": "docsRoot",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " must stay inside its project after resolving symlinks. Absolute member paths and recursive "
+        },
+        {
+          "insert": "**",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " globs are unsupported, so declare explicit relative members instead. Discovery ignores Markdown-only repos and reports malformed bundles as warnings."
         }
       ],
       "children": []
@@ -395,7 +750,16 @@
       "props": {},
       "text": [
         {
-          "insert": "Project IDs depend on the project name and canonical docs-root path. After moving or renaming a checkout, rediscover. For a prompt that edits two projects, use the two returned IDs on separate tool calls and check each changed page. There is no cross-project transaction or rollback."
+          "insert": "Project IDs depend on the project name and canonical "
+        },
+        {
+          "insert": "docsRoot",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " path, so rediscover after moving or renaming a checkout. When editing two projects, pass each returned ID on separate calls and check every changed page. Cross-project edits have no shared transaction or rollback."
         }
       ],
       "children": []
@@ -432,7 +796,7 @@
       "props": {},
       "text": [
         {
-          "insert": "This workbench uses the same editing service as the external clients. Valid tool edits become visible immediately. Existing standalone or kernel workbenches have separate process-local coordination. Finish their edits before editing the same documents through MCP."
+          "insert": "This workbench shares the editing service with external clients, so valid tool edits appear right away. Standalone or kernel workbenches keep separate local locks. Complete edits in those workbenches before editing the same pages through MCP."
         }
       ],
       "children": []
@@ -443,7 +807,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Website publication remains a separate build, export, or embedding integration over the corpus. Editing a document does not deploy it. The local MCP service is not the public website server."
+          "insert": "Website publication is a separate build, export, or embedding step over the corpus. Editing a document does not deploy it, and the local MCP service is not a public website server."
         }
       ],
       "children": []
