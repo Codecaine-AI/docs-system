@@ -255,7 +255,7 @@
           }
         },
         {
-          "insert": " only when each point compares the same fields and no short list fits."
+          "insert": " only when each point compares the same fields and no short list or other typed block fits."
         }
       ],
       "children": []
