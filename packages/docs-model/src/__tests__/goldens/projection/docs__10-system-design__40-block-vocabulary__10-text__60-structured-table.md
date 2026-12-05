@@ -1,4 +1,4 @@
-The structured-table family owns one block type, `structured-table`: a columns × rows grid of rich-text cells stored in typed props. Each cell is a plain string or a span array carrying inline marks. Use it for index tables, comparison matrices, and grids that agents edit cell by cell.
+The structured-table family owns one block type, `structured-table`: a columns × rows grid of rich-text cells stored in typed props. Each cell is a plain string or a span array carrying inline marks. Use it only when each row compares the same fields and no other typed block or short list fits. A comparison matrix or a grid that agents edit cell by cell fits it.
 
 ## Writing a Table
 

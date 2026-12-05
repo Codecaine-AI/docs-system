@@ -242,7 +242,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Fewer than 5 points belong in "
+          "insert": "Fewer than 5 points belong in a short list, or in a "
         },
         {
           "insert": "Structured table",
@@ -254,7 +254,7 @@
           }
         },
         {
-          "insert": ". Qualitative 0-to-1 priority scores belong in a "
+          "insert": " when each point compares the same fields. Qualitative 0-to-1 priority scores belong in a "
         },
         {
           "insert": "Quadrant Chart",
