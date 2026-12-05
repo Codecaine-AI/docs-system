@@ -81,6 +81,8 @@ window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
 const container = document.getElementById('root')!;
 const slot = document.getElementById('slot')!;
 let handle: DraftEditorHandle | null = null;
+const editableSeen = new Set<string>();
+let editableWatch: MutationObserver | null = null;
 let statuses: Array<DraftEditorStatus> = [];
 let navigations: Array<string> = [];
 
@@ -142,6 +144,21 @@ const api = {
   videos: () => container.querySelectorAll('[data-doc-node="docVideo"]').length,
   links: () => container.querySelectorAll('.ProseMirror a[href]').length,
   editable: () => container.querySelector('.ProseMirror')?.getAttribute('contenteditable') ?? null,
+  /** Starts recording every `contenteditable` value the editor's element has, from before it mounts. */
+  watchEditable: () => {
+    editableSeen.clear();
+    editableWatch?.disconnect();
+    editableWatch = new MutationObserver((records) => {
+      for (const { target, oldValue } of records) {
+        if (oldValue !== null && target instanceof Element && target.matches('.ProseMirror')) editableSeen.add(oldValue);
+      }
+      for (const editor of container.querySelectorAll('.ProseMirror')) editableSeen.add(editor.getAttribute('contenteditable') ?? '');
+    });
+    editableWatch.observe(container, {
+      subtree: true, childList: true, attributes: true, attributeFilter: ['contenteditable'], attributeOldValue: true,
+    });
+  },
+  editableSeen: () => [...editableSeen],
   saves: () => saved.length,
   statuses: () => [...statuses],
   navigations: () => [...navigations],

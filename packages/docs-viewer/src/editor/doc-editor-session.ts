@@ -397,13 +397,21 @@ export class DocEditorSession implements RegisteredEditor {
     this.view = element.ownerDocument.defaultView;
     this.baseDoc = input.document;
     this.lastSeededDoc = input.document;
-    this.editor = new Editor({
+    const startsEditable = input.host.isEditable?.() ?? true;
+    // tiptap makes its view before the view has plugins, and tiptap's own `editable` is a plugin
+    // prop: a doc that starts locked would be `contenteditable="true"` until the plugins arrive.
+    // As a direct prop it holds from the view's first DOM, so such a doc is never editable.
+    let made: Editor | undefined;
+    const editorProps = {
+      attributes: EDITOR_ATTRIBUTES,
+      editable: () => made?.options.editable ?? startsEditable,
+    };
+    this.editor = made = new Editor({
       element,
       extensions: docEditorExtensions(input.context, nodeViewLayer, () => this.input.host.uploadAsset),
       content: docContent(input.document),
-      // A doc that starts locked is never editable, not even for one frame.
-      editable: input.host.isEditable?.() ?? true,
-      editorProps: { attributes: EDITOR_ATTRIBUTES },
+      editable: startsEditable,
+      editorProps,
       // tiptap's setEditable emits an update with no doc change: it is not an edit.
       onUpdate: ({ editor, transaction, appendedTransactions }) => {
         if (transaction.docChanged || appendedTransactions.some((tr) => tr.docChanged)) this.onUpdate(editor);
@@ -413,7 +421,7 @@ export class DocEditorSession implements RegisteredEditor {
     // Main's editor (@tiptap/react) called setOptions after it mounted, which set the
     // view's attributes to exactly these and so dropped tiptap's default role="textbox".
     // Do the same, so the editor root's DOM and accessibility tree match main's.
-    this.editor.setOptions({ editorProps: { attributes: EDITOR_ATTRIBUTES } });
+    this.editor.setOptions({ editorProps });
     this.saved = this.snapshot();
     this.view?.addEventListener("beforeunload", this.onBeforeUnload);
     if (input.changedBlockIds) setChangedFlashIds(this.editor, input.changedBlockIds);

@@ -54,9 +54,12 @@ test('typing reaches the editor, flush() saves it, and destroy() leaves nothing'
 
 test('a non-editable editor keeps its ids but takes no typing, task toggle or added row, and setEditable(true) edits again', async () => {
   const { page, call } = check;
+  await call('watchEditable');
   await call('mount', { path: 'controls', editable: false });
   const editor = page.locator('#root .ProseMirror');
   await hasCount(editor, 1);
+  // Mounted locked, the editor was never editable on the way.
+  expect(await call<Array<string>>('editableSeen')).toEqual(['false']);
   const checkbox = page.locator('#root [role="checkbox"]');
   const addRow = page.locator('#root').getByRole('button', { name: 'Add row' });
   const bodyRows = page.locator('#root [data-structured-table-surface] tbody tr');
