@@ -516,7 +516,7 @@
       "props": {
         "operations": [
           {
-            "description": "Replace diagram structure with a complete whole-program rewrite. Styling never appears in the program. Forwarded to the sequence authority.",
+            "description": "Replace diagram structure with a complete whole-program rewrite without styling. The server and MCP layers wrap the sequence engine result in their response envelopes.",
             "exampleCall": "sequence.setProgram({\n  program: \"participant 1 text=user kind=actor\\nparticipant 2 text=api\\n\\nseq\\n  1 > 2 text=\\\"POST /sessions\\\"\\n  2 --> 1 text=\\\"201 Created\\\"\"\n})",
             "kind": "action",
             "name": "sequence.setProgram",
@@ -528,10 +528,10 @@
                 "type": "string"
               }
             ],
-            "returns": "SequencePatchResult"
+            "returns": "{ ok: true, document: SequenceDocument }"
           },
           {
-            "description": "Deep-merge visual style one level across element groups. Pass null to clear a field or group, and omit fields to keep them. Forwarded to the sequence authority.",
+            "description": "Deep-merge visual style one level across element groups, passing null to clear a field or group. The server and MCP layers wrap the sequence engine result in their response envelopes.",
             "exampleCall": "sequence.setStyle({\n  style: { accent: \"#0b6e99\", note: { fill: \"#f6f7f9\" } }\n})",
             "kind": "action",
             "name": "sequence.setStyle",
@@ -543,10 +543,10 @@
                 "type": "SequenceStylePatch"
               }
             ],
-            "returns": "SequencePatchResult"
+            "returns": "{ ok: true, document: SequenceDocument }"
           },
           {
-            "description": "Set the document title without changing structure or style. Forwarded to the sequence authority.",
+            "description": "Set the document title without changing structure or style. The server and MCP layers wrap the sequence engine result in their response envelopes.",
             "exampleCall": "sequence.setTitle({ title: \"Sign-in flow\" })",
             "kind": "action",
             "name": "sequence.setTitle",
@@ -558,7 +558,7 @@
                 "type": "string"
               }
             ],
-            "returns": "SequencePatchResult"
+            "returns": "{ ok: true, document: SequenceDocument }"
           }
         ],
         "title": "sequence forwarded patch operations"
@@ -1675,16 +1675,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The one doc-side hook: the border color of the placeholder card and the embed frame. It is registered as the sequence "
-        },
-        {
-          "insert": "border",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " token and falls back to "
+          "insert": "This token sets the border color of the placeholder card and embed frame, falling back to "
         },
         {
           "insert": "--border",
@@ -1693,7 +1684,16 @@
           }
         },
         {
-          "insert": "."
+          "insert": ". The viewer and workbench read all 15 "
+        },
+        {
+          "insert": "--docs-sequence-*",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " tokens across the frame and default diagram colors."
         }
       ],
       "children": []

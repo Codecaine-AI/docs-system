@@ -270,8 +270,8 @@ Five actions instantiate the Typed actions contract element:
         }
       ]
     }
-[action] process-outline.insertStep(path: number[], text: string, kind?: "step" | "note", trace?: boolean) -> ProcessOutlinePatch  # Insert a step at an index path. The last element is the insert position among the addressed sibling list.
-  path: number[]  # Index path. [i] inserts among roots, and [a, ..., i] inserts under the step addressed by the prefix.
+[action] process-outline.insertStep(path: integer[], text: string, kind?: "step" | "note", trace?: boolean) -> ProcessOutlinePatch  # Insert a step at an index path. The last element is the insert position among the addressed sibling list.
+  path: integer[]  # Index path. [i] inserts among roots, and [a, ..., i] inserts under the step addressed by the prefix.
   text: string  # Step text. Backticks mark code values.
   kind?: "step" | "note"  # Step kind. "note" is a clarification leaf, and default is "step".
   trace?: boolean  # Marks a step corresponding to a real trace event. Notes cannot carry this flag.
@@ -294,8 +294,8 @@ Five actions instantiate the Typed actions contract element:
         }
       ]
     }
-[action] process-outline.setStepText(path: number[], text: string, trace?: boolean) -> ProcessOutlinePatch  # Replace the text of the step at an index path.
-  path: number[]  # Index path of the step, for example [0, 2] for the third child of the first root.
+[action] process-outline.setStepText(path: integer[], text: string, trace?: boolean) -> ProcessOutlinePatch  # Replace the text of the step at an index path.
+  path: integer[]  # Index path of the step, for example [0, 2] for the third child of the first root.
   text: string  # Replacement step text. Backticks mark code values.
   trace?: boolean  # Set or clear the trace mark. Omit to preserve it. Notes cannot be trace-marked.
   Example call:
@@ -315,8 +315,8 @@ Five actions instantiate the Typed actions contract element:
         }
       ]
     }
-[action] process-outline.removeStep(path: number[]) -> ProcessOutlinePatch  # Remove the step at an index path together with its entire subtree.
-  path: number[]  # Index path of the step to remove, for example [0, 2].
+[action] process-outline.removeStep(path: integer[]) -> ProcessOutlinePatch  # Remove the step at an index path together with its entire subtree.
+  path: integer[]  # Index path of the step to remove, for example [0, 2].
   Example call:
     process-outline.removeStep({ path: [0, 1] })
   Returns ProcessOutlinePatch:
@@ -330,9 +330,9 @@ Five actions instantiate the Typed actions contract element:
         }
       ]
     }
-[action] process-outline.moveStep(from: number[], to: number[]) -> ProcessOutlinePatch  # Move the step at from (with its subtree) to the insert position to. Resolves to after detaching the step.
-  from: number[]  # Index path of the step to move.
-  to: number[]  # Insertion index path (last element is insert position), resolved after detaching the step.
+[action] process-outline.moveStep(from: integer[], to: integer[]) -> ProcessOutlinePatch  # Move the step at from (with its subtree) to the insert position to. Resolves to after detaching the step.
+  from: integer[]  # Index path of the step to move.
+  to: integer[]  # Insertion index path (last element is insert position), resolved after detaching the step.
   Example call:
     process-outline.moveStep({ from: [0, 1], to: [0, 0] })
   Returns ProcessOutlinePatch:
@@ -442,7 +442,7 @@ Run Mode
 
 ## Theme
 
-The `process-outline` entry in `THEME_TOKEN_REGISTRY` registers 52 tokens (21 colors, 24 lengths, and 7 numbers) in `components/process-outline.json`. The table highlights the core variables and their light and dark defaults in `semantic.css`.
+The `process-outline` entry in `THEME_TOKEN_REGISTRY` registers 52 tokens (21 colors, 24 lengths, and 7 numbers) in `components/process-outline.json`. The table highlights the core variables and their light and dark defaults in `semantic-light-blocks.css` and `semantic-dark-blocks.css`.
 
 - Style rail
 
@@ -472,8 +472,8 @@ The `process-outline` entry in `THEME_TOKEN_REGISTRY` registers 52 tokens (21 co
 | --docs-process-outline-rail | color-mix(in srgb, var(--docs-ink) 45%, var(--docs-panel)) light · color-mix(in srgb, var(--docs-ink) 75%, transparent) dark | Rails and elbows at every depth |
 | --docs-process-outline-cycle-1..6 | --docs-cat-1, -3, -5, -4, -2, -6 | Note accent and selection tint only |
 | --docs-process-outline-keyword-fg | #AF00DB light · #C586C0 dark | Loop keywords, the VS Code control colour, at keyword-weight 500 |
-| --docs-process-outline-note-fg | #008000 light · #6A9955 dark | Note text, the VS Code comment colour |
-| --docs-process-outline-note-bullet | #008000 light · #6A9955 dark | The // note marker |
+| --docs-process-outline-note-fg | var(--docs-muted) | Note text |
+| --docs-process-outline-note-bullet | var(--docs-muted) | The // note marker |
 | --docs-process-outline-code-bg | --docs-chip-bg | Chip fill |
 | --docs-process-outline-indent | 28px | Horizontal inset per nesting level |
 | --docs-process-outline-row-gap | 4px | Vertical gap between sibling rows |
@@ -483,7 +483,7 @@ The `process-outline` entry in `THEME_TOKEN_REGISTRY` registers 52 tokens (21 co
 | --docs-process-outline-line-height | 24px | Step line height, the elbow meets half of it |
 | --docs-process-outline-text-size | 13.5px | Step text size |
 | --docs-process-outline-root-text-size | 13.5px | Root title text size |
-| --docs-process-outline-branch-weight | 600 | Phase line weight |
+| --docs-process-outline-branch-weight | 700 (var(--ds-font-weight-bold)) | Phase line weight |
 | --docs-process-outline-step-weight | 400 | Nested step weight |
 | --docs-process-outline-note-text-size | 13.5px | Note text size |
 | --docs-process-outline-note-line-height | 21px | Note line height |

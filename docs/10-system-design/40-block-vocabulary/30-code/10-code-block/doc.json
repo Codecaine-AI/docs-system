@@ -2008,7 +2008,16 @@
       "props": {},
       "text": [
         {
-          "insert": "The label is the declared language when a grammar or alias matches, else a JSON sniff, else escaped plain text with no label. The label can never disagree with tokenization."
+          "insert": "The label uses the declared grammar or alias, or runs a JSON sniff only when "
+        },
+        {
+          "insert": "language",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " is absent or blank. An explicit unknown language skips sniffing and renders as plain text with no label."
         }
       ],
       "children": []
@@ -2301,7 +2310,7 @@
           }
         },
         {
-          "insert": " pair validated against 44 code tokens in "
+          "insert": " pair validated against 45 code tokens in "
         },
         {
           "insert": "THEME_TOKEN_REGISTRY",

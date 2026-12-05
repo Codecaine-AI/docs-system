@@ -64,19 +64,19 @@ Three actions are lifted at module load from the engine's `SEQUENCE_AGENT_PATCH_
 **sequence forwarded patch operations**
 
 ```
-[action] sequence.setProgram(program: string) -> SequencePatchResult  # Replace diagram structure with a complete whole-program rewrite. Styling never appears in the program. Forwarded to the sequence authority.
+[action] sequence.setProgram(program: string) -> { ok: true, document: SequenceDocument }  # Replace diagram structure with a complete whole-program rewrite without styling. The server and MCP layers wrap the sequence engine result in their response envelopes.
   program: string  # Complete sequence program text declaring all participants and seq items.
   Example call:
     sequence.setProgram({
       program: "participant 1 text=user kind=actor\nparticipant 2 text=api\n\nseq\n  1 > 2 text=\"POST /sessions\"\n  2 --> 1 text=\"201 Created\""
     })
-[action] sequence.setStyle(style: SequenceStylePatch) -> SequencePatchResult  # Deep-merge visual style one level across element groups. Pass null to clear a field or group, and omit fields to keep them. Forwarded to the sequence authority.
+[action] sequence.setStyle(style: SequenceStylePatch) -> { ok: true, document: SequenceDocument }  # Deep-merge visual style one level across element groups, passing null to clear a field or group. The server and MCP layers wrap the sequence engine result in their response envelopes.
   style: SequenceStylePatch  # Style patch object with shortcut fields or per-element groups (surface, participant, lifeline, message, activation, fragment, note).
   Example call:
     sequence.setStyle({
       style: { accent: "#0b6e99", note: { fill: "#f6f7f9" } }
     })
-[action] sequence.setTitle(title: string) -> SequencePatchResult  # Set the document title without changing structure or style. Forwarded to the sequence authority.
+[action] sequence.setTitle(title: string) -> { ok: true, document: SequenceDocument }  # Set the document title without changing structure or style. The server and MCP layers wrap the sequence engine result in their response envelopes.
   title: string  # New document title string.
   Example call:
     sequence.setTitle({ title: "Sign-in flow" })
@@ -193,7 +193,7 @@ The `sequence` entry of `THEME_TOKEN_REGISTRY` (`theme-folders/index.ts`) regist
 
 - `--docs-sequence-border`
 
-  - The one doc-side hook: the border color of the placeholder card and the embed frame. It is registered as the sequence `border` token and falls back to `--border`.
+  - This token sets the border color of the placeholder card and embed frame, falling back to `--border`. The viewer and workbench read all 15 `--docs-sequence-*` tokens across the frame and default diagram colors.
 
 - Engine-side painting
 

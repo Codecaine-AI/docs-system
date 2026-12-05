@@ -452,6 +452,12 @@
                 "name": "from",
                 "required": false,
                 "type": "string"
+              },
+              {
+                "description": "Group color. A folder color carries to its subtree.",
+                "name": "color",
+                "required": false,
+                "type": "\"gray\" | \"red\" | \"orange\" | \"yellow\" | \"green\" | \"teal\" | \"blue\" | \"violet\" | \"pink\""
               }
             ],
             "name": "entries",
@@ -494,6 +500,12 @@
                 "name": "change",
                 "required": false,
                 "type": "\"added\" | \"removed\" | \"modified\" | \"renamed\""
+              },
+              {
+                "description": "Group color. A folder color carries to its subtree.",
+                "name": "color",
+                "required": false,
+                "type": "\"gray\" | \"red\" | \"orange\" | \"yellow\" | \"green\" | \"teal\" | \"blue\" | \"violet\" | \"pink\""
               }
             ],
             "returnShape": {
@@ -524,6 +536,12 @@
                       "name": "from",
                       "required": false,
                       "type": "string"
+                    },
+                    {
+                      "description": "Group color. A folder color carries to its subtree.",
+                      "name": "color",
+                      "required": false,
+                      "type": "\"gray\" | \"red\" | \"orange\" | \"yellow\" | \"green\" | \"teal\" | \"blue\" | \"violet\" | \"pink\""
                     }
                   ],
                   "name": "entries",
@@ -574,6 +592,12 @@
                       "name": "from",
                       "required": false,
                       "type": "string"
+                    },
+                    {
+                      "description": "Group color. A folder color carries to its subtree.",
+                      "name": "color",
+                      "required": false,
+                      "type": "\"gray\" | \"red\" | \"orange\" | \"yellow\" | \"green\" | \"teal\" | \"blue\" | \"violet\" | \"pink\""
                     }
                   ],
                   "name": "entries",
@@ -996,6 +1020,18 @@
                       "type": "string"
                     },
                     {
+                      "description": "Structured object return contract and matching JSON example.",
+                      "name": "returnShape",
+                      "required": false,
+                      "type": "ReturnShape"
+                    },
+                    {
+                      "description": "One real call with literal values.",
+                      "name": "exampleCall",
+                      "required": false,
+                      "type": "string"
+                    },
+                    {
                       "description": "Operation category badge.",
                       "name": "kind",
                       "required": false,
@@ -1102,6 +1138,18 @@
                       "type": "string"
                     },
                     {
+                      "description": "Structured object return contract and matching JSON example.",
+                      "name": "returnShape",
+                      "required": false,
+                      "type": "ReturnShape"
+                    },
+                    {
+                      "description": "One real call with literal values.",
+                      "name": "exampleCall",
+                      "required": false,
+                      "type": "string"
+                    },
+                    {
                       "description": "Operation category badge.",
                       "name": "kind",
                       "required": false,
@@ -1154,6 +1202,18 @@
                     {
                       "description": "Return type text.",
                       "name": "returns",
+                      "required": false,
+                      "type": "string"
+                    },
+                    {
+                      "description": "Structured object return contract and matching JSON example.",
+                      "name": "returnShape",
+                      "required": false,
+                      "type": "ReturnShape"
+                    },
+                    {
+                      "description": "One real call with literal values.",
+                      "name": "exampleCall",
                       "required": false,
                       "type": "string"
                     },
@@ -1846,7 +1906,7 @@
           }
         },
         {
-          "insert": " (22 colors, 14 lengths, and 4 numbers). Untouched "
+          "insert": " (22 colors, 15 lengths, and 3 numbers). Untouched "
         },
         {
           "insert": "--docs-interaction-*",
@@ -1855,7 +1915,7 @@
           }
         },
         {
-          "insert": " colors inherit from matching "
+          "insert": " colors inherit from "
         },
         {
           "insert": "--docs-shape-*",
@@ -1864,7 +1924,25 @@
           }
         },
         {
-          "insert": " tokens. See "
+          "insert": ", "
+        },
+        {
+          "insert": "--docs-ink",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", or "
+        },
+        {
+          "insert": "--syntax-*",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". See "
         },
         {
           "insert": "Theming",
@@ -1943,7 +2021,7 @@
           ],
           [
             "padX, headerPadY, rowPad",
-            "--docs-interaction-pad-x/pad-y",
+            "--docs-interaction-pad-x, --docs-interaction-header-pad-y, --docs-interaction-row-pad",
             "Horizontal inset, operation row padding, and ledger row padding"
           ],
           [

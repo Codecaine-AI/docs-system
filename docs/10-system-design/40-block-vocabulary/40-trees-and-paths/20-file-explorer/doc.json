@@ -817,7 +817,7 @@
         "operations": [
           {
             "description": "Append a path entry with optional note, change marker, and color. Returns a revalidated props patch.",
-            "exampleCall": "file-explorer.addEntry({\n  path: \"packages/docs-model/src/components/file-tree/actions/update-entry.ts\",\n  change: \"added\"\n})",
+            "exampleCall": "file-explorer.addEntry({\n  path: \"packages/docs-model/src/components/file-tree/lint.ts\",\n  change: \"added\"\n})",
             "kind": "action",
             "name": "file-explorer.addEntry",
             "params": [
@@ -850,7 +850,7 @@
           },
           {
             "description": "Patch an entry's note, change, from, or color, or rename it in place with newPath. Returns a revalidated props patch.",
-            "exampleCall": "file-explorer.updateEntry({\n  path: \"packages/docs-model/src/components/file-tree/render.ts\",\n  newPath: \"packages/docs-model/src/components/file-tree/lib.ts\",\n  change: \"renamed\",\n  from: \"packages/docs-model/src/components/file-tree/render.ts\"\n})",
+            "exampleCall": "file-explorer.updateEntry({\n  path: \"packages/docs-model/src/components/file-tree/lib.ts\",\n  newPath: \"packages/docs-model/src/components/file-tree/tree-helpers.ts\",\n  change: \"renamed\",\n  from: \"packages/docs-model/src/components/file-tree/lib.ts\"\n})",
             "kind": "action",
             "name": "file-explorer.updateEntry",
             "params": [

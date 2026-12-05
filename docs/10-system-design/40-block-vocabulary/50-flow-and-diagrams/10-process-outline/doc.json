@@ -1708,7 +1708,7 @@
                 "description": "Index path. [i] inserts among roots, and [a, ..., i] inserts under the step addressed by the prefix.",
                 "name": "path",
                 "required": true,
-                "type": "number[]"
+                "type": "integer[]"
               },
               {
                 "description": "Step text. Backticks mark code values.",
@@ -1751,7 +1751,7 @@
                 "description": "Index path of the step, for example [0, 2] for the third child of the first root.",
                 "name": "path",
                 "required": true,
-                "type": "number[]"
+                "type": "integer[]"
               },
               {
                 "description": "Replacement step text. Backticks mark code values.",
@@ -1788,7 +1788,7 @@
                 "description": "Index path of the step to remove, for example [0, 2].",
                 "name": "path",
                 "required": true,
-                "type": "number[]"
+                "type": "integer[]"
               }
             ],
             "returnShape": {
@@ -1813,13 +1813,13 @@
                 "description": "Index path of the step to move.",
                 "name": "from",
                 "required": true,
-                "type": "number[]"
+                "type": "integer[]"
               },
               {
                 "description": "Insertion index path (last element is insert position), resolved after detaching the step.",
                 "name": "to",
                 "required": true,
-                "type": "number[]"
+                "type": "integer[]"
               }
             ],
             "returnShape": {
@@ -2742,7 +2742,16 @@
           "insert": ". The table highlights the core variables and their light and dark defaults in "
         },
         {
-          "insert": "semantic.css",
+          "insert": "semantic-light-blocks.css",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "semantic-dark-blocks.css",
           "attributes": {
             "code": true
           }
@@ -2985,12 +2994,12 @@
           ],
           [
             "--docs-process-outline-note-fg",
-            "#008000 light · #6A9955 dark",
-            "Note text, the VS Code comment colour"
+            "var(--docs-muted)",
+            "Note text"
           ],
           [
             "--docs-process-outline-note-bullet",
-            "#008000 light · #6A9955 dark",
+            "var(--docs-muted)",
             "The // note marker"
           ],
           [
@@ -3040,7 +3049,7 @@
           ],
           [
             "--docs-process-outline-branch-weight",
-            "600",
+            "700 (var(--ds-font-weight-bold))",
             "Phase line weight"
           ],
           [

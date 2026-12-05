@@ -313,7 +313,7 @@ The read surface wraps a line wider than the panel, and the edit surface scrolls
 
 - One resolution serves the header label and the tokens.
 
-  - The label is the declared language when a grammar or alias matches, else a JSON sniff, else escaped plain text with no label. The label can never disagree with tokenization.
+  - The label uses the declared grammar or alias, or runs a JSON sniff only when `language` is absent or blank. An explicit unknown language skips sniffing and renders as plain text with no label.
 
 - Token colors come from the host's `.hljs-*` rules, mapped to the `--syntax-*` theme vars for light and dark.
 
@@ -341,7 +341,7 @@ The agent surface projects a fenced markdown block tagged with `props.language` 
 
 ## Theme
 
-This block reads `components/code.json` from the active theme folder, defaulting to the Global theme at `~/.local/state/codecaine-docs/themes/global/`. Each value is one string or a `{ light, dark }` pair validated against 44 code tokens in `THEME_TOKEN_REGISTRY`. The table below lists core surface, syntax, gutter, and rule keys, while the registry also holds padding, header, notes, and all 15 `--syntax-*` roles. See Theming for the contract.
+This block reads `components/code.json` from the active theme folder, defaulting to the Global theme at `~/.local/state/codecaine-docs/themes/global/`. Each value is one string or a `{ light, dark }` pair validated against 45 code tokens in `THEME_TOKEN_REGISTRY`. The table below lists core surface, syntax, gutter, and rule keys, while the registry also holds padding, header, notes, and all 15 `--syntax-*` roles. See Theming for the contract.
 
 | Key | CSS variable | Kind | Styles |
 | --- | --- | --- | --- |

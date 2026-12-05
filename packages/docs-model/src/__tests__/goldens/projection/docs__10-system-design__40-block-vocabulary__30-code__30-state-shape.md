@@ -84,12 +84,14 @@ Starting with the TableTheme field definition above, call state-shape.addField w
           "fields": [
             {
               "name": "kind",
-              "type": "\"color\" | \"length\" | \"number\""
+              "type": "\"color\" | \"length\" | \"number\"",
+              "description": "Control category that picks the style rail widget."
             },
             {
               "name": "max",
               "type": "number",
-              "required": false
+              "required": false,
+              "description": "Upper bound of the slider range."
             }
           ]
         },
@@ -134,12 +136,14 @@ fields: Field[]  # The complete replacement field list, not only the added field
       "fields": [
         {
           "name": "kind",
-          "type": "\"color\" | \"length\" | \"number\""
+          "type": "\"color\" | \"length\" | \"number\"",
+          "description": "Control category that picks the style rail widget."
         },
         {
           "name": "max",
           "type": "number",
-          "required": false
+          "required": false,
+          "description": "Upper bound of the slider range."
         }
       ]
     },

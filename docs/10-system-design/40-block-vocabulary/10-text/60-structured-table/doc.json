@@ -832,7 +832,7 @@
                 "description": "Zero-based insert position in [0, rows.length]. Defaults to the end.",
                 "name": "index",
                 "required": false,
-                "type": "number"
+                "type": "integer"
               }
             ],
             "returnShape": {
@@ -857,7 +857,7 @@
                 "description": "Zero-based index of the row to remove.",
                 "name": "index",
                 "required": true,
-                "type": "number"
+                "type": "integer"
               }
             ],
             "returnShape": {
@@ -882,7 +882,7 @@
                 "description": "Zero-based index of the target row.",
                 "name": "rowIndex",
                 "required": true,
-                "type": "number"
+                "type": "integer"
               },
               {
                 "description": "Target column header name. Supply either column or columnIndex.",
@@ -894,7 +894,7 @@
                 "description": "Zero-based target column position. Supply either column or columnIndex.",
                 "name": "columnIndex",
                 "required": false,
-                "type": "number"
+                "type": "integer"
               },
               {
                 "description": "New cell value as inline markdown. Plain text stays a string.",
@@ -931,7 +931,7 @@
                 "description": "Zero-based insert position in [0, columns.length]. Defaults to the end.",
                 "name": "index",
                 "required": false,
-                "type": "number"
+                "type": "integer"
               },
               {
                 "description": "Inline markdown value inserted into existing rows. Defaults to empty string.",
@@ -973,7 +973,7 @@
                 "description": "Zero-based position of the column to remove. Supply either column or columnIndex.",
                 "name": "columnIndex",
                 "required": false,
-                "type": "number"
+                "type": "integer"
               }
             ],
             "returnShape": {

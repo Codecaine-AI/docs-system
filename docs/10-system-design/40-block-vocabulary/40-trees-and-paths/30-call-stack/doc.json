@@ -1159,7 +1159,7 @@
         "operations": [
           {
             "description": "Insert a frame row at an index path. The last index picks the sibling position, and earlier indices walk frames from the root. Returns a revalidated props patch.",
-            "exampleCall": "call-stack.insertRow({\n  path: [0, 1],\n  row: {\n    text: \"validateDocDocument(result.doc)\",\n    source: \"packages/docs-server/src/doc-ops.ts:191\"\n  }\n})",
+            "exampleCall": "call-stack.insertRow({\n  path: [2],\n  row: {\n    text: \"validateDocDocument(result.doc)\",\n    source: \"packages/docs-server/src/doc-ops.ts:191\"\n  }\n})",
             "kind": "action",
             "name": "call-stack.insertRow",
             "params": [
@@ -1180,7 +1180,7 @@
           },
           {
             "description": "Patch the frame row at an index path. Omitted fields stay, null clears an optional field, and nested frames stay untouched. Returns a revalidated props patch.",
-            "exampleCall": "call-stack.updateRow({\n  path: [0, 1],\n  patch: { comment: \"revalidates before writing\" }\n})",
+            "exampleCall": "call-stack.updateRow({\n  path: [1, 0],\n  patch: { comment: \"stale hash, caller reloads first\" }\n})",
             "kind": "action",
             "name": "call-stack.updateRow",
             "params": [
@@ -1233,7 +1233,7 @@
           },
           {
             "description": "Remove the frame row at an index path together with its nested frames. Returns a revalidated props patch.",
-            "exampleCall": "call-stack.removeRow({ path: [0, 1] })",
+            "exampleCall": "call-stack.removeRow({ path: [1, 0] })",
             "kind": "action",
             "name": "call-stack.removeRow",
             "params": [
@@ -1248,7 +1248,7 @@
           },
           {
             "description": "Move the frame row at from (with nested frames) to to. Resolves to after detaching the row. Returns a revalidated props patch.",
-            "exampleCall": "call-stack.moveRow({ from: [0, 2], to: [0, 0] })",
+            "exampleCall": "call-stack.moveRow({ from: [1], to: [0] })",
             "kind": "action",
             "name": "call-stack.moveRow",
             "params": [

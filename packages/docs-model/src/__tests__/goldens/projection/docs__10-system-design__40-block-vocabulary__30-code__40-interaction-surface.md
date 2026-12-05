@@ -40,6 +40,7 @@ entries: FileTreeEntry[]  # Paths are unique, and array order sets render order.
   note?: string  # Short inline note printed beside the path.
   change?: "added" | "removed" | "modified" | "renamed"  # Optional diff marker rendered as a badge.
   from?: string  # Previous path when renamed.
+  color?: "gray" | "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "violet" | "pink"  # Group color. A folder color carries to its subtree.
 ```
 
 ```json
@@ -55,10 +56,11 @@ entries: FileTreeEntry[]  # Paths are unique, and array order sets render order.
 **file-tree entry operations**
 
 ```
-[action] file-tree.addEntry(path: string, note?: string, change?: "added" | "removed" | "modified" | "renamed") -> FileTreeEntriesPatch  # Duplicate paths are rejected. Returns the props patch, not the action success envelope.
+[action] file-tree.addEntry(path: string, note?: string, change?: "added" | "removed" | "modified" | "renamed", color?: "gray" | "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "violet" | "pink") -> FileTreeEntriesPatch  # Duplicate paths are rejected. Returns the props patch, not the action success envelope.
   path: string  # Slash-separated path without leading "./". A trailing "/" marks an explicit folder.
   note?: string  # Short annotation rendered after the path.
   change?: "added" | "removed" | "modified" | "renamed"  # Change marker rendered as a badge.
+  color?: "gray" | "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "violet" | "pink"  # Group color. A folder color carries to its subtree.
   Example call:
     file-tree.addEntry({
       path: "src/config.ts",
@@ -70,6 +72,7 @@ entries: FileTreeEntry[]  # Paths are unique, and array order sets render order.
       note?: string  # Short inline note printed beside the path.
       change?: "added" | "removed" | "modified" | "renamed"  # Optional diff marker rendered as a badge.
       from?: string  # Previous path when renamed.
+      color?: "gray" | "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "violet" | "pink"  # Group color. A folder color carries to its subtree.
   Example:
     {
       "entries": [
@@ -94,6 +97,7 @@ entries: FileTreeEntry[]  # Paths are unique, and array order sets render order.
       note?: string  # Short inline note printed beside the path.
       change?: "added" | "removed" | "modified" | "renamed"  # Optional diff marker rendered as a badge.
       from?: string  # Previous path when renamed.
+      color?: "gray" | "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "violet" | "pink"  # Group color. A folder color carries to its subtree.
   Example:
     {
       "entries": []
@@ -182,6 +186,8 @@ Three actions keep the `operations` array updated. The surface below documents i
       description?: string  # Operation behavior and refusals.
       params?: Field[]  # Parameter Field nodes.
       returns?: string  # Return type text.
+      returnShape?: ReturnShape  # Structured object return contract and matching JSON example.
+      exampleCall?: string  # One real call with literal values.
       kind?: "action" | "query" | "event"  # Operation category badge.
   Example:
     {
@@ -224,6 +230,8 @@ Three actions keep the `operations` array updated. The surface below documents i
       description?: string  # Operation behavior and refusals.
       params?: Field[]  # Parameter Field nodes.
       returns?: string  # Return type text.
+      returnShape?: ReturnShape  # Structured object return contract and matching JSON example.
+      exampleCall?: string  # One real call with literal values.
       kind?: "action" | "query" | "event"  # Operation category badge.
   Example:
     {
@@ -258,6 +266,8 @@ Three actions keep the `operations` array updated. The surface below documents i
       description?: string  # Operation behavior and refusals.
       params?: Field[]  # Parameter Field nodes.
       returns?: string  # Return type text.
+      returnShape?: ReturnShape  # Structured object return contract and matching JSON example.
+      exampleCall?: string  # One real call with literal values.
       kind?: "action" | "query" | "event"  # Operation category badge.
   Example:
     {
@@ -349,7 +359,7 @@ The markdown render is an optional `**<title>**` bold line, then a bare fence wi
 
 ## Theme
 
-This block reads `components/interaction-surface.json` from the active theme folder, defaulting to the Global theme at `~/.local/state/codecaine-docs/themes/global/`. Each value is one string or a `{ light, dark }` pair validated against 40 tokens in `THEME_TOKEN_REGISTRY` (22 colors, 14 lengths, and 4 numbers). Untouched `--docs-interaction-*` colors inherit from matching `--docs-shape-*` tokens. See Theming for the contract.
+This block reads `components/interaction-surface.json` from the active theme folder, defaulting to the Global theme at `~/.local/state/codecaine-docs/themes/global/`. Each value is one string or a `{ light, dark }` pair validated against 40 tokens in `THEME_TOKEN_REGISTRY` (22 colors, 15 lengths, and 3 numbers). Untouched `--docs-interaction-*` colors inherit from `--docs-shape-*`, `--docs-ink`, or `--syntax-*`. See Theming for the contract.
 
 | Key | CSS variable | Styles |
 | --- | --- | --- |
@@ -363,7 +373,7 @@ This block reads `components/interaction-surface.json` from the active theme fol
 | noteName, noteType, noteFg | --docs-interaction-note-* | Ledger field name, type, and description colors |
 | childRule | --docs-interaction-child-rule | Elbow connectors for nested parameter and return fields |
 | radius, borderWidth, ruleWidth | --docs-interaction-radius/width | Panel corner radius and frame or hairline widths |
-| padX, headerPadY, rowPad | --docs-interaction-pad-x/pad-y | Horizontal inset, operation row padding, and ledger row padding |
+| padX, headerPadY, rowPad | --docs-interaction-pad-x, --docs-interaction-header-pad-y, --docs-interaction-row-pad | Horizontal inset, operation row padding, and ledger row padding |
 | indent | --docs-interaction-indent | Per-level indent for nested parameter and return fields (8 to 48px) |
 
 Content uses the shared field ledger and the code theme's syntax colors. A ledger type colors string literals, numbers, keywords, keys, and punctuation by role, the same way State Shape does. Only the kind badge varies by kind. Linking uses the shared linked-panels behavior.

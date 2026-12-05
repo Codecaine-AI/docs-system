@@ -120,9 +120,9 @@ Five verbs cover the grid and form the family's whole agent write surface for ce
 **structured-table row and column actions**
 
 ```
-[action] structured-table.addRow(cells: string[], index?: number) -> StructuredTablePatch  # Insert a row with inline markdown cells, padded or truncated to the column count. Index defaults to the end.
+[action] structured-table.addRow(cells: string[], index?: integer) -> StructuredTablePatch  # Insert a row with inline markdown cells, padded or truncated to the column count. Index defaults to the end.
   cells: string[]  # Cell values in column order as inline markdown strings.
-  index?: number  # Zero-based insert position in [0, rows.length]. Defaults to the end.
+  index?: integer  # Zero-based insert position in [0, rows.length]. Defaults to the end.
   Example call:
     structured-table.addRow({
       cells: ["bg", "`--docs-table-bg`", "color"],
@@ -135,8 +135,8 @@ Five verbs cover the grid and form the family's whole agent write surface for ce
         ["bg", [{ "insert": "--docs-table-bg", "attributes": { "code": true } }], "color"]
       ]
     }
-[action] structured-table.removeRow(index: number) -> StructuredTablePatch  # Remove the row at the given index.
-  index: number  # Zero-based index of the row to remove.
+[action] structured-table.removeRow(index: integer) -> StructuredTablePatch  # Remove the row at the given index.
+  index: integer  # Zero-based index of the row to remove.
   Example call:
     structured-table.removeRow({
       index: 0,
@@ -147,10 +147,10 @@ Five verbs cover the grid and form the family's whole agent write surface for ce
     {
       "rows": []
     }
-[action] structured-table.updateCell(rowIndex: number, column?: string, columnIndex?: number, value: string) -> StructuredTablePatch  # Set one cell to inline markdown, addressing the column by name or index.
-  rowIndex: number  # Zero-based index of the target row.
+[action] structured-table.updateCell(rowIndex: integer, column?: string, columnIndex?: integer, value: string) -> StructuredTablePatch  # Set one cell to inline markdown, addressing the column by name or index.
+  rowIndex: integer  # Zero-based index of the target row.
   column?: string  # Target column header name. Supply either column or columnIndex.
-  columnIndex?: number  # Zero-based target column position. Supply either column or columnIndex.
+  columnIndex?: integer  # Zero-based target column position. Supply either column or columnIndex.
   value: string  # New cell value as inline markdown. Plain text stays a string.
   Example call:
     structured-table.updateCell({
@@ -166,9 +166,9 @@ Five verbs cover the grid and form the family's whole agent write surface for ce
         ["cellPaddingY", [{ "insert": "12px", "attributes": { "code": true } }]]
       ]
     }
-[action] structured-table.addColumn(name: string, index?: number, fill?: string) -> StructuredTablePatch  # Insert a column at index (default end), filling existing rows with fill. Name and fill accept inline markdown.
+[action] structured-table.addColumn(name: string, index?: integer, fill?: string) -> StructuredTablePatch  # Insert a column at index (default end), filling existing rows with fill. Name and fill accept inline markdown.
   name: string  # Unique column header label as inline markdown.
-  index?: number  # Zero-based insert position in [0, columns.length]. Defaults to the end.
+  index?: integer  # Zero-based insert position in [0, columns.length]. Defaults to the end.
   fill?: string  # Inline markdown value inserted into existing rows. Defaults to empty string.
   Example call:
     structured-table.addColumn({
@@ -183,9 +183,9 @@ Five verbs cover the grid and form the family's whole agent write surface for ce
       "columns": ["Key", "Default"],
       "rows": [["borderWidth", "1px"]]
     }
-[action] structured-table.removeColumn(column?: string, columnIndex?: number) -> StructuredTablePatch  # Remove a column by name or position, shrinking every row.
+[action] structured-table.removeColumn(column?: string, columnIndex?: integer) -> StructuredTablePatch  # Remove a column by name or position, shrinking every row.
   column?: string  # Header name of the column to remove. Supply either column or columnIndex.
-  columnIndex?: number  # Zero-based position of the column to remove. Supply either column or columnIndex.
+  columnIndex?: integer  # Zero-based position of the column to remove. Supply either column or columnIndex.
   Example call:
     structured-table.removeColumn({
       column: "Default",
