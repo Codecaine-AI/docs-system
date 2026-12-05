@@ -12,7 +12,6 @@
         "b-21-file-tree-lead-2",
         "component-worked-example-rule",
         "b-21-file-tree-when-to-use",
-        "b-21-file-tree-explorer-link",
         "b-21-file-tree-example-heading",
         "b-21-file-tree-example-intro",
         "b-21-file-tree-example-block",
@@ -20,8 +19,8 @@
         "b-ftfam-state-shape",
         "b-ftfam-state-lead",
         "b-ftfam-path-rules",
-        "b-ftfam-dir-gotcha",
         "b-ftfam-tolerant",
+        "b-ftfam-dir-gotcha",
         "b-21-file-tree-actions-h-9",
         "b-ftfam-actions-intro",
         "b-ftfam-act-add",
@@ -86,11 +85,14 @@
     },
     "component-worked-example-rule": {
       "id": "component-worked-example-rule",
-      "type": "paragraph",
-      "props": {},
+      "type": "callout",
+      "props": {
+        "kind": "Authoring Rule",
+        "tone": "info"
+      },
       "text": [
         {
-          "insert": "When creating or revising a worked component example, show the relevant state shape with a concrete instance, the real operation signature, and its returned shape beside example data. Use one consistent scenario across all three. Verify fields and return semantics against source; identify whether the result is a props patch, full state, or response envelope. For void, primitive, or event results, document the actual result or payload instead of inventing an object. Descriptions should add non-obvious information."
+          "insert": "Pair every worked component example with one real state instance, real operation signature, and real return value. Check every field and return shape against source code."
         }
       ],
       "children": []
@@ -101,21 +103,31 @@
       "props": {},
       "text": [
         {
-          "insert": "Reach for it when the nested structure is files, not steps: repo slices, refactor plans, and layout conventions. A process that flows end to end belongs to process-outline."
-        }
-      ],
-      "children": []
-    },
-    "b-21-file-tree-explorer-link": {
-      "id": "b-21-file-tree-explorer-link",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "To show the files a change touches as editor sidebar rows with a badge per changed file, use "
+          "insert": "Use "
         },
         {
-          "insert": "file-explorer",
+          "insert": "file-tree",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for repo slices, refactor plans, and folder layouts. Use "
+        },
+        {
+          "insert": "Process Outline",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/40-block-vocabulary/50-flow-and-diagrams/10-process-outline"
+            }
+          }
+        },
+        {
+          "insert": " for ordered steps, or "
+        },
+        {
+          "insert": "File Explorer",
           "attributes": {
             "reference": {
               "kind": "doc",
@@ -124,7 +136,7 @@
           }
         },
         {
-          "insert": " instead."
+          "insert": " for editor sidebar rows with change badges."
         }
       ],
       "children": []
@@ -148,7 +160,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A live instance: a refactor slice of this block's own source folder."
+          "insert": "This live block shows a refactor slice of the file-tree source folder."
         }
       ],
       "children": []
@@ -203,40 +215,40 @@
         "example": "{\n  \"entries\": [\n    {\n      \"path\": \"packages/docs-model/src/components/file-tree/state.ts\",\n      \"note\": \"entry schema\"\n    },\n    {\n      \"path\": \"packages/docs-model/src/components/file-tree/lib.ts\",\n      \"change\": \"renamed\",\n      \"from\": \"packages/docs-model/src/components/file-tree/render.ts\"\n    }\n  ]\n}",
         "fields": [
           {
-            "name": "entries",
-            "type": "FileTreeEntry[]",
             "description": "Flat list of path entries. The rendered tree derives from path prefixes.",
             "fields": [
               {
+                "description": "Slash-separated path with no leading \"./\". A trailing \"/\" marks an explicit folder.",
                 "name": "path",
-                "type": "string",
-                "description": "/-separated, with no leading \"./\". A trailing \"/\" marks an explicit directory."
+                "type": "string"
               },
               {
+                "description": "Short annotation rendered after the path.",
                 "name": "note",
-                "type": "string",
                 "required": false,
-                "description": "Short annotation rendered after the path."
+                "type": "string"
               },
               {
+                "description": "Diff marker for the entry.",
                 "name": "change",
-                "type": "\"added\" | \"removed\" | \"modified\" | \"renamed\"",
                 "required": false,
-                "description": "Diff marker for the entry."
+                "type": "\"added\" | \"removed\" | \"modified\" | \"renamed\""
               },
               {
+                "description": "Previous path, used with change set to \"renamed\".",
                 "name": "from",
-                "type": "string",
                 "required": false,
-                "description": "Previous path, used with change: \"renamed\"."
+                "type": "string"
               },
               {
+                "description": "Group color from the docs color roster. It gives each top-level folder its own color so readers can tell groups apart. Any other value fails validation.",
                 "name": "color",
-                "type": "\"gray\" | \"red\" | \"orange\" | \"yellow\" | \"green\" | \"teal\" | \"blue\" | \"violet\" | \"pink\"",
                 "required": false,
-                "description": "Group color from the docs color roster. It gives each top-level folder its own color so readers can tell groups apart. Any other value fails validation."
+                "type": "\"gray\" | \"red\" | \"orange\" | \"yellow\" | \"green\" | \"teal\" | \"blue\" | \"violet\" | \"pink\""
               }
-            ]
+            ],
+            "name": "entries",
+            "type": "FileTreeEntry[]"
           }
         ],
         "name": "FileTreeState",
@@ -303,7 +315,10 @@
       "props": {},
       "text": [
         {
-          "insert": "Path rules"
+          "insert": "Path rules",
+          "attributes": {
+            "bold": true
+          }
         }
       ],
       "children": [
@@ -324,7 +339,16 @@
           }
         },
         {
-          "insert": " is /-separated. "
+          "insert": " uses "
+        },
+        {
+          "insert": "/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " separators. "
         },
         {
           "insert": "validateTreePath",
@@ -346,7 +370,25 @@
           }
         },
         {
-          "insert": " rejects a leading \"./\", a leading \"/\", and empty segments on every action write."
+          "insert": " rejects a leading "
+        },
+        {
+          "insert": "./",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", a leading "
+        },
+        {
+          "insert": "/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and empty segments on every action write."
         }
       ],
       "children": []
@@ -357,7 +399,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Directories need no entries of their own. They are derived from path prefixes, and a derived directory carries no note or change state."
+          "insert": "Folders do not have to declare entries of their own. Path prefixes derive parent folders, which carry no note or change state."
         }
       ],
       "children": []
@@ -368,30 +410,7 @@
       "props": {},
       "text": [
         {
-          "insert": "An entry authored as a file is promoted to a directory when later entries nest beneath it."
-        }
-      ],
-      "children": []
-    },
-    "b-ftfam-dir-gotcha": {
-      "id": "b-ftfam-dir-gotcha",
-      "type": "callout",
-      "props": {
-        "kind": "Gotcha",
-        "tone": "warning"
-      },
-      "text": [
-        {
-          "insert": "The trailing \"/\" is the directory marker. An entry without it renders as a file, and files sort after directories, so a bare directory path lands styled and ordered as a file. Author an explicit directory as "
-        },
-        {
-          "insert": "path/",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
+          "insert": "An entry authored as a file becomes a folder when later entries nest beneath it."
         }
       ],
       "children": []
@@ -402,7 +421,10 @@
       "props": {},
       "text": [
         {
-          "insert": "Tolerant read"
+          "insert": "Tolerant read",
+          "attributes": {
+            "bold": true
+          }
         }
       ],
       "children": [
@@ -492,6 +514,38 @@
       ],
       "children": []
     },
+    "b-ftfam-dir-gotcha": {
+      "id": "b-ftfam-dir-gotcha",
+      "type": "callout",
+      "props": {
+        "kind": "Gotcha",
+        "tone": "warning"
+      },
+      "text": [
+        {
+          "insert": "Author an explicit folder as "
+        },
+        {
+          "insert": "path/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " because the trailing "
+        },
+        {
+          "insert": "/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " is the folder marker. Without it, the entry renders and sorts as a file after folders."
+        }
+      ],
+      "children": []
+    },
     "b-21-file-tree-actions-h-9": {
       "id": "b-21-file-tree-actions-h-9",
       "type": "heading",
@@ -559,7 +613,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Params are "
+          "insert": "Parameters are "
         },
         {
           "insert": "path",
@@ -595,7 +649,7 @@
           }
         },
         {
-          "insert": ". "
+          "insert": ". Set "
         },
         {
           "insert": "from",
@@ -604,7 +658,7 @@
           }
         },
         {
-          "insert": " enters only through "
+          "insert": " only through "
         },
         {
           "insert": "updateEntry",
@@ -750,203 +804,158 @@
       "props": {
         "operations": [
           {
+            "description": "Append a path entry with optional note, change marker, and color to the file tree.",
+            "exampleCall": "file-tree.addEntry({\n  path: \"packages/docs-model/src/components/file-tree/actions/update-entry.ts\",\n  change: \"added\"\n})",
+            "kind": "action",
             "name": "file-tree.addEntry",
-            "description": "Append a path entry (optional note, change marker, and color) to the file tree.",
             "params": [
               {
+                "description": "Slash-separated path with no leading \"./\". A trailing \"/\" marks an explicit folder.",
                 "name": "path",
-                "type": "string",
-                "required": true
+                "required": true,
+                "type": "string"
               },
               {
+                "description": "Short annotation rendered after the path.",
                 "name": "note",
-                "type": "string",
-                "required": false
+                "required": false,
+                "type": "string"
               },
               {
+                "description": "Diff marker: \"added\", \"removed\", \"modified\", or \"renamed\".",
                 "name": "change",
-                "type": "string",
-                "required": false
+                "required": false,
+                "type": "\"added\" | \"removed\" | \"modified\" | \"renamed\""
               },
               {
+                "description": "Group color from the docs color roster. A folder color covers its subtree.",
                 "name": "color",
-                "type": "\"gray\" | \"red\" | \"orange\" | \"yellow\" | \"green\" | \"teal\" | \"blue\" | \"violet\" | \"pink\"",
-                "required": false
+                "required": false,
+                "type": "\"gray\" | \"red\" | \"orange\" | \"yellow\" | \"green\" | \"teal\" | \"blue\" | \"violet\" | \"pink\""
               }
             ],
-            "returns": "FileTreePatch",
             "returnShape": {
+              "example": "{\n  \"entries\": [\n    {\n      \"path\": \"packages/docs-model/src/components/file-tree/state.ts\",\n      \"note\": \"entry schema\"\n    },\n    {\n      \"path\": \"packages/docs-model/src/components/file-tree/actions/update-entry.ts\",\n      \"change\": \"added\"\n    }\n  ]\n}",
               "fields": [
                 {
-                  "name": "entries",
-                  "type": "FileTreeEntry[]",
-                  "description": "Flat list of path entries; the rendered tree derives from path prefixes.",
+                  "description": "Updated flat list of path entries. The rendered tree derives from path prefixes.",
                   "fields": [
                     {
+                      "description": "Slash-separated path with no leading \"./\". A trailing \"/\" marks an explicit folder.",
                       "name": "path",
-                      "type": "string",
-                      "description": "/-separated, no leading \"./\"; a trailing \"/\" marks an explicit directory."
+                      "type": "string"
                     },
                     {
+                      "description": "Short annotation rendered after the path.",
                       "name": "note",
-                      "type": "string",
                       "required": false,
-                      "description": "Short annotation rendered after the path."
+                      "type": "string"
                     },
                     {
+                      "description": "Diff marker for the entry.",
                       "name": "change",
-                      "type": "\"added\" | \"removed\" | \"modified\" | \"renamed\"",
                       "required": false,
-                      "description": "Diff marker for the entry."
+                      "type": "\"added\" | \"removed\" | \"modified\" | \"renamed\""
                     },
                     {
+                      "description": "Previous path, used with change set to \"renamed\".",
                       "name": "from",
-                      "type": "string",
                       "required": false,
-                      "description": "Previous path, used with change: \"renamed\"."
+                      "type": "string"
                     },
                     {
+                      "description": "Group color for the entry.",
                       "name": "color",
-                      "type": "\"gray\" | \"red\" | \"orange\" | \"yellow\" | \"green\" | \"teal\" | \"blue\" | \"violet\" | \"pink\"",
                       "required": false,
-                      "description": "Group color for the entry."
+                      "type": "\"gray\" | \"red\" | \"orange\" | \"yellow\" | \"green\" | \"teal\" | \"blue\" | \"violet\" | \"pink\""
                     }
-                  ]
+                  ],
+                  "name": "entries",
+                  "type": "FileTreeEntry[]"
                 }
               ]
             },
-            "kind": "action"
+            "returns": "FileTreePatch"
           },
           {
+            "description": "Remove the entry with the exact given path from the file tree.",
+            "exampleCall": "file-tree.removeEntry({\n  path: \"packages/docs-model/src/components/file-tree/actions/update-entry.ts\"\n})",
+            "kind": "action",
             "name": "file-tree.removeEntry",
-            "description": "Remove the entry with the given path from the file tree.",
             "params": [
               {
+                "description": "Exact path of the entry to remove.",
                 "name": "path",
-                "type": "string",
-                "required": true
+                "required": true,
+                "type": "string"
               }
             ],
-            "returns": "FileTreePatch",
             "returnShape": {
+              "example": "{\n  \"entries\": [\n    {\n      \"path\": \"packages/docs-model/src/components/file-tree/state.ts\",\n      \"note\": \"entry schema\"\n    }\n  ]\n}",
               "fields": [
                 {
+                  "description": "Updated flat list of path entries after removal.",
                   "name": "entries",
-                  "type": "FileTreeEntry[]",
-                  "description": "Flat list of path entries; the rendered tree derives from path prefixes.",
-                  "fields": [
-                    {
-                      "name": "path",
-                      "type": "string",
-                      "description": "/-separated, no leading \"./\"; a trailing \"/\" marks an explicit directory."
-                    },
-                    {
-                      "name": "note",
-                      "type": "string",
-                      "required": false,
-                      "description": "Short annotation rendered after the path."
-                    },
-                    {
-                      "name": "change",
-                      "type": "\"added\" | \"removed\" | \"modified\" | \"renamed\"",
-                      "required": false,
-                      "description": "Diff marker for the entry."
-                    },
-                    {
-                      "name": "from",
-                      "type": "string",
-                      "required": false,
-                      "description": "Previous path, used with change: \"renamed\"."
-                    },
-                    {
-                      "name": "color",
-                      "type": "\"gray\" | \"red\" | \"orange\" | \"yellow\" | \"green\" | \"teal\" | \"blue\" | \"violet\" | \"pink\"",
-                      "required": false,
-                      "description": "Group color for the entry."
-                    }
-                  ]
+                  "type": "FileTreeEntry[]"
                 }
               ]
             },
-            "kind": "action"
+            "returns": "FileTreePatch"
           },
           {
+            "description": "Patch an entry's note, change, from, or color in place, or rename it with newPath.",
+            "exampleCall": "file-tree.updateEntry({\n  path: \"packages/docs-model/src/components/file-tree/render.ts\",\n  newPath: \"packages/docs-model/src/components/file-tree/lib.ts\",\n  change: \"renamed\",\n  from: \"packages/docs-model/src/components/file-tree/render.ts\"\n})",
+            "kind": "action",
             "name": "file-tree.updateEntry",
-            "description": "Patch an entry's note/change/from/color, or rename it via newPath (in place).",
             "params": [
               {
+                "description": "Exact path of the entry to patch.",
                 "name": "path",
-                "type": "string",
-                "required": true
+                "required": true,
+                "type": "string"
               },
               {
+                "description": "Replacement note. Pass null to clear.",
                 "name": "note",
-                "type": "string | null",
-                "required": false
+                "required": false,
+                "type": "string | null"
               },
               {
+                "description": "Replacement change marker. Pass null to clear.",
                 "name": "change",
-                "type": "string | null",
-                "required": false
+                "required": false,
+                "type": "\"added\" | \"removed\" | \"modified\" | \"renamed\" | null"
               },
               {
+                "description": "Previous path for a renamed entry. Pass null to clear.",
                 "name": "from",
-                "type": "string | null",
-                "required": false
+                "required": false,
+                "type": "string | null"
               },
               {
+                "description": "Replacement group color. Pass null to clear.",
                 "name": "color",
-                "type": "\"gray\" | \"red\" | \"orange\" | \"yellow\" | \"green\" | \"teal\" | \"blue\" | \"violet\" | \"pink\" | null",
-                "required": false
+                "required": false,
+                "type": "\"gray\" | \"red\" | \"orange\" | \"yellow\" | \"green\" | \"teal\" | \"blue\" | \"violet\" | \"pink\" | null"
               },
               {
+                "description": "New path to rename the entry in place.",
                 "name": "newPath",
-                "type": "string",
-                "required": false
+                "required": false,
+                "type": "string"
               }
             ],
-            "returns": "FileTreePatch",
             "returnShape": {
+              "example": "{\n  \"entries\": [\n    {\n      \"path\": \"packages/docs-model/src/components/file-tree/lib.ts\",\n      \"change\": \"renamed\",\n      \"from\": \"packages/docs-model/src/components/file-tree/render.ts\"\n    }\n  ]\n}",
               "fields": [
                 {
+                  "description": "Updated flat list of path entries after patching.",
                   "name": "entries",
-                  "type": "FileTreeEntry[]",
-                  "description": "Flat list of path entries; the rendered tree derives from path prefixes.",
-                  "fields": [
-                    {
-                      "name": "path",
-                      "type": "string",
-                      "description": "/-separated, no leading \"./\"; a trailing \"/\" marks an explicit directory."
-                    },
-                    {
-                      "name": "note",
-                      "type": "string",
-                      "required": false,
-                      "description": "Short annotation rendered after the path."
-                    },
-                    {
-                      "name": "change",
-                      "type": "\"added\" | \"removed\" | \"modified\" | \"renamed\"",
-                      "required": false,
-                      "description": "Diff marker for the entry."
-                    },
-                    {
-                      "name": "from",
-                      "type": "string",
-                      "required": false,
-                      "description": "Previous path, used with change: \"renamed\"."
-                    },
-                    {
-                      "name": "color",
-                      "type": "\"gray\" | \"red\" | \"orange\" | \"yellow\" | \"green\" | \"teal\" | \"blue\" | \"violet\" | \"pink\"",
-                      "required": false,
-                      "description": "Group color for the entry."
-                    }
-                  ]
+                  "type": "FileTreeEntry[]"
                 }
               ]
             },
-            "kind": "action"
+            "returns": "FileTreePatch"
           }
         ],
         "title": "file-tree entry actions"
@@ -968,7 +977,16 @@
           }
         },
         {
-          "insert": " is pure: entries go in, a props patch "
+          "insert": " handler is pure. It reads "
+        },
+        {
+          "insert": "entries",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", returns a props patch "
         },
         {
           "insert": "{ entries }",
@@ -977,7 +995,7 @@
           }
         },
         {
-          "insert": " comes out, and the patch revalidates against "
+          "insert": ", and revalidates against "
         },
         {
           "insert": "FileTreeState",
@@ -986,7 +1004,7 @@
           }
         },
         {
-          "insert": " before anything persists."
+          "insert": " before saving."
         }
       ],
       "children": []
@@ -1072,7 +1090,16 @@
       "props": {},
       "text": [
         {
-          "insert": "Directories sort first at every level, then names in ascending codepoint order. Directory names render semibold with a trailing \"/\"."
+          "insert": "Folders sort first at every level, then names in ascending codepoint order. Folder names render semibold with a trailing "
+        },
+        {
+          "insert": "/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []
@@ -1128,7 +1155,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A change tints the row and puts its marker in the gutter: "
+          "insert": "A change tints the row and puts a marker in the gutter. Markers are "
         },
         {
           "insert": "+",
@@ -1146,7 +1173,7 @@
           }
         },
         {
-          "insert": " removed (rose, name struck through), "
+          "insert": " removed (rose, struck through), "
         },
         {
           "insert": "~",
@@ -1155,7 +1182,7 @@
           }
         },
         {
-          "insert": " modified (amber), "
+          "insert": " changed (amber), and "
         },
         {
           "insert": ">",
@@ -1221,7 +1248,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A directory entry's "
+          "insert": "A folder entry's "
         },
         {
           "insert": "color",
@@ -1382,7 +1409,7 @@
       "props": {},
       "text": [
         {
-          "insert": "There is no slash-menu entry. File trees enter through agent ops or existing content."
+          "insert": "The slash menu has no file-tree entry. File trees enter through agent ops or existing content."
         }
       ],
       "children": []
@@ -1423,13 +1450,13 @@
       "props": {
         "annotations": [
           {
-            "lines": "9",
             "label": "Renamed",
-            "note": "A renamed entry draws the full old path, an ASCII ->, then the new leaf name — the whole diff story on one line."
+            "lines": "5",
+            "note": "A renamed entry draws the full old path, an ASCII ->, then the new leaf name on one line."
           },
           {
-            "lines": "10-11",
             "label": "Marker padding",
+            "lines": "6-7",
             "note": "Entries in this tree carry markers, so unmarked lines pad with two spaces and the guides stay aligned."
           }
         ],
@@ -1437,7 +1464,7 @@
       },
       "text": [
         {
-          "insert": "  packages/\n  └── docs-model/\n      └── src/\n          └── components/\n              └── file-tree/\n                  ├── actions/\n+                 │   └── update-entry.ts\n~                 ├── agent-view.ts  # tree drawing\n>                 ├── packages/docs-model/src/components/file-tree/render.ts -> lib.ts\n                  ├── manifest.ts\n                  └── state.ts  # entry schema + tolerant read"
+          "insert": "  packages/docs-model/src/components/file-tree/\n  ├── actions/\n+ │   └── update-entry.ts\n~ ├── agent-view.ts  # tree drawing\n> ├── packages/docs-model/src/components/file-tree/render.ts -> lib.ts\n  ├── manifest.ts\n  └── state.ts  # entry schema + tolerant read"
         }
       ],
       "children": []
@@ -1477,7 +1504,16 @@
           }
         },
         {
-          "insert": ". Directory names keep the trailing \"/\"."
+          "insert": ". Folder names keep the trailing "
+        },
+        {
+          "insert": "/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []
@@ -1497,7 +1533,16 @@
           }
         },
         {
-          "insert": " added, "
+          "insert": " for "
+        },
+        {
+          "insert": "added",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
         },
         {
           "insert": "-",
@@ -1506,7 +1551,16 @@
           }
         },
         {
-          "insert": " removed, "
+          "insert": " for "
+        },
+        {
+          "insert": "removed",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
         },
         {
           "insert": "~",
@@ -1515,7 +1569,16 @@
           }
         },
         {
-          "insert": " modified, "
+          "insert": " for "
+        },
+        {
+          "insert": "modified",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and "
         },
         {
           "insert": ">",
@@ -1524,7 +1587,16 @@
           }
         },
         {
-          "insert": " renamed."
+          "insert": " for "
+        },
+        {
+          "insert": "renamed",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []
@@ -1600,7 +1672,7 @@
           }
         },
         {
-          "insert": " in the active theme folder. By default that folder is the "
+          "insert": " in the active "
         },
         {
           "insert": "Global theme",
@@ -1612,7 +1684,7 @@
           }
         },
         {
-          "insert": " at "
+          "insert": " folder at "
         },
         {
           "insert": "~/.local/state/codecaine-docs/themes/global/",
@@ -1621,19 +1693,7 @@
           }
         },
         {
-          "insert": ". A repo "
-        },
-        {
-          "insert": "themes/<id>/",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " folder is active only when the host serves no Global theme."
-        },
-        {
-          "insert": " Every value is one string for both modes or a "
+          "insert": ". Each value is one string or a "
         },
         {
           "insert": "{ light, dark }",
@@ -1664,7 +1724,7 @@
           }
         },
         {
-          "insert": ". The contract is "
+          "insert": ". See "
         },
         {
           "insert": "Theming",
@@ -1676,7 +1736,7 @@
           }
         },
         {
-          "insert": "."
+          "insert": " for the base theme contract."
         }
       ],
       "children": []
@@ -1686,20 +1746,58 @@
       "type": "structured-table",
       "props": {
         "columns": [
-          "Key",
-          "CSS variable",
+          "Group",
+          "Keys",
           "Styles"
         ],
         "rows": [
           [
-            "border",
-            "--docs-file-tree-border",
-            "Container border"
+            "Frame and layout",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "bg, border, borderWidth, radius, padY, padX"
+              }
+            ],
+            "Panel fill, border, corner radius, and inner padding."
           ],
           [
-            "note",
-            "--docs-file-tree-note-fg",
-            "Per-entry note text color"
+            "Typography",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "textSize, lineHeight, folderFg, folderWeight, fileFg, fileWeight"
+              }
+            ],
+            "Row text sizing, line height, and folder or file weights and colors."
+          ],
+          [
+            "Notes and guides",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "note, noteTextSize, guide, mutedFg"
+              }
+            ],
+            "Aligned note color and size, tree guides, and muted fallback text."
+          ],
+          [
+            "Diff states",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "added, removed, modified, renamed, changeTint"
+              }
+            ],
+            "Change marker colors, row text tints, and background wash strength."
           ]
         ]
       },
@@ -1711,7 +1809,13 @@
       "props": {},
       "text": [
         {
-          "insert": "The registry carries exactly these two keys for "
+          "insert": "THEME_TOKEN_REGISTRY",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " registers 21 tokens for "
         },
         {
           "insert": "file-tree",
@@ -1720,7 +1824,16 @@
           }
         },
         {
-          "insert": ", both colors. The diff row tints and guide colors are fixed styles, not tokens."
+          "insert": " (11 colors, 7 lengths, and 3 numbers), which "
+        },
+        {
+          "insert": "file-explorer",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " also reads. Group colors come from the docs color roster, not file-tree theme keys."
         }
       ],
       "children": []
@@ -1744,7 +1857,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The family uses the default adapter: no agent of its own, no forwarding to an external authority. All three actions declare "
+          "insert": "The family uses the default adapter with no dedicated agent. All three actions declare "
         },
         {
           "insert": "apply",
@@ -1753,7 +1866,7 @@
           }
         },
         {
-          "insert": ", so agent edits ride the generic op stream as "
+          "insert": ", so edits ride "
         },
         {
           "insert": "componentAction",
@@ -1762,16 +1875,16 @@
           }
         },
         {
-          "insert": " ops ("
+          "insert": " ops like "
         },
         {
-          "insert": "{ type: \"componentAction\", blockId, action: \"file-tree.addEntry\", params }",
+          "insert": "file-tree.addEntry",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": "), which resolve the action from the registry, validate params, and land as an "
+          "insert": ". The dispatcher validates parameters and writes an "
         },
         {
           "insert": "updateBlock",
@@ -1780,7 +1893,7 @@
           }
         },
         {
-          "insert": " props patch with the usual inverse. The contract is "
+          "insert": " props patch with its normal inverse, following "
         },
         {
           "insert": "Agent adapter",
@@ -1839,88 +1952,81 @@
       "props": {
         "columns": [
           "Rule ID",
-          "Engine",
-          "Policy",
+          "Mode",
           "What It Checks"
         ],
         "rows": [
           [
             [
               {
-                "insert": "file-tree.duplicate-path",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "file-tree.duplicate-path"
               }
             ],
-            "Rules",
-            "Gate",
-            "Keep every path unique inside a File Tree or File Explorer block"
+            "Rules · Gate",
+            "Keep every path unique inside a File Tree or File Explorer block."
           ],
           [
             [
               {
-                "insert": "file-tree.empty-entries",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "file-tree.empty-entries"
               }
             ],
-            "Rules",
-            "Gate",
-            "Include at least one listed path entry in every File Tree or File Explorer"
+            "Rules · Gate",
+            "Include at least one path entry in every File Tree or File Explorer block."
           ],
           [
             [
               {
-                "insert": "file-tree.path-format",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "file-tree.path-format"
               }
             ],
-            "Rules",
-            "Gate",
-            "Use clean repo-relative /-separated paths with no leading ./ or /, and no //,"
+            "Rules · Gate",
+            "Use repo-relative slash-separated paths with no leading ./ or /, and no empty segments."
           ],
           [
             [
               {
-                "insert": "file-tree.rename-from",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "file-tree.rename-from"
               }
             ],
-            "Rules",
-            "Gate",
-            "Set a valid repo-relative from path when change is renamed, and omit from otherwise"
+            "Rules · Gate",
+            "Set a valid repo-relative from path when change is renamed, and omit from otherwise."
           ],
           [
             [
               {
-                "insert": "file-tree.note-length",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "file-tree.note-length"
               }
             ],
-            "Rules",
-            "Advise",
-            "Keep each tree entry note to 18 words or fewer (aim for about 10"
+            "Rules · Advise",
+            "Keep each tree entry note to 18 words or fewer (aim for about 10 words)."
           ],
           [
             [
               {
-                "insert": "judge.file-tree-note-value",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "judge.file-tree-note-value"
               }
             ],
-            "Judge",
-            "Advise",
-            "Write entry notes that state what the file owns or does instead of restating"
+            "Judge · Advise",
+            "Write entry notes that state what the file owns instead of restating the file name."
           ]
         ],
         "title": "Block Lints and Checks"

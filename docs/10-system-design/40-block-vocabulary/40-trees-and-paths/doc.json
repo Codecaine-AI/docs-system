@@ -19,7 +19,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Trees and paths blocks draw a hierarchy as indented rows: files on disk, the files a change touches, one call path, or one render tree."
+          "insert": "Trees and paths blocks draw a hierarchy as indented rows. Use them for folders, changed files, call paths, or render trees."
         }
       ],
       "children": []
@@ -29,84 +29,84 @@
       "type": "structured-table",
       "props": {
         "columns": [
-          "Block type",
-          "What it's for",
+          "Block Type",
+          "Purpose",
           "Page"
         ],
         "rows": [
           [
             [
               {
-                "insert": "file-tree",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "file-tree"
               }
             ],
-            "Where files live and what each directory owns.",
+            "Where files live and what each folder owns.",
             [
               {
-                "insert": "File tree",
                 "attributes": {
                   "link": "#/10-system-design/40-block-vocabulary/40-trees-and-paths/10-file-tree"
-                }
+                },
+                "insert": "File Tree"
               }
             ]
           ],
           [
             [
               {
-                "insert": "file-explorer",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "file-explorer"
               }
             ],
             "The files a change touches, with a badge per changed file.",
             [
               {
-                "insert": "File explorer",
                 "attributes": {
                   "link": "#/10-system-design/40-block-vocabulary/40-trees-and-paths/20-file-explorer"
-                }
+                },
+                "insert": "File Explorer"
               }
             ]
           ],
           [
             [
               {
-                "insert": "call-stack",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "call-stack"
               }
             ],
             "Which function calls which on one code path, with file and line.",
             [
               {
-                "insert": "Call stack",
                 "attributes": {
                   "link": "#/10-system-design/40-block-vocabulary/40-trees-and-paths/30-call-stack"
-                }
+                },
+                "insert": "Call Stack"
               }
             ]
           ],
           [
             [
               {
-                "insert": "component-tree",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "component-tree"
               }
             ],
             "Which component renders which, and the hooks each one calls.",
             [
               {
-                "insert": "Component tree",
                 "attributes": {
                   "link": "#/10-system-design/40-block-vocabulary/40-trees-and-paths/40-component-tree"
-                }
+                },
+                "insert": "Component Tree"
               }
             ]
           ]

@@ -62,7 +62,25 @@
           }
         },
         {
-          "insert": ", a boundary stack that shows layering and the rule enforced at each line. Nodes nest top to bottom, a uses arrow points from a node to its next sibling, and a dashed boundary line states what may never cross. The block takes no coordinates. When a diagram needs free placement or arbitrary edges, use canvas."
+          "insert": ", a boundary stack showing layering and boundary rules. Nodes nest top to bottom with "
+        },
+        {
+          "insert": "uses",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " arrows, and dashed boundary lines state what cannot cross. The block takes no coordinates. Use "
+        },
+        {
+          "insert": "canvas",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for free placement or arbitrary edges."
         }
       ],
       "children": []
@@ -86,7 +104,7 @@
       "props": {},
       "text": [
         {
-          "insert": "This stack is the package layering that "
+          "insert": "This stack shows the package layering that "
         },
         {
           "insert": "import-boundaries.test.ts",
@@ -95,7 +113,7 @@
           }
         },
         {
-          "insert": " enforces at the repository root. Each dashed line is one test in that file."
+          "insert": " enforces at the repo root. Each dashed line is one test in that file."
         }
       ],
       "children": []
@@ -234,68 +252,73 @@
       "id": "stack-state-shape",
       "type": "state-shape",
       "props": {
+        "example": "{\n  \"nodes\": [\n    {\n      \"name\": \"Docs framework\",\n      \"detail\": \"host-agnostic\",\n      \"color\": \"blue\",\n      \"uses\": true,\n      \"children\": [\n        { \"name\": \"docs-viewer\", \"badge\": \"product\", \"color\": \"blue\", \"uses\": true },\n        { \"name\": \"docs-model\", \"badge\": \"pure\", \"color\": \"green\" }\n      ]\n    },\n    { \"name\": \"External\", \"detail\": \"external/\", \"color\": \"purple\" }\n  ],\n  \"boundaries\": [\n    { \"after\": \"docs-viewer\", \"rule\": \"docs-model stays pure: no React, no DOM libs\" }\n  ]\n}",
         "fields": [
           {
-            "name": "nodes",
-            "type": "StackNode[]",
             "description": "Top-level layers, drawn top to bottom.",
             "fields": [
               {
+                "description": "Unique across the whole stack. Boundaries address nodes by name.",
                 "name": "name",
-                "type": "string",
-                "description": "Unique across the whole stack. Boundaries address nodes by name."
+                "type": "string"
               },
               {
+                "description": "Short one-line summary under a leaf name, or hover text on a container header.",
                 "name": "detail",
-                "type": "string",
-                "required": false
+                "required": false,
+                "type": "string"
               },
               {
+                "description": "Short role tag beside the leaf name, such as host, product, or pure.",
                 "name": "badge",
-                "type": "string",
-                "required": false
+                "required": false,
+                "type": "string"
               },
               {
+                "description": "Container tint, or the role color on a leaf. Containers default to gray.",
                 "name": "color",
-                "type": "\"gray\" | \"blue\" | \"green\" | \"orange\" | \"yellow\" | \"red\" | \"purple\" | \"pink\"",
                 "required": false,
-                "description": "Container tint, or the role colour on a leaf. Containers default to gray."
+                "type": "\"gray\" | \"blue\" | \"green\" | \"orange\" | \"yellow\" | \"red\" | \"purple\" | \"pink\""
               },
               {
+                "description": "Draws an arrow to the next sibling. A string labels the arrow.",
                 "name": "uses",
-                "type": "true | string",
                 "required": false,
-                "description": "Draws an arrow to the next sibling. A string labels the arrow."
+                "type": "true | string"
               },
               {
+                "description": "Lays the children side by side in two columns.",
                 "name": "columns",
-                "type": "2",
                 "required": false,
-                "description": "Lays the children side by side."
+                "type": "2"
               },
               {
+                "description": "Nested layer nodes, making this node a container.",
                 "name": "children",
-                "type": "StackNode[]",
                 "required": false,
-                "description": "Makes the node a container."
+                "type": "StackNode[]"
               }
-            ]
+            ],
+            "name": "nodes",
+            "type": "StackNode[]"
           },
           {
-            "name": "boundaries",
-            "type": "StackBoundary[]",
-            "required": false,
+            "description": "Dashed boundary rules drawn beneath named nodes.",
             "fields": [
               {
+                "description": "Name of the node the line sits beneath.",
                 "name": "after",
-                "type": "string",
-                "description": "Name of the node the line sits beneath."
+                "type": "string"
               },
               {
+                "description": "Concrete restriction or interface enforced at this boundary line.",
                 "name": "rule",
                 "type": "string"
               }
-            ]
+            ],
+            "name": "boundaries",
+            "required": false,
+            "type": "StackBoundary[]"
           }
         ],
         "name": "StackState",
@@ -312,7 +335,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Once the schema passes, "
+          "insert": "After the schema passes, "
         },
         {
           "insert": "stackState.check",
@@ -363,7 +386,7 @@
           }
         },
         {
-          "insert": " arrow needs a next sibling, so the last sibling cannot carry one."
+          "insert": " arrow points to a next sibling, so the last sibling cannot carry one."
         }
       ],
       "children": []
@@ -642,161 +665,168 @@
       "props": {
         "operations": [
           {
-            "name": "stack.addNode",
+            "description": "Insert a node with optional children at the top level or under parent. Names stay unique, and returns a props patch with changed nodes or boundaries.",
+            "exampleCall": "stack.addNode({\n  parent: \"Docs framework\",\n  node: { name: \"docs-index\", badge: \"index\", detail: \"tree walk and search\" }\n})",
             "kind": "action",
-            "description": "Insert a node with any children at the top level or under the named parent. Index defaults to the end. Names must stay unique across the stack.",
+            "name": "stack.addNode",
             "params": [
               {
+                "description": "Layer node object to insert, with optional detail, badge, color, uses, columns, and children.",
                 "name": "node",
-                "type": "StackNode",
-                "required": true
+                "required": true,
+                "type": "StackNode"
               },
               {
+                "description": "Name of the parent node. Omit to insert at the top level.",
                 "name": "parent",
-                "type": "string",
                 "required": false,
-                "description": "Name of the parent node. Omit to insert at the top level."
+                "type": "string"
               },
               {
+                "description": "Insert position among the parent's children. Default end.",
                 "name": "index",
-                "type": "integer",
                 "required": false,
-                "description": "Insert position among the parent's children. Default end."
+                "type": "integer"
               }
             ],
-            "returns": "Props patch with the changed nodes, boundaries, or both"
+            "returns": "StackPatch"
           },
           {
-            "name": "stack.updateNode",
+            "description": "Patch the named node's fields and leave children alone. Renaming repoints boundaries after it, returning a props patch.",
+            "exampleCall": "stack.updateNode({\n  name: \"docs-model\",\n  patch: { detail: \"doc.json schema · block vocabulary · Markdown projection\" }\n})",
             "kind": "action",
-            "description": "Patch the named node's own fields and leave its children alone. patch.name renames it and repoints any boundary after it.",
+            "name": "stack.updateNode",
             "params": [
               {
+                "description": "Name of the node to patch.",
                 "name": "name",
-                "type": "string",
                 "required": true,
-                "description": "Name of the node to patch."
+                "type": "string"
               },
               {
-                "name": "patch",
-                "type": "object",
-                "required": true,
                 "description": "Partial node. Null clears detail, badge, color, uses, or columns.",
                 "fields": [
                   {
+                    "description": "New name. Must stay unique.",
                     "name": "name",
-                    "type": "string",
                     "required": false,
-                    "description": "New name. Must stay unique."
+                    "type": "string"
                   },
                   {
+                    "description": "One line under the name. Null clears.",
                     "name": "detail",
-                    "type": "string | null",
                     "required": false,
-                    "description": "One line under the name. Null clears."
+                    "type": "string | null"
                   },
                   {
+                    "description": "Short tag beside the name. Null clears.",
                     "name": "badge",
-                    "type": "string | null",
                     "required": false,
-                    "description": "Short tag beside the name. Null clears."
+                    "type": "string | null"
                   },
                   {
+                    "description": "Container tint or leaf badge color. Null clears.",
                     "name": "color",
-                    "type": "\"gray\" | \"blue\" | \"green\" | \"orange\" | \"yellow\" | \"red\" | \"purple\" | \"pink\" | null",
                     "required": false,
-                    "description": "Container tint or leaf badge color. Null clears."
+                    "type": "\"gray\" | \"blue\" | \"green\" | \"orange\" | \"yellow\" | \"red\" | \"purple\" | \"pink\" | null"
                   },
                   {
+                    "description": "true draws an unlabeled arrow to the next sibling, a string labels it, null removes it.",
                     "name": "uses",
-                    "type": "true | string | null",
                     "required": false,
-                    "description": "true draws an unlabeled arrow to the next sibling, a string labels it, null removes it."
+                    "type": "true | string | null"
                   },
                   {
+                    "description": "2 lays children in two columns. Null clears.",
                     "name": "columns",
-                    "type": "2 | null",
                     "required": false,
-                    "description": "2 lays children in two columns. Null clears."
+                    "type": "2 | null"
                   }
-                ]
+                ],
+                "name": "patch",
+                "required": true,
+                "type": "object"
               }
             ],
-            "returns": "Props patch with the changed nodes, boundaries, or both"
+            "returns": "StackPatch"
           },
           {
+            "description": "Remove the named node, its subtree, and any boundary after a removed node. Returns a props patch.",
+            "exampleCall": "stack.removeNode({ name: \"docs-index\" })",
+            "kind": "action",
             "name": "stack.removeNode",
-            "kind": "action",
-            "description": "Remove the named node with its whole subtree, and every boundary that follows a removed node.",
             "params": [
               {
+                "description": "Name of the node to remove.",
                 "name": "name",
-                "type": "string",
                 "required": true,
-                "description": "Name of the node to remove."
+                "type": "string"
               }
             ],
-            "returns": "Props patch with the changed nodes, boundaries, or both"
+            "returns": "StackPatch"
           },
           {
+            "description": "Move the named node and its subtree under another parent or to the top level. Index resolves after detaching, returning a props patch.",
+            "exampleCall": "stack.moveNode({ name: \"docs-model\", parent: \"Docs framework\", index: 2 })",
+            "kind": "action",
             "name": "stack.moveNode",
-            "kind": "action",
-            "description": "Move the named node with its subtree under another parent or to the top level, at an index resolved after the node is detached. Boundaries move with it.",
             "params": [
               {
+                "description": "Name of the node to move.",
                 "name": "name",
-                "type": "string",
                 "required": true,
-                "description": "Name of the node to move."
+                "type": "string"
               },
               {
+                "description": "New parent name. Null moves to top level. Omit to stay under current parent.",
                 "name": "parent",
-                "type": "string | null",
                 "required": false,
-                "description": "New parent's name. Null moves to the top level. Omit to stay under the current parent."
+                "type": "string | null"
               },
               {
+                "description": "Insert position among destination children after detaching. Default end.",
                 "name": "index",
-                "type": "integer",
                 "required": false,
-                "description": "Insert position among the destination's children after detaching. Default end."
+                "type": "integer"
               }
             ],
-            "returns": "Props patch with the changed nodes, boundaries, or both"
+            "returns": "StackPatch"
           },
           {
-            "name": "stack.setBoundary",
+            "description": "Draw or replace the dashed boundary line beneath the named node, upserting by after. Returns a props patch.",
+            "exampleCall": "stack.setBoundary({\n  after: \"docs-viewer\",\n  rule: \"docs-model stays pure: no React, no DOM libs\"\n})",
             "kind": "action",
-            "description": "Draw or replace the dashed boundary line beneath the named node, labeled with the rule enforced there. Upserts by `after`.",
+            "name": "stack.setBoundary",
             "params": [
               {
+                "description": "Name of the node the line sits beneath.",
                 "name": "after",
-                "type": "string",
                 "required": true,
-                "description": "Name of the node the line sits beneath."
+                "type": "string"
               },
               {
+                "description": "The rule enforced at this line.",
                 "name": "rule",
-                "type": "string",
                 "required": true,
-                "description": "The rule enforced at this line."
+                "type": "string"
               }
             ],
-            "returns": "Props patch with the changed nodes, boundaries, or both"
+            "returns": "StackPatch"
           },
           {
-            "name": "stack.removeBoundary",
+            "description": "Remove the boundary line beneath the named node. Returns a props patch.",
+            "exampleCall": "stack.removeBoundary({ after: \"docs-viewer\" })",
             "kind": "action",
-            "description": "Remove the boundary line beneath the named node.",
+            "name": "stack.removeBoundary",
             "params": [
               {
+                "description": "Name of the node whose boundary line to remove.",
                 "name": "after",
-                "type": "string",
                 "required": true,
-                "description": "Name of the node whose boundary line to remove."
+                "type": "string"
               }
             ],
-            "returns": "Props patch with the changed nodes, boundaries, or both"
+            "returns": "StackPatch"
           }
         ]
       },
@@ -830,9 +860,13 @@
           "insert": " in "
         },
         {
-          "insert": "packages/docs-viewer/src/components/stack/StackDocsBlock.tsx",
+          "insert": "packages/docs-viewer/src/components/stack/StackDocsBlock.ts",
           "attributes": {
-            "code": true
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-viewer/src/components/stack/StackDocsBlock.ts"
+            }
           }
         },
         {
@@ -847,7 +881,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A node with children renders as a section with a tinted fill, a 1px frame in its layer colour, and a title chip pinned top-left in uppercase code font. Its detail shows only as the header's hover title."
+          "insert": "A node with children renders as a tinted section with a 1px layer frame and an uppercase top-left title chip. Its detail shows as hover text."
         }
       ],
       "children": []
@@ -873,7 +907,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A card's role draws a 3px left edge in the node colour, or else the layer colour. The role also shows as a small code-font word in the case it was written, at the right of the name row and as the card's hover title."
+          "insert": "A card's role draws a 3px left edge in the node or layer color. It also renders in code font at the right of the name row."
         }
       ],
       "children": []
@@ -937,7 +971,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A boundary draws a 1.5px dashed line across the stack, with the rule sentence beneath it in the body face. Next to a crossing arrow, the line and the rule start just right of the arrow, so the two never overlap."
+          "insert": "A boundary draws a 1.5px dashed line with the rule sentence beneath it. Next to a crossing arrow, both start right of the arrow without overlap."
         }
       ],
       "children": []
@@ -974,7 +1008,7 @@
           }
         },
         {
-          "insert": " warning flags a leaf detail line that needs a second line at stock theme settings. A body-face line wraps at 60ch of 13.5px Inter, 506.25px, and each path line wraps at 60ch of 13px IBM Plex Mono, 468px. Inside two-column containers a card can be narrower than that cap, and then the card's width counts. Like every layout rule in "
+          "insert": " warning flags a leaf detail that wraps onto a second line at stock theme settings. Body lines wrap at 60ch of 13.5px Inter (506.25px), and path lines wrap at 60ch of 13px IBM Plex Mono (468px). Two-column cards wrap at their narrower card width. Like every layout rule in "
         },
         {
           "insert": "Lints and Checks",
@@ -986,7 +1020,7 @@
           }
         },
         {
-          "insert": ", the warning never blocks a save."
+          "insert": ", it never blocks a save."
         }
       ],
       "children": []
@@ -1094,16 +1128,43 @@
       "props": {},
       "text": [
         {
-          "insert": "Every visual value reads a "
+          "insert": "THEME_TOKEN_REGISTRY registers 16 tokens for "
         },
         {
-          "insert": "--docs-stack-*",
+          "insert": "stack",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " token, then a role token, then a light literal. A node colour maps onto the category roster: blue reads "
+          "insert": " (14 colors and 2 lengths: "
+        },
+        {
+          "insert": "gap",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "radius",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ") in "
+        },
+        {
+          "insert": "components/stack.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Node colors fall back to category tokens (blue "
         },
         {
           "insert": "--docs-cat-1",
@@ -1121,7 +1182,7 @@
           }
         },
         {
-          "insert": ", yellow and orange "
+          "insert": ", orange and yellow "
         },
         {
           "insert": "--docs-cat-4",
@@ -1139,7 +1200,7 @@
           }
         },
         {
-          "insert": ", pink and red "
+          "insert": ", red and pink "
         },
         {
           "insert": "--docs-cat-6",
@@ -1148,7 +1209,7 @@
           }
         },
         {
-          "insert": ", and gray "
+          "insert": ", gray "
         },
         {
           "insert": "--docs-muted",
@@ -1157,25 +1218,7 @@
           }
         },
         {
-          "insert": ". A section fill mixes its colour into the page at 7%, 10.5%, and 14% by nesting level, or at 10%, 15%, and 20% in dark mode. The boundary line and the arrows read "
-        },
-        {
-          "insert": "--docs-stack-boundary",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " and "
-        },
-        {
-          "insert": "--docs-stack-arrow",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", which both fall back to "
+          "insert": "). Section fills mix into the page at 7%, 10.5%, and 14% light (10%, 15%, and 20% dark). Boundary and arrow colors fall back to "
         },
         {
           "insert": "--docs-muted",
@@ -1281,102 +1324,107 @@
       "type": "structured-table",
       "props": {
         "columns": [
-          "Rule ID",
-          "Engine",
-          "Policy",
+          "Rule",
           "What It Checks"
         ],
         "rows": [
           [
             [
               {
-                "insert": "stack.badge-file-path",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "stack.badge-file-path"
+              },
+              {
+                "insert": " (Rules · Gate)"
               }
             ],
-            "Rules",
-            "Gate",
-            "Put file paths in stack node.detail, never in node.badge"
+            "Put file paths in stack node.detail, never in node.badge."
           ],
           [
             [
               {
-                "insert": "stack.badge-repeats-name",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "stack.badge-repeats-name"
+              },
+              {
+                "insert": " (Rules · Gate)"
               }
             ],
-            "Rules",
-            "Gate",
-            "Set each stack node badge to a role word not already in the node"
+            "Set each stack node badge to a role word not already in the node name."
           ],
           [
             [
               {
-                "insert": "stack.empty-nodes",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "stack.empty-nodes"
+              },
+              {
+                "insert": " (Rules · Gate)"
               }
             ],
-            "Rules",
-            "Gate",
-            "Include at least one named layer node in every stack block"
+            "Include at least one named layer node in every stack block."
           ],
           [
             [
               {
-                "insert": "stack.vague-boundary-rule",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "stack.vague-boundary-rule"
+              },
+              {
+                "insert": " (Rules · Gate)"
               }
             ],
-            "Rules",
-            "Gate",
-            "Write each stack boundary rule as a concrete restriction or required interface (at least"
+            "Write each stack boundary rule as a concrete restriction or interface contract (at least 4 words)."
           ],
           [
             [
               {
-                "insert": "layout.stack-detail-fit",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "layout.stack-detail-fit"
+              },
+              {
+                "insert": " (Rules · Advise)"
               }
             ],
-            "Rules",
-            "Advise",
-            "Shorten the detail so it fits on one line, or split a path detail"
+            "Shorten a leaf detail so it fits on one line, or split path segments onto separate lines."
           ],
           [
             [
               {
-                "insert": "stack.detail-length",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "stack.detail-length"
+              },
+              {
+                "insert": " (Rules · Advise)"
               }
             ],
-            "Rules",
-            "Advise",
-            "Keep each stack node detail within 110 characters so it stays on one scannable"
+            "Keep each stack node detail within 110 characters so it stays on one scannable line."
           ],
           [
             [
               {
-                "insert": "judge.stack-boundary-and-detail",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "judge.stack-boundary-and-detail"
+              },
+              {
+                "insert": " (Judge · Advise)"
               }
             ],
-            "Judge",
-            "Advise",
-            "Ensure stack boundary rules state restrictions or required interfaces (not layer outputs) and node"
+            "Make sure stack boundary rules state restrictions or interface contracts (not outputs) and details fit cleanly."
           ]
         ],
         "title": "Block Lints and Checks"

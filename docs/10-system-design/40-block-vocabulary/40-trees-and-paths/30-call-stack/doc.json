@@ -59,7 +59,7 @@
           }
         },
         {
-          "insert": ", a tree of the calls on one code path. Each frame is one code row with its file and line. A "
+          "insert": ", a tree of calls on one code path. Each frame is one code row with its file and line. A "
         },
         {
           "insert": "branch",
@@ -77,7 +77,7 @@
           }
         },
         {
-          "insert": " marks a frame a diff added, modified, or removed. Use process outline for prose steps and component tree for a render tree."
+          "insert": " marks a frame a diff added, changed, or removed. Use Process Outline for prose steps and Component Tree for a render tree."
         }
       ],
       "children": []
@@ -110,7 +110,7 @@
           }
         },
         {
-          "insert": " request from the MCP tool down to the file write. Each guard that returns early is a branch frame with its "
+          "insert": " request from the MCP tool down to the file write. Each early-return guard is a branch frame with its "
         },
         {
           "insert": "return",
@@ -119,7 +119,7 @@
           }
         },
         {
-          "insert": " nested under it. The stack leaves out the draft-lock guard and the lint guard in "
+          "insert": " nested under it. The stack leaves out the hash-required, draft-lock, title-normalization, and lint guards in "
         },
         {
           "insert": "applyDocOpsToBundle",
@@ -139,102 +139,102 @@
       "props": {
         "frames": [
           {
-            "text": "docs_apply_ops({ path, expected_hash, ops })",
             "comment": "the MCP tool handler, one atomic op batch",
-            "source": "packages/docs-mcp/src/tools.ts:476",
             "frames": [
               {
-                "text": "apply(store, args, args.ops, ctx)",
-                "source": "packages/docs-mcp/src/tools.ts:476",
                 "frames": [
                   {
-                    "text": "ops.some((op) => op.type === \"componentAction\" && …)",
-                    "kind": "branch",
-                    "source": "packages/docs-mcp/src/tools.ts:270",
                     "frames": [
                       {
-                        "text": "return failure(\"Sidecar actions require …\")",
-                        "comment": "a sidecar action needs its typed component tool",
-                        "source": "packages/docs-mcp/src/tools.ts:271"
+                        "comment": "a sidecar action uses its typed component tool",
+                        "source": "packages/docs-mcp/src/tools.ts:539",
+                        "text": "return failure(\"Sidecar actions require …\")"
                       }
-                    ]
+                    ],
+                    "kind": "branch",
+                    "source": "packages/docs-mcp/src/tools.ts:538",
+                    "text": "ops.some((op) => op.type === \"componentAction\" && …)"
                   },
                   {
-                    "text": "priorDoc(store, args.path)",
-                    "comment": "the page before the write, for the reply's changed blocks",
-                    "source": "packages/docs-mcp/src/tools.ts:273"
+                    "comment": "the page before the write, for changed blocks",
+                    "source": "packages/docs-mcp/src/tools.ts:541",
+                    "text": "priorDoc(store, args.path)"
                   },
                   {
-                    "text": "store.applyDocOps(args.path, ops, args.expected_hash)",
-                    "comment": "an argument of `applied` below, so it runs first",
-                    "source": "packages/docs-mcp/src/tools.ts:274",
+                    "comment": "argument of `applied` below, so it runs first",
                     "frames": [
                       {
-                        "text": "applyDocOpsToBundle(root, path, ops, expectedHash, sessionId)",
-                        "source": "packages/docs-server/src/store.ts:662",
                         "frames": [
                           {
-                            "text": "withPathLock(jsonAbs, async () => …)",
                             "comment": "one write per doc.json at a time",
-                            "source": "packages/docs-server/src/doc-ops.ts:82",
                             "frames": [
                               {
-                                "text": "loadDocBundle(docsRoot, path)",
                                 "comment": "the current document and its docHash",
-                                "source": "packages/docs-server/src/doc-ops.ts:83"
+                                "source": "packages/docs-server/src/doc-ops.ts:141",
+                                "text": "loadDocBundle(docsRoot, path)"
                               },
                               {
-                                "text": "expectedHash && expectedHash !== loaded.docHash",
-                                "kind": "branch",
-                                "source": "packages/docs-server/src/doc-ops.ts:87",
                                 "frames": [
                                   {
-                                    "text": "return { ok: false, status: 409, … }",
                                     "comment": "stale page, the caller reloads first",
-                                    "source": "packages/docs-server/src/doc-ops.ts:88"
+                                    "source": "packages/docs-server/src/doc-ops.ts:154",
+                                    "text": "return { ok: false, status: 409, … }"
                                   }
-                                ]
-                              },
-                              {
-                                "text": "applyOps(loaded.document, ops, () => randomUUID(), options)",
-                                "comment": "pure, returns the new document and the inverse ops",
-                                "source": "packages/docs-server/src/doc-ops.ts:110"
-                              },
-                              {
-                                "text": "validateDocDocument(result.doc)",
-                                "source": "packages/docs-server/src/doc-ops.ts:125"
-                              },
-                              {
-                                "text": "!validated.ok",
+                                ],
                                 "kind": "branch",
-                                "source": "packages/docs-server/src/doc-ops.ts:126",
+                                "source": "packages/docs-server/src/doc-ops.ts:153",
+                                "text": "expectedHash && expectedHash !== loaded.docHash"
+                              },
+                              {
+                                "comment": "pure, returns the new document and inverse ops",
+                                "source": "packages/docs-server/src/doc-ops.ts:176",
+                                "text": "applyOps(loaded.document, ops, () => randomUUID(), options)"
+                              },
+                              {
+                                "source": "packages/docs-server/src/doc-ops.ts:191",
+                                "text": "validateDocDocument(result.doc)"
+                              },
+                              {
                                 "frames": [
                                   {
-                                    "text": "return { ok: false, status: 422, … }",
                                     "comment": "the file on disk stays as it was",
-                                    "source": "packages/docs-server/src/doc-ops.ts:127"
+                                    "source": "packages/docs-server/src/doc-ops.ts:193",
+                                    "text": "return { ok: false, status: 422, … }"
                                   }
-                                ]
+                                ],
+                                "kind": "branch",
+                                "source": "packages/docs-server/src/doc-ops.ts:192",
+                                "text": "!validated.ok"
                               },
                               {
-                                "text": "docsFs(docsRoot).atomicWrite(loaded.jsonAbs, serialized)",
-                                "comment": "canonical bytes, whose hash is the new expected_hash",
-                                "source": "packages/docs-server/src/doc-ops.ts:162"
+                                "comment": "atomic write whose hash is the new expected_hash",
+                                "source": "packages/docs-server/src/doc-ops.ts:228",
+                                "text": "persistDocVersionAndPage(docsRoot, loaded.bundlePath, loaded.jsonAbs, serialized, …)"
                               }
-                            ]
+                            ],
+                            "source": "packages/docs-server/src/doc-ops.ts:140",
+                            "text": "withPathLock(jsonAbs, async () => …)"
                           }
-                        ]
+                        ],
+                        "source": "packages/docs-server/src/store.ts:692",
+                        "text": "applyDocOpsToBundle(root, path, ops, expectedHash, sessionId)"
                       }
-                    ]
+                    ],
+                    "source": "packages/docs-mcp/src/tools.ts:542",
+                    "text": "store.applyDocOps(args.path, ops, args.expected_hash)"
                   },
                   {
-                    "text": "applied(store, args.path, …, { ctx, … })",
                     "comment": "style findings and the new hash lead the reply",
-                    "source": "packages/docs-mcp/src/tools.ts:274"
+                    "source": "packages/docs-mcp/src/tools.ts:542",
+                    "text": "applied(store, args.path, …, { ctx, … })"
                   }
-                ]
+                ],
+                "source": "packages/docs-mcp/src/tools.ts:1022",
+                "text": "apply(store, args, args.ops, ctx)"
               }
-            ]
+            ],
+            "source": "packages/docs-mcp/src/tools.ts:1022",
+            "text": "docs_apply_ops({ path, expected_hash, ops })"
           }
         ]
       },
@@ -379,7 +379,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A frame's text is the call as the source writes it, with only arguments shortened to "
+          "insert": "Copy each call as written in source. Shorten only long arguments to "
         },
         {
           "insert": "…",
@@ -388,7 +388,7 @@
           }
         },
         {
-          "insert": " and no name or shorthand that the source does not write."
+          "insert": ", and never invent shorthand names."
         }
       ],
       "children": []
@@ -522,7 +522,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A branch frame always holds the frames that run when its text is true. For an "
+          "insert": "A branch frame holds the frames that run when its text is true. For an "
         },
         {
           "insert": "else",
@@ -531,7 +531,7 @@
           }
         },
         {
-          "insert": " arm, wrap the source condition in "
+          "insert": " arm, wrap the condition in "
         },
         {
           "insert": "!( … )",
@@ -540,16 +540,7 @@
           }
         },
         {
-          "insert": ", such as "
-        },
-        {
-          "insert": "!(baseline === undefined)",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", and cite the line where the "
+          "insert": " and cite the "
         },
         {
           "insert": "else",
@@ -558,7 +549,7 @@
           }
         },
         {
-          "insert": " arm starts."
+          "insert": " line."
         }
       ],
       "children": []
@@ -589,7 +580,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A guard or a "
+          "insert": "Include a guard or "
         },
         {
           "insert": "catch",
@@ -598,7 +589,7 @@
           }
         },
         {
-          "insert": " block is in the stack only when the reader's task can reach it and needs it. Generic error handling around the path, such as argument validation and reply wrapping, stays out, and the text before the block names what it leaves out."
+          "insert": " block only when the reader's task reaches it. Leave out generic wrappers, and state that omission in the lead."
         }
       ],
       "children": []
@@ -679,7 +670,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A frame for code that does not exist yet has "
+          "insert": "A proposed frame for unwritten code sets "
         },
         {
           "insert": "change: \"added\"",
@@ -688,7 +679,7 @@
           }
         },
         {
-          "insert": ", no "
+          "insert": ", omits "
         },
         {
           "insert": "source",
@@ -697,7 +688,7 @@
           }
         },
         {
-          "insert": ", and a comment that says the frame is proposed."
+          "insert": ", and states in its comment that it is proposed."
         }
       ],
       "children": []
@@ -719,7 +710,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A comment says only what this frame's own body does, and a step that runs only sometimes keeps its condition, as in \"up to one judge call\"."
+          "insert": "Describe only what this frame's own body does. Keep conditions on occasional steps, such as \"up to one judge call\"."
         }
       ],
       "children": []
@@ -826,48 +817,49 @@
       "id": "cs-state-shape",
       "type": "state-shape",
       "props": {
+        "example": "{\n  \"frames\": [\n    {\n      \"text\": \"loadDocBundle(docsRoot, path)\",\n      \"comment\": \"reads current document and docHash\",\n      \"source\": \"packages/docs-server/src/doc-ops.ts:141\"\n    },\n    {\n      \"text\": \"expectedHash && expectedHash !== loaded.docHash\",\n      \"kind\": \"branch\",\n      \"source\": \"packages/docs-server/src/doc-ops.ts:153\",\n      \"frames\": [\n        {\n          \"text\": \"return { ok: false, status: 409, … }\",\n          \"comment\": \"stale page, caller reloads first\",\n          \"source\": \"packages/docs-server/src/doc-ops.ts:154\"\n        }\n      ]\n    }\n  ]\n}",
         "fields": [
           {
-            "name": "frames",
-            "type": "CallStackRow[]",
             "description": "Top-level frames, drawn top to bottom.",
             "fields": [
               {
+                "description": "The call, written as code. Nonempty.",
                 "name": "text",
-                "type": "string",
-                "description": "The call, written as code. Nonempty."
+                "type": "string"
               },
               {
+                "description": "Defaults to \"call\". A branch is a condition, loop, try, or catch row that can own frames.",
                 "name": "kind",
-                "type": "\"call\" | \"branch\"",
                 "required": false,
-                "description": "\"call\" is the default. A branch is a condition, loop, try or catch row that may own frames."
+                "type": "\"call\" | \"branch\""
               },
               {
+                "description": "Short note in the aligned comment column. Code goes between backticks.",
                 "name": "comment",
-                "type": "string",
                 "required": false,
-                "description": "Short note in the aligned comment column. Code goes between backticks."
+                "type": "string"
               },
               {
+                "description": "Diff state: gutter marker and row tint.",
                 "name": "change",
-                "type": "\"added\" | \"modified\" | \"removed\"",
                 "required": false,
-                "description": "Diff state: gutter marker and row tint."
+                "type": "\"added\" | \"modified\" | \"removed\""
               },
               {
+                "description": "Caller line for this call, condition, or exit as \"path:line\". Omit on proposed frames for unwritten code.",
                 "name": "source",
-                "type": "string",
                 "required": false,
-                "description": "The line where the caller writes this call, condition or exit, \"path:line\". A proposed frame, for code that does not exist yet, has none."
+                "type": "string"
               },
               {
+                "description": "The calls this frame's own body makes, in source order.",
                 "name": "frames",
-                "type": "CallStackRow[]",
                 "required": false,
-                "description": "The calls this frame's own body makes, in source order."
+                "type": "CallStackRow[]"
               }
-            ]
+            ],
+            "name": "frames",
+            "type": "CallStackRow[]"
           }
         ],
         "name": "CallStackState",
@@ -1146,7 +1138,7 @@
           }
         },
         {
-          "insert": ". The whole state is checked against "
+          "insert": ". The whole state validates against "
         },
         {
           "insert": "CallStackState",
@@ -1155,7 +1147,7 @@
           }
         },
         {
-          "insert": " before it persists."
+          "insert": " before saving."
         }
       ],
       "children": []
@@ -1166,123 +1158,129 @@
       "props": {
         "operations": [
           {
+            "description": "Insert a frame row at an index path. The last index picks the sibling position, and earlier indices walk frames from the root. Returns a revalidated props patch.",
+            "exampleCall": "call-stack.insertRow({\n  path: [0, 1],\n  row: {\n    text: \"validateDocDocument(result.doc)\",\n    source: \"packages/docs-server/src/doc-ops.ts:191\"\n  }\n})",
+            "kind": "action",
             "name": "call-stack.insertRow",
-            "description": "Insert a frame row (with optional nested `frames`) at an index path: the last element is the insert position among the addressed sibling list, preceding elements walk `frames` from the root.",
             "params": [
               {
+                "description": "Index path. [i] inserts among roots, and [a, ..., i] inserts under the frame addressed by the prefix.",
                 "name": "path",
-                "type": "integer[]",
                 "required": true,
-                "description": "Index path. [i] inserts at position i among the roots, [a, ..., i] at position i under the frame addressed by the prefix."
+                "type": "integer[]"
               },
               {
+                "description": "Frame row to insert, with optional nested frames.",
                 "name": "row",
-                "type": "CallStackRow",
-                "required": true
+                "required": true,
+                "type": "CallStackRow"
               }
             ],
-            "returns": "Props patch { frames }, revalidated against CallStackState",
-            "kind": "action"
+            "returns": "{ frames: CallStackRow[] }"
           },
           {
+            "description": "Patch the frame row at an index path. Omitted fields stay, null clears an optional field, and nested frames stay untouched. Returns a revalidated props patch.",
+            "exampleCall": "call-stack.updateRow({\n  path: [0, 1],\n  patch: { comment: \"revalidates before writing\" }\n})",
+            "kind": "action",
             "name": "call-stack.updateRow",
-            "description": "Patch the frame row at an index path. Omitted fields stay. Null clears an optional field. Nested `frames` are untouched.",
             "params": [
               {
+                "description": "Index path of the frame, for example [0, 2] for the third child of the first root.",
                 "name": "path",
-                "type": "integer[]",
                 "required": true,
-                "description": "Index path of the frame, e.g. [0, 2] for the third child of the first root."
+                "type": "integer[]"
               },
               {
-                "name": "patch",
-                "type": "object",
-                "required": true,
                 "description": "Partial row. Null clears an optional field.",
                 "fields": [
                   {
+                    "description": "Replacement row text, written as code.",
                     "name": "text",
-                    "type": "string",
                     "required": false,
-                    "description": "Replacement row text, written as code."
+                    "type": "string"
                   },
                   {
+                    "description": "Row kind (\"call\" | \"branch\"). Null clears it.",
                     "name": "kind",
-                    "type": "\"call\" | \"branch\" | null",
                     "required": false,
-                    "description": "Row kind (\"call\" | \"branch\"). Null clears it."
+                    "type": "\"call\" | \"branch\" | null"
                   },
                   {
+                    "description": "Aligned comment. Null clears it.",
                     "name": "comment",
-                    "type": "string | null",
                     "required": false,
-                    "description": "Aligned comment. Null clears it."
+                    "type": "string | null"
                   },
                   {
+                    "description": "Diff state (\"added\" | \"modified\" | \"removed\"). Null clears it.",
                     "name": "change",
-                    "type": "\"added\" | \"modified\" | \"removed\" | null",
                     "required": false,
-                    "description": "Diff state (\"added\" | \"modified\" | \"removed\"). Null clears it."
+                    "type": "\"added\" | \"modified\" | \"removed\" | null"
                   },
                   {
+                    "description": "Source location \"path:line\". Null clears it.",
                     "name": "source",
-                    "type": "string | null",
                     "required": false,
-                    "description": "Source location \"path:line\". Null clears it."
+                    "type": "string | null"
                   }
-                ]
+                ],
+                "name": "patch",
+                "required": true,
+                "type": "object"
               }
             ],
-            "returns": "Props patch { frames }, revalidated against CallStackState",
-            "kind": "action"
+            "returns": "{ frames: CallStackRow[] }"
           },
           {
+            "description": "Remove the frame row at an index path together with its nested frames. Returns a revalidated props patch.",
+            "exampleCall": "call-stack.removeRow({ path: [0, 1] })",
+            "kind": "action",
             "name": "call-stack.removeRow",
-            "description": "Remove the frame row at an index path, together with its nested `frames`.",
             "params": [
               {
+                "description": "Index path of the frame to remove, for example [0, 2].",
                 "name": "path",
-                "type": "integer[]",
                 "required": true,
-                "description": "Index path of the frame to remove, e.g. [0, 2]."
+                "type": "integer[]"
               }
             ],
-            "returns": "Props patch { frames }, revalidated against CallStackState",
-            "kind": "action"
+            "returns": "{ frames: CallStackRow[] }"
           },
           {
+            "description": "Move the frame row at from (with nested frames) to to. Resolves to after detaching the row. Returns a revalidated props patch.",
+            "exampleCall": "call-stack.moveRow({ from: [0, 2], to: [0, 0] })",
+            "kind": "action",
             "name": "call-stack.moveRow",
-            "description": "Move the frame row at `from` (with its nested `frames`) to the insert position `to`. `to` is interpreted against the tree AFTER the row is removed.",
             "params": [
               {
+                "description": "Index path of the frame to move.",
                 "name": "from",
-                "type": "integer[]",
                 "required": true,
-                "description": "Index path of the frame to move."
+                "type": "integer[]"
               },
               {
+                "description": "Insertion index path (last element is insert position), resolved after detaching the row.",
                 "name": "to",
-                "type": "integer[]",
                 "required": true,
-                "description": "Insertion index path (last element = insert position), resolved after the row is detached."
+                "type": "integer[]"
               }
             ],
-            "returns": "Props patch { frames }, revalidated against CallStackState",
-            "kind": "action"
+            "returns": "{ frames: CallStackRow[] }"
           },
           {
+            "description": "Swap the entire frame tree for the given rows. Returns a revalidated props patch.",
+            "exampleCall": "call-stack.setRows({\n  rows: [{ text: \"loadDocBundle(docsRoot, path)\", source: \"packages/docs-server/src/doc-ops.ts:141\" }]\n})",
+            "kind": "action",
             "name": "call-stack.setRows",
-            "description": "Bulk replace: swap the entire frame tree for the given rows.",
             "params": [
               {
+                "description": "Complete replacement frame tree with nested frames. An empty array empties the block.",
                 "name": "rows",
-                "type": "CallStackRow[]",
                 "required": true,
-                "description": "Complete replacement frame tree (nested via `frames`). An empty array empties the block."
+                "type": "CallStackRow[]"
               }
             ],
-            "returns": "Props patch { frames }, revalidated against CallStackState",
-            "kind": "action"
+            "returns": "{ frames: CallStackRow[] }"
           }
         ]
       },
@@ -1316,9 +1314,13 @@
           "insert": " in "
         },
         {
-          "insert": "packages/docs-viewer/src/components/outline-rows/OutlineRows.tsx",
+          "insert": "packages/docs-viewer/src/components/outline-rows/OutlineRows.ts",
           "attributes": {
-            "code": true
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-viewer/src/components/outline-rows/OutlineRows.ts"
+            }
           }
         },
         {
@@ -1546,16 +1548,25 @@
           }
         },
         {
-          "insert": " gutter mark and a row tint. Every color reads a "
+          "insert": " gutter mark and a row tint. Every color reads one of the 31 "
         },
         {
-          "insert": "--docs-outline-rows-*",
+          "insert": "outline-rows",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " token with a literal fallback."
+          "insert": " tokens (23 colors, 8 lengths in "
+        },
+        {
+          "insert": "components/outline-rows.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ") with a literal fallback."
         }
       ],
       "children": []
@@ -1742,75 +1753,69 @@
       "props": {
         "columns": [
           "Rule ID",
-          "Engine",
-          "Policy",
+          "Mode",
           "What It Checks"
         ],
         "rows": [
           [
             [
               {
-                "insert": "call-stack.branch-empty",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "call-stack.branch-empty"
               }
             ],
-            "Rules",
-            "Gate",
-            "Give every call-stack branch row at least one nested child frame"
+            "Rules · Gate",
+            "Give every call-stack branch row at least one nested child frame."
           ],
           [
             [
               {
-                "insert": "call-stack.branch-prefix",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "call-stack.branch-prefix"
               }
             ],
-            "Rules",
-            "Gate",
-            "Omit any leading '? ' from call-stack branch row text because the renderer adds"
+            "Rules · Gate",
+            "Omit any leading \"? \" from call-stack branch row text because the renderer adds the marker."
           ],
           [
             [
               {
-                "insert": "call-stack.empty-frames",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "call-stack.empty-frames"
               }
             ],
-            "Rules",
-            "Gate",
-            "Include at least one frame row in every call-stack block"
+            "Rules · Gate",
+            "Include at least one frame row in every call-stack block."
           ],
           [
             [
               {
-                "insert": "call-stack.source-format",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "call-stack.source-format"
               }
             ],
-            "Rules",
-            "Gate",
-            "Format call-stack source fields as repo-relative path:line (or path:start-end) references"
+            "Rules · Gate",
+            "Format call-stack source fields as repo-relative path:line (or path:start-end) references."
           ],
           [
             [
               {
-                "insert": "call-stack.comment-length",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "call-stack.comment-length"
               }
             ],
-            "Rules",
-            "Advise",
-            "Keep aligned call-stack row comments to 18 words or fewer"
+            "Rules · Advise",
+            "Keep aligned call-stack row comments to 18 words or fewer."
           ]
         ],
         "title": "Block Lints and Checks"
