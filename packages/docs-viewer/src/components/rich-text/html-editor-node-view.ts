@@ -3,6 +3,7 @@ import { Schema } from "effect";
 import { AtomNodeViewProps } from "../../editor/views/atom-node-view";
 import { NodeViewWrapper } from "../../editor/views/effect-ui-node-view";
 import { HtmlBlock } from "./html";
+import { blockPlaceId } from "../../render/descriptor-helpers";
 
 /** The editor shows the read surface's HTML panel, with its own Expand viewer. */
 export const HtmlEditorNodeView = Html.component({
@@ -16,7 +17,7 @@ export const HtmlEditorNodeView = Html.component({
   view: (h) => {
     const props = h.props.attrs.blockProps ?? {};
     return NodeViewWrapper(h)
-      .attrs({ contenteditable: "false", "data-doc-node": "docHtml", "data-doc-block-type": "html", "data-doc-lane": "wide" })
+      .attrs({ id: blockPlaceId(h.props.attrs.blockId), contenteditable: "false", "data-doc-node": "docHtml", "data-doc-block-type": "html", "data-doc-lane": "wide" })
       .class("w-full")
       .children(
         HtmlBlock(h, {

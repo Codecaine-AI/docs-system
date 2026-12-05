@@ -3,6 +3,7 @@
 import { Node, mergeAttributes } from "@tiptap/core";
 import type { DeltaSpan } from "@codecaine-ai/docs-model/doc-schema";
 import { Schema } from "effect"
+import { blockPlaceId } from "../../render/descriptor-helpers";
 
 /** Plain-object check shared by the clipboard attr parsers and convert.ts's props guard. */
 export function isRecord(value: unknown): value is Record<string, unknown> {
@@ -34,11 +35,16 @@ export const blockAttrs = {
   // this alone: hosts must not SET attributes inside the editor (PM's DOM
   // observer strips foreign mutations) — that half goes through the
   // changed-flash.ts decoration instead.
+  // It also renders `id="block:<id>"` (descriptor-helpers.ts `blockPlaceId`),
+  // in the node's DOM from the start, so a screen-capture tool can read the
+  // block id through accessibility. Paste reads only `data-block-id`.
   blockId: {
     default: null as string | null,
     parseHTML: (element: HTMLElement) => element.getAttribute("data-block-id"),
     renderHTML: (attributes: Record<string, unknown>) =>
-      attributes.blockId ? { "data-block-id": attributes.blockId } : {},
+      typeof attributes.blockId === "string" && attributes.blockId
+        ? { id: blockPlaceId(attributes.blockId), "data-block-id": attributes.blockId }
+        : {},
   },
   // JSON-encoded into `data-block-props` for the clipboard round trip.
   // TipTap's default attribute handling can't carry an object (it would
