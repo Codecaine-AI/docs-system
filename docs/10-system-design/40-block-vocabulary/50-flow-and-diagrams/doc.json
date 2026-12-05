@@ -53,8 +53,8 @@
       "type": "structured-table",
       "props": {
         "columns": [
-          "Block type",
-          "What it's for",
+          "Block Type",
+          "Purpose",
           "Page"
         ],
         "rows": [
@@ -73,7 +73,7 @@
                 "attributes": {
                   "link": "#/10-system-design/40-block-vocabulary/50-flow-and-diagrams/10-process-outline"
                 },
-                "insert": "Process outline"
+                "insert": "Process Outline"
               }
             ]
           ],

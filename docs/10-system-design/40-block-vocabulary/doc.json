@@ -79,7 +79,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The vocabulary serves intent transfer across software systems, physical builds, plans, and research. Pick the most constrained built-in block that carries the shape, and reserve sandboxed "
+          "insert": "The vocabulary transfers intent across software systems, physical builds, plans, and research. Pick the narrowest built-in block that fits the shape. Reserve sandboxed "
         },
         {
           "insert": "html",
@@ -88,7 +88,7 @@
           }
         },
         {
-          "insert": " for bespoke visuals that no typed block can represent."
+          "insert": " for custom visuals that no typed block covers."
         }
       ],
       "children": []
@@ -215,130 +215,819 @@
       "type": "structured-table",
       "props": {
         "columns": [
-          "type",
-          "family",
-          "purpose"
+          "Type",
+          "Family",
+          "Purpose"
         ],
         "rows": [
           [
-            "paragraph",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "paragraph"
+              }
+            ],
             "rich-text",
-            "Rich text prose (delta spans). The default block."
+            "Rich text prose in delta spans. The default block."
           ],
           [
-            "heading",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "heading"
+              }
+            ],
             "rich-text",
-            "Section heading. props.level picks h1-h6 (default 2)."
+            [
+              {
+                "insert": "Section heading. "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "props.level"
+              },
+              {
+                "insert": " picks h1 to h6 (default 2)."
+              }
+            ]
           ],
           [
-            "list-item",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "list-item"
+              }
+            ],
             "rich-text",
-            "Bullet, ordered, or checklist item. props.checked marks a task. Nesting via child list-item blocks."
+            [
+              {
+                "insert": "Bullet, ordered, or checklist item. "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "props.checked"
+              },
+              {
+                "insert": " marks a task. Child "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "list-item"
+              },
+              {
+                "insert": " blocks create nesting."
+              }
+            ]
           ],
           [
-            "callout",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "callout"
+              }
+            ],
             "rich-text",
-            "Highlighted note. props.tone colors it, props.variant picks the style (eyebrow by default, or hairline, rail, tab), and free-form props.kind names the type."
+            [
+              {
+                "insert": "Highlighted note. "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "props.tone"
+              },
+              {
+                "insert": " sets color, "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "props.variant"
+              },
+              {
+                "insert": " sets style (eyebrow, hairline, rail, or tab), and "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "props.kind"
+              },
+              {
+                "insert": " names the type."
+              }
+            ]
           ],
           [
-            "divider",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "divider"
+              }
+            ],
             "rich-text",
             "A horizontal rule separating sections."
           ],
           [
-            "image",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "image"
+              }
+            ],
             "rich-text",
-            "Image from the bundle's assets/images/. Props: src, alt, caption."
+            [
+              {
+                "insert": "Image from the bundle's "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "assets/images/"
+              },
+              {
+                "insert": " folder. Props: "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "src"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "alt"
+              },
+              {
+                "insert": ", and "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "caption"
+              },
+              {
+                "insert": "."
+              }
+            ]
           ],
           [
-            "image-grid",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "image-grid"
+              }
+            ],
             "rich-text",
             "Ordered images with individual headings, alt text, captions, and responsive columns."
           ],
           [
-            "video",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "video"
+              }
+            ],
             "rich-text",
-            "Bundle video (src) or external URL (url). YouTube/Vimeo/Loom embed privacy-friendly players."
+            [
+              {
+                "insert": "Bundle video ("
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "src"
+              },
+              {
+                "insert": ") or external URL ("
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "url"
+              },
+              {
+                "insert": "). YouTube, Vimeo, and Loom embed privacy-friendly players."
+              }
+            ]
           ],
           [
-            "html",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "html"
+              }
+            ],
             "rich-text",
-            "Self-contained HTML/CSS artifact in an opaque-origin sandbox. Optional inline scripts."
+            "Self-contained HTML and CSS artifact in an opaque-origin sandbox. Optional inline scripts."
           ],
           [
-            "app-embed",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "app-embed"
+              }
+            ],
             "rich-text",
-            "Live view of a codebase-declared app in a sandboxed iframe. Carries app plus optional codebase, view, params, title, height, and poster."
+            [
+              {
+                "insert": "Live view of a repo-declared app in a sandboxed iframe. Carries "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "app"
+              },
+              {
+                "insert": " plus optional "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "codebase"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "view"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "params"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "title"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "height"
+              },
+              {
+                "insert": ", and "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "poster"
+              },
+              {
+                "insert": "."
+              }
+            ]
           ],
           [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "code"
+              }
+            ],
             "code",
-            "code",
-            "Source code in text. props.language plus optional props.annotations side notes."
+            [
+              {
+                "insert": "Source code in text. Carries "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "props.language"
+              },
+              {
+                "insert": " plus optional "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "props.annotations"
+              },
+              {
+                "insert": " side notes."
+              }
+            ]
           ],
           [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "pseudocode"
+              }
+            ],
             "pseudocode",
-            "pseudocode",
-            "Algorithm sketch in text. Keywords and calls highlight, and optional props.diff reads leading +/- markers."
+            [
+              {
+                "insert": "Algorithm sketch in text. Keywords and calls highlight, and optional "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "props.diff"
+              },
+              {
+                "insert": " reads leading "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "+/-"
+              },
+              {
+                "insert": " markers."
+              }
+            ]
           ],
           [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "structured-table"
+              }
+            ],
             "structured-table",
-            "structured-table",
-            "Typed table from props.columns (string[]) and props.rows (string[][])."
+            [
+              {
+                "insert": "Typed table from "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "props.columns"
+              },
+              {
+                "insert": " ("
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "string[]"
+              },
+              {
+                "insert": ") and "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "props.rows"
+              },
+              {
+                "insert": " ("
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "string[][]"
+              },
+              {
+                "insert": ")."
+              }
+            ]
           ],
           [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "file-tree"
+              }
+            ],
             "file-tree",
-            "file-tree",
-            "Rendered tree of props.entries: { path, note?, change?, from? }."
+            [
+              {
+                "insert": "Rendered tree of "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "props.entries"
+              },
+              {
+                "insert": ": "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "{ path, note?, change?, from?, color? }"
+              },
+              {
+                "insert": "."
+              }
+            ]
           ],
           [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "file-explorer"
+              }
+            ],
             "file-explorer",
-            "file-explorer",
-            "Editor-sidebar rows of props.entries with change badges, plus optional props.title and props.maxRows."
+            [
+              {
+                "insert": "Editor-sidebar rows of "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "props.entries"
+              },
+              {
+                "insert": " with change badges, plus optional "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "props.title"
+              },
+              {
+                "insert": " and "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "props.maxRows"
+              },
+              {
+                "insert": "."
+              }
+            ]
           ],
           [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "state-shape"
+              }
+            ],
             "state-shape",
-            "state-shape",
-            "Recursive field tree ({ name, type?, required?, description?, fields? }) describing the shape of a structure's state. Optional source link."
+            [
+              {
+                "insert": "Recursive field tree ("
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "{ name, type?, required?, description?, fields? }"
+              },
+              {
+                "insert": ") describing one state record. Optional source link and JSON example."
+              }
+            ]
           ],
           [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "interaction-surface"
+              }
+            ],
             "interaction-surface",
-            "interaction-surface",
-            "Operation signatures ({ name, description?, params?, returns?, kind? }) describing how a system is changed or queried."
+            [
+              {
+                "insert": "Operation signatures ("
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "{ name, description?, params?, returns?, kind? }"
+              },
+              {
+                "insert": ") describing how a system changes or answers queries."
+              }
+            ]
           ],
           [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "sequence"
+              }
+            ],
             "sequence",
-            "sequence",
-            "UML-style sequence diagram. props.src (or sequenceId) points at a SequenceDocument, optional props.title."
+            [
+              {
+                "insert": "UML-style sequence diagram. "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "props.src"
+              },
+              {
+                "insert": " (or "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "sequenceId"
+              },
+              {
+                "insert": ") points at a "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "SequenceDocument"
+              },
+              {
+                "insert": ", with optional "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "props.title"
+              },
+              {
+                "insert": "."
+              }
+            ]
           ],
           [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "canvas"
+              }
+            ],
             "canvas",
-            "canvas",
-            "Embedded interactive canvas. props.canvasId (or legacy src) plus an optional view crop."
+            [
+              {
+                "insert": "Embedded interactive canvas. Carries "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "props.src"
+              },
+              {
+                "insert": " or "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "props.canvasId"
+              },
+              {
+                "insert": " plus an optional view crop."
+              }
+            ]
           ],
           [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "process-outline"
+              }
+            ],
             "process-outline",
-            "process-outline",
-            "Ordered process outline. props.steps holds the recursive step tree with optional clarification-note leaves."
+            [
+              {
+                "insert": "Ordered process outline. "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "props.steps"
+              },
+              {
+                "insert": " holds the recursive step tree with optional note leaves."
+              }
+            ]
           ],
           [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "stack"
+              }
+            ],
             "stack",
-            "stack",
-            "Boundary stack of nested named layers. props.nodes holds the layer tree with uses arrows, and optional props.boundaries name the rule enforced between layers."
+            [
+              {
+                "insert": "Boundary stack of nested named layers. "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "props.nodes"
+              },
+              {
+                "insert": " holds the layer tree with uses arrows, and optional "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "props.boundaries"
+              },
+              {
+                "insert": " name each boundary rule."
+              }
+            ]
           ],
           [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "call-stack"
+              }
+            ],
             "call-stack",
-            "call-stack",
-            "One code path frame by frame. props.frames holds call and branch rows with comment, change, and path:line source."
+            [
+              {
+                "insert": "One code path frame by frame. "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "props.frames"
+              },
+              {
+                "insert": " holds call and branch rows with comment, change, and "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "path:line"
+              },
+              {
+                "insert": " source."
+              }
+            ]
           ],
           [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "component-tree"
+              }
+            ],
             "component-tree",
-            "component-tree",
-            "Render tree. props.nodes holds component, hook, and branch rows with comment, change, and path:line source."
+            [
+              {
+                "insert": "Render tree. "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "props.nodes"
+              },
+              {
+                "insert": " holds component, hook, and branch rows with comment, change, and "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "path:line"
+              },
+              {
+                "insert": " source."
+              }
+            ]
           ],
           [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "chart"
+              }
+            ],
             "chart",
-            "chart",
-            "Chart drawn from props. props.chartType picks bar, line, scatter, heatmap, timeline, gantt, or quadrant and the shape of props.data."
+            [
+              {
+                "insert": "Chart drawn from props. "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "props.chartType"
+              },
+              {
+                "insert": " picks bar, line, scatter, heatmap, timeline, gantt, or quadrant and sets the shape of "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "props.data"
+              },
+              {
+                "insert": "."
+              }
+            ]
           ]
         ]
       },

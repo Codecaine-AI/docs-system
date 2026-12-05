@@ -24,17 +24,19 @@
         "b-90-process-outline-notation-intro",
         "b-90-process-outline-not-root",
         "b-90-process-outline-not-step",
-        "b-90-process-outline-not-trace",
         "b-90-process-outline-not-indent",
         "b-90-process-outline-not-code",
         "b-90-process-outline-not-note",
-        "b-90-process-outline-not-blank",
         "b-90-process-outline-writing-h",
         "b-90-process-outline-wr-intro",
         "po-single-parent-lint-contract",
+        "po-h-wr-steps",
+        "po-wr-steps-lead",
         "b-90-process-outline-wr-trace",
         "b-90-process-outline-wr-steps",
         "b-90-process-outline-wr-notes",
+        "po-h-wr-control",
+        "po-wr-control-lead",
         "b-90-process-outline-wr-branch",
         "b-90-process-outline-wr-loops",
         "po-wr-source",
@@ -104,11 +106,14 @@
     },
     "component-worked-example-rule": {
       "id": "component-worked-example-rule",
-      "type": "paragraph",
-      "props": {},
+      "type": "callout",
+      "props": {
+        "kind": "Authoring Rule",
+        "tone": "info"
+      },
       "text": [
         {
-          "insert": "For examples of this component's API, show the relevant state, real operation signature, and actual result when they clarify the contract. Ordinary process explanations need only the outline and useful context. Verify behavior against source and keep descriptions non-redundant."
+          "insert": "For API examples, show real state, real operation signatures, and real return values checked against source code. Ordinary process docs only show the outline and context."
         }
       ],
       "children": []
@@ -179,7 +184,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Exact exchanges: who sends what to whom, and in what order."
+          "insert": "Shows exact exchanges, naming who sends what to whom in order."
         }
       ],
       "children": []
@@ -306,10 +311,8 @@
       "props": {
         "steps": [
           {
-            "text": "Run Mode",
             "steps": [
               {
-                "text": "Get Epoch-size Candidates From the Ranked Worker System",
                 "steps": [
                   {
                     "text": "Exclude locked, cooled-down, or unschedulable work"
@@ -317,29 +320,29 @@
                   {
                     "text": "Keep enough ready work to feed the worker pool"
                   }
-                ]
+                ],
+                "text": "Get Epoch-size Candidates From the Ranked Worker System"
               },
               {
-                "text": "Drain the Epoch With Workers",
                 "steps": [
                   {
-                    "text": "Spawn workers through the kernel until the epoch is drained"
+                    "text": "Start workers through the kernel until the epoch drains"
                   },
                   {
-                    "text": "Each worker gets its own isolated worktree"
+                    "text": "Give each worker its own isolated worktree"
                   },
                   {
-                    "text": "workers produce tentative evidence",
-                    "kind": "note"
+                    "kind": "note",
+                    "text": "workers produce tentative evidence"
                   },
                   {
-                    "text": "the epoch boundary makes the map authoritative again",
-                    "kind": "note"
+                    "kind": "note",
+                    "text": "the epoch boundary makes the map authoritative again"
                   }
-                ]
+                ],
+                "text": "Drain the Epoch With Workers"
               },
               {
-                "text": "Finish the Epoch",
                 "steps": [
                   {
                     "text": "Run the full build"
@@ -347,17 +350,19 @@
                   {
                     "text": "Move every item to its authoritative lane"
                   }
-                ]
+                ],
+                "text": "Complete the Epoch"
               },
               {
-                "text": "Continue",
                 "steps": [
                   {
-                    "text": "Repeat until the operator stops or the run bound is reached"
+                    "text": "Repeat until the operator stops or reaches the run bound"
                   }
-                ]
+                ],
+                "text": "Continue"
               }
-            ]
+            ],
+            "text": "Run Mode"
           }
         ]
       },
@@ -382,7 +387,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Process-outline notation is the block's plain-text form: "
+          "insert": "Process-outline notation is the block's plain-text form. "
         },
         {
           "insert": "serializeProcessOutline",
@@ -391,7 +396,7 @@
           }
         },
         {
-          "insert": " writes it from the step tree and "
+          "insert": " writes it and "
         },
         {
           "insert": "parseProcessOutline",
@@ -400,11 +405,12 @@
           }
         },
         {
-          "insert": " parses it on bulk import, both in "
+          "insert": " parses it in "
         },
         {
-          "insert": "packages/docs-model/src/components/process-outline/lib.ts",
+          "insert": "lib.ts",
           "attributes": {
+            "code": true,
             "reference": {
               "kind": "source",
               "path": "packages/docs-model/src/components/process-outline/lib.ts"
@@ -412,7 +418,7 @@
           }
         },
         {
-          "insert": ". Seven rules cover all of it:"
+          "insert": ", ignoring blank lines:"
         }
       ],
       "children": []
@@ -436,7 +442,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A line with no arrow prefix starts a flow. The parser accepts multiple roots for compatibility, but author one named process per block and nest its phases beneath that root. Put independent processes in separate blocks."
+          "insert": "A line without an arrow starts a flow. Author one named process per block, nest its phases below it, and put separate processes in separate blocks."
         }
       ],
       "children": []
@@ -447,7 +453,7 @@
       "props": {},
       "text": [
         {
-          "insert": "-> step",
+          "insert": "-> step / => step",
           "attributes": {
             "code": true
           }
@@ -463,46 +469,7 @@
       "props": {},
       "text": [
         {
-          "insert": "An arrow line is one step of the flow."
-        }
-      ],
-      "children": []
-    },
-    "b-90-process-outline-not-trace": {
-      "id": "b-90-process-outline-not-trace",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "=> step",
-          "attributes": {
-            "code": true
-          }
-        }
-      ],
-      "children": [
-        "b-90-process-outline-not-trace-1",
-        "b-90-process-outline-not-trace-2"
-      ]
-    },
-    "b-90-process-outline-not-trace-1": {
-      "id": "b-90-process-outline-not-trace-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A trace-marked line names a step corresponding to a real trace event. It can contain code chips and nested steps."
-        }
-      ],
-      "children": []
-    },
-    "b-90-process-outline-not-trace-2": {
-      "id": "b-90-process-outline-not-trace-2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The marker replaces "
+          "insert": "An arrow line ("
         },
         {
           "insert": "->",
@@ -511,16 +478,25 @@
           }
         },
         {
-          "insert": " and it marks root lines too, so a trace-marked root reads "
+          "insert": ") is one step, and "
         },
         {
-          "insert": "=> text",
+          "insert": "=>",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " rather than bare."
+          "insert": " marks a step matching a real trace event. A trace-marked root also starts with "
+        },
+        {
+          "insert": "=>",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []
@@ -642,17 +618,6 @@
       ],
       "children": []
     },
-    "b-90-process-outline-not-blank": {
-      "id": "b-90-process-outline-not-blank",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Blank lines are ignored."
-        }
-      ],
-      "children": []
-    },
     "b-90-process-outline-writing-h": {
       "id": "b-90-process-outline-writing-h",
       "type": "heading",
@@ -683,7 +648,40 @@
       "props": {},
       "text": [
         {
-          "insert": "The process-outline.single-parent lint enforces this authoring structure at completion: exactly one named, non-note root with at least one action child. Empty or unfinished outlines remain editable in drafts but fail completion checks. The parser keeps support for older multi-root data so it can be opened and repaired. Wrap related phases in a meaningful parent and split independent processes into separate blocks."
+          "insert": "The "
+        },
+        {
+          "insert": "process-outline.single-parent",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " lint enforces one named non-note root with at least one action child at completion. Empty or unfinished outlines stay editable in drafts, and completion checks reject them. The parser still opens older multi-root data for repair."
+        }
+      ],
+      "children": []
+    },
+    "po-h-wr-steps": {
+      "id": "po-h-wr-steps",
+      "type": "heading",
+      "props": {
+        "level": 3
+      },
+      "text": [
+        {
+          "insert": "Steps, Notes, and Trace Events"
+        }
+      ],
+      "children": []
+    },
+    "po-wr-steps-lead": {
+      "id": "po-wr-steps-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Three rules govern steps, clarification notes, and trace markers:"
         }
       ],
       "children": []
@@ -694,7 +692,10 @@
       "props": {},
       "text": [
         {
-          "insert": "Mark the trace events"
+          "insert": "Mark the trace events",
+          "attributes": {
+            "bold": true
+          }
         }
       ],
       "children": [
@@ -739,7 +740,10 @@
       "props": {},
       "text": [
         {
-          "insert": "Verb-first steps"
+          "insert": "Verb-first steps",
+          "attributes": {
+            "bold": true
+          }
         }
       ],
       "children": [
@@ -755,7 +759,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Write one short action or idea per arrow line, usually ten words or fewer. Use present tense and a concrete verb. Split multiple sentences or independent actions into separate steps."
+          "insert": "Write one concrete, present-tense action per arrow line, usually ten words or fewer. Split compound sentences or separate actions into distinct steps."
         }
       ],
       "children": []
@@ -777,7 +781,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Move explanations into notes. Keep conditions that change whether an action occurs explicit in the step or its parent."
+          "insert": "Move explanations into notes. Keep conditions that decide if an action runs explicit in the step or its parent."
         }
       ],
       "children": []
@@ -808,7 +812,10 @@
       "props": {},
       "text": [
         {
-          "insert": "Prose lives in notes"
+          "insert": "Prose lives in notes",
+          "attributes": {
+            "bold": true
+          }
         }
       ],
       "children": [
@@ -857,7 +864,31 @@
       "props": {},
       "text": [
         {
-          "insert": "Notes are prose. Notes never have children: a note that wants substructure is a step."
+          "insert": "Notes are prose leaves and never carry children. Promote a note with substructure to a step."
+        }
+      ],
+      "children": []
+    },
+    "po-h-wr-control": {
+      "id": "po-h-wr-control",
+      "type": "heading",
+      "props": {
+        "level": 3
+      },
+      "text": [
+        {
+          "insert": "Branches, Loops, and Source Fidelity"
+        }
+      ],
+      "children": []
+    },
+    "po-wr-control-lead": {
+      "id": "po-wr-control-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Five rules govern control flow, source alignment, and code chips:"
         }
       ],
       "children": []
@@ -868,7 +899,10 @@
       "props": {},
       "text": [
         {
-          "insert": "Branches hold their actions"
+          "insert": "Branches hold their actions",
+          "attributes": {
+            "bold": true
+          }
         }
       ],
       "children": [
@@ -941,7 +975,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Give each outcome its own branch step with its own trigger, such as \"When every step succeeds\" beside \"When a step throws\". Never show two exclusive outcomes as two steps in a row."
+          "insert": "Give each outcome its own triggered branch step, such as \"When every step succeeds\". Never list exclusive outcomes as sibling steps."
         }
       ],
       "children": []
@@ -963,7 +997,7 @@
       "props": {},
       "text": [
         {
-          "insert": "End a failure branch with a step that says where the path goes next: return, stop, or go to the next item. Leave that step out when the action already ends the path, such as a throw."
+          "insert": "End a failure branch with where control goes next, such as return or stop. Omit it after a throw."
         }
       ],
       "children": []
@@ -974,7 +1008,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Name what fails in a failure trigger, such as \"If judgePage throws\", never a bare \"On failure\". Fold routine checks that end the same way into one branch, such as \"If a read or a status check fails\"."
+          "insert": "Name what fails, such as \"If judgePage throws\", never \"On failure\". Group routine checks that share one exit."
         }
       ],
       "children": []
@@ -985,7 +1019,10 @@
       "props": {},
       "text": [
         {
-          "insert": "Loops hold their body"
+          "insert": "Loops hold their body",
+          "attributes": {
+            "bold": true
+          }
         }
       ],
       "children": [
@@ -1002,7 +1039,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Write a loop as a parent step that opens with "
+          "insert": "Open a loop parent step with "
         },
         {
           "insert": "For each",
@@ -1020,7 +1057,7 @@
           }
         },
         {
-          "insert": " or "
+          "insert": ", or "
         },
         {
           "insert": "Repeat",
@@ -1029,7 +1066,7 @@
           }
         },
         {
-          "insert": ". Nest every step that repeats under it, and keep each step that runs once outside it."
+          "insert": ". Nest repeating steps inside it, and keep single-run steps outside."
         }
       ],
       "children": []
@@ -1040,7 +1077,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Name what ends the loop: the collection after "
+          "insert": "Name the loop bound after "
         },
         {
           "insert": "For each",
@@ -1049,7 +1086,7 @@
           }
         },
         {
-          "insert": ", the condition after "
+          "insert": ", "
         },
         {
           "insert": "While",
@@ -1058,7 +1095,7 @@
           }
         },
         {
-          "insert": ", or the exit after "
+          "insert": ", or "
         },
         {
           "insert": "until",
@@ -1067,16 +1104,7 @@
           }
         },
         {
-          "insert": " in a "
-        },
-        {
-          "insert": "Repeat",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " step. For a numeric range, name both ends and say whether the last one is included."
+          "insert": ". For ranges, state both ends and if the range includes the last value."
         }
       ],
       "children": []
@@ -1087,7 +1115,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Name the collection with every filter that the code applies, such as \"each file with a test that fails now and passed in the baseline\"."
+          "insert": "Name every filter the code applies, such as \"each file with a new test failure\"."
         }
       ],
       "children": []
@@ -1109,7 +1137,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A phase that repeats opens its title with the loop keyword, such as \"For Each Kept File\". A note that says a phase repeats does not make it a loop."
+          "insert": "Open a repeating phase title with a loop keyword, such as \"For Each Kept File\". A prose note cannot make a phase a loop."
         }
       ],
       "children": []
@@ -1120,7 +1148,10 @@
       "props": {},
       "text": [
         {
-          "insert": "Match the source"
+          "insert": "Match the source",
+          "attributes": {
+            "bold": true
+          }
         }
       ],
       "children": [
@@ -1159,7 +1190,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Keep the outline at the level the reader works at. Name the operations that the brief asks for, and leave out helper calls, bookkeeping and logging."
+          "insert": "Keep the outline at the reader's working level. Name the operations the brief requests, and leave out helper calls, bookkeeping, and logging."
         }
       ],
       "children": []
@@ -1170,7 +1201,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Say which paths produce a result that only some paths produce, such as a field that only an entry failure sets."
+          "insert": "State which paths produce conditional fields, such as a field set only on entry failure."
         }
       ],
       "children": []
@@ -1181,7 +1212,7 @@
       "props": {},
       "text": [
         {
-          "insert": "When the brief asks for a short page, keep the outline to about 30 lines, with one step per operation."
+          "insert": "When the brief requests a short page, keep the outline to about 30 lines, with one step per operation."
         }
       ],
       "children": []
@@ -1192,7 +1223,10 @@
       "props": {},
       "text": [
         {
-          "insert": "Backticks are the only chip syntax"
+          "insert": "Backticks are the only chip syntax",
+          "attributes": {
+            "bold": true
+          }
         }
       ],
       "children": [
@@ -1228,7 +1262,10 @@
       "props": {},
       "text": [
         {
-          "insert": "Split relentlessly"
+          "insert": "Split relentlessly",
+          "attributes": {
+            "bold": true
+          }
         }
       ],
       "children": [
@@ -1241,7 +1278,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Split compound actions into steps and keep explanations in short notes. Use nesting to clarify the process, not to manufacture depth. Every step and note is visible by default, and presentation must not depend on truncating prose."
+          "insert": "Split compound actions into steps and keep explanations in short notes. Every step and note is visible by default, so never rely on truncation."
         }
       ],
       "children": []
@@ -1263,12 +1300,12 @@
       "props": {
         "steps": [
           {
-            "text": "Before",
             "steps": [
               {
-                "text": "Spawn a worker in an isolated worktree so tentative evidence never reaches the map, and retry the item if the build fails"
+                "text": "Start a worker in an isolated worktree to isolate tentative evidence, and retry if the build fails"
               }
-            ]
+            ],
+            "text": "Before"
           }
         ]
       },
@@ -1280,22 +1317,22 @@
       "props": {
         "steps": [
           {
-            "text": "After",
             "steps": [
               {
-                "text": "Spawn a `Worker` in an isolated worktree"
+                "text": "Start a `Worker` in an isolated worktree"
               },
               {
-                "text": "the worktree keeps tentative evidence off the authoritative map",
-                "kind": "note"
+                "kind": "note",
+                "text": "the worktree keeps tentative evidence off the authoritative map"
               },
               {
                 "text": "Run the full build"
               },
               {
-                "text": "Retry the item once when the build fails"
+                "text": "Retry the item one time when the build fails"
               }
-            ]
+            ],
+            "text": "After"
           }
         ]
       },
@@ -1318,37 +1355,33 @@
       "props": {
         "steps": [
           {
-            "text": "Drain One Epoch",
             "steps": [
               {
-                "text": "For Each Ready Item in the Epoch",
                 "steps": [
                   {
-                    "text": "Spawn a `Worker` in an isolated worktree"
+                    "text": "Start a `Worker` in an isolated worktree"
                   },
                   {
                     "text": "Run the full build"
                   },
                   {
-                    "text": "When the build passes",
                     "steps": [
                       {
                         "text": "Move the item to its authoritative lane"
                       }
-                    ]
+                    ],
+                    "text": "When the build passes"
                   },
                   {
-                    "text": "When the build fails",
                     "steps": [
                       {
-                        "text": "the failed worktree never changes the map",
-                        "kind": "note"
+                        "kind": "note",
+                        "text": "the failed worktree never changes the map"
                       },
                       {
-                        "text": "Retry the item once"
+                        "text": "Retry the item one time"
                       },
                       {
-                        "text": "If the retry fails",
                         "steps": [
                           {
                             "text": "Mark the item blocked"
@@ -1356,21 +1389,25 @@
                           {
                             "text": "Go to the next item"
                           }
-                        ]
+                        ],
+                        "text": "If the retry fails"
                       }
-                    ]
+                    ],
+                    "text": "When the build fails"
                   }
-                ]
+                ],
+                "text": "For Each Ready Item in the Epoch"
               },
               {
-                "text": "Close the Epoch",
                 "steps": [
                   {
                     "text": "Write the epoch report"
                   }
-                ]
+                ],
+                "text": "Close the Epoch"
               }
-            ]
+            ],
+            "text": "Drain One Epoch"
           }
         ]
       },
@@ -1612,283 +1649,193 @@
       "props": {
         "operations": [
           {
+            "description": "Swap the entire ordered step tree for the given steps. Parse process-outline notation with parseProcessOutline to build a tree from text.",
+            "exampleCall": "process-outline.setSteps({\n  steps: [{ text: \"Run Mode\", steps: [{ text: \"Run the full build\" }] }]\n})",
+            "kind": "action",
             "name": "process-outline.setSteps",
-            "description": "Bulk replace: swap the entire ordered step tree for the given steps, parse process-outline notation with parseProcessOutline to build the tree from text.",
             "params": [
               {
+                "description": "Complete replacement step tree. An empty array empties the process outline.",
                 "name": "steps",
-                "type": "ProcessOutlineStep[]",
                 "required": true,
-                "description": "Complete replacement step tree; an empty array empties the process outline."
+                "type": "ProcessOutlineStep[]"
               }
             ],
-            "returns": "ProcessOutlinePatch",
-            "kind": "action",
             "returnShape": {
+              "example": "{\n  \"steps\": [\n    {\n      \"text\": \"Run Mode\",\n      \"steps\": [{ \"text\": \"Run the full build\" }]\n    }\n  ]\n}",
               "fields": [
                 {
-                  "name": "steps",
-                  "type": "ProcessOutlineStep[]",
                   "description": "Recursive step tree, the block's entire state.",
                   "fields": [
                     {
+                      "description": "Step text. Backticks mark code values.",
                       "name": "text",
-                      "type": "string",
-                      "description": "Step text; backticks mark code values."
+                      "type": "string"
                     },
                     {
+                      "description": "\"note\" marks a clarification leaf. Omitted reads as \"step\".",
                       "name": "kind",
-                      "type": "\"step\" | \"note\"",
                       "required": false,
-                      "description": "\"note\" marks a clarification leaf; omitted reads as \"step\"."
+                      "type": "\"step\" | \"note\""
                     },
                     {
+                      "description": "Marks a step corresponding to a real trace event. Notes cannot carry this flag.",
                       "name": "trace",
-                      "type": "boolean",
                       "required": false,
-                      "description": "Marks a step corresponding to a real trace event. Notes cannot carry this flag."
+                      "type": "boolean"
                     },
                     {
+                      "description": "Nested substeps. Notes never carry them.",
                       "name": "steps",
-                      "type": "ProcessOutlineStep[]",
                       "required": false,
-                      "description": "Nested substeps; notes never carry them."
+                      "type": "ProcessOutlineStep[]"
                     }
-                  ]
+                  ],
+                  "name": "steps",
+                  "type": "ProcessOutlineStep[]"
                 }
               ]
-            }
+            },
+            "returns": "ProcessOutlinePatch"
           },
           {
+            "description": "Insert a step at an index path. The last element is the insert position among the addressed sibling list.",
+            "exampleCall": "process-outline.insertStep({\n  path: [0, 1],\n  text: \"Move every item to its authoritative lane\"\n})",
+            "kind": "action",
             "name": "process-outline.insertStep",
-            "description": "Insert a step at an index path: the last element is the insert position among the addressed sibling list.",
             "params": [
               {
+                "description": "Index path. [i] inserts among roots, and [a, ..., i] inserts under the step addressed by the prefix.",
                 "name": "path",
-                "type": "number[]",
                 "required": true,
-                "description": "Index path; [i] inserts at position i among the roots, [a, ..., i] at position i under the step addressed by the prefix."
+                "type": "number[]"
               },
               {
+                "description": "Step text. Backticks mark code values.",
                 "name": "text",
-                "type": "string",
                 "required": true,
-                "description": "Step text; backticks mark code values."
+                "type": "string"
               },
               {
+                "description": "Step kind. \"note\" is a clarification leaf, and default is \"step\".",
                 "name": "kind",
-                "type": "\"step\" | \"note\"",
                 "required": false,
-                "description": "Step kind; \"note\" is a clarification leaf. Default \"step\"."
+                "type": "\"step\" | \"note\""
               },
               {
+                "description": "Marks a step corresponding to a real trace event. Notes cannot carry this flag.",
                 "name": "trace",
-                "type": "boolean",
                 "required": false,
-                "description": "Marks a step corresponding to a real trace event. Notes cannot carry this flag."
+                "type": "boolean"
               }
             ],
-            "returns": "ProcessOutlinePatch",
-            "kind": "action",
             "returnShape": {
+              "example": "{\n  \"steps\": [\n    {\n      \"text\": \"Run Mode\",\n      \"steps\": [\n        { \"text\": \"Run the full build\" },\n        { \"text\": \"Move every item to its authoritative lane\" }\n      ]\n    }\n  ]\n}",
               "fields": [
                 {
+                  "description": "Updated recursive step tree after insertion.",
                   "name": "steps",
-                  "type": "ProcessOutlineStep[]",
-                  "description": "Recursive step tree, the block's entire state.",
-                  "fields": [
-                    {
-                      "name": "text",
-                      "type": "string",
-                      "description": "Step text; backticks mark code values."
-                    },
-                    {
-                      "name": "kind",
-                      "type": "\"step\" | \"note\"",
-                      "required": false,
-                      "description": "\"note\" marks a clarification leaf; omitted reads as \"step\"."
-                    },
-                    {
-                      "name": "trace",
-                      "type": "boolean",
-                      "required": false,
-                      "description": "Marks a step corresponding to a real trace event. Notes cannot carry this flag."
-                    },
-                    {
-                      "name": "steps",
-                      "type": "ProcessOutlineStep[]",
-                      "required": false,
-                      "description": "Nested substeps; notes never carry them."
-                    }
-                  ]
+                  "type": "ProcessOutlineStep[]"
                 }
               ]
-            }
+            },
+            "returns": "ProcessOutlinePatch"
           },
           {
-            "name": "process-outline.setStepText",
             "description": "Replace the text of the step at an index path.",
+            "exampleCall": "process-outline.setStepText({\n  path: [0, 0],\n  text: \"Run the full test suite\",\n  trace: true\n})",
+            "kind": "action",
+            "name": "process-outline.setStepText",
             "params": [
               {
+                "description": "Index path of the step, for example [0, 2] for the third child of the first root.",
                 "name": "path",
-                "type": "number[]",
                 "required": true,
-                "description": "Index path of the step, e.g. [0, 2] for the third child of the first root."
+                "type": "number[]"
               },
               {
+                "description": "Replacement step text. Backticks mark code values.",
                 "name": "text",
-                "type": "string",
                 "required": true,
-                "description": "Replacement step text; backticks mark code values."
+                "type": "string"
               },
               {
+                "description": "Set or clear the trace mark. Omit to preserve it. Notes cannot be trace-marked.",
                 "name": "trace",
-                "type": "boolean",
                 "required": false,
-                "description": "Set or clear the trace mark. Omit to preserve it. Notes cannot be trace-marked."
+                "type": "boolean"
               }
             ],
-            "returns": "ProcessOutlinePatch",
-            "kind": "action",
             "returnShape": {
+              "example": "{\n  \"steps\": [\n    {\n      \"text\": \"Run Mode\",\n      \"steps\": [{ \"text\": \"Run the full test suite\", \"trace\": true }]\n    }\n  ]\n}",
               "fields": [
                 {
+                  "description": "Updated recursive step tree after text replacement.",
                   "name": "steps",
-                  "type": "ProcessOutlineStep[]",
-                  "description": "Recursive step tree, the block's entire state.",
-                  "fields": [
-                    {
-                      "name": "text",
-                      "type": "string",
-                      "description": "Step text; backticks mark code values."
-                    },
-                    {
-                      "name": "kind",
-                      "type": "\"step\" | \"note\"",
-                      "required": false,
-                      "description": "\"note\" marks a clarification leaf; omitted reads as \"step\"."
-                    },
-                    {
-                      "name": "trace",
-                      "type": "boolean",
-                      "required": false,
-                      "description": "Marks a step corresponding to a real trace event. Notes cannot carry this flag."
-                    },
-                    {
-                      "name": "steps",
-                      "type": "ProcessOutlineStep[]",
-                      "required": false,
-                      "description": "Nested substeps; notes never carry them."
-                    }
-                  ]
+                  "type": "ProcessOutlineStep[]"
                 }
               ]
-            }
+            },
+            "returns": "ProcessOutlinePatch"
           },
           {
+            "description": "Remove the step at an index path together with its entire subtree.",
+            "exampleCall": "process-outline.removeStep({ path: [0, 1] })",
+            "kind": "action",
             "name": "process-outline.removeStep",
-            "description": "Remove the step at an index path, together with its entire subtree.",
             "params": [
               {
+                "description": "Index path of the step to remove, for example [0, 2].",
                 "name": "path",
-                "type": "number[]",
                 "required": true,
-                "description": "Index path of the step to remove, e.g. [0, 2]."
+                "type": "number[]"
               }
             ],
-            "returns": "ProcessOutlinePatch",
-            "kind": "action",
             "returnShape": {
+              "example": "{\n  \"steps\": [\n    {\n      \"text\": \"Run Mode\",\n      \"steps\": [{ \"text\": \"Run the full test suite\", \"trace\": true }]\n    }\n  ]\n}",
               "fields": [
                 {
+                  "description": "Updated recursive step tree after removal.",
                   "name": "steps",
-                  "type": "ProcessOutlineStep[]",
-                  "description": "Recursive step tree, the block's entire state.",
-                  "fields": [
-                    {
-                      "name": "text",
-                      "type": "string",
-                      "description": "Step text; backticks mark code values."
-                    },
-                    {
-                      "name": "kind",
-                      "type": "\"step\" | \"note\"",
-                      "required": false,
-                      "description": "\"note\" marks a clarification leaf; omitted reads as \"step\"."
-                    },
-                    {
-                      "name": "trace",
-                      "type": "boolean",
-                      "required": false,
-                      "description": "Marks a step corresponding to a real trace event. Notes cannot carry this flag."
-                    },
-                    {
-                      "name": "steps",
-                      "type": "ProcessOutlineStep[]",
-                      "required": false,
-                      "description": "Nested substeps; notes never carry them."
-                    }
-                  ]
+                  "type": "ProcessOutlineStep[]"
                 }
               ]
-            }
+            },
+            "returns": "ProcessOutlinePatch"
           },
           {
+            "description": "Move the step at from (with its subtree) to the insert position to. Resolves to after detaching the step.",
+            "exampleCall": "process-outline.moveStep({ from: [0, 1], to: [0, 0] })",
+            "kind": "action",
             "name": "process-outline.moveStep",
-            "description": "Move the step at from (with its subtree) to the insert position to, to is interpreted against the tree after the step is removed.",
             "params": [
               {
+                "description": "Index path of the step to move.",
                 "name": "from",
-                "type": "number[]",
                 "required": true,
-                "description": "Index path of the step to move."
+                "type": "number[]"
               },
               {
+                "description": "Insertion index path (last element is insert position), resolved after detaching the step.",
                 "name": "to",
-                "type": "number[]",
                 "required": true,
-                "description": "Insertion index path (last element = insert position), resolved after the step is detached."
+                "type": "number[]"
               }
             ],
-            "returns": "ProcessOutlinePatch",
-            "kind": "action",
             "returnShape": {
+              "example": "{\n  \"steps\": [\n    {\n      \"text\": \"Run Mode\",\n      \"steps\": [\n        { \"text\": \"Move every item to its authoritative lane\" },\n        { \"text\": \"Run the full build\" }\n      ]\n    }\n  ]\n}",
               "fields": [
                 {
+                  "description": "Updated recursive step tree after moving the step.",
                   "name": "steps",
-                  "type": "ProcessOutlineStep[]",
-                  "description": "Recursive step tree, the block's entire state.",
-                  "fields": [
-                    {
-                      "name": "text",
-                      "type": "string",
-                      "description": "Step text; backticks mark code values."
-                    },
-                    {
-                      "name": "kind",
-                      "type": "\"step\" | \"note\"",
-                      "required": false,
-                      "description": "\"note\" marks a clarification leaf; omitted reads as \"step\"."
-                    },
-                    {
-                      "name": "trace",
-                      "type": "boolean",
-                      "required": false,
-                      "description": "Marks a step corresponding to a real trace event. Notes cannot carry this flag."
-                    },
-                    {
-                      "name": "steps",
-                      "type": "ProcessOutlineStep[]",
-                      "required": false,
-                      "description": "Nested substeps; notes never carry them."
-                    }
-                  ]
+                  "type": "ProcessOutlineStep[]"
                 }
               ]
-            }
+            },
+            "returns": "ProcessOutlinePatch"
           }
         ],
-        "title": "process-outline, actions"
+        "title": "process-outline actions"
       },
       "children": []
     },
@@ -1898,7 +1845,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Params validate against the action's TypeBox schema before "
+          "insert": "Parameters validate against the action's TypeBox schema before "
         },
         {
           "insert": "apply()",
@@ -1907,7 +1854,7 @@
           }
         },
         {
-          "insert": " runs; each returns a shallow props patch."
+          "insert": " runs. Each action returns a shallow props patch."
         }
       ],
       "children": []
@@ -1929,7 +1876,16 @@
       "props": {},
       "text": [
         {
-          "insert": "An index path walks child arrays from the root. For example, [0, 2] names the third child of the first root. An insertion path ends with the insertion position."
+          "insert": "An index path walks child arrays from the root, such as "
+        },
+        {
+          "insert": "[0, 2]",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for the third child of the first root. An insertion path ends with the insert position."
         }
       ],
       "children": []
@@ -1996,7 +1952,7 @@
           }
         },
         {
-          "insert": " implements the Doc renderer contract element in five parts."
+          "insert": " renders the Doc renderer contract in five parts."
         }
       ],
       "children": []
@@ -2550,7 +2506,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A note renders in muted italics behind a dash, at the indent of its sibling steps. The dash sits where an elbow would be, so a note never reads as a step."
+          "insert": "A note renders in muted italics behind a dash at its sibling indent. The dash replaces an elbow so a note never reads as a step."
         }
       ],
       "children": []
@@ -2572,7 +2528,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Notes have their own text size and line height. They remain visually subordinate to action lines and visible by default."
+          "insert": "Notes have their own text size and line height. They stay visually subordinate to action lines and visible by default."
         }
       ],
       "children": []
@@ -2596,7 +2552,34 @@
       "props": {},
       "text": [
         {
-          "insert": "The ProcessOutlineNodeView edits the same renderer through renderLine and renderEmpty hooks. Enter splits a line, Tab indents, Shift+Tab outdents, and line ranges support selection, copy, cut, and deletion. Edits use typed component actions and the outer editor history."
+          "insert": "The "
+        },
+        {
+          "insert": "ProcessOutlineNodeView",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " edits the same renderer through "
+        },
+        {
+          "insert": "renderLine",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "renderEmpty",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " hooks with Enter, Tab, Shift+Tab, and range actions. All edits go through typed component actions and editor history."
         }
       ],
       "children": []
@@ -2620,7 +2603,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The "
+          "insert": "Under "
         },
         {
           "insert": "Agent renderer",
@@ -2632,7 +2615,7 @@
           }
         },
         {
-          "insert": " contract element: the markdown projection is a "
+          "insert": ", markdown projection writes a "
         },
         {
           "insert": "process-outline",
@@ -2641,7 +2624,7 @@
           }
         },
         {
-          "insert": " fence whose body is "
+          "insert": " fence using "
         },
         {
           "insert": "serializeProcessOutline",
@@ -2650,7 +2633,7 @@
           }
         },
         {
-          "insert": " over the step tree. Projected, the live Example above is:"
+          "insert": ". The live Example above projects to:"
         }
       ],
       "children": []
@@ -2658,10 +2641,12 @@
     "b-90-process-outline-ar-code": {
       "id": "b-90-process-outline-ar-code",
       "type": "code",
-      "props": {},
+      "props": {
+        "language": "process-outline"
+      },
       "text": [
         {
-          "insert": "```process-outline\nRun Mode\n     -> Get Epoch-size Candidates From the Ranked Worker System\n          -> Exclude locked, cooled-down, or unschedulable work\n          -> Keep enough ready work to feed the worker pool\n     -> Drain the Epoch With Workers\n          -> Spawn workers through the kernel until the epoch is drained\n          -> Each worker gets its own isolated worktree\n          > workers produce tentative evidence\n          > the epoch boundary makes the map authoritative again\n     -> Finish the Epoch\n          -> Run the full build\n          -> Move every item to its authoritative lane\n     -> Continue\n          -> Repeat until the operator stops or the run bound is reached\n```"
+          "insert": "Run Mode\n     -> Get Epoch-size Candidates From the Ranked Worker System\n          -> Exclude locked, cooled-down, or unschedulable work\n          -> Keep enough ready work to feed the worker pool\n     -> Drain the Epoch With Workers\n          -> Start workers through the kernel until the epoch drains\n          -> Give each worker its own isolated worktree\n          > workers produce tentative evidence\n          > the epoch boundary makes the map authoritative again\n     -> Complete the Epoch\n          -> Run the full build\n          -> Move every item to its authoritative lane\n     -> Continue\n          -> Repeat until the operator stops or reaches the run bound"
         }
       ],
       "children": []
@@ -2745,7 +2730,16 @@
           }
         },
         {
-          "insert": " lists the variables below. "
+          "insert": " registers 52 tokens (21 colors, 24 lengths, and 7 numbers) in "
+        },
+        {
+          "insert": "components/process-outline.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". The table highlights the core variables and their light and dark defaults in "
         },
         {
           "insert": "semantic.css",
@@ -2754,7 +2748,7 @@
           }
         },
         {
-          "insert": " sets each one in a light block and a dark block, and the table gives both values where they differ."
+          "insert": "."
         }
       ],
       "children": []
@@ -3153,7 +3147,7 @@
           }
         },
         {
-          "insert": "), resolves the action, validates params, and runs "
+          "insert": "), resolves the action, validates parameters, and runs "
         },
         {
           "insert": "apply()",
@@ -3230,102 +3224,107 @@
       "type": "structured-table",
       "props": {
         "columns": [
-          "Rule ID",
-          "Engine",
-          "Policy",
+          "Rule",
           "What It Checks"
         ],
         "rows": [
           [
             [
               {
-                "insert": "process-outline.depth-cap",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "process-outline.depth-cap"
+              },
+              {
+                "insert": " (Rules · Gate)"
               }
             ],
-            "Rules",
-            "Gate",
-            "Keep Process Outline nesting within 4 levels below the root"
+            "Keep Process Outline nesting within 4 levels below the root."
           ],
           [
             [
               {
-                "insert": "process-outline.empty-step",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "process-outline.empty-step"
+              },
+              {
+                "insert": " (Rules · Gate)"
               }
             ],
-            "Rules",
-            "Gate",
-            "Keep every Process Outline step and note non-empty"
+            "Keep every Process Outline step and note non-empty."
           ],
           [
             [
               {
-                "insert": "process-outline.notation-prefix",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "process-outline.notation-prefix"
+              },
+              {
+                "insert": " (Rules · Gate)"
               }
             ],
-            "Rules",
-            "Gate",
-            "Write plain step text without leading arrows (->, =>, >) or manual numbering (1.,"
+            "Write plain step text without leading arrows (->, =>, >) or manual numbering (1., 2.)."
           ],
           [
             [
               {
-                "insert": "process-outline.phase-title-case",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "process-outline.phase-title-case"
+              },
+              {
+                "insert": " (Rules · Gate)"
               }
             ],
-            "Rules",
-            "Gate",
-            "Use Title Case for Process Outline root and phase labels"
+            "Use Title Case for Process Outline root and phase labels."
           ],
           [
             [
               {
-                "insert": "process-outline.single-parent",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "process-outline.single-parent"
+              },
+              {
+                "insert": " (Rules · Gate)"
               }
             ],
-            "Rules",
-            "Gate",
-            "Keep one named root step with at least one action child in every completed"
+            "Keep one named root step with at least one action child in every completed outline."
           ],
           [
             [
               {
-                "insert": "process-outline.step-length",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "process-outline.step-length"
+              },
+              {
+                "insert": " (Rules · Advise)"
               }
             ],
-            "Rules",
-            "Advise",
-            "Keep each Process Outline step to 22 words or fewer"
+            "Keep each Process Outline step to 22 words or fewer."
           ],
           [
             [
               {
-                "insert": "judge.process-outline-quality",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "judge.process-outline-quality"
+              },
+              {
+                "insert": " (Judge · Advise)"
               }
             ],
-            "Judge",
-            "Advise",
-            "Write ordered concrete actor-and-action steps instead of vague abstract nouns or static taxonomies"
+            "Write ordered concrete actor-and-action steps instead of vague abstract nouns or static taxonomies."
           ]
         ],
         "title": "Block Lints and Checks"

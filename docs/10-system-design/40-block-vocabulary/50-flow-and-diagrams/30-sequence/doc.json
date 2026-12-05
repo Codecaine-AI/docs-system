@@ -44,6 +44,7 @@
         "b-seqfam-agentrender-h",
         "b-seqfam-agentrender-intro",
         "b-seqfam-agentrender-code",
+        "b-seqfam-agentrender-list-lead",
         "b-seqfam-agentrender-li-form",
         "b-seqfam-agentrender-li-content",
         "b-seqfam-theme-h",
@@ -58,6 +59,8 @@
         "b-seqfam-adapter-step-2",
         "b-seqfam-adapter-step-3",
         "b-seqfam-adapter-step-4",
+        "b-seqfam-adapter-h-guarantees",
+        "b-seqfam-adapter-guarantees-lead",
         "b-seqfam-adapter-li-undo",
         "b-seqfam-adapter-li-authority",
         "b-seqfam-adapter-li-agent",
@@ -120,7 +123,7 @@
           }
         },
         {
-          "insert": " owned by the external sequence engine ("
+          "insert": " owned by "
         },
         {
           "insert": "external/sequence",
@@ -133,10 +136,10 @@
           }
         },
         {
-          "insert": "). Participants, messages, and style never enter the doc. Sequence diagrams are this block's whole territory, and every other diagram type belongs to the "
+          "insert": ". Participants, messages, and style never enter the page. Every other diagram type belongs to "
         },
         {
-          "insert": "canvas",
+          "insert": "Canvas",
           "attributes": {
             "reference": {
               "kind": "doc",
@@ -145,18 +148,21 @@
           }
         },
         {
-          "insert": " block."
+          "insert": "."
         }
       ],
       "children": []
     },
     "component-worked-example-rule": {
       "id": "component-worked-example-rule",
-      "type": "paragraph",
-      "props": {},
+      "type": "callout",
+      "props": {
+        "kind": "Authoring Rule",
+        "tone": "info"
+      },
       "text": [
         {
-          "insert": "When creating or revising a worked component example, show the relevant state shape with a concrete instance, the real operation signature, and its returned shape beside example data. Use one consistent scenario across all three. Verify fields and return semantics against source. Identify whether the result is a props patch, full state, or response envelope. For void, primitive, or event results, document the actual result or payload instead of inventing an object. Descriptions should add non-obvious information."
+          "insert": "Pair every worked component example with one real state instance, real operation signature, and real return value. Check every field and return shape against source code."
         }
       ],
       "children": []
@@ -209,7 +215,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A live block, the login flow from "
+          "insert": "This live block embeds the sign-in flow from "
         },
         {
           "insert": "assets/sequences/login-flow.sequence.json",
@@ -218,7 +224,7 @@
           }
         },
         {
-          "insert": ", followed by the program projection of the same document:"
+          "insert": ", followed by its program projection:"
         }
       ],
       "children": []
@@ -228,14 +234,16 @@
       "type": "sequence",
       "props": {
         "src": "./assets/sequences/login-flow.sequence.json",
-        "title": "Login flow"
+        "title": "Sign-in flow"
       },
       "children": []
     },
     "b-23-sequence-program-4": {
       "id": "b-23-sequence-program-4",
       "type": "code",
-      "props": {},
+      "props": {
+        "language": "text"
+      },
       "text": [
         {
           "insert": "participant 1 text=user kind=actor\nparticipant 2 text=login label=\"Login page\"\nparticipant 3 text=db label=\"Database server\" stereotype=servlet\n\nseq\n  1 > 2 text=\"input(username, password)\"\n  2 > 3 text=\"fetch(username, password)\"\n  alt guard=fetching\n    3 --> 2 text=\"end fetching\"\n    2 > 1 text=success\n  else\n    2 --> 1 text=\"incorrect input\"\n  opt guard=\"needs confirmation\"\n    2 -> 3 text=confirm\n  note over=2 text=\"validates first\""
@@ -299,25 +307,25 @@
       "id": "b-seqfam-state-shape",
       "type": "state-shape",
       "props": {
-        "example": "{\n  \"src\": \"assets/sequences/login-flow.sequence.json\",\n  \"title\": \"Login flow\"\n}",
+        "example": "{\n  \"src\": \"./assets/sequences/login-flow.sequence.json\",\n  \"title\": \"Sign-in flow\"\n}",
         "fields": [
           {
+            "description": "Central reference to a diagram living in Sequence Studio.",
             "name": "sequenceId",
-            "type": "string (min length 1)",
             "required": false,
-            "description": "Central reference to a diagram living in Sequence Studio."
+            "type": "string (min length 1)"
           },
           {
+            "description": "Sidecar path, either docs-root-relative or bundle-relative with a ./ prefix.",
             "name": "src",
-            "type": "string (min length 1)",
             "required": false,
-            "description": "Sidecar path, either docs-root-relative or bundle-relative with a ./ prefix."
+            "type": "string (min length 1)"
           },
           {
+            "description": "Optional diagram title shown above the embed.",
             "name": "title",
-            "type": "string",
             "required": false,
-            "description": "Display title."
+            "type": "string"
           }
         ],
         "name": "SequenceState",
@@ -371,7 +379,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The program is a projection of that document, not a stored payload, so nothing diagram-shaped is in the doc to drift."
+          "insert": "The program is a projection of that document, not a stored payload, so nothing diagram-shaped lives in the page to drift."
         }
       ],
       "children": []
@@ -508,43 +516,49 @@
       "props": {
         "operations": [
           {
+            "description": "Replace diagram structure with a complete whole-program rewrite. Styling never appears in the program. Forwarded to the sequence authority.",
+            "exampleCall": "sequence.setProgram({\n  program: \"participant 1 text=user kind=actor\\nparticipant 2 text=api\\n\\nseq\\n  1 > 2 text=\\\"POST /sessions\\\"\\n  2 --> 1 text=\\\"201 Created\\\"\"\n})",
+            "kind": "action",
             "name": "sequence.setProgram",
-            "description": "Replace diagram structure with a complete whole-program rewrite: every participant and item, never a patch. Styling never appears in the program.",
             "params": [
               {
+                "description": "Complete sequence program text declaring all participants and seq items.",
                 "name": "program",
-                "type": "string",
-                "required": true
+                "required": true,
+                "type": "string"
               }
             ],
-            "returns": "forwarded to the sequence authority",
-            "kind": "action"
+            "returns": "SequencePatchResult"
           },
           {
+            "description": "Deep-merge visual style one level across element groups. Pass null to clear a field or group, and omit fields to keep them. Forwarded to the sequence authority.",
+            "exampleCall": "sequence.setStyle({\n  style: { accent: \"#0b6e99\", note: { fill: \"#f6f7f9\" } }\n})",
+            "kind": "action",
             "name": "sequence.setStyle",
-            "description": "Deep-merge visual style one level: element groups (surface, participant, lifeline, message, activation, fragment, note) merge per-field; null clears a field or a whole group; omitted fields are preserved.",
             "params": [
               {
+                "description": "Style patch object with shortcut fields or per-element groups (surface, participant, lifeline, message, activation, fragment, note).",
                 "name": "style",
-                "type": "SequenceStylePatch",
-                "required": true
+                "required": true,
+                "type": "SequenceStylePatch"
               }
             ],
-            "returns": "forwarded to the sequence authority",
-            "kind": "action"
+            "returns": "SequencePatchResult"
           },
           {
+            "description": "Set the document title without changing structure or style. Forwarded to the sequence authority.",
+            "exampleCall": "sequence.setTitle({ title: \"Sign-in flow\" })",
+            "kind": "action",
             "name": "sequence.setTitle",
-            "description": "Set the document title without changing structure or style.",
             "params": [
               {
+                "description": "New document title string.",
                 "name": "title",
-                "type": "string",
-                "required": true
+                "required": true,
+                "type": "string"
               }
             ],
-            "returns": "forwarded to the sequence authority",
-            "kind": "action"
+            "returns": "SequencePatchResult"
           }
         ],
         "title": "sequence forwarded patch operations"
@@ -722,7 +736,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Language essentials: numbers are participant identity. "
+          "insert": "Numbers identify participants, and "
         },
         {
           "insert": "text=",
@@ -731,7 +745,7 @@
           }
         },
         {
-          "insert": " is a display name. Arrows are "
+          "insert": " sets the shown label. Arrows are "
         },
         {
           "insert": ">",
@@ -749,7 +763,7 @@
           }
         },
         {
-          "insert": " async, "
+          "insert": " async, and "
         },
         {
           "insert": "-->",
@@ -758,7 +772,7 @@
           }
         },
         {
-          "insert": " return. "
+          "insert": " return. Fragments ("
         },
         {
           "insert": "alt",
@@ -767,7 +781,7 @@
           }
         },
         {
-          "insert": "/"
+          "insert": ", "
         },
         {
           "insert": "opt",
@@ -776,7 +790,7 @@
           }
         },
         {
-          "insert": "/"
+          "insert": ", "
         },
         {
           "insert": "loop",
@@ -785,7 +799,7 @@
           }
         },
         {
-          "insert": " fragments take "
+          "insert": ") take "
         },
         {
           "insert": "guard=",
@@ -794,7 +808,7 @@
           }
         },
         {
-          "insert": " and nest by indentation alone. There is no "
+          "insert": " and nest by indentation without an "
         },
         {
           "insert": "end",
@@ -803,16 +817,7 @@
           }
         },
         {
-          "insert": " keyword. "
-        },
-        {
-          "insert": "note",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " attaches "
+          "insert": " keyword. Notes attach "
         },
         {
           "insert": "over",
@@ -821,7 +826,7 @@
           }
         },
         {
-          "insert": "/"
+          "insert": ", "
         },
         {
           "insert": "left",
@@ -830,7 +835,7 @@
           }
         },
         {
-          "insert": "/"
+          "insert": ", or "
         },
         {
           "insert": "right",
@@ -839,16 +844,7 @@
           }
         },
         {
-          "insert": " of a participant. Activations are derived automatically. Styling lives in the document's separate style section, "
-        },
-        {
-          "insert": "never",
-          "attributes": {
-            "italic": true
-          }
-        },
-        {
-          "insert": " in the program."
+          "insert": " of a participant, activations derive automatically, and styling lives outside the program."
         }
       ],
       "children": []
@@ -856,7 +852,9 @@
     "b-23-sequence-program-6": {
       "id": "b-23-sequence-program-6",
       "type": "code",
-      "props": {},
+      "props": {
+        "language": "text"
+      },
       "text": [
         {
           "insert": "title \"Order distribution\"\nparticipant 1 text=order label=Order\nparticipant 2 text=careful label=\"Careful distributor\"\nparticipant 3 text=regular label=\"Regular distributor\"\nparticipant 4 text=messenger label=Messenger\n\nseq\n  loop guard=\"for each line item\"\n    alt guard=\"value > $15,000\"\n      1 > 2 text=dispatch\n    else\n      1 > 3 text=dispatch\n  opt guard=\"needs confirmation\"\n    1 -> 4 text=confirm"
@@ -1070,7 +1068,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The inline preview opens a full-screen viewer with Fit and zoom controls. Opening grows from the preview over 260 milliseconds. Close or Escape returns over 220 milliseconds, then restores document scrolling and focus. Reduced-motion preferences disable the transitions. Published pages use the same motion from their existing preview."
+          "insert": "The inline preview opens a full-screen viewer with Fit and zoom controls, growing over 260 ms and closing over 220 ms before restoring scroll and focus. Reduced-motion preferences disable transitions, and published pages use the same motion."
         }
       ],
       "children": []
@@ -1127,7 +1125,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The sequence engine measures every label before it draws it, with "
+          "insert": "The sequence engine measures every label with "
         },
         {
           "insert": "@codecaine-ai/text-measure",
@@ -1136,7 +1134,7 @@
           }
         },
         {
-          "insert": " unless the host passes its own measurer. "
+          "insert": " unless a host supplies its own measurer. Both layout and SVG rendering read "
         },
         {
           "insert": "SEQUENCE_TYPOGRAPHY",
@@ -1145,7 +1143,7 @@
           }
         },
         {
-          "insert": " in the engine's "
+          "insert": " in "
         },
         {
           "insert": "text.ts",
@@ -1154,7 +1152,7 @@
           }
         },
         {
-          "insert": " is the one font table that layout and the SVG renderer both read, so measured and painted text use the same font."
+          "insert": ", so measured and painted fonts match."
         }
       ],
       "children": []
@@ -1240,7 +1238,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A note wraps at 140px inside its 160px box at the default 8px note padding, and a long note grows taller instead of wider."
+          "insert": "A note wraps at 140px inside its 160px box with 8px padding. Long notes grow taller instead of wider."
         }
       ],
       "children": []
@@ -1290,7 +1288,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The workbench embed lays the diagram out again when the bundled fonts finish loading."
+          "insert": "The workbench embed lays out the diagram again after bundled fonts load."
         }
       ],
       "children": []
@@ -1369,10 +1367,23 @@
     "b-seqfam-agentrender-code": {
       "id": "b-seqfam-agentrender-code",
       "type": "code",
-      "props": {},
+      "props": {
+        "language": "html"
+      },
       "text": [
         {
           "insert": "<!-- sequence: assets/sequences/login-flow.sequence.json title=\"Login flow\" -->"
+        }
+      ],
+      "children": []
+    },
+    "b-seqfam-agentrender-list-lead": {
+      "id": "b-seqfam-agentrender-list-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Two rules govern the comment reference and its backing diagram:"
         }
       ],
       "children": []
@@ -1383,7 +1394,10 @@
       "props": {},
       "text": [
         {
-          "insert": "The comment form"
+          "insert": "Comment form",
+          "attributes": {
+            "bold": true
+          }
         }
       ],
       "children": [
@@ -1449,7 +1463,10 @@
       "props": {},
       "text": [
         {
-          "insert": "Content lives behind the reference"
+          "insert": "Content behind the reference",
+          "attributes": {
+            "bold": true
+          }
         }
       ],
       "children": [
@@ -1463,7 +1480,7 @@
       "props": {},
       "text": [
         {
-          "insert": "An agent that needs the diagram reads the "
+          "insert": "An agent reads the "
         },
         {
           "insert": "SequenceDocument",
@@ -1887,7 +1904,7 @@
       },
       "text": [
         {
-          "insert": "The dispatcher validates params against the lifted TypeBox schema. It then refuses to apply the op locally: a forwarded action \"cannot be applied as a doc op\" ("
+          "insert": "The dispatcher validates parameters against the lifted TypeBox schema and refuses local apply as a page op ("
         },
         {
           "insert": "doc-ops.ts",
@@ -1932,7 +1949,7 @@
           }
         },
         {
-          "insert": ") takes over under the doc bundle's path lock: doc-hash precondition first, then the target block must exist and be a "
+          "insert": ") locks the bundle path, checks the page hash, and checks that the target block is a "
         },
         {
           "insert": "sequence",
@@ -1963,7 +1980,7 @@
           }
         },
         {
-          "insert": " resolves doc-relative to the sidecar path. Only sidecar references route; a central "
+          "insert": " resolves relative to the bundle sidecar path. Only sidecar references route, and central "
         },
         {
           "insert": "sequenceId",
@@ -1972,7 +1989,7 @@
           }
         },
         {
-          "insert": " reference is rejected."
+          "insert": " references are rejected."
         }
       ],
       "children": []
@@ -2004,7 +2021,7 @@
           }
         },
         {
-          "insert": ") applies through "
+          "insert": ") runs "
         },
         {
           "insert": "applySequenceOperations",
@@ -2013,7 +2030,31 @@
           }
         },
         {
-          "insert": ", persists atomically, and stores the full prior snapshot as the undo inverse."
+          "insert": ", writes atomically, and stores the prior snapshot for undo."
+        }
+      ],
+      "children": []
+    },
+    "b-seqfam-adapter-h-guarantees": {
+      "id": "b-seqfam-adapter-h-guarantees",
+      "type": "heading",
+      "props": {
+        "level": 3
+      },
+      "text": [
+        {
+          "insert": "Guarantees and Authority"
+        }
+      ],
+      "children": []
+    },
+    "b-seqfam-adapter-guarantees-lead": {
+      "id": "b-seqfam-adapter-guarantees-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Three guarantees hold across every forwarded sequence write:"
         }
       ],
       "children": []
@@ -2024,7 +2065,10 @@
       "props": {},
       "text": [
         {
-          "insert": "Validation and undo hold for every editor"
+          "insert": "Validation and undo hold for every editor",
+          "attributes": {
+            "bold": true
+          }
         }
       ],
       "children": [
@@ -2037,7 +2081,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Whether a human, host, or agent edits, every content write goes through the engine's own operations, so schema validation and the inverse snapshot apply no matter who edits."
+          "insert": "Every human, host, or agent write goes through the engine's operations. Schema validation and inverse snapshots apply on every edit."
         }
       ],
       "children": []
@@ -2048,7 +2092,10 @@
       "props": {},
       "text": [
         {
-          "insert": "A registered authority"
+          "insert": "Registered authority",
+          "attributes": {
+            "bold": true
+          }
         }
       ],
       "children": [
@@ -2100,7 +2147,10 @@
       "props": {},
       "text": [
         {
-          "insert": "The processing agent"
+          "insert": "Processing agent",
+          "attributes": {
+            "bold": true
+          }
         }
       ],
       "children": [
@@ -2160,192 +2210,177 @@
       "props": {
         "columns": [
           "Rule ID",
-          "Engine",
-          "Policy",
+          "Mode",
           "What It Checks"
         ],
         "rows": [
           [
             [
               {
-                "insert": "sequence.empty-items",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "sequence.empty-items"
               }
             ],
-            "Rules",
-            "Gate",
-            "Include at least one message, fragment, or note inside seq"
+            "Rules · Gate",
+            "Include at least one message, fragment, or note inside seq."
           ],
           [
             [
               {
-                "insert": "sequence.empty-participants",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "sequence.empty-participants"
               }
             ],
-            "Rules",
-            "Gate",
-            "Declare at least one participant in every sequence sidecar"
+            "Rules · Gate",
+            "Declare at least one participant in every sequence sidecar."
           ],
           [
             [
               {
-                "insert": "sequence.src-missing",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "sequence.src-missing"
               }
             ],
-            "Rules",
-            "Gate",
-            "Set props.src on every sequence block to a bundle-relative ./assets/sequences/<name>.sequence.json sidecar created via docs_component_create"
+            "Rules · Gate",
+            "Set props.src to a bundle-relative ./assets/sequences/<name>.sequence.json sidecar created with docs_component_create."
           ],
           [
             [
               {
-                "insert": "sequence.style-override",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "sequence.style-override"
               }
             ],
-            "Rules",
-            "Gate",
-            "Leave sidecar style empty ({}) so sequence diagrams inherit the locked Docs theme"
+            "Rules · Gate",
+            "Leave sidecar style empty ({}) so sequence diagrams inherit the locked Docs theme."
           ],
           [
             [
               {
-                "insert": "sequence.unreadable",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "sequence.unreadable"
               }
             ],
-            "Rules",
-            "Gate",
-            "Ensure the referenced sequence sidecar file exists on disk and parses as a valid"
+            "Rules · Gate",
+            "Make sure the referenced sequence sidecar file is on disk and parses as a valid SequenceDocument."
           ],
           [
             [
               {
-                "insert": "crossed-columns",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "crossed-columns"
               }
             ],
-            "Rules",
-            "Advise",
-            "Order busy participants next to each other so arrows do not cross 2 or"
+            "Rules · Advise",
+            "Order busy participants next to each other so arrows do not cross 2 or more lifelines."
           ],
           [
             [
               {
-                "insert": "joined-calls",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "joined-calls"
               }
             ],
-            "Rules",
-            "Advise",
-            "Draw one arrow per call instead of joining two calls on one arrow with"
+            "Rules · Advise",
+            "Draw one arrow per call instead of joining two calls on one arrow."
           ],
           [
             [
               {
-                "insert": "leftward-call",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "leftward-call"
               }
             ],
-            "Rules",
-            "Advise",
-            "Place the first caller in column 1 and each callee to the right of"
+            "Rules · Advise",
+            "Place the first caller in column 1 and each callee to the right of its caller."
           ],
           [
             [
               {
-                "insert": "long-guard",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "long-guard"
               }
             ],
-            "Rules",
-            "Advise",
-            "Keep fragment guards to 60 characters or fewer by trimming filler words without dropping"
+            "Rules · Advise",
+            "Keep fragment guards to 60 characters or fewer by trimming filler words."
           ],
           [
             [
               {
-                "insert": "long-label",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "long-label"
               }
             ],
-            "Rules",
-            "Advise",
-            "Keep plain-word message labels to 40 characters or fewer and code calls to 56"
+            "Rules · Advise",
+            "Keep plain-word message labels to 40 characters or fewer and code calls to 56 characters or fewer."
           ],
           [
             [
               {
-                "insert": "sequence.message-cap",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "sequence.message-cap"
               }
             ],
-            "Rules",
-            "Advise",
-            "Keep a sequence diagram to 20 messages or fewer and split longer flows into"
+            "Rules · Advise",
+            "Keep a sequence diagram to 20 messages or fewer and split longer flows into separate diagrams."
           ],
           [
             [
               {
-                "insert": "sequence.participant-cap",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "sequence.participant-cap"
               }
             ],
-            "Rules",
-            "Advise",
-            "Keep a sequence diagram to 6 participants or fewer and split wider flows into"
+            "Rules · Advise",
+            "Keep a sequence diagram to 6 participants or fewer and split wider flows into separate diagrams."
           ],
           [
             [
               {
-                "insert": "sequence.unused-participant",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "sequence.unused-participant"
               }
             ],
-            "Rules",
-            "Advise",
-            "Remove declared participants that appear in no message or note"
+            "Rules · Advise",
+            "Remove declared participants that appear in no message or note."
           ],
           [
             [
               {
-                "insert": "judge.sequence-visual-quality",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "judge.sequence-visual-quality"
               }
             ],
-            "Judge",
-            "Advise",
-            "Inspect the rendered sequence PNG for accurate arrow semantics, branch replies, participant clarity, and"
+            "Judge · Advise",
+            "Inspect the rendered sequence PNG for accurate arrow semantics, branch replies, and participant clarity."
           ]
         ],
         "title": "Block Lints and Checks"
