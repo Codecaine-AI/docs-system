@@ -20,7 +20,24 @@ const doc = (id: string, body: string, ref?: typeof reference) => ({
     },
   },
 });
-const bundles: Record<string, unknown> = { proof: doc('proof', 'Main doc', reference), 'guides/target': doc('target', 'Hello from the target') };
+// A doc with the controls that change it without typing: a task checkbox and a table's Add row.
+const controls = {
+  schemaVersion: 1,
+  id: 'controls',
+  title: 'controls',
+  root: 'root',
+  blocks: {
+    root: { id: 'root', type: 'paragraph', props: {}, children: ['p1', 't1', 'tbl'] },
+    p1: { id: 'p1', type: 'paragraph', props: {}, text: [{ insert: 'Controls doc' }], children: [] },
+    t1: { id: 't1', type: 'list-item', props: { checked: false }, text: [{ insert: 'Open task' }], children: [] },
+    tbl: { id: 'tbl', type: 'structured-table', props: { columns: ['Name', 'Role'], rows: [['a', 'b']] }, children: [] },
+  },
+};
+const bundles: Record<string, unknown> = {
+  proof: doc('proof', 'Main doc', reference),
+  'guides/target': doc('target', 'Hello from the target'),
+  controls,
+};
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 const saved: Array<unknown> = [];
 const realFetch = window.fetch.bind(window);
@@ -32,8 +49,9 @@ window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     return found ? json({ doc: found, doc_hash: 'h1' }) : json({ detail: 'not found' }, 404);
   }
   if (route === 'ops') {
-    saved.push(JSON.parse(String(init?.body)).ops);
-    return json({ doc: bundles.proof, hash: `h${saved.length + 1}`, patch_id: 'p' });
+    const body = JSON.parse(String(init?.body));
+    saved.push(body.ops);
+    return json({ doc: bundles[body.path] ?? bundles.proof, hash: `h${saved.length + 1}`, patch_id: 'p' });
   }
   if (route.startsWith('draft-lock/')) return json({ ok: true, lock: { sessionId: 's', acquiredAt: '', expiresAt: '' } });
   return json({ detail: 'not found' }, 404);
@@ -46,18 +64,20 @@ let statuses: Array<DraftEditorStatus> = [];
 let navigations: Array<string> = [];
 
 const api = {
-  mount: async (options: { api?: string; peek?: boolean; slot?: boolean } = {}) => {
+  mount: async (options: { api?: string; path?: string; peek?: boolean; slot?: boolean; editable?: boolean } = {}) => {
     statuses = [];
     navigations = [];
     handle = await mountDraftEditor(container, {
       api: options.api ?? '/api',
-      path: 'proof',
+      path: options.path ?? 'proof',
       onStatus: (status) => void statuses.push(status),
       onNavigate: (ref) => void navigations.push(ref.path),
       ...(options.peek ? { peek: true } : {}),
       ...(options.slot ? { peekContainer: slot } : {}),
+      ...(options.editable === undefined ? {} : { editable: options.editable }),
     });
   },
+  setEditable: (editable: boolean) => handle?.setEditable(editable),
   reload: () => handle?.reload(),
   flush: () => handle?.flush(),
   destroy: async () => {
@@ -68,6 +88,7 @@ const api = {
   statuses: () => [...statuses],
   navigations: () => [...navigations],
   text: () => container.querySelector('.ProseMirror')?.textContent ?? null,
+  placeIds: () => [...container.querySelectorAll('[id^="doc:"], [id^="block:"]')].map(element => element.id),
   counts: () => ({ nodes: document.getElementsByTagName('*').length, connected: listenerCounts().connected, timers: timerCount() }),
 };
 (globalThis as unknown as { __t: typeof api }).__t = api;

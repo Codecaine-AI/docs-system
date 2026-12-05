@@ -13,7 +13,7 @@ import { createDocsRoutes } from '../../docs-server/src/routes';
 import { createDocsStore } from '../../docs-server/src/store';
 import { eventually, hasCount, hasText, openBrowserCheck, type BrowserCheck } from '../../docs-viewer/src/effect-ui/testing/browser-check';
 
-const css = `.ProseMirror { min-height: 80px; outline: none; } [data-doc-peek-panel] { width: 320px; }`;
+const css = `.ProseMirror { min-height: 80px; outline: none; } [data-doc-peek-panel] { width: 320px; } [data-doc-list-marker] { display: inline-block; width: 16px; height: 16px; }`;
 const body = '<div id="root"></div><div id="slot"></div>';
 
 let check: BrowserCheck;
@@ -51,6 +51,44 @@ test('typing reaches the editor, flush() saves it, and destroy() leaves nothing'
   expect(await eventually(() => call<Counts>('counts'), (counts) => counts.timers === base.timers)).toEqual(base);
   expect(check.errors).toEqual([]);
 }, 60_000);
+
+test('a non-editable editor keeps its ids but takes no typing, task toggle or added row, and setEditable(true) edits again', async () => {
+  const { page, call } = check;
+  await call('mount', { path: 'controls', editable: false });
+  const editor = page.locator('#root .ProseMirror');
+  await hasCount(editor, 1);
+  const checkbox = page.locator('#root [role="checkbox"]');
+  const addRow = page.locator('#root').getByRole('button', { name: 'Add row' });
+  const bodyRows = page.locator('#root [data-structured-table-surface] tbody tr');
+  await hasCount(bodyRows, 1);
+  expect(await call<Array<string>>('placeIds')).toEqual(['doc:controls', 'block:p1', 'block:t1', 'block:tbl']);
+  const saves = await call<number>('saves');
+
+  await page.getByText('Controls doc').click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' typed');
+  await checkbox.click();
+  expect(await addRow.count()).toBe(0);
+  await call('flush');
+  expect(await call<string | null>('text')).not.toContain('typed');
+  expect(await checkbox.getAttribute('aria-checked')).toBe('false');
+  expect(await call<number>('saves')).toBe(saves);
+  expect(await call<Array<string>>('statuses')).not.toContain('dirty');
+
+  await call('setEditable', true);
+  await checkbox.click();
+  await eventually(() => checkbox.getAttribute('aria-checked'), (checked) => checked === 'true');
+  await addRow.click();
+  await hasCount(bodyRows, 2);
+  await page.getByText('Controls doc').click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' typed');
+  await eventually(() => call<string | null>('text'), (text) => (text ?? '').includes('typed'));
+  await call('flush');
+  expect(await call<number>('saves')).toBeGreaterThan(saves);
+  await call('destroy');
+  expect(check.errors).toEqual([]);
+});
 
 test('reload after a history restore leaves a second tab’s draft alone and the first tab can still edit and save', async () => {
   const { page, call } = check;

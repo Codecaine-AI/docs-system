@@ -62,6 +62,12 @@ export type DraftEditorOptions = {
    * sibling with a header bar.
    */
   peekContainer?: HTMLElement;
+  /**
+   * Whether the doc takes edits when it mounts (default true). False shows
+   * the same DOM, with its `doc:` and `block:` ids, but no typing, task
+   * toggles or table controls. `setEditable` changes it later.
+   */
+  editable?: boolean;
 };
 /**
  * `flush()` saves pending edits now and resolves once every save and lock
@@ -70,7 +76,14 @@ export type DraftEditorOptions = {
  * draft-lock release have settled. Neither ever rejects: a failure is logged
  * with its reason, and callers may ignore the promise.
  */
-export type DraftEditorHandle = { reload(): Promise<void>; flush(): Promise<void>; destroy(): Promise<void> };
+export type DraftEditorHandle = {
+  reload(): Promise<void>;
+  flush(): Promise<void>;
+  destroy(): Promise<void>;
+  /** Turns editing on or off. The choice holds across `reload()` and an editor remount, and sends no save. */
+  setEditable(editable: boolean): void;
+};
+type TiptapEditor = Parameters<NonNullable<DocEditorHost['onEditorReady']>>[0];
 
 const isAbsoluteUrl = (src: string) => /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(src);
 const reason = (error: unknown) => error instanceof Error ? error.message : String(error);
@@ -100,6 +113,12 @@ export async function mountDraftEditor(container: HTMLElement, options: DraftEdi
   let lockHeldBy: string | null = null;
   let destroyed = false;
   let lastReported = '';
+  let editable = options.editable ?? true;
+  // The mounted tiptap editor: DocEditor hands over each new one.
+  let tiptap: TiptapEditor | null = null;
+  const applyEditable = () => {
+    if (tiptap && !tiptap.isDestroyed && tiptap.isEditable !== editable) tiptap.setEditable(editable);
+  };
 
   const report = () => {
     if (destroyed) return;
@@ -201,6 +220,10 @@ export async function mountDraftEditor(container: HTMLElement, options: DraftEdi
     applyOps: (ops) => track(applyOps(ops), 'save', result => result.ok ? null : result.message),
     uploadAsset: (file) => Effect.runPromise(api.uploadVideo(path, file)).then(({ src }) => ({ src })),
     flushRef,
+    onEditorReady: (instance) => {
+      tiptap = instance;
+      applyEditable();
+    },
   };
   const context: DocEditorNodeViewContextValue = {
     renderCanvas: (h, input) => {
@@ -266,6 +289,10 @@ export async function mountDraftEditor(container: HTMLElement, options: DraftEdi
 
   let destroying: Promise<void> | null = null;
   return {
+    setEditable(next) {
+      editable = next;
+      if (!destroyed) applyEditable();
+    },
     async reload() {
       if (destroyed || editorState !== 'saved') return;
       await loadAndSeed(false);

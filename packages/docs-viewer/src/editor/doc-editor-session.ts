@@ -371,7 +371,10 @@ export class DocEditorSession implements RegisteredEditor {
       extensions: docEditorExtensions(input.context, nodeViewLayer, () => this.input.host.uploadAsset),
       content: docContent(input.document),
       editorProps: { attributes: EDITOR_ATTRIBUTES },
-      onUpdate: ({ editor }) => this.onUpdate(editor),
+      // tiptap's setEditable emits an update with no doc change: it is not an edit.
+      onUpdate: ({ editor, transaction, appendedTransactions }) => {
+        if (transaction.docChanged || appendedTransactions.some((tr) => tr.docChanged)) this.onUpdate(editor);
+      },
       onTransaction: ({ editor }) => this.onTransaction(editor),
     });
     // Main's editor (@tiptap/react) called setOptions after it mounted, which set the
