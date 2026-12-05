@@ -89,9 +89,6 @@ const CORPUS_PATHS = [
   "docs/30-implementation/10-packages/30-tools-and-delivery/40-docs-publish/doc.json",
   "docs/30-implementation/20-workbench/doc.json",
   "docs/30-implementation/40-theming/doc.json",
-  "docs/99-appendix/doc.json",
-  "docs/99-appendix/10-writing-style/doc.json",
-  "docs/99-appendix/20-structure/doc.json",
 ] as const;
 const DOCUMENT_PATHS = [FIXTURE_PATH, ...CORPUS_PATHS] as const;
 

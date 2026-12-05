@@ -14,7 +14,6 @@ This page defines tens-first numbering, the 9-sibling cap, reserved ranges, host
     └── 30-cross-doc-linking/  # existing sibling stays at 30 without URL churn
 30-implementation/  # design mapping and implementation choices for the current code
 40-guides/  # task-focused guides and runbooks
-99-appendix/  # appendix and meta material
 ```
 
 ## The Rule

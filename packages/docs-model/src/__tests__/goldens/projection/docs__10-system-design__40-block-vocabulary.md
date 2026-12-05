@@ -4,7 +4,7 @@ Every block type defines two forms of itself, rendering a visual component in th
 
 The vocabulary transfers intent across software systems, physical builds, plans, and research. Pick the narrowest built-in block that fits the shape. Reserve sandboxed `html` for custom visuals that no typed block covers.
 
-For structured contracts, `state-shape` pairs fields with an example instance, `interaction-surface` lists operations, and `code` holds annotated source evidence. For spatial, layered, or physical layouts, `canvas`, `stack`, `sequence`, `image-grid`, and `html` carry the geometry directly, and `chart` carries numbers and dates. See Structure for the shape-to-block routing table and Show the Shape escalation razor.
+For structured contracts, `state-shape` pairs fields with an example instance, `interaction-surface` lists operations, and `code` holds annotated source evidence. For spatial, layered, or physical layouts, `canvas`, `stack`, `sequence`, `image-grid`, and `html` carry the geometry directly, and `chart` carries numbers and dates. See Writing Lints and Checks for the block check workflow and block-choice.ts for the shape-to-block routing table.
 
 ## The Twenty-Four Types
 

@@ -10,6 +10,12 @@
       "props": {},
       "children": [
         "p-open",
+        "h-rules-ref",
+        "p-rules-ref",
+        "h-model-rules",
+        "tbl-model-rules",
+        "h-style-rules",
+        "tbl-style-rules",
         "h-engine",
         "p-engine",
         "tbl-engine",
@@ -40,9 +46,687 @@
       "props": {},
       "text": [
         {
-          "insert": "This guide defines how to design, test, and register deterministic Rules checks, Decisions Judge checks, and block micro-cards in Docs System. Every new block family (including Chart Block and Canvas Diagram Families) follows these standards so checks stay fast, accurate, and vertically organized."
+          "insert": "This page documents every writing, page-structure, and prose-style rule enforced across Docs System pages. It also defines how to design, test, and register deterministic Rules checks, Decisions Judge checks, and block micro-cards. Every new block family follows these standards so checks stay fast and accurate."
         }
       ],
+      "children": []
+    },
+    "h-rules-ref": {
+      "id": "h-rules-ref",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Writing and Structure Rules"
+        }
+      ],
+      "children": []
+    },
+    "p-rules-ref": {
+      "id": "p-rules-ref",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The lint engine in "
+        },
+        {
+          "insert": "docs-model",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and the STE rules in "
+        },
+        {
+          "insert": "docs-style",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " check every page against the rules below. See "
+        },
+        {
+          "insert": "Style Enforcement",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks/10-style-enforcement",
+              "label": "Style Enforcement"
+            }
+          }
+        },
+        {
+          "insert": " for the tiered enforcement pipeline and rewrite guardrails."
+        }
+      ],
+      "children": []
+    },
+    "h-model-rules": {
+      "id": "h-model-rules",
+      "type": "heading",
+      "props": {
+        "level": 3
+      },
+      "text": [
+        {
+          "insert": "Model Writing and Structure Rules"
+        }
+      ],
+      "children": []
+    },
+    "tbl-model-rules": {
+      "id": "tbl-model-rules",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Rule ID",
+          "What It Flags (Mode)",
+          "Fix"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "writing.no-em-dash"
+              }
+            ],
+            "Em dash in prose or metadata (Error)",
+            "Replace with a period or comma, or rewrite"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "writing.filler"
+              }
+            ],
+            "Filler words and hedges in prose (Advisory, STE gate)",
+            "Delete filler and state the fact directly"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "writing.dense-paragraph"
+              }
+            ],
+            "Paragraph over 120 prose words (Advisory, STE gate)",
+            "Split by topic or move facts into a short list"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "writing.semicolon"
+              }
+            ],
+            "Semicolon in prose or metadata (Gate)",
+            "Split into two sentences or move into a sub-bullet"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "writing.sentence-length"
+              }
+            ],
+            "Prose sentence over 30 words (Advisory, STE gate)",
+            "Split at a second thought into shorter sentences"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "writing.literal-backticks"
+              }
+            ],
+            "Raw backticks in plain delta text (Error)",
+            "Use docs_write_text or code-attributed spans"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "writing.mixed-literal-marks"
+              }
+            ],
+            "Code span mixed with quoted literal (Gate)",
+            "Mark both literals as inline code"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "structure.opening-paragraph"
+              }
+            ],
+            "Missing nonempty opening paragraph (Gate)",
+            "Open the body with a paragraph explaining the page"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "structure.title-heading"
+              }
+            ],
+            "Opening H1 repeating the page title (Error, auto-cleaned)",
+            "Remove the repeated opening H1 (saves clean it)"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "structure.heading-order"
+              }
+            ],
+            "Skipped heading level such as H2 to H4 (Gate)",
+            "Use the next heading level in order"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "structure.image-alt"
+              }
+            ],
+            "Image or image-grid item without alt text (Gate)",
+            "Add factual alt text describing the image"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "structure.deep-list"
+              }
+            ],
+            "Lists nested over 3 levels deep (Gate)",
+            "Flatten the list or move a branch to a section"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "structure.opening-length"
+              }
+            ],
+            "Opening paragraph over 4 sentences (Gate)",
+            "Trim the opening to 2 to 4 sentences"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "structure.list-length"
+              }
+            ],
+            "Sibling list items or steps over 6 items (Gate)",
+            "Split into groups or rank to about 5 items"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "structure.list-item-sentences"
+              }
+            ],
+            "List item with 3 or more sentences (Gate)",
+            "Keep one sentence and nest details as sub-bullets"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "structure.heading-title-case"
+              }
+            ],
+            "Heading not in Title Case (Gate)",
+            "Capitalize major words and first and last words"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "structure.label-colon-opener"
+              }
+            ],
+            "Short label-and-colon opener or lead-in (Gate)",
+            "Write a full sentence or use bold-label parents"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "structure.lone-label-parent"
+              }
+            ],
+            "Single label parent or leadless label groups (Advisory)",
+            "Promote items directly or use H3 headings"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "structure.split-ordered-list"
+              }
+            ],
+            "Block interrupting a numbered list (Gate)",
+            "Nest the block inside the step above it"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "structure.callout-focus"
+              }
+            ],
+            "Callout over 2 sentences or redundant title (Gate)",
+            "Keep one message in 1 to 2 sentences"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "structure.sequence-bullets"
+              }
+            ],
+            "Unordered bullets opening with order words (Gate)",
+            "Convert to a numbered list and drop order words"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "structure.split-bullet-list"
+              }
+            ],
+            "Code or callout interrupting a bullet list (Gate)",
+            "Nest the block inside the bullet above it"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "page.wall-of-text"
+              }
+            ],
+            "3 or more consecutive prose paragraphs (Gate)",
+            "Break with a heading, list, table, or diagram"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "page.section-prose"
+              }
+            ],
+            "Section over 250 prose words (Gate)",
+            "Trim prose or move details into typed blocks"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "page.total-prose"
+              }
+            ],
+            "Page over 900 total prose words (Advisory)",
+            "Split the page or move details into typed blocks"
+          ]
+        ],
+        "title": "Model Writing and Page-Structure Rules (docs-model)"
+      },
+      "children": []
+    },
+    "h-style-rules": {
+      "id": "h-style-rules",
+      "type": "heading",
+      "props": {
+        "level": 3
+      },
+      "text": [
+        {
+          "insert": "Prose-Style Rules"
+        }
+      ],
+      "children": []
+    },
+    "tbl-style-rules": {
+      "id": "tbl-style-rules",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Rule ID",
+          "Layer and Mode",
+          "What It Flags",
+          "Fix"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "ste.sentence-length"
+              }
+            ],
+            "Structure / Gate",
+            "Instructions over 20 words or descriptions over 25",
+            "Split at a second thought while keeping every fact"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "ste.paragraph-length"
+              }
+            ],
+            "Structure / Gate",
+            "Paragraph with more than 4 sentences",
+            "Split into paragraphs of at most 4 sentences"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "ste.verb-forms"
+              }
+            ],
+            "Structure / Advisory",
+            "Progressive or perfect verb tenses",
+            "Rewrite in plain present or past tense"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "ste.passive-voice"
+              }
+            ],
+            "Structure / Advisory (Judge)",
+            "Passive voice with named actor or reader command",
+            "Name the actor in active voice or write a command"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "ste.noun-cluster"
+              }
+            ],
+            "Vocabulary / Advisory",
+            "More than 3 nouns in a row",
+            "Break the cluster with a preposition such as of or for"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "ste.dash-gloss"
+              }
+            ],
+            "Structure / Gate (Autofix)",
+            "Em dash after opening label or Applies to list",
+            "Delete the dash or start a separate sentence"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "ste.replacement"
+              }
+            ],
+            "Vocabulary / Advisory (Autofix)",
+            "Deny-list jargon words",
+            "Replace with the plainer everyday word"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "ste.filler"
+              }
+            ],
+            "Vocabulary / Gate",
+            "Filler words and vague hedges",
+            "Delete filler or name the omitted items in full"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "ste.modal-verbs"
+              }
+            ],
+            "Vocabulary / Advisory",
+            [
+              {
+                "insert": "Weak modals ("
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "should"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "may"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "might"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "could"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "would"
+              },
+              {
+                "insert": ")"
+              }
+            ],
+            [
+              {
+                "insert": "Use "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "must"
+              },
+              {
+                "insert": " for requirements, "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "can"
+              },
+              {
+                "insert": " for options, or a command"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "ste.one-name"
+              }
+            ],
+            "Vocabulary / Advisory",
+            "Non-canonical term from the naming canon",
+            "Use the single canonical name in prose"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "ste.one-topic"
+              }
+            ],
+            "Structure / Advisory (Judge)",
+            "Sentence joining two complete topics",
+            "Split into two sentences with one topic each"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "ste.one-instruction"
+              }
+            ],
+            "Structure / Advisory (Judge)",
+            "Sentence or step combining two instructions",
+            "Give each instruction its own sentence in order"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "ste.condition-first"
+              }
+            ],
+            "Structure / Advisory (Judge)",
+            "Condition placed after the instruction it guards",
+            "Move the if, when, or before clause to the start"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "ste.undefined-term"
+              }
+            ],
+            "Vocabulary / Advisory (Judge)",
+            "Internal term used without definition or link",
+            "Define the term briefly or link its owning page"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "ste.broken-sentence"
+              }
+            ],
+            "Structure / Advisory",
+            "Period followed by a lowercase word",
+            "Repair the broken sentence by hand"
+          ]
+        ],
+        "title": "STE Prose-Style Rules (docs-style)"
+      },
       "children": []
     },
     "h-engine": {
@@ -348,7 +1032,7 @@
                     "text": "The author adds the new block or diagram family to BLOCK_CHOICE_GROUPS in packages/docs-model/src/block-choice.ts."
                   },
                   {
-                    "text": "The author syncs the shape table on 20-structure and updates its projection golden."
+                    "text": "The author verifies block-choice coverage and updates affected projection goldens."
                   }
                 ],
                 "text": "Survey Corpus and Register Shape"
@@ -410,7 +1094,7 @@
       },
       "text": [
         {
-          "insert": "CI tests block merges if any registered block type in ALL_COMPONENTS is missing from BLOCK_CHOICE_GROUPS. They also fail if any non-narrative block is missing from 20-structure or any block lint is missing from its Block Vocabulary page."
+          "insert": "CI tests block merges if any registered block type in ALL_COMPONENTS is missing from BLOCK_CHOICE_GROUPS. They also fail if any block lint is missing from its Block Vocabulary page."
         }
       ],
       "children": []

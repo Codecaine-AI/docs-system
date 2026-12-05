@@ -78,40 +78,36 @@
       "props": {
         "entries": [
           {
-            "note": "00 is the early or foundational prefix, used sparingly",
-            "path": "00-foundation/"
+            "path": "00-foundation/",
+            "note": "00 is the early or foundational prefix, used sparingly"
           },
           {
-            "note": "top-level sections step by ten: 10-, 30-, 40-",
-            "path": "10-system-design/"
+            "path": "10-system-design/",
+            "note": "top-level sections step by ten: 10-, 30-, 40-"
           },
           {
-            "note": "children start at 10",
-            "path": "10-system-design/10-doc-standards/10-structure/"
+            "path": "10-system-design/10-doc-standards/10-structure/",
+            "note": "children start at 10"
           },
           {
-            "note": "appends continue by ten: 20-, 30-, 40-",
-            "path": "10-system-design/10-doc-standards/20-numbering/"
+            "path": "10-system-design/10-doc-standards/20-numbering/",
+            "note": "appends continue by ten: 20-, 30-, 40-"
           },
           {
-            "note": "insert-only mid-gap prefix (hypothetical, counts toward the 9-sibling cap)",
-            "path": "10-system-design/10-doc-standards/25-new-standard/"
+            "path": "10-system-design/10-doc-standards/25-new-standard/",
+            "note": "insert-only mid-gap prefix (hypothetical, counts toward the 9-sibling cap)"
           },
           {
-            "note": "existing sibling stays at 30 without URL churn",
-            "path": "10-system-design/10-doc-standards/30-cross-doc-linking/"
+            "path": "10-system-design/10-doc-standards/30-cross-doc-linking/",
+            "note": "existing sibling stays at 30 without URL churn"
           },
           {
-            "note": "design mapping and implementation choices for the current code",
-            "path": "30-implementation/"
+            "path": "30-implementation/",
+            "note": "design mapping and implementation choices for the current code"
           },
           {
-            "note": "task-focused guides and runbooks",
-            "path": "40-guides/"
-          },
-          {
-            "note": "appendix and meta material",
-            "path": "99-appendix/"
+            "path": "40-guides/",
+            "note": "task-focused guides and runbooks"
           }
         ]
       },

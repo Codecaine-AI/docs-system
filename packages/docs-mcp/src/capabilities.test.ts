@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { serializeDocDocument, type DocDocument } from "@codecaine-ai/docs-model";
 import { GUIDANCE_TOPICS, loadGuidance, setServedTextHook } from "./guidance";
 import { CORE_RULE_REGISTRY } from "./authoring-guide";
-import { SCENARIOS, guidanceManifest, type ManifestUnit } from "./guidance-manifest";
+import { SCENARIOS, SEQUENCE_WRITING_REFUSAL, guidanceManifest, type ManifestUnit } from "./guidance-manifest";
 import { createInteractionService } from "./service";
 import pkg from "../package.json";
 
@@ -50,8 +50,7 @@ test("lists 88 tools, built from createDocsTools plus the metadata tools", () =>
   } finally { service.close(); }
 });
 
-const STYLE_GATE = 'Read the style guide before your first edit: call docs_guidance with task_id and topic "style". Required once per task.';
-const SEQUENCE_GATE = 'Read the sequence writing guide before you write a sequence: call docs_guidance with task_id and topic "sequence-writing". Required once per task.';
+const SEQUENCE_GATE = SEQUENCE_WRITING_REFUSAL;
 const page: DocDocument = {
   schemaVersion: 1, id: "page", title: "Page", root: "root",
   blocks: { root: { id: "root", type: "paragraph", props: {}, children: ["body"] }, body: { id: "body", type: "paragraph", props: {}, children: [], text: [{ insert: "Original." }] } },
@@ -123,10 +122,10 @@ describe("docs_capabilities", () => {
     try {
       const at = (name: string, args: Record<string, unknown> = {}) => call(name, args, own);
       const project = (await at("docs_capabilities")).projects[0].id;
-      const styled = async () => String((await at("docs_begin")).task_id);
+      const begin = async () => String((await at("docs_begin")).task_id);
       const src = "./assets/sequences/gate.sequence.json";
       const create = async (task_id: string) => at("docs_component_create", { task_id, project, path: "page", expected_hash: (await at("docs_read", { project, path: "page" })).hash, component: "sequence", src, document: { version: 1, id: "gate", participants: [], items: [], style: {} } });
-      const first = await styled();
+      const first = await begin();
       const firstRefusal = await create(first);
       expect(firstRefusal.ok).toBe(false);
       expect(String(firstRefusal.detail)).toContain(SEQUENCE_GATE);
@@ -135,7 +134,7 @@ describe("docs_capabilities", () => {
       expect((await create(first)).ok).toBe(true);
       const { blockId } = await at("docs_insert", { task_id: first, project, path: "page", expected_hash: (await at("docs_read", { project, path: "page" })).hash, parentId: "root", index: 1, type: "sequence", props: { src } });
       // The card is per task: a new task is refused once with <sequence_card> inline, then succeeds on retry.
-      const second = await styled();
+      const second = await begin();
       const read = await at("docs_component_read", { project, path: "page", blockId });
       const write = { task_id: second, project, path: "page", blockId, expected_hash: read.doc_hash, expected_component_hash: read.hash, params: { program: "participant 1 text=client kind=actor\nparticipant 2 text=service\n\nseq\n  1 > 2 text=request\n" } };
       const secondRefusal = await at("docs_sequence_set_program", write);
@@ -145,6 +144,33 @@ describe("docs_capabilities", () => {
       expect((await at("docs_component_read", { project, path: "page", blockId })).hash).toBe(read.hash);
       expect(await at("docs_sequence_set_program", write)).toMatchObject({ ok: true, hash: expect.any(String), patch_id: expect.any(String) });
       expect((await at("docs_component_read", { project, path: "page", blockId })).hash).not.toBe(read.hash);
+
+      // The advertised MCP schema for docs_component_read must accept optional task_id even with additionalProperties: false.
+      const componentReadTool = service.listTools().find((tool) => tool.name === "docs_component_read");
+      expect(componentReadTool).toBeDefined();
+      const componentReadSchema = componentReadTool!.inputSchema as { properties?: Record<string, unknown>; required?: string[]; additionalProperties?: boolean };
+      expect(componentReadSchema.properties?.task_id).toEqual({ type: "string", minLength: 1 });
+      expect(componentReadSchema.required ?? []).not.toContain("task_id");
+      const third = await begin();
+      const readWithTaskArgs = { task_id: third, project, path: "page", blockId };
+      for (const key of Object.keys(readWithTaskArgs)) {
+        expect(componentReadSchema.properties).toHaveProperty(key);
+      }
+      // Reading an existing sequence block with task_id delivers <sequence_card> inline and unlocks sequence writes without refusal.
+      const readWithTaskResult = await service.call(own, "docs_component_read", readWithTaskArgs);
+      const trailingTexts = readWithTaskResult.content.slice(1).map((item) => (item as { text?: string }).text ?? "");
+      expect(trailingTexts.some((text) => text.includes("<sequence_card>"))).toBe(true);
+      const readWithTask = readWithTaskResult.structuredContent as Record<string, any>;
+      const unlockedWrite = await at("docs_sequence_set_program", {
+        task_id: third,
+        project,
+        path: "page",
+        blockId,
+        expected_hash: readWithTask.doc_hash,
+        expected_component_hash: readWithTask.hash,
+        params: { program: "participant 1 text=client kind=actor\nparticipant 2 text=service\n\nseq\n  1 > 2 text=ping\n" },
+      });
+      expect(unlockedWrite).toMatchObject({ ok: true, hash: expect.any(String), patch_id: expect.any(String) });
     } finally { await Bun.sleep(30); await rm(own, { recursive: true, force: true }); }
   });
 
@@ -219,13 +245,11 @@ describe("manifest contract", () => {
     workspace = await workspaceWith(["alpha"]);
     const { projects } = await call("docs_capabilities");
     ({ task_id } = await call("docs_begin"));
-    // A content write in a task that has not read topic style records the style refusal. A sequence write in a task that read only style records the sequence refusal.
+    // A sequence write in a fresh task that has not read sequence-writing records the sequence refusal.
     const fresh = await call("docs_begin");
     const read = await call("docs_read", { project: projects[0].id, path: "page" });
-    const refused = await call("docs_write_text", { task_id: fresh.task_id, project: projects[0].id, path: "page", blockId: "body", expected_hash: read.hash, markdown: "Refused." });
-    await call("docs_guidance", { task_id: fresh.task_id, topic: "style" });
     const sequence = await call("docs_sequence_set_program", { task_id: fresh.task_id, project: projects[0].id, path: "page", blockId: "body", expected_hash: read.hash, expected_component_hash: "none", params: { program: "" } });
-    observed = { tools: new Set(service.listTools().map(tool => tool.name)), refusals: [refused.detail, sequence.detail] };
+    observed = { tools: new Set(service.listTools().map(tool => tool.name)), refusals: [sequence.detail] };
   });
   afterAll(async () => { setServedTextHook(); await Bun.sleep(30); service.close(); await rm(workspace, { recursive: true, force: true }); });
 

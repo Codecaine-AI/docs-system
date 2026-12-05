@@ -1058,21 +1058,21 @@
       "id": "b-bd3-prop-callout",
       "type": "callout",
       "props": {
-        "title": "Proposed: Unified Feedback & Sub-Profiles",
+        "title": "Unified Feedback and Sub-Profiles",
         "tone": "info"
       },
       "text": [
         {
-          "insert": "Agent Mutation Feedback Envelope",
+          "insert": "Agent Surface",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "90-specs/50-agent-feedback-envelope"
+              "path": "10-system-design/20-translation-layer/20-agent-surface"
             }
           }
         },
         {
-          "insert": " proposes an "
+          "insert": " defines "
         },
         {
           "insert": "AgentMutationEnvelope",
@@ -1081,7 +1081,7 @@
           }
         },
         {
-          "insert": " that returns domain lints and inline visual renders across visual blocks. Upcoming chart kinds and canvas diagram families will register as typed sub-profiles inside this closed component contract."
+          "insert": ", which returns domain lints and inline visual renders across visual blocks. Chart kinds and canvas diagram families register as typed sub-profiles inside this closed component contract."
         }
       ],
       "children": []

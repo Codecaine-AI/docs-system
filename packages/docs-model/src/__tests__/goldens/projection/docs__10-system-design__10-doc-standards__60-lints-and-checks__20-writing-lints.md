@@ -1,4 +1,62 @@
-This guide defines how to design, test, and register deterministic Rules checks, Decisions Judge checks, and block micro-cards in Docs System. Every new block family (including Chart Block and Canvas Diagram Families) follows these standards so checks stay fast, accurate, and vertically organized.
+This page documents every writing, page-structure, and prose-style rule enforced across Docs System pages. It also defines how to design, test, and register deterministic Rules checks, Decisions Judge checks, and block micro-cards. Every new block family follows these standards so checks stay fast and accurate.
+
+## Writing and Structure Rules
+
+The lint engine in `docs-model` and the STE rules in `docs-style` check every page against the rules below. See Style Enforcement for the tiered enforcement pipeline and rewrite guardrails.
+
+### Model Writing and Structure Rules
+
+**Model Writing and Page-Structure Rules (docs-model)**
+
+| Rule ID | What It Flags (Mode) | Fix |
+| --- | --- | --- |
+| `writing.no-em-dash` | Em dash in prose or metadata (Error) | Replace with a period or comma, or rewrite |
+| `writing.filler` | Filler words and hedges in prose (Advisory, STE gate) | Delete filler and state the fact directly |
+| `writing.dense-paragraph` | Paragraph over 120 prose words (Advisory, STE gate) | Split by topic or move facts into a short list |
+| `writing.semicolon` | Semicolon in prose or metadata (Gate) | Split into two sentences or move into a sub-bullet |
+| `writing.sentence-length` | Prose sentence over 30 words (Advisory, STE gate) | Split at a second thought into shorter sentences |
+| `writing.literal-backticks` | Raw backticks in plain delta text (Error) | Use docs_write_text or code-attributed spans |
+| `writing.mixed-literal-marks` | Code span mixed with quoted literal (Gate) | Mark both literals as inline code |
+| `structure.opening-paragraph` | Missing nonempty opening paragraph (Gate) | Open the body with a paragraph explaining the page |
+| `structure.title-heading` | Opening H1 repeating the page title (Error, auto-cleaned) | Remove the repeated opening H1 (saves clean it) |
+| `structure.heading-order` | Skipped heading level such as H2 to H4 (Gate) | Use the next heading level in order |
+| `structure.image-alt` | Image or image-grid item without alt text (Gate) | Add factual alt text describing the image |
+| `structure.deep-list` | Lists nested over 3 levels deep (Gate) | Flatten the list or move a branch to a section |
+| `structure.opening-length` | Opening paragraph over 4 sentences (Gate) | Trim the opening to 2 to 4 sentences |
+| `structure.list-length` | Sibling list items or steps over 6 items (Gate) | Split into groups or rank to about 5 items |
+| `structure.list-item-sentences` | List item with 3 or more sentences (Gate) | Keep one sentence and nest details as sub-bullets |
+| `structure.heading-title-case` | Heading not in Title Case (Gate) | Capitalize major words and first and last words |
+| `structure.label-colon-opener` | Short label-and-colon opener or lead-in (Gate) | Write a full sentence or use bold-label parents |
+| `structure.lone-label-parent` | Single label parent or leadless label groups (Advisory) | Promote items directly or use H3 headings |
+| `structure.split-ordered-list` | Block interrupting a numbered list (Gate) | Nest the block inside the step above it |
+| `structure.callout-focus` | Callout over 2 sentences or redundant title (Gate) | Keep one message in 1 to 2 sentences |
+| `structure.sequence-bullets` | Unordered bullets opening with order words (Gate) | Convert to a numbered list and drop order words |
+| `structure.split-bullet-list` | Code or callout interrupting a bullet list (Gate) | Nest the block inside the bullet above it |
+| `page.wall-of-text` | 3 or more consecutive prose paragraphs (Gate) | Break with a heading, list, table, or diagram |
+| `page.section-prose` | Section over 250 prose words (Gate) | Trim prose or move details into typed blocks |
+| `page.total-prose` | Page over 900 total prose words (Advisory) | Split the page or move details into typed blocks |
+
+### Prose-Style Rules
+
+**STE Prose-Style Rules (docs-style)**
+
+| Rule ID | Layer and Mode | What It Flags | Fix |
+| --- | --- | --- | --- |
+| `ste.sentence-length` | Structure / Gate | Instructions over 20 words or descriptions over 25 | Split at a second thought while keeping every fact |
+| `ste.paragraph-length` | Structure / Gate | Paragraph with more than 4 sentences | Split into paragraphs of at most 4 sentences |
+| `ste.verb-forms` | Structure / Advisory | Progressive or perfect verb tenses | Rewrite in plain present or past tense |
+| `ste.passive-voice` | Structure / Advisory (Judge) | Passive voice with named actor or reader command | Name the actor in active voice or write a command |
+| `ste.noun-cluster` | Vocabulary / Advisory | More than 3 nouns in a row | Break the cluster with a preposition such as of or for |
+| `ste.dash-gloss` | Structure / Gate (Autofix) | Em dash after opening label or Applies to list | Delete the dash or start a separate sentence |
+| `ste.replacement` | Vocabulary / Advisory (Autofix) | Deny-list jargon words | Replace with the plainer everyday word |
+| `ste.filler` | Vocabulary / Gate | Filler words and vague hedges | Delete filler or name the omitted items in full |
+| `ste.modal-verbs` | Vocabulary / Advisory | Weak modals (`should`, `may`, `might`, `could`, `would`) | Use `must` for requirements, `can` for options, or a command |
+| `ste.one-name` | Vocabulary / Advisory | Non-canonical term from the naming canon | Use the single canonical name in prose |
+| `ste.one-topic` | Structure / Advisory (Judge) | Sentence joining two complete topics | Split into two sentences with one topic each |
+| `ste.one-instruction` | Structure / Advisory (Judge) | Sentence or step combining two instructions | Give each instruction its own sentence in order |
+| `ste.condition-first` | Structure / Advisory (Judge) | Condition placed after the instruction it guards | Move the if, when, or before clause to the start |
+| `ste.undefined-term` | Vocabulary / Advisory (Judge) | Internal term used without definition or link | Define the term briefly or link its owning page |
+| `ste.broken-sentence` | Structure / Advisory | Period followed by a lowercase word | Repair the broken sentence by hand |
 
 ## Choose Rules Before Judge
 
@@ -55,7 +113,7 @@ Add Checks for a New Block Family
      -> Survey Corpus and Register Shape
           -> The author surveys existing docs and knowledge-base pages to count real blocks and catalog recurring defects.
           -> The author adds the new block or diagram family to BLOCK_CHOICE_GROUPS in packages/docs-model/src/block-choice.ts.
-          -> The author syncs the shape table on 20-structure and updates its projection golden.
+          -> The author verifies block-choice coverage and updates affected projection goldens.
      -> Implement Deterministic Rules First
           -> The author writes pure Rules checks in docs-model with stable semantic evidence and zero false hits on repo docs.
           -> The author wires gated rules into CP4_LINT_RULES and GATED_CP4_RULE_IDS in docs-mcp.
@@ -70,7 +128,7 @@ Add Checks for a New Block Family
           -> A fresh agent tests block routing against sample page briefs using only the guidance output.
 ```
 
-> **INFO** — CI tests block merges if any registered block type in ALL_COMPONENTS is missing from BLOCK_CHOICE_GROUPS. They also fail if any non-narrative block is missing from 20-structure or any block lint is missing from its Block Vocabulary page.
+> **INFO** — CI tests block merges if any registered block type in ALL_COMPONENTS is missing from BLOCK_CHOICE_GROUPS. They also fail if any block lint is missing from its Block Vocabulary page.
 
 ## Chart Check Catalog
 

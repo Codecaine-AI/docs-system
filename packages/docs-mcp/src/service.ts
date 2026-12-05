@@ -35,10 +35,9 @@ const reply = (data: Record<string,unknown>, error=false):DocsToolResult => ({co
 const schema=(properties:Record<string,unknown>,required:string[]=[])=>({type:'object',properties,required,additionalProperties:false});
 const string={type:'string',minLength:1};
 const MUTATION_READS = new Set(['docs_tree','docs_read','docs_check','docs_annotations','docs_component_read','docs_search','docs_backlinks','docs_assets','docs_proposals','docs_changesets','docs_changeset_read','docs_history']);
-const STYLE_GATE='Read the style guide before your first edit: call docs_guidance with task_id and topic "style". Required once per task.';
 /** The refusal of a write whose task has not read a topic it needs. Each names its recovery call. */
-const GATE_REFUSALS:Record<string,string>={style:STYLE_GATE,'sequence-writing':SEQUENCE_WRITING_REFUSAL};
-const STYLE_NEXT='Read docs_guidance with task_id and topic "style" before your first edit. Writes are refused until you do.';
+const GATE_REFUSALS:Record<string,string>={'sequence-writing':SEQUENCE_WRITING_REFUSAL};
+const GUIDANCE_INDEX_NEXT='docs_begin returns the compact authoring guide inline and unlocks editing immediately. Read any topic below for deep reference.';
 const topicIndex=(topics:GuidanceTopic[])=>topics.map(({topic,covers,text})=>({topic,covers,chars:text.length}));
 /** A task has read a topic when it read that topic or topic "all", which holds every topic. */
 const hasRead=(task:{topicsRead:Set<string>},topic:string)=>task.topicsRead.has(topic)||task.topicsRead.has('all');
@@ -134,8 +133,8 @@ export function createInteractionService(options: { env?: Env; managed?: boolean
  // Retired task ids, so a call with one gets the reason instead of "Unknown task". Answered only in the task's own workspace.
  const retired=new Map<string,{workspace:string,reason:RetireReason,at:number}>();
  const RETIRED_MESSAGE:Record<RetireReason,(id:string)=>string>={
-  'max-age':id=>`Task ${id} reached the ${maxAgeMs%HOUR===0?`${maxAgeMs/HOUR}-hour`:span(maxAgeMs)} limit and was closed. Your saved edits are kept. Call docs_begin again, then read docs_guidance topic "style".`,
-  idle:id=>`Task ${id} expired after ${span(idleMs)} without a docs call. Your saved edits are kept. Call docs_begin again, then read docs_guidance topic "style".`,
+  'max-age':id=>`Task ${id} reached the ${maxAgeMs%HOUR===0?`${maxAgeMs/HOUR}-hour`:span(maxAgeMs)} limit and was closed. Your saved edits are kept. Call docs_begin again to continue editing.`,
+  idle:id=>`Task ${id} expired after ${span(idleMs)} without a docs call. Your saved edits are kept. Call docs_begin again to continue editing.`,
  };
  // Tasks on the same guidance share one snapshot object, refcounted by snapshotId.
  const snapshots=new Map<string,{snapshot:GuidanceSnapshot,refs:number}>();
@@ -346,15 +345,16 @@ export function createInteractionService(options: { env?: Env; managed?: boolean
  }
  const metadataTools=[
   {name:'docs_capabilities',description:'The capabilities index: the project ids and names of the workspace, discovery warnings, versions, the guidance snapshot, the tool order, and each guidance topic with its size and the writes it unlocks. Call first, and use a returned project ID. A page holds at most 4,096 bytes. Pass next_cursor as cursor for the next page. Pass codebase, a Codebase ent_ id, to get the project and the folder of its docs.',inputSchema:schema({workspace:{...string,description:'Absolute active workspace path. Defaults to the connected client workspace.'},cursor:{...string,description:'next_cursor from the previous page.'},codebase:{...string,description:'A Codebase ent_ id. The reply adds codebase: the knowledge base project and the folder that hold its docs. In remote mode the call goes to the central server.'}})},
-  {name:'docs_begin',description:'Begin documentation authoring. Pins the current guidance snapshot and returns task_id, snapshot_id and topics_read. Read docs_guidance topic "style" with task_id before your first edit. Writes are refused until you do. No background agent starts.',inputSchema:schema({thread_id:{...string,description:'Your T3 thread id, when the harness does not pass T3CODE_THREAD_ID. Binds this server run to that thread in the action log.'},project:{...string,description:'Optional. The project id you will edit. In remote mode the client uses it to pick the server of the task.'}})},
-  {name:'docs_guidance',description:'Read maintained guidance one topic at a time. Supply task_id to read the task\'s pinned snapshot. Without topic or component it lists topics and sizes. Reading topic "style" with task_id is required once per task before the first edit. Pass component for one component\'s full reference.',inputSchema:schema({task_id:string,topic:{type:'string',enum:[...GUIDANCE_TOPICS,'standards'],description:'Guidance topic. "standards" lists the per-page standards topics. "all" is the full unsplit text.'},component:string})},
+  {name:'docs_begin',description:'Begin documentation authoring. Pins the current guidance snapshot, returns task_id, snapshot_id, topics_read, and the compact <docs_authoring_guide> inline, and unlocks editing immediately. No background agent starts.',inputSchema:schema({thread_id:{...string,description:'Your T3 thread id, when the harness does not pass T3CODE_THREAD_ID. Binds this server run to that thread in the action log.'},project:{...string,description:'Optional. The project id you will edit. In remote mode the client uses it to pick the server of the task.'}})},
+  {name:'docs_guidance',description:'Read maintained guidance one topic at a time. Supply task_id to read the task\'s pinned snapshot. Without topic or component it lists topics and sizes. Topic "style" is optional deep reference since docs_begin returns the compact authoring guide inline. Pass component for one component\'s full reference.',inputSchema:schema({task_id:string,topic:{type:'string',enum:[...GUIDANCE_TOPICS,'standards'],description:'Guidance topic. "standards" lists the per-page standards topics. "all" is the full unsplit text.'},component:string})},
  ];
  function listTools(){return [...metadataTools,...tools.map(({name,description,inputSchema,outputSchema})=>{
   const properties=inputSchema.properties as object;
   const out=outputSchema?{outputSchema}:{};
   if(name==='docs_check')return {name,description:`${description} Include task_id to block on style violations this task introduced.`,inputSchema:{...inputSchema,properties:{...properties,task_id:string}},...out};
+  if(name==='docs_component_read')return {name,description:`${description} Include task_id to receive the component's XML micro-card once per task and unlock sequence writes for a sequence block.`,inputSchema:{...inputSchema,properties:{...properties,task_id:string}},...out};
   const mutation=!MUTATION_READS.has(name);
-  const sequence=requiredTopics(name).includes('sequence-writing')?' A sequence write also needs docs_guidance topic "sequence-writing" read in the task.':'';
+  const sequence=requiredTopics(name).includes('sequence-writing')?' A sequence write also requires reading docs_guidance topic "sequence-writing" or receiving the sequence micro-card (via docs_component_read with task_id, or inline on a first write refusal).':'';
   return {name,description:mutation?`${description} Call docs_begin first and include task_id.${sequence}`:description,inputSchema:mutation?{...inputSchema,properties:{...properties,task_id:string},required:[...(inputSchema.required as string[]??[]),'task_id']}:inputSchema,...out};
  })];}
  /**
@@ -387,7 +387,7 @@ export function createInteractionService(options: { env?: Env; managed?: boolean
   const snapshot=yield* loadGuidanceEffect();const listed=listTools();
   const writes=listed.map(t=>t.name).filter(name=>!MUTATION_READS.has(name)&&!metadataTools.some(t=>t.name===name));
   const items:(readonly ['topics'|'projects'|'warnings',unknown])[]=[
-   ...guidanceTopics(snapshot).map(t=>['topics',{id:t.topic,title:t.title,bytes:Buffer.byteLength(t.text),required_for:t.topic==='style'?[]:writes.filter(w=>requiredTopics(w).includes(t.topic))}] as const),
+   ...guidanceTopics(snapshot).map(t=>['topics',{id:t.topic,title:t.title,bytes:Buffer.byteLength(t.text),required_for:writes.filter(w=>requiredTopics(w).includes(t.topic))}] as const),
    ...discovery.projects.map(p=>['projects',{id:p.id,name:p.name}] as const),
    ...discovery.warnings.map(w=>['warnings',w] as const),
   ];
@@ -444,8 +444,8 @@ export function createInteractionService(options: { env?: Env; managed?: boolean
      const guidance=yield* loadGuidanceEffect();
      const id=randomUUID();const t0=now();
      const snapshot=internSnapshot(guidance);
-     tasks.set(id,{workspace:discovery.workspace,snapshot,createdAt:t0,lastUsedAt:t0,inFlight:0,topicsRead:new Set(['style']),cardsDelivered:new Set(['core']),baselines:new Map(),canvasBaselines:new Map()});
-     return reply({ok:true,task_id:id,snapshot_id:snapshot.snapshotId,topics_read:['style'],authoring_guide:renderCoreAuthoringGuideXml()});
+     tasks.set(id,{workspace:discovery.workspace,snapshot,createdAt:t0,lastUsedAt:t0,inFlight:0,topicsRead:new Set(),cardsDelivered:new Set(['core']),baselines:new Map(),canvasBaselines:new Map()});
+     return reply({ok:true,task_id:id,snapshot_id:snapshot.snapshotId,topics_read:[],authoring_guide:renderCoreAuthoringGuideXml()});
     }).pipe(Effect.ensuring(Effect.sync(()=>{pendingTaskStarts--;})));
    }
    if(name==='docs_guidance'){
@@ -459,7 +459,7 @@ export function createInteractionService(options: { env?: Env; managed?: boolean
      return reply({ok:true,snapshot_id:snapshot.snapshotId,component,reference:servedText(snapshot.componentReferences[component.name]!)});
     }
     const topics=guidanceTopics(snapshot);
-    if(args.topic===undefined)return reply({ok:true,snapshot_id:snapshot.snapshotId,topics:topicIndex(topics),next:STYLE_NEXT});
+    if(args.topic===undefined)return reply({ok:true,snapshot_id:snapshot.snapshotId,topics:topicIndex(topics),next:GUIDANCE_INDEX_NEXT});
     if(args.topic==='standards')return reply({ok:true,snapshot_id:snapshot.snapshotId,topic:'standards',topics:topicIndex(topics.filter(t=>t.topic.startsWith('standards-'))),next:'The standards are split by page. Read the topics you need.'});
     const topic=topics.find(t=>t.topic===args.topic);if(!topic)return yield* refuse(`Unknown topic ${String(args.topic)}. Call docs_guidance without a topic for the index.`);
     task?.topicsRead.add(topic.topic);
@@ -486,7 +486,7 @@ export function createInteractionService(options: { env?: Env; managed?: boolean
      task.cardsDelivered.add('sequence');
      return yield* refuse(`${SEQUENCE_WRITING_REFUSAL}\n\n${microCardFor('sequence')!}`);
     }
-    if(unread)return yield* refuse(GATE_REFUSALS[unread]??STYLE_GATE);
+    if(unread)return yield* refuse(GATE_REFUSALS[unread]??SEQUENCE_WRITING_REFUSAL);
     const executed=yield* attempt(()=>tool.execute(toolArgs,{taskId}));
     const cardName=name==='docs_insert'&&typeof toolArgs.type==='string'?toolArgs.type
       :name==='docs_component_create'&&typeof toolArgs.component==='string'?toolArgs.component

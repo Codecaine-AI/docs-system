@@ -393,16 +393,7 @@
           }
         },
         {
-          "insert": " with "
-        },
-        {
-          "insert": "style",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " marked read, and the compact XML "
+          "insert": ", and the compact XML "
         },
         {
           "insert": "authoring_guide",

@@ -468,7 +468,7 @@ describe("shared authoring lints", () => {
     const report = await auditCommand(tempDir);
     const finding = report.findings.find((item) => item.checkId === "writing.no-em-dash");
     expect(finding).toMatchObject({ severity: "error", blockId: "opener", path: "10-writing" });
-    expect(finding?.docsPath).toContain("10-writing-style");
+    expect(finding?.docsPath).toContain("20-writing-lints");
     expect(finding?.suggestion).toBeTruthy();
     expect(report.errorCount).toBe(1);
   });

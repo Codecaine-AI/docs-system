@@ -119,10 +119,10 @@ html, body { margin: 0; padding: 0; font-family: var(--ds-font-family-sans); col
 <script>
 const STAGES = {
   begin: {
-    cap: 'A task pins the current guidance snapshot with docs_begin and unlocks writes by reading topic "style".',
-    reqPill: ['session setup', 'blue'], resPill: ['write-gated', 'green'],
-    req: `<div class="code">1. docs_capabilities()\n2. docs_begin({ project: "docs-system" })\n3. docs_guidance({ task_id, topic: "style" })</div><div class="note">Optional topics (standards-*, components, sequence-writing) load on demand.</div>`,
-    res: `<div class="row ok"><span>task_id pinned</span><code>t-8f2a...</code></div><div class="row ok"><span>topic "style" read</span><span>writes unlocked</span></div><div class="row err"><span>Write before style?</span><span>403 Refused</span></div><div class="note">First touch of any page pins its baseline so docs_check gates only violations this task introduced.</div>`
+    cap: 'docs_begin pins the guidance snapshot, returns task_id and the inline authoring_guide, and unlocks writes.',
+    reqPill: ['session setup', 'blue'], resPill: ['ready to edit', 'green'],
+    req: `<div class="code">1. docs_capabilities()\n2. docs_begin({ project: "docs-system" })</div><div class="note">Optional topics (style, standards-*, components) load on demand. Sequence writes require sequence-writing.</div>`,
+    res: `<div class="row ok"><span>task_id pinned</span><code>t-8f2a...</code></div><div class="row ok"><span>authoring_guide inline</span><span>writes unlocked</span></div><div class="row err"><span>Sequence before guide?</span><span>Refused + card</span></div><div class="note">First touch of any page pins its baseline so docs_check gates only violations this task introduced.</div>`
   },
   read: {
     cap: 'docs_read delivers compact deterministic Markdown paired with stable block IDs, expected_hash, and current lints.',
@@ -244,11 +244,12 @@ advisory?: Issue[]  # Non-blocking findings, pre-existing legacy debt, suppresse
 **Core Agent MCP Operations**
 
 ```
-[action] docs_begin(project: string) -> { ok: true, task_id: string, snapshot_id: string }  # Start a pinned editing task and return task_id. All writes require reading guidance topic style under this task_id.
-  project: string  # Project ID discovered from docs_capabilities.
+[action] docs_begin(project?: string, thread_id?: string) -> { ok: true, task_id: string, snapshot_id: string, topics_read: [], authoring_guide: string }  # Start a pinned editing task, return task_id, snapshot_id, an empty topics_read list, and the compact inline authoring_guide, and unlock writes and asset uploads at once.
+  project?: string  # Optional project ID discovered from docs_capabilities. Picks the server in remote mode.
+  thread_id?: string  # Optional T3 thread ID when the harness does not pass T3CODE_THREAD_ID.
   Example call:
     docs_begin({ project: "docs-system" })
-[query] docs_guidance(task_id: string, topic: string) -> { ok: true, topic: string, guidance: string }  # Read a guidance topic under task_id. Reading topic style unlocks write tools, and sequence-writing unlocks sequence tools.
+[query] docs_guidance(task_id: string, topic: string) -> { ok: true, topic: string, guidance: string }  # Read a guidance topic under task_id. Topic style is optional deep reference, and only sequence-writing gates sequence writes.
   task_id: string  # Active task identifier from docs_begin.
   topic: string  # Topic ID such as style, components, sequence-writing, or standards-layout-patterns.
   Example call:
@@ -270,7 +271,7 @@ advisory?: Issue[]  # Non-blocking findings, pre-existing legacy debt, suppresse
   title: string  # Display title for the new bundle.
   expected_absent: true  # Must be true so existing bundles are never overwritten.
   Example call:
-    docs_create({ project: "docs-system", path: "90-specs/50-new-spec", title: "New Spec", expected_absent: true, task_id: "t-8f2a9c" })
+    docs_create({ project: "docs-system", path: "40-guides/60-new-guide", title: "New Guide", expected_absent: true, task_id: "t-8f2a9c" })
 [query] docs_check(project: string, path: string, task_id: string) -> DocCheckResult  # Run final schema, style_gate, touched component, and tree_gate checks under task_id before reporting done.
   project: string  # Target project ID.
   path: string  # Bundle path to verify.
@@ -339,4 +340,4 @@ Agents never patch markdown text or edit `doc.json` directly on disk. Every edit
 
   - Every page-mutating tool returns one compact AgentMutationEnvelope with ok, hash, optional issues, and only its declared continuation tokens.
 
-  - Agent Mutation Feedback Envelope records the resolved design decisions and "Lints and Checks" defines the full completion gate.
+  - docs-mcp implements the unified mutation envelope, and Lints and Checks defines the full completion gate.

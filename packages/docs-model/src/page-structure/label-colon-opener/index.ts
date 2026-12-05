@@ -1,7 +1,7 @@
 import type { DeltaSpan } from "../../doc-schema";
 import type { LintRule } from "../../lint/types";
 import { excludedBlockIds, wordCount } from "../../writing/prose";
-const docsPath = "99-appendix/20-structure";
+const docsPath = "10-system-design/10-doc-standards/60-lints-and-checks/20-writing-lints";
 const text = (b: { text?: { insert: string }[] | undefined }) =>
   b.text?.map((s) => s.insert).join("") ?? "";
 /**

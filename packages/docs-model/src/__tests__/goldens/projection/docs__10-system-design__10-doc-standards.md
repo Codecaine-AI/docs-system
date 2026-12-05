@@ -16,7 +16,7 @@ Layout Patterns & Code Mapping [conventions] — One declared L1 axis, optional 
 
 ## Enforcement Index
 
-This table lists each standard under Doc standards in tree order, its scope, and its current or proposed enforcement mechanism. The Style Guide rules live separately in the appendix.
+This table lists each standard under Doc standards in tree order, its scope, and its current or proposed enforcement mechanism. Writing and prose-style rules live in the `docs_begin` authoring guide and in Writing Lints and Checks.
 
 **Doc standards scope and enforcement**
 
@@ -61,7 +61,7 @@ Each standard owns one concern. Every page shows the structure, states the rule,
 
     - Proposed pipeline that primes writers with STE and verifies pages in tiers.
 
-  - Show the Shape (Style Guide)
+  - Block Choice Map (block-choice.ts)
 
     - Shape-to-block routing table from plain lists to native typed blocks.
 

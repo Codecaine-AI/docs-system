@@ -9,7 +9,7 @@ import type { StyleMatch, StyleRule } from "../../types";
 export const brokenSentenceRule: StyleRule = {
   id: "ste.broken-sentence",
   layer: "structure",
-  docsPath: "99-appendix/10-writing-style",
+  docsPath: "10-system-design/10-doc-standards/60-lints-and-checks/20-writing-lints",
   summary: "A period followed by a lowercase word, often an em dash that a cleanup turned into a period.",
   hint: "Do not rewrite. A person repairs this text.",
   rewrite: "hold",

@@ -768,15 +768,15 @@
           }
         },
         {
-          "insert": " blocks are proposed in "
+          "insert": " blocks are implemented in "
         },
         {
-          "insert": "Agent Mutation Feedback Envelope",
+          "insert": "docs-mcp",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "90-specs/50-agent-feedback-envelope",
-              "label": "Agent Mutation Feedback Envelope"
+              "path": "30-implementation/10-packages/30-tools-and-delivery/30-docs-mcp",
+              "label": "docs-mcp"
             }
           }
         },

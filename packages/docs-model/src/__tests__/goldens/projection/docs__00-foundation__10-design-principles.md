@@ -32,7 +32,7 @@ Every mutation checks block schemas, optimistic content hashes, active draft loc
 
 ### Feedback and Quality at the Gate
 
-Structural, style, tree-health, and visual checks run as automated gates during editing and before completion rather than living as passive advice. Lints and Checks and the proposed Agent Mutation Feedback Envelope define how every edit reports what is wrong before work continues.
+Structural, style, tree-health, and visual checks run as automated gates during editing and before completion rather than living as passive advice. Lints and Checks and Agent Surface define how every edit reports what is wrong before work continues.
 
 - Automated lints, tree-health checks, and visual previews catch broken layout, crowded folders, and prose walls immediately.
 
@@ -44,7 +44,7 @@ Structural, style, tree-health, and visual checks run as automated gates during 
 
 Visualizations and structured blocks are the first line of defense when explaining how a system, physical build, or plan works. 
 
-Prose plays the supporting role by stating why, constraints, and transitions rather than repeating what the block already shows. Style Guide (Structure) owns the shape-to-block routing table and escalation razor.
+Prose plays the supporting role by stating why, constraints, and transitions rather than repeating what the block already shows. Writing Lints and Checks and block-choice.ts own the shape-to-block routing table and check workflow.
 
 - An AI absorbs hundreds of thousands of tokens in an instant, while a human cannot read a thousand words a second.
 

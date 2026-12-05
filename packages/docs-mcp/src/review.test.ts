@@ -116,7 +116,7 @@ test("docs_begin returns task state and the inline core authoring guide", async 
     ok: true,
     task_id: expect.any(String),
     snapshot_id: (await loadGuidance()).snapshotId,
-    topics_read: ["style"],
+    topics_read: [],
     authoring_guide: expect.stringContaining("<docs_authoring_guide>"),
   });
 });
@@ -133,9 +133,8 @@ test("docs_guidance lists topics by default and serves each topic from the task 
     const read = result.structuredContent as Record<string, any>;
     expect([entry.topic, read.snapshot_id, read.guidance.length]).toEqual([entry.topic, task.snapshot_id, entry.chars]);
     // Each topic stays small enough for a client to show inline. Only the unsplit text is larger.
-    // style carries three pages (writing style, structure, STE profile); components carries the block-choice map and catalog,
-    // which grew past 30,000 bytes when chart added its 7 chartType subtypes.
-    const cap = entry.topic === "style" || entry.topic === "components" ? 35_000 : 20_000;
+    // components carries the block-choice map and catalog, which grew past 30,000 bytes when chart added its 7 chartType subtypes.
+    const cap = entry.topic === "components" ? 35_000 : 20_000;
     if (entry.topic !== "all") expect([entry.topic, Buffer.byteLength((result.content[0] as { text: string }).text) < cap]).toEqual([entry.topic, true]);
   }
   expect((await invoke("docs_guidance", { task_id: task.task_id, topic: "style" })).guidance).toContain("<docs_style_guide");
@@ -155,7 +154,7 @@ test("content writes succeed after docs_begin delivers the inline style guide an
   expect((await invoke("docs_read", { project: ids.alpha, path: "page" })).hash).toBe(read.hash);
 
   const task = await invoke("docs_begin");
-  expect(task.topics_read).toEqual(["style"]);
+  expect(task.topics_read).toEqual([]);
   const saved = await invoke("docs_write_text", { task_id: task.task_id, project: ids.alpha, path: "page", blockId: "body", expected_hash: read.hash, markdown: "Written directly after docs_begin." });
   expect(saved.ok).toBe(true);
 

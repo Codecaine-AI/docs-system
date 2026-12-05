@@ -668,14 +668,13 @@ describe("pickPilotPages", () => {
     result("40-guides/y", 30, 6, 30), // 20: vocabulary findings do not count
     result("00-foundation/z", 5, 1), // the only page in its section is short
     result("30-implementation/empty", 0, 0), // no sentences, never picked
-    result("99-appendix/w", 25, 0),
     result("10-system-design/30-data-model/m", 20, 2),
   ];
 
   test.each([
-    [3, ["10-system-design/b", "10-system-design/a", "10-system-design/a2", "00-foundation/z", "40-guides/x", "99-appendix/w", "10-system-design/30-data-model/m"]],
+    [3, ["10-system-design/b", "10-system-design/a", "10-system-design/a2", "00-foundation/z", "40-guides/x", "10-system-design/30-data-model/m"]],
     // 40-guides/x and 40-guides/y are both among the 5 worst, so 40-guides adds no page.
-    [5, ["10-system-design/b", "10-system-design/a", "10-system-design/a2", "40-guides/x", "40-guides/y", "00-foundation/z", "99-appendix/w", "10-system-design/30-data-model/m"]],
+    [5, ["10-system-design/b", "10-system-design/a", "10-system-design/a2", "40-guides/x", "40-guides/y", "00-foundation/z", "10-system-design/30-data-model/m"]],
   ])("with n = %i, takes the n worst long pages, then the worst unchosen page of each diverse section", (n, expected) => {
     expect(pickPilotPages(results, n)).toEqual(expected);
   });

@@ -144,7 +144,29 @@
       "props": {},
       "text": [
         {
-          "insert": "This table lists each standard under Doc standards in tree order, its scope, and its current or proposed enforcement mechanism. The Style Guide rules live separately in the appendix."
+          "insert": "This table lists each standard under Doc standards in tree order, its scope, and its current or proposed enforcement mechanism. Writing and prose-style rules live in the "
+        },
+        {
+          "insert": "docs_begin",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " authoring guide and in "
+        },
+        {
+          "insert": "Writing Lints and Checks",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks/20-writing-lints",
+              "label": "Writing Lints and Checks"
+            }
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []
@@ -533,11 +555,11 @@
       "props": {},
       "text": [
         {
-          "insert": "Show the Shape (Style Guide)",
+          "insert": "Block Choice Map (block-choice.ts)",
           "attributes": {
             "reference": {
-              "kind": "doc",
-              "path": "99-appendix/20-structure"
+              "kind": "source",
+              "path": "packages/docs-model/src/block-choice.ts"
             }
           }
         }

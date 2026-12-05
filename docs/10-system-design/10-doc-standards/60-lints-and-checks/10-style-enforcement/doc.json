@@ -109,31 +109,49 @@
       "props": {},
       "text": [
         {
-          "insert": "Style enforcement makes every page follow the "
+          "insert": "Style enforcement checks every page with the STE rules in "
         },
         {
-          "insert": "STE Profile",
+          "insert": "packages/docs-style",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and profile data in "
+        },
+        {
+          "insert": "profile/index.ts",
           "attributes": {
             "reference": {
-              "kind": "doc",
-              "path": "99-appendix/30-ste-profile"
+              "kind": "source",
+              "path": "packages/docs-style/src/profile/index.ts"
             }
           }
         },
         {
-          "insert": " and the "
+          "insert": ", documented in "
         },
         {
-          "insert": "Vocabulary",
+          "insert": "Writing Lints and Checks",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "99-appendix/40-vocabulary"
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks/20-writing-lints"
             }
           }
         },
         {
-          "insert": ", so pages stay consistent and easy to read. Tier 0 primes the writer before the first edit. Tiers 1 to 3 then verify the result, cheapest first. A rollout writes a change to a page only when three independent reviewer agents approve it."
+          "insert": ". Tier 0 primes the writer through "
+        },
+        {
+          "insert": "docs_begin",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " before the first edit. Tiers 1 to 3 then verify the result, cheapest first. A rollout writes a change only when three independent reviewer agents approve it."
         }
       ],
       "children": []
@@ -714,11 +732,11 @@
           "insert": "A rule flags a word only when the word is on the deny list. The deny list combines the replacement tables and the banned filler list from "
         },
         {
-          "insert": "Vocabulary",
+          "insert": "replacements.ts",
           "attributes": {
             "reference": {
-              "kind": "doc",
-              "path": "99-appendix/40-vocabulary"
+              "kind": "source",
+              "path": "packages/docs-style/src/profile/replacements.ts"
             }
           }
         },
@@ -785,6 +803,15 @@
       "props": {},
       "text": [
         {
+          "insert": "docs_begin",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " returns the compact XML authoring guide inline and unlocks editing at once. "
+        },
+        {
           "insert": "docs_guidance",
           "attributes": {
             "code": true
@@ -800,7 +827,7 @@
           }
         },
         {
-          "insert": " returns the full guide. The docs MCP refuses writes until the task reads it."
+          "insert": " serves optional deep reference."
         }
       ],
       "children": []
@@ -845,16 +872,16 @@
           }
         },
         {
-          "insert": ", tells the agent to read topic "
+          "insert": ", tells the agent to call "
         },
         {
-          "insert": "style",
+          "insert": "docs_begin",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " before its first edit."
+          "insert": " for its inline authoring guide."
         }
       ],
       "children": []
@@ -1349,11 +1376,11 @@
           "insert": "The replacement rows skip project terms, such as the technical nouns in "
         },
         {
-          "insert": "Vocabulary",
+          "insert": "terms.ts",
           "attributes": {
             "reference": {
-              "kind": "doc",
-              "path": "99-appendix/40-vocabulary"
+              "kind": "source",
+              "path": "packages/docs-style/src/profile/terms.ts"
             }
           }
         },

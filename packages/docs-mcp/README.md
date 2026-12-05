@@ -15,8 +15,8 @@ Installation previews first, preserves unrelated client settings, and backs up c
 ## Daily Use
 
 1. `docs_capabilities` returns the project ids of the client workspace and its declared members, the guidance topics with their sizes, and the writes each topic unlocks. A page holds at most 4,096 bytes, and `next_cursor` names the next page.
-2. `docs_begin` returns `task_id`, `snapshot_id` and `topics_read`.
-3. `docs_guidance` with `task_id` and topic `style` unlocks content edits for that task. Writes are refused until then.
+2. `docs_begin` returns `task_id`, `snapshot_id`, `topics_read`, and the compact XML `authoring_guide`, unlocking content edits at once.
+3. `docs_guidance` serves optional deep reference topics (`style`, `workflow`, `components`, `standards-*`) on demand. Sequence writes (`docs_sequence_set_program` and `docs_component_create` for `sequence`) require `sequence-writing` or the `sequence` micro-card.
 4. `docs_read` returns stable IDs, rendered content, and `hash`. Typed edits require `task_id` and that `hash` as `expected_hash`. Component sidecars require both hashes. Valid changes apply immediately.
 5. `docs_check` with `task_id` verifies completion and blocks on style violations the task introduced. A task expires 12 hours after `docs_begin`, or after 30 minutes without a `docs_guidance`, `docs_check`, or write call that passes its `task_id`.
 
@@ -25,11 +25,11 @@ Read tools also work without opening an authoring task. A task is only a pinned 
 `docs_guidance` serves the pinned guidance one topic at a time, so each result stays small enough for a client to show inline.
 
 - **Topics.** Without arguments it lists each topic and its size.
-  - `style` holds the style guide pages. `workflow` holds the editor workflow. `components` holds the component catalog and visual guidance.
+  - `style` holds optional deep reference built from `20-writing-lints`. `workflow` holds the editor workflow. `components` holds the component catalog and visual guidance.
   - Each flat standard has its own `standards-*` topic, including the opt-in `standards-layout-patterns` and `standards-code-mapping`. `standards` lists them.
   - `all` is the full text. The `codecaine://docs/guidance` resource serves the same text.
 - **Component references.** Pass `component` for one component's canonical detailed reference.
-- **Style gate.** Tree, annotation, review, asset, undo, and restore tools skip the style read. Every other write needs it.
+- **Write gates.** `docs_begin` unlocks general edits and uploads immediately via its inline authoring guide. Only sequence writes require reading `sequence-writing` or receiving the `sequence` micro-card.
 
 ## Discovery
 

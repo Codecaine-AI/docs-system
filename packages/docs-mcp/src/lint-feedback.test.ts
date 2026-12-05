@@ -8,7 +8,7 @@ import {
 
 const finding = (blockId: string, ruleId: string, overrides: Partial<LintFinding> = {}): LintFinding => ({
   blockId, ruleId, field: "text", message: "Problem.", evidence: "Text.", severity: "warning",
-  suggestion: "Fix.", docsPath: "99-appendix", introduced: true, ...overrides,
+  suggestion: "Fix.", docsPath: "10-system-design/10-doc-standards/60-lints-and-checks/20-writing-lints", introduced: true, ...overrides,
 });
 const report = (...findings: LintFinding[]): LintReport => ({ phase: "complete", findings, blocking: [] });
 

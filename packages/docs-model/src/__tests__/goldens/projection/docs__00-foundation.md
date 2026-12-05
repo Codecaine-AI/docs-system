@@ -712,12 +712,8 @@ Start at the page that matches your question and follow references down when you
 
   - Block Vocabulary documents the closed catalog of 24 typed blocks and their dual-surface contracts.
 
-- **Implementation, Guides, and Reference**
+- **Implementation and Guides**
 
   - Implementation Overview maps the system design to current packages, workbench wiring, and key implementation choices.
 
   - Guides holds authoring workflows, component recipes, and operator walkthroughs.
-
-  - Specs holds working proposals and active design specifications before adoption.
-
-  - Appendix holds the prose style guide and shared reference pages.

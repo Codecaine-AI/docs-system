@@ -106,14 +106,22 @@ const DOCS_UNITS: readonly UnitSpec[] = [
   },
   {
     id: "skill.style.apply", kind: "rule", file: "SKILL.md", lines: [22, 24], scenario: "edit-page", destination: workflow,
-    text: "## Style Rules\n\n- Apply topic `style` to every block you write.",
-    anchors: ["Apply topic `style` to every block you write"],
+    text: "## Style Rules\n\n- Apply the rules in the `docs_begin` authoring guide to every block you write.",
+    correction: {
+      skillText: "## Style Rules\n\n- Apply topic `style` to every block you write.",
+      source: "packages/docs-mcp/src/service.ts",
+    },
+    anchors: ["Apply the rules in the `docs_begin` authoring guide to every block you write"],
   },
   {
     id: "skill.style.gate", kind: "rule", file: "SKILL.md", lines: [25, 25], scenario: "edit-page", destination: workflow,
-    text: "- Read `docs_guidance` with `task_id` and topic `style` before the first edit. The service refuses content writes until you do, once per task.",
-    anchors: ["The service refuses content writes until the task reads topic `style`", "One read in each task is enough", "Read `docs_guidance` with that `task_id` and topic `style`"],
-    behavior: { tools: ["docs_guidance"] },
+    text: "- Call `docs_begin` before the first edit. It returns the compact authoring guide inline and unlocks editing immediately; topic `style` in `docs_guidance` is optional deep reference.",
+    correction: {
+      skillText: "- Read `docs_guidance` with `task_id` and topic `style` before the first edit. The service refuses content writes until you do, once per task.",
+      source: "packages/docs-mcp/src/service.ts",
+    },
+    anchors: ["It returns the compact authoring guide inline and unlocks editing immediately", "Content writes work right after `docs_begin` with no extra style read", "Call `docs_guidance` with that `task_id` and topic `style` when you want optional deep reference"],
+    behavior: { tools: ["docs_begin", "docs_guidance"] },
   },
   {
     id: "skill.style.findings", kind: "rule", file: "SKILL.md", lines: [26, 26], scenario: "edit-page", destination: workflow,
@@ -128,8 +136,12 @@ const DOCS_UNITS: readonly UnitSpec[] = [
   },
   {
     id: "skill.workflow.begin", kind: "step", file: "SKILL.md", lines: [29, 33], scenario: "edit-page", destination: workflow,
-    text: "## Editor Workflow\n\nFollow these steps for every edit, and for each open request on a page.\n\n1. Call `docs_begin` and keep its `task_id` for every call. Then read `docs_guidance` with that `task_id` and topic `style`.",
-    anchors: ["Call `docs_begin`, and keep its `task_id` for every call", "Read `docs_guidance` with that `task_id` and topic `style`", "Follow these steps for every edit and for each open request on a page"],
+    text: "## Editor Workflow\n\nFollow these steps for every edit, and for each open request on a page.\n\n1. Call `docs_begin` and keep its `task_id` for every call. It returns the compact authoring guide inline and unlocks editing immediately; call `docs_guidance` with topic `style` when you want optional deep reference.",
+    correction: {
+      skillText: "## Editor Workflow\n\nFollow these steps for every edit, and for each open request on a page.\n\n1. Call `docs_begin` and keep its `task_id` for every call. Then read `docs_guidance` with that `task_id` and topic `style`.",
+      source: "packages/docs-mcp/src/service.ts",
+    },
+    anchors: ["Call `docs_begin`, and keep its `task_id` for every call", "Call `docs_guidance` with that `task_id` and topic `style` when you want optional deep reference", "Follow these steps for every edit and for each open request on a page"],
     behavior: { tools: ["docs_begin", "docs_guidance"] },
   },
   {
@@ -211,9 +223,20 @@ const DOCS_UNITS: readonly UnitSpec[] = [
     anchors: ["Read the corpus root tree and overview page to see its organizing axis, following Layout Patterns", "Place each contract once on the narrowest owning page on that axis, and link directly to live source paths with Code Mapping", "Keep the page structure, formatting guidance, examples, and detailed rationale"],
   },
   {
-    id: "skill.guidance.typed-blocks", kind: "rule", file: "SKILL.md", lines: [56, 58], scenario: "choose-block", destination: {topic: "style"},
-    text: "## Guidance and Components\n\nTyped blocks are the main value of the docs system. Before you write a section as prose or bullets, check whether it describes a shape: fields, files, an execution path, operations, layers, connections, call order, a comparison, or a screen. If it does, use the typed block for that shape, with one or two sentences around it. Keep a short list of plain facts as a list, and keep steps the reader follows as a numbered list. Specs, plans, and design pages need typed blocks most. The Structure page of the style guide (`99-appendix/20-structure`) maps each shape to its block.",
-    anchors: ["Typed blocks are the main value of this docs system", "Before you write a section as prose or bullets, check whether it describes one of the shapes in this table", "Put one or two sentences around the block", "Keep a short list of plain facts as a list", "Keep steps that the reader follows as a numbered list", "Specs, plans, and design pages need typed blocks most", "If the section describes a shape, use its typed block", "Shapes and the typed block for each"],
+    id: "skill.guidance.typed-blocks", kind: "rule", file: "SKILL.md", lines: [56, 58], scenario: "choose-block", destination: {topic: "components"},
+    text: "## Guidance and Components\n\nTyped blocks are the main value of the docs system. Before you write a section as prose or bullets, check whether it describes a shape: fields, files, an execution path, operations, layers, connections, call order, a comparison, or a screen. If it does, use the typed block for that shape, with one or two sentences around it. Keep a short list of plain facts as a list, and keep steps the reader follows as a numbered list. Specs, plans, and design pages need typed blocks most. The Block Choice Map in `components` (`packages/docs-model/src/block-choice.ts`) maps each shape to its block.",
+    correction: {
+      skillText: "## Guidance and Components\n\nTyped blocks are the main value of the docs system. Before you write a section as prose or bullets, check whether it describes a shape: fields, files, an execution path, operations, layers, connections, call order, a comparison, or a screen. If it does, use the typed block for that shape, with one or two sentences around it. Keep a short list of plain facts as a list, and keep steps the reader follows as a numbered list. Specs, plans, and design pages need typed blocks most. The Structure page of the style guide (`99-appendix/20-structure`) maps each shape to its block.",
+      source: "packages/docs-model/src/block-choice.ts",
+    },
+    anchors: [
+      "## Block Choice Map",
+      "Scan the categories below to pick the closed typed block for each shape",
+      "### Shape-to-Block Lookup Table",
+      "Keep plain orientation prose, short fact lists, and reader procedures in rich-text blocks",
+      "Open a page in 2 to 4 sentences or orient a reader before a typed block",
+      "List up to 5 related facts, number sequential human steps, or track open/done checklist tasks",
+    ],
   },
   {
     id: "skill.guidance.authority", kind: "link", file: "SKILL.md", lines: [60, 60], scenario: "edit-page", destination: workflow,
@@ -278,8 +301,8 @@ const DOCS_UNITS: readonly UnitSpec[] = [
   },
 ];
 
-/** The refusal of a sequence write in a task that has not read topic sequence-writing. */
-export const SEQUENCE_WRITING_REFUSAL = 'Read the sequence writing guide before you write a sequence: call docs_guidance with task_id and topic "sequence-writing". Required once per task.';
+/** The refusal of a sequence write in a task that has not read topic sequence-writing or received the sequence micro-card. */
+export const SEQUENCE_WRITING_REFUSAL = 'Read the sequence writing guide before you write a sequence: call docs_guidance with task_id and topic "sequence-writing", or unlock it via the sequence micro-card (from docs_component_read with task_id, or attached below for your retry). Required once per task.';
 
 const sequenceWriting = { topic: "sequence-writing" } as const;
 /** The sequence skill units, as SKILL.md held them before cp8 deleted it. */
@@ -321,14 +344,18 @@ const SEQUENCE_UNITS: readonly UnitSpec[] = [
   },
   {
     id: "sequence.workflow.begin", kind: "step", file: "SKILL.md", lines: [44, 47], scenario: "draw-sequence", destination: workflow,
-    text: "## Workflow\n\n1. Call `docs_capabilities` for the project ids, then call `docs_begin`. Keep its `task_id` for every call below.\n2. Read `docs_guidance` topic `style`, then read the page with `docs_read`.",
-    anchors: ["Call `docs_capabilities` for the workspace, and use a project id that it returns", "Call `docs_begin`, and keep its `task_id` for every call", "Read `docs_guidance` with that `task_id` and topic `style`", "Read the page and its neighbors with `docs_read`"],
+    text: "## Workflow\n\n1. Call `docs_capabilities` for the project ids, then call `docs_begin`. Keep its `task_id` for every call below.\n2. Read the page with `docs_read` (call `docs_guidance` topic `style` if you want optional deep reference).",
+    correction: {
+      skillText: "## Workflow\n\n1. Call `docs_capabilities` for the project ids, then call `docs_begin`. Keep its `task_id` for every call below.\n2. Read `docs_guidance` topic `style`, then read the page with `docs_read`.",
+      source: "packages/docs-mcp/src/service.ts",
+    },
+    anchors: ["Call `docs_capabilities` for the workspace, and use a project id that it returns", "Call `docs_begin`, and keep its `task_id` for every call", "Call `docs_guidance` with that `task_id` and topic `style` when you want optional deep reference", "Read the page and its neighbors with `docs_read`"],
     behavior: { tools: ["docs_capabilities", "docs_begin", "docs_guidance", "docs_read"] },
   },
   {
     id: "sequence.workflow.guide", kind: "step", file: "SKILL.md", lines: [48, 48], scenario: "draw-sequence", destination: sequenceWriting,
-    text: "3. Read `references/language.md` before you write a program. Read `references/design-decisions.md` before you change how a diagram is built.",
-    anchors: ["Read `docs_guidance` topic `sequence-writing` with your `task_id` before you write a program", "The docs server refuses `docs_sequence_set_program` and a new sequence sidecar until the task reads it", "Read these decisions before you change how a diagram is built"],
+    text: "3. Read `references/language.md` before you write a program. Read `references/design-decisions.md` before you change how a diagram is built. Reading `docs_guidance` topic `sequence-writing` or receiving the `sequence` micro-card (via `docs_component_read` with `task_id` or inline on a first write refusal) unlocks sequence writes for the task.",
+    anchors: ["Read `docs_guidance` topic `sequence-writing` with your `task_id` before you write a program", "unlock sequence writes via the `sequence` micro-card (from `docs_component_read` with `task_id`, or attached inline on a first write refusal for retry)", "The docs server refuses `docs_sequence_set_program` and a new sequence sidecar until the task reads the topic or receives the micro-card", "Read these decisions before you change how a diagram is built"],
     behavior: { tools: ["docs_guidance", "docs_sequence_set_program"], refusal: SEQUENCE_WRITING_REFUSAL },
   },
   {
@@ -496,20 +523,19 @@ export function guidanceManifest(): ManifestUnit[] {
   ]);
 }
 
-/** Writes that skip the style gate: tree, annotation, review-decision, undo and restore writes. An asset upload adds page content, so it takes the gate. */
-const STYLE_GATE_EXEMPT: ReadonlySet<string> = new Set(["docs_create", "docs_move", "docs_delete", "docs_set_title", "docs_annotation_write", "docs_proposal_decide", "docs_changeset_stage", "docs_changeset_bind", "docs_changeset_decide", "docs_undo", "docs_management_restore", "docs_history_restore"]);
-/** The writes that also need topic sequence-writing, each with the arguments that make a call a sequence write. */
+/** The writes that need topic sequence-writing, each with the arguments that make a call a sequence write. */
 const SEQUENCE_WRITES: Readonly<Record<string, (args: Record<string, unknown>) => boolean>> = {
   docs_sequence_set_program: () => true,
   docs_component_create: args => args.component === "sequence",
 };
 /**
- * The topics a write needs, read in the same task. Every write outside STYLE_GATE_EXEMPT is a content write and needs
- * topic style. A sequence write also needs topic sequence-writing. Without args the result holds every topic some call
- * of the write needs, and the index lists it as each topic's required_for.
+ * The topics a write needs, read in the same task. docs_begin delivers the compact authoring guide inline
+ * and unlocks general edits immediately. Only a sequence write requires an extra topic (sequence-writing).
+ * Without args the result holds every topic some call of the write needs, and the index lists it as each
+ * topic's required_for.
  */
 export const requiredTopics = (write: string, args?: Record<string, unknown>): readonly string[] =>
-  STYLE_GATE_EXEMPT.has(write) ? [] : write in SEQUENCE_WRITES && (args === undefined || SEQUENCE_WRITES[write]!(args)) ? ["style", "sequence-writing"] : ["style"];
+  write in SEQUENCE_WRITES && (args === undefined || SEQUENCE_WRITES[write]!(args)) ? ["sequence-writing"] : [];
 
 /** The fixed fields of the docs_capabilities index. Each other field is live. */
 export const CAPABILITIES = {

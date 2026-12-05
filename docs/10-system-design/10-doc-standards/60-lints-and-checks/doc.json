@@ -350,20 +350,29 @@
           }
         },
         {
-          "insert": " derives prose checks from "
+          "insert": " enforces the prose rules documented in "
         },
         {
-          "insert": "Writing Style",
+          "insert": "Writing Lints and Checks",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "99-appendix/10-writing-style",
-              "label": "Writing Style"
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks/20-writing-lints",
+              "label": "Writing Lints and Checks"
             }
           }
         },
         {
-          "insert": " over authored prose and metadata, excluding code, references, paths, signatures, and embedded diagrams."
+          "insert": " and summarized in the "
+        },
+        {
+          "insert": "docs_begin",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " authoring guide. Checks run over authored prose and metadata, excluding code, references, paths, signatures, and diagrams."
         }
       ],
       "children": []
@@ -386,20 +395,38 @@
           }
         },
         {
-          "insert": " derives page-structure checks from "
+          "insert": " and "
         },
         {
-          "insert": "Structure",
+          "insert": "packages/docs-style",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " enforce the page-structure and STE prose-style rules documented in "
+        },
+        {
+          "insert": "Writing Lints and Checks",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "99-appendix/20-structure",
-              "label": "Structure"
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks/20-writing-lints",
+              "label": "Writing Lints and Checks"
             }
           }
         },
         {
-          "insert": "."
+          "insert": " and summarized in the "
+        },
+        {
+          "insert": "docs_begin",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " authoring guide."
         }
       ],
       "children": []

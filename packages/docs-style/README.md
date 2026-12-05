@@ -1,6 +1,6 @@
 # docs-style
 
-This package checks and cleans up writing style across the docs corpus. It applies the STE Profile (`docs/99-appendix/30-ste-profile`) and the Vocabulary page (`40-vocabulary`), following the design in Style Enforcement (`docs/10-system-design/10-doc-standards/60-lints-and-checks/10-style-enforcement`).
+This package checks and cleans up writing style across the docs corpus. It applies the STE profile and vocabulary data in `src/profile/` together with Writing Lints and Checks (`docs/10-system-design/10-doc-standards/60-lints-and-checks/20-writing-lints`), following the design in Style Enforcement (`docs/10-system-design/10-doc-standards/60-lints-and-checks/10-style-enforcement`).
 
 Everything for this feature lives in this one package. Start with `src/types.ts`, which holds every contract.
 
