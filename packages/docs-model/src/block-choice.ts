@@ -47,6 +47,20 @@ export interface BlockChoiceGroup {
   readonly entries: readonly BlockChoiceEntry[];
 }
 
+/**
+ * The one table rule. The Block Choice Map, the structured-table entry and its component guidance all quote it,
+ * so a writer reads the same words everywhere. A table ranks last among the typed blocks.
+ */
+export const TABLE_RULE = "Use a table only when each row compares the same fields and no other typed block or short list fits.";
+
+/** Better shapes for content that a writer often puts in a table, in the words of the Block Choice Map. */
+export const TABLE_ALTERNATIVES: readonly string[] = [
+  "A list of files or folders: use `file-tree`.",
+  "Steps in order: use `process-outline`, or a numbered list for steps a reader follows.",
+  "The fields of one record: use `state-shape`.",
+  "Options side by side: use an `html` mockup or a `canvas` board.",
+];
+
 export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
   {
     id: "diagrams_and_visuals",
@@ -128,7 +142,7 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
             id: "scatter",
             shape: "How two continuous values relate",
             useWhen: "Plot 5 to 30 items by two measures, and label at most 3 of them.",
-            notFor: "Fewer than 5 points (use structured-table).",
+            notFor: "Fewer than 5 points (use a short list. Use structured-table only when each point compares the same fields and no short list or other typed block fits).",
             guideTopic: "chart-scatter",
           },
           {
@@ -181,12 +195,6 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
     summary: "Put repeated fields, schemas, and API contracts into closed typed blocks instead of prose.",
     entries: [
       {
-        block: "structured-table",
-        shape: "Side-by-side comparison, matrix, or index",
-        useWhen: "Compare rows that share the exact same columns and short scannable cells.",
-        notFor: "Schema fields with types (use state-shape) or API operations (use interaction-surface).",
-      },
-      {
         block: "state-shape",
         shape: "Persisted or in-memory data schema and example",
         useWhen: "Document one record: its named typed fields, optionality, nesting, and one real JSON example.",
@@ -197,6 +205,12 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
         shape: "Actions, queries, commands, or events on a system",
         useWhen: "List operations with typed parameters, return shapes, and example payloads.",
         notFor: "Static data schemas (use state-shape) or plain comparison matrices (use structured-table).",
+      },
+      {
+        block: "structured-table",
+        shape: "Comparison grid where every row has the same fields",
+        useWhen: `${TABLE_RULE} Keep each cell short.`,
+        notFor: "A list of files (use file-tree), steps (use process-outline), the fields of one record (use state-shape), or options side by side (use html or canvas).",
       },
     ],
   },

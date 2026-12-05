@@ -224,7 +224,7 @@ const DOCS_UNITS: readonly UnitSpec[] = [
   },
   {
     id: "skill.guidance.typed-blocks", kind: "rule", file: "SKILL.md", lines: [56, 58], scenario: "choose-block", destination: {topic: "components"},
-    text: "## Guidance and Components\n\nTyped blocks are the main value of the docs system. Before you write a section as prose or bullets, check whether it describes a shape: fields, files, an execution path, operations, layers, connections, call order, a comparison, or a screen. If it does, use the typed block for that shape, with one or two sentences around it. Keep a short list of plain facts as a list, and keep steps the reader follows as a numbered list. Specs, plans, and design pages need typed blocks most. The Block Choice Map in `components` (`packages/docs-model/src/block-choice.ts`) maps each shape to its block.",
+    text: "## Guidance and Components\n\nTyped blocks are the main value of the docs system. Before you write a section as prose or bullets, check whether it describes a shape: fields, files, an execution path, operations, layers, connections, call order, a comparison, or a screen. If it does, use the typed block for that shape, with one or two sentences around it. Keep a short list of plain facts as a list, and keep steps the reader follows as a numbered list. Use a table only when each row compares the same fields and no other typed block or short list fits. Specs, plans, and design pages need typed blocks most. The Block Choice Map in `components` (`packages/docs-model/src/block-choice.ts`) maps each shape to its block.",
     correction: {
       skillText: "## Guidance and Components\n\nTyped blocks are the main value of the docs system. Before you write a section as prose or bullets, check whether it describes a shape: fields, files, an execution path, operations, layers, connections, call order, a comparison, or a screen. If it does, use the typed block for that shape, with one or two sentences around it. Keep a short list of plain facts as a list, and keep steps the reader follows as a numbered list. Specs, plans, and design pages need typed blocks most. The Structure page of the style guide (`99-appendix/20-structure`) maps each shape to its block.",
       source: "packages/docs-model/src/block-choice.ts",
@@ -232,6 +232,8 @@ const DOCS_UNITS: readonly UnitSpec[] = [
     anchors: [
       "## Block Choice Map",
       "Scan the categories below to pick the closed typed block for each shape",
+      "### Pick a Table Last",
+      "Use a table only when each row compares the same fields and no other typed block or short list fits.",
       "### Shape-to-Block Lookup Table",
       "Keep plain orientation prose, short fact lists, and reader procedures in rich-text blocks",
       "Open a page in 2 to 4 sentences or orient a reader before a typed block",
