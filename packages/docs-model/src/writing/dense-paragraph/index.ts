@@ -1,6 +1,6 @@
 import type { LintRule } from "../../lint/types";
 import { authoredProse, wordCount } from "../prose";
-const docsPath = "99-appendix/10-writing-style";
+const docsPath = "10-system-design/10-doc-standards/60-lints-and-checks/20-writing-lints";
 const exclusions = [
   "Code blocks and their descendants",
   "Inline code and reference spans",

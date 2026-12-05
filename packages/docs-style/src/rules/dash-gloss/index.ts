@@ -208,7 +208,7 @@ export const dashGlossRule: StyleRule = {
   // Every dash this rule flags is also a writing.no-em-dash finding, which starts the rewrite. This
   // finding adds the fix and the hint, and never starts a rewrite of its own.
   rewrite: "none",
-  docsPath: "99-appendix/10-writing-style",
+  docsPath: "10-system-design/10-doc-standards/60-lints-and-checks/20-writing-lints",
   summary: 'Fixes the em dash after an opening reference label and after an "Applies to" list.',
   hint: 'After an opening reference or code span, delete the em dash when the label is the subject of the verb after it, and use a colon only when a phrase after it defines the label. After "Applies to: X", make the rule its own sentence only when it has its own verb, and otherwise keep the phrase attached to the list.',
   detect(context) {

@@ -11,7 +11,7 @@ export const paragraphLengthRule: StyleRule = {
   layer: "structure",
   // Restructuring a paragraph needs judgment, so a person does it. The finding stays a finding.
   rewrite: "none",
-  docsPath: "99-appendix/30-ste-profile",
+  docsPath: "10-system-design/10-doc-standards/60-lints-and-checks/20-writing-lints",
   summary: `Paragraphs with more than ${thresholds.paragraphSentences} sentences.`,
   hint: `Bring the paragraph to at most ${thresholds.paragraphSentences} sentences, and use list form only when it is allowed. Keep every fact and condition.`,
   detect(context) {

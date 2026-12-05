@@ -126,7 +126,7 @@ export function oneNameRuleFor(groups: readonly NamingGroup[], rows: readonly Re
   return {
     id: "ste.one-name",
     layer: "vocabulary",
-    docsPath: "99-appendix/40-vocabulary",
+    docsPath: "10-system-design/10-doc-standards/60-lints-and-checks/20-writing-lints",
     summary: "Flags a name that the naming canon replaces with one name per concept.",
     hint: "Use the canonical name for each concept in prose. Keep code identifiers and quoted UI text as they are.",
     detect(context) {

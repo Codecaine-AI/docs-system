@@ -270,7 +270,7 @@ Built-in typed blocks carry structured semantics that project cleanly to both su
 
   - The markdown projection prints a labeled title quote followed by the raw source inside a fenced `html-embed` block.
 
-  - Inline rendered image previews for `html` blocks are proposed in Agent Mutation Feedback Envelope so vision-capable agents can verify rendered output alongside raw markup.
+  - Inline rendered image previews for `html` blocks are implemented in docs-mcp so vision-capable agents can verify rendered output alongside raw markup.
 
 - **Required Prose Claim**
 

@@ -29,7 +29,7 @@ describe("authoring lint engine", () => {
     ]);
     expect(formatLintReport(report)).toContain("p.text");
     expect(formatLintReport(report)).toContain(
-      "99-appendix/10-writing-style",
+      "10-system-design/10-doc-standards/60-lints-and-checks/20-writing-lints",
     );
   });
   test.each([
@@ -82,7 +82,7 @@ describe("authoring lint engine", () => {
     ).toThrow("Missing corpus");
     expect(new Set(lintRules.map((r) => r.id)).size).toBe(lintRules.length);
     for (const rule of lintRules) {
-      expect(rule.docsPath).toMatch(/^(99-appendix|10-system-design)\//);
+      expect(rule.docsPath).toMatch(/^10-system-design\//);
       expect(rule.suggestion.length).toBeGreaterThan(0);
       expect(rule.applicability.length).toBeGreaterThan(0);
     }
@@ -142,7 +142,7 @@ test("hidden root metadata is not rendered body prose or an opening paragraph", 
 
 test("a rule that throws becomes one warning that never blocks, and every other rule still runs", () => {
   const throwing: LintRule = {
-    id: "test.throws", docsPath: "99-appendix/10-writing-style", severity: "error", enforcement: ["draft", "complete"],
+    id: "test.throws", docsPath: "10-system-design/10-doc-standards/60-lints-and-checks/20-writing-lints", severity: "error", enforcement: ["draft", "complete"],
     audit: { id: "E9", severity: "error" }, applicability: "Always.", exclusions: [], suggestion: "None.",
     check: () => { throw new Error("fixture failure."); },
   };

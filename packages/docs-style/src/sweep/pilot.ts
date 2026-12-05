@@ -10,7 +10,6 @@ const DIVERSE_SECTIONS = [
   "00-foundation",
   "30-implementation",
   "40-guides",
-  "99-appendix",
   "10-system-design/30-data-model",
 ] as const;
 

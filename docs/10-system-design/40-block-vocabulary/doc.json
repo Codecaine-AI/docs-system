@@ -183,16 +183,28 @@
           "insert": " carries numbers and dates. See "
         },
         {
-          "insert": "Structure",
+          "insert": "Writing Lints and Checks",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "99-appendix/20-structure"
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks/20-writing-lints"
             }
           }
         },
         {
-          "insert": " for the shape-to-block routing table and Show the Shape escalation razor."
+          "insert": " for the block check workflow and "
+        },
+        {
+          "insert": "block-choice.ts",
+          "attributes": {
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-model/src/block-choice.ts"
+            }
+          }
+        },
+        {
+          "insert": " for the shape-to-block routing table."
         }
       ],
       "children": []

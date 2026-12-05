@@ -533,11 +533,11 @@
       "props": {},
       "text": [
         {
-          "insert": "Show the Shape (Style Guide)",
+          "insert": "Block Choice Map (block-choice.ts)",
           "attributes": {
             "reference": {
-              "kind": "doc",
-              "path": "99-appendix/20-structure"
+              "kind": "source",
+              "path": "packages/docs-model/src/block-choice.ts"
             }
           }
         }

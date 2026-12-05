@@ -72,7 +72,7 @@ function termsAtFirstUse(doc: DocDocument, id: string): string[] {
 export const undefinedTermRule: StyleRule = {
   id: "ste.undefined-term",
   layer: "vocabulary",
-  docsPath: "99-appendix/30-ste-profile",
+  docsPath: "10-system-design/10-doc-standards/60-lints-and-checks/20-writing-lints",
   summary: "Define or link each internal term at its first use on a page (STE 1.8).",
   hint: "At the term's first use, define it in a few words or link it to the page that defines it.",
   judge: {

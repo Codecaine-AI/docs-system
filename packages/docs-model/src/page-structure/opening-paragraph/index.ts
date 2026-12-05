@@ -1,6 +1,6 @@
 import type { DocBlock, DocDocument } from "../../doc-schema";
 import type { LintRule } from "../../lint/types";
-const docsPath = "99-appendix/20-structure";
+const docsPath = "10-system-design/10-doc-standards/60-lints-and-checks/20-writing-lints";
 const base = {
   docsPath,
   severity: "warning" as const,

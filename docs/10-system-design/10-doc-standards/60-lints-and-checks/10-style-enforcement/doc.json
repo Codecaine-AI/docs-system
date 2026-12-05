@@ -109,26 +109,26 @@
       "props": {},
       "text": [
         {
-          "insert": "Style enforcement makes every page follow the "
+          "insert": "Style enforcement makes every page follow "
         },
         {
-          "insert": "STE Profile",
+          "insert": "Writing Lints and Checks",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "99-appendix/30-ste-profile"
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks/20-writing-lints"
             }
           }
         },
         {
-          "insert": " and the "
+          "insert": " and the profile data in "
         },
         {
-          "insert": "Vocabulary",
+          "insert": "profile/index.ts",
           "attributes": {
             "reference": {
-              "kind": "doc",
-              "path": "99-appendix/40-vocabulary"
+              "kind": "source",
+              "path": "packages/docs-style/src/profile/index.ts"
             }
           }
         },
@@ -714,11 +714,11 @@
           "insert": "A rule flags a word only when the word is on the deny list. The deny list combines the replacement tables and the banned filler list from "
         },
         {
-          "insert": "Vocabulary",
+          "insert": "replacements.ts",
           "attributes": {
             "reference": {
-              "kind": "doc",
-              "path": "99-appendix/40-vocabulary"
+              "kind": "source",
+              "path": "packages/docs-style/src/profile/replacements.ts"
             }
           }
         },
@@ -1349,11 +1349,11 @@
           "insert": "The replacement rows skip project terms, such as the technical nouns in "
         },
         {
-          "insert": "Vocabulary",
+          "insert": "terms.ts",
           "attributes": {
             "reference": {
-              "kind": "doc",
-              "path": "99-appendix/40-vocabulary"
+              "kind": "source",
+              "path": "packages/docs-style/src/profile/terms.ts"
             }
           }
         },

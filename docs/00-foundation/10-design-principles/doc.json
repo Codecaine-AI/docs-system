@@ -322,14 +322,14 @@
           }
         },
         {
-          "insert": " and the proposed "
+          "insert": " and "
         },
         {
-          "insert": "Agent Mutation Feedback Envelope",
+          "insert": "Agent Surface",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "90-specs/50-agent-feedback-envelope"
+              "path": "10-system-design/20-translation-layer/20-agent-surface"
             }
           }
         },
@@ -411,16 +411,28 @@
           "insert": "Prose plays the supporting role by stating why, constraints, and transitions rather than repeating what the block already shows. "
         },
         {
-          "insert": "Style Guide (Structure)",
+          "insert": "Writing Lints and Checks",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "99-appendix/20-structure"
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks/20-writing-lints"
             }
           }
         },
         {
-          "insert": " owns the shape-to-block routing table and escalation razor."
+          "insert": " and "
+        },
+        {
+          "insert": "block-choice.ts",
+          "attributes": {
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-model/src/block-choice.ts"
+            }
+          }
+        },
+        {
+          "insert": " own the shape-to-block routing table and check workflow."
         }
       ],
       "children": []

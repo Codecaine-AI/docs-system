@@ -15,7 +15,7 @@ function repeatedOpeningTitle(document: DocDocument) {
 
 export const titleHeadingRule: LintRule = {
   id: "structure.title-heading",
-  docsPath: "99-appendix/20-structure",
+  docsPath: "10-system-design/10-doc-standards/60-lints-and-checks/20-writing-lints",
   severity: "error",
   enforcement: ["complete"],
   applicability: "An opening H1 that repeats the document display title",

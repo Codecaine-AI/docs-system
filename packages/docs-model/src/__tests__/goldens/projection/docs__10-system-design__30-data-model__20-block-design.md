@@ -180,4 +180,4 @@ Add a Block Type
 
 ## Proposed Extensions
 
-> **INFO: Proposed: Unified Feedback & Sub-Profiles** — Agent Mutation Feedback Envelope proposes an `AgentMutationEnvelope` that returns domain lints and inline visual renders across visual blocks. Upcoming chart kinds and canvas diagram families will register as typed sub-profiles inside this closed component contract.
+> **INFO: Unified Feedback and Sub-Profiles** — Agent Surface defines `AgentMutationEnvelope`, which returns domain lints and inline visual renders across visual blocks. Chart kinds and canvas diagram families register as typed sub-profiles inside this closed component contract.

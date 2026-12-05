@@ -20,7 +20,7 @@ export const oneInstructionRule: StyleRule = {
   layer: "structure",
   // R1 found 20% of its rewrites bad. The finding stays for a person in the editor phase.
   rewrite: "none",
-  docsPath: "99-appendix/30-ste-profile",
+  docsPath: "10-system-design/10-doc-standards/60-lints-and-checks/20-writing-lints",
   summary: "One instruction in each sentence and each numbered step (STE 5.2).",
   hint: "Give each instruction its own sentence, in the order the reader does them. Keep every condition with its instruction.",
   judge: {

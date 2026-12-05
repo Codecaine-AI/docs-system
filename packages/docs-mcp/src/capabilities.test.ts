@@ -50,7 +50,6 @@ test("lists 88 tools, built from createDocsTools plus the metadata tools", () =>
   } finally { service.close(); }
 });
 
-const STYLE_GATE = 'Read the style guide before your first edit: call docs_guidance with task_id and topic "style". Required once per task.';
 const SEQUENCE_GATE = 'Read the sequence writing guide before you write a sequence: call docs_guidance with task_id and topic "sequence-writing". Required once per task.';
 const page: DocDocument = {
   schemaVersion: 1, id: "page", title: "Page", root: "root",

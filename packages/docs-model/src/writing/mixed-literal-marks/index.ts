@@ -11,7 +11,7 @@ const QUOTED = /["“]([^"”\s](?:[^"”]{0,30}[^"”\s])?)["”]/g;
  */
 export const mixedLiteralMarksRule: LintRule = {
   id: "writing.mixed-literal-marks",
-  docsPath: "99-appendix/10-writing-style",
+  docsPath: "10-system-design/10-doc-standards/60-lints-and-checks/20-writing-lints",
   severity: "warning",
   enforcement: [],
   applicability: "A sentence of authored prose that holds an inline code span and a quoted literal of 3 words or fewer",

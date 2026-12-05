@@ -152,7 +152,7 @@ const bulletTexts = (doc: DocDocument, run: readonly string[]) => run.slice(0, M
 
 /**
  * The shipped judgment rules. Each asks one narrow question that the deterministic lint cannot
- * answer, and each fix follows docs/99-appendix/20-structure.
+ * answer, and each fix follows docs/10-system-design/10-doc-standards/60-lints-and-checks/20-writing-lints.
  */
 export const judgmentRules: readonly JudgmentRule[] = [
   {

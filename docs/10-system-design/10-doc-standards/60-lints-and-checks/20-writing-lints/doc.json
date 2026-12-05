@@ -348,7 +348,7 @@
                     "text": "The author adds the new block or diagram family to BLOCK_CHOICE_GROUPS in packages/docs-model/src/block-choice.ts."
                   },
                   {
-                    "text": "The author syncs the shape table on 20-structure and updates its projection golden."
+                    "text": "The author verifies block-choice coverage and updates affected projection goldens."
                   }
                 ],
                 "text": "Survey Corpus and Register Shape"
@@ -410,7 +410,7 @@
       },
       "text": [
         {
-          "insert": "CI tests block merges if any registered block type in ALL_COMPONENTS is missing from BLOCK_CHOICE_GROUPS. They also fail if any non-narrative block is missing from 20-structure or any block lint is missing from its Block Vocabulary page."
+          "insert": "CI tests block merges if any registered block type in ALL_COMPONENTS is missing from BLOCK_CHOICE_GROUPS. They also fail if any block lint is missing from its Block Vocabulary page."
         }
       ],
       "children": []

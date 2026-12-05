@@ -11,7 +11,7 @@ import { denyListRule } from "./match";
 export function replacementRuleFor(rows: readonly Replacement[]): StyleRule {
   return denyListRule({
     id: "ste.replacement",
-    docsPath: "99-appendix/40-vocabulary",
+    docsPath: "10-system-design/10-doc-standards/60-lints-and-checks/20-writing-lints",
     summary: "Swaps deny-list words for plainer words, and flags the swaps that need a person.",
     hint: "Replace each listed word with the suggested word when the meaning stays the same.",
     rows: rows.filter((row) => row.origin === "style-guides" || row.origin === "habit"),

@@ -294,7 +294,7 @@ function splitTopics(snapshot: Pick<GuidanceSnapshot, "text">): { topics: Guidan
   const chart = section("chart_guides");
   const canvasFamily = section("canvas_family_guides");
   const topics: GuidanceTopic[] = [
-    { topic: "style", title: "Style Guide", covers: `Style guide pages ${STYLE_GUIDE_BUNDLES.map(bundle => page(style, bundle).title).join(", ").replace(/, ([^,]*)$/, " and $1")}. Required once per task before the first edit.`, text: style.join("\n") },
+    { topic: "style", title: "Style Guide", covers: `Style guide reference (${STYLE_GUIDE_BUNDLES.map(bundle => page(style, bundle).title).join(", ").replace(/, ([^,]*)$/, " and $1")}). Optional deep reference: docs_begin returns the compact authoring guide inline and unlocks editing immediately.`, text: style.join("\n") },
     { topic: "workflow", title: page(workflow, WORKFLOW_BUNDLES[0]!).title, covers: "Editor workflow: the task steps, requests, page titles, page and asset management, and html blocks.", text: workflow.join("\n") },
     { topic: "components", title: "Components", covers: "Visual-component selection and the component catalog. Pass component for one component's full reference.", text: [...section("docs_visual_components"), ...section("docs_component_catalog")].join("\n") },
     ...STANDARDS_BUNDLES.map(bundle => {

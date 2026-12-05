@@ -16,8 +16,8 @@ const fixture: DocDocument = {
     body: { id: "body", type: "paragraph", props: {}, children: [], text: [{ insert: "Original documentation." }] },
   },
 };
-const idleMessage = (id: string) => `Task ${id} expired after 30 minutes without a docs call. Your saved edits are kept. Call docs_begin again, then read docs_guidance topic "style".`;
-const maxAgeMessage = (id: string) => `Task ${id} reached the 12-hour limit and was closed. Your saved edits are kept. Call docs_begin again, then read docs_guidance topic "style".`;
+const idleMessage = (id: string) => `Task ${id} expired after 30 minutes without a docs call. Your saved edits are kept. Call docs_begin again to continue editing.`;
+const maxAgeMessage = (id: string) => `Task ${id} reached the 12-hour limit and was closed. Your saved edits are kept. Call docs_begin again to continue editing.`;
 const UNKNOWN = { ok: false, detail: "Unknown task for this workspace." };
 
 let workspace: string;
@@ -287,7 +287,7 @@ describe("lifecycle and settings", () => {
     advance(2 * MIN + 1);
     expect(service.stats().tasks).toBe(0);
     expect(await invoke("docs_guidance", { task_id: id })).toEqual({
-      ok: false, detail: `Task ${id} expired after 2 minutes without a docs call. Your saved edits are kept. Call docs_begin again, then read docs_guidance topic "style".`,
+      ok: false, detail: `Task ${id} expired after 2 minutes without a docs call. Your saved edits are kept. Call docs_begin again to continue editing.`,
     });
   });
 });

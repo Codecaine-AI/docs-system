@@ -939,16 +939,16 @@
       },
       "text": [
         {
-          "insert": "Agent Mutation Feedback Envelope",
+          "insert": "docs-mcp",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "90-specs/50-agent-feedback-envelope"
+              "path": "30-implementation/10-packages/30-tools-and-delivery/30-docs-mcp"
             }
           }
         },
         {
-          "insert": " records the resolved design decisions and \"Lints and Checks\" defines the full completion gate."
+          "insert": " implements the unified mutation envelope, and Lints and Checks defines the full completion gate."
         }
       ],
       "children": []

@@ -38,7 +38,7 @@ export const conditionFirstRule: StyleRule = {
   layer: "structure",
   // R1 found 24% of its rewrites bad. The finding stays for a person in the editor phase.
   rewrite: "none",
-  docsPath: "99-appendix/30-ste-profile",
+  docsPath: "10-system-design/10-doc-standards/60-lints-and-checks/20-writing-lints",
   summary: "Put the condition before the instruction it guards (STE 5.4).",
   hint: "Move the clause that starts with if, unless, when, whenever, before, after, or until to the start of its sentence, as in \"If the build passes, run the tests.\" Keep its exact words, and leave every other phrase, such as \"once per repository\", where it is.",
   judge: {

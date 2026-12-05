@@ -339,4 +339,4 @@ Agents never patch markdown text or edit `doc.json` directly on disk. Every edit
 
   - Every page-mutating tool returns one compact AgentMutationEnvelope with ok, hash, optional issues, and only its declared continuation tokens.
 
-  - Agent Mutation Feedback Envelope records the resolved design decisions and "Lints and Checks" defines the full completion gate.
+  - docs-mcp implements the unified mutation envelope, and Lints and Checks defines the full completion gate.

@@ -55,7 +55,7 @@ Add Checks for a New Block Family
      -> Survey Corpus and Register Shape
           -> The author surveys existing docs and knowledge-base pages to count real blocks and catalog recurring defects.
           -> The author adds the new block or diagram family to BLOCK_CHOICE_GROUPS in packages/docs-model/src/block-choice.ts.
-          -> The author syncs the shape table on 20-structure and updates its projection golden.
+          -> The author verifies block-choice coverage and updates affected projection goldens.
      -> Implement Deterministic Rules First
           -> The author writes pure Rules checks in docs-model with stable semantic evidence and zero false hits on repo docs.
           -> The author wires gated rules into CP4_LINT_RULES and GATED_CP4_RULE_IDS in docs-mcp.
@@ -70,7 +70,7 @@ Add Checks for a New Block Family
           -> A fresh agent tests block routing against sample page briefs using only the guidance output.
 ```
 
-> **INFO** — CI tests block merges if any registered block type in ALL_COMPONENTS is missing from BLOCK_CHOICE_GROUPS. They also fail if any non-narrative block is missing from 20-structure or any block lint is missing from its Block Vocabulary page.
+> **INFO** — CI tests block merges if any registered block type in ALL_COMPONENTS is missing from BLOCK_CHOICE_GROUPS. They also fail if any block lint is missing from its Block Vocabulary page.
 
 ## Chart Check Catalog
 

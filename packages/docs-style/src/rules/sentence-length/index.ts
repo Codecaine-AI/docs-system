@@ -11,7 +11,7 @@ import type { StyleMatch, StyleRule } from "../../types";
 export const sentenceLengthRule: StyleRule = {
   id: "ste.sentence-length",
   layer: "structure",
-  docsPath: "99-appendix/30-ste-profile",
+  docsPath: "10-system-design/10-doc-standards/60-lints-and-checks/20-writing-lints",
   summary: `Instructions over ${thresholds.proceduralSentenceWords} words and descriptions over ${thresholds.descriptiveSentenceWords} words.`,
   hint: `Split the sentence at a second thought, so an instruction has at most ${thresholds.proceduralSentenceWords} words and a description at most ${thresholds.descriptiveSentenceWords}. Keep every fact and condition, and the words that link the ideas.`,
   detect(context) {

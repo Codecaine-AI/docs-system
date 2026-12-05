@@ -61,7 +61,7 @@ Each standard owns one concern. Every page shows the structure, states the rule,
 
     - Proposed pipeline that primes writers with STE and verifies pages in tiers.
 
-  - Show the Shape (Style Guide)
+  - Block Choice Map (block-choice.ts)
 
     - Shape-to-block routing table from plain lists to native typed blocks.
 

@@ -45,9 +45,9 @@ Rule ownership follows the artifact being checked, keeping each rule beside its 
 
 - **Writing and Structure Rules**
 
-  - writing/rules.ts derives prose checks from Writing Style over authored prose and metadata, excluding code, references, paths, signatures, and embedded diagrams.
+  - writing/rules.ts derives prose checks from Writing Lints and Checks over authored prose and metadata, excluding code, references, paths, signatures, and embedded diagrams.
 
-  - page-structure/rules.ts derives page-structure checks from Structure.
+  - page-structure/rules.ts derives page-structure checks from Writing Lints and Checks.
 
 - **Layout and Component Rules**
 

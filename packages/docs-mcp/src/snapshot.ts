@@ -1,12 +1,27 @@
 import { createHash } from 'node:crypto';
+import { existsSync, realpathSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { Data, Effect } from 'effect';
 import { PACKAGE_ROOT } from './lifecycle';
 import { loadGuidance } from './guidance';
 
+const docsRoot=resolve(PACKAGE_ROOT,'../..');
 const coreRoot=resolve(PACKAGE_ROOT,'../../..');
 const packagePaths=['docs-system/packages/docs-mcp','docs-system/packages/docs-model','docs-system/packages/docs-server','docs-system/packages/docs-index','docs-system/packages/docs-workbench','canvas/packages/canvas','sequence/packages/sequence','annotations'];
+const LINKED_MEMBERS:Record<string,string>={'canvas/packages/canvas':'canvas','sequence/packages/sequence':'sequence','annotations':'annotations'};
+
+function resolvePackageRoot(path:string):string{
+ if(path.startsWith('docs-system/'))return join(docsRoot,path.slice('docs-system/'.length));
+ const direct=join(coreRoot,path);
+ if(existsSync(join(direct,'package.json')))return direct;
+ const member=LINKED_MEMBERS[path];
+ if(member){
+  const linked=join(docsRoot,'node_modules','@codecaine-ai',member);
+  if(existsSync(linked))return realpathSync(linked);
+ }
+ return direct;
+}
 
 /** A runtime file, a guidance source or git could not be read. */
 class SnapshotReadFailed extends Data.TaggedError('SnapshotReadFailed')<{ readonly message: string }> {}
@@ -20,7 +35,7 @@ const git=(root:string,args:string[])=>Effect.gen(function*(){
 });
 
 const runtimePackage=(path:string)=>Effect.gen(function*(){
- const root=join(coreRoot,path);const manifest=JSON.parse(yield* attempt(()=>readFile(join(root,'package.json'),'utf8')));
+ const root=resolvePackageRoot(path);const manifest=JSON.parse(yield* attempt(()=>readFile(join(root,'package.json'),'utf8')));
  const hash=createHash('sha256');hash.update(yield* attempt(()=>readFile(join(root,'package.json'))));
  const sources=[...new Bun.Glob('src/**/*.{ts,tsx,json}').scanSync({cwd:root,onlyFiles:true})].filter(f=>!f.includes('__tests__')&&!f.includes('__fixtures__')&&!f.endsWith('.test.ts')&&!f.endsWith('.test.tsx')).sort();
  for(const file of sources)hash.update(file).update(yield* attempt(()=>readFile(join(root,file))));

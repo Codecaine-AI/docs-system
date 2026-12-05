@@ -59,8 +59,8 @@ docs/
 ├── 00-foundation/       # Intent — what this is and why
 ├── 10-system-design/    # System behavior and structural decisions, by concept
 ├── 20-agents/           # Agents involved in the system and their definitions
-└── 30-implementation/   # Current codebase — maps design to code and explains key choices
-    └── 99-appendix/     # Operational (setup, tooling, infra)
+├── 30-implementation/   # Current codebase — maps design to code and explains key choices
+└── 40-guides/           # Workflows, recipes, and operator guides
 ```
 
 Each doc is a `doc.json` block bundle in its own folder (e.g. `10-authentication/` containing `doc.json`). Read and write docs through the docs CLI (`docs render <path>`, `docs grep <term>`) and the workbench editor — never by reading `doc.json` directly.
@@ -79,7 +79,7 @@ docs-framework/
 
 This skill is operational: it says what to do. The canonical standards — rule, setup, and rationale together — live in the host corpus:
 
-- `docs/10-system-design/10-doc-standards/` — seven flat standards: the universal protocol standards (structure, numbering, cross-doc linking, document purpose, and authoring lints) plus the opt-in layout-patterns (`40-layout-patterns`) and code-mapping (`50-code-mapping`) standards for software repositories; the style guide (writing style, structure, STE profile) lives at `docs/99-appendix/`
+- `docs/10-system-design/10-doc-standards/` — six flat standards: the universal protocol standards (structure, numbering, cross-doc linking, and lints and checks including `20-writing-lints` and `10-style-enforcement`) plus the opt-in layout-patterns (`40-layout-patterns`) and code-mapping (`50-code-mapping`) standards for software repositories; the TypeScript style rules and block-choice map live in `packages/docs-model/` and `packages/docs-style/`
 - `docs/00-foundation/00-manifesto` — the intent: human-AI communication protocol for intent transfer across software, physical builds, plans, and research; docs are the durable artifact and code or builds are their projection
 
 This skill no longer carries operational copies of the standards. Agent contexts render them directly from the corpus (agent contexts load `10-doc-standards` through the agent markdown projection), so a standard changes in exactly one place: its corpus doc.

@@ -347,7 +347,7 @@
       },
       "text": [
         {
-          "insert": "Implementation, Guides, and Reference",
+          "insert": "Implementation and Guides",
           "attributes": {
             "bold": true
           }
@@ -355,9 +355,7 @@
       ],
       "children": [
         "f-ladder-6",
-        "f-ladder-7",
-        "f-ladder-8",
-        "f-ladder-9"
+        "f-ladder-7"
       ]
     },
     "f-ladder-6": {
@@ -402,52 +400,6 @@
         },
         {
           "insert": " holds authoring workflows, component recipes, and operator walkthroughs."
-        }
-      ],
-      "children": []
-    },
-    "f-ladder-8": {
-      "id": "f-ladder-8",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Specs",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "90-specs",
-              "label": "Specs"
-            }
-          }
-        },
-        {
-          "insert": " holds working proposals and active design specifications before adoption."
-        }
-      ],
-      "children": []
-    },
-    "f-ladder-9": {
-      "id": "f-ladder-9",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Appendix",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "99-appendix",
-              "label": "Appendix"
-            }
-          }
-        },
-        {
-          "insert": " holds the prose style guide and shared reference pages."
         }
       ],
       "children": []

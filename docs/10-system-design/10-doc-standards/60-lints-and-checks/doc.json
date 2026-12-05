@@ -353,12 +353,12 @@
           "insert": " derives prose checks from "
         },
         {
-          "insert": "Writing Style",
+          "insert": "Writing Lints and Checks",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "99-appendix/10-writing-style",
-              "label": "Writing Style"
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks/20-writing-lints",
+              "label": "Writing Lints and Checks"
             }
           }
         },
@@ -389,12 +389,12 @@
           "insert": " derives page-structure checks from "
         },
         {
-          "insert": "Structure",
+          "insert": "Writing Lints and Checks",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "99-appendix/20-structure",
-              "label": "Structure"
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks/20-writing-lints",
+              "label": "Writing Lints and Checks"
             }
           }
         },
