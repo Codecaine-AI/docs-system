@@ -3,6 +3,7 @@ import { Schema } from "effect";
 import { DocTextBlockAttrs } from "../../editor/views/atom-node-view";
 import * as EffectUiNodeView from "../../editor/views/effect-ui-node-view";
 import { CalloutCard } from "./CalloutDocsBlock";
+import { blockPlaceId } from "../../render/descriptor-helpers";
 
 const stringOf = (value: unknown): string | undefined => (typeof value === "string" ? value : undefined);
 
@@ -36,7 +37,7 @@ export const CalloutEditorNodeView = Html.component({
       return value === undefined ? {} : { [key]: value };
     };
     return EffectUiNodeView.NodeViewWrapper(h)
-      .attrs({ "data-doc-type": "callout", "data-block-id": id })
+      .attrs({ id: blockPlaceId(id), "data-doc-type": "callout", "data-block-id": id })
       .children(
         CalloutCard(h, {
           data: {

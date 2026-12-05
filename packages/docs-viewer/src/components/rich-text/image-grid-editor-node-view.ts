@@ -4,6 +4,7 @@ import { Schema } from "effect";
 import { AtomNodeViewEvents, AtomNodeViewProps } from "../../editor/views/atom-node-view";
 import { NodeViewWrapper } from "../../editor/views/effect-ui-node-view";
 import { ImageGrid, type ImageGridItem, type ImageGridProps } from "./image-grid";
+import { blockPlaceId } from "../../render/descriptor-helpers";
 
 const FIELDS = ["heading", "src", "alt", "caption"] as const;
 type Field = (typeof FIELDS)[number];
@@ -66,6 +67,7 @@ export const ImageGridEditorNodeView = Html.component({
     const M = ImageGridEditorMessage;
     return NodeViewWrapper(h)
       .attrs({
+        id: blockPlaceId(h.props.attrs.blockId),
         contenteditable: "false",
         "data-doc-node": "docImageGrid",
         "data-doc-block-type": "image-grid",

@@ -12,6 +12,7 @@ import { CODE_CELL_CLASSES, CODE_LANG_LABEL_CLASSES, CODE_LANG_SELECT_CLASSES } 
 import { CodeShell } from "./CodeShell";
 import { descriptors } from "./descriptor";
 import { HIGHLIGHT_LANGUAGES, canonicalLanguage, resolveDisplayLanguage } from "./highlight";
+import { blockPlaceId } from "../../render/descriptor-helpers";
 
 /** The code block's page lane, declared once on its read descriptor. */
 const CODE_LAYOUT = descriptors.find((descriptor) => descriptor.type === "code")?.layout;
@@ -139,7 +140,7 @@ export const CodeBlockNodeView = CodeBlockNodeViewDef.make({
     // `ch` lane width resolves at the doc's body size, not the code font size,
     // matching the read surface's lane > frame.
     return NodeViewWrapper(h)
-      .attrs({ "data-doc-lane": docBlockLaneName(CODE_LAYOUT), "data-doc-block-type": "code" })
+      .attrs({ id: blockPlaceId(h.props.attrs.blockId), "data-doc-lane": docBlockLaneName(CODE_LAYOUT), "data-doc-block-type": "code" })
       .class(docBlockLayoutClasses(CODE_LAYOUT))
       .children(
         CodeShell(h, {

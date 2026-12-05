@@ -2,9 +2,10 @@
 
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
-import type { Fragment, Slice } from "@tiptap/pm/model";
+import { DOMSerializer, type Fragment, type Schema, type Slice } from "@tiptap/pm/model";
 import { canSplit } from "@tiptap/pm/transform";
 import { NODE_TYPE_TO_BLOCK_TYPE } from "../core/schema";
+import { blockPlaceId } from "../../render/descriptor-helpers";
 
 /**
  * Block-aware paste (R2-D16). The doc schema gives every text block a
@@ -100,6 +101,35 @@ function pasteBlocksTr(state: EditorState, slice: Slice): Transaction | null {
     .scrollIntoView();
 }
 
+/**
+ * The clipboard serializer: the schema's own, minus the `id="block:<id>"`
+ * that each block's renderHTML writes for a screen-capture tool. The live
+ * editor DOM keeps that id. Copied HTML keeps only `data-block-id` (all that
+ * paste reads), so a paste into another page or app carries no element id
+ * that can repeat.
+ */
+class ClipboardSerializer extends DOMSerializer {
+  override serializeFragment(
+    fragment: Fragment,
+    options?: { document?: Document },
+    target?: HTMLElement | DocumentFragment,
+  ): HTMLElement | DocumentFragment {
+    const out = super.serializeFragment(fragment, options, target);
+    // Nested content comes back through here with a target: strip once, at the top.
+    if (!target) {
+      for (const element of out.querySelectorAll("[data-block-id][id]")) {
+        if (element.id === blockPlaceId(element.getAttribute("data-block-id"))) element.removeAttribute("id");
+      }
+    }
+    return out;
+  }
+}
+
+const clipboardSerializer = (schema: Schema): DOMSerializer => {
+  const base = DOMSerializer.fromSchema(schema);
+  return new ClipboardSerializer(base.nodes, base.marks);
+};
+
 export const DocBlockPaste = Extension.create({
   name: "docBlockPaste",
 
@@ -108,6 +138,7 @@ export const DocBlockPaste = Extension.create({
       new Plugin({
         key: new PluginKey("docBlockPaste"),
         props: {
+          clipboardSerializer: clipboardSerializer(this.editor.schema),
           handlePaste(view, _event, slice) {
             const tr = pasteBlocksTr(view.state, slice);
             if (!tr) return false;

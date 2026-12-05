@@ -59,9 +59,24 @@ const styleText = (style: Readonly<Record<string, unknown>>): string =>
     .map(([name, value]) => `${name.startsWith("--") ? name : name.replace(/[A-Z]/g, (upper) => `-${upper.toLowerCase()}`)}:${String(value)}`)
     .join(";");
 
-/** The data attributes every block's own element carries. Pass them to `.attrs(...)`. */
+/**
+ * The element id that names a block to a screen-capture tool, which reads it
+ * through the platform accessibility tree (Chromium exposes `id`, not
+ * `data-*`). Empty when the block has no id. Never build a CSS selector from
+ * it: the `:` needs escaping.
+ */
+export const blockPlaceId = (blockId: string | null | undefined): string | undefined =>
+  blockId ? `block:${blockId}` : undefined;
+
+/** The element id that names a doc page, as `blockPlaceId` names a block. */
+export const docPlaceId = (docId: string | null | undefined): string | undefined =>
+  docId ? `doc:${docId}` : undefined;
+
+/** The attributes every block's own element carries. Pass them to `.attrs(...)`. */
 export function blockAttrs(block: DocBlock): { [name: string]: string } {
+  const id = blockPlaceId(block.id);
   return {
+    ...(id ? { id } : {}),
     "data-doc-block": block.type,
     "data-block-id": block.id,
     "data-docs-target": "true",

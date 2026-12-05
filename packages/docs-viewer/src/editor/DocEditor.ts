@@ -26,6 +26,7 @@ import {
 } from "./menus/reference-node";
 import { CLOSED_SLASH_MENU, SlashMenuData, SlashMenuPopover } from "./menus/SlashMenu";
 import { DocEditorNodeViewContext } from "./views/node-view-context";
+import { docPlaceId } from "../render/descriptor-helpers";
 
 export type { DocEditorHost, DocEditorSaveState } from "./doc-editor-session";
 
@@ -599,7 +600,7 @@ export const DocEditor = DocEditorDef.make({
     RequestedReload: ($) => $.emit(DocEditorEvents.RequestedReload()),
   },
   view: (h) =>
-    h.div.attr("data-doc-editor-root", "true").class("relative").children(
+    h.div.attrs({ id: docPlaceId(h.props.document.id), "data-doc-editor-root": "true" }).class("relative").children(
       DocEditorContent(h, {
         props: h.props,
         onEmit: {

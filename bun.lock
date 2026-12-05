@@ -208,7 +208,7 @@
     },
     "packages/docs-publish": {
       "name": "@codecaine-ai/docs-publish",
-      "version": "0.1.0-proof.47",
+      "version": "0.1.0-proof.49",
       "devDependencies": {
         "@codecaine-ai/canvas": "workspace:*",
         "@codecaine-ai/design-system": "workspace:*",

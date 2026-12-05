@@ -7,6 +7,7 @@ import { flatView, type DocNode, type DocView } from "../effect-ui/view";
 import type { AppEmbedHost, DocBlockDescriptor, DocBlockRenderContext } from "./block-registry";
 import { docBlockLaneName, docBlockLayoutClasses } from "./block-layout";
 import { resolveBundleCanvasSrc, resolveBundleSequenceSrc } from "./bundle-src";
+import { blockPlaceId, docPlaceId } from "./descriptor-helpers";
 import { DeltaSpans } from "./delta-spans";
 import { CanvasEmbedUnavailable, SequenceEmbedUnavailable } from "./embed-unavailable";
 import { MarkdownContent } from "./markdown";
@@ -140,7 +141,7 @@ const UnknownBlockTypeBlock = (h: H, block: DocBlock) =>
   h.section
     .key(block.id)
     .class("not-prose my-4 rounded-[var(--radius)] border border-dashed bg-muted/30 p-3")
-    .attrs({ "data-doc-block": "unknown", "data-block-id": block.id })
+    .attrs({ id: blockPlaceId(block.id), "data-doc-block": "unknown", "data-block-id": block.id })
     .children(
       h.div
         .class("font-display text-[length:var(--ds-font-size-ui-2xs)] font-medium uppercase tracking-[var(--ds-letter-spacing-micro)] text-muted-foreground")
@@ -251,7 +252,7 @@ export const makeDocBlockRenderer = (lookup: DocBlockLookup) =>
       // A document with no root block renders no page.
       if (!doc.blocks[doc.root]) return h.text("");
       return h.div
-        .attrs({ "data-doc-id": doc.id, "data-doc-root": doc.root })
+        .attrs({ id: docPlaceId(doc.id), "data-doc-id": doc.id, "data-doc-root": doc.root })
         .children(DocBlockLanes(h, lookup));
     },
   });

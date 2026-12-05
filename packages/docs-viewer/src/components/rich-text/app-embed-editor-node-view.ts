@@ -4,6 +4,7 @@ import { AtomNodeViewProps, atomBlockOf } from "../../editor/views/atom-node-vie
 import { NodeViewWrapper } from "../../editor/views/effect-ui-node-view";
 import { AppEmbedBlock } from "./AppEmbedDocsBlock";
 import { appEmbedBlockProps } from "./app-embed";
+import { blockPlaceId } from "../../render/descriptor-helpers";
 
 /** The editor shows the same panel as the read surface, with the host's app resolver and asset URLs from the node-view context. */
 export const AppEmbedEditorNodeView = Html.component({
@@ -18,6 +19,7 @@ export const AppEmbedEditorNodeView = Html.component({
     const { attrs, context } = h.props;
     return NodeViewWrapper(h)
       .attrs({
+        id: blockPlaceId(attrs.blockId),
         contenteditable: "false",
         "data-doc-node": "docAppEmbed",
         "data-doc-block-type": "app-embed",
