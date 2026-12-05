@@ -9,7 +9,8 @@
       "type": "paragraph",
       "props": {},
       "children": [
-        "opener"
+        "opener",
+        "b-vocab-media-table"
       ]
     },
     "opener": {
@@ -21,6 +22,115 @@
           "insert": "Media and embed blocks place images, image grids, video, HTML, and live app views in the page flow."
         }
       ],
+      "children": []
+    },
+    "b-vocab-media-table": {
+      "id": "b-vocab-media-table",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Block type",
+          "What it's for",
+          "Page"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "image"
+              }
+            ],
+            "One standalone illustration, photo, or screenshot in a framed panel.",
+            [
+              {
+                "attributes": {
+                  "link": "#/10-system-design/40-block-vocabulary/20-media-and-embeds/10-image"
+                },
+                "insert": "Image"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "image-grid"
+              }
+            ],
+            "Two or more related images compared side by side in responsive columns.",
+            [
+              {
+                "attributes": {
+                  "link": "#/10-system-design/40-block-vocabulary/20-media-and-embeds/20-image-grid"
+                },
+                "insert": "Image Grid"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "video"
+              }
+            ],
+            "A bundle-local video file or an external YouTube, Vimeo, or Loom embed.",
+            [
+              {
+                "attributes": {
+                  "link": "#/10-system-design/40-block-vocabulary/20-media-and-embeds/30-video"
+                },
+                "insert": "Video"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "html"
+              }
+            ],
+            "A self-contained HTML and CSS mockup or interactive model in an iframe.",
+            [
+              {
+                "attributes": {
+                  "link": "#/10-system-design/40-block-vocabulary/20-media-and-embeds/40-html"
+                },
+                "insert": "HTML"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "app-embed"
+              }
+            ],
+            "A live interactive app view declared by a repo and mounted in a sandboxed iframe.",
+            [
+              {
+                "attributes": {
+                  "link": "#/10-system-design/40-block-vocabulary/20-media-and-embeds/50-app-embed"
+                },
+                "insert": "App Embed"
+              }
+            ]
+          ]
+        ]
+      },
       "children": []
     }
   }

@@ -182,7 +182,7 @@
           }
         },
         {
-          "insert": " / "
+          "insert": ", "
         },
         {
           "insert": "italic",
@@ -191,7 +191,7 @@
           }
         },
         {
-          "insert": " / "
+          "insert": ", "
         },
         {
           "insert": "strike",
@@ -200,7 +200,7 @@
           }
         },
         {
-          "insert": " / "
+          "insert": ", and "
         },
         {
           "insert": "code",
@@ -218,7 +218,7 @@
           }
         },
         {
-          "insert": " URL, or a reference chip. A reference chip is a shared SpectreRef pointing at a doc or code location."
+          "insert": " URL, or a reference chip. A reference chip is a shared SpectreRef pointing at a page or code location."
         }
       ],
       "children": []
@@ -242,7 +242,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Typing lands in a paragraph by default; the slash menu lists it as "
+          "insert": "Typing lands in a paragraph by default, and the slash menu lists it as "
         },
         {
           "insert": "Text",
@@ -251,7 +251,7 @@
           }
         },
         {
-          "insert": ". Markdown-shortcut input rules auto-convert only "
+          "insert": ". Input rules convert "
         },
         {
           "insert": "**bold**",
@@ -269,7 +269,7 @@
           }
         },
         {
-          "insert": " as you type. Italic and strike deliberately have no typing shortcut, though their "
+          "insert": " as you type. Italic and strike use "
         },
         {
           "insert": "Cmd+I",
@@ -278,7 +278,7 @@
           }
         },
         {
-          "insert": " / "
+          "insert": ", "
         },
         {
           "insert": "Cmd+Shift+S",
@@ -287,7 +287,7 @@
           }
         },
         {
-          "insert": " keybindings and paste conversion still apply the marks. "
+          "insert": ", and paste conversion instead of typing shortcuts. Selecting text and pressing "
         },
         {
           "insert": "Cmd+K",
@@ -296,7 +296,7 @@
           }
         },
         {
-          "insert": " on a non-empty selection opens the link popover; pasting a URL over a selection applies the link mark directly."
+          "insert": " opens the link popover, and pasting a URL applies a link mark."
         }
       ],
       "children": []
@@ -320,7 +320,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A plain text line. Marks render as standard markdown syntax (code innermost, then bold/italic/strike, link outermost); "
+          "insert": "A paragraph projects as one plain text line. Marks render as markdown with code innermost, formatting in the middle, and links outermost. Each "
         },
         {
           "insert": "reference",
@@ -329,7 +329,7 @@
           }
         },
         {
-          "insert": " spans render as plain text: the span's own insert (by the linking standard, the target's name), falling back to the reference path. The agent surface is a greppable terminal artifact, not a rendered document. Two quirks are worth knowing: a paragraph with empty text renders nothing at all, and the document root is itself a paragraph shell whose own line is always skipped, so only its children render."
+          "insert": " span prints its insert text and falls back to its path. Empty paragraphs emit no line, and the page root shell skips its own line to render only its children."
         }
       ],
       "children": []
@@ -424,7 +424,7 @@
       "props": {},
       "text": [
         {
-          "insert": "This block's theme file is "
+          "insert": "This block reads "
         },
         {
           "insert": "components/paragraph.json",
@@ -433,7 +433,7 @@
           }
         },
         {
-          "insert": " in the active theme folder. By default that folder is the "
+          "insert": " from the active theme folder, defaulting to the "
         },
         {
           "insert": "Global theme",
@@ -463,10 +463,7 @@
           }
         },
         {
-          "insert": " folder is active only when the host serves no Global theme."
-        },
-        {
-          "insert": " Every value is one string for both modes or a "
+          "insert": " folder applies only when the host serves no Global theme. Each value is one string or a "
         },
         {
           "insert": "{ light, dark }",
@@ -475,7 +472,7 @@
           }
         },
         {
-          "insert": " pair, validated against "
+          "insert": " pair validated against "
         },
         {
           "insert": "THEME_TOKEN_REGISTRY",
@@ -488,10 +485,7 @@
           }
         },
         {
-          "insert": "."
-        },
-        {
-          "insert": " The contract is "
+          "insert": ". See "
         },
         {
           "insert": "Theming",
@@ -503,7 +497,7 @@
           }
         },
         {
-          "insert": "."
+          "insert": " for the contract."
         }
       ],
       "children": []
@@ -519,9 +513,42 @@
         ],
         "rows": [
           [
-            "fg",
-            "--docs-paragraph-fg",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "fg"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "--docs-paragraph-fg"
+              }
+            ],
             "Paragraph text color"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "spacing"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "--docs-paragraph-spacing"
+              }
+            ],
+            "Vertical margin multiplier in em (default 1)"
           ]
         ]
       },

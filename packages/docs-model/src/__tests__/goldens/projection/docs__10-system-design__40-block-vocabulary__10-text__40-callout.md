@@ -1,14 +1,14 @@
-Callout highlights short contextual information, including decisions, risks, warnings, and outcomes. It also provides the vocabulary's safety net: retired or unknown block types become callouts rather than failing validation.
+Callout highlights short contextual information, including decisions, risks, warnings, and outcomes. It also serves as the vocabulary's safety net because retired or unknown block types become callouts instead of failing validation.
 
 ## Examples
 
-The five supported tones are info, decision, risk, warning, and success. Each example opens with the tone icon and the printed label, then a dot and the optional title, with the body below. The label is the kind when set and the tone name otherwise.
+The five supported tones are `info`, `decision`, `risk`, `warning`, and `success`. Each example opens with the tone icon and printed label, then a dot, an optional title, and the body. The label uses `kind` when set and the tone name otherwise.
 
 > **INFO** — Tone only, the agent render labels this `INFO`.
 
-> **DECISION: Keep the original available** — Keep the captured source and review history so the selected design can be compared with its starting point.
+> **DECISION: Keep the original available** — Keep the captured source and review history so readers can compare the selected design against its starting point.
 
-> **RISK: Source may have changed** — A source edit made after capture can conflict with the selected revision. Compare the current file before integrating the design.
+> **RISK: Stale revision drift** — A source edit made after capture can conflict with the selected revision. Compare the current file before integrating the design.
 
 > **SUCCESS: Golden renders match** — Tone plus `title`, the title joins the label line in the agent render.
 
@@ -50,13 +50,15 @@ Carries delta text (`carriesText: true`) as the callout body.
 
 ### The Coercion Target
 
-> **Decision: Retired types never break a corpus** — After legacy `flavour` aliasing, a block of an unknown type coerces to a callout and keeps its old type name in `props.kind`, unless it has a `kind`. Props, text, and children carry over unchanged, and the next save writes the coerced form.
+> **Decision: Retired types never break a corpus** — After legacy `flavour` aliasing, an unknown block type coerces to a callout and stores its old type in `props.kind` when `kind` is absent. Props, text, and children stay intact, and the next save writes the coerced form.
 
 ## Doc Renderer
 
-The slash menu lists **Callout** (aliases: note, info, tip). No input rule, type `/callout` or convert an existing line.
+The slash menu lists **Callout** with aliases `note`, `info`, and `tip`. Callout has no input rule, so type `/callout` or convert a line.
 
-The editable view and the read view share `CalloutDocsBlock`, including the rail, the icon, the printed label, the optional title, and the body. In the editor, ProseMirror owns the body while the head row stays outside the editable text. Typing, formatting, undo, nested content, and clipboard metadata keep the existing document schema. Both views support info, decision, risk, warning, and success, and unknown tones fall back to info.
+Read and edit views share `CalloutDocsBlock` for the rail, icon, label, title, and body. In the editor, ProseMirror owns the body while the head row sits outside editable text. Both views support `info`, `decision`, `risk`, `warning`, and `success`, falling back to `info` on unknown tones.
+
+### Visual Anatomy
 
 Every callout is one rail note: a 3px left rail in the tone color over the tone's soft fill, with no frame by default.
 
@@ -84,7 +86,7 @@ Every callout is one rail note: a 3px left rail in the tone color over the tone'
 
   - The printed label already says the tone, so a title never opens with it, as in "Decided:".
 
-  - Leave the title out when it would repeat the body's first sentence.
+  - Leave the title out when it repeats the body's first sentence.
 
 - Decision records are two parts: a short dated callout stating the call, then an H3 section holding the reasoning and consequences.
 
@@ -92,13 +94,13 @@ Every callout is one rail note: a 3px left rail in the tone color over the tone'
 
   - The section carries the why.
 
-- Prefer `kind` for semantic labels ("Decision", "Boundary under review") and `tone` for the visual register. The pair is how this corpus encodes decision records.
+- Prefer `kind` for semantic labels such as `Decision` or `Boundary under review`, and use `tone` for the visual register. The pair encodes decision records across this corpus.
 
-- No typed actions exist. Patch `tone`, `kind`, `title`, and `variant` via `updateBlock`, and edit the body via text ops.
+- Callout has no typed actions. Patch `tone`, `kind`, `title`, and `variant` with `updateBlock`, and edit the body with text ops.
 
 ## Theme
 
-This block's theme file is `components/callout.json` in the active theme folder. By default that folder is the Global theme at `~/.local/state/codecaine-docs/themes/global/`. A repo `themes/<id>/` folder is active only when the host serves no Global theme. Every value is one string for both modes or a `{ light, dark }` pair, validated against `THEME_TOKEN_REGISTRY`. The contract is Theming. In the table, `<tone>` is info, decision, warning, risk, or success, and each accent defaults to its `--docs-tone-*` role. The warning tone reads `--palette-amber`.
+This block reads `components/callout.json` from the active theme folder, defaulting to the Global theme at `~/.local/state/codecaine-docs/themes/global/`. Each value is one string or a `{ light, dark }` pair validated against `THEME_TOKEN_REGISTRY`, following Theming. In the table, `<tone>` is `info`, `decision`, `warning`, `risk`, or `success`. Each accent defaults to its `--docs-tone-*` role, and `warning` reads `--palette-amber`.
 
 | Key | CSS variable | Styles |
 | --- | --- | --- |
@@ -124,7 +126,7 @@ These block-specific checks run under Lints and Checks when an agent writes or c
 
 **Block Lints and Checks**
 
-| Rule ID | Engine | Policy | What It Checks |
-| --- | --- | --- | --- |
-| `structure.callout-focus` | Rules | Gate | Keep each callout focused on one fact in 1 or 2 sentences, titled only |
-| `judgment.callout-message` | Judge | Gate | Ensure every callout states one clear takeaway that stands out from normal body prose |
+| Rule ID | Enforcement | What It Checks |
+| --- | --- | --- |
+| `structure.callout-focus` | Rules gate | Keep each callout focused on one fact in 1 or 2 sentences, titled only when the title adds a fact |
+| `judgment.callout-message` | Judge gate | Make sure every callout states one clear takeaway that stands out from normal body prose |

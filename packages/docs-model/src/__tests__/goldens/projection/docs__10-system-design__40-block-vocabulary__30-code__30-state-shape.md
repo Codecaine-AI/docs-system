@@ -1,23 +1,23 @@
-The state-shape component owns one block type, `state-shape`, the object-shape block of the block vocabulary. A block carries a recursive field tree, name, type, optionality, meaning, an optional link to the defining source symbol, and an optional JSON example instance rendered beside the tree.
+The state-shape component owns `state-shape`, the object-shape block of the block vocabulary. Each block carries a recursive field tree, an optional source link, and an optional JSON example beside the tree.
 
-When creating or revising a worked component example, show the relevant state shape with a concrete instance, the real operation signature, and its returned shape beside example data. Use one consistent scenario across all three. Verify fields and return semantics against source; identify whether the result is a props patch, full state, or response envelope. For void, primitive, or event results, document the actual result or payload instead of inventing an object. Descriptions should add non-obvious information.
+State comes first in system docs. A `state-shape` block pairs the schema with an example instance. An interaction-surface lists the operations, and annotated code blocks hold real source evidence.
 
-It is the state carrier of the corpus documentation doctrine: a state-shape block carries the shape of state and an example instance side by side, an interaction-surface lists the operations that change or query it, and annotated code blocks hold the source evidence. State comes first, then operations. A code block is for material that is not an instance of the shape, a real source listing.
+## Field Descriptions
 
-Write field and type descriptions only when they add information beyond the name, type, nesting, and optionality. Omit restatements such as "Record identifier" for recordId or "Source to capture" for source. Keep non-obvious constraints, units, defaults, ownership, null meaning, side effects, or lifecycle rules. For a path, "Path to the source" adds nothing; "Relative to the repository root" adds a useful constraint. Do not invent semantics to fill an empty description. This rule also applies to Interaction Surface parameters and returned fields.
+Write field descriptions only when they add facts beyond the name, type, nesting, and optionality. Keep constraints, units, defaults, ownership, null meaning, side effects, or lifecycle rules. Omit restatements like `Record identifier` for `recordId`, and never invent semantics to fill a blank. The same rule applies to Interaction Surface parameters and returned fields.
 
 ## Example
 
-A live instance: a compact theme shape beside its linked JSON example pane. The shape documenting this block's own state sits under State Schema below.
+This live example pairs a compact theme shape with its linked JSON pane. The block's own schema sits under State Schema below.
 
 **TableTheme**
 
 ```
 accent: string  # Accent rule color.
-headerBg?: string | { light, dark }  # Header row background; one value or a per-mode pair.
+headerBg?: string | { light, dark }  # Header row background as one value or a light/dark pair.
 slider?: object  # Numeric control metadata.
-  kind: "color" | "length" | "number"
-  max?: number
+  kind: "color" | "length" | "number"  # Control category that picks the style rail widget.
+  max?: number  # Upper bound of the slider range.
 ```
 
 ```json
@@ -39,22 +39,29 @@ Starting with the TableTheme field definition above, call state-shape.addField w
 **Edit the Field Definition**
 
 ```
-[action] state-shape.addField(field: Field, path?: string, index?: integer) -> StateShapeFieldsPatch  # Rejects duplicate sibling names; omitted path and index append at the root.
-  field: Field
+[action] state-shape.addField(field: Field, path?: string, index?: integer) -> StateShapeFieldsPatch  # Rejects duplicate sibling names. Omitted path and index append at the root.
+  field: Field  # Field node to insert into the tree.
     name: string  # Unique among siblings.
-    type?: string
-    required?: boolean  # Omitted means required.
-    description?: string
-    fields?: Field[]  # Recurses with the same field contract.
-  path?: string  # Dot-path of the parent; empty or omitted selects the root.
-  index?: integer  # Position among siblings; omitted appends.
+    type?: string  # Type text rendered in the type column.
+    required?: boolean  # Set false for optional. Omitted marks a required field.
+    description?: string  # Non-obvious fact shown when the field row opens.
+    fields?: Field[]  # Nested child fields following the same Field contract.
+  path?: string  # Dot-path of the parent field. Empty or omitted selects the root.
+  index?: integer  # Zero-based insert position among siblings. Omitted appends.
+  Example call:
+    state-shape.addField({
+      field: {
+        name: "enabled",
+        type: "boolean",
+      },
+    })
   Returns StateShapeFieldsPatch:
     fields: Field[]  # The complete replacement field list, not only the added field.
       name: string  # Unique among siblings.
-      type?: string
-      required?: boolean  # Omitted means required.
-      description?: string
-      fields?: Field[]  # Recurses with the same field contract.
+      type?: string  # Type text rendered in the type column.
+      required?: boolean  # Set false for optional. Omitted marks a required field.
+      description?: string  # Non-obvious fact shown when the field row opens.
+      fields?: Field[]  # Nested child fields following the same Field contract.
   Example:
     {
       "fields": [
@@ -67,7 +74,7 @@ Starting with the TableTheme field definition above, call state-shape.addField w
           "name": "headerBg",
           "type": "string | { light, dark }",
           "required": false,
-          "description": "Header row background; one value or a per-mode pair."
+          "description": "Header row background as one value or a light/dark pair."
         },
         {
           "name": "slider",
@@ -94,15 +101,15 @@ Starting with the TableTheme field definition above, call state-shape.addField w
     }
 ```
 
-**StateShapeFieldsPatch**
+**StateShapeFieldsPatch** — packages/docs-model/src/components/state-shape/actions/add-field.ts#addField
 
 ```
 fields: Field[]  # The complete replacement field list, not only the added field.
   name: string  # Unique among siblings.
-  type?: string
-  required?: boolean  # Omitted means required.
-  description?: string
-  fields?: Field[]  # Recurses with the same field contract.
+  type?: string  # Type text rendered in the type column.
+  required?: boolean  # Set false for optional. Omitted marks a required field.
+  description?: string  # Non-obvious fact shown when the field row opens.
+  fields?: Field[]  # Nested child fields following the same Field contract.
 ```
 
 ```json
@@ -117,7 +124,7 @@ fields: Field[]  # The complete replacement field list, not only the added field
       "name": "headerBg",
       "type": "string | { light, dark }",
       "required": false,
-      "description": "Header row background; one value or a per-mode pair."
+      "description": "Header row background as one value or a light/dark pair."
     },
     {
       "name": "slider",
@@ -146,23 +153,23 @@ fields: Field[]  # The complete replacement field list, not only the added field
 
 ## State Schema
 
-The State schema contract element: all state lives in typed props, defined by `StateShapeState` in `packages/docs-model/src/components/state-shape/state.ts`. The type carries no delta text (`carriesText: false`).
+All state lives in typed props defined by `StateShapeState` in `packages/docs-model/src/components/state-shape/state.ts`, following State schema. The type carries no delta text (`carriesText: false`).
 
 **StateShapeState** — packages/docs-model/src/components/state-shape/state.ts#StateShapeState
 
 ```
-name?: string  # Bold header-line label; usually the type name.
-description?: string  # Prose summary of the shape; not part of the markdown render.
-source?: object  # Defining source location; renders as an em-dash suffix on the header line.
-  path: string  # Path of the defining source file.
-  symbol?: string  # Symbol within that file; renders as a #symbol suffix.
-fields: Field[]  # The recursive field tree, in document order.
-  name: string  # Field name; unique among siblings, dot-path addressing depends on it.
-  type?: string  # Type text, drawn in the code theme's type color. String literal members take the string color, and union pipes take the punctuation color.
-  required?: boolean  # false marks the field optional and adds a ? after its name. Omitted or true reads as required.
-  description?: string  # One-liner rendered as a # suffix.
-  fields?: Field[]  # Child fields, rendered two spaces deeper; the node recurses.
-example?: string  # JSON text of an example instance of this shape; renders as the linked example pane.
+name?: string  # Bold header-line label, usually the type name.
+description?: string  # Prose summary of the shape. Omitted from the markdown projection.
+source?: object  # Defining source location rendered as a suffix on the header line.
+  path: string  # Repo-relative path of the defining source file.
+  symbol?: string  # Symbol within that file rendered as a #symbol suffix.
+fields: Field[]  # The recursive field tree in authored order.
+  name: string  # Sibling-unique field name used by dot-path addressing.
+  type?: string  # Type text drawn in the code theme's type color with literal and punctuation highlighting.
+  required?: boolean  # Set false to mark optional with a ? suffix. Omitted or true marks a required field.
+  description?: string  # One-liner rendered as a # suffix in markdown.
+  fields?: Field[]  # Child fields rendered two spaces deeper. The node recurses.
+example?: string  # JSON text of an example instance rendered in the linked example pane.
 ```
 
 ```json
@@ -199,17 +206,17 @@ example?: string  # JSON text of an example instance of this shape; renders as t
 }
 ```
 
-- `fields` is the one required key. `name`, `description`, `source`, and `example` are optional, and `additionalProperties: false` rejects anything else.
+- `fields` is mandatory. `name`, `description`, `source`, and `example` are optional, and `additionalProperties: false` rejects unknown props.
 
-- `Field` is the shared recursive node in `packages/docs-model/src/components/shared/field.ts`, the same node interaction-surface operation params use. `required: false` means optional; omitted or `true` reads as required.
+- `Field` is the shared recursive node in `packages/docs-model/src/components/shared/field.ts` used by interaction-surface parameters. Setting `required: false` marks optional, and omitted or `true` marks a required field.
 
-- A custom check past the schema enforces sibling-unique field names at every level, dot-path addressing depends on it, and that a present `example` parses as JSON.
+- A custom post-schema check enforces sibling-unique names at every level for dot-path addressing, and checks that `example` parses as JSON.
 
 - Reads are tolerant. `readStateShapeFields`, `readStateShapeExample`, and `readStateShapeSource` skip malformed entries instead of throwing.
 
 ## Typed Actions
 
-Four actions instantiate the Typed actions contract element. Params validate against each action's TypeBox schema before `apply()` runs. Every action returns a shallow props patch, `{ fields }` from the tree actions, `{ example }` from `setExample`.
+Four actions instantiate the Typed actions contract element. Parameters validate against each action's TypeBox schema before `apply()` runs. Each action returns a shallow props patch, either `{ fields }` or `{ example }`.
 
 - Dot-path addressing over sibling-unique names:
 
@@ -217,7 +224,7 @@ Four actions instantiate the Typed actions contract element. Params validate aga
 
   - `""` or an omitted path names the root `fields` array.
 
-- `state-shape.addField` inserts a field under the parent named by `path`; `index` defaults to the end, so document order is curated order and survives edits. Duplicate names, among the target siblings or inside the inserted subtree, are rejected.
+- `state-shape.addField` inserts a field under the parent at `path`, defaulting `index` to the end so authored order survives edits. Duplicate sibling names are rejected.
 
 - `state-shape.updateField` patches the field at `path`: `patch.name` renames (uniqueness re-checked), `null` clears `type`/`required`/`description`, and `patch.fields` replaces the whole subtree, `null` removes it.
 
@@ -225,53 +232,109 @@ Four actions instantiate the Typed actions contract element. Params validate aga
 
 - `state-shape.setExample` sets or clears the example. The string must parse as JSON, `null` clears it.
 
-**state-shape, actions**
+**state-shape actions**
 
 ```
-[action] state-shape.addField(field: Field, path?: string, index?: integer) -> StateShapeFieldsPatchPatch  # Insert a field ({ name, type?, required?, description?, fields? }) under the parent named by path; index defaults to the end.
-  field: Field  # The field to insert.
-    name: string
-    type?: string
-    required?: boolean  # false = optional
-    description?: string
-    fields?: Field[]  # Nested children, the node recurses
-  path?: string  # Dot-path of the PARENT field; "" or omitted inserts into the root fields array.
-  index?: integer  # Insert position among the parent's fields; default end.
-  Returns StateShapeFieldsPatchPatch:
+[action] state-shape.addField(field: Field, path?: string, index?: integer) -> StateShapeFieldsPatch  # Insert a field under the parent named by path. Index defaults to the end.
+  field: Field  # The field node to insert.
+    name: string  # Unique field name among siblings.
+    type?: string  # Type text rendered in the type column.
+    required?: boolean  # Set false for optional. Omitted marks a required field.
+    description?: string  # Factual description shown when the row opens.
+    fields?: Field[]  # Nested child fields following the same Field contract.
+  path?: string  # Dot-path of the parent field. Empty or omitted inserts into the root fields array.
+  index?: integer  # Insert position among the parent's fields. Defaults to the end.
+  Example call:
+    state-shape.addField({
+      path: "slider",
+      field: {
+        name: "step",
+        type: "number",
+        description: "Slider increment size.",
+      },
+    })
+  Returns StateShapeFieldsPatch:
     fields: Field[]  # The complete replacement field list, not only the added field.
       name: string  # Unique among siblings.
-      type?: string
-      required?: boolean  # Omitted means required.
-      description?: string
-      fields?: Field[]  # Recurses with the same field contract.
-[action] state-shape.updateField(path: string, patch: object) -> StateShapeFieldsPatchPatch  # Patch the field at path (rename via patch.name; null clears type/required/description; patch.fields replaces the subtree, null removes it).
-  path: string  # Dot-path of the field to patch, e.g. "operations.params".
-  patch: object  # Partial field; patch.name renames, null clears.
-    name?: string  # Rename; must stay unique among siblings.
-    type?: string | null
-    required?: boolean | null
-    description?: string | null
-    fields?: Field[] | null  # Replaces the subtree; null removes it.
-  Returns StateShapeFieldsPatchPatch:
-    fields: Field[]  # The complete replacement field list, not only the added field.
+      type?: string  # Type text rendered in the type column.
+      required?: boolean  # Set false for optional. Omitted marks a required field.
+      description?: string  # Factual description shown when the row opens.
+      fields?: Field[]  # Nested child fields following the same Field contract.
+  Example:
+    {
+      "fields": [
+        {
+          "name": "slider",
+          "type": "object",
+          "fields": [
+            { "name": "step", "type": "number", "description": "Slider increment size." }
+          ]
+        }
+      ]
+    }
+[action] state-shape.updateField(path: string, patch: object) -> StateShapeFieldsPatch  # Patch the field at path. Rename with patch.name, clear scalar props with null, and replace or clear child fields with patch.fields.
+  path: string  # Dot-path of the field to patch, for example "operations.params".
+  patch: object  # Partial field update. Pass patch.name to rename and null to clear optional keys.
+    name?: string  # Replacement name. Must stay unique among siblings.
+    type?: string | null  # New type text, or null to clear it.
+    required?: boolean | null  # New optionality flag, or null to reset to default.
+    description?: string | null  # New description text, or null to clear it.
+    fields?: Field[] | null  # Replacement child field list, or null to remove nested fields.
+  Example call:
+    state-shape.updateField({
+      path: "slider.step",
+      patch: { required: false },
+    })
+  Returns StateShapeFieldsPatch:
+    fields: Field[]  # The complete replacement field list, not only the edited field.
       name: string  # Unique among siblings.
-      type?: string
-      required?: boolean  # Omitted means required.
-      description?: string
-      fields?: Field[]  # Recurses with the same field contract.
-[action] state-shape.removeField(path: string) -> StateShapeFieldsPatchPatch  # Remove the field at path, together with its entire subtree.
-  path: string  # Dot-path of the field to remove, e.g. "operations.params".
-  Returns StateShapeFieldsPatchPatch:
-    fields: Field[]  # The complete replacement field list, not only the added field.
+      type?: string  # Type text rendered in the type column.
+      required?: boolean  # Set false for optional. Omitted marks a required field.
+      description?: string  # Factual description shown when the row opens.
+      fields?: Field[]  # Nested child fields following the same Field contract.
+  Example:
+    {
+      "fields": [
+        {
+          "name": "slider",
+          "type": "object",
+          "fields": [
+            { "name": "step", "type": "number", "required": false, "description": "Slider increment size." }
+          ]
+        }
+      ]
+    }
+[action] state-shape.removeField(path: string) -> StateShapeFieldsPatch  # Remove the field at path together with its entire subtree.
+  path: string  # Dot-path of the field to remove, for example "operations.params".
+  Example call:
+    state-shape.removeField({
+      path: "slider.step",
+    })
+  Returns StateShapeFieldsPatch:
+    fields: Field[]  # The complete replacement field list after removal.
       name: string  # Unique among siblings.
-      type?: string
-      required?: boolean  # Omitted means required.
-      description?: string
-      fields?: Field[]  # Recurses with the same field contract.
-[action] state-shape.setExample(example: string | null) -> StateShapePatch  # Set the JSON example instance rendered beside the field tree (example must parse as JSON; null clears it).
-  example: string | null  # JSON text of an example instance of this shape; null clears the example.
+      type?: string  # Type text rendered in the type column.
+      required?: boolean  # Set false for optional. Omitted marks a required field.
+      description?: string  # Factual description shown when the row opens.
+      fields?: Field[]  # Nested child fields following the same Field contract.
+  Example:
+    {
+      "fields": [
+        { "name": "slider", "type": "object", "fields": [] }
+      ]
+    }
+[action] state-shape.setExample(example: string | null) -> StateShapePatch  # Set or clear the JSON example rendered beside the field tree. Non-null strings must parse as JSON.
+  example: string | null  # JSON text of an example instance, or null to clear the example pane.
+  Example call:
+    state-shape.setExample({
+      example: "{\"accent\":\"#6d4cf0\"}",
+    })
   Returns StateShapePatch:
-    example?: string  # JSON text of an example instance of this shape; renders as the linked example pane.
+    example?: string  # Updated JSON example text rendered in the linked example pane.
+  Example:
+    {
+      "example": "{\"accent\":\"#6d4cf0\"}"
+    }
 ```
 
 ## Doc Renderer
@@ -286,7 +349,7 @@ Four actions instantiate the Typed actions contract element. Params validate aga
 
     - The name takes the key color with a punctuation-colored `?` right after it when the field is optional.
 
-    - A field with no `?` is required, and the block prints no legend line for this.
+    - A field without `?` is a required field, and the block prints no legend line for this.
 
   - A name of several words, such as `kind "command" adds`, colors a quoted word as a string literal and each later word as a keyword.
 
@@ -328,7 +391,7 @@ Four actions instantiate the Typed actions contract element. Params validate aga
 
   - The descriptor reads `fields` and `source` strictly: any malformed entry renders the invalid-block placeholder.
 
-  - `example` is read tolerantly: present-but-invalid JSON falls back to the single-pane tree. Schema validation reports it at authoring time.
+  - The renderer reads `example` tolerantly and falls back to the single-pane tree on invalid JSON. Schema validation catches invalid JSON at authoring time.
 
 - Descriptions
 
@@ -356,25 +419,25 @@ In the editor the block is a ProseMirror atom leaf (`docStateShape`) rendered re
 
 ## Agent Renderer
 
-The Agent renderer contract element: a deterministic markdown projection.
+The Agent renderer projects each block as deterministic markdown in three parts.
 
-- Header line: `**<name>**`, with ` — <path>#<symbol>` appended when a source is present; without a name the source stands alone as `— <path>`.
+1. The header line prints `**<name>**` with ` — <path>#<symbol>` when a source exists. Without a name, the source stands alone as `— <path>`.
 
-- Then a bare fence, one line per field in the shared field-line grammar: two-space indent per nesting depth, `<name><? when required: false>: <type>  # <description>`.
+2. A bare fence prints one line per field with two-space nesting indent: `<name><? when required: false>: <type>  # <description>`.
 
-- When a valid `example` is present, a blank line and a `json` fence follow, pretty-printed through `printJsonLines`. The tolerant read drops a non-JSON example, so a malformed prop renders no fence rather than crashing.
+3. When a valid `example` exists, a blank line and a `json` fence pretty-printed by `printJsonLines` follow. Tolerant reads drop invalid JSON instead of crashing.
 
 Projected, the live Example above is the header line `**TableTheme**` plus this field fence:
 
-```
+```text
 accent: string  # Accent rule color.
-headerBg?: string | { light, dark }  # Header row background; one value or a per-mode pair.
+headerBg?: string | { light, dark }  # Header row background as one value or a light/dark pair.
 slider?: object  # Numeric control metadata.
-  kind: "color" | "length" | "number"
-  max?: number
+  kind: "color" | "length" | "number"  # Control category that picks the style rail widget.
+  max?: number  # Upper bound of the slider range.
 ```
 
-and this `json` fence:
+The example value projects as the following `json` fence.
 
 ```json
 {
@@ -396,26 +459,27 @@ The Theming contract sets `components/state-shape.json` in the active theme fold
 
 | Key | CSS variable | Styles |
 | --- | --- | --- |
-| border | --docs-shape-border | Card border |
-| bg | --docs-shape-bg | Card background |
-| name | --docs-shape-name | Field names, in the key color |
-| type | --docs-shape-type | Field types, in the type color |
+| border | --docs-shape-border | Card border color |
+| bg | --docs-shape-bg | Card background color |
+| name | --docs-shape-name | Field names in the key syntax color |
+| type | --docs-shape-type | Field types in the type syntax color |
 | muted | --docs-shape-muted | Type punctuation and union pipes |
-| optionalFg | --docs-shape-optional-fg | The optional `?` marker |
-| optionalBg | --docs-shape-optional-bg | Optional marker background |
-| rule | --docs-shape-rule | Hairlines: header underline, top-level row dividers, pane split |
-| headerBg | --docs-shape-header-bg | Header row background |
-| descFg | --docs-shape-desc-fg | Description tooltip text, and description text in print |
+| optionalFg | --docs-shape-optional-fg | Optional ? marker color |
+| rule | --docs-shape-rule | Header underline, row dividers, and pane split hairlines |
+| headerBg | --docs-shape-header-bg | Header row background color |
+| headerFg | --docs-shape-header-fg | Header row text color |
+| headerRule | --docs-shape-header-rule | Header bottom rule color |
+| descFg | --docs-shape-desc-fg | Open description text color |
 | childRule | --docs-shape-child-rule | Elbow connectors of nested fields |
-| rowPad | --docs-shape-row-pad | Top-level row vertical padding, a 4–16 px length slider with a 9 px default |
+| rowPad | --docs-shape-row-pad | Field row vertical padding (0 to 24px, default 5px) |
 
-Example-pane and range-chip linking styles come from the shared linking theme component (`components/linking.json`), registered once for every linked panel: Zebra stripe (`zebra` → `--docs-zebra`), Link highlight (`highlight` → `--docs-link-bg`), Pin & rail (`pin` → `--docs-link-pin`).
+Linking styles come from `components/linking.json` and apply to every linked panel. They set `zebra` (`--docs-zebra`), `highlight` (`--docs-link-bg`), and `pin` (`--docs-link-pin`).
 
 ## Agent Adapter
 
 The type uses the default adapter, no agent of its own. The contract is Agent adapter. The four typed actions ride `componentAction` ops in the doc-op vocabulary (`packages/docs-model/src/doc-ops.ts`).
 
-- A `componentAction` names the registry key (`"state-shape.addField"`), resolves the action, validates params, and runs `apply()` against the target block.
+- A `componentAction` names the registry key (`"state-shape.addField"`), resolves the action, validates parameters, and runs `apply()` against the target block.
 
 - The returned props patch runs through the existing `updateBlock` path. Merge semantics are single-sourced, the block id is preserved, and the inverse is the usual `updateBlock` inverse.
 
@@ -427,11 +491,11 @@ These block-specific checks run under Lints and Checks when an agent writes or c
 
 **Block Lints and Checks**
 
-| Rule ID | Engine | Policy | What It Checks |
-| --- | --- | --- | --- |
-| `state-shape.example-consistency` | Rules | Gate | Include every required field in props.example and omit keys not declared in props.fields |
-| `state-shape.example-missing` | Rules | Gate | Include a valid JSON example instance in props.example on every State Shape that lists |
-| `state-shape.field-description` | Rules | Gate | Give every State Shape field and nested child field a non-empty description |
-| `state-shape.name` | Rules | Gate | Set props.name to the type or record name on every State Shape |
-| `state-shape.source` | Rules | Advise | Set props.source to the defining repo-relative file path and symbol when backed by source |
-| `judge.state-shape-description-value` | Judge | Advise | Start each field description with a real fact (format, unit, default, constraint, null meaning, |
+| Rule ID | Enforcement | What It Checks |
+| --- | --- | --- |
+| state-shape.example-consistency | Rules gate | Include every required field in props.example and omit keys not declared in props.fields |
+| state-shape.example-missing | Rules gate | Include a valid JSON example instance in props.example on every State Shape that lists fields |
+| state-shape.field-description | Rules gate | Give every State Shape field and nested child field a non-empty description |
+| state-shape.name | Rules gate | Set props.name to the type or record name on every State Shape |
+| state-shape.source | Rules advise | Set props.source to the defining repo-relative file path and symbol when backed by source |
+| judge.state-shape-description-value | Judge advise | Start each field description with a real fact such as format, unit, default, constraint, or null meaning |

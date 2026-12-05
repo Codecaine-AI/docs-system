@@ -10,7 +10,6 @@
       "props": {},
       "children": [
         "b-22-interaction-surface-lead-2",
-        "component-worked-example-rule",
         "operation-description-authoring",
         "write-operation-h",
         "write-operation-lead",
@@ -52,7 +51,6 @@
         "b-22-is-fam-agentr-detail-li",
         "b-22-is-fam-agentr-names-li",
         "b-22-interaction-surface-proj-example-9",
-        "pm-mu32h87j-1-qk3ilt",
         "b-22-interaction-surface-theming-heading",
         "b-22-interaction-surface-theming-para",
         "b-22-interaction-surface-theming-table",
@@ -69,7 +67,6 @@
         "event-example-note",
         "approved-design",
         "approved-design-record",
-        "approved-design-descriptions",
         "approved-design-scope",
         "h-lints-and-checks",
         "p-lints-and-checks",
@@ -82,7 +79,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The interaction-surface component owns one block type, "
+          "insert": "The interaction-surface component owns "
         },
         {
           "insert": "interaction-surface",
@@ -91,7 +88,7 @@
           }
         },
         {
-          "insert": ": the operation list of the "
+          "insert": ", the operation list of the "
         },
         {
           "insert": "block vocabulary",
@@ -103,7 +100,7 @@
           }
         },
         {
-          "insert": ". A surface lists the named operations by which a state or system is changed, queried, or observed, operation signatures on a state, not HTTP endpoints. When documenting agentic systems it is one of the three types that carry the whole model: a "
+          "insert": ". Each block lists named operations that change, query, or observe a state or system. Together with "
         },
         {
           "insert": "state-shape",
@@ -115,7 +112,7 @@
           }
         },
         {
-          "insert": " block holds the state, shape and example instance side by side, the interaction-surface lists the operations on it, and "
+          "insert": " and annotated "
         },
         {
           "insert": "code",
@@ -127,18 +124,7 @@
           }
         },
         {
-          "insert": " blocks hold the source evidence. State first, then operations."
-        }
-      ],
-      "children": []
-    },
-    "component-worked-example-rule": {
-      "id": "component-worked-example-rule",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "When creating or revising a worked component example, show the relevant state shape with a concrete instance, the real operation signature, and its returned shape beside example data. Use one consistent scenario across all three. Verify fields and return semantics against source. Identify whether the result is a props patch, full state, or response envelope. For void, primitive, or event results, document the actual result or payload instead of inventing an object. Descriptions should add non-obvious information."
+          "insert": " blocks, it documents state first, then operations, then source evidence."
         }
       ],
       "children": []
@@ -149,7 +135,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Descriptions should add non-obvious information about operations, parameters, and returned fields. Omit text that only expands a name, repeats a type, or says an ID is an identifier. Keep constraints, defaults, side effects, failure behavior, lifecycle rules, and other facts the signature does not express. Follow the "
+          "insert": "Descriptions must add non-obvious facts about operations, parameters, and returned fields. Omit text that only expands a name or repeats a type. Keep constraints, defaults, side effects, refusal behavior, and lifecycle rules, following the "
         },
         {
           "insert": "State Shape description rule",
@@ -161,7 +147,7 @@
           }
         },
         {
-          "insert": ". Do not invent details to fill missing descriptions."
+          "insert": ". Never invent details to fill a blank."
         }
       ],
       "children": []
@@ -227,7 +213,7 @@
       "props": {},
       "text": [
         {
-          "insert": "For one action of a reducer that takes a tagged union, name the operation by its real call with the type literal, such as "
+          "insert": "For a tagged-union reducer, write the literal call such as "
         },
         {
           "insert": "docPeekReducer(state, { type: \"open\" })",
@@ -236,7 +222,7 @@
           }
         },
         {
-          "insert": ". The row then prints the name as written, with no "
+          "insert": ". The row prints it verbatim without "
         },
         {
           "insert": "(…)",
@@ -245,7 +231,7 @@
           }
         },
         {
-          "insert": " after it."
+          "insert": "."
         }
       ],
       "children": []
@@ -384,7 +370,7 @@
       "props": {},
       "text": [
         {
-          "insert": "For a union keyed on one field, keep the fields flat and type that field with its literal values, such as "
+          "insert": "For a tagged union, keep fields flat and list the tag's literal values such as "
         },
         {
           "insert": "true | false",
@@ -406,7 +392,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Start the description of each field that only one branch has with that branch, such as \"Only when ok is true.\""
+          "insert": "Start branch-only field descriptions with the branch condition, such as \"Only when ok is true.\""
         }
       ],
       "children": []
@@ -442,35 +428,41 @@
         "example": "{\n  \"entries\": [\n    {\n      \"path\": \"src/index.ts\"\n    }\n  ]\n}",
         "fields": [
           {
-            "name": "entries",
-            "type": "FileTreeEntry[]",
-            "description": "Paths are unique; array order controls document order.",
+            "description": "Paths are unique, and array order sets render order.",
             "fields": [
               {
+                "description": "No leading \"./\". A trailing \"/\" marks an explicit folder.",
                 "name": "path",
-                "type": "string",
-                "description": "No leading \"./\"; a trailing \"/\" marks a directory."
+                "type": "string"
               },
               {
+                "description": "Short inline note printed beside the path.",
                 "name": "note",
-                "type": "string",
-                "required": false
-              },
-              {
-                "name": "change",
-                "type": "\"added\" | \"removed\" | \"modified\" | \"renamed\"",
-                "required": false
-              },
-              {
-                "name": "from",
-                "type": "string",
                 "required": false,
-                "description": "Previous path when renamed."
+                "type": "string"
+              },
+              {
+                "description": "Optional diff marker rendered as a badge.",
+                "name": "change",
+                "required": false,
+                "type": "\"added\" | \"removed\" | \"modified\" | \"renamed\""
+              },
+              {
+                "description": "Previous path when renamed.",
+                "name": "from",
+                "required": false,
+                "type": "string"
               }
-            ]
+            ],
+            "name": "entries",
+            "type": "FileTreeEntry[]"
           }
         ],
-        "name": "FileTreeState"
+        "name": "FileTreeState",
+        "source": {
+          "path": "packages/docs-model/src/components/file-tree/state.ts",
+          "symbol": "FileTreeState"
+        }
       },
       "children": []
     },
@@ -480,112 +472,116 @@
       "props": {
         "operations": [
           {
-            "name": "file-tree.addEntry",
             "description": "Duplicate paths are rejected. Returns the props patch, not the action success envelope.",
+            "exampleCall": "file-tree.addEntry({\n  path: \"src/config.ts\",\n  change: \"added\",\n})",
+            "kind": "action",
+            "name": "file-tree.addEntry",
             "params": [
               {
+                "description": "Slash-separated path without leading \"./\". A trailing \"/\" marks an explicit folder.",
                 "name": "path",
-                "type": "string",
                 "required": true,
-                "description": "/-separated path, no leading \"./\"; a trailing \"/\" marks an explicit directory."
+                "type": "string"
               },
               {
+                "description": "Short annotation rendered after the path.",
                 "name": "note",
-                "type": "string",
                 "required": false,
-                "description": "Short annotation rendered after the path."
+                "type": "string"
               },
               {
+                "description": "Change marker rendered as a badge.",
                 "name": "change",
-                "type": "\"added\" | \"removed\" | \"modified\" | \"renamed\"",
                 "required": false,
-                "description": "Change marker rendered as a badge."
+                "type": "\"added\" | \"removed\" | \"modified\" | \"renamed\""
               }
             ],
-            "returns": "FileTreeEntriesPatch",
             "returnShape": {
+              "example": "{\n  \"entries\": [\n    {\n      \"path\": \"src/index.ts\"\n    },\n    {\n      \"path\": \"src/config.ts\",\n      \"change\": \"added\"\n    }\n  ]\n}",
               "fields": [
                 {
-                  "name": "entries",
-                  "type": "FileTreeEntry[]",
                   "description": "The complete replacement list after the operation.",
                   "fields": [
                     {
+                      "description": "No leading \"./\". A trailing \"/\" marks an explicit folder.",
                       "name": "path",
-                      "type": "string",
-                      "description": "No leading \"./\"; a trailing \"/\" marks a directory."
+                      "type": "string"
                     },
                     {
+                      "description": "Short inline note printed beside the path.",
                       "name": "note",
-                      "type": "string",
-                      "required": false
-                    },
-                    {
-                      "name": "change",
-                      "type": "\"added\" | \"removed\" | \"modified\" | \"renamed\"",
-                      "required": false
-                    },
-                    {
-                      "name": "from",
-                      "type": "string",
                       "required": false,
-                      "description": "Previous path when renamed."
+                      "type": "string"
+                    },
+                    {
+                      "description": "Optional diff marker rendered as a badge.",
+                      "name": "change",
+                      "required": false,
+                      "type": "\"added\" | \"removed\" | \"modified\" | \"renamed\""
+                    },
+                    {
+                      "description": "Previous path when renamed.",
+                      "name": "from",
+                      "required": false,
+                      "type": "string"
                     }
-                  ]
+                  ],
+                  "name": "entries",
+                  "type": "FileTreeEntry[]"
                 }
-              ],
-              "example": "{\n  \"entries\": [\n    {\n      \"path\": \"src/index.ts\"\n    },\n    {\n      \"path\": \"src/config.ts\",\n      \"change\": \"added\"\n    }\n  ]\n}"
+              ]
             },
-            "exampleCall": "file-tree.addEntry({\n  path: \"src/config.ts\",\n  change: \"added\",\n})",
-            "kind": "action"
+            "returns": "FileTreeEntriesPatch"
           },
           {
-            "name": "file-tree.removeEntry",
             "description": "Removes only the exact matching path. Returns the props patch.",
+            "exampleCall": "file-tree.removeEntry({\n  path: \"src/index.ts\",\n})",
+            "kind": "action",
+            "name": "file-tree.removeEntry",
             "params": [
               {
+                "description": "Exact path of the entry to remove.",
                 "name": "path",
-                "type": "string",
                 "required": true,
-                "description": "Exact path of the entry to remove."
+                "type": "string"
               }
             ],
-            "returns": "FileTreeEntriesPatch",
             "returnShape": {
+              "example": "{\n  \"entries\": []\n}",
               "fields": [
                 {
-                  "name": "entries",
-                  "type": "FileTreeEntry[]",
                   "description": "The complete replacement list after the operation.",
                   "fields": [
                     {
+                      "description": "No leading \"./\". A trailing \"/\" marks an explicit folder.",
                       "name": "path",
-                      "type": "string",
-                      "description": "No leading \"./\"; a trailing \"/\" marks a directory."
+                      "type": "string"
                     },
                     {
+                      "description": "Short inline note printed beside the path.",
                       "name": "note",
-                      "type": "string",
-                      "required": false
-                    },
-                    {
-                      "name": "change",
-                      "type": "\"added\" | \"removed\" | \"modified\" | \"renamed\"",
-                      "required": false
-                    },
-                    {
-                      "name": "from",
-                      "type": "string",
                       "required": false,
-                      "description": "Previous path when renamed."
+                      "type": "string"
+                    },
+                    {
+                      "description": "Optional diff marker rendered as a badge.",
+                      "name": "change",
+                      "required": false,
+                      "type": "\"added\" | \"removed\" | \"modified\" | \"renamed\""
+                    },
+                    {
+                      "description": "Previous path when renamed.",
+                      "name": "from",
+                      "required": false,
+                      "type": "string"
                     }
-                  ]
+                  ],
+                  "name": "entries",
+                  "type": "FileTreeEntry[]"
                 }
-              ],
-              "example": "{\n  \"entries\": []\n}"
+              ]
             },
-            "exampleCall": "file-tree.removeEntry({\n  path: \"src/index.ts\",\n})",
-            "kind": "action"
+            "returns": "FileTreeEntriesPatch"
           }
         ],
         "title": "file-tree entry operations"
@@ -609,102 +605,105 @@
       "id": "b-22-interaction-surface-shape-4",
       "type": "state-shape",
       "props": {
-        "example": "{\n  \"title\": \"file-tree, entry operations\",\n  \"operations\": [\n    {\n      \"name\": \"file-tree.removeEntry\",\n      \"description\": \"Remove the entry with the given path from the file tree.\",\n      \"params\": [\n        {\n          \"name\": \"path\",\n          \"type\": \"string\",\n          \"required\": true,\n          \"description\": \"Exact path of the entry to remove.\"\n        }\n      ],\n      \"returns\": \"props patch: { entries }\"\n    }\n  ]\n}",
+        "example": "{\n  \"title\": \"file-tree, entry operations\",\n  \"operations\": [\n    {\n      \"name\": \"file-tree.removeEntry\",\n      \"description\": \"Remove the entry with the given path from the file tree.\",\n      \"params\": [\n        {\n          \"name\": \"path\",\n          \"type\": \"string\",\n          \"required\": true,\n          \"description\": \"Exact path of the entry to remove.\"\n        }\n      ],\n      \"returns\": \"FileTreeEntriesPatch\"\n    }\n  ]\n}",
         "fields": [
           {
+            "description": "Optional bold caption above the surface.",
             "name": "title",
-            "type": "string",
             "required": false,
-            "description": "Optional bold caption above the surface."
+            "type": "string"
           },
           {
-            "name": "operations",
-            "type": "Operation[]",
-            "description": "Operation signatures, in document order.",
+            "description": "Operation signatures in authored order.",
             "fields": [
               {
+                "description": "Operation signature name, for example \"file-tree.addEntry\".",
                 "name": "name",
-                "type": "string",
-                "description": "Operation signature name, e.g. \"file-tree.addEntry\"."
+                "type": "string"
               },
               {
+                "description": "Constraints or behavior not already clear from the signature.",
                 "name": "description",
-                "type": "string",
                 "required": false,
-                "description": "Only constraints or behavior not already clear from the signature."
+                "type": "string"
               },
               {
-                "name": "params",
-                "type": "Field[]",
-                "required": false,
-                "description": "Shared recursive Field nodes; required: false means optional.",
+                "description": "Shared recursive Field nodes. Pass false on the optionality flag to mark an optional parameter.",
                 "fields": [
                   {
+                    "description": "Parameter name shown in the signature and ledger.",
                     "name": "name",
                     "type": "string"
                   },
                   {
+                    "description": "Type text rendered in the type column.",
                     "name": "type",
-                    "type": "string",
-                    "required": false
+                    "required": false,
+                    "type": "string"
                   },
                   {
+                    "description": "Set false for optional. Omitted marks a mandatory parameter.",
                     "name": "required",
-                    "type": "boolean",
                     "required": false,
-                    "description": "false = optional"
+                    "type": "boolean"
                   },
                   {
+                    "description": "Factual constraint or meaning shown when the row opens.",
                     "name": "description",
-                    "type": "string",
-                    "required": false
+                    "required": false,
+                    "type": "string"
                   },
                   {
+                    "description": "Nested parameter fields. The node recurses.",
                     "name": "fields",
-                    "type": "Field[]",
                     "required": false,
-                    "description": "Nested params, the node recurses"
+                    "type": "Field[]"
                   }
-                ]
+                ],
+                "name": "params",
+                "required": false,
+                "type": "Field[]"
               },
               {
+                "description": "Return type name or primitive yielded by the operation.",
                 "name": "returns",
-                "type": "string",
                 "required": false,
-                "description": "What the operation returns/yields."
+                "type": "string"
               },
               {
+                "description": "Omitted defaults to action. All three kinds show a badge.",
                 "name": "kind",
-                "type": "\"action\" | \"query\" | \"event\"",
                 "required": false,
-                "description": "Omitted means action. All three kinds have an explicit badge."
+                "type": "\"action\" | \"query\" | \"event\""
               },
               {
-                "name": "returnShape",
-                "type": "ReturnShape",
-                "required": false,
-                "description": "Known object result; omit for void, primitive values, or an unsubscribe function.",
+                "description": "Known object result. Omit for void, primitives, or an unsubscribe callback.",
                 "fields": [
                   {
+                    "description": "Uses the same recursive field nodes as State Shape.",
                     "name": "fields",
-                    "type": "Field[]",
-                    "description": "Uses the same recursive field nodes as State Shape."
+                    "type": "Field[]"
                   },
                   {
+                    "description": "JSON instance of the returned object.",
                     "name": "example",
-                    "type": "string",
                     "required": false,
-                    "description": "JSON instance of the returned object."
+                    "type": "string"
                   }
-                ]
+                ],
+                "name": "returnShape",
+                "required": false,
+                "type": "ReturnShape"
               },
               {
+                "description": "Code text of one real call with literal values shown beside open parameters. An empty string is dropped.",
                 "name": "exampleCall",
-                "type": "string",
                 "required": false,
-                "description": "Code text of one real call with literal values, shown beside the parameters of an open row. An empty string is dropped. The interaction-surface lint flags an operation without one."
+                "type": "string"
               }
-            ]
+            ],
+            "name": "operations",
+            "type": "Operation[]"
           }
         ],
         "name": "InteractionSurfaceState",
@@ -768,7 +767,7 @@
           }
         },
         {
-          "insert": " are the shared recursive "
+          "insert": " uses the shared recursive "
         },
         {
           "insert": "Field",
@@ -777,7 +776,7 @@
           }
         },
         {
-          "insert": " node, the same node state-shape fields use ("
+          "insert": " node from "
         },
         {
           "insert": "packages/docs-model/src/components/shared/field.ts",
@@ -789,43 +788,7 @@
           }
         },
         {
-          "insert": "): a name plus optional "
-        },
-        {
-          "insert": "type",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "required",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "description",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", and nested "
-        },
-        {
-          "insert": "fields",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". "
+          "insert": ". Setting "
         },
         {
           "insert": "required: false",
@@ -834,7 +797,7 @@
           }
         },
         {
-          "insert": " means optional; omitted or "
+          "insert": " marks optional, and omitted or "
         },
         {
           "insert": "true",
@@ -843,7 +806,7 @@
           }
         },
         {
-          "insert": " reads as required."
+          "insert": " marks a required field."
         }
       ],
       "children": []
@@ -913,7 +876,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Three actions maintain the "
+          "insert": "Three actions keep the "
         },
         {
           "insert": "operations",
@@ -922,7 +885,7 @@
           }
         },
         {
-          "insert": " array. The surface below documents itself, and its examples start from a surface that holds only "
+          "insert": " array updated. The surface below documents itself from a starting state holding only "
         },
         {
           "insert": "file-tree.addEntry",
@@ -942,240 +905,271 @@
       "props": {
         "operations": [
           {
+            "description": "Append a new operation to the surface. Rejects duplicate operation names.",
+            "exampleCall": "interaction-surface.addOperation({\n  name: \"file-tree.removeEntry\",\n  params: [{ name: \"path\", type: \"string\" }],\n  returns: \"FileTreeEntriesPatch\",\n  kind: \"action\",\n})",
+            "kind": "action",
             "name": "interaction-surface.addOperation",
-            "description": "Rejects duplicate operation names.",
             "params": [
               {
+                "description": "Unique operation name within this block.",
                 "name": "name",
-                "type": "string",
-                "required": true
+                "required": true,
+                "type": "string"
               },
               {
+                "description": "Behavior, refusals, and side effects not shown by the signature.",
                 "name": "description",
-                "type": "string",
-                "required": false
-              },
-              {
-                "name": "params",
-                "type": "array",
-                "required": false
-              },
-              {
-                "name": "returns",
-                "type": "string",
-                "required": false
-              },
-              {
-                "name": "kind",
-                "type": "string",
-                "required": false
-              },
-              {
-                "name": "returnShape",
-                "type": "ReturnShape",
                 "required": false,
+                "type": "string"
+              },
+              {
+                "description": "Ordered parameter Field definitions for the operation.",
+                "name": "params",
+                "required": false,
+                "type": "Field[]"
+              },
+              {
+                "description": "Type name or primitive returned by the operation.",
+                "name": "returns",
+                "required": false,
+                "type": "string"
+              },
+              {
+                "description": "Category badge: action, query, or event. Defaults to action.",
+                "name": "kind",
+                "required": false,
+                "type": "\"action\" | \"query\" | \"event\""
+              },
+              {
+                "description": "Structured object return contract and matching JSON example.",
                 "fields": [
                   {
+                    "description": "Returned object fields using recursive Field nodes.",
                     "name": "fields",
                     "type": "Field[]"
                   },
                   {
+                    "description": "Valid JSON string matching the exact result of exampleCall.",
                     "name": "example",
-                    "type": "string",
-                    "required": false
+                    "required": false,
+                    "type": "string"
                   }
-                ]
+                ],
+                "name": "returnShape",
+                "required": false,
+                "type": "ReturnShape"
               },
               {
+                "description": "One real call with literal values. Pass a non-empty string or omit it.",
                 "name": "exampleCall",
-                "type": "string",
                 "required": false,
-                "description": "One real call with literal values. Leave it out or pass a nonempty string, because the action refuses an empty one."
+                "type": "string"
               }
             ],
-            "returns": "InteractionSurfacePatch",
             "returnShape": {
+              "example": "{\n  \"operations\": [\n    {\n      \"name\": \"file-tree.addEntry\",\n      \"kind\": \"action\"\n    },\n    {\n      \"name\": \"file-tree.removeEntry\",\n      \"params\": [\n        {\n          \"name\": \"path\",\n          \"type\": \"string\"\n        }\n      ],\n      \"returns\": \"FileTreeEntriesPatch\",\n      \"kind\": \"action\"\n    }\n  ]\n}",
               "fields": [
                 {
-                  "name": "operations",
-                  "type": "Operation[]",
-                  "description": "The complete replacement operation list, not only the changed operation.",
+                  "description": "The complete replacement operation list, not only the added operation.",
                   "fields": [
                     {
+                      "description": "Unique operation name.",
                       "name": "name",
                       "type": "string"
                     },
                     {
+                      "description": "Operation behavior and refusals.",
                       "name": "description",
-                      "type": "string",
-                      "required": false
+                      "required": false,
+                      "type": "string"
                     },
                     {
+                      "description": "Parameter Field nodes.",
                       "name": "params",
-                      "type": "Field[]",
-                      "required": false
+                      "required": false,
+                      "type": "Field[]"
                     },
                     {
+                      "description": "Return type text.",
                       "name": "returns",
-                      "type": "string",
-                      "required": false
+                      "required": false,
+                      "type": "string"
                     },
                     {
+                      "description": "Operation category badge.",
                       "name": "kind",
-                      "type": "\"action\" | \"query\" | \"event\"",
-                      "required": false
+                      "required": false,
+                      "type": "\"action\" | \"query\" | \"event\""
                     }
-                  ]
+                  ],
+                  "name": "operations",
+                  "type": "Operation[]"
                 }
-              ],
-              "example": "{\n  \"operations\": [\n    {\n      \"name\": \"file-tree.addEntry\",\n      \"kind\": \"action\"\n    },\n    {\n      \"name\": \"file-tree.removeEntry\",\n      \"params\": [\n        {\n          \"name\": \"path\",\n          \"type\": \"string\"\n        }\n      ],\n      \"returns\": \"FileTreeEntriesPatch\",\n      \"kind\": \"action\"\n    }\n  ]\n}"
+              ]
             },
-            "exampleCall": "interaction-surface.addOperation({\n  name: \"file-tree.removeEntry\",\n  params: [{ name: \"path\", type: \"string\" }],\n  returns: \"FileTreeEntriesPatch\",\n  kind: \"action\",\n})",
-            "kind": "action"
+            "returns": "InteractionSurfacePatch"
           },
           {
+            "description": "Patch an existing operation in place. Pass null on optional patch keys to clear them.",
+            "exampleCall": "interaction-surface.updateOperation({\n  name: \"file-tree.removeEntry\",\n  patch: { description: \"Removes only the exact matching path.\" },\n})",
+            "kind": "action",
             "name": "interaction-surface.updateOperation",
-            "description": "Renames in place. Null clears description, params, returns, returnShape, exampleCall, or kind.",
             "params": [
               {
+                "description": "Exact name of the operation to update.",
                 "name": "name",
-                "type": "string",
-                "required": true
+                "required": true,
+                "type": "string"
               },
               {
-                "name": "patch",
-                "type": "object",
-                "required": true,
+                "description": "Partial operation fields to update or clear with null.",
                 "fields": [
                   {
+                    "description": "New unique operation name.",
                     "name": "name",
-                    "type": "string",
                     "required": false,
-                    "description": "New operation name."
+                    "type": "string"
                   },
                   {
+                    "description": "Updated description text, or null to clear it.",
                     "name": "description",
-                    "type": "string | null",
-                    "required": false
-                  },
-                  {
-                    "name": "params",
-                    "type": "Field[] | null",
-                    "required": false
-                  },
-                  {
-                    "name": "returns",
-                    "type": "string | null",
-                    "required": false
-                  },
-                  {
-                    "name": "returnShape",
-                    "type": "ReturnShape | null",
-                    "required": false
-                  },
-                  {
-                    "name": "exampleCall",
-                    "type": "string | null",
                     "required": false,
-                    "description": "One real call with literal values. Null removes it."
+                    "type": "string | null"
                   },
                   {
+                    "description": "Replacement parameter list, or null to clear parameters.",
+                    "name": "params",
+                    "required": false,
+                    "type": "Field[] | null"
+                  },
+                  {
+                    "description": "Updated return type text, or null to clear it.",
+                    "name": "returns",
+                    "required": false,
+                    "type": "string | null"
+                  },
+                  {
+                    "description": "Updated object return contract, or null to clear it.",
+                    "name": "returnShape",
+                    "required": false,
+                    "type": "ReturnShape | null"
+                  },
+                  {
+                    "description": "One real call with literal values, or null to remove it.",
+                    "name": "exampleCall",
+                    "required": false,
+                    "type": "string | null"
+                  },
+                  {
+                    "description": "Updated kind badge, or null to reset to action.",
                     "name": "kind",
-                    "type": "\"action\" | \"query\" | \"event\" | null",
-                    "required": false
+                    "required": false,
+                    "type": "\"action\" | \"query\" | \"event\" | null"
                   }
-                ]
+                ],
+                "name": "patch",
+                "required": true,
+                "type": "object"
               }
             ],
-            "returns": "InteractionSurfacePatch",
             "returnShape": {
+              "example": "{\n  \"operations\": [\n    {\n      \"name\": \"file-tree.addEntry\",\n      \"kind\": \"action\"\n    },\n    {\n      \"name\": \"file-tree.removeEntry\",\n      \"description\": \"Removes only the exact matching path.\",\n      \"params\": [\n        {\n          \"name\": \"path\",\n          \"type\": \"string\"\n        }\n      ],\n      \"returns\": \"FileTreeEntriesPatch\",\n      \"kind\": \"action\"\n    }\n  ]\n}",
               "fields": [
                 {
-                  "name": "operations",
-                  "type": "Operation[]",
-                  "description": "The complete replacement operation list, not only the changed operation.",
+                  "description": "The complete replacement operation list after patching.",
                   "fields": [
                     {
+                      "description": "Unique operation name.",
                       "name": "name",
                       "type": "string"
                     },
                     {
+                      "description": "Operation behavior and refusals.",
                       "name": "description",
-                      "type": "string",
-                      "required": false
+                      "required": false,
+                      "type": "string"
                     },
                     {
+                      "description": "Parameter Field nodes.",
                       "name": "params",
-                      "type": "Field[]",
-                      "required": false
+                      "required": false,
+                      "type": "Field[]"
                     },
                     {
+                      "description": "Return type text.",
                       "name": "returns",
-                      "type": "string",
-                      "required": false
+                      "required": false,
+                      "type": "string"
                     },
                     {
+                      "description": "Operation category badge.",
                       "name": "kind",
-                      "type": "\"action\" | \"query\" | \"event\"",
-                      "required": false
+                      "required": false,
+                      "type": "\"action\" | \"query\" | \"event\""
                     }
-                  ]
+                  ],
+                  "name": "operations",
+                  "type": "Operation[]"
                 }
-              ],
-              "example": "{\n  \"operations\": [\n    {\n      \"name\": \"file-tree.addEntry\",\n      \"kind\": \"action\"\n    },\n    {\n      \"name\": \"file-tree.removeEntry\",\n      \"description\": \"Removes only the exact matching path.\",\n      \"params\": [\n        {\n          \"name\": \"path\",\n          \"type\": \"string\"\n        }\n      ],\n      \"returns\": \"FileTreeEntriesPatch\",\n      \"kind\": \"action\"\n    }\n  ]\n}"
+              ]
             },
-            "exampleCall": "interaction-surface.updateOperation({\n  name: \"file-tree.removeEntry\",\n  patch: { description: \"Removes only the exact matching path.\" },\n})",
-            "kind": "action"
+            "returns": "InteractionSurfacePatch"
           },
           {
-            "name": "interaction-surface.removeOperation",
             "description": "Remove the operation with the given name from the surface.",
+            "exampleCall": "interaction-surface.removeOperation({\n  name: \"file-tree.removeEntry\",\n})",
+            "kind": "action",
+            "name": "interaction-surface.removeOperation",
             "params": [
               {
+                "description": "Exact name of the operation to remove.",
                 "name": "name",
-                "type": "string",
-                "required": true
+                "required": true,
+                "type": "string"
               }
             ],
-            "returns": "InteractionSurfacePatch",
             "returnShape": {
+              "example": "{\n  \"operations\": [\n    {\n      \"name\": \"file-tree.addEntry\",\n      \"kind\": \"action\"\n    }\n  ]\n}",
               "fields": [
                 {
-                  "name": "operations",
-                  "type": "Operation[]",
-                  "description": "The complete replacement operation list, not only the changed operation.",
+                  "description": "The complete replacement operation list after removal.",
                   "fields": [
                     {
+                      "description": "Unique operation name.",
                       "name": "name",
                       "type": "string"
                     },
                     {
+                      "description": "Operation behavior and refusals.",
                       "name": "description",
-                      "type": "string",
-                      "required": false
+                      "required": false,
+                      "type": "string"
                     },
                     {
+                      "description": "Parameter Field nodes.",
                       "name": "params",
-                      "type": "Field[]",
-                      "required": false
+                      "required": false,
+                      "type": "Field[]"
                     },
                     {
+                      "description": "Return type text.",
                       "name": "returns",
-                      "type": "string",
-                      "required": false
+                      "required": false,
+                      "type": "string"
                     },
                     {
+                      "description": "Operation category badge.",
                       "name": "kind",
-                      "type": "\"action\" | \"query\" | \"event\"",
-                      "required": false
+                      "required": false,
+                      "type": "\"action\" | \"query\" | \"event\""
                     }
-                  ]
+                  ],
+                  "name": "operations",
+                  "type": "Operation[]"
                 }
-              ],
-              "example": "{\n  \"operations\": [\n    {\n      \"name\": \"file-tree.addEntry\",\n      \"kind\": \"action\"\n    }\n  ]\n}"
+              ]
             },
-            "exampleCall": "interaction-surface.removeOperation({\n  name: \"file-tree.removeEntry\",\n})",
-            "kind": "action"
+            "returns": "InteractionSurfacePatch"
           }
         ],
         "title": "interaction-surface operation actions"
@@ -1217,7 +1211,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Action params are validated against the shared "
+          "insert": "Action parameters validate against the shared "
         },
         {
           "insert": "FieldSchema",
@@ -1226,7 +1220,7 @@
           }
         },
         {
-          "insert": " and cloned to plain JSON with only the defined keys."
+          "insert": " and clone to plain JSON with only defined keys."
         }
       ],
       "children": []
@@ -1414,7 +1408,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A described parameter row is a button that opens its description under its type, and the panel head's Descriptions switch opens every description on the page."
+          "insert": "Clicking a described parameter opens its text under the type. The header Descriptions switch opens every description on the page."
         }
       ],
       "children": []
@@ -1473,7 +1467,7 @@
       "props": {},
       "text": [
         {
-          "insert": "One link group per operation, line numbering is per-operation, so keys would collide across operations."
+          "insert": "Each operation uses its own link group because line numbers restart per operation and keys can otherwise collide."
         }
       ],
       "children": []
@@ -1484,7 +1478,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Hovering or focusing a param row lights the param's signature lines and the reverse."
+          "insert": "Hovering or focusing a parameter row lights its matching signature lines and the reverse."
         }
       ],
       "children": []
@@ -1522,7 +1516,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Parameter and returned-field rows use the State Shape ledger: each row shows only its name and type, and a click on a described row opens its description. The Descriptions switch in the panel head is the same page-wide switch as State Shape's."
+          "insert": "Parameter and return rows reuse the State Shape ledger. Each row shows name and type until clicked, and shares the page-wide Descriptions switch."
         }
       ],
       "children": []
@@ -1564,7 +1558,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The two blocks share one ledger reading pattern, so a reader learns the row toggle once and every closed field row stays one line tall."
+          "insert": "Both blocks share one ledger pattern, so readers learn the row toggle one time and closed rows stay one line tall."
         }
       ],
       "children": []
@@ -1584,7 +1578,7 @@
           }
         },
         {
-          "insert": "). The node view calls the same descriptor render, so a surface looks identical in view and edit mode. No slash-menu entry, surfaces enter through agent ops or existing content."
+          "insert": "). The node view runs the same descriptor render, so read and edit views look the same. Surfaces have no slash-menu entry and enter through agent ops or existing content."
         }
       ],
       "children": []
@@ -1709,7 +1703,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Once any parameter has a description or nested fields, every parameter adds an indented field line beneath the signature."
+          "insert": "When any parameter has a description or nested fields, every parameter adds an indented field line beneath the signature."
         }
       ],
       "children": [
@@ -1763,7 +1757,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Operation names remain fully dotted in the agent projection. Human-readable card headings do not change stored operation identities."
+          "insert": "Operation names stay fully dotted in the agent projection. Human-readable card headings never change stored operation identities."
         }
       ],
       "children": []
@@ -1771,28 +1765,14 @@
     "b-22-interaction-surface-proj-example-9": {
       "id": "b-22-interaction-surface-proj-example-9",
       "type": "code",
-      "props": {},
-      "text": [],
-      "children": []
-    },
-    "pm-mu32h87j-1-qk3ilt": {
-      "id": "pm-mu32h87j-1-qk3ilt",
-      "type": "paragraph",
-      "props": {},
+      "props": {
+        "language": "text"
+      },
       "text": [
         {
-          "insert": "[query] table.rowCount() -> number  # How many rows the table hastable.addRow(cells: string[], index?: number) -> props patch  # Insert a row  cells: string[]  # One markdown cell per column"
+          "insert": "[query] table.rowCount() -> number  # How many rows the table has\n[action] table.addRow(cells: string[], index?: number) -> StructuredTablePatch  # Insert a row\n  cells: string[]  # One markdown cell per column\n  index?: number  # Insert position in [0, rows.length]"
         }
       ],
-      "children": [
-        "pm-mu32h87j-2-u44rel"
-      ]
-    },
-    "pm-mu32h87j-2-u44rel": {
-      "id": "pm-mu32h87j-2-u44rel",
-      "type": "code",
-      "props": {},
-      "text": [],
       "children": []
     },
     "b-22-interaction-surface-theming-heading": {
@@ -1814,19 +1794,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The "
-        },
-        {
-          "insert": "Theming",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/30-data-model/20-block-design"
-            }
-          }
-        },
-        {
-          "insert": " contract sets the theme file "
+          "insert": "This block reads "
         },
         {
           "insert": "components/interaction-surface.json",
@@ -1835,7 +1803,7 @@
           }
         },
         {
-          "insert": " in the active theme folder. By default that folder is the "
+          "insert": " from the active theme folder, defaulting to the "
         },
         {
           "insert": "Global theme",
@@ -1856,19 +1824,7 @@
           }
         },
         {
-          "insert": ". A repo "
-        },
-        {
-          "insert": "themes/<id>/",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " folder is active only when the host serves no Global theme."
-        },
-        {
-          "insert": " Every value is one string for both modes or a "
+          "insert": ". Each value is one string or a "
         },
         {
           "insert": "{ light, dark }",
@@ -1877,20 +1833,12 @@
           }
         },
         {
-          "insert": " pair, validated against "
+          "insert": " pair validated against 40 tokens in "
         },
         {
           "insert": "THEME_TOKEN_REGISTRY",
           "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " ("
-        },
-        {
-          "insert": "packages/docs-workbench/web/src/theme/theme-folders/index.ts",
-          "attributes": {
+            "code": true,
             "reference": {
               "kind": "source",
               "path": "packages/docs-workbench/web/src/theme/theme-folders/index.ts"
@@ -1898,7 +1846,37 @@
           }
         },
         {
-          "insert": ")."
+          "insert": " (22 colors, 14 lengths, and 4 numbers). Untouched "
+        },
+        {
+          "insert": "--docs-interaction-*",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " colors inherit from matching "
+        },
+        {
+          "insert": "--docs-shape-*",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " tokens. See "
+        },
+        {
+          "insert": "Theming",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/30-data-model/20-block-design"
+            }
+          }
+        },
+        {
+          "insert": " for the contract."
         }
       ],
       "children": []
@@ -1910,48 +1888,68 @@
         "columns": [
           "Key",
           "CSS variable",
-          "Use"
+          "Styles"
         ],
         "rows": [
           [
-            "actionHeaderBg",
-            "--docs-operation-action-header-bg",
-            "Card header background; light and dark values"
+            "<kind>Fg",
+            "--docs-kind-<kind>",
+            "Kind chip foreground for action, query, or event"
           ],
           [
-            "actionHeaderInk",
-            "--docs-operation-action-header-ink",
-            "Curved texture and return cue"
+            "<kind>Line",
+            "--docs-kind-<kind>-line",
+            "Kind chip border color for action, query, or event"
           ],
           [
-            "queryHeaderBg",
-            "--docs-operation-query-header-bg",
-            "Card header background; light and dark values"
+            "<kind>Soft",
+            "--docs-kind-<kind>-soft",
+            "Kind chip soft background fill for action, query, or event"
           ],
           [
-            "queryHeaderInk",
-            "--docs-operation-query-header-ink",
-            "Curved texture and return cue"
+            "border, bg, rule",
+            "--docs-interaction-border/bg/rule",
+            "Panel border, surface fill, and row dividers"
           ],
           [
-            "eventHeaderBg",
-            "--docs-operation-event-header-bg",
-            "Card header background; light and dark values"
+            "titleFg, headerFg",
+            "--docs-interaction-title/header-fg",
+            "Surface title ink and operation name ink"
           ],
           [
-            "eventHeaderInk",
-            "--docs-operation-event-header-ink",
-            "Curved texture and return cue"
+            "columnHeadFg",
+            "--docs-interaction-column-head-fg",
+            "Parameters and Returns section label color"
           ],
           [
-            "State Shape tokens",
-            "--docs-shape-*",
-            "Shared content colors, hierarchy, and separators"
+            "sigName, sigType, sigPunct",
+            "--docs-interaction-sig-*",
+            "Signature parameter name, type, and punctuation colors"
           ],
           [
-            "Legacy interaction tokens",
-            "--docs-interaction-*",
-            "Retained for compatibility; shared content follows State Shape"
+            "noteName, noteType, noteFg",
+            "--docs-interaction-note-*",
+            "Ledger field name, type, and description colors"
+          ],
+          [
+            "childRule",
+            "--docs-interaction-child-rule",
+            "Elbow connectors for nested parameter and return fields"
+          ],
+          [
+            "radius, borderWidth, ruleWidth",
+            "--docs-interaction-radius/width",
+            "Panel corner radius and frame or hairline widths"
+          ],
+          [
+            "padX, headerPadY, rowPad",
+            "--docs-interaction-pad-x/pad-y",
+            "Horizontal inset, operation row padding, and ledger row padding"
+          ],
+          [
+            "indent",
+            "--docs-interaction-indent",
+            "Per-level indent for nested parameter and return fields (8 to 48px)"
           ]
         ]
       },
@@ -2010,7 +2008,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Edits arrive as generic doc ops. The three typed actions ride "
+          "insert": "Edits arrive as generic doc ops, and the three typed actions ride "
         },
         {
           "insert": "componentAction",
@@ -2019,61 +2017,7 @@
           }
         },
         {
-          "insert": ", the doc op beside "
-        },
-        {
-          "insert": "insertBlock",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "updateBlock",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "deleteBlock",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "moveBlock",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "splitBlock",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", and "
-        },
-        {
-          "insert": "mergeBlocks",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " (see the "
+          "insert": " (see "
         },
         {
           "insert": "mutation model",
@@ -2085,43 +2029,7 @@
           }
         },
         {
-          "insert": "). A "
-        },
-        {
-          "insert": "componentAction",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " resolves the named action from the registry, validates its params, applies it to the target block, and lands the resulting "
-        },
-        {
-          "insert": "{ operations }",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " patch through the "
-        },
-        {
-          "insert": "updateBlock",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " code path, the block id is preserved and the inverse is the usual "
-        },
-        {
-          "insert": "updateBlock",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " inverse ("
+          "insert": "). In "
         },
         {
           "insert": "packages/docs-model/src/doc-ops.ts",
@@ -2133,7 +2041,34 @@
           }
         },
         {
-          "insert": ")."
+          "insert": ", the kernel resolves the action, validates parameters, and runs "
+        },
+        {
+          "insert": "apply()",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". The returned "
+        },
+        {
+          "insert": "{ operations }",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " patch commits through "
+        },
+        {
+          "insert": "updateBlock",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", preserving the block id and undo inverse."
         }
       ],
       "children": []
@@ -2157,7 +2092,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Action changes state or requests work. Query reads state without changing it. Event describes notifications or observation. These are presentation categories, not new execution mechanisms. A subscription can return an unsubscribe function. That return value is different from the event payload delivered to its callback."
+          "insert": "Actions change state or trigger work, queries read without mutating, and events describe observation callbacks. These kinds are visual categories, not separate runtime mechanisms. A subscription can return an unsubscribe function. That return value is separate from the event payload delivered to the callback."
         }
       ],
       "children": []
@@ -2180,28 +2115,36 @@
         "example": "{\n  \"schemaVersion\": 1,\n  \"id\": \"example\",\n  \"title\": \"Example\",\n  \"root\": \"root\",\n  \"blocks\": {\n    \"root\": {\n      \"id\": \"root\",\n      \"type\": \"paragraph\",\n      \"props\": {},\n      \"text\": [\n        {\n          \"insert\": \"Example state.\"\n        }\n      ],\n      \"children\": []\n    }\n  }\n}",
         "fields": [
           {
+            "description": "Stored schema format version, literal 1.",
             "name": "schemaVersion",
             "type": "1"
           },
           {
+            "description": "Stable unique identifier for the document bundle.",
             "name": "id",
             "type": "string"
           },
           {
+            "description": "Page title rendered above the body and in navigation.",
             "name": "title",
             "type": "string"
           },
           {
+            "description": "ID of the root block inside blocks.",
             "name": "root",
-            "type": "string",
-            "description": "ID of the root block."
+            "type": "string"
           },
           {
+            "description": "Flat map of block IDs to DocBlock records.",
             "name": "blocks",
             "type": "Record<string, DocBlock>"
           }
         ],
-        "name": "DocDocument"
+        "name": "DocDocument",
+        "source": {
+          "path": "packages/docs-model/src/doc-schema.ts",
+          "symbol": "DocDocument"
+        }
       },
       "children": []
     },
@@ -2211,80 +2154,91 @@
       "props": {
         "operations": [
           {
+            "description": "Read one document bundle with its revision hash and markdown projection. Fails with ok: false and status 404 when missing.",
+            "exampleCall": "DocsStore.docGet(\"example\")",
+            "kind": "query",
             "name": "DocsStore.docGet",
             "params": [
               {
+                "description": "Bundle path relative to this store's docs root.",
                 "name": "path",
-                "type": "string",
-                "description": "Bundle path relative to this store's docs root."
+                "type": "string"
               }
             ],
-            "returns": "DocGetResult",
             "returnShape": {
+              "example": "{\n  \"ok\": true,\n  \"doc\": {\n    \"schemaVersion\": 1,\n    \"id\": \"example\",\n    \"title\": \"Example\",\n    \"root\": \"root\",\n    \"blocks\": {\n      \"root\": {\n        \"id\": \"root\",\n        \"type\": \"paragraph\",\n        \"props\": {},\n        \"text\": [\n          {\n            \"insert\": \"Example state.\"\n          }\n        ],\n        \"children\": []\n      }\n    }\n  },\n  \"hash\": \"7e01e3ded8ac40dea291baff1a553f41e968a5eb5d804557aedadb4c5446b9dd\",\n  \"markdown\": \"\",\n  \"bundlePath\": \"example\"\n}",
               "fields": [
                 {
+                  "description": "Literal true on successful read.",
                   "name": "ok",
                   "type": "true"
                 },
                 {
+                  "description": "Parsed DocDocument object read from disk.",
                   "name": "doc",
                   "type": "DocDocument"
                 },
                 {
+                  "description": "Revision hash passed as expected_hash on the next edit.",
                   "name": "hash",
-                  "type": "string",
-                  "description": "Use as the expected revision for a subsequent edit."
+                  "type": "string"
                 },
                 {
+                  "description": "Agent-facing markdown projection of the document.",
                   "name": "markdown",
                   "type": "string"
                 },
                 {
+                  "description": "Normalized bundle path relative to the docs root.",
                   "name": "bundlePath",
                   "type": "string"
                 }
-              ],
-              "example": "{\n  \"ok\": true,\n  \"doc\": {\n    \"schemaVersion\": 1,\n    \"id\": \"example\",\n    \"title\": \"Example\",\n    \"root\": \"root\",\n    \"blocks\": {\n      \"root\": {\n        \"id\": \"root\",\n        \"type\": \"paragraph\",\n        \"props\": {},\n        \"text\": [\n          {\n            \"insert\": \"Example state.\"\n          }\n        ],\n        \"children\": []\n      }\n    }\n  },\n  \"hash\": \"7e01e3ded8ac40dea291baff1a553f41e968a5eb5d804557aedadb4c5446b9dd\",\n  \"markdown\": \"\",\n  \"bundlePath\": \"example\"\n}"
+              ]
             },
-            "exampleCall": "DocsStore.docGet(\"example\")",
-            "kind": "query"
+            "returns": "DocGetResult"
           },
           {
+            "description": "Subscribe to in-process change notifications. Call the returned function to unsubscribe.",
+            "exampleCall": "const unsubscribe = DocsStore.subscribeChanges((event) => {\n  console.log(event.path, event.changedIds);\n});",
+            "kind": "event",
             "name": "DocsStore.subscribeChanges",
-            "description": "Receives notifications in this process. Call the returned function to unsubscribe.",
             "params": [
               {
-                "name": "listener",
-                "type": "(event: DocsChangeEvent) => void",
+                "description": "Callback invoked after each committed document write.",
                 "fields": [
                   {
-                    "name": "event",
-                    "type": "DocsChangeEvent",
+                    "description": "Change notification payload passed to the listener.",
                     "fields": [
                       {
+                        "description": "Bundle path of the changed document.",
                         "name": "path",
                         "type": "string"
                       },
                       {
+                        "description": "Block IDs changed by the write.",
                         "name": "changedIds",
                         "type": "string[]"
                       },
                       {
+                        "description": "Unique ID of the committed patch.",
                         "name": "patchId",
                         "type": "string"
                       },
                       {
+                        "description": "Identity of the actor that wrote the change.",
                         "name": "actor",
                         "type": "string"
                       }
-                    ]
+                    ],
+                    "name": "event",
+                    "type": "DocsChangeEvent"
                   }
-                ]
+                ],
+                "name": "listener",
+                "type": "(event: DocsChangeEvent) => void"
               }
             ],
-            "returns": "() => void",
-            "exampleCall": "const unsubscribe = DocsStore.subscribeChanges((event) => {\n  console.log(event.path, event.changedIds);\n});",
-            "kind": "event"
+            "returns": "() => void"
           }
         ],
         "title": "Document Observation"
@@ -2298,23 +2252,31 @@
         "example": "{\n  \"path\": \"example\",\n  \"changedIds\": [\n    \"root\"\n  ],\n  \"patchId\": \"example-edit\",\n  \"actor\": \"external-agent\"\n}",
         "fields": [
           {
+            "description": "Bundle path of the changed document.",
             "name": "path",
             "type": "string"
           },
           {
+            "description": "Block IDs changed by the committed patch.",
             "name": "changedIds",
             "type": "string[]"
           },
           {
+            "description": "Unique identifier of the applied patch.",
             "name": "patchId",
             "type": "string"
           },
           {
+            "description": "Actor label such as external-agent, undo, or session id.",
             "name": "actor",
             "type": "string"
           }
         ],
-        "name": "DocsChangeEvent"
+        "name": "DocsChangeEvent",
+        "source": {
+          "path": "packages/docs-server/src/docs-events.ts",
+          "symbol": "DocsChangeEvent"
+        }
       },
       "children": []
     },
@@ -2348,18 +2310,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Approved in Variator on 2026-09-15 from Tapered Tree List, revision 13c3f549-e558-4eec-b1bc-144d8a3d86ee. Apply d72f0fe6-cbdd-48a4-9b63-4dba3fb2c19a used a real Kernel agent and passed 40 exact visual comparisons. The component design/approval.json package keeps the original feedback, scoped decisions, revisions, and events. Earlier all-amber headers and blue Query styling are historical, superseded choices."
-        }
-      ],
-      "children": []
-    },
-    "approved-design-descriptions": {
-      "id": "approved-design-descriptions",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Description tooltips on parameter and returned-field names were approved on 2026-09-24 as a ledger decision shared with State Shape. On 2026-10-02 the operation purpose and kind badge moved into a tooltip on the operation name. On 2026-11-06 the kind came back to the closed row as a chip, because a reader of a static page could not tell an action from a query."
+          "insert": "The current layout reuses State Shape's field ledger, typography, and thin separators. Closed rows show a kind chip and a purpose tooltip so static pages distinguish actions, queries, and events. Open rows pair Parameters and Returns ledgers beside their code panes."
         }
       ],
       "children": []
@@ -2370,7 +2321,16 @@
       "props": {},
       "text": [
         {
-          "insert": "Reuse the State Shape field ledger, typography, and thin separators. Closed rows with a kind chip, the purpose tooltip, and separate Parameters and Returns cards with list and code side by side are Interaction Surface decisions."
+          "insert": "Design history lives in the component's "
+        },
+        {
+          "insert": "design/approval.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " record. The shared dark code-panel ledger replaced earlier all-amber headers and blue query fills."
         }
       ],
       "children": []
@@ -2417,127 +2377,54 @@
       "props": {
         "columns": [
           "Rule ID",
-          "Engine",
-          "Policy",
+          "Enforcement",
           "What It Checks"
         ],
         "rows": [
           [
-            [
-              {
-                "insert": "interaction-surface.duplicate-operation",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
-            "Rules",
-            "Gate",
+            "interaction-surface.duplicate-operation",
+            "Rules gate",
             "Keep every operation name unique within an Interaction Surface block"
           ],
           [
-            [
-              {
-                "insert": "interaction-surface.empty-operations",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
-            "Rules",
-            "Gate",
+            "interaction-surface.empty-operations",
+            "Rules gate",
             "Include at least one operation in every Interaction Surface block"
           ],
           [
-            [
-              {
-                "insert": "interaction-surface.example-missing",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
-            "Rules",
-            "Gate",
+            "interaction-surface.example-missing",
+            "Rules gate",
             "Give every Interaction Surface operation a concrete exampleCall"
           ],
           [
-            [
-              {
-                "insert": "interaction-surface.field-shape",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
-            "Rules",
-            "Gate",
-            "Name each Interaction Surface param and return field by its real key and nest"
+            "interaction-surface.field-shape",
+            "Rules gate",
+            "Name each parameter and return field by its real key and nest child fields cleanly"
           ],
           [
-            [
-              {
-                "insert": "interaction-surface.operation-description",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
-            "Rules",
-            "Gate",
-            "Give every Interaction Surface operation a non-empty description stating its behavior, refusals, and side"
+            "interaction-surface.operation-description",
+            "Rules gate",
+            "Give every operation a non-empty description stating behavior, refusals, and side effects"
           ],
           [
-            [
-              {
-                "insert": "interaction-surface.return-example-json",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
-            "Rules",
-            "Gate",
-            "Make returnShape.example valid JSON containing every required return field and no undeclared keys"
+            "interaction-surface.return-example-json",
+            "Rules gate",
+            "Make returnShape.example valid JSON with every required return field and no undeclared keys"
           ],
           [
-            [
-              {
-                "insert": "interaction-surface.returns-prose",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
-            "Rules",
-            "Gate",
-            "Keep Interaction Surface returns to a type name or primitive, never prose conditions"
+            "interaction-surface.returns-prose",
+            "Rules gate",
+            "Keep returns to a type name or primitive, never prose conditions"
           ],
           [
-            [
-              {
-                "insert": "interaction-surface.param-description",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
-            "Rules",
-            "Advise",
+            "interaction-surface.param-description",
+            "Rules advise",
             "Add a short factual description to non-obvious parameters and returned fields"
           ],
           [
-            [
-              {
-                "insert": "judge.interaction-surface-kind-and-examples",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
-            "Judge",
-            "Advise",
-            "Set kind accurately (query only when read-only, action when mutating, event for listeners) and"
+            "judge.interaction-surface-kind-and-examples",
+            "Judge advise",
+            "Set kind accurately (query for reads, action for writes, event for listeners) with matching examples"
           ]
         ],
         "title": "Block Lints and Checks"

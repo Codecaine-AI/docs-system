@@ -52,7 +52,7 @@
           }
         },
         {
-          "insert": ": either a bundle-local file ("
+          "insert": " shows a bundle-local file ("
         },
         {
           "insert": "src",
@@ -70,7 +70,7 @@
           }
         },
         {
-          "insert": "). YouTube, Vimeo, and Loom URLs embed through privacy-friendly players. Owned by the rich-text component; carries no text."
+          "insert": "). YouTube, Vimeo, and Loom URLs embed through privacy-friendly players. The rich-text component owns this block, and it carries no text."
         }
       ],
       "children": []
@@ -144,32 +144,32 @@
       "id": "b-31-video-state-shape-25",
       "type": "state-shape",
       "props": {
-        "description": "Closed schema; all four props are optional.",
+        "description": "Closed schema where all four props are optional.",
         "example": "{\n  \"url\": \"https://www.youtube.com/watch?v=YE7VzlLtp-4\",\n  \"title\": \"Big Buck Bunny\",\n  \"caption\": \"Blender Foundation's open-movie short, embedded from an external URL.\"\n}",
         "fields": [
           {
+            "description": "Bundle-local video file, uploaded to the bundle's assets/videos/.",
             "name": "src",
-            "type": "string",
             "required": false,
-            "description": "Bundle-local video file, uploaded to the bundle's assets/videos/."
+            "type": "string"
           },
           {
+            "description": "External video URL. Takes precedence over src when both are present.",
             "name": "url",
-            "type": "string",
             "required": false,
-            "description": "External video URL; wins over src when both are present."
+            "type": "string"
           },
           {
+            "description": "Visible title and agent render label.",
             "name": "title",
-            "type": "string",
             "required": false,
-            "description": "Display title, also the agent render's label."
+            "type": "string"
           },
           {
+            "description": "Caption appended to the agent render line.",
             "name": "caption",
-            "type": "string",
             "required": false,
-            "description": "Caption appended to the agent render line."
+            "type": "string"
           }
         ],
         "name": "VideoState",
@@ -310,7 +310,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A labeled blockquote in the callout family's shape: "
+          "insert": "Video projects as a labeled blockquote: "
         },
         {
           "insert": "> **Video[: <title>]** — <url ?? src>[ — <caption>]",
@@ -328,7 +328,7 @@
           }
         },
         {
-          "insert": " wins over the bundle-relative "
+          "insert": " takes precedence over bundle-relative "
         },
         {
           "insert": "src",
@@ -337,7 +337,16 @@
           }
         },
         {
-          "insert": ", the same precedence the render surface applies. Chosen over a markdown link because the target may be a bare provider URL; the leading "
+          "insert": ", matching the viewer. The projection uses this format instead of a markdown link because "
+        },
+        {
+          "insert": "url",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " can hold a bare provider URL, and "
         },
         {
           "insert": "> **Video",
@@ -346,7 +355,7 @@
           }
         },
         {
-          "insert": " token greps cleanly."
+          "insert": " greps cleanly."
         }
       ],
       "children": []
@@ -370,7 +379,7 @@
       "props": {},
       "text": [
         {
-          "insert": "No typed actions. Patch props via "
+          "insert": "Video has no typed actions. Patch props with "
         },
         {
           "insert": "updateBlock",
@@ -379,7 +388,7 @@
           }
         },
         {
-          "insert": "; prefer "
+          "insert": ", using "
         },
         {
           "insert": "url",
@@ -388,7 +397,7 @@
           }
         },
         {
-          "insert": " for external content and let "
+          "insert": " for external clips and "
         },
         {
           "insert": "src",
@@ -397,7 +406,7 @@
           }
         },
         {
-          "insert": " carry uploaded files."
+          "insert": " for uploaded files."
         }
       ],
       "children": []
@@ -441,7 +450,7 @@
       "props": {},
       "text": [
         {
-          "insert": "This block's theme file is "
+          "insert": "This block reads "
         },
         {
           "insert": "components/video.json",
@@ -450,7 +459,7 @@
           }
         },
         {
-          "insert": " in the active theme folder. By default that folder is the "
+          "insert": " from the active theme folder, defaulting to the "
         },
         {
           "insert": "Global theme",
@@ -480,10 +489,7 @@
           }
         },
         {
-          "insert": " folder is active only when the host serves no Global theme."
-        },
-        {
-          "insert": " Every value is one string for both modes or a "
+          "insert": " folder applies only when the host serves no Global theme. Each value is one string or a "
         },
         {
           "insert": "{ light, dark }",
@@ -492,7 +498,7 @@
           }
         },
         {
-          "insert": " pair, validated against "
+          "insert": " pair validated against "
         },
         {
           "insert": "THEME_TOKEN_REGISTRY",
@@ -505,10 +511,7 @@
           }
         },
         {
-          "insert": "."
-        },
-        {
-          "insert": " The contract is "
+          "insert": ". See "
         },
         {
           "insert": "Theming",
@@ -520,7 +523,7 @@
           }
         },
         {
-          "insert": "."
+          "insert": " for the contract."
         }
       ],
       "children": []
@@ -538,12 +541,37 @@
           [
             "border",
             "--docs-video-border",
-            "Frame border"
+            "Frame border color"
           ],
           [
             "caption",
             "--docs-video-caption-fg",
             "Caption text color"
+          ],
+          [
+            "borderWidth",
+            "--docs-video-border-width",
+            "Frame border thickness (0 to 4px)"
+          ],
+          [
+            "radius",
+            "--docs-video-radius",
+            "Frame corner radius (follows global radius)"
+          ],
+          [
+            "captionTextSize",
+            "--docs-video-caption-text-size",
+            "Caption font size (9 to 20px)"
+          ],
+          [
+            "captionGap",
+            "--docs-video-caption-gap",
+            "Space between frame and caption (0 to 24px)"
+          ],
+          [
+            "margin",
+            "--docs-video-margin",
+            "Space above and below the block (0 to 64px)"
           ]
         ]
       },
@@ -568,7 +596,25 @@
       "props": {},
       "text": [
         {
-          "insert": "A bundle-relative src ships with a published article and plays through the native video element. A provider url takes precedence when both are supplied. The dedicated video upload and asset read paths accept up to 64 MiB. Generic uploads accept up to 20 MiB. Small compressed clips are practical repository assets. Longer recordings increase Git history and deployment size."
+          "insert": "A bundle-relative "
+        },
+        {
+          "insert": "src",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " ships with a published page and plays in the native video element, while an external "
+        },
+        {
+          "insert": "url",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " takes precedence. The dedicated video upload route accepts up to 64 MiB, and generic asset uploads accept up to 20 MiB. Keep bundled clips small and compressed so they stay practical as repo assets. Host longer recordings externally to avoid bloating Git history and deploy bundles."
         }
       ],
       "children": []
@@ -626,61 +672,56 @@
       "props": {
         "columns": [
           "Rule ID",
-          "Engine",
-          "Policy",
+          "Enforcement",
           "What It Checks"
         ],
         "rows": [
           [
             [
               {
-                "insert": "media.asset-missing",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "media.asset-missing"
               }
             ],
-            "Rules",
-            "Gate",
+            "Rules gate",
             "Upload every bundle-relative ./assets/... image, video, or poster with docs_asset_upload before referencing it"
           ],
           [
             [
               {
-                "insert": "media.video-source-missing",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "media.video-source-missing"
               }
             ],
-            "Rules",
-            "Gate",
+            "Rules gate",
             "Set either props.src (local bundle video) or props.url (external video URL) on every video"
           ],
           [
             [
               {
-                "insert": "media.video-url-scheme",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "media.video-url-scheme"
               }
             ],
-            "Rules",
-            "Gate",
-            "Use an https:// or http:// URL in video props.url, and put local bundle videos"
+            "Rules gate",
+            "Use an https:// or http:// URL in video props.url, and put local bundle videos in props.src"
           ],
           [
             [
               {
-                "insert": "media.video-title-missing",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "media.video-title-missing"
               }
             ],
-            "Rules",
-            "Advise",
+            "Rules advise",
             "Add a concise props.title or props.caption describing what the video clip shows"
           ]
         ],

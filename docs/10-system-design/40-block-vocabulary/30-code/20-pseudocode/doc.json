@@ -50,7 +50,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The pseudocode component owns one block type, "
+          "insert": "The pseudocode component owns "
         },
         {
           "insert": "pseudocode",
@@ -59,7 +59,7 @@
           }
         },
         {
-          "insert": ", a plain-language code listing that explains an algorithm or a change in logic without real syntax. The viewer highlights control words, the action verb that starts a step, calls, and "
+          "insert": ", a plain-language listing for algorithms or logic changes without real syntax. The viewer highlights control words, opening action verbs, calls, and "
         },
         {
           "insert": "->",
@@ -68,7 +68,7 @@
           }
         },
         {
-          "insert": " arrows, and it moves each trailing "
+          "insert": " arrows, and aligns trailing "
         },
         {
           "insert": "//",
@@ -77,7 +77,16 @@
           }
         },
         {
-          "insert": " comment into one aligned column. When the reader needs the actual source, use the code block."
+          "insert": " comments. Use a "
+        },
+        {
+          "insert": "code",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " block when readers must see real source."
         }
       ],
       "children": []
@@ -141,7 +150,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Keep the source's branches, loops, calls, and returns in order, with every condition each one tests, such as a check that ignores quoted words."
+          "insert": "Keep branches, loops, calls, and returns in source order with every condition they test."
         }
       ],
       "children": []
@@ -161,7 +170,7 @@
           }
         },
         {
-          "insert": " to compare two values, "
+          "insert": ", "
         },
         {
           "insert": "is",
@@ -170,16 +179,7 @@
           }
         },
         {
-          "insert": " for a state such as "
-        },
-        {
-          "insert": "is empty",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", and "
+          "insert": ", "
         },
         {
           "insert": "and",
@@ -206,7 +206,7 @@
           }
         },
         {
-          "insert": " in place of "
+          "insert": " instead of "
         },
         {
           "insert": "===",
@@ -253,7 +253,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Say each fallback that an input can reach in words, such as \"add 1 to the count for the name, which starts at 0\". Leave out only a fallback that no input reaches, such as a default start for a regex match."
+          "insert": "State reachable fallbacks in words, such as \"count starts at 0\". Omit unreachable defaults, such as a regular expression start."
         }
       ],
       "children": []
@@ -264,16 +264,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Name the list, map, or field that a step changes, such as \"append the code span to spans\". Describe an object, an index such as "
-        },
-        {
-          "insert": "match[1]",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", a regex, or a range in words, such as \"the text from cursor up to index, not including index\"."
+          "insert": "Name the list, map, or field each step changes. Describe indexes, regular expressions, and ranges in plain words."
         }
       ],
       "children": []
@@ -284,7 +275,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Show a try and its catch as two steps, such as \"try to parse the line as JSON\" and \"if the parse fails -> skip the line\"."
+          "insert": "Split try and catch into two steps: \"try to parse JSON\" then \"if parse fails -> skip line\"."
         }
       ],
       "children": []
@@ -315,7 +306,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Open each block with the header line of its function at indent 0, such as "
+          "insert": "Open each block at indent 0 with one function header, such as "
         },
         {
           "insert": "parseTranscript(jsonl)",
@@ -324,7 +315,7 @@
           }
         },
         {
-          "insert": ", and give each function its own block. The viewer sets the header line in a heavier weight."
+          "insert": ". The viewer renders it heavier."
         }
       ],
       "children": []
@@ -335,7 +326,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Name a loop variable so its line reads as English, such as \"for each candidate after the verb\", not \"for each word after word\"."
+          "insert": "Name loop variables for English reading, such as \"for each candidate after verb\"."
         }
       ],
       "children": []
@@ -346,7 +337,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Start a control step with its control word, such as \"skip the candidate\" or \"return path\", so the viewer colors it. Say what a stop ends, such as \"leave the loop\", never a bare \"stop\"."
+          "insert": "Open control steps with a control word such as \"skip\" or \"return\". Name what a stop ends, such as \"leave the loop\"."
         }
       ],
       "children": []
@@ -357,16 +348,16 @@
       "props": {},
       "text": [
         {
-          "insert": "Put a word that a step tests in quotes, such as "
+          "insert": "Quote tested literal words, as in "
         },
         {
-          "insert": "if between opens with \"and\" or \"or\"",
+          "insert": "if text opens with \"and\"",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": ", so it never reads as part of the sentence. Repeat the noun in place of \"it\", and name both ends of \"between\"."
+          "insert": ". Repeat the noun instead of \"it\", and name both ends of \"between\"."
         }
       ],
       "children": []
@@ -377,7 +368,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Keep a step to about 70 characters by splitting a long condition into a named step, such as \"set quoted to whether the word is inside quotes\". Never continue one step on the next line, because an indented line reads as a nested step."
+          "insert": "Keep each step near 70 characters by naming long conditions first. Never wrap one step across lines, because indent means nesting."
         }
       ],
       "children": []
@@ -388,7 +379,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Write each kind of step the same way",
+          "insert": "Write each type of step the same way",
           "attributes": {
             "bold": true
           }
@@ -407,7 +398,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Write a value step as a sentence, such as \"set parent to the path without its last part\", not with "
+          "insert": "Write value steps as sentences, such as \"set parent to path without last part\", never with "
         },
         {
           "insert": "=",
@@ -427,16 +418,16 @@
       "props": {},
       "text": [
         {
-          "insert": "Give every branch in a block the same form. Put a one-step branch on one line with an arrow, such as "
+          "insert": "Use "
         },
         {
-          "insert": "if parent is empty -> leave the loop",
+          "insert": "if condition -> action",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": ", and indent the steps of a longer branch below its "
+          "insert": " for one-step branches. Indent multi-step branches beneath their "
         },
         {
           "insert": "if",
@@ -445,7 +436,7 @@
           }
         },
         {
-          "insert": "."
+          "insert": " line."
         }
       ],
       "children": []
@@ -456,7 +447,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Name each returned field by the name the source returns, such as \"return toolCallsByName, costUsd, durationMs and numTurns\", one field per name."
+          "insert": "List returned fields by exact source names, such as \"return toolCallsByName, costUsd, durationMs, and numTurns\"."
         }
       ],
       "children": []
@@ -467,10 +458,73 @@
       "props": {},
       "text": [
         {
-          "insert": "Start an action step with a verb that the viewer colors: set, add, append, insert, remove, delete, replace, move, push, pop, sort, split, join, mark, record, read, write, parse, build, create, update, call, check, or make. The viewer colors the verb at the line start, after an arrow, or after then or else, as in "
+          "insert": "Open action steps with a colored verb such as "
         },
         {
-          "insert": "if path ends with \"/\" -> remove the last slash",
+          "insert": "set",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "add",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "append",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "remove",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "parse",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", or "
+        },
+        {
+          "insert": "call",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". The viewer colors opening verbs after line starts, arrows, "
+        },
+        {
+          "insert": "then",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", or "
+        },
+        {
+          "insert": "else",
           "attributes": {
             "code": true
           }
@@ -727,12 +781,13 @@
       "id": "pseudo-state-shape",
       "type": "state-shape",
       "props": {
+        "example": "{\n  \"diff\": true\n}",
         "fields": [
           {
+            "description": "Reads each line's leading +, -, or space as a diff marker.",
             "name": "diff",
-            "type": "boolean",
             "required": false,
-            "description": "Reads each line's leading +, -, or space as a diff marker."
+            "type": "boolean"
           }
         ],
         "name": "PseudocodeState",
@@ -992,90 +1047,94 @@
       "props": {
         "operations": [
           {
-            "name": "pseudocode.insertLine",
-            "kind": "action",
             "description": "Insert one pseudocode line at a 0-based index. An index equal to the line count appends.",
+            "exampleCall": "pseudocode.insertLine({\n  index: 1,\n  text: \"  if items is empty -> return []\",\n})",
+            "kind": "action",
+            "name": "pseudocode.insertLine",
             "params": [
               {
+                "description": "Insert position in [0, line count].",
                 "name": "index",
-                "type": "integer",
                 "required": true,
-                "description": "Insert position in [0, line count]."
+                "type": "integer"
               },
               {
+                "description": "Line text without a diff marker or newlines. Leading spaces indent.",
                 "name": "text",
-                "type": "string",
                 "required": true,
-                "description": "Line text without a diff marker or newlines. Leading spaces indent."
+                "type": "string"
               },
               {
+                "description": "Diff marker for diff blocks only. Defaults to a space.",
                 "name": "marker",
-                "type": "\"+\" | \"-\" | \" \"",
                 "required": false,
-                "description": "Diff marker for diff blocks only. Defaults to a space."
+                "type": "\"+\" | \"-\" | \" \""
               }
             ],
-            "returns": "Replacement block text"
+            "returns": "string"
           },
           {
-            "name": "pseudocode.updateLine",
-            "kind": "action",
             "description": "Replace the text, the diff marker, or both on the line at a 0-based index.",
+            "exampleCall": "pseudocode.updateLine({\n  index: 1,\n  text: \"  if items is empty -> return null\",\n})",
+            "kind": "action",
+            "name": "pseudocode.updateLine",
             "params": [
               {
+                "description": "Line index in [0, line count - 1].",
                 "name": "index",
-                "type": "integer",
                 "required": true,
-                "description": "Line index in [0, line count - 1]."
+                "type": "integer"
               },
               {
+                "description": "New line text without a diff marker or newlines.",
                 "name": "text",
-                "type": "string",
                 "required": false,
-                "description": "New line text without a diff marker or newlines."
+                "type": "string"
               },
               {
+                "description": "New diff marker for diff blocks only. Null resets it to a space, an unchanged line.",
                 "name": "marker",
-                "type": "\"+\" | \"-\" | \" \" | null",
                 "required": false,
-                "description": "New diff marker for diff blocks only. Null resets it to a space, an unchanged line."
+                "type": "\"+\" | \"-\" | \" \" | null"
               }
             ],
-            "returns": "Replacement block text"
+            "returns": "string"
           },
           {
-            "name": "pseudocode.removeLine",
-            "kind": "action",
             "description": "Remove the pseudocode line at a 0-based index.",
+            "exampleCall": "pseudocode.removeLine({\n  index: 1,\n})",
+            "kind": "action",
+            "name": "pseudocode.removeLine",
             "params": [
               {
+                "description": "Line index in [0, line count - 1].",
                 "name": "index",
-                "type": "integer",
                 "required": true,
-                "description": "Line index in [0, line count - 1]."
+                "type": "integer"
               }
             ],
-            "returns": "Replacement block text"
+            "returns": "string"
           },
           {
-            "name": "pseudocode.setLines",
+            "description": "Replace every pseudocode line and optionally toggle the diff gutter. Returns replacement text plus a { diff } props patch when diff is passed.",
+            "exampleCall": "pseudocode.setLines({\n  diff: true,\n  lines: [\n    { marker: \" \", text: \"resolveLanguage(code, lang)\" },\n    { marker: \"+\", text: \"  if lang is empty -> return null\" },\n  ],\n})",
             "kind": "action",
-            "description": "Bulk replace: swap every pseudocode line, optionally turning the diff gutter on or off.",
+            "name": "pseudocode.setLines",
             "params": [
               {
+                "description": "Complete replacement lines in order. An empty array clears the pseudocode.",
                 "name": "lines",
-                "type": "{ text, marker? }[]",
                 "required": true,
-                "description": "Complete replacement lines in order. An empty array clears the pseudocode."
+                "type": "{ text, marker? }[]"
               },
               {
+                "description": "Set the diff gutter on or off in the same edit. Omit to keep it.",
                 "name": "diff",
-                "type": "boolean",
                 "required": false,
-                "description": "Set the diff gutter on or off in the same edit. Omit to keep it."
+                "type": "boolean"
               }
             ],
-            "returns": "Replacement block text, plus the props patch { diff } when diff is passed"
+            "returns": "PseudocodeSetLinesResult"
           }
         ]
       },
@@ -1103,9 +1162,13 @@
           "insert": "The descriptor in "
         },
         {
-          "insert": "packages/docs-viewer/src/components/pseudocode/descriptor.tsx",
+          "insert": "packages/docs-viewer/src/components/pseudocode/descriptor.ts",
           "attributes": {
-            "code": true
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-viewer/src/components/pseudocode/descriptor.ts"
+            }
           }
         },
         {
@@ -1118,7 +1181,7 @@
           }
         },
         {
-          "insert": ", over a grid with one row per source line. Each row holds the line number, the code, and the trailing comment, so no line overflows the panel:"
+          "insert": ", over a grid with one row per source line. Each row holds the line number, the code, and the trailing comment, so no line overflows the panel."
         }
       ],
       "children": []
@@ -1164,7 +1227,7 @@
           }
         },
         {
-          "insert": " colors a control word or an action verb only where the word starts a step. A verb also needs a word after it, so "
+          "insert": " colors a control word or action verb only at the start of a step. A verb must have a word after it, so "
         },
         {
           "insert": "set = 1",
@@ -1208,7 +1271,7 @@
           }
         },
         {
-          "insert": " splits each line into its code and its trailing "
+          "insert": " splits each line into code and a trailing "
         },
         {
           "insert": "//",
@@ -1217,7 +1280,7 @@
           }
         },
         {
-          "insert": " comment, and the comments share one aligned column. When a comment would wrap in that column, every comment moves under its line and hangs 2 characters past the line's indent."
+          "insert": " comment in one aligned column. When any comment wraps in that column, every comment moves below its line and hangs 2 characters past the indent."
         }
       ],
       "children": []
@@ -1308,7 +1371,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The projection is one fence holding the text verbatim. The info string is "
+          "insert": "The projection is one fence holding the text verbatim. The fence tag is "
         },
         {
           "insert": "pseudocode",
@@ -1382,101 +1445,93 @@
       "props": {
         "columns": [
           "Rule ID",
-          "Engine",
-          "Policy",
+          "Enforcement",
           "What It Checks"
         ],
         "rows": [
           [
             [
               {
-                "insert": "pseudocode.code-syntax",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "pseudocode.code-syntax"
               }
             ],
-            "Rules",
-            "Gate",
+            "Rules gate",
             "Write pseudocode steps in plain words, never source-language punctuation"
           ],
           [
             [
               {
-                "insert": "pseudocode.diff-no-changes",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "pseudocode.diff-no-changes"
               }
             ],
-            "Rules",
-            "Gate",
-            "When props.diff is true, mark added or removed lines with + or - instead"
+            "Rules gate",
+            "When props.diff is true, mark added or removed lines with + or - instead of unchanged lines only"
           ],
           [
             [
               {
-                "insert": "pseudocode.empty",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "pseudocode.empty"
               }
             ],
-            "Rules",
-            "Gate",
+            "Rules gate",
             "Include at least one non-empty algorithm step in every pseudocode block"
           ],
           [
             [
               {
-                "insert": "pseudocode.fenced-body",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "pseudocode.fenced-body"
               }
             ],
-            "Rules",
-            "Gate",
+            "Rules gate",
             "Never wrap pseudocode block text in triple-backtick markdown fences"
           ],
           [
             [
               {
-                "insert": "pseudocode.length",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "pseudocode.length"
               }
             ],
-            "Rules",
-            "Advise",
-            "Keep each pseudocode block to 45 lines or fewer, or split long algorithms into"
+            "Rules advise",
+            "Keep each pseudocode block to 45 lines or fewer, or split long algorithms into focused blocks"
           ],
           [
             [
               {
-                "insert": "pseudocode.line-width",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "pseudocode.line-width"
               }
             ],
-            "Rules",
-            "Advise",
-            "Keep the code portion of each pseudocode line (before trailing // comment) to 80"
+            "Rules advise",
+            "Keep the code part of each pseudocode line before // comments to 80 characters or fewer"
           ],
           [
             [
               {
-                "insert": "judge.pseudocode-fidelity-and-clarity",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "judge.pseudocode-fidelity-and-clarity"
               }
             ],
-            "Judge",
-            "Advise",
-            "Condense logic into structured algorithm steps instead of pasting verbatim source boilerplate (use code)"
+            "Judge advise",
+            "Condense logic into structured algorithm steps instead of pasting verbatim source boilerplate"
           ]
         ],
         "title": "Block Lints and Checks"

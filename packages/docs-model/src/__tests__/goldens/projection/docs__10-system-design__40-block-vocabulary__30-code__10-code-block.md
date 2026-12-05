@@ -1,18 +1,16 @@
 The code component owns a single block type, `code`: the language-tagged block for real, annotated source listings in the Block vocabulary. The source lives in the block's delta text. The language tag and structured line annotations live in `props`.
 
-When creating or revising a worked component example, show the relevant state shape with a concrete instance, the real operation signature, and its returned shape beside example data. Use one consistent scenario across all three. Verify fields and return semantics against source; identify whether the result is a props patch, full state, or response envelope. For void, primitive, or event results, document the actual result or payload instead of inventing an object. Descriptions should add non-obvious information.
-
 In the documentation doctrine the type is the source-evidence surface. state-shape blocks carry state examples, and code blocks carry the evidence: annotated listings of the defining source.
 
 ## Write a Listing
 
-A listing is evidence. A reader checks each line against the source file and each note against the lines it covers, so a listing passes both checks only when it follows these five rules.
+A listing is evidence. Readers check each line against the source file and each note against its lines, so follow these five rules.
 
 1. Copy each line verbatim.
 
   - Keep the source's whitespace, names, comments and line breaks. Never reflow, shorten or retype a line, even a long or minified one.
 
-  - Name the file and its line numbers in the sentence before the block, such as "lines 10 to 27 of `briefs.ts`".
+  - Name the file and line range before the block, such as "lines 10 to 27 of `briefs.ts`".
 
 2. Show only the lines that prove the page's point.
 
@@ -22,11 +20,11 @@ A listing is evidence. A reader checks each line against the source file and eac
 
     - Two parts of a file must never touch without a cut marker.
 
-    - A format with no comment syntax, such as JSON, has no cut marker. Show each part you need as its own code block.
+    - A format with no comment syntax, such as JSON, has no cut marker. Place each part in its own code block.
 
-  - A line wider than about 95 columns wraps in the panel, so cut each long line the point does not need, such as a doc comment that no note discusses.
+  - Lines wider than 95 columns wrap in the panel. Cut unneeded long lines, such as comments that no note discusses.
 
-  - Keep a long line verbatim when the point needs it.
+  - Keep a long line verbatim when the point depends on it.
 
 3. Give each note a fact that its lines do not show.
 
@@ -50,7 +48,7 @@ A listing is evidence. A reader checks each line against the source file and eac
 
   - Count lines from 1 in the listing as written, cut markers included. Check every range again after you edit the listing.
 
-5. Set `language` to the file's language, such as `typescript`, `toml` or `json`, so the header label and the token colors match the file.
+5. Set `language` to the file's language, such as `typescript`, `toml`, or `json`, so labels and colors match.
 
 ## Example
 
@@ -73,7 +71,7 @@ export function requireRoot(doc: DocDocument): DocBlock {
 **CodeState** — packages/docs-model/src/components/code/state.ts#CodeState
 
 ```
-language?: string  # Fence tag for highlighting and the header label, e.g. "json", "ts".
+language?: string  # Fence tag for highlighting and the header label, such as "json" or "ts".
 annotations?: CodeAnnotation[]  # Line annotations, each keyed by its exact lines string.
   lines: string  # 1-indexed range string, such as "4", "4-9", or "1,4-6", and the entry's identity key.
   label?: string  # Short heading on the note.
@@ -108,13 +106,13 @@ export const CodeState = Type.Object(
 
 export const codeState: BlockStateDefinition = { schema: CodeState, carriesText: true };
 ```
-> **L1-4 (Annotation shape):** lines and note are required strings, label optional. Closed object: an unknown key is a validation refusal, not a pass-through.
+> **L1-4 (Annotation shape):** lines and note are required strings, label optional. Closed object: an unknown key fails validation instead of passing through.
 > **L6-9 (Block props):** Both props are optional, so a bare code block is valid. Every write revalidates the array items against the annotation shape.
-> **L11 (Text carrier):** carriesText: true makes this the one non-prose text carrier in the vocabulary.
+> **L11 (Text carrier):** carriesText: true stores raw source lines in delta text alongside pseudocode.
 
 ### Line Ranges
 
-- `lines` is a 1-indexed range string: "4" covers one line, "4-9" a span, "1,4-6" a comma list.
+- `lines` is a 1-indexed range string: `4` covers one line, `4-9` a span, and `1,4-6` a comma list.
 
 - The exact string is the annotation's identity key.
 
@@ -144,27 +142,55 @@ The component registers exactly two typed actions, both built with `defineCompon
 
   - Upserts keyed by the exact `lines` string: replaces in place when the key exists, appends otherwise.
 
-  - A `label` omitted from params stays omitted in the stored entry.
+  - A `label` omitted from parameters stays omitted in the stored entry.
 
 - `code.removeAnnotation`
 
-  - Refuses a key that does not exist. The failure reports issue path `$.params.lines` instead of silently no-opping.
+  - Refuses a key that matches no annotation. The failure reports issue path `$.params.lines` instead of silently no-opping.
 
 **code annotation actions**
 
 ```
-[action] code.setAnnotation(lines: string, note: string, label?: string) -> CodePatch  # Upsert a line annotation keyed by its exact "lines" string (e.g. "4-9").
+[action] code.setAnnotation(lines: string, note: string, label?: string) -> CodePatch  # Upsert a line annotation keyed by its exact "lines" string, for example "4-9".
+  lines: string  # 1-indexed line range key, such as "1" or "4-9".
+  note: string  # Fact, constraint, or consequence that the covered lines do not show.
+  label?: string  # Short heading naming the job of the covered lines.
+  Example call:
+    code.setAnnotation({
+      lines: "3-5",
+      label: "Guard",
+      note: "Rejects a document whose root pointer names no block.",
+    })
   Returns CodePatch:
     annotations?: CodeAnnotation[]  # Line annotations, each keyed by its exact lines string.
       lines: string  # 1-indexed range string, such as "4", "4-9", or "1,4-6", and the entry's identity key.
       label?: string  # Short heading on the note.
       note: string  # The annotation body.
+  Example:
+    {
+      "annotations": [
+        {
+          "lines": "3-5",
+          "label": "Guard",
+          "note": "Rejects a document whose root pointer names no block."
+        }
+      ]
+    }
 [action] code.removeAnnotation(lines: string) -> CodePatch  # Remove the annotation whose "lines" key matches exactly.
+  lines: string  # Exact line range key of the annotation to remove.
+  Example call:
+    code.removeAnnotation({
+      lines: "3-5",
+    })
   Returns CodePatch:
-    annotations?: CodeAnnotation[]  # Line annotations, each keyed by its exact lines string.
+    annotations?: CodeAnnotation[]  # Remaining line annotations after removing the matching key.
       lines: string  # 1-indexed range string, such as "4", "4-9", or "1,4-6", and the entry's identity key.
       label?: string  # Short heading on the note.
       note: string  # The annotation body.
+  Example:
+    {
+      "annotations": []
+    }
 ```
 
 The upsert body in full:
@@ -187,7 +213,7 @@ apply(block, { lines, note, label }) {
 
 ## Doc Renderer
 
-Three surfaces share one shell: the plain read surface, the annotated read surface, and the edit surface. The shared shell supplies the header row, sticky gutter, zebra striping, and notes aside, so the three surfaces look identical.
+Three surfaces share one shell: the plain read surface, the annotated read surface, and the edit surface. The shared shell supplies the header row, sticky gutter, zebra striping, and notes aside so all three look the same.
 
 ### Shared Shell
 
@@ -209,17 +235,17 @@ Three surfaces share one shell: the plain read surface, the annotated read surfa
 
 - Notes.
 
-  - The notes sit in a 280px column inside the dark panel when the block is at least 760px wide and its widest line fits beside them. Otherwise each note sits in its own row under the last line it explains.
+  - Notes sit in a 280px side column when the block is at least 760px wide and lines fit beside them. Otherwise each note sits below its last covered line.
 
-  - Each note shows a head row with the L# line chip and the bold title, then its text below in the panel ink, 13px by default.
+  - Each note opens with an L# line chip and a bold title. Its body sits below in 13px panel ink by default.
 
   - In the column, each note starts level with the first line it explains. In a row, the note sits on the lighter notes surface with an accent rule on its left edge.
 
   - Each note's title attribute names its lines.
 
-- Design principle: one surface, one accent, interaction reveals the rest.
+- One surface and one accent keep annotated code quiet until interaction.
 
-  - At rest, an annotated range shows only a bracket in the accent between the number and the code, with a cap on its first and last line. The tint appears when its pair is lit.
+  - At rest, an annotated range shows only an accent bracket between the line number and code. The tint appears when the pair is lit.
 
 ### The 21px Line
 
@@ -229,7 +255,7 @@ Three surfaces share one shell: the plain read surface, the annotated read surfa
 
 - The edit surface never wraps a line, and the read surface wraps a long line.
 
-  - The edit surface forces `white-space: pre` on its content node. Wrapping would break every line-geometry computation.
+  - The edit surface forces `white-space: pre` on its content node because wrapping breaks every line-geometry calculation.
 
   - The read surface wraps a long line under its own number. The wrapped text hangs 2 columns past the line's indent, and a wrap arrow marks the first wrapped row in the gutter.
 
@@ -245,7 +271,7 @@ The read surface wraps a line wider than the panel, and the edit surface scrolls
 
 - **Measured widths**
 
-  - The rule measures each line in px as the panel paints it, with tabs expanded to stops of 4, against the panel's code width in px. A line within 1px of the edge may scroll, and a finding on an approximate width says so.
+  - The rule measures each line in px with 4-space tab stops against the code column width. Lines within 1px of the edge can scroll, and approximate findings say so.
 
   - Characters IBM Plex Mono lacks, such as CJK and emoji, are reported but never judged an overflow.
 
@@ -255,7 +281,7 @@ The read surface wraps a line wider than the panel, and the edit surface scrolls
 
   - Pairing runs on the shared LinkGroup engine, with one group per block, keyed by the annotation's `lines` string.
 
-- Hovering or focusing a note or an annotated line lights the pair's full extent: background wash, a 3px pin rail from first through last covered line, pin-color bold numbers.
+- Hovering or focusing a note or line lights the full pair with a wash, a 3px pin rail, and bold pin-colored numbers.
 
 - Clicking (or Enter/Space) pins the pair so it survives hover-out, and Escape clears it.
 
@@ -265,7 +291,7 @@ The read surface wraps a line wider than the panel, and the edit surface scrolls
 
 - The edit surface pairs from the notes side only.
 
-  - Clicking a note sticky-toggles its pair and scrolls the range's first line into view. Clicks in the code just place the cursor.
+  - Clicking a note toggles its pinned pair and scrolls the first line into view. Clicks in the code move the cursor.
 
 ### Editor Entry
 
@@ -275,15 +301,15 @@ The read surface wraps a line wider than the panel, and the edit surface scrolls
 
 - The header label is the language picker.
 
-  - Choosing a language writes the block's `language` attr, persisted to `props.language` on save.
+  - Selecting a language writes the block's `language` attribute, saved to `props.language` on save.
 
   - "auto" clears it and falls back to detection, showing the sniffed language when one resolves.
 
 ### Highlighting and JSON Display
 
-- Highlighting uses highlight.js core with a curated set of 13 registered grammars, never the all-languages bundle.
+- Highlighting uses highlight.js core with a curated set of 14 registered grammars, never the all-languages bundle.
 
-  - bash, css, diff, go, javascript, json, markdown, python, rust, sql, typescript, xml, and yaml, plus each grammar's aliases (ts, tsx, js, sh, yml, md, py…).
+  - bash, css, diff, go, ini, javascript, json, markdown, python, rust, sql, typescript, xml, and yaml, plus each grammar's aliases (ts, tsx, js, sh, toml, yml, md, py).
 
 - One resolution serves the header label and the tokens.
 
@@ -299,15 +325,15 @@ The read surface wraps a line wider than the panel, and the edit surface scrolls
 
 ## Agent Renderer
 
-On the agent surface the block renders as a fenced markdown block: the fence tag is `props.language` (a bare fence when unset), the body is the delta text as plain text. Annotations follow the fence, one blockquote line per entry:
+The agent surface projects a fenced markdown block tagged with `props.language` and containing plain delta text. Annotations follow as blockquote lines.
 
-```
+```markdown
 > **L4-9 (Validation):** Rejects orphan children.
 ```
 
 - The L-prefixed range is the annotation's `lines` key. The label rides in parentheses and drops cleanly when absent.
 
-- Entries missing a `lines` or `note` string drop from the projection, the same tolerant read as the doc surfaces.
+- Entries missing a `lines` or `note` string drop from the projection, matching the tolerant viewer reader.
 
 - Line numbers in `lines` are 1-indexed against the block text at the time you write them. Re-check them after editing the source.
 
@@ -315,7 +341,7 @@ On the agent surface the block renders as a fenced markdown block: the fence tag
 
 ## Theme
 
-The theme file is `components/code.json` in the active theme folder. By default that folder is the Global theme at `~/.local/state/codecaine-docs/themes/global/`. A repo `themes/<id>/` folder is active only when the host serves no Global theme. Every value is one string for both modes or a `{ light, dark }` pair, validated against `THEME_TOKEN_REGISTRY` in packages/docs-workbench/web/src/theme/theme-folders/index.ts. The contract element is Theming.
+This block reads `components/code.json` from the active theme folder, defaulting to the Global theme at `~/.local/state/codecaine-docs/themes/global/`. Each value is one string or a `{ light, dark }` pair validated against 44 code tokens in `THEME_TOKEN_REGISTRY`. The table below lists core surface, syntax, gutter, and rule keys, while the registry also holds padding, header, notes, and all 15 `--syntax-*` roles. See Theming for the contract.
 
 | Key | CSS variable | Kind | Styles |
 | --- | --- | --- | --- |
@@ -344,7 +370,7 @@ The theme file is `components/code.json` in the active theme folder. By default 
 
 - The annotated read surface additionally rides the shared linked-panels tokens.
 
-  - `--docs-zebra`, `--docs-link-bg`, and `--docs-link-pin` are registered once under the registry's `linking` entry, not per component.
+  - `--docs-zebra`, `--docs-link-bg`, and `--docs-link-pin` live in one place under the registry's `linking` entry, not per component.
 
 - The registry also holds layout lengths, such as `lineHeight` at 21px and `gutterWidth` at 40px, and `CODE_METRICS` in `layout/metrics.ts` records their stock values.
 
@@ -354,7 +380,7 @@ The family uses the default adapter: no agent of its own, and nothing forwards t
 
 - An agent edit arrives as a `componentAction` op, one of the generic doc ops, alongside `insertBlock`, `updateBlock`, `deleteBlock`, `moveBlock`, `splitBlock`, and `mergeBlocks`.
 
-- The op kernel (packages/docs-model/src/doc-ops.ts) resolves the action from the registry and validates its params. It runs `apply` against the target block, and runs the returned `{ annotations }` patch through the existing `updateBlock` path.
+- The op kernel (packages/docs-model/src/doc-ops.ts) resolves the action from the registry and validates its parameters. It runs `apply` against the target block, and runs the returned `{ annotations }` patch through the existing `updateBlock` path.
 
   - Merge semantics stay single-sourced, and the inverse comes back as the usual `updateBlock` inverse.
 
@@ -366,13 +392,13 @@ These block-specific checks run under Lints and Checks when an agent writes or c
 
 **Block Lints and Checks**
 
-| Rule ID | Engine | Policy | What It Checks |
-| --- | --- | --- | --- |
-| `code.annotation-note` | Rules | Gate | Give every code annotation a non-empty note explaining why those lines matter |
-| `code.annotation-range` | Rules | Gate | Keep every code annotation range within the block's line count |
-| `code.empty` | Rules | Gate | Keep every code block non-empty |
-| `code.fenced-body` | Rules | Gate | Omit outer triple-backtick fences inside code block bodies except when language is markdown, md, |
-| `code.language` | Rules | Gate | Set language on every code block |
-| `code.length` | Rules | Advise | Keep code listings to 60 lines or fewer and mark omitted lines with a |
-| `layout.code-line-width` | Rules | Advise | Keep code lines within 118 columns so lines do not wrap awkwardly in the |
-| `judge.code-wrong-block` | Judge | Advise | Use file-tree for directory layouts, pseudocode for plain-word algorithms, and state-shape for JSON schema |
+| Rule ID | Enforcement | What It Checks |
+| --- | --- | --- |
+| `code.annotation-note` | Rules gate | Give every code annotation a non-empty note explaining why those lines matter |
+| `code.annotation-range` | Rules gate | Keep every code annotation range within the block's line count |
+| `code.empty` | Rules gate | Keep every code block non-empty |
+| `code.fenced-body` | Rules gate | Omit outer triple-backtick fences inside code bodies except for markdown languages |
+| `code.language` | Rules gate | Set language on every code block |
+| `code.length` | Rules advise | Keep code listings to 60 lines or fewer and mark omitted lines with a cut comment |
+| `layout.code-line-width` | Rules advise | Keep code lines within 118 columns so lines do not wrap awkwardly in the panel |
+| `judge.code-wrong-block` | Judge advise | Use file-tree for folder layouts, pseudocode for plain-word algorithms, and state-shape for JSON schemas |

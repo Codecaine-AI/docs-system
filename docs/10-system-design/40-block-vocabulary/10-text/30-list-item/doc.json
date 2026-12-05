@@ -60,7 +60,7 @@
           }
         },
         {
-          "insert": ". There is no wrapping list container type: a list is simply a run of consecutive "
+          "insert": ". A list is a run of consecutive "
         },
         {
           "insert": "list-item",
@@ -69,7 +69,7 @@
           }
         },
         {
-          "insert": " siblings. Nesting is expressed by child "
+          "insert": " siblings with no wrapper container. Child "
         },
         {
           "insert": "list-item",
@@ -78,10 +78,7 @@
           }
         },
         {
-          "insert": " blocks, not by markup."
-        },
-        {
-          "insert": " An item with "
+          "insert": " blocks express nesting instead of indentation markup. Setting "
         },
         {
           "insert": "checked",
@@ -90,7 +87,7 @@
           }
         },
         {
-          "insert": " set is a checklist task with a box."
+          "insert": " turns an item into a checklist task with a box."
         }
       ],
       "children": []
@@ -252,16 +249,16 @@
         "example": "{\n  \"ordered\": true,\n  \"checked\": false\n}",
         "fields": [
           {
+            "description": "Set true to render a numbered item. Absent or false renders a bullet.",
             "name": "ordered",
-            "type": "boolean",
             "required": false,
-            "description": "true renders a numbered item; absent or false renders a bullet."
+            "type": "boolean"
           },
           {
+            "description": "Task state. Absent renders an ordinary item, false an open task, and true a done task. It works with ordered.",
             "name": "checked",
-            "type": "boolean",
             "required": false,
-            "description": "Task state. Absent renders an ordinary item, false an open task, and true a done task. It works with ordered."
+            "type": "boolean"
           }
         ],
         "name": "ListItemState",
@@ -618,7 +615,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Ordered numbering is derived at render time from sibling position. There is no stored number to keep in sync."
+          "insert": "The renderer computes ordered numbers from sibling position at render time. Blocks store no explicit number."
         }
       ],
       "children": []
@@ -720,7 +717,7 @@
       "props": {},
       "text": [
         {
-          "insert": "This block's theme file is "
+          "insert": "This block reads "
         },
         {
           "insert": "components/list-item.json",
@@ -729,7 +726,7 @@
           }
         },
         {
-          "insert": " in the active theme folder. By default that folder is the "
+          "insert": " from the active theme folder, defaulting to the "
         },
         {
           "insert": "Global theme",
@@ -759,10 +756,7 @@
           }
         },
         {
-          "insert": " folder is active only when the host serves no Global theme."
-        },
-        {
-          "insert": " Every value is one string for both modes or a "
+          "insert": " folder applies only when the host serves no Global theme. Each value is one string or a "
         },
         {
           "insert": "{ light, dark }",
@@ -771,7 +765,7 @@
           }
         },
         {
-          "insert": " pair, validated against "
+          "insert": " pair validated against "
         },
         {
           "insert": "THEME_TOKEN_REGISTRY",
@@ -784,10 +778,7 @@
           }
         },
         {
-          "insert": "."
-        },
-        {
-          "insert": " The contract is "
+          "insert": ". See "
         },
         {
           "insert": "Theming",
@@ -799,7 +790,7 @@
           }
         },
         {
-          "insert": "."
+          "insert": " for the contract."
         }
       ],
       "children": []
@@ -815,9 +806,137 @@
         ],
         "rows": [
           [
-            "marker",
-            "--docs-list-marker-fg",
-            "Bullet dot / ordered counter color"
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "marker"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "--docs-list-marker-fg"
+              }
+            ],
+            "Bullet dot and ordered counter color"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "fg"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "--docs-list-item-fg"
+              }
+            ],
+            "List item text color"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "taskBorder"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "--docs-list-task-border"
+              }
+            ],
+            "Open task checkbox border color"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "taskFill"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "--docs-list-task-fill"
+              }
+            ],
+            "Done task checkbox fill color"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "taskCheck"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "--docs-list-task-check"
+              }
+            ],
+            "Done task checkmark color"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "taskDoneFg"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "--docs-list-task-done-fg"
+              }
+            ],
+            "Done task text color"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "itemGap"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "--docs-list-item-gap"
+              }
+            ],
+            "Vertical gap between list items in px"
           ]
         ]
       },

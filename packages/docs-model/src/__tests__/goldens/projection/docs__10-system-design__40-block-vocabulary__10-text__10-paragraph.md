@@ -8,15 +8,15 @@ This paragraph is a live example: it carries **bold**, *italic*, ~~strike~~, and
 
 **ParagraphState** — packages/docs-model/src/components/rich-text/state.ts#ParagraphState
 
-Carries delta text (`carriesText: true`). The delta text is an array of spans with optional `bold` / `italic` / `strike` / `code` marks, a `link` URL, or a reference chip. A reference chip is a shared SpectreRef pointing at a doc or code location.
+Carries delta text (`carriesText: true`). The delta text is an array of spans with optional `bold`, `italic`, `strike`, and `code` marks, a `link` URL, or a reference chip. A reference chip is a shared SpectreRef pointing at a page or code location.
 
 ## Doc Renderer
 
-Typing lands in a paragraph by default; the slash menu lists it as **Text**. Markdown-shortcut input rules auto-convert only `**bold**` and ``code`` as you type. Italic and strike deliberately have no typing shortcut, though their `Cmd+I` / `Cmd+Shift+S` keybindings and paste conversion still apply the marks. `Cmd+K` on a non-empty selection opens the link popover; pasting a URL over a selection applies the link mark directly.
+Typing lands in a paragraph by default, and the slash menu lists it as **Text**. Input rules convert `**bold**` and ``code`` as you type. Italic and strike use `Cmd+I`, `Cmd+Shift+S`, and paste conversion instead of typing shortcuts. Selecting text and pressing `Cmd+K` opens the link popover, and pasting a URL applies a link mark.
 
 ## Agent Renderer
 
-A plain text line. Marks render as standard markdown syntax (code innermost, then bold/italic/strike, link outermost); `reference` spans render as plain text: the span's own insert (by the linking standard, the target's name), falling back to the reference path. The agent surface is a greppable terminal artifact, not a rendered document. Two quirks are worth knowing: a paragraph with empty text renders nothing at all, and the document root is itself a paragraph shell whose own line is always skipped, so only its children render.
+A paragraph projects as one plain text line. Marks render as markdown with code innermost, formatting in the middle, and links outermost. Each `reference` span prints its insert text and falls back to its path. Empty paragraphs emit no line, and the page root shell skips its own line to render only its children.
 
 ## Agent Notes
 
@@ -26,8 +26,9 @@ A plain text line. Marks render as standard markdown syntax (code innermost, the
 
 ## Theme
 
-This block's theme file is `components/paragraph.json` in the active theme folder. By default that folder is the Global theme at `~/.local/state/codecaine-docs/themes/global/`. A repo `themes/<id>/` folder is active only when the host serves no Global theme. Every value is one string for both modes or a `{ light, dark }` pair, validated against `THEME_TOKEN_REGISTRY`. The contract is Theming.
+This block reads `components/paragraph.json` from the active theme folder, defaulting to the Global theme at `~/.local/state/codecaine-docs/themes/global/`. A repo `themes/<id>/` folder applies only when the host serves no Global theme. Each value is one string or a `{ light, dark }` pair validated against `THEME_TOKEN_REGISTRY`. See Theming for the contract.
 
 | Key | CSS variable | Styles |
 | --- | --- | --- |
-| fg | --docs-paragraph-fg | Paragraph text color |
+| `fg` | `--docs-paragraph-fg` | Paragraph text color |
+| `spacing` | `--docs-paragraph-spacing` | Vertical margin multiplier in em (default 1) |

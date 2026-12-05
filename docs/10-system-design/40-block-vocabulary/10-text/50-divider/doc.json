@@ -276,7 +276,7 @@
       "props": {},
       "text": [
         {
-          "insert": "This block's theme file is "
+          "insert": "This block reads "
         },
         {
           "insert": "components/divider.json",
@@ -285,7 +285,7 @@
           }
         },
         {
-          "insert": " in the active theme folder. By default that folder is the "
+          "insert": " from the active theme folder, defaulting to the "
         },
         {
           "insert": "Global theme",
@@ -315,10 +315,7 @@
           }
         },
         {
-          "insert": " folder is active only when the host serves no Global theme."
-        },
-        {
-          "insert": " Every value is one string for both modes or a "
+          "insert": " folder applies only when the host serves no Global theme. Each value is one string or a "
         },
         {
           "insert": "{ light, dark }",
@@ -327,7 +324,7 @@
           }
         },
         {
-          "insert": " pair, validated against "
+          "insert": " pair validated against "
         },
         {
           "insert": "THEME_TOKEN_REGISTRY",
@@ -340,10 +337,7 @@
           }
         },
         {
-          "insert": "."
-        },
-        {
-          "insert": " The contract is "
+          "insert": ". See "
         },
         {
           "insert": "Theming",
@@ -355,7 +349,7 @@
           }
         },
         {
-          "insert": "."
+          "insert": " for the contract."
         }
       ],
       "children": []
@@ -371,9 +365,61 @@
         ],
         "rows": [
           [
-            "color",
-            "--docs-divider-color",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "color"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "--docs-divider-color"
+              }
+            ],
             "Rule color"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "thickness"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "--docs-divider-thickness"
+              }
+            ],
+            "Rule thickness in px (0 to 8px)"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "spacing"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "--docs-divider-spacing"
+              }
+            ],
+            "Vertical margin multiplier in em (default 2)"
           ]
         ]
       },
