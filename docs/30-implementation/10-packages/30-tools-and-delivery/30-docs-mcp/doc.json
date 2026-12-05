@@ -230,7 +230,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Task State and the Style Gate",
+          "insert": "Task State and Write Gates",
           "attributes": {
             "bold": true
           }
@@ -255,7 +255,7 @@
           }
         },
         {
-          "insert": " returns the task ID, the pinned snapshot ID, and "
+          "insert": " returns the task ID, the pinned snapshot ID, "
         },
         {
           "insert": "topics_read",
@@ -264,7 +264,16 @@
           }
         },
         {
-          "insert": ", with no style digest."
+          "insert": ", and the compact XML "
+        },
+        {
+          "insert": "authoring_guide",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", unlocking writes at once."
         }
       ],
       "children": []
@@ -274,9 +283,6 @@
       "type": "list-item",
       "props": {},
       "text": [
-        {
-          "insert": "Read "
-        },
         {
           "insert": "docs_guidance",
           "attributes": {
@@ -293,7 +299,25 @@
           }
         },
         {
-          "insert": " with the task ID before the first content write."
+          "insert": " serves optional deep reference. Sequence writes require topic "
+        },
+        {
+          "insert": "sequence-writing",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " or the "
+        },
+        {
+          "insert": "sequence",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " micro-card."
         }
       ],
       "children": []
@@ -304,7 +328,16 @@
       "props": {},
       "text": [
         {
-          "insert": "The service refuses content writes until the task reads that topic, and its refusal names that recovery call."
+          "insert": "On a first sequence write without the guide, the service refuses once and attaches the "
+        },
+        {
+          "insert": "sequence",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " micro-card inline so the retry succeeds."
         }
       ],
       "children": []
@@ -315,124 +348,34 @@
       "props": {},
       "text": [
         {
-          "insert": "The 12 writes in "
+          "insert": "Asset uploads through "
         },
         {
-          "insert": "STYLE_GATE_EXEMPT",
+          "insert": "docs_asset_upload",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " skip the style read: "
+          "insert": " or "
         },
         {
-          "insert": "docs_create",
+          "insert": "uiRequest",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": ", "
+          "insert": " require a live "
         },
         {
-          "insert": "docs_move",
+          "insert": "task_id",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": ", "
-        },
-        {
-          "insert": "docs_delete",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "docs_set_title",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "docs_annotation_write",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "docs_proposal_decide",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "docs_changeset_stage",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "docs_changeset_bind",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "docs_changeset_decide",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "docs_undo",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "docs_management_restore",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", and "
-        },
-        {
-          "insert": "docs_history_restore",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
+          "insert": " whose workspace holds the project."
         }
       ],
       "children": []
@@ -2273,7 +2216,16 @@
           }
         },
         {
-          "insert": " gives such an upload the gates of a tool write: a live task whose workspace holds the project, and topic style read. Each refusal is the tool write's refusal."
+          "insert": " gives such an upload the gates of a tool write: a live "
+        },
+        {
+          "insert": "task_id",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " whose workspace holds the project, and an unchanged implementation. Each refusal matches the tool write refusal."
         }
       ],
       "children": []
@@ -2549,7 +2501,7 @@
           },
           {
             "path": "packages/docs-mcp/src/service.ts",
-            "note": "Project membership, tasks, the capabilities index, guidance topics, and the style gate"
+            "note": "Project membership, tasks, the capabilities index, guidance topics, micro-cards, and sequence gates"
           },
           {
             "path": "packages/docs-mcp/src/tools.ts",

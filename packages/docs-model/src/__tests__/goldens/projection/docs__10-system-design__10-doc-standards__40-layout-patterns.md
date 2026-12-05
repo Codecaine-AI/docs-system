@@ -8,7 +8,7 @@ Four common L1 layout patterns show how different domains organize their root fo
 
 | Pattern | Root Shape | Best Fit | Examples |
 | --- | --- | --- | --- |
-| Layered | `00-foundation`, `10-system-design`, optional `20-agents`, `30-implementation`, optional `40-89` guides, `90-specs`, and `99-appendix` | One stable contract spans multiple packages or implementations | `docs-system` |
+| Layered | `00-foundation`, `10-system-design`, optional `20-agents`, `30-implementation`, and optional `40-89` guides | One stable contract spans multiple packages or implementations | `docs-system` |
 | Pipeline | `10-overview`, stage bundles, and `95-run-and-deploy` bookends | Each stage contract, model or algorithm choice, and code pointer changes together | `piece-finder` |
 | Concept Arc | Sequential concept bundles with optional trailing `90-implementation` | Single-system apps and conceptual models read in sequence | `knowledge-system`, `meal-planning` |
 | Phase | Chronological phases or physical build stages | Time-bounded workflows, physical builds, and phased investigations | Knowledge Sessions, `gaze-desk` |
@@ -60,7 +60,7 @@ A corpus that chooses the Layered pattern splits stable intent from volatile cod
 30-implementation [mapping] — How current code realizes design and key choices
 ```
 
-On disk, a Layered corpus places these tiers at the root alongside optional guide tiers and the appendix.
+On disk, a Layered corpus places these tiers at the root alongside optional guide tiers.
 
 ```
 00-foundation/  # Core intent and principles every change compares against
@@ -68,8 +68,6 @@ On disk, a Layered corpus places these tiers at the root alongside optional guid
 20-agents/  # Optional agent definitions, tools, context, and outputs
 30-implementation/  # Shallow mirror of top-level source directories
 40-guides/  # Optional non-normative procedural guide tier (40 to 89)
-90-specs/  # Optional working specs and active proposals before adoption
-99-appendix/  # Style guides, glossaries, and reference material
 ```
 
 Three extra rules apply when a corpus adopts the Layered pattern.
@@ -82,7 +80,7 @@ Three extra rules apply when a corpus adopts the Layered pattern.
 
 - **Extension Guide Tiers (40 to 89)**
 
-  - Declare numbered root tiers from 40 through 89 for procedural guides, use 90-specs for working proposals before adoption, and reserve 99-appendix for style and reference material.
+  - Declare numbered root tiers from 40 through 89 for procedural guides and runbooks.
 
   - Announce the tier as a guides tier on its parent page and link up to normative tiers instead of restating contracts.
 

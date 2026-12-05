@@ -106,8 +106,12 @@ const DOCS_UNITS: readonly UnitSpec[] = [
   },
   {
     id: "skill.style.apply", kind: "rule", file: "SKILL.md", lines: [22, 24], scenario: "edit-page", destination: workflow,
-    text: "## Style Rules\n\n- Apply topic `style` to every block you write.",
-    anchors: ["Apply topic `style` to every block you write"],
+    text: "## Style Rules\n\n- Apply the rules in the `docs_begin` authoring guide to every block you write.",
+    correction: {
+      skillText: "## Style Rules\n\n- Apply topic `style` to every block you write.",
+      source: "packages/docs-mcp/src/service.ts",
+    },
+    anchors: ["Apply the rules in the `docs_begin` authoring guide to every block you write"],
   },
   {
     id: "skill.style.gate", kind: "rule", file: "SKILL.md", lines: [25, 25], scenario: "edit-page", destination: workflow,
@@ -225,7 +229,14 @@ const DOCS_UNITS: readonly UnitSpec[] = [
       skillText: "## Guidance and Components\n\nTyped blocks are the main value of the docs system. Before you write a section as prose or bullets, check whether it describes a shape: fields, files, an execution path, operations, layers, connections, call order, a comparison, or a screen. If it does, use the typed block for that shape, with one or two sentences around it. Keep a short list of plain facts as a list, and keep steps the reader follows as a numbered list. Specs, plans, and design pages need typed blocks most. The Structure page of the style guide (`99-appendix/20-structure`) maps each shape to its block.",
       source: "packages/docs-model/src/block-choice.ts",
     },
-    anchors: ["## Block Choice Map", "Scan the categories below to pick the closed typed block for each shape", "### Shape-to-Block Lookup Table", "list-item", "paragraph"],
+    anchors: [
+      "## Block Choice Map",
+      "Scan the categories below to pick the closed typed block for each shape",
+      "### Shape-to-Block Lookup Table",
+      "Keep plain orientation prose, short fact lists, and reader procedures in rich-text blocks",
+      "Open a page in 2 to 4 sentences or orient a reader before a typed block",
+      "List up to 5 related facts, number sequential human steps, or track open/done checklist tasks",
+    ],
   },
   {
     id: "skill.guidance.authority", kind: "link", file: "SKILL.md", lines: [60, 60], scenario: "edit-page", destination: workflow,
@@ -290,8 +301,8 @@ const DOCS_UNITS: readonly UnitSpec[] = [
   },
 ];
 
-/** The refusal of a sequence write in a task that has not read topic sequence-writing. */
-export const SEQUENCE_WRITING_REFUSAL = 'Read the sequence writing guide before you write a sequence: call docs_guidance with task_id and topic "sequence-writing". Required once per task.';
+/** The refusal of a sequence write in a task that has not read topic sequence-writing or received the sequence micro-card. */
+export const SEQUENCE_WRITING_REFUSAL = 'Read the sequence writing guide before you write a sequence: call docs_guidance with task_id and topic "sequence-writing", or unlock it via the sequence micro-card (from docs_component_read with task_id, or attached below for your retry). Required once per task.';
 
 const sequenceWriting = { topic: "sequence-writing" } as const;
 /** The sequence skill units, as SKILL.md held them before cp8 deleted it. */
@@ -343,7 +354,7 @@ const SEQUENCE_UNITS: readonly UnitSpec[] = [
   },
   {
     id: "sequence.workflow.guide", kind: "step", file: "SKILL.md", lines: [48, 48], scenario: "draw-sequence", destination: sequenceWriting,
-    text: "3. Read `references/language.md` before you write a program. Read `references/design-decisions.md` before you change how a diagram is built.",
+    text: "3. Read `references/language.md` before you write a program. Read `references/design-decisions.md` before you change how a diagram is built. Reading `docs_guidance` topic `sequence-writing` or receiving the `sequence` micro-card (via `docs_component_read` with `task_id` or inline on a first write refusal) unlocks sequence writes for the task.",
     anchors: ["Read `docs_guidance` topic `sequence-writing` with your `task_id` before you write a program", "The docs server refuses `docs_sequence_set_program` and a new sequence sidecar until the task reads it", "Read these decisions before you change how a diagram is built"],
     behavior: { tools: ["docs_guidance", "docs_sequence_set_program"], refusal: SEQUENCE_WRITING_REFUSAL },
   },

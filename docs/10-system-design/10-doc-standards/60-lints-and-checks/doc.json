@@ -350,7 +350,7 @@
           }
         },
         {
-          "insert": " derives prose checks from "
+          "insert": " enforces the prose rules documented in "
         },
         {
           "insert": "Writing Lints and Checks",
@@ -363,7 +363,16 @@
           }
         },
         {
-          "insert": " over authored prose and metadata, excluding code, references, paths, signatures, and embedded diagrams."
+          "insert": " and summarized in the "
+        },
+        {
+          "insert": "docs_begin",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " authoring guide. Checks run over authored prose and metadata, excluding code, references, paths, signatures, and diagrams."
         }
       ],
       "children": []
@@ -386,7 +395,16 @@
           }
         },
         {
-          "insert": " derives page-structure checks from "
+          "insert": " and "
+        },
+        {
+          "insert": "packages/docs-style",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " enforce the page-structure and STE prose-style rules documented in "
         },
         {
           "insert": "Writing Lints and Checks",
@@ -399,7 +417,16 @@
           }
         },
         {
-          "insert": "."
+          "insert": " and summarized in the "
+        },
+        {
+          "insert": "docs_begin",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " authoring guide."
         }
       ],
       "children": []

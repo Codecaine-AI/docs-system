@@ -92,7 +92,7 @@
       "type": "html",
       "props": {
         "allowScripts": true,
-        "html": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<style>\n:root {\n  --ds-color-surface-page: #fdfdfd;\n  --ds-color-surface-panel: #f8f8f7;\n  --ds-color-surface-sunken: color-mix(in srgb, #1f1f1f 5%, #f8f8f7);\n  --ds-color-code-bg: color-mix(in srgb, #ebeced 30%, transparent);\n  --ds-color-text-ink: #1f1f1f;\n  --ds-color-text-body: #2a2a2a;\n  --ds-color-text-muted: #666562;\n  --ds-color-text-faint: #9b9a97;\n  --ds-color-border-default: #e6e5e3;\n  --ds-color-border-subtle: #efeeec;\n  --ds-color-code-border: #e6e5e3;\n  --ds-color-blue-soft: #ddebf1;\n  --ds-color-blue-text: #0b6e99;\n  --ds-color-blue-solid: #0b6e99;\n  --ds-color-violet-soft: #eae4f2;\n  --ds-color-violet-text: #6940a5;\n  --ds-color-green-soft: #e2efe6;\n  --ds-color-green-line: color-mix(in srgb, #287c55 38%, #f8f8f7);\n  --ds-color-green-text: #26744f;\n  --ds-color-green-solid: #287c55;\n  --ds-color-amber-soft: #f5ecd7;\n  --ds-color-amber-text: #945d00;\n  --ds-color-red-soft: #fbe4e4;\n  --ds-color-red-text: #c62121;\n  --ds-font-family-sans: Inter, ui-sans-serif, system-ui, sans-serif;\n  --ds-font-family-mono: \"IBM Plex Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;\n  --ds-font-size-ui-xs: 12px;\n  --ds-font-size-ui-sm: 13px;\n  --ds-font-weight-medium: 500;\n  --ds-font-weight-semibold: 600;\n  --ds-radius-pill: 9999px;\n  --ds-border-width-hairline: 1px;\n  --ds-shadow-card: 0 0 0 1px #0000000f, 0 1px 2px -1px #0000000f, 0 2px 4px 0 #0000000a;\n}\n@media (prefers-color-scheme: dark) {\n  :root {\n    --ds-color-surface-page: #0d1117;\n    --ds-color-surface-panel: #151b23;\n    --ds-color-surface-sunken: color-mix(in srgb, #f0f6fc 5%, #151b23);\n    --ds-color-code-bg: #1e1e1e;\n    --ds-color-text-ink: #f0f6fc;\n    --ds-color-text-body: #d1d9e0;\n    --ds-color-text-muted: #9198a1;\n    --ds-color-text-faint: #656c76;\n    --ds-color-border-default: #3d444d;\n    --ds-color-border-subtle: #262c36;\n    --ds-color-code-border: #3c3c3c;\n    --ds-color-blue-soft: color-mix(in srgb, #4493f8 13%, #151b23);\n    --ds-color-blue-text: #4493f8;\n    --ds-color-blue-solid: #4493f8;\n    --ds-color-violet-soft: color-mix(in srgb, #ab7df8 13%, #151b23);\n    --ds-color-violet-text: #ab7df8;\n    --ds-color-green-soft: color-mix(in srgb, #3fb950 13%, #151b23);\n    --ds-color-green-line: color-mix(in srgb, #3fb950 45%, #151b23);\n    --ds-color-green-text: #3fb950;\n    --ds-color-green-solid: #3fb950;\n    --ds-color-amber-soft: color-mix(in srgb, #d29922 14%, #151b23);\n    --ds-color-amber-text: #e3b341;\n    --ds-color-red-soft: color-mix(in srgb, #f85149 13%, #151b23);\n    --ds-color-red-text: #f85b53;\n    --ds-shadow-card: 0 0 0 1px #ffffff14;\n  }\n}\n* { box-sizing: border-box; }\nhtml, body { margin: 0; padding: 0; font-family: var(--ds-font-family-sans); color: var(--ds-color-text-body); font-size: var(--ds-font-size-ui-sm); line-height: 1.45; }\n.wrap { padding: 12px 2px 6px; }\n.bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }\n.caption { font-size: var(--ds-font-size-ui-xs); color: var(--ds-color-text-muted); }\n.tabs { display: inline-flex; gap: 2px; padding: 2px; background: var(--ds-color-surface-sunken); border: var(--ds-border-width-hairline) solid var(--ds-color-border-subtle); border-radius: 6px; }\n.tab { appearance: none; border: 0; background: transparent; color: var(--ds-color-text-muted); font: var(--ds-font-weight-medium) var(--ds-font-size-ui-xs)/1 var(--ds-font-family-sans); padding: 6px 10px; border-radius: 4px; cursor: pointer; }\n.tab[aria-selected=\"true\"] { background: var(--ds-color-surface-page); color: var(--ds-color-text-ink); box-shadow: var(--ds-shadow-card); }\n.grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 12px; }\n@media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }\n.card { background: var(--ds-color-surface-panel); border: var(--ds-border-width-hairline) solid var(--ds-color-border-default); border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; }\n.head { display: flex; align-items: center; justify-content: space-between; padding: 8px 11px; background: var(--ds-color-surface-page); border-bottom: var(--ds-border-width-hairline) solid var(--ds-color-border-subtle); }\n.title { font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ds-color-text-muted); }\n.pill { font-family: var(--ds-font-family-mono); font-size: 11px; padding: 2px 7px; border-radius: var(--ds-radius-pill); font-weight: 500; }\n.pill.blue { background: var(--ds-color-blue-soft); color: var(--ds-color-blue-text); }\n.pill.green { background: var(--ds-color-green-soft); color: var(--ds-color-green-text); }\n.pill.amber { background: var(--ds-color-amber-soft); color: var(--ds-color-amber-text); }\n.pill.red { background: var(--ds-color-red-soft); color: var(--ds-color-red-text); }\n.body { padding: 11px; display: flex; flex-direction: column; gap: 8px; flex: 1; }\n.code { font-family: var(--ds-font-family-mono); font-size: 11.5px; background: var(--ds-color-code-bg); border: var(--ds-border-width-hairline) solid var(--ds-color-code-border); border-radius: 6px; padding: 8px 10px; white-space: pre-wrap; word-break: break-word; color: var(--ds-color-text-ink); }\n.row { display: flex; align-items: center; justify-content: space-between; padding: 6px 9px; background: var(--ds-color-surface-page); border: var(--ds-border-width-hairline) solid var(--ds-color-border-subtle); border-radius: 6px; font-size: 12px; }\n.row.ok { border-color: var(--ds-color-green-line); background: var(--ds-color-green-soft); color: var(--ds-color-green-text); font-weight: 500; }\n.row.err { background: var(--ds-color-red-soft); color: var(--ds-color-red-text); font-weight: 500; }\n.preview-box { background: var(--ds-color-surface-page); border: var(--ds-border-width-hairline) solid var(--ds-color-border-default); border-radius: 6px; padding: 8px 10px; }\n.note { font-size: 11.5px; color: var(--ds-color-text-muted); }\n</style>\n</head>\n<body>\n<div class=\"wrap\">\n  <div class=\"bar\">\n    <div class=\"caption\" id=\"cap\">Every agent edit task follows four gated stages through docs-mcp.</div>\n    <div class=\"tabs\" role=\"tablist\">\n      <button class=\"tab\" role=\"tab\" aria-selected=\"true\" data-stage=\"begin\">1. Begin &amp; Unlock</button>\n      <button class=\"tab\" role=\"tab\" aria-selected=\"false\" data-stage=\"read\">2. Read &amp; Project</button>\n      <button class=\"tab\" role=\"tab\" aria-selected=\"false\" data-stage=\"mutate\">3. Mutate &amp; Feedback</button>\n      <button class=\"tab\" role=\"tab\" aria-selected=\"false\" data-stage=\"check\">4. Gate &amp; Finish</button>\n    </div>\n  </div>\n  <div class=\"grid\" id=\"grid\"></div>\n</div>\n<script>\nconst STAGES = {\n  begin: {\n    cap: 'A task pins the current guidance snapshot with docs_begin and unlocks writes by reading topic \"style\".',\n    reqPill: ['session setup', 'blue'], resPill: ['write-gated', 'green'],\n    req: `<div class=\"code\">1. docs_capabilities()\\n2. docs_begin({ project: \"docs-system\" })\\n3. docs_guidance({ task_id, topic: \"style\" })</div><div class=\"note\">Optional topics (standards-*, components, sequence-writing) load on demand.</div>`,\n    res: `<div class=\"row ok\"><span>task_id pinned</span><code>t-8f2a...</code></div><div class=\"row ok\"><span>topic \"style\" read</span><span>writes unlocked</span></div><div class=\"row err\"><span>Write before style?</span><span>403 Refused</span></div><div class=\"note\">First touch of any page pins its baseline so docs_check gates only violations this task introduced.</div>`\n  },\n  read: {\n    cap: 'docs_read delivers compact deterministic Markdown paired with stable block IDs, expected_hash, and current lints.',\n    reqPill: ['query', 'blue'], resPill: ['DocReadPayload', 'green'],\n    req: `<div class=\"code\">docs_read({\\n  project: \"docs-system\",\\n  path: \"10-system-design/20-translation-layer\"\\n})</div><div class=\"note\">CLI equivalent: <code>docs-cli render &lt;path&gt;</code> for scripts and grep.</div>`,\n    res: `<div class=\"code\">expected_hash: \"H2\"\\nmarkdown: \"Every page lives in a doc.json bundle...\"\\ndoc.blocks[\"intro\"]: { type: \"paragraph\", ... }\\nlint: { phase: \"complete\", blocking: [] }</div><div class=\"note\"><code>html</code> blocks project fenced source and prose claims; visual blocks carry bundle-relative sidecar paths.</div>`\n  },\n  mutate: {\n    cap: 'Every mutation returns ok, the next expected_hash, structured findings, and a next directive (plus inline PNG for Sequence).',\n    reqPill: ['typed op', 'blue'], resPill: ['DocWriteFeedback', 'green'],\n    req: `<div class=\"code\">docs_apply_ops({\\n  path, expected_hash: \"H2\", task_id,\\n  ops: [{ type: \"updateBlock\", blockId: \"intro\", ... }]\\n})</div><div class=\"note\">Tree ops (<code>docs_create</code>, <code>docs_move</code>) also return live <code>tree_health</code>.</div>`,\n    res: `<div class=\"row ok\"><span>ok: true · expected_hash: \"H3\"</span><span>0 style_findings</span></div><div class=\"preview-box\"><div style=\"display:flex;justify-content:space-between;align-items:center;margin-bottom:4px\"><strong style=\"font-size:11.5px\">Visual Feedback</strong><span class=\"pill green\">Sequence PNG shipped</span></div><div class=\"note\"><code>docs_sequence_*</code> returns an inline PNG today. <code>docs_canvas_*</code> returns lint findings only; Canvas and <code>html</code> inline renders are <span class=\"pill amber\">Proposed</span>.</div></div>`\n  },\n  check: {\n    cap: 'docs_check runs all completion gates against the task baseline before the agent declares done.',\n    reqPill: ['completion gate', 'blue'], resPill: ['DocCheckResult', 'green'],\n    req: `<div class=\"code\">docs_check({\\n  project: \"docs-system\",\\n  path: \"10-system-design/20-translation-layer\",\\n  task_id\\n})</div><div class=\"note\">Pre-existing debt on untouched blocks stays advisory; newly introduced issues block completion.</div>`,\n    res: `<div class=\"row ok\"><span>Schema &amp; structure</span><span>valid</span></div><div class=\"row ok\"><span>style_gate (task-introduced)</span><span>0 open</span></div><div class=\"row ok\"><span>components (touched Canvas / Sequence)</span><span>ok</span></div><div class=\"row ok\"><span>tree_gate (9-cap, dense, max-depth)</span><span>0 open</span></div>`\n  }\n};\nfunction render(key) {\n  const s = STAGES[key];\n  document.getElementById('cap').textContent = s.cap;\n  document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.stage === key)));\n  document.getElementById('grid').innerHTML = `<div class=\"card\"><div class=\"head\"><span class=\"title\">Agent Call</span><span class=\"pill ${s.reqPill[1]}\">${s.reqPill[0]}</span></div><div class=\"body\">${s.req}</div></div><div class=\"card\"><div class=\"head\"><span class=\"title\">Server Response</span><span class=\"pill ${s.resPill[1]}\">${s.resPill[0]}</span></div><div class=\"body\">${s.res}</div></div>`;\n}\ndocument.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => render(b.dataset.stage)));\nrender('begin');\n</script>\n</body>\n</html>",
+        "html": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<style>\n:root {\n  --ds-color-surface-page: #fdfdfd;\n  --ds-color-surface-panel: #f8f8f7;\n  --ds-color-surface-sunken: color-mix(in srgb, #1f1f1f 5%, #f8f8f7);\n  --ds-color-code-bg: color-mix(in srgb, #ebeced 30%, transparent);\n  --ds-color-text-ink: #1f1f1f;\n  --ds-color-text-body: #2a2a2a;\n  --ds-color-text-muted: #666562;\n  --ds-color-text-faint: #9b9a97;\n  --ds-color-border-default: #e6e5e3;\n  --ds-color-border-subtle: #efeeec;\n  --ds-color-code-border: #e6e5e3;\n  --ds-color-blue-soft: #ddebf1;\n  --ds-color-blue-text: #0b6e99;\n  --ds-color-blue-solid: #0b6e99;\n  --ds-color-violet-soft: #eae4f2;\n  --ds-color-violet-text: #6940a5;\n  --ds-color-green-soft: #e2efe6;\n  --ds-color-green-line: color-mix(in srgb, #287c55 38%, #f8f8f7);\n  --ds-color-green-text: #26744f;\n  --ds-color-green-solid: #287c55;\n  --ds-color-amber-soft: #f5ecd7;\n  --ds-color-amber-text: #945d00;\n  --ds-color-red-soft: #fbe4e4;\n  --ds-color-red-text: #c62121;\n  --ds-font-family-sans: Inter, ui-sans-serif, system-ui, sans-serif;\n  --ds-font-family-mono: \"IBM Plex Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;\n  --ds-font-size-ui-xs: 12px;\n  --ds-font-size-ui-sm: 13px;\n  --ds-font-weight-medium: 500;\n  --ds-font-weight-semibold: 600;\n  --ds-radius-pill: 9999px;\n  --ds-border-width-hairline: 1px;\n  --ds-shadow-card: 0 0 0 1px #0000000f, 0 1px 2px -1px #0000000f, 0 2px 4px 0 #0000000a;\n}\n@media (prefers-color-scheme: dark) {\n  :root {\n    --ds-color-surface-page: #0d1117;\n    --ds-color-surface-panel: #151b23;\n    --ds-color-surface-sunken: color-mix(in srgb, #f0f6fc 5%, #151b23);\n    --ds-color-code-bg: #1e1e1e;\n    --ds-color-text-ink: #f0f6fc;\n    --ds-color-text-body: #d1d9e0;\n    --ds-color-text-muted: #9198a1;\n    --ds-color-text-faint: #656c76;\n    --ds-color-border-default: #3d444d;\n    --ds-color-border-subtle: #262c36;\n    --ds-color-code-border: #3c3c3c;\n    --ds-color-blue-soft: color-mix(in srgb, #4493f8 13%, #151b23);\n    --ds-color-blue-text: #4493f8;\n    --ds-color-blue-solid: #4493f8;\n    --ds-color-violet-soft: color-mix(in srgb, #ab7df8 13%, #151b23);\n    --ds-color-violet-text: #ab7df8;\n    --ds-color-green-soft: color-mix(in srgb, #3fb950 13%, #151b23);\n    --ds-color-green-line: color-mix(in srgb, #3fb950 45%, #151b23);\n    --ds-color-green-text: #3fb950;\n    --ds-color-green-solid: #3fb950;\n    --ds-color-amber-soft: color-mix(in srgb, #d29922 14%, #151b23);\n    --ds-color-amber-text: #e3b341;\n    --ds-color-red-soft: color-mix(in srgb, #f85149 13%, #151b23);\n    --ds-color-red-text: #f85b53;\n    --ds-shadow-card: 0 0 0 1px #ffffff14;\n  }\n}\n* { box-sizing: border-box; }\nhtml, body { margin: 0; padding: 0; font-family: var(--ds-font-family-sans); color: var(--ds-color-text-body); font-size: var(--ds-font-size-ui-sm); line-height: 1.45; }\n.wrap { padding: 12px 2px 6px; }\n.bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }\n.caption { font-size: var(--ds-font-size-ui-xs); color: var(--ds-color-text-muted); }\n.tabs { display: inline-flex; gap: 2px; padding: 2px; background: var(--ds-color-surface-sunken); border: var(--ds-border-width-hairline) solid var(--ds-color-border-subtle); border-radius: 6px; }\n.tab { appearance: none; border: 0; background: transparent; color: var(--ds-color-text-muted); font: var(--ds-font-weight-medium) var(--ds-font-size-ui-xs)/1 var(--ds-font-family-sans); padding: 6px 10px; border-radius: 4px; cursor: pointer; }\n.tab[aria-selected=\"true\"] { background: var(--ds-color-surface-page); color: var(--ds-color-text-ink); box-shadow: var(--ds-shadow-card); }\n.grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 12px; }\n@media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }\n.card { background: var(--ds-color-surface-panel); border: var(--ds-border-width-hairline) solid var(--ds-color-border-default); border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; }\n.head { display: flex; align-items: center; justify-content: space-between; padding: 8px 11px; background: var(--ds-color-surface-page); border-bottom: var(--ds-border-width-hairline) solid var(--ds-color-border-subtle); }\n.title { font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ds-color-text-muted); }\n.pill { font-family: var(--ds-font-family-mono); font-size: 11px; padding: 2px 7px; border-radius: var(--ds-radius-pill); font-weight: 500; }\n.pill.blue { background: var(--ds-color-blue-soft); color: var(--ds-color-blue-text); }\n.pill.green { background: var(--ds-color-green-soft); color: var(--ds-color-green-text); }\n.pill.amber { background: var(--ds-color-amber-soft); color: var(--ds-color-amber-text); }\n.pill.red { background: var(--ds-color-red-soft); color: var(--ds-color-red-text); }\n.body { padding: 11px; display: flex; flex-direction: column; gap: 8px; flex: 1; }\n.code { font-family: var(--ds-font-family-mono); font-size: 11.5px; background: var(--ds-color-code-bg); border: var(--ds-border-width-hairline) solid var(--ds-color-code-border); border-radius: 6px; padding: 8px 10px; white-space: pre-wrap; word-break: break-word; color: var(--ds-color-text-ink); }\n.row { display: flex; align-items: center; justify-content: space-between; padding: 6px 9px; background: var(--ds-color-surface-page); border: var(--ds-border-width-hairline) solid var(--ds-color-border-subtle); border-radius: 6px; font-size: 12px; }\n.row.ok { border-color: var(--ds-color-green-line); background: var(--ds-color-green-soft); color: var(--ds-color-green-text); font-weight: 500; }\n.row.err { background: var(--ds-color-red-soft); color: var(--ds-color-red-text); font-weight: 500; }\n.preview-box { background: var(--ds-color-surface-page); border: var(--ds-border-width-hairline) solid var(--ds-color-border-default); border-radius: 6px; padding: 8px 10px; }\n.note { font-size: 11.5px; color: var(--ds-color-text-muted); }\n</style>\n</head>\n<body>\n<div class=\"wrap\">\n  <div class=\"bar\">\n    <div class=\"caption\" id=\"cap\">Every agent edit task follows four gated stages through docs-mcp.</div>\n    <div class=\"tabs\" role=\"tablist\">\n      <button class=\"tab\" role=\"tab\" aria-selected=\"true\" data-stage=\"begin\">1. Begin &amp; Unlock</button>\n      <button class=\"tab\" role=\"tab\" aria-selected=\"false\" data-stage=\"read\">2. Read &amp; Project</button>\n      <button class=\"tab\" role=\"tab\" aria-selected=\"false\" data-stage=\"mutate\">3. Mutate &amp; Feedback</button>\n      <button class=\"tab\" role=\"tab\" aria-selected=\"false\" data-stage=\"check\">4. Gate &amp; Finish</button>\n    </div>\n  </div>\n  <div class=\"grid\" id=\"grid\"></div>\n</div>\n<script>\nconst STAGES = {\n  begin: {\n    cap: 'docs_begin pins the guidance snapshot, returns task_id and the inline authoring_guide, and unlocks writes.',\n    reqPill: ['session setup', 'blue'], resPill: ['ready to edit', 'green'],\n    req: `<div class=\"code\">1. docs_capabilities()\\n2. docs_begin({ project: \"docs-system\" })</div><div class=\"note\">Optional topics (style, standards-*, components) load on demand. Sequence writes require sequence-writing.</div>`,\n    res: `<div class=\"row ok\"><span>task_id pinned</span><code>t-8f2a...</code></div><div class=\"row ok\"><span>authoring_guide inline</span><span>writes unlocked</span></div><div class=\"row err\"><span>Sequence before guide?</span><span>Refused + card</span></div><div class=\"note\">First touch of any page pins its baseline so docs_check gates only violations this task introduced.</div>`\n  },\n  read: {\n    cap: 'docs_read delivers compact deterministic Markdown paired with stable block IDs, expected_hash, and current lints.',\n    reqPill: ['query', 'blue'], resPill: ['DocReadPayload', 'green'],\n    req: `<div class=\"code\">docs_read({\\n  project: \"docs-system\",\\n  path: \"10-system-design/20-translation-layer\"\\n})</div><div class=\"note\">CLI equivalent: <code>docs-cli render &lt;path&gt;</code> for scripts and grep.</div>`,\n    res: `<div class=\"code\">expected_hash: \"H2\"\\nmarkdown: \"Every page lives in a doc.json bundle...\"\\ndoc.blocks[\"intro\"]: { type: \"paragraph\", ... }\\nlint: { phase: \"complete\", blocking: [] }</div><div class=\"note\"><code>html</code> blocks project fenced source and prose claims; visual blocks carry bundle-relative sidecar paths.</div>`\n  },\n  mutate: {\n    cap: 'Every mutation returns ok, the next expected_hash, structured findings, and a next directive (plus inline PNG for Sequence).',\n    reqPill: ['typed op', 'blue'], resPill: ['DocWriteFeedback', 'green'],\n    req: `<div class=\"code\">docs_apply_ops({\\n  path, expected_hash: \"H2\", task_id,\\n  ops: [{ type: \"updateBlock\", blockId: \"intro\", ... }]\\n})</div><div class=\"note\">Tree ops (<code>docs_create</code>, <code>docs_move</code>) also return live <code>tree_health</code>.</div>`,\n    res: `<div class=\"row ok\"><span>ok: true · expected_hash: \"H3\"</span><span>0 style_findings</span></div><div class=\"preview-box\"><div style=\"display:flex;justify-content:space-between;align-items:center;margin-bottom:4px\"><strong style=\"font-size:11.5px\">Visual Feedback</strong><span class=\"pill green\">Sequence PNG shipped</span></div><div class=\"note\"><code>docs_sequence_*</code> returns an inline PNG today. <code>docs_canvas_*</code> returns lint findings only; Canvas and <code>html</code> inline renders are <span class=\"pill amber\">Proposed</span>.</div></div>`\n  },\n  check: {\n    cap: 'docs_check runs all completion gates against the task baseline before the agent declares done.',\n    reqPill: ['completion gate', 'blue'], resPill: ['DocCheckResult', 'green'],\n    req: `<div class=\"code\">docs_check({\\n  project: \"docs-system\",\\n  path: \"10-system-design/20-translation-layer\",\\n  task_id\\n})</div><div class=\"note\">Pre-existing debt on untouched blocks stays advisory; newly introduced issues block completion.</div>`,\n    res: `<div class=\"row ok\"><span>Schema &amp; structure</span><span>valid</span></div><div class=\"row ok\"><span>style_gate (task-introduced)</span><span>0 open</span></div><div class=\"row ok\"><span>components (touched Canvas / Sequence)</span><span>ok</span></div><div class=\"row ok\"><span>tree_gate (9-cap, dense, max-depth)</span><span>0 open</span></div>`\n  }\n};\nfunction render(key) {\n  const s = STAGES[key];\n  document.getElementById('cap').textContent = s.cap;\n  document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.stage === key)));\n  document.getElementById('grid').innerHTML = `<div class=\"card\"><div class=\"head\"><span class=\"title\">Agent Call</span><span class=\"pill ${s.reqPill[1]}\">${s.reqPill[0]}</span></div><div class=\"body\">${s.req}</div></div><div class=\"card\"><div class=\"head\"><span class=\"title\">Server Response</span><span class=\"pill ${s.resPill[1]}\">${s.resPill[0]}</span></div><div class=\"body\">${s.res}</div></div>`;\n}\ndocument.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => render(b.dataset.stage)));\nrender('begin');\n</script>\n</body>\n</html>",
         "title": "Inside the Agent Surface"
       },
       "children": []
@@ -274,148 +274,148 @@
       "props": {
         "operations": [
           {
-            "description": "Start a pinned editing task and return task_id. All writes require reading guidance topic style under this task_id.",
-            "exampleCall": "docs_begin({ project: \"docs-system\" })",
-            "kind": "action",
             "name": "docs_begin",
+            "description": "Start a pinned editing task, return task_id and the compact inline authoring_guide, and unlock writes and asset uploads at once.",
             "params": [
               {
-                "description": "Project ID discovered from docs_capabilities.",
                 "name": "project",
+                "type": "string",
                 "required": true,
-                "type": "string"
+                "description": "Project ID discovered from docs_capabilities."
               }
             ],
-            "returns": "{ ok: true, task_id: string, snapshot_id: string }"
+            "returns": "{ ok: true, task_id: string, snapshot_id: string }",
+            "exampleCall": "docs_begin({ project: \"docs-system\" })",
+            "kind": "action"
           },
           {
-            "description": "Read a guidance topic under task_id. Reading topic style unlocks write tools, and sequence-writing unlocks sequence tools.",
-            "exampleCall": "docs_guidance({ task_id: \"t-8f2a9c\", topic: \"style\" })",
-            "kind": "query",
             "name": "docs_guidance",
+            "description": "Read a guidance topic under task_id. Topic style is optional deep reference, and only sequence-writing gates sequence writes.",
             "params": [
               {
-                "description": "Active task identifier from docs_begin.",
                 "name": "task_id",
+                "type": "string",
                 "required": true,
-                "type": "string"
+                "description": "Active task identifier from docs_begin."
               },
               {
-                "description": "Topic ID such as style, components, sequence-writing, or standards-layout-patterns.",
                 "name": "topic",
+                "type": "string",
                 "required": true,
-                "type": "string"
+                "description": "Topic ID such as style, components, sequence-writing, or standards-layout-patterns."
               }
             ],
-            "returns": "{ ok: true, topic: string, guidance: string }"
+            "returns": "{ ok: true, topic: string, guidance: string }",
+            "exampleCall": "docs_guidance({ task_id: \"t-8f2a9c\", topic: \"style\" })",
+            "kind": "query"
           },
           {
-            "description": "Read a page's Markdown projection, stable block IDs, revision hash, and complete-phase lints.",
-            "exampleCall": "docs_read({ project: \"docs-system\", path: \"10-system-design/20-translation-layer\" })",
-            "kind": "query",
             "name": "docs_read",
+            "description": "Read a page's Markdown projection, stable block IDs, revision hash, and complete-phase lints.",
             "params": [
               {
-                "description": "Target project ID.",
                 "name": "project",
+                "type": "string",
                 "required": true,
-                "type": "string"
+                "description": "Target project ID."
               },
               {
-                "description": "Bundle path relative to the corpus docs root.",
                 "name": "path",
+                "type": "string",
                 "required": true,
-                "type": "string"
+                "description": "Bundle path relative to the corpus docs root."
               }
             ],
-            "returns": "DocReadPayload"
+            "returns": "DocReadPayload",
+            "exampleCall": "docs_read({ project: \"docs-system\", path: \"10-system-design/20-translation-layer\" })",
+            "kind": "query"
           },
           {
-            "description": "Apply an atomic batch of typed DocOp mutations against expected_hash. Refuses with 409 on stale hash or 423 on active DraftLock.",
-            "exampleCall": "docs_apply_ops({ project: \"docs-system\", path: \"10-system-design/20-translation-layer\", expected_hash: \"H2\", task_id: \"t-8f2a9c\", ops: [updateOp] })",
-            "kind": "action",
             "name": "docs_apply_ops",
+            "description": "Apply an atomic batch of typed DocOp mutations against expected_hash. Refuses with 409 on stale hash or 423 on active DraftLock.",
             "params": [
               {
-                "description": "Target project ID.",
                 "name": "project",
+                "type": "string",
                 "required": true,
-                "type": "string"
+                "description": "Target project ID."
               },
               {
-                "description": "Bundle path to update.",
                 "name": "path",
+                "type": "string",
                 "required": true,
-                "type": "string"
+                "description": "Bundle path to update."
               },
               {
-                "description": "Revision hash from the latest docs_read or write.",
                 "name": "expected_hash",
+                "type": "string",
                 "required": true,
-                "type": "string"
+                "description": "Revision hash from the latest docs_read or write."
               },
               {
-                "description": "Ordered typed operations to apply atomically.",
                 "name": "ops",
+                "type": "DocOp[]",
                 "required": true,
-                "type": "DocOp[]"
+                "description": "Ordered typed operations to apply atomically."
               }
             ],
-            "returns": "DocWriteFeedback"
+            "returns": "DocWriteFeedback",
+            "exampleCall": "docs_apply_ops({ project: \"docs-system\", path: \"10-system-design/20-translation-layer\", expected_hash: \"H2\", task_id: \"t-8f2a9c\", ops: [updateOp] })",
+            "kind": "action"
           },
           {
-            "description": "Create a new bundle through the tree service and return live tree_health findings for its parent folder.",
-            "exampleCall": "docs_create({ project: \"docs-system\", path: \"90-specs/50-new-spec\", title: \"New Spec\", expected_absent: true, task_id: \"t-8f2a9c\" })",
-            "kind": "action",
             "name": "docs_create",
+            "description": "Create a new bundle through the tree service and return live tree_health findings for its parent folder.",
             "params": [
               {
-                "description": "Target bundle path.",
                 "name": "path",
+                "type": "string",
                 "required": true,
-                "type": "string"
+                "description": "Target bundle path."
               },
               {
-                "description": "Display title for the new bundle.",
                 "name": "title",
+                "type": "string",
                 "required": true,
-                "type": "string"
+                "description": "Display title for the new bundle."
               },
               {
-                "description": "Must be true so existing bundles are never overwritten.",
                 "name": "expected_absent",
+                "type": "true",
                 "required": true,
-                "type": "true"
+                "description": "Must be true so existing bundles are never overwritten."
               }
             ],
-            "returns": "DocWriteFeedback"
+            "returns": "DocWriteFeedback",
+            "exampleCall": "docs_create({ project: \"docs-system\", path: \"40-guides/60-new-guide\", title: \"New Guide\", expected_absent: true, task_id: \"t-8f2a9c\" })",
+            "kind": "action"
           },
           {
-            "description": "Run final schema, style_gate, touched component, and tree_gate checks under task_id before reporting done.",
-            "exampleCall": "docs_check({ project: \"docs-system\", path: \"10-system-design/20-translation-layer\", task_id: \"t-8f2a9c\" })",
-            "kind": "query",
             "name": "docs_check",
+            "description": "Run final schema, style_gate, touched component, and tree_gate checks under task_id before reporting done.",
             "params": [
               {
-                "description": "Target project ID.",
                 "name": "project",
+                "type": "string",
                 "required": true,
-                "type": "string"
+                "description": "Target project ID."
               },
               {
-                "description": "Bundle path to verify.",
                 "name": "path",
+                "type": "string",
                 "required": true,
-                "type": "string"
+                "description": "Bundle path to verify."
               },
               {
-                "description": "Active task identifier for baseline-scoped gates.",
                 "name": "task_id",
+                "type": "string",
                 "required": true,
-                "type": "string"
+                "description": "Active task identifier for baseline-scoped gates."
               }
             ],
-            "returns": "DocCheckResult"
+            "returns": "DocCheckResult",
+            "exampleCall": "docs_check({ project: \"docs-system\", path: \"10-system-design/20-translation-layer\", task_id: \"t-8f2a9c\" })",
+            "kind": "query"
           }
         ],
         "title": "Core Agent MCP Operations"

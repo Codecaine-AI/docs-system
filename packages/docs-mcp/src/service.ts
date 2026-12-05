@@ -353,7 +353,7 @@ export function createInteractionService(options: { env?: Env; managed?: boolean
   const out=outputSchema?{outputSchema}:{};
   if(name==='docs_check')return {name,description:`${description} Include task_id to block on style violations this task introduced.`,inputSchema:{...inputSchema,properties:{...properties,task_id:string}},...out};
   const mutation=!MUTATION_READS.has(name);
-  const sequence=requiredTopics(name).includes('sequence-writing')?' A sequence write also needs docs_guidance topic "sequence-writing" read in the task.':'';
+  const sequence=requiredTopics(name).includes('sequence-writing')?' A sequence write also requires reading docs_guidance topic "sequence-writing" or receiving the sequence micro-card (via docs_component_read with task_id, or inline on a first write refusal).':'';
   return {name,description:mutation?`${description} Call docs_begin first and include task_id.${sequence}`:description,inputSchema:mutation?{...inputSchema,properties:{...properties,task_id:string},required:[...(inputSchema.required as string[]??[]),'task_id']}:inputSchema,...out};
  })];}
  /**
@@ -443,8 +443,8 @@ export function createInteractionService(options: { env?: Env; managed?: boolean
      const guidance=yield* loadGuidanceEffect();
      const id=randomUUID();const t0=now();
      const snapshot=internSnapshot(guidance);
-     tasks.set(id,{workspace:discovery.workspace,snapshot,createdAt:t0,lastUsedAt:t0,inFlight:0,topicsRead:new Set(['style']),cardsDelivered:new Set(['core']),baselines:new Map(),canvasBaselines:new Map()});
-     return reply({ok:true,task_id:id,snapshot_id:snapshot.snapshotId,topics_read:['style'],authoring_guide:renderCoreAuthoringGuideXml()});
+     tasks.set(id,{workspace:discovery.workspace,snapshot,createdAt:t0,lastUsedAt:t0,inFlight:0,topicsRead:new Set(),cardsDelivered:new Set(['core']),baselines:new Map(),canvasBaselines:new Map()});
+     return reply({ok:true,task_id:id,snapshot_id:snapshot.snapshotId,topics_read:[],authoring_guide:renderCoreAuthoringGuideXml()});
     }).pipe(Effect.ensuring(Effect.sync(()=>{pendingTaskStarts--;})));
    }
    if(name==='docs_guidance'){

@@ -109,19 +109,16 @@
       "props": {},
       "text": [
         {
-          "insert": "Style enforcement makes every page follow "
+          "insert": "Style enforcement checks every page with the STE rules in "
         },
         {
-          "insert": "Writing Lints and Checks",
+          "insert": "packages/docs-style",
           "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/10-doc-standards/60-lints-and-checks/20-writing-lints"
-            }
+            "code": true
           }
         },
         {
-          "insert": " and the profile data in "
+          "insert": " and profile data in "
         },
         {
           "insert": "profile/index.ts",
@@ -133,7 +130,28 @@
           }
         },
         {
-          "insert": ", so pages stay consistent and easy to read. Tier 0 primes the writer before the first edit. Tiers 1 to 3 then verify the result, cheapest first. A rollout writes a change to a page only when three independent reviewer agents approve it."
+          "insert": ", documented in "
+        },
+        {
+          "insert": "Writing Lints and Checks",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks/20-writing-lints"
+            }
+          }
+        },
+        {
+          "insert": ". Tier 0 primes the writer through "
+        },
+        {
+          "insert": "docs_begin",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " before the first edit. Tiers 1 to 3 then verify the result, cheapest first. A rollout writes a change only when three independent reviewer agents approve it."
         }
       ],
       "children": []
@@ -785,6 +803,15 @@
       "props": {},
       "text": [
         {
+          "insert": "docs_begin",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " returns the compact XML authoring guide inline and unlocks editing at once. "
+        },
+        {
           "insert": "docs_guidance",
           "attributes": {
             "code": true
@@ -800,7 +827,7 @@
           }
         },
         {
-          "insert": " returns the full guide. The docs MCP refuses writes until the task reads it."
+          "insert": " serves optional deep reference."
         }
       ],
       "children": []
@@ -845,16 +872,16 @@
           }
         },
         {
-          "insert": ", tells the agent to read topic "
+          "insert": ", tells the agent to call "
         },
         {
-          "insert": "style",
+          "insert": "docs_begin",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " before its first edit."
+          "insert": " for its inline authoring guide."
         }
       ],
       "children": []
