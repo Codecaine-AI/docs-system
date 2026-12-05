@@ -11,21 +11,18 @@
       "children": [
         "b-fw-role",
         "b-fw-gov-h",
-        "b-fw-gov-standards",
-        "b-fw-gov-agent",
+        "p-fw-gov-lead",
+        "li-fw-gov-1",
+        "li-fw-gov-2",
         "b-fw-decisions-h",
-        "b-fw-runtime-h",
-        "b-fw-runtime-d",
-        "b-fw-runtime-w",
-        "b-fw-runtime-a",
-        "b-fw-authority-h",
-        "b-fw-authority-d",
-        "b-fw-authority-w",
-        "b-fw-authority-a",
-        "b-fw-addr-h",
-        "b-fw-addr-d",
-        "b-fw-addr-w",
-        "b-fw-addr-a"
+        "h-fw-layout",
+        "p-fw-layout",
+        "ft-fw-files",
+        "h-fw-authority",
+        "p-fw-authority",
+        "li-fw-auth-1",
+        "li-fw-auth-2",
+        "li-fw-auth-3"
       ]
     },
     "b-fw-role": {
@@ -34,24 +31,15 @@
       "props": {},
       "text": [
         {
-          "insert": "The agent-loadable operational manual — cookbooks and interview scripts behind a "
-        },
-        {
-          "insert": "SKILL.md",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " entry point — distributed as a workspace package with no runtime source. Source: "
+          "insert": "This skill package holds operational cookbooks and interview workflows that guide AI agents through navigating, creating, and updating a corpus. Source lives in "
         },
         {
           "insert": "packages/framework",
           "attributes": {
-            "code": true,
             "reference": {
               "kind": "source",
-              "path": "packages/framework"
+              "path": "packages/framework",
+              "label": "packages/framework"
             }
           }
         },
@@ -74,44 +62,59 @@
       ],
       "children": []
     },
-    "b-fw-gov-standards": {
-      "id": "b-fw-gov-standards",
+    "p-fw-gov-lead": {
+      "id": "p-fw-gov-lead",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "Doc standards",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/10-doc-standards",
-              "label": "Doc standards"
-            }
-          }
-        },
-        {
-          "insert": ": the canonical rules; agent contexts render them from the corpus rather than from copies here."
+          "insert": "Two design pages govern the rules and rendering surface that this skill directs agents to use."
         }
       ],
       "children": []
     },
-    "b-fw-gov-agent": {
-      "id": "b-fw-gov-agent",
-      "type": "paragraph",
-      "props": {},
+    "li-fw-gov-1": {
+      "id": "li-fw-gov-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
-          "insert": "Agent surface",
+          "insert": "Doc Standards",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/20-translation-layer/20-agent-surface",
-              "label": "Agent surface"
+              "path": "10-system-design/10-doc-standards",
+              "label": "Doc Standards"
             }
           }
         },
         {
-          "insert": ": the agent read contract this package's hand-maintained copies deviate from by name."
+          "insert": " holds the canonical authoring rules that the skill references instead of copying."
+        }
+      ],
+      "children": []
+    },
+    "li-fw-gov-2": {
+      "id": "li-fw-gov-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Agent Surface",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/20-translation-layer/20-agent-surface",
+              "label": "Agent Surface"
+            }
+          }
+        },
+        {
+          "insert": " defines the CLI read and search contract that every cookbook step uses."
         }
       ],
       "children": []
@@ -129,86 +132,174 @@
       ],
       "children": []
     },
-    "b-fw-runtime-h": {
-      "id": "b-fw-runtime-h",
+    "h-fw-layout": {
+      "id": "h-fw-layout",
       "type": "heading",
       "props": {
         "level": 3
       },
       "text": [
         {
-          "insert": "Runtime-optional by construction"
+          "insert": "Content-Only Package Layout"
         }
       ],
       "children": []
     },
-    "b-fw-runtime-d": {
-      "id": "b-fw-runtime-d",
+    "p-fw-layout": {
+      "id": "p-fw-layout",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The package ships Markdown instructions only, with zero TypeScript code, runtime dependencies, or build steps. Every file is plain text so any agent harness loads it directly."
+        }
+      ],
+      "children": []
+    },
+    "ft-fw-files": {
+      "id": "ft-fw-files",
+      "type": "file-tree",
+      "props": {
+        "entries": [
+          {
+            "note": "Skill manifest, intent routing table, and links to corpus standards",
+            "path": "packages/framework/SKILL.md"
+          },
+          {
+            "note": "Workspace package metadata for @codecaine-ai/docs-framework-skill",
+            "path": "packages/framework/package.json"
+          },
+          {
+            "note": "Cookbook overview of corpus tiers and editing rules",
+            "path": "packages/framework/10-cookbook/00-overview.md"
+          },
+          {
+            "note": "Workflow for researching and finding answers in docs/",
+            "path": "packages/framework/10-cookbook/10-navigate.md"
+          },
+          {
+            "note": "Workflow for drafting new documentation bundles",
+            "path": "packages/framework/10-cookbook/20-produce.md"
+          },
+          {
+            "note": "Workflow for auditing and updating existing docs",
+            "path": "packages/framework/10-cookbook/30-maintain.md"
+          },
+          {
+            "note": "Interview script for Foundation docs",
+            "path": "packages/framework/30-workflows/30-interview-foundation.md"
+          },
+          {
+            "note": "Interview script for System Design docs",
+            "path": "packages/framework/30-workflows/35-interview-design.md"
+          },
+          {
+            "note": "Interview script for Implementation docs",
+            "path": "packages/framework/30-workflows/40-interview-codebase.md"
+          }
+        ]
+      },
+      "children": []
+    },
+    "h-fw-authority": {
+      "id": "h-fw-authority",
+      "type": "heading",
+      "props": {
+        "level": 3
+      },
+      "text": [
+        {
+          "insert": "Single Authority and Stable Addressing"
+        }
+      ],
+      "children": []
+    },
+    "p-fw-authority": {
+      "id": "p-fw-authority",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Three structural rules keep the skill synchronized with the corpus and usable across harnesses."
+        }
+      ],
+      "children": []
+    },
+    "li-fw-auth-1": {
+      "id": "li-fw-auth-1",
       "type": "list-item",
       "props": {
         "ordered": false
       },
       "text": [
         {
-          "insert": "Decision: No running package imports framework, and its "
+          "insert": "The skill states procedural steps only and points agents to "
         },
         {
-          "insert": "package.json",
+          "insert": "Doc Standards",
           "attributes": {
-            "code": true
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards",
+              "label": "Doc Standards"
+            }
           }
         },
         {
-          "insert": " declares only a private workspace name and version — no "
-        },
-        {
-          "insert": "main",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "exports",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "bin",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", scripts, or dependencies. There is no "
-        },
-        {
-          "insert": "src/",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " tree."
+          "insert": " so rules change in one place."
         }
       ],
       "children": []
     },
-    "b-fw-runtime-w": {
-      "id": "b-fw-runtime-w",
+    "li-fw-auth-2": {
+      "id": "li-fw-auth-2",
       "type": "list-item",
       "props": {
         "ordered": false
       },
       "text": [
         {
-          "insert": "Why: The package is versioned content — a delivery unit, not a runtime wall; installing, removing, or moving it must not change storage, serving, rendering, editing, or CLI behavior. The manual instructs agents when to use the CLI, workbench, and server API but implements none of those surfaces. Rejected alternative — unpackaging into plain repository content — is recorded on the "
+          "insert": "Sub-files keep stable relative keys under "
+        },
+        {
+          "insert": "10-cookbook/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "30-workflows/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for "
+        },
+        {
+          "insert": "skill_read",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " lookups."
+        }
+      ],
+      "children": []
+    },
+    "li-fw-auth-3": {
+      "id": "li-fw-auth-3",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Packaging the skill alongside workspace packages in "
         },
         {
           "insert": "Packages",
@@ -221,185 +312,7 @@
           }
         },
         {
-          "insert": " page."
-        }
-      ],
-      "children": []
-    },
-    "b-fw-runtime-a": {
-      "id": "b-fw-runtime-a",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Applies to: "
-        },
-        {
-          "insert": "packages/framework",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". Future manual content adds files, never runtime surface."
-        }
-      ],
-      "children": []
-    },
-    "b-fw-authority-h": {
-      "id": "b-fw-authority-h",
-      "type": "heading",
-      "props": {
-        "level": 3
-      },
-      "text": [
-        {
-          "insert": "Corpus authority; no operational copies"
-        }
-      ],
-      "children": []
-    },
-    "b-fw-authority-d": {
-      "id": "b-fw-authority-d",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Decision: The docs corpus is the sole home of every structural rule. This package carries no standard copies; standing agent knowledge renders from the corpus doc.json bundles through the agent markdown projection at context-assembly time."
-        }
-      ],
-      "children": []
-    },
-    "b-fw-authority-w": {
-      "id": "b-fw-authority-w",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Why: Framework must not become a second decision-memory home."
-        }
-      ],
-      "children": [
-        "b-fw-authority-w-r0",
-        "b-fw-authority-w-r1"
-      ]
-    },
-    "b-fw-authority-w-r0": {
-      "id": "b-fw-authority-w-r0",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A copy tier requires hand synchronization and drifts toward teaching retired conventions."
-        }
-      ],
-      "children": []
-    },
-    "b-fw-authority-w-r1": {
-      "id": "b-fw-authority-w-r1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Rendering from the corpus leaves one canonical text and nothing to synchronize."
-        }
-      ],
-      "children": []
-    },
-    "b-fw-authority-a": {
-      "id": "b-fw-authority-a",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Applies to: "
-        },
-        {
-          "insert": "packages/framework",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". Standing agent knowledge loads from the corpus, never from standards files here."
-        }
-      ],
-      "children": []
-    },
-    "b-fw-addr-h": {
-      "id": "b-fw-addr-h",
-      "type": "heading",
-      "props": {
-        "level": 3
-      },
-      "text": [
-        {
-          "insert": "Loader-relative addresses"
-        }
-      ],
-      "children": []
-    },
-    "b-fw-addr-d": {
-      "id": "b-fw-addr-d",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Decision: "
-        },
-        {
-          "insert": "SKILL.md",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " routes intent to material named by file keys relative to the mounted skill root. Cookbook, workflow, standard, and template addresses never assume an absolute mount path."
-        }
-      ],
-      "children": []
-    },
-    "b-fw-addr-w": {
-      "id": "b-fw-addr-w",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Why: Codex and Claude skill symlinks must resolve to the same manual content from different mount points. Absolute addressing was rejected because it breaks one loader or the other."
-        }
-      ],
-      "children": []
-    },
-    "b-fw-addr-a": {
-      "id": "b-fw-addr-a",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Applies to: "
-        },
-        {
-          "insert": "packages/framework",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " — every future cookbook and workflow key."
+          "insert": " lets agents and code ship updates together."
         }
       ],
       "children": []

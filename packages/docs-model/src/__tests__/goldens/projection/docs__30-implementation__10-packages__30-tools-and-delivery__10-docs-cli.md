@@ -1,71 +1,48 @@
-The executable command dialect for agents, humans, and repository automation: reading, discovery, integrity checks, migration, serving, and export as stable process calls. Source: `packages/docs-cli`.
+This terminal CLI exposes the corpus to people, scripts, and agents as one command dialect. Source lives in packages/docs-cli and runs through `bun run docs <command>`.
 
 ## Governed By
 
-Translation layer: the text-first agent reading surface the CLI makes operational.
+Two design pages govern the agent text output and layout measurement behavior of the CLI.
 
-Text Measurement defines the measuring backends and the startup rule every docs host follows.
+- Translation Layer defines the rendered Markdown surface that `render` and `grep` print.
+
+- Text Measurement governs HarfBuzz loading for linting commands.
 
 ## Decisions
 
-### The Command Dialect Is Durable
+### Single Command Dialect
 
-- **Decision**
+Ten commands live in packages/docs-cli/src/index.ts. Keeping one binary prevents scripts and agent skills from drifting across separate tools.
 
-  - Command names, arguments, stdout shapes, and exit behavior are a stable contract.
+| Command | Purpose |
+| --- | --- |
+| `render <path>` | Print the Markdown projection of one page bundle. |
+| `grep <term> [prefix]` | Search rendered corpus text across matching paths. |
+| `backlinks rescan` | Rebuild the derived SQLite backlinks database from bundles. |
+| `links check` | Report stale page or source references and exit non-zero on error. |
+| `audit [docsRoot]` | Validate tree health, block lints, and text-measure backend status. |
+| `style lint|sweep|report|stage` | Run prose-style sweeps and stage review proposals through docs-style. |
+| `migrate [repoRoot]` | Convert Markdown or MDX twins into doc.json bundles safely. |
+| `serve [options]` | Connect to the central Docs service or start a standalone workbench. |
+| `export --out <dir>` | Build a static HTML site from one docs root. |
+| `code-theme <action>` | Import, list, activate, or inspect stored code syntax themes. |
 
-  - Verification commands fail through exit status. `links check` fails on stale references, and `audit` fails on structural errors while warnings stay informational.
+### Thin Leaf Package and Explicit Side Effects
 
-  - New capability extends the dialect rather than breaking it.
+The CLI sits at the top of the workspace graph and imports `docs-model`, `docs-index`, `docs-style`, and `docs-workbench`. No other package imports `docs-cli`.
 
-- **Why**
+- Read commands (`render`, `grep`, `links check`, `audit`) never write to disk.
 
-  - Repository instructions, scripts, and agent tools gate work on command vocabulary and failure semantics, not on workbench UI state.
+- Commands that write disk state name that action explicitly in their verb, such as `rescan`, `migrate`, or `export`.
 
-  - The process boundary must outlive UI refactors, and it holds whether or not the package ever merges into the workbench.
+- `serve` forwards to the installed Docs service unless you pass `--standalone`, and binds loopback unless `--host` is set.
 
-  - Treating the CLI as an internal detail of the app shell was rejected.
+### Non-Destructive Migration and Exact Text Measurement
 
-- **Applies to**
+Migration under packages/docs-cli/src/migrate writes `doc.json` bundles beside existing Markdown sources without deleting them. Two safeguards protect migration and linting runs.
 
-  - The rule covers `packages/docs-cli/src/index.ts` and every future command and flag.
+- To delete Markdown twins, you must pass both `--retire-twins` and `--yes-delete-markdown`, unless `--dry-run` previews the plan.
 
-### The executable is a leaf
+- Commands in `LINTING_COMMANDS` (`audit`, `style`, `serve`, `export`, `migrate`) load HarfBuzz before dispatch.
 
-- Decision: No library module imports docs-cli; reusable logic lives in the packages below it, and the entrypoint dispatches argv only when executed as the CLI. `serve` and `export` dynamically import docs-workbench instead of duplicating its server, route table, or export layer.
-
-- Why: Importing helpers must not start the command parser or the browser stack. Rejected: putting reusable logic in the CLI, which would force consumers through the executable.
-
-- Applies to: `packages/docs-cli`. Future shared logic lands in a lower package, not here.
-
-### Side effects stay command-explicit
-
-- Decision: `render` and `grep` never write; backlink and link commands replace only derived SQLite state; migration, serve, and export confine writes to the selected repository, docs root, build directory, or output directory.
-
-- Why: A scriptable surface must be safe to call from automation without surprise writes. Rejected: commands with implicit side effects outside their declared scope.
-
-- Applies to: `packages/docs-cli/src`. Every future command declares and confines its write scope.
-
-### Migration stays below the dispatcher and never deletes by default
-
-- Decision: Adoption machinery lives in its own `packages/docs-cli/src/migrate` directory, separate from steady-state commands. Ordinary migration writes bundles alongside Markdown sources without changing or deleting them; retirement is a separate `--retire-twins` branch that requires `--yes-delete-markdown` for a real deletion.
-
-- Why: Adoption is not steady-state reading, and a converter that silently destroys its sources was rejected. Deletion is a separate, doubly confirmed act.
-
-- Applies to: `packages/docs-cli/src/migrate`. Future adoption tooling lands here under the same safety split.
-
-### Linting Commands Load HarfBuzz First
-
-- **Decision**
-
-  - `audit`, `style`, `serve`, `export`, and `migrate` load the exact HarfBuzz backend of `@codecaine-ai/text-measure` before they run, because each one lints documents.
-
-  - When HarfBuzz does not load, the command prints one warning and runs on the approximate table backend. audit ends its report with the backend it used, such as `text measure: harfbuzz (exact)`. Commands that never lint skip the load.
-
-- **Why**
-
-  - Layout lints measure text widths, and only an exact backend matches what the browser paints. Without it, the lints still run and call their widths approximate.
-
-- **Applies to**
-
-  - The rule covers `LINTING_COMMANDS` in `packages/docs-cli/src/index.ts` and the report in `packages/docs-cli/src/audit.ts`. A future command that lints joins `LINTING_COMMANDS`.
+- If HarfBuzz fails to load, the CLI prints one warning on stderr and audit.ts reports the approximate backend.

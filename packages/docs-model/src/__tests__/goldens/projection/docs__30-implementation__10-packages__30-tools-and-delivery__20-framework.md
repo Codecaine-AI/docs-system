@@ -1,37 +1,40 @@
-The agent-loadable operational manual — cookbooks and interview scripts behind a `SKILL.md` entry point — distributed as a workspace package with no runtime source. Source: `packages/framework`.
+This skill package holds operational cookbooks and interview workflows that guide AI agents through navigating, creating, and updating a corpus. Source lives in packages/framework.
 
 ## Governed By
 
-Doc standards: the canonical rules; agent contexts render them from the corpus rather than from copies here.
+Two design pages govern the rules and rendering surface that this skill directs agents to use.
 
-Agent surface: the agent read contract this package's hand-maintained copies deviate from by name.
+- Doc Standards holds the canonical authoring rules that the skill references instead of copying.
+
+- Agent Surface defines the CLI read and search contract that every cookbook step uses.
 
 ## Decisions
 
-### Runtime-optional by construction
+### Content-Only Package Layout
 
-- Decision: No running package imports framework, and its `package.json` declares only a private workspace name and version — no `main`, `exports`, `bin`, scripts, or dependencies. There is no `src/` tree.
+The package ships Markdown instructions only, with zero TypeScript code, runtime dependencies, or build steps. Every file is plain text so any agent harness loads it directly.
 
-- Why: The package is versioned content — a delivery unit, not a runtime wall; installing, removing, or moving it must not change storage, serving, rendering, editing, or CLI behavior. The manual instructs agents when to use the CLI, workbench, and server API but implements none of those surfaces. Rejected alternative — unpackaging into plain repository content — is recorded on the Packages page.
+```
+packages/framework/
+├── 10-cookbook/
+│   ├── 00-overview.md  # Cookbook overview of corpus tiers and editing rules
+│   ├── 10-navigate.md  # Workflow for researching and finding answers in docs/
+│   ├── 20-produce.md  # Workflow for drafting new documentation bundles
+│   └── 30-maintain.md  # Workflow for auditing and updating existing docs
+├── 30-workflows/
+│   ├── 30-interview-foundation.md  # Interview script for Foundation docs
+│   ├── 35-interview-design.md  # Interview script for System Design docs
+│   └── 40-interview-codebase.md  # Interview script for Implementation docs
+├── SKILL.md  # Skill manifest, intent routing table, and links to corpus standards
+└── package.json  # Workspace package metadata for @codecaine-ai/docs-framework-skill
+```
 
-- Applies to: `packages/framework`. Future manual content adds files, never runtime surface.
+### Single Authority and Stable Addressing
 
-### Corpus authority; no operational copies
+Three structural rules keep the skill synchronized with the corpus and usable across harnesses.
 
-- Decision: The docs corpus is the sole home of every structural rule. This package carries no standard copies; standing agent knowledge renders from the corpus doc.json bundles through the agent markdown projection at context-assembly time.
+- The skill states procedural steps only and points agents to Doc Standards so rules change in one place.
 
-- Why: Framework must not become a second decision-memory home.
+- Sub-files keep stable relative keys under `10-cookbook/` and `30-workflows/` for `skill_read` lookups.
 
-  - A copy tier requires hand synchronization and drifts toward teaching retired conventions.
-
-  - Rendering from the corpus leaves one canonical text and nothing to synchronize.
-
-- Applies to: `packages/framework`. Standing agent knowledge loads from the corpus, never from standards files here.
-
-### Loader-relative addresses
-
-- Decision: `SKILL.md` routes intent to material named by file keys relative to the mounted skill root. Cookbook, workflow, standard, and template addresses never assume an absolute mount path.
-
-- Why: Codex and Claude skill symlinks must resolve to the same manual content from different mount points. Absolute addressing was rejected because it breaks one loader or the other.
-
-- Applies to: `packages/framework` — every future cookbook and workflow key.
+- Packaging the skill alongside workspace packages in Packages lets agents and code ship updates together.

@@ -11,34 +11,26 @@
       "children": [
         "b-ds-role",
         "b-ds-gov-h",
-        "b-ds-gov-mut",
-        "b-ds-gov-ser",
-        "b-ds-gov-measure",
+        "p-ds-gov-lead",
+        "li-ds-gov-1",
+        "li-ds-gov-2",
+        "li-ds-gov-3",
         "b-ds-decisions-h",
-        "b-ds-sole-h",
-        "b-ds-sole-d",
-        "b-ds-sole-w",
-        "b-ds-sole-a",
-        "b-ds-embed-h",
-        "b-ds-embed-d",
-        "b-ds-embed-w",
-        "b-ds-embed-a",
-        "b-ds-root-h",
-        "b-ds-root-d",
-        "b-ds-root-w",
-        "b-ds-root-a",
-        "b-ds-measure-h",
-        "b-ds-measure-d",
-        "b-ds-measure-w",
-        "b-ds-measure-a",
-        "b-ds-lock-h",
-        "b-ds-lock-d",
-        "b-ds-lock-w",
-        "b-ds-lock-a",
-        "b-ds-idx-h",
-        "b-ds-idx-d",
-        "b-ds-idx-w",
-        "b-ds-idx-a"
+        "h-ds-authority",
+        "p-ds-authority",
+        "tbl-ds-modules",
+        "h-ds-locking",
+        "p-ds-locking",
+        "li-ds-lock-1",
+        "li-ds-lock-2",
+        "li-ds-lock-3",
+        "h-ds-tree",
+        "p-ds-tree",
+        "li-ds-tree-1",
+        "li-ds-tree-2",
+        "li-ds-tree-3",
+        "h-ds-measure",
+        "p-ds-measure"
       ]
     },
     "b-ds-role": {
@@ -47,15 +39,15 @@
       "props": {},
       "text": [
         {
-          "insert": "The React-free mutation authority for one filesystem-backed docs tree: reads, preconditioned writes, undo, locks, and change events, exposed as a TypeScript store and an embeddable route factory. Source: "
+          "insert": "This embeddable Bun package owns document storage, per-path locking, atomic writes, history, proposals, change sets, live SSE events, and Elysia HTTP routes. Source lives in "
         },
         {
           "insert": "packages/docs-server",
           "attributes": {
-            "code": true,
             "reference": {
               "kind": "source",
-              "path": "packages/docs-server"
+              "path": "packages/docs-server",
+              "label": "packages/docs-server"
             }
           }
         },
@@ -78,31 +70,46 @@
       ],
       "children": []
     },
-    "b-ds-gov-mut": {
-      "id": "b-ds-gov-mut",
+    "p-ds-gov-lead": {
+      "id": "p-ds-gov-lead",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "The mutation model",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/30-data-model/50-mutation-model",
-              "label": "The mutation model"
-            }
-          }
-        },
-        {
-          "insert": ": op semantics, inverses, undo, and refusal behavior the server's write path realizes."
+          "insert": "Three design pages define the persistence and measurement rules that this server enforces."
         }
       ],
       "children": []
     },
-    "b-ds-gov-ser": {
-      "id": "b-ds-gov-ser",
-      "type": "paragraph",
-      "props": {},
+    "li-ds-gov-1": {
+      "id": "li-ds-gov-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Mutation Model",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/30-data-model/50-mutation-model",
+              "label": "Mutation Model"
+            }
+          }
+        },
+        {
+          "insert": " defines optimistic concurrency, draft locks, change sets, and undo guarantees."
+        }
+      ],
+      "children": []
+    },
+    "li-ds-gov-2": {
+      "id": "li-ds-gov-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
           "insert": "Serialization",
@@ -115,27 +122,30 @@
           }
         },
         {
-          "insert": ": canonical bytes and the content hashes that make write preconditions possible."
+          "insert": " defines atomic canonical writes and sidecar persistence."
         }
       ],
       "children": []
     },
-    "b-ds-gov-measure": {
-      "id": "b-ds-gov-measure",
-      "type": "paragraph",
-      "props": {},
+    "li-ds-gov-3": {
+      "id": "li-ds-gov-3",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
           "insert": "Text Measurement",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/50-editor-design/40-visual-system/60-text-measurement"
+              "path": "10-system-design/50-editor-design/40-visual-system/60-text-measurement",
+              "label": "Text Measurement"
             }
           }
         },
         {
-          "insert": " defines the measuring backends and the startup rule every docs host follows."
+          "insert": " specifies HarfBuzz loading before save-time layout lints."
         }
       ],
       "children": []
@@ -153,415 +163,22 @@
       ],
       "children": []
     },
-    "b-ds-sole-h": {
-      "id": "b-ds-sole-h",
+    "h-ds-authority": {
+      "id": "h-ds-authority",
       "type": "heading",
       "props": {
         "level": 3
       },
       "text": [
         {
-          "insert": "The Server Is the Sole Mutation Authority"
+          "insert": "Single Write Authority Per Docs Root"
         }
       ],
       "children": []
     },
-    "b-ds-sole-d": {
-      "id": "b-ds-sole-d",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Decision",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-ds-sole-d-1",
-        "b-ds-sole-d-2",
-        "b-ds-sole-d-2b",
-        "b-ds-sole-d-3"
-      ]
-    },
-    "b-ds-sole-d-1": {
-      "id": "b-ds-sole-d-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Every accepted write goes through the ops path in "
-        },
-        {
-          "insert": "packages/docs-server/src/doc-ops.ts",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "packages/docs-server/src/doc-ops.ts"
-            }
-          }
-        },
-        {
-          "insert": ", behind both "
-        },
-        {
-          "insert": "POST /api/ops",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " and the direct agent tools."
-        }
-      ],
-      "children": []
-    },
-    "b-ds-sole-d-2": {
-      "id": "b-ds-sole-d-2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The path checks an expected hash and holds a per-path mutex around the whole read-check-apply-write sequence."
-        }
-      ],
-      "children": []
-    },
-    "b-ds-sole-d-2b": {
-      "id": "b-ds-sole-d-2b",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Each write persists atomically through temp-then-rename, and its inverse ops land in the undo ledger."
-        }
-      ],
-      "children": []
-    },
-    "b-ds-sole-d-3": {
-      "id": "b-ds-sole-d-3",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Undo re-enters the same guarded path. No client, tool, or secondary route writes document bytes."
-        }
-      ],
-      "children": []
-    },
-    "b-ds-sole-w": {
-      "id": "b-ds-sole-w",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Why",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-ds-sole-w-1",
-        "b-ds-sole-w-2"
-      ]
-    },
-    "b-ds-sole-w-1": {
-      "id": "b-ds-sole-w-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Hash preconditions, validation, undo, and change events stay consistent only when there is exactly one guarded critical section."
-        }
-      ],
-      "children": []
-    },
-    "b-ds-sole-w-2": {
-      "id": "b-ds-sole-w-2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Client-side writes and parallel write paths were rejected, because a second path would bypass those guarantees and give agents a weaker authority."
-        }
-      ],
-      "children": []
-    },
-    "b-ds-sole-a": {
-      "id": "b-ds-sole-a",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Applies to",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-ds-sole-a-1"
-      ]
-    },
-    "b-ds-sole-a-1": {
-      "id": "b-ds-sole-a-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The rule covers "
-        },
-        {
-          "insert": "doc-ops.ts",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "packages/docs-server/src/doc-ops.ts"
-            }
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "routes.ts",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "packages/docs-server/src/routes.ts"
-            }
-          }
-        },
-        {
-          "insert": ", and "
-        },
-        {
-          "insert": "agent-tools.ts",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "packages/docs-server/src/agent-tools.ts"
-            }
-          }
-        },
-        {
-          "insert": ". Every future mutation surface converges on this path."
-        }
-      ],
-      "children": []
-    },
-    "b-ds-embed-h": {
-      "id": "b-ds-embed-h",
-      "type": "heading",
-      "props": {
-        "level": 3
-      },
-      "text": [
-        {
-          "insert": "Embeddable and React-Free"
-        }
-      ],
-      "children": []
-    },
-    "b-ds-embed-d": {
-      "id": "b-ds-embed-d",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Decision",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-ds-embed-d-1",
-        "b-ds-embed-d-2"
-      ]
-    },
-    "b-ds-embed-d-1": {
-      "id": "b-ds-embed-d-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The package exposes "
-        },
-        {
-          "insert": "createDocsStore",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " and the "
-        },
-        {
-          "insert": "createDocsRoutes",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " Elysia route factory mounted under "
-        },
-        {
-          "insert": "/api/*",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
-        }
-      ],
-      "children": []
-    },
-    "b-ds-embed-d-2": {
-      "id": "b-ds-embed-d-2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "It depends on no React, docs-viewer, or docs-workbench code."
-        }
-      ],
-      "children": []
-    },
-    "b-ds-embed-w": {
-      "id": "b-ds-embed-w",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Why",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-ds-embed-w-1",
-        "b-ds-embed-w-2"
-      ]
-    },
-    "b-ds-embed-w-1": {
-      "id": "b-ds-embed-w-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Host embeddability is the forcing constraint. A host mounts the route factory in its own server and brings its own UI."
-        }
-      ],
-      "children": []
-    },
-    "b-ds-embed-w-2": {
-      "id": "b-ds-embed-w-2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A viewer or React dependency was rejected because it would force every host to carry the browser stack."
-        }
-      ],
-      "children": []
-    },
-    "b-ds-embed-a": {
-      "id": "b-ds-embed-a",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Applies to",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-ds-embed-a-1"
-      ]
-    },
-    "b-ds-embed-a-1": {
-      "id": "b-ds-embed-a-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The rule covers "
-        },
-        {
-          "insert": "packages/docs-server",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "packages/docs-server"
-            }
-          }
-        },
-        {
-          "insert": ". Future server capability lands behind the store and route factory."
-        }
-      ],
-      "children": []
-    },
-    "b-ds-root-h": {
-      "id": "b-ds-root-h",
-      "type": "heading",
-      "props": {
-        "level": 3
-      },
-      "text": [
-        {
-          "insert": "A Docs Root Is the Unit of Authority"
-        }
-      ],
-      "children": []
-    },
-    "b-ds-root-d": {
-      "id": "b-ds-root-d",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Decision",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-ds-root-d-1",
-        "b-ds-root-d-2",
-        "b-ds-root-d-3"
-      ]
-    },
-    "b-ds-root-d-1": {
-      "id": "b-ds-root-d-1",
-      "type": "list-item",
+    "p-ds-authority": {
+      "id": "p-ds-authority",
+      "type": "paragraph",
       "props": {},
       "text": [
         {
@@ -574,195 +191,254 @@
           "insert": " in "
         },
         {
-          "insert": "packages/docs-server/src/store.ts",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "packages/docs-server/src/store.ts"
-            }
-          }
-        },
-        {
-          "insert": " binds every method to one resolved root and accepts root-relative paths."
-        }
-      ],
-      "children": []
-    },
-    "b-ds-root-d-2": {
-      "id": "b-ds-root-d-2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The package holds no project identifiers, project records, or host database connections."
-        }
-      ],
-      "children": []
-    },
-    "b-ds-root-d-3": {
-      "id": "b-ds-root-d-3",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A host resolves its own workspace, project, or command-line selection to a docs root before entering the package."
-        }
-      ],
-      "children": []
-    },
-    "b-ds-root-w": {
-      "id": "b-ds-root-w",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Why",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-ds-root-w-1",
-        "b-ds-root-w-2"
-      ]
-    },
-    "b-ds-root-w-1": {
-      "id": "b-ds-root-w-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Filesystem and concurrency policy belong to the server. Application identity, authentication, and routing outside "
-        },
-        {
-          "insert": "/api/*",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " belong to hosts."
-        }
-      ],
-      "children": []
-    },
-    "b-ds-root-w-2": {
-      "id": "b-ds-root-w-2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A project-aware server was rejected, because it would pull every host's identity model into the reusable package."
-        }
-      ],
-      "children": []
-    },
-    "b-ds-root-a": {
-      "id": "b-ds-root-a",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Applies to",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-ds-root-a-1"
-      ]
-    },
-    "b-ds-root-a-1": {
-      "id": "b-ds-root-a-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The rule covers "
-        },
-        {
           "insert": "store.ts",
           "attributes": {
-            "code": true,
             "reference": {
               "kind": "source",
-              "path": "packages/docs-server/src/store.ts"
+              "path": "packages/docs-server/src/store.ts",
+              "label": "store.ts"
             }
           }
         },
         {
-          "insert": " and every future store method. Host identity never enters the signature."
+          "insert": " is the sole write authority for one canonical docs root. UI routes, MCP tools, and CLI commands all converge on the same store primitives."
         }
       ],
       "children": []
     },
-    "b-ds-measure-h": {
-      "id": "b-ds-measure-h",
+    "tbl-ds-modules": {
+      "id": "tbl-ds-modules",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Module",
+          "Responsibility"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "store.ts"
+              }
+            ],
+            "Per-root store, exclude policy, journal recovery, and read/write locking."
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "doc-ops.ts"
+              }
+            ],
+            "Per-path mutex, hash check, save-time lint, history, and atomic writes."
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "routes.ts"
+              }
+            ],
+            "Mountable Elysia route factory for tree, bundles, assets, themes, and SSE."
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "agent-tools.ts"
+              }
+            ],
+            "Typed agent facades for docs, canvases, sequences, proposals, and undo."
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "tree-index.ts"
+              }
+            ],
+            "Immutable watched tree snapshots, debounced rebuilds, and ETag hashes."
+          ]
+        ]
+      },
+      "children": []
+    },
+    "h-ds-locking": {
+      "id": "h-ds-locking",
       "type": "heading",
       "props": {
         "level": 3
       },
       "text": [
         {
-          "insert": "Save-Time Lints Wait for HarfBuzz"
+          "insert": "Path Locking and Unlocked Reads"
         }
       ],
       "children": []
     },
-    "b-ds-measure-d": {
-      "id": "b-ds-measure-d",
-      "type": "list-item",
+    "p-ds-locking": {
+      "id": "p-ds-locking",
+      "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "Decision",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-ds-measure-d-r0",
-        "b-ds-measure-d-r1"
-      ]
-    },
-    "b-ds-measure-d-r0": {
-      "id": "b-ds-measure-d-r0",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "createDocsRoutes",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " starts loading the exact HarfBuzz backend of "
-        },
-        {
-          "insert": "@codecaine-ai/text-measure",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", and every save-time lint in "
+          "insert": "All writes serialize per path in "
         },
         {
           "insert": "doc-ops.ts",
           "attributes": {
-            "code": true,
             "reference": {
               "kind": "source",
-              "path": "packages/docs-server/src/doc-ops.ts"
+              "path": "packages/docs-server/src/doc-ops.ts",
+              "label": "doc-ops.ts"
+            }
+          }
+        },
+        {
+          "insert": " and save by writing a temp file and renaming it into place. Reads never queue behind slow writes."
+        }
+      ],
+      "children": []
+    },
+    "li-ds-lock-1": {
+      "id": "li-ds-lock-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "UNLOCKED_READS",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "store.ts",
+          "attributes": {
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-server/src/store.ts",
+              "label": "store.ts"
+            }
+          }
+        },
+        {
+          "insert": " runs read methods outside the store-operation lock while every write method keeps it."
+        }
+      ],
+      "children": []
+    },
+    "li-ds-lock-2": {
+      "id": "li-ds-lock-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "store-lock.test.ts",
+          "attributes": {
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-server/src/store-lock.test.ts",
+              "label": "store-lock.test.ts"
+            }
+          }
+        },
+        {
+          "insert": " proves reads do not block behind locked writes and new methods default to locked."
+        }
+      ],
+      "children": []
+    },
+    "li-ds-lock-3": {
+      "id": "li-ds-lock-3",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Startup recovers any unfinished change-set journal before the first write runs, and "
+        },
+        {
+          "insert": "proposal-ops.ts",
+          "attributes": {
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-server/src/proposal-ops.ts",
+              "label": "proposal-ops.ts"
+            }
+          }
+        },
+        {
+          "insert": " keeps staged proposals atomic."
+        }
+      ],
+      "children": []
+    },
+    "h-ds-tree": {
+      "id": "h-ds-tree",
+      "type": "heading",
+      "props": {
+        "level": 3
+      },
+      "text": [
+        {
+          "insert": "Immutable Tree Index and Host Agnosticism"
+        }
+      ],
+      "children": []
+    },
+    "p-ds-tree": {
+      "id": "p-ds-tree",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "treeIndex",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "tree-index.ts",
+          "attributes": {
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-server/src/tree-index.ts",
+              "label": "tree-index.ts"
+            }
+          }
+        },
+        {
+          "insert": " serves deep-frozen tree snapshots from memory for watched roots. "
+        },
+        {
+          "insert": "routes.ts",
+          "attributes": {
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-server/src/routes.ts",
+              "label": "routes.ts"
             }
           }
         },
@@ -770,690 +446,62 @@
           "insert": " and "
         },
         {
-          "insert": "proposal-ops.ts",
+          "insert": "agent-tools.ts",
           "attributes": {
-            "code": true,
             "reference": {
               "kind": "source",
-              "path": "packages/docs-server/src/proposal-ops.ts"
+              "path": "packages/docs-server/src/agent-tools.ts",
+              "label": "agent-tools.ts"
             }
           }
         },
         {
-          "insert": " waits for it."
+          "insert": " stay free of UI frameworks and host-app concepts."
         }
       ],
       "children": []
     },
-    "b-ds-measure-d-r1": {
-      "id": "b-ds-measure-d-r1",
+    "li-ds-tree-1": {
+      "id": "li-ds-tree-1",
       "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "textMeasureReady()",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " in "
-        },
-        {
-          "insert": "packages/docs-server/src/text-measure.ts",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " loads the backend once per process. A failed load logs an error and keeps the approximate table backend, and the next lint retries, up to 3 loads per process ("
-        },
-        {
-          "insert": "TEXT_MEASURE_LOAD_ATTEMPTS",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ")."
-        }
-      ],
-      "children": []
-    },
-    "b-ds-measure-w": {
-      "id": "b-ds-measure-w",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Why",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-ds-measure-w-r0"
-      ]
-    },
-    "b-ds-measure-w-r0": {
-      "id": "b-ds-measure-w-r0",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A host that embeds the routes, such as the workbench server or the docs MCP service, gets exact layout lints with no setup of its own."
-        }
-      ],
-      "children": []
-    },
-    "b-ds-measure-a": {
-      "id": "b-ds-measure-a",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Applies to",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-ds-measure-a-r0"
-      ]
-    },
-    "b-ds-measure-a-r0": {
-      "id": "b-ds-measure-a-r0",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The rule covers "
-        },
-        {
-          "insert": "routes.ts",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "packages/docs-server/src/routes.ts"
-            }
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "doc-ops.ts",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "packages/docs-server/src/doc-ops.ts"
-            }
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "proposal-ops.ts",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "packages/docs-server/src/proposal-ops.ts"
-            }
-          }
-        },
-        {
-          "insert": ", and "
-        },
-        {
-          "insert": "text-measure.ts",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "packages/docs-server/src/text-measure.ts"
-            }
-          }
-        },
-        {
-          "insert": ". Every future lint call awaits "
-        },
-        {
-          "insert": "textMeasureReady()",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " first."
-        }
-      ],
-      "children": []
-    },
-    "b-ds-lock-h": {
-      "id": "b-ds-lock-h",
-      "type": "heading",
       "props": {
-        "level": 3
+        "ordered": false
       },
       "text": [
         {
-          "insert": "Reads Run Outside the Store Lock"
+          "insert": "Watched roots debounce watcher events by 200 ms, swap snapshots atomically, and retry failed walks from 1 s up to 10 s."
         }
       ],
       "children": []
     },
-    "b-ds-lock-d": {
-      "id": "b-ds-lock-d",
+    "li-ds-tree-2": {
+      "id": "li-ds-tree-2",
       "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Decision",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-ds-lock-d-1",
-        "b-ds-lock-d-2",
-        "b-ds-lock-d-3",
-        "b-ds-lock-d-4",
-        "b-ds-lock-d-5"
-      ]
-    },
-    "b-ds-lock-d-1": {
-      "id": "b-ds-lock-d-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "createDocsStore",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " wraps each mutation in one "
-        },
-        {
-          "insert": "withPathLock",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " on "
-        },
-        {
-          "insert": ".changesets/.store-operation-lock",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", so multi-file reorganizations see one corpus authority. A read never takes that lock."
-        }
-      ],
-      "children": []
-    },
-    "b-ds-lock-d-2": {
-      "id": "b-ds-lock-d-2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "UNLOCKED_READS",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " in "
-        },
-        {
-          "insert": "store.ts",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "packages/docs-server/src/store.ts"
-            }
-          }
-        },
-        {
-          "insert": " names the reads: "
-        },
-        {
-          "insert": "tree",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "treeSnapshot",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "bundle",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "projection",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", the annotation, proposal, changeset, doc, canvas, sequence and asset getters, and "
-        },
-        {
-          "insert": "backlinks",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". Every other method is a mutation and keeps the lock."
-        }
-      ],
-      "children": []
-    },
-    "b-ds-lock-d-3": {
-      "id": "b-ds-lock-d-3",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A single-file write is atomic through temp-then-rename, so a read sees the old or the new file, never a torn one."
-        }
-      ],
-      "children": []
-    },
-    "b-ds-lock-d-4": {
-      "id": "b-ds-lock-d-4",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A read during a multi-file move can see the move half done for one request."
-        }
-      ],
-      "children": []
-    },
-    "b-ds-lock-d-5": {
-      "id": "b-ds-lock-d-5",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A tree read is eventually consistent, and a bundle read that lands mid-move answers 404 once."
-        }
-      ],
-      "children": []
-    },
-    "b-ds-lock-w": {
-      "id": "b-ds-lock-w",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Why",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-ds-lock-w-1",
-        "b-ds-lock-w-2"
-      ]
-    },
-    "b-ds-lock-w-1": {
-      "id": "b-ds-lock-w-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Behind one lock, a bundle read waited for any tree walk in flight: 3 ms when it bypassed the store, 3,384 ms through "
-        },
-        {
-          "insert": "createDocsStore",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". On a 4,000-folder knowledge base, every doc open in a host app waited 2 to 31 s while agents wrote."
-        }
-      ],
-      "children": []
-    },
-    "b-ds-lock-w-2": {
-      "id": "b-ds-lock-w-2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Serializing reads behind a changeset accept was rejected, because a large accept holds the lock for seconds and every doc open would wait for it."
-        }
-      ],
-      "children": []
-    },
-    "b-ds-lock-a": {
-      "id": "b-ds-lock-a",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Applies to",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-ds-lock-a-1"
-      ]
-    },
-    "b-ds-lock-a-1": {
-      "id": "b-ds-lock-a-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The rule covers "
-        },
-        {
-          "insert": "store.ts",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "packages/docs-server/src/store.ts"
-            }
-          }
-        },
-        {
-          "insert": ". A new store method joins "
-        },
-        {
-          "insert": "UNLOCKED_READS",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " only when it writes nothing, and "
-        },
-        {
-          "insert": "store-lock.test.ts",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "packages/docs-server/src/store-lock.test.ts"
-            }
-          }
-        },
-        {
-          "insert": " proves a read finishes beside a held lock."
-        }
-      ],
-      "children": []
-    },
-    "b-ds-idx-h": {
-      "id": "b-ds-idx-h",
-      "type": "heading",
       "props": {
-        "level": 3
+        "ordered": false
       },
       "text": [
         {
-          "insert": "The Tree Is an Index, Not a Walk"
-        }
-      ],
-      "children": []
-    },
-    "b-ds-idx-d": {
-      "id": "b-ds-idx-d",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Decision",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-ds-idx-g1",
-        "b-ds-idx-g2",
-        "b-ds-idx-g3"
-      ]
-    },
-    "b-ds-idx-g1": {
-      "id": "b-ds-idx-g1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The snapshot",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-ds-idx-d-1",
-        "b-ds-idx-d-2",
-        "b-ds-idx-d-2b"
-      ]
-    },
-    "b-ds-idx-d-1": {
-      "id": "b-ds-idx-d-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A docs root's tree lives in memory as an immutable snapshot "
+          "insert": "Local create, move, and delete writes call "
         },
         {
-          "insert": "{ tree, revision, builtAt }",
+          "insert": "invalidate(root)",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " in "
-        },
-        {
-          "insert": "tree-index.ts",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "packages/docs-server/src/tree-index.ts"
-            }
-          }
-        },
-        {
-          "insert": ", keyed by canonical root and exclude-policy fingerprint. "
-        },
-        {
-          "insert": "revision",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " is the sha256 of the serialized tree."
+          "insert": " immediately so the next tree read reflects the change."
         }
       ],
       "children": []
     },
-    "b-ds-idx-d-2": {
-      "id": "b-ds-idx-d-2",
+    "li-ds-tree-3": {
+      "id": "li-ds-tree-3",
       "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The host that owns a root's watcher registers it with "
-        },
-        {
-          "insert": "treeIndex.watch(root)",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", and an unwatched root walks per call."
-        }
-      ],
-      "children": []
-    },
-    "b-ds-idx-d-2b": {
-      "id": "b-ds-idx-d-2b",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "On a watched root "
-        },
-        {
-          "insert": "store.tree()",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " answers from the snapshot, and the first call awaits one shared build."
-        }
-      ],
-      "children": []
-    },
-    "b-ds-idx-g2": {
-      "id": "b-ds-idx-g2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "How it stays current",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-ds-idx-d-3",
-        "b-ds-idx-d-4",
-        "b-ds-idx-d-5",
-        "b-ds-idx-d-5b"
-      ]
-    },
-    "b-ds-idx-d-3": {
-      "id": "b-ds-idx-d-3",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A change event rebuilds the whole tree after 200 ms of quiet, and a change during a build starts one more build when it ends. There is no incremental patch."
-        }
-      ],
-      "children": []
-    },
-    "b-ds-idx-d-4": {
-      "id": "b-ds-idx-d-4",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A mutation made through this process calls "
-        },
-        {
-          "insert": "treeIndex.invalidate",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " after its write: a move, a page create or delete, a changeset accept or undo with tree ops, or a changed exclude policy. That build starts at once, and the read that follows waits for it."
-        }
-      ],
-      "children": []
-    },
-    "b-ds-idx-d-5": {
-      "id": "b-ds-idx-d-5",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A failed build keeps the last snapshot, leaves the index dirty, and retries from 1 s doubling to 10 s."
-        }
-      ],
-      "children": []
-    },
-    "b-ds-idx-d-5b": {
-      "id": "b-ds-idx-d-5b",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "While the policy is unreadable, "
-        },
-        {
-          "insert": "tree()",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " returns the policy error."
-        }
-      ],
-      "children": []
-    },
-    "b-ds-idx-g3": {
-      "id": "b-ds-idx-g3",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "How it is read and built",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-ds-idx-d-6",
-        "b-ds-idx-d-7"
-      ]
-    },
-    "b-ds-idx-d-6": {
-      "id": "b-ds-idx-d-6",
-      "type": "list-item",
-      "props": {},
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
           "insert": "GET /api/tree",
@@ -1462,211 +510,41 @@
           }
         },
         {
-          "insert": " sets a strong quoted "
-        },
-        {
-          "insert": "ETag",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " from the revision and answers 304 with no body when "
-        },
-        {
-          "insert": "If-None-Match",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " lists that tag, its weak form, or "
-        },
-        {
-          "insert": "*",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
-        }
-      ],
-      "children": []
-    },
-    "b-ds-idx-d-7": {
-      "id": "b-ds-idx-d-7",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The build walks with one guarded listing per folder ("
-        },
-        {
-          "insert": "listingWalk",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " in "
-        },
-        {
-          "insert": "packages/docs-index/src/safe-path.ts",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "packages/docs-index/src/safe-path.ts"
-            }
-          }
-        },
-        {
-          "insert": "), a per-build policy snapshot, and a "
-        },
-        {
-          "insert": "setImmediate",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " yield after 8 ms. A child folder is listed only while its real path equals its canonical path."
-        }
-      ],
-      "children": []
-    },
-    "b-ds-idx-w": {
-      "id": "b-ds-idx-w",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Why",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-ds-idx-w-1",
-        "b-ds-idx-w-2",
-        "b-ds-idx-w-3"
-      ]
-    },
-    "b-ds-idx-w-1": {
-      "id": "b-ds-idx-w-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A walk per request made the tree the hub's most expensive route. It took 2,070 ms in a quiet process and 2.4 to 11 s in a running hub, for 4,010 folders, while hosts asked for it after every docs change."
-        }
-      ],
-      "children": []
-    },
-    "b-ds-idx-w-2": {
-      "id": "b-ds-idx-w-2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The index pays one build per change instead of one walk per request. A build takes 211 to 334 ms on that knowledge base with an 11 ms longest stall, and a "
-        },
-        {
-          "insert": "GET /api/tree",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " answers in 2.8 to 7.6 ms."
-        }
-      ],
-      "children": []
-    },
-    "b-ds-idx-w-3": {
-      "id": "b-ds-idx-w-3",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A read that always waits for a fresh build was rejected, because every tree read would pay for the watcher's quiet window. Only a read that follows this process's own mutation waits."
-        }
-      ],
-      "children": []
-    },
-    "b-ds-idx-a": {
-      "id": "b-ds-idx-a",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Applies to",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-ds-idx-a-1",
-        "b-ds-idx-a-2"
-      ]
-    },
-    "b-ds-idx-a-1": {
-      "id": "b-ds-idx-a-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The rule covers "
-        },
-        {
-          "insert": "tree-index.ts",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "packages/docs-server/src/tree-index.ts"
-            }
-          }
-        },
-        {
-          "insert": ", "
+          "insert": " pairs "
         },
         {
           "insert": "docs-tree.ts",
           "attributes": {
-            "code": true,
             "reference": {
               "kind": "source",
-              "path": "packages/docs-server/src/docs-tree.ts"
+              "path": "packages/docs-server/src/docs-tree.ts",
+              "label": "docs-tree.ts"
             }
           }
         },
         {
-          "insert": ", "
+          "insert": " with ETag headers from "
         },
         {
           "insert": "tree-etag.ts",
           "attributes": {
-            "code": true,
             "reference": {
               "kind": "source",
-              "path": "packages/docs-server/src/tree-etag.ts"
+              "path": "packages/docs-server/src/tree-etag.ts",
+              "label": "tree-etag.ts"
             }
           }
         },
         {
-          "insert": " and the tree route in "
+          "insert": ", and path checks use "
         },
         {
-          "insert": "routes.ts",
+          "insert": "safe-path.ts",
           "attributes": {
-            "code": true,
             "reference": {
               "kind": "source",
-              "path": "packages/docs-server/src/routes.ts"
+              "path": "packages/docs-index/src/safe-path.ts",
+              "label": "safe-path.ts"
             }
           }
         },
@@ -1676,31 +554,45 @@
       ],
       "children": []
     },
-    "b-ds-idx-a-2": {
-      "id": "b-ds-idx-a-2",
-      "type": "list-item",
+    "h-ds-measure": {
+      "id": "h-ds-measure",
+      "type": "heading",
+      "props": {
+        "level": 3
+      },
+      "text": [
+        {
+          "insert": "Lazy Exact Text Measurement"
+        }
+      ],
+      "children": []
+    },
+    "p-ds-measure": {
+      "id": "p-ds-measure",
+      "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "A new store mutation that changes the tree shape calls "
-        },
-        {
-          "insert": "treeIndex.invalidate",
+          "insert": "textMeasureReady()",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " after its write, and a new host registers its roots with "
+          "insert": " in "
         },
         {
-          "insert": "treeIndex.watch",
+          "insert": "text-measure.ts",
           "attributes": {
-            "code": true
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-server/src/text-measure.ts",
+              "label": "text-measure.ts"
+            }
           }
         },
         {
-          "insert": "."
+          "insert": " loads HarfBuzz on the first save-time lint and retries up to 3 times on failure. If HarfBuzz cannot load, lints stay active on the approximate table backend."
         }
       ],
       "children": []

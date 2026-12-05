@@ -9,7 +9,15 @@
       "type": "paragraph",
       "props": {},
       "children": [
-        "opener"
+        "opener",
+        "h-vw-packages",
+        "p-vw-lead",
+        "tbl-vw-packages",
+        "h-vw-separation",
+        "p-vw-separation",
+        "li-vw-1",
+        "li-vw-2",
+        "li-vw-3"
       ]
     },
     "opener": {
@@ -18,7 +26,228 @@
       "props": {},
       "text": [
         {
-          "insert": "The viewer and workbench packages render documents, host the editor, and embed external canvas and sequence views."
+          "insert": "The viewer and workbench packages render documents with Effect UI, host the live editor, and embed external diagram engines. Together they turn pure document bundles into interactive browser surfaces."
+        }
+      ],
+      "children": []
+    },
+    "h-vw-packages": {
+      "id": "h-vw-packages",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Package Map"
+        }
+      ],
+      "children": []
+    },
+    "p-vw-lead": {
+      "id": "p-vw-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Two workspace packages and two external submodules divide browser rendering, host composition, and diagram views."
+        }
+      ],
+      "children": []
+    },
+    "tbl-vw-packages": {
+      "id": "tbl-vw-packages",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Package",
+          "Runtime",
+          "Role"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs-viewer"
+              }
+            ],
+            "Effect UI and TipTap",
+            "Browser-pure block renderers, live editor, side peek, and annotations."
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs-workbench"
+              }
+            ],
+            "Bun and Effect UI SPA",
+            "Host wiring for server routes, style rail, static export, and PDF export."
+          ],
+          [
+            "External Canvas and Sequence",
+            "External submodules",
+            "Standalone diagram schemas, SVG renderers, and interactive editors."
+          ]
+        ]
+      },
+      "children": []
+    },
+    "h-vw-separation": {
+      "id": "h-vw-separation",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Host Separation"
+        }
+      ],
+      "children": []
+    },
+    "p-vw-separation": {
+      "id": "p-vw-separation",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Rendering stays independent from server transport so any browser host can mount the viewer cleanly."
+        }
+      ],
+      "children": []
+    },
+    "li-vw-1": {
+      "id": "li-vw-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "docs-viewer",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "30-implementation/10-packages/20-viewer-and-workbench/10-docs-viewer",
+              "label": "docs-viewer"
+            }
+          }
+        },
+        {
+          "insert": " ("
+        },
+        {
+          "insert": "packages/docs-viewer",
+          "attributes": {
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-viewer",
+              "label": "packages/docs-viewer"
+            }
+          }
+        },
+        {
+          "insert": ") never imports "
+        },
+        {
+          "insert": "docs-server",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and accepts persistence and asset hooks through props."
+        }
+      ],
+      "children": []
+    },
+    "li-vw-2": {
+      "id": "li-vw-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "docs-workbench",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "30-implementation/10-packages/20-viewer-and-workbench/20-docs-workbench",
+              "label": "docs-workbench"
+            }
+          }
+        },
+        {
+          "insert": " ("
+        },
+        {
+          "insert": "packages/docs-workbench",
+          "attributes": {
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-workbench",
+              "label": "packages/docs-workbench"
+            }
+          }
+        },
+        {
+          "insert": ") wires the Elysia API, Vite-built Effect UI SPA, style rail, and Chromium PDF export."
+        }
+      ],
+      "children": []
+    },
+    "li-vw-3": {
+      "id": "li-vw-3",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "External Canvas and Sequence",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "30-implementation/10-packages/20-viewer-and-workbench/30-external-canvas",
+              "label": "External Canvas and Sequence"
+            }
+          }
+        },
+        {
+          "insert": " keep diagram engines in "
+        },
+        {
+          "insert": "external/canvas",
+          "attributes": {
+            "reference": {
+              "kind": "source",
+              "path": "external/canvas",
+              "label": "external/canvas"
+            }
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "external/sequence",
+          "attributes": {
+            "reference": {
+              "kind": "source",
+              "path": "external/sequence",
+              "label": "external/sequence"
+            }
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []
