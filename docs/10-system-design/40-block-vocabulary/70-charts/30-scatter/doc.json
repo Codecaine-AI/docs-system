@@ -233,7 +233,8 @@
         }
       ],
       "children": [
-        "scatter-use-not-sub"
+        "scatter-use-not-sub",
+        "scatter-use-not-quadrant"
       ]
     },
     "scatter-use-not-sub": {
@@ -242,7 +243,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Fewer than 5 points belong in a short list, or in a "
+          "insert": "Fewer than 5 points belong in a short list. Use a "
         },
         {
           "insert": "Structured table",
@@ -254,7 +255,18 @@
           }
         },
         {
-          "insert": " when each point compares the same fields. Qualitative 0-to-1 priority scores belong in a "
+          "insert": " only when each point compares the same fields and no short list fits."
+        }
+      ],
+      "children": []
+    },
+    "scatter-use-not-quadrant": {
+      "id": "scatter-use-not-quadrant",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Qualitative 0-to-1 priority scores belong in a "
         },
         {
           "insert": "Quadrant Chart",

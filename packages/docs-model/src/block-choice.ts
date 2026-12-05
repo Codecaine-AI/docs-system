@@ -142,7 +142,7 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
             id: "scatter",
             shape: "How two continuous values relate",
             useWhen: "Plot 5 to 30 items by two measures, and label at most 3 of them.",
-            notFor: "Fewer than 5 points (use a short list, or structured-table when each point compares the same fields).",
+            notFor: "Fewer than 5 points (use a short list. Use structured-table only when each point compares the same fields and no short list or other typed block fits).",
             guideTopic: "chart-scatter",
           },
           {

@@ -27,7 +27,9 @@ Select a scatter chart when both axes measure continuous numbers.
 
 - **Not For**
 
-  - Fewer than 5 points belong in a short list, or in a Structured table when each point compares the same fields. Qualitative 0-to-1 priority scores belong in a Quadrant Chart.
+  - Fewer than 5 points belong in a short list. Use a Structured table only when each point compares the same fields and no short list fits.
+
+  - Qualitative 0-to-1 priority scores belong in a Quadrant Chart.
 
 ## Data Schema
 
