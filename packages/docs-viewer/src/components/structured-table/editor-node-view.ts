@@ -54,6 +54,7 @@ import {
 import { SelectionOverlay } from "./editor/SelectionOverlay";
 import { TableDataValue, TableGrid } from "./editor/TableGrid";
 import { TABLE_SECTION_CLASSES } from "./table-classes";
+import { blockPlaceId } from "../../render/descriptor-helpers";
 
 /**
  * How far the pills sit outside the table edge, themed via the structured-table
@@ -627,6 +628,7 @@ export const StructuredTableNodeView = StructuredTableNodeViewDef.make({
     const parsed = parsedOf(attrs);
     const wrapper = NodeViewWrapper(h)
       .attrs({
+        id: blockPlaceId(attrs.blockId),
         "data-doc-node": node,
         "data-doc-lane": docBlockLaneName(WIDE_LEFT_BLOCK_LAYOUT),
         "data-doc-block-type": "structured-table",

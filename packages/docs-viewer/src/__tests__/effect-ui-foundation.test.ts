@@ -214,10 +214,10 @@ describe("descriptor helpers", () => {
     const nested = mdxAdapterDescriptor({ type: "callout", block: note, data: (_block, body) => ({ body }), nestChildren: true })
     const source = block({ text: [{ insert: "Hello " }, { insert: "there", attributes: { bold: true } }], children: ["c1"] })
     expect(await viewHtml((h) => plain.render(h, source, ctx))).toBe(
-      '<div data-doc-block="callout" data-block-id="b1" data-docs-target="true" data-docs-target-type="callout"><aside data-source="b1"><p>Hello <strong>there</strong></p></aside><i>c1</i></div>',
+      '<div id="block:b1" data-doc-block="callout" data-block-id="b1" data-docs-target="true" data-docs-target-type="callout"><aside data-source="b1"><p>Hello <strong>there</strong></p></aside><i>c1</i></div>',
     )
     expect(await viewHtml((h) => nested.render(h, source, ctx))).toBe(
-      '<div data-doc-block="callout" data-block-id="b1" data-docs-target="true" data-docs-target-type="callout"><aside data-source="b1"><p>Hello <strong>there</strong></p><footer><i>c1</i></footer></aside></div>',
+      '<div id="block:b1" data-doc-block="callout" data-block-id="b1" data-docs-target="true" data-docs-target-type="callout"><aside data-source="b1"><p>Hello <strong>there</strong></p><footer><i>c1</i></footer></aside></div>',
     )
     expect(plain.label).toBe("Note")
   })
