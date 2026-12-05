@@ -36,7 +36,7 @@ const props: DocEditorProps = {
   host: { applyOps: async () => ({ ok: true }) },
   canReload: true,
 }
-const clean = { dirty: false, saving: false, saveError: null, lockConflict: null, keptDraft: false }
+const clean = { dirty: false, saving: false, saveError: null, lockConflict: null, keptDraft: false, editable: true }
 
 describe("DocEditor", () => {
   test("story: the editor reports 'saved' when it starts, then each save-state change once", () =>

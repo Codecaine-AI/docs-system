@@ -90,6 +90,169 @@ test('a non-editable editor keeps its ids but takes no typing, task toggle or ad
   expect(check.errors).toEqual([]);
 });
 
+// Opens the lock doc with its caret at the end of "Lock doc".
+const openLockDoc = async () => {
+  const { page, call } = check;
+  await call('mount', { path: 'lock' });
+  await page.getByText('Lock doc').click();
+  await page.keyboard.press('End');
+};
+
+// What the user can see or cause in the lock doc: its text, its saves and its dirty reports.
+const lockDocState = async () => ({
+  text: await check.call<string | null>('text'),
+  links: await check.call<number>('links'),
+  videos: await check.call<number>('videos'),
+  saves: await check.call<number>('saves'),
+  dirtyReports: (await check.call<Array<string>>('statuses')).filter((status) => status === 'dirty').length,
+});
+
+test.each([
+  {
+    menu: 'slash',
+    popover: '[data-doc-slash-menu="true"]',
+    open: () => check.page.keyboard.type(' /'),
+    target: '[data-doc-slash-menu-row="Heading 1"]',
+    act: 'mousedown',
+  },
+  {
+    menu: 'link',
+    popover: '[data-doc-link-editor="true"]',
+    open: async () => {
+      await check.page.getByText('Lock doc').dblclick();
+      await check.page.keyboard.press('Control+k');
+      await check.page.locator('[data-doc-link-input="true"]').fill('https://example.com/');
+    },
+    target: '[data-doc-link-input="true"]',
+    act: 'Enter',
+  },
+  {
+    menu: 'reference',
+    popover: '[data-doc-reference-picker="true"]',
+    open: () => check.page.keyboard.type(' @'),
+    target: '[data-doc-reference-picker="true"] button',
+    act: 'mousedown',
+  },
+])('a $menu menu opened before the lock closes with it, and a choice made as it lands changes nothing', async ({ popover, open, target, act }) => {
+  const { page, call } = check;
+  await openLockDoc();
+  await open();
+  await hasCount(page.locator(target), 1);
+  await call('flush');
+  const before = await lockDocState();
+
+  expect(await call<boolean>('lockThen', target, act)).toBe(true);
+  await hasCount(page.locator(popover), 0);
+  await call('flush');
+  expect(await lockDocState()).toEqual(before);
+
+  await call('setEditable', true);
+  await call('flush');
+  expect(await page.locator(popover).count()).toBe(0);
+  expect(await lockDocState()).toEqual(before);
+  await call('destroy');
+  expect(check.errors).toEqual([]);
+});
+
+test('Use my draft does nothing while locked, and replaces the page with the draft once editing is back on', async () => {
+  const { page, call } = check;
+  await openLockDoc();
+  await call('serverWrite', 'lock', 'Agent version');
+  await call('rejectNextSave');
+  await page.keyboard.type(' my draft');
+  await page.getByRole('button', { name: 'Reload doc' }).click();
+  const useDraft = page.getByRole('button', { name: 'Use my draft' });
+  await hasCount(useDraft, 1);
+  await hasText(page.locator('#root .ProseMirror'), 'Agent version');
+  const before = await lockDocState();
+
+  await call('setEditable', false);
+  await useDraft.click({ force: true });
+  await call('flush');
+  expect(await lockDocState()).toEqual(before);
+  expect(await useDraft.count()).toBe(1);
+
+  await call('setEditable', true);
+  await useDraft.click();
+  await hasText(page.locator('#root .ProseMirror'), 'Lock doc my draft');
+  await call('flush');
+  expect(await call<number>('saves')).toBe(before.saves + 1);
+  await call('destroy');
+  expect(check.errors).toEqual([]);
+});
+
+test('a video dropped before the lock inserts nothing when its upload finishes after it', async () => {
+  const { call } = check;
+  await openLockDoc();
+  const uploads = await call<number>('uploads');
+  expect(await call<boolean>('dropVideo')).toBe(true);
+  await eventually(() => call<number>('uploads'), (count) => count === uploads + 1);
+  const before = await lockDocState();
+
+  await call('setEditable', false);
+  await call('finishUpload');
+  await call('flush');
+  expect(await lockDocState()).toEqual(before);
+
+  await call('setEditable', true);
+  await call('flush');
+  expect(await lockDocState()).toEqual(before);
+  await call('destroy');
+  expect(check.errors).toEqual([]);
+});
+
+test('the lock cancels a composition in progress: its provisional text leaves the doc and is never saved', async () => {
+  const { page, call } = check;
+  await openLockDoc();
+  const before = await lockDocState();
+  const ime = await page.context().newCDPSession(page);
+  try {
+    await ime.send('Input.imeSetComposition', { text: 'にほ', selectionStart: 2, selectionEnd: 2 });
+    await eventually(() => call<string | null>('text'), (text) => text === 'Lock docにほ');
+    // The provisional text is in the editor's doc, not only on screen.
+    await eventually(() => call<Array<string>>('statuses'), (statuses) => statuses.includes('dirty'));
+
+    await call('setEditable', false);
+    await ime.send('Input.insertText', { text: '日本' });
+    await call('flush');
+    expect(await lockDocState()).toEqual({ ...before, dirtyReports: before.dirtyReports + 1 });
+
+    await call('setEditable', true);
+    await page.getByText('Lock doc').click();
+    await page.keyboard.press('End');
+    await ime.send('Input.imeSetComposition', { text: 'にほ', selectionStart: 2, selectionEnd: 2 });
+    await ime.send('Input.insertText', { text: '日本' });
+    await eventually(() => call<string | null>('text'), (text) => text === 'Lock doc日本');
+    await call('flush');
+    expect(await call<number>('saves')).toBe(before.saves + 1);
+  } finally {
+    await ime.detach();
+  }
+  await call('destroy');
+  expect(check.errors).toEqual([]);
+});
+
+test('the lock saves what was typed before it, and a server write still reloads into the locked doc', async () => {
+  const { page, call } = check;
+  await openLockDoc();
+  const saves = await call<number>('saves');
+  await page.keyboard.type(' typed first');
+  await eventually(() => call<string | null>('text'), (text) => text === 'Lock doc typed first');
+
+  await call('setEditable', false);
+  expect(await call<number>('saves')).toBe(saves + 1);
+  await call('flush');
+  expect((await call<Array<string>>('statuses')).at(-1)).toBe('saved');
+
+  await call('serverWrite', 'lock', 'Agent wrote this');
+  await call('reload');
+  await hasText(page.locator('#root .ProseMirror'), 'Agent wrote this');
+  expect(await call<string | null>('editable')).toBe('false');
+  expect(await call<number>('saves')).toBe(saves + 1);
+  await call('destroy');
+  expect(check.errors).toEqual([]);
+});
+
 test('reload after a history restore leaves a second tab’s draft alone and the first tab can still edit and save', async () => {
   const { page, call } = check;
   const browser = page.context().browser();

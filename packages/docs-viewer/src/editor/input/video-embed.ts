@@ -56,13 +56,21 @@ const DropAnchor = Schema.Struct({
 })
 type DropAnchor = typeof DropAnchor.Type
 // Port note (S-STRUCT): DropUpdate stays a TypeScript type: it uses `symbol`, which has no exact Schema.
-type DropUpdate = { id: symbol; anchor: DropAnchor | null };
+type DropUpdate = { id: symbol; anchor: DropAnchor | null } | "cancel-all";
 
 export const videoDropPluginKey = new PluginKey<ReadonlyMap<symbol, DropAnchor>>("docVideoDrop");
 
 function setDropAnchor(tr: Transaction, id: symbol, anchor: DropAnchor | null): Transaction {
   return tr.setMeta(videoDropPluginKey, { id, anchor } satisfies DropUpdate);
 }
+
+/**
+ * Cancels every video drop still uploading: a file already on its way finishes
+ * its upload, but nothing is inserted and no further file is sent. The editor
+ * session does this when its host locks or unlocks the doc.
+ */
+export const cancelVideoDrops = (tr: Transaction): Transaction =>
+  tr.setMeta(videoDropPluginKey, "cancel-all" satisfies DropUpdate);
 
 const VIDEO_FILE_EXT = /\.(mp4|webm|mov|m4v)$/i;
 
@@ -233,6 +241,7 @@ export const VideoDropHandler = Extension.create<VideoDropOptions>({
           init: () => new Map<symbol, DropAnchor>(),
           apply(tr, anchors) {
             const update: DropUpdate | undefined = tr.getMeta(videoDropPluginKey);
+            if (update === "cancel-all") return anchors.size === 0 ? anchors : new Map<symbol, DropAnchor>();
             if (!update && (!tr.docChanged || anchors.size === 0)) return anchors;
 
             const mapped = new Map<symbol, DropAnchor>();

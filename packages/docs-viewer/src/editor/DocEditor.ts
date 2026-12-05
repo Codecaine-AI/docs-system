@@ -119,6 +119,7 @@ const SaveSnapshotData = Schema.Struct({
   saveError: Schema.NullOr(Schema.Struct({ stale: Schema.Boolean, message: Schema.String })),
   lockConflict: Schema.NullOr(Schema.Struct({ sessionId: Schema.String, acquiredAt: Schema.String, expiresAt: Schema.String })),
   keptDraft: Schema.Boolean,
+  editable: Schema.Boolean,
 });
 type SaveSnapshotData = typeof SaveSnapshotData.Type;
 
@@ -351,7 +352,7 @@ const sessionCommand = (model: DocEditorModel, action: typeof SessionAction.Type
 // ---------------------------------------------------------------------------
 
 const BANNER = "mb-2 rounded-[var(--radius)] border border-destructive/30 bg-destructive/5 p-2 text-[length:var(--ds-font-size-ui-xs)] text-destructive";
-const DRAFT_BUTTON = "rounded-[var(--radius)] border border-border px-1.5 py-0.5 font-medium hover:bg-muted";
+const DRAFT_BUTTON = "rounded-[var(--radius)] border border-border px-1.5 py-0.5 font-medium hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50";
 
 const SaveRow = <M>(h: Html.H<M>, save: SaveSnapshotData, onSave: M) =>
   h.div.key("save-row").class("mb-2 flex items-center justify-between gap-3").children(
@@ -365,7 +366,7 @@ const SaveRow = <M>(h: Html.H<M>, save: SaveSnapshotData, onSave: M) =>
     ),
     h.button
       .attr("type", "button")
-      .disabled(save.saving || !save.dirty || save.lockConflict !== null)
+      .disabled(save.saving || !save.dirty || save.lockConflict !== null || !save.editable)
       .class("rounded-[var(--radius)] border border-primary bg-primary/10 px-2 py-1 text-[length:var(--ds-font-size-ui-xs)] font-medium text-primary hover:bg-primary/20 disabled:cursor-not-allowed disabled:opacity-50")
       .on("click", onSave)
       .children(save.saving ? "Saving..." : "Save"),
@@ -379,7 +380,14 @@ const DocEditorContentDef = Html.component({
   events: DocEditorEvents,
 });
 
-const INITIAL_SAVE: SaveSnapshotData = { dirty: false, saving: false, saveError: null, lockConflict: null, keptDraft: false };
+const INITIAL_SAVE: SaveSnapshotData = {
+  dirty: false,
+  saving: false,
+  saveError: null,
+  lockConflict: null,
+  keptDraft: false,
+  editable: true,
+};
 
 /**
  * The editor without its root element: the save row and banners, the editor's
@@ -533,8 +541,9 @@ export const DocEditorContentNoDeps = DocEditorContentDef.make({
               .class("mb-2 flex flex-wrap items-center gap-2 rounded-[var(--radius)] border border-status-warning-border bg-status-warning-fill p-2 text-[length:var(--ds-font-size-ui-xs)]")
               .children(
                 h.span.children("This is the newest version of the page. Your draft is kept and not saved."),
-                h.button.attr("type", "button").class(DRAFT_BUTTON).on("click", DocEditorMessage.ClickedUseDraft()).children("Use my draft"),
-                h.button.attr("type", "button").class(DRAFT_BUTTON).on("click", DocEditorMessage.ClickedDiscardDraft()).children("Discard draft"),
+                // A locked doc keeps the draft set aside: both choices wait for the unlock.
+                h.button.attr("type", "button").disabled(!save.editable).class(DRAFT_BUTTON).on("click", DocEditorMessage.ClickedUseDraft()).children("Use my draft"),
+                h.button.attr("type", "button").disabled(!save.editable).class(DRAFT_BUTTON).on("click", DocEditorMessage.ClickedDiscardDraft()).children("Discard draft"),
               )
             : null,
           // tiptap's EditorContent element: ProseMirror's own element goes inside.

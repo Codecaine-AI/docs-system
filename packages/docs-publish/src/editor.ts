@@ -63,9 +63,9 @@ export type DraftEditorOptions = {
    */
   peekContainer?: HTMLElement;
   /**
-   * Whether the doc takes edits when it mounts (default true). False shows
-   * the same DOM, with its `doc:` and `block:` ids, but no typing, task
-   * toggles or table controls. `setEditable` changes it later.
+   * Whether the doc takes edits when it mounts (default true). False mounts
+   * it locked, as `setEditable(false)` leaves it, and it is never editable on
+   * the way there. `setEditable` changes it later.
    */
   editable?: boolean;
 };
@@ -80,10 +80,19 @@ export type DraftEditorHandle = {
   reload(): Promise<void>;
   flush(): Promise<void>;
   destroy(): Promise<void>;
-  /** Turns editing on or off. The choice holds across `reload()` and an editor remount, and sends no save. */
+  /**
+   * Turns editing on or off. Off locks the doc: it keeps its DOM and its
+   * `doc:` and `block:` ids, and stays readable, selectable and scrollable,
+   * but from this call on nothing the user does changes it or starts a save.
+   * That holds for typing, an IME, task toggles, table controls, a menu still
+   * on screen, "Use my draft" and an upload that finishes late. The lock ends
+   * what was in progress: it cancels an IME composition, closes an open menu
+   * and saves the edits made before it. `reload()` still brings a server
+   * write into a locked doc. The choice holds across `reload()` and an editor
+   * remount.
+   */
   setEditable(editable: boolean): void;
 };
-type TiptapEditor = Parameters<NonNullable<DocEditorHost['onEditorReady']>>[0];
 
 const isAbsoluteUrl = (src: string) => /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(src);
 const reason = (error: unknown) => error instanceof Error ? error.message : String(error);
@@ -114,11 +123,8 @@ export async function mountDraftEditor(container: HTMLElement, options: DraftEdi
   let destroyed = false;
   let lastReported = '';
   let editable = options.editable ?? true;
-  // The mounted tiptap editor: DocEditor hands over each new one.
-  let tiptap: TiptapEditor | null = null;
-  const applyEditable = () => {
-    if (tiptap && !tiptap.isDestroyed && tiptap.isEditable !== editable) tiptap.setEditable(editable);
-  };
+  // The editor session fills this with its `setEditable`: the edit lock is the session's.
+  const setEditableRef: { current: ((editable: boolean) => void) | null } = { current: null };
 
   const report = () => {
     if (destroyed) return;
@@ -220,10 +226,8 @@ export async function mountDraftEditor(container: HTMLElement, options: DraftEdi
     applyOps: (ops) => track(applyOps(ops), 'save', result => result.ok ? null : result.message),
     uploadAsset: (file) => Effect.runPromise(api.uploadVideo(path, file)).then(({ src }) => ({ src })),
     flushRef,
-    onEditorReady: (instance) => {
-      tiptap = instance;
-      applyEditable();
-    },
+    isEditable: () => editable,
+    setEditableRef,
   };
   const context: DocEditorNodeViewContextValue = {
     renderCanvas: (h, input) => {
@@ -291,7 +295,7 @@ export async function mountDraftEditor(container: HTMLElement, options: DraftEdi
   return {
     setEditable(next) {
       editable = next;
-      if (!destroyed) applyEditable();
+      if (!destroyed) setEditableRef.current?.(next);
     },
     async reload() {
       if (destroyed || editorState !== 'saved') return;

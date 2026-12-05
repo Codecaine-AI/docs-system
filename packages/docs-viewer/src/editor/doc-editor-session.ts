@@ -10,6 +10,7 @@ import { DocCode, DocInlineCodeKinds, DocItalic, DocStrike } from "../components
 import { INLINE_CODE_CLASSES, LINK_CLASSES } from "../render/block-classes";
 import type { DocBlockSaveResult } from "../render/doc-block-view";
 import { diffToOps, docToPM, pmToDoc, type PMNode } from "./core/convert";
+import { DocEditLock, HOST_WRITE, cancelComposition, forgetComposition, isLocked } from "./core/edit-lock";
 import { TEXT_BLOCK_NODES } from "./core/schema";
 import { ChangedFlash, setChangedFlashIds } from "./decorations/changed-flash";
 import { DocPlaceholder } from "./decorations/placeholder";
@@ -18,17 +19,32 @@ import { DocBlockPaste } from "./input/block-paste";
 import { DocAtomTyping } from "./input/atom-typing";
 import { buildDocInputRules } from "./input/input-rules";
 import { DocKeymap } from "./input/keymap";
-import { VideoDropHandler, type UploadVideoAsset } from "./input/video-embed";
-import { CLOSED_LINK_EDITOR, LinkEditor, linkEditorData, sameLinkEditor, type LinkEditorData } from "./menus/link-editor";
+import { VideoDropHandler, cancelVideoDrops, type UploadVideoAsset } from "./input/video-embed";
+import {
+  CLOSED_LINK_EDITOR,
+  LinkEditor,
+  linkEditorData,
+  linkEditorPluginKey,
+  sameLinkEditor,
+  type LinkEditorData,
+} from "./menus/link-editor";
 import {
   CLOSED_REFERENCE_MENTION,
   DocReference,
   ReferenceMention,
   referenceMentionData,
+  referenceMentionPluginKey,
   sameReferenceMention,
   type ReferenceMentionData,
 } from "./menus/reference-node";
-import { CLOSED_SLASH_MENU, SlashMenu, sameSlashMenu, slashMenuData, type SlashMenuData } from "./menus/SlashMenu";
+import {
+  CLOSED_SLASH_MENU,
+  SlashMenu,
+  sameSlashMenu,
+  slashMenuData,
+  slashMenuPluginKey,
+  type SlashMenuData,
+} from "./menus/SlashMenu";
 import { DocDragHandle } from "./views/drag-handle";
 import { DocDragSelect } from "./views/drag-select";
 import { EffectUiRuntime, setNodeViewContext } from "./views/effect-ui-node-view";
@@ -59,6 +75,11 @@ import { ATOM_BLOCK_NODES_WITH_VIEWS, DocCodeBlockWithView } from "./views/node-
 // PAUSES the debounce — saving must not retry-loop into a known conflict —
 // and resumes when the host reloads the doc (reseed clears the error) or the
 // lock heartbeat re-acquires.
+//
+// The edit lock (`setEditable(false)`, core/edit-lock.ts): the doc stays on the
+// page, but nothing the user does changes it or starts a save. With auto-save,
+// the lock first saves the edits made before it. A reload of the server's doc
+// still reaches a locked editor, as a host write.
 
 export type DocEditorSaveState = "saved" | "dirty" | "saving" | "error";
 
@@ -80,6 +101,13 @@ export type DocEditorHost = {
    * paused) and resolves when that save settles. Cleared when the session ends.
    */
   readonly flushRef?: { current: (() => Promise<void>) | null } | undefined;
+  /** Whether a new session's doc takes edits (default true). Each session reads it once, as it starts. */
+  readonly isEditable?: (() => boolean) | undefined;
+  /**
+   * Filled with the session's `setEditable`: false locks the doc and true
+   * unlocks it. Cleared when the session ends.
+   */
+  readonly setEditableRef?: { current: ((editable: boolean) => void) | null } | undefined;
 };
 
 /** What the session follows: DocEditor's props, as its Mount args give them. */
@@ -107,6 +135,8 @@ export interface SaveSnapshot {
   readonly saveError: SaveError | null;
   readonly lockConflict: DraftLockInfo | null;
   readonly keptDraft: boolean;
+  /** False while the host has the doc locked: Save and "Use my draft" do nothing then. */
+  readonly editable: boolean;
 }
 
 export interface MenuSnapshot {
@@ -261,6 +291,8 @@ const docEditorExtensions = (
   // provider-URL PASTE path runs inside LinkEditor's handlePaste — see
   // input/video-embed.ts).
   VideoDropHandler.configure({ getUploadAsset }),
+  // While the host has editing off, every doc change but a host write is refused (core/edit-lock.ts).
+  DocEditLock,
   // Block-shaped pastes (a copied run of blocks, in-app or cross-page)
   // insert at the TOP LEVEL as whole blocks — PM's default fit would
   // nest them into the caret block's `block*` slot and merge the first
@@ -365,11 +397,12 @@ export class DocEditorSession implements RegisteredEditor {
     this.view = element.ownerDocument.defaultView;
     this.baseDoc = input.document;
     this.lastSeededDoc = input.document;
-    this.saved = this.snapshot();
     this.editor = new Editor({
       element,
       extensions: docEditorExtensions(input.context, nodeViewLayer, () => this.input.host.uploadAsset),
       content: docContent(input.document),
+      // A doc that starts locked is never editable, not even for one frame.
+      editable: input.host.isEditable?.() ?? true,
       editorProps: { attributes: EDITOR_ATTRIBUTES },
       // tiptap's setEditable emits an update with no doc change: it is not an edit.
       onUpdate: ({ editor, transaction, appendedTransactions }) => {
@@ -381,9 +414,11 @@ export class DocEditorSession implements RegisteredEditor {
     // view's attributes to exactly these and so dropped tiptap's default role="textbox".
     // Do the same, so the editor root's DOM and accessibility tree match main's.
     this.editor.setOptions({ editorProps: { attributes: EDITOR_ATTRIBUTES } });
+    this.saved = this.snapshot();
     this.view?.addEventListener("beforeunload", this.onBeforeUnload);
     if (input.changedBlockIds) setChangedFlashIds(this.editor, input.changedBlockIds);
     if (input.host.flushRef) input.host.flushRef.current = this.flush;
+    if (input.host.setEditableRef) input.host.setEditableRef.current = this.setEditable;
     input.host.onEditorReady?.(this.editor);
   }
 
@@ -402,6 +437,10 @@ export class DocEditorSession implements RegisteredEditor {
     if (next.host.flushRef !== prev.host.flushRef) {
       if (prev.host.flushRef?.current === this.flush) prev.host.flushRef.current = null;
       if (next.host.flushRef) next.host.flushRef.current = this.flush;
+    }
+    if (next.host.setEditableRef !== prev.host.setEditableRef) {
+      if (prev.host.setEditableRef?.current === this.setEditable) prev.host.setEditableRef.current = null;
+      if (next.host.setEditableRef) next.host.setEditableRef.current = this.setEditable;
     }
     if (next.host.onEditorReady !== prev.host.onEditorReady) next.host.onEditorReady?.(this.editor);
     if (next.document !== prev.document) this.reseed(next.document);
@@ -438,7 +477,7 @@ export class DocEditorSession implements RegisteredEditor {
     this.baseDoc = document;
     this.cancelPendingAutoSave();
     this.firstPendingEditAt = null;
-    this.editor.commands.setContent(docContent(document), { emitUpdate: false });
+    this.setContentAsHost(document);
     this.pmDoc = this.editor.state.doc;
     this.setDirty(false);
     // Clearing the error also UNPAUSES auto-save after a 409: the host's
@@ -446,6 +485,52 @@ export class DocEditorSession implements RegisteredEditor {
     this.saveError = null;
     this.changed();
   }
+
+  /**
+   * Replaces the editor's content with the server's doc: a host write, which a
+   * locked editor takes too. It is not an edit, so it reports no update.
+   */
+  private setContentAsHost(document: DocDocument): void {
+    forgetComposition(this.editor);
+    this.editor.chain().setMeta(HOST_WRITE, true).setContent(docContent(document), { emitUpdate: false }).run();
+  }
+
+  // ---- the edit lock -------------------------------------------------------
+
+  private locked(): boolean {
+    return !this.destroyed && isLocked(this.editor);
+  }
+
+  /**
+   * Turns editing on or off, for the host (`setEditableRef`). Off is the edit
+   * lock: the doc stays on the page with its ids, and from this call on
+   * nothing the user does changes it or starts a save.
+   *
+   * What the user had in progress ends with the lock. An IME composition is
+   * cancelled and its provisional text leaves the doc. An open slash, link or
+   * reference menu closes, and a video drop still uploading inserts nothing.
+   * With auto-save, the edits made before the lock are saved now, so the
+   * server has them and a later reload can reach the doc.
+   */
+  readonly setEditable = (editable: boolean): void => {
+    if (this.destroyed || this.editor.isEditable === editable) return;
+    if (!editable) {
+      cancelComposition(this.editor);
+      if (this.pmDoc) this.pmDoc = this.editor.state.doc;
+    }
+    const { state, view } = this.editor;
+    view.dispatch(
+      cancelVideoDrops(state.tr)
+        .setMeta(slashMenuPluginKey, { forceClose: true })
+        .setMeta(linkEditorPluginKey, { forceClose: true })
+        .setMeta(referenceMentionPluginKey, { forceClose: true }),
+    );
+    if (!editable && this.input.autoSave) void this.savePending(true);
+    // tiptap emits an update with no doc change: the node views follow it, and it is not an edit.
+    this.editor.setEditable(editable);
+    this.changed();
+    if (editable) this.resumeAutoSave();
+  };
 
   // ---- reporting -----------------------------------------------------------
 
@@ -456,6 +541,7 @@ export class DocEditorSession implements RegisteredEditor {
       saveError: this.saveError,
       lockConflict: this.lockConflict,
       keptDraft: this.keptDraft !== null,
+      editable: this.destroyed || !isLocked(this.editor),
     };
   }
 
@@ -466,16 +552,18 @@ export class DocEditorSession implements RegisteredEditor {
     const prev = this.saved;
     if (
       next.dirty === prev.dirty && next.saving === prev.saving && next.saveError === prev.saveError &&
-      next.lockConflict === prev.lockConflict && next.keptDraft === prev.keptDraft
+      next.lockConflict === prev.lockConflict && next.keptDraft === prev.keptDraft && next.editable === prev.editable
     ) return;
     this.saved = next;
     this.report({ _tag: "SaveState", save: next });
   }
 
   private onTransaction(editor: Editor): void {
-    const slash = slashMenuData(editor.state);
-    const link = linkEditorData(editor.state);
-    const mention = referenceMentionData(editor.state);
+    // A locked doc draws no menu, whatever a selection change opens in the plugins.
+    const locked = isLocked(editor);
+    const slash = locked ? CLOSED_SLASH_MENU : slashMenuData(editor.state);
+    const link = locked ? CLOSED_LINK_EDITOR : linkEditorData(editor.state);
+    const mention = locked ? CLOSED_REFERENCE_MENTION : referenceMentionData(editor.state);
     const prev = this.menus;
     if (sameSlashMenu(slash, prev.slash) && sameLinkEditor(link, prev.link) && sameReferenceMention(mention, prev.mention)) {
       return;
@@ -593,7 +681,7 @@ export class DocEditorSession implements RegisteredEditor {
   }
 
   private scheduleAutoSave(): void {
-    if (!this.input.autoSave || this.destroyed) return;
+    if (!this.input.autoSave || this.destroyed || this.locked()) return;
     // In-flight save: its completion reschedules if the seq counter moved —
     // a timer armed now would just fire into the saving early-return.
     if (this.saving) return;
@@ -625,8 +713,13 @@ export class DocEditorSession implements RegisteredEditor {
 
   // ---- saving --------------------------------------------------------------
 
-  /** Saves the pending edits now (the Save button, Cmd/Ctrl+S and the auto-save debounce). */
-  readonly save = async (): Promise<void> => {
+  /**
+   * Saves the pending edits now (the Save button, Cmd/Ctrl+S and the auto-save
+   * debounce). A locked editor starts no save: what is unsaved waits for the unlock.
+   */
+  readonly save = (): Promise<void> => this.locked() ? Promise.resolve() : this.runSave();
+
+  private async runSave(): Promise<void> {
     if (this.saving || this.destroyed) return;
     const editor = this.editor;
     // This save subsumes any pending debounce; edits arriving while it is in
@@ -682,7 +775,7 @@ export class DocEditorSession implements RegisteredEditor {
             const normalized = applyOps(liveDoc, liveFixes);
             if (normalized.ok && liveFixes.length) {
               const selection = editor.state.selection;
-              editor.commands.setContent(docContent(normalized.doc), { emitUpdate: false });
+              this.setContentAsHost(normalized.doc);
               const limit = editor.state.doc.content.size;
               editor.commands.setTextSelection({ from: Math.min(selection.from, limit), to: Math.min(selection.to, limit) });
             }
@@ -731,7 +824,7 @@ export class DocEditorSession implements RegisteredEditor {
       this.changed();
     }
     if (rescheduleAfter) this.scheduleAutoSave();
-  };
+  }
 
   private paused(): boolean {
     return !this.dirty || this.saveError?.stale === true || this.lockConflict !== null;
@@ -739,13 +832,21 @@ export class DocEditorSession implements RegisteredEditor {
 
   /**
    * Host-driven flush (`flushRef`): finish the save in flight, then save what
-   * is still pending. A paused save (409 / lock conflict) is not retried.
+   * is still pending. A paused save (409 / lock conflict) is not retried, and
+   * a locked editor starts no save.
    */
-  readonly flush = async (): Promise<void> => {
+  readonly flush = (): Promise<void> => this.savePending(false);
+
+  /**
+   * Finishes the save in flight, then saves what is still pending and not
+   * paused. `forLock` is the lock's own save of the edits made before it: the
+   * only save a locked editor starts.
+   */
+  private async savePending(forLock: boolean): Promise<void> {
     if (this.inFlightSave) await this.inFlightSave;
-    if (this.paused()) return;
-    await this.save();
-  };
+    if (this.paused() || (!forLock && this.locked())) return;
+    await this.runSave();
+  }
 
   /**
    * Auto-save flush on focus loss: window blur and tab-hide are the moments a
@@ -767,10 +868,13 @@ export class DocEditorSession implements RegisteredEditor {
     this.changed();
   }
 
-  /** A user action: the set-aside draft replaces the page, and saves with the fresh hash. */
+  /**
+   * A user action: the set-aside draft replaces the page, and saves with the
+   * fresh hash. A locked editor keeps the draft set aside.
+   */
   useKeptDraft(): void {
     const draft = this.keptDraft;
-    if (draft === null) return;
+    if (draft === null || this.locked()) return;
     this.keptDraft = null;
     this.changed();
     this.editor.commands.setContent(draft);
@@ -822,6 +926,7 @@ export class DocEditorSession implements RegisteredEditor {
     this.heartbeat = null;
     this.view?.removeEventListener("beforeunload", this.onBeforeUnload);
     if (this.input.host.flushRef?.current === this.flush) this.input.host.flushRef.current = null;
+    if (this.input.host.setEditableRef?.current === this.setEditable) this.input.host.setEditableRef.current = null;
     this.editor.destroy();
   }
 }
