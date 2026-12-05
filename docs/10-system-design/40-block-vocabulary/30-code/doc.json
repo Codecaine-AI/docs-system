@@ -19,7 +19,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Code blocks hold source listings, plain-word algorithms, persisted state schemas, and operation surfaces."
+          "insert": "Code blocks hold source listings, plain-word algorithms, stored state schemas, and operation surfaces."
         }
       ],
       "children": []

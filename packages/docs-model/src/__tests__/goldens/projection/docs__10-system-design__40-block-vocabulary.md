@@ -2,38 +2,38 @@ Every block type defines two forms of itself, rendering a visual component in th
 
 > **Decision: Twenty-Four Registered Types** — The source of truth is `DOC_BLOCK_TYPES` in docs-model's `doc-schema.ts`, which lists 24 type strings. A small closed vocabulary keeps rendering predictable, the editor learnable, and the agent edit surface enumerable.
 
-The vocabulary serves intent transfer across software systems, physical builds, plans, and research. Pick the most constrained built-in block that carries the shape, and reserve sandboxed `html` for bespoke visuals that no typed block can represent.
+The vocabulary transfers intent across software systems, physical builds, plans, and research. Pick the narrowest built-in block that fits the shape. Reserve sandboxed `html` for custom visuals that no typed block covers.
 
 For structured contracts, `state-shape` pairs fields with an example instance, `interaction-surface` lists operations, and `code` holds annotated source evidence. For spatial, layered, or physical layouts, `canvas`, `stack`, `sequence`, `image-grid`, and `html` carry the geometry directly, and `chart` carries numbers and dates. See Structure for the shape-to-block routing table and Show the Shape escalation razor.
 
 ## The Twenty-Four Types
 
-| type | family | purpose |
+| Type | Family | Purpose |
 | --- | --- | --- |
-| paragraph | rich-text | Rich text prose (delta spans). The default block. |
-| heading | rich-text | Section heading. props.level picks h1-h6 (default 2). |
-| list-item | rich-text | Bullet, ordered, or checklist item. props.checked marks a task. Nesting via child list-item blocks. |
-| callout | rich-text | Highlighted note. props.tone colors it, props.variant picks the style (eyebrow by default, or hairline, rail, tab), and free-form props.kind names the type. |
-| divider | rich-text | A horizontal rule separating sections. |
-| image | rich-text | Image from the bundle's assets/images/. Props: src, alt, caption. |
-| image-grid | rich-text | Ordered images with individual headings, alt text, captions, and responsive columns. |
-| video | rich-text | Bundle video (src) or external URL (url). YouTube/Vimeo/Loom embed privacy-friendly players. |
-| html | rich-text | Self-contained HTML/CSS artifact in an opaque-origin sandbox. Optional inline scripts. |
-| app-embed | rich-text | Live view of a codebase-declared app in a sandboxed iframe. Carries app plus optional codebase, view, params, title, height, and poster. |
-| code | code | Source code in text. props.language plus optional props.annotations side notes. |
-| pseudocode | pseudocode | Algorithm sketch in text. Keywords and calls highlight, and optional props.diff reads leading +/- markers. |
-| structured-table | structured-table | Typed table from props.columns (string[]) and props.rows (string[][]). |
-| file-tree | file-tree | Rendered tree of props.entries: { path, note?, change?, from? }. |
-| file-explorer | file-explorer | Editor-sidebar rows of props.entries with change badges, plus optional props.title and props.maxRows. |
-| state-shape | state-shape | Recursive field tree ({ name, type?, required?, description?, fields? }) describing the shape of a structure's state. Optional source link. |
-| interaction-surface | interaction-surface | Operation signatures ({ name, description?, params?, returns?, kind? }) describing how a system is changed or queried. |
-| sequence | sequence | UML-style sequence diagram. props.src (or sequenceId) points at a SequenceDocument, optional props.title. |
-| canvas | canvas | Embedded interactive canvas. props.canvasId (or legacy src) plus an optional view crop. |
-| process-outline | process-outline | Ordered process outline. props.steps holds the recursive step tree with optional clarification-note leaves. |
-| stack | stack | Boundary stack of nested named layers. props.nodes holds the layer tree with uses arrows, and optional props.boundaries name the rule enforced between layers. |
-| call-stack | call-stack | One code path frame by frame. props.frames holds call and branch rows with comment, change, and path:line source. |
-| component-tree | component-tree | Render tree. props.nodes holds component, hook, and branch rows with comment, change, and path:line source. |
-| chart | chart | Chart drawn from props. props.chartType picks bar, line, scatter, heatmap, timeline, gantt, or quadrant and the shape of props.data. |
+| `paragraph` | rich-text | Rich text prose in delta spans. The default block. |
+| `heading` | rich-text | Section heading. `props.level` picks h1 to h6 (default 2). |
+| `list-item` | rich-text | Bullet, ordered, or checklist item. `props.checked` marks a task. Child `list-item` blocks create nesting. |
+| `callout` | rich-text | Highlighted note. `props.tone` sets color, `props.variant` sets style (eyebrow, hairline, rail, or tab), and `props.kind` names the type. |
+| `divider` | rich-text | A horizontal rule separating sections. |
+| `image` | rich-text | Image from the bundle's `assets/images/` folder. Props: `src`, `alt`, and `caption`. |
+| `image-grid` | rich-text | Ordered images with individual headings, alt text, captions, and responsive columns. |
+| `video` | rich-text | Bundle video (`src`) or external URL (`url`). YouTube, Vimeo, and Loom embed privacy-friendly players. |
+| `html` | rich-text | Self-contained HTML and CSS artifact in an opaque-origin sandbox. Optional inline scripts. |
+| `app-embed` | rich-text | Live view of a repo-declared app in a sandboxed iframe. Carries `app` plus optional `codebase`, `view`, `params`, `title`, `height`, and `poster`. |
+| `code` | code | Source code in text. Carries `props.language` plus optional `props.annotations` side notes. |
+| `pseudocode` | pseudocode | Algorithm sketch in text. Keywords and calls highlight, and optional `props.diff` reads leading `+/-` markers. |
+| `structured-table` | structured-table | Typed table from `props.columns` (`string[]`) and `props.rows` (`string[][]`). |
+| `file-tree` | file-tree | Rendered tree of `props.entries`: `{ path, note?, change?, from?, color? }`. |
+| `file-explorer` | file-explorer | Editor-sidebar rows of `props.entries` with change badges, plus optional `props.title` and `props.maxRows`. |
+| `state-shape` | state-shape | Recursive field tree (`{ name, type?, required?, description?, fields? }`) describing one state record. Optional source link and JSON example. |
+| `interaction-surface` | interaction-surface | Operation signatures (`{ name, description?, params?, returns?, kind? }`) describing how a system changes or answers queries. |
+| `sequence` | sequence | UML-style sequence diagram. `props.src` (or `sequenceId`) points at a `SequenceDocument`, with optional `props.title`. |
+| `canvas` | canvas | Embedded interactive canvas. Carries `props.src` or `props.canvasId` plus an optional view crop. |
+| `process-outline` | process-outline | Ordered process outline. `props.steps` holds the recursive step tree with optional note leaves. |
+| `stack` | stack | Boundary stack of nested named layers. `props.nodes` holds the layer tree with uses arrows, and optional `props.boundaries` name each boundary rule. |
+| `call-stack` | call-stack | One code path frame by frame. `props.frames` holds call and branch rows with comment, change, and `path:line` source. |
+| `component-tree` | component-tree | Render tree. `props.nodes` holds component, hook, and branch rows with comment, change, and `path:line` source. |
+| `chart` | chart | Chart drawn from props. `props.chartType` picks bar, line, scatter, heatmap, timeline, gantt, or quadrant and sets the shape of `props.data`. |
 
 ## The Seven Groups
 

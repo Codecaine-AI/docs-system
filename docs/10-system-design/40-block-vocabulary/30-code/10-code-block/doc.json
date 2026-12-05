@@ -10,7 +10,6 @@
       "props": {},
       "children": [
         "b-14-code-lead-2",
-        "component-worked-example-rule",
         "b-codefam-doctrine",
         "b-code-write-h",
         "b-code-write-lead",
@@ -135,17 +134,6 @@
       ],
       "children": []
     },
-    "component-worked-example-rule": {
-      "id": "component-worked-example-rule",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "When creating or revising a worked component example, show the relevant state shape with a concrete instance, the real operation signature, and its returned shape beside example data. Use one consistent scenario across all three. Verify fields and return semantics against source; identify whether the result is a props patch, full state, or response envelope. For void, primitive, or event results, document the actual result or payload instead of inventing an object. Descriptions should add non-obvious information."
-        }
-      ],
-      "children": []
-    },
     "b-codefam-doctrine": {
       "id": "b-codefam-doctrine",
       "type": "paragraph",
@@ -188,7 +176,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A listing is evidence. A reader checks each line against the source file and each note against the lines it covers, so a listing passes both checks only when it follows these five rules."
+          "insert": "A listing is evidence. Readers check each line against the source file and each note against its lines, so follow these five rules."
         }
       ],
       "children": []
@@ -226,7 +214,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Name the file and its line numbers in the sentence before the block, such as \"lines 10 to 27 of "
+          "insert": "Name the file and line range before the block, such as \"lines 10 to 27 of "
         },
         {
           "insert": "briefs.ts",
@@ -309,7 +297,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A format with no comment syntax, such as JSON, has no cut marker. Show each part you need as its own code block."
+          "insert": "A format with no comment syntax, such as JSON, has no cut marker. Place each part in its own code block."
         }
       ],
       "children": []
@@ -320,7 +308,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A line wider than about 95 columns wraps in the panel, so cut each long line the point does not need, such as a doc comment that no note discusses."
+          "insert": "Lines wider than 95 columns wrap in the panel. Cut unneeded long lines, such as comments that no note discusses."
         }
       ],
       "children": []
@@ -331,7 +319,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Keep a long line verbatim when the point needs it."
+          "insert": "Keep a long line verbatim when the point depends on it."
         }
       ],
       "children": []
@@ -517,7 +505,7 @@
           }
         },
         {
-          "insert": " or "
+          "insert": ", or "
         },
         {
           "insert": "json",
@@ -526,7 +514,7 @@
           }
         },
         {
-          "insert": ", so the header label and the token colors match the file."
+          "insert": ", so labels and colors match."
         }
       ],
       "children": []
@@ -599,34 +587,34 @@
         "example": "{\n  \"language\": \"typescript\",\n  \"annotations\": [\n    {\n      \"lines\": \"3-5\",\n      \"label\": \"Guard\",\n      \"note\": \"Rejects a document whose root pointer names no block.\"\n    }\n  ]\n}",
         "fields": [
           {
+            "description": "Fence tag for highlighting and the header label, such as \"json\" or \"ts\".",
             "name": "language",
-            "type": "string",
             "required": false,
-            "description": "Fence tag for highlighting and the header label, e.g. \"json\", \"ts\"."
+            "type": "string"
           },
           {
-            "name": "annotations",
-            "type": "CodeAnnotation[]",
-            "required": false,
             "description": "Line annotations, each keyed by its exact lines string.",
             "fields": [
               {
+                "description": "1-indexed range string, such as \"4\", \"4-9\", or \"1,4-6\", and the entry's identity key.",
                 "name": "lines",
-                "type": "string",
-                "description": "1-indexed range string, such as \"4\", \"4-9\", or \"1,4-6\", and the entry's identity key."
+                "type": "string"
               },
               {
+                "description": "Short heading on the note.",
                 "name": "label",
-                "type": "string",
                 "required": false,
-                "description": "Short heading on the note."
+                "type": "string"
               },
               {
+                "description": "The annotation body.",
                 "name": "note",
-                "type": "string",
-                "description": "The annotation body."
+                "type": "string"
               }
-            ]
+            ],
+            "name": "annotations",
+            "required": false,
+            "type": "CodeAnnotation[]"
           }
         ],
         "name": "CodeState",
@@ -696,19 +684,19 @@
       "props": {
         "annotations": [
           {
-            "lines": "1-4",
             "label": "Annotation shape",
-            "note": "lines and note are required strings, label optional. Closed object: an unknown key is a validation refusal, not a pass-through."
+            "lines": "1-4",
+            "note": "lines and note are required strings, label optional. Closed object: an unknown key fails validation instead of passing through."
           },
           {
-            "lines": "6-9",
             "label": "Block props",
+            "lines": "6-9",
             "note": "Both props are optional, so a bare code block is valid. Every write revalidates the array items against the annotation shape."
           },
           {
-            "lines": "11",
             "label": "Text carrier",
-            "note": "carriesText: true makes this the one non-prose text carrier in the vocabulary."
+            "lines": "11",
+            "note": "carriesText: true stores raw source lines in delta text alongside pseudocode."
           }
         ],
         "language": "typescript"
@@ -745,7 +733,34 @@
           }
         },
         {
-          "insert": " is a 1-indexed range string: \"4\" covers one line, \"4-9\" a span, \"1,4-6\" a comma list."
+          "insert": " is a 1-indexed range string: "
+        },
+        {
+          "insert": "4",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " covers one line, "
+        },
+        {
+          "insert": "4-9",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " a span, and "
+        },
+        {
+          "insert": "1,4-6",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " a comma list."
         }
       ],
       "children": []
@@ -1052,7 +1067,7 @@
           }
         },
         {
-          "insert": " omitted from params stays omitted in the stored entry."
+          "insert": " omitted from parameters stays omitted in the stored entry."
         }
       ],
       "children": []
@@ -1079,7 +1094,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Refuses a key that does not exist. The failure reports issue path "
+          "insert": "Refuses a key that matches no annotation. The failure reports issue path "
         },
         {
           "insert": "$.params.lines",
@@ -1099,96 +1114,104 @@
       "props": {
         "operations": [
           {
+            "description": "Upsert a line annotation keyed by its exact \"lines\" string, for example \"4-9\".",
+            "exampleCall": "code.setAnnotation({\n  lines: \"3-5\",\n  label: \"Guard\",\n  note: \"Rejects a document whose root pointer names no block.\",\n})",
+            "kind": "action",
             "name": "code.setAnnotation",
-            "description": "Upsert a line annotation keyed by its exact \"lines\" string (e.g. \"4-9\").",
             "params": [
               {
+                "description": "1-indexed line range key, such as \"1\" or \"4-9\".",
                 "name": "lines",
-                "type": "string",
-                "required": true
+                "required": true,
+                "type": "string"
               },
               {
+                "description": "Fact, constraint, or consequence that the covered lines do not show.",
                 "name": "note",
-                "type": "string",
-                "required": true
+                "required": true,
+                "type": "string"
               },
               {
+                "description": "Short heading naming the job of the covered lines.",
                 "name": "label",
-                "type": "string",
-                "required": false
+                "required": false,
+                "type": "string"
               }
             ],
-            "returns": "CodePatch",
-            "kind": "action",
             "returnShape": {
+              "example": "{\n  \"annotations\": [\n    {\n      \"lines\": \"3-5\",\n      \"label\": \"Guard\",\n      \"note\": \"Rejects a document whose root pointer names no block.\"\n    }\n  ]\n}",
               "fields": [
                 {
-                  "name": "annotations",
-                  "type": "CodeAnnotation[]",
-                  "required": false,
                   "description": "Line annotations, each keyed by its exact lines string.",
                   "fields": [
                     {
+                      "description": "1-indexed range string, such as \"4\", \"4-9\", or \"1,4-6\", and the entry's identity key.",
                       "name": "lines",
-                      "type": "string",
-                      "description": "1-indexed range string, such as \"4\", \"4-9\", or \"1,4-6\", and the entry's identity key."
+                      "type": "string"
                     },
                     {
+                      "description": "Short heading on the note.",
                       "name": "label",
-                      "type": "string",
                       "required": false,
-                      "description": "Short heading on the note."
+                      "type": "string"
                     },
                     {
+                      "description": "The annotation body.",
                       "name": "note",
-                      "type": "string",
-                      "description": "The annotation body."
+                      "type": "string"
                     }
-                  ]
+                  ],
+                  "name": "annotations",
+                  "required": false,
+                  "type": "CodeAnnotation[]"
                 }
               ]
-            }
+            },
+            "returns": "CodePatch"
           },
           {
-            "name": "code.removeAnnotation",
             "description": "Remove the annotation whose \"lines\" key matches exactly.",
+            "exampleCall": "code.removeAnnotation({\n  lines: \"3-5\",\n})",
+            "kind": "action",
+            "name": "code.removeAnnotation",
             "params": [
               {
+                "description": "Exact line range key of the annotation to remove.",
                 "name": "lines",
-                "type": "string",
-                "required": true
+                "required": true,
+                "type": "string"
               }
             ],
-            "returns": "CodePatch",
-            "kind": "action",
             "returnShape": {
+              "example": "{\n  \"annotations\": []\n}",
               "fields": [
                 {
-                  "name": "annotations",
-                  "type": "CodeAnnotation[]",
-                  "required": false,
-                  "description": "Line annotations, each keyed by its exact lines string.",
+                  "description": "Remaining line annotations after removing the matching key.",
                   "fields": [
                     {
+                      "description": "1-indexed range string, such as \"4\", \"4-9\", or \"1,4-6\", and the entry's identity key.",
                       "name": "lines",
-                      "type": "string",
-                      "description": "1-indexed range string, such as \"4\", \"4-9\", or \"1,4-6\", and the entry's identity key."
+                      "type": "string"
                     },
                     {
+                      "description": "Short heading on the note.",
                       "name": "label",
-                      "type": "string",
                       "required": false,
-                      "description": "Short heading on the note."
+                      "type": "string"
                     },
                     {
+                      "description": "The annotation body.",
                       "name": "note",
-                      "type": "string",
-                      "description": "The annotation body."
+                      "type": "string"
                     }
-                  ]
+                  ],
+                  "name": "annotations",
+                  "required": false,
+                  "type": "CodeAnnotation[]"
                 }
               ]
-            }
+            },
+            "returns": "CodePatch"
           }
         ],
         "title": "code annotation actions"
@@ -1255,7 +1278,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Three surfaces share one shell: the plain read surface, the annotated read surface, and the edit surface. The shared shell supplies the header row, sticky gutter, zebra striping, and notes aside, so the three surfaces look identical."
+          "insert": "Three surfaces share one shell: the plain read surface, the annotated read surface, and the edit surface. The shared shell supplies the header row, sticky gutter, zebra striping, and notes aside so all three look the same."
         }
       ],
       "children": []
@@ -1400,7 +1423,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The notes sit in a 280px column inside the dark panel when the block is at least 760px wide and its widest line fits beside them. Otherwise each note sits in its own row under the last line it explains."
+          "insert": "Notes sit in a 280px side column when the block is at least 760px wide and lines fit beside them. Otherwise each note sits below its last covered line."
         }
       ],
       "children": []
@@ -1411,7 +1434,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Each note shows a head row with the L# line chip and the bold title, then its text below in the panel ink, 13px by default."
+          "insert": "Each note opens with an L# line chip and a bold title. Its body sits below in 13px panel ink by default."
         }
       ],
       "children": []
@@ -1444,7 +1467,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Design principle: one surface, one accent, interaction reveals the rest."
+          "insert": "One surface and one accent keep annotated code quiet until interaction."
         }
       ],
       "children": [
@@ -1457,7 +1480,7 @@
       "props": {},
       "text": [
         {
-          "insert": "At rest, an annotated range shows only a bracket in the accent between the number and the code, with a cap on its first and last line. The tint appears when its pair is lit."
+          "insert": "At rest, an annotated range shows only an accent bracket between the line number and code. The tint appears when the pair is lit."
         }
       ],
       "children": []
@@ -1543,7 +1566,7 @@
           }
         },
         {
-          "insert": " on its content node. Wrapping would break every line-geometry computation."
+          "insert": " on its content node because wrapping breaks every line-geometry calculation."
         }
       ],
       "children": []
@@ -1666,7 +1689,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The rule measures each line in px as the panel paints it, with tabs expanded to stops of 4, against the panel's code width in px. A line within 1px of the edge may scroll, and a finding on an approximate width says so."
+          "insert": "The rule measures each line in px with 4-space tab stops against the code column width. Lines within 1px of the edge can scroll, and approximate findings say so."
         }
       ],
       "children": []
@@ -1734,7 +1757,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Hovering or focusing a note or an annotated line lights the pair's full extent: background wash, a 3px pin rail from first through last covered line, pin-color bold numbers."
+          "insert": "Hovering or focusing a note or line lights the full pair with a wash, a 3px pin rail, and bold pin-colored numbers."
         }
       ],
       "children": []
@@ -1799,7 +1822,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Clicking a note sticky-toggles its pair and scrolls the range's first line into view. Clicks in the code just place the cursor."
+          "insert": "Clicking a note toggles its pinned pair and scrolls the first line into view. Clicks in the code move the cursor."
         }
       ],
       "children": []
@@ -1895,7 +1918,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Choosing a language writes the block's "
+          "insert": "Selecting a language writes the block's "
         },
         {
           "insert": "language",
@@ -1904,7 +1927,7 @@
           }
         },
         {
-          "insert": " attr, persisted to "
+          "insert": " attribute, saved to "
         },
         {
           "insert": "props.language",
@@ -1948,7 +1971,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Highlighting uses highlight.js core with a curated set of 13 registered grammars, never the all-languages bundle."
+          "insert": "Highlighting uses highlight.js core with a curated set of 14 registered grammars, never the all-languages bundle."
         }
       ],
       "children": [
@@ -1961,7 +1984,7 @@
       "props": {},
       "text": [
         {
-          "insert": "bash, css, diff, go, javascript, json, markdown, python, rust, sql, typescript, xml, and yaml, plus each grammar's aliases (ts, tsx, js, sh, yml, md, py…)."
+          "insert": "bash, css, diff, go, ini, javascript, json, markdown, python, rust, sql, typescript, xml, and yaml, plus each grammar's aliases (ts, tsx, js, sh, toml, yml, md, py)."
         }
       ],
       "children": []
@@ -1985,7 +2008,16 @@
       "props": {},
       "text": [
         {
-          "insert": "The label is the declared language when a grammar or alias matches, else a JSON sniff, else escaped plain text with no label. The label can never disagree with tokenization."
+          "insert": "The label uses the declared grammar or alias, or runs a JSON sniff only when "
+        },
+        {
+          "insert": "language",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " is absent or blank. An explicit unknown language skips sniffing and renders as plain text with no label."
         }
       ],
       "children": []
@@ -2089,7 +2121,7 @@
       "props": {},
       "text": [
         {
-          "insert": "On the agent surface the block renders as a fenced markdown block: the fence tag is "
+          "insert": "The agent surface projects a fenced markdown block tagged with "
         },
         {
           "insert": "props.language",
@@ -2098,7 +2130,7 @@
           }
         },
         {
-          "insert": " (a bare fence when unset), the body is the delta text as plain text. Annotations follow the fence, one blockquote line per entry:"
+          "insert": " and containing plain delta text. Annotations follow as blockquote lines."
         }
       ],
       "children": []
@@ -2106,7 +2138,9 @@
     "b-14-code-proj-example-8": {
       "id": "b-14-code-proj-example-8",
       "type": "code",
-      "props": {},
+      "props": {
+        "language": "markdown"
+      },
       "text": [
         {
           "insert": "> **L4-9 (Validation):** Rejects orphan children."
@@ -2158,7 +2192,7 @@
           }
         },
         {
-          "insert": " string drop from the projection, the same tolerant read as the doc surfaces."
+          "insert": " string drop from the projection, matching the tolerant viewer reader."
         }
       ],
       "children": []
@@ -2237,7 +2271,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The theme file is "
+          "insert": "This block reads "
         },
         {
           "insert": "components/code.json",
@@ -2246,7 +2280,7 @@
           }
         },
         {
-          "insert": " in the active theme folder. By default that folder is the "
+          "insert": " from the active theme folder, defaulting to the "
         },
         {
           "insert": "Global theme",
@@ -2267,16 +2301,7 @@
           }
         },
         {
-          "insert": ". A repo "
-        },
-        {
-          "insert": "themes/<id>/",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " folder is active only when the host serves no Global theme. Every value is one string for both modes or a "
+          "insert": ". Each value is one string or a "
         },
         {
           "insert": "{ light, dark }",
@@ -2285,20 +2310,12 @@
           }
         },
         {
-          "insert": " pair, validated against "
+          "insert": " pair validated against 45 code tokens in "
         },
         {
           "insert": "THEME_TOKEN_REGISTRY",
           "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " in "
-        },
-        {
-          "insert": "packages/docs-workbench/web/src/theme/theme-folders/index.ts",
-          "attributes": {
+            "code": true,
             "reference": {
               "kind": "source",
               "path": "packages/docs-workbench/web/src/theme/theme-folders/index.ts"
@@ -2306,7 +2323,16 @@
           }
         },
         {
-          "insert": ". The contract element is "
+          "insert": ". The table below lists core surface, syntax, gutter, and rule keys, while the registry also holds padding, header, notes, and all 15 "
+        },
+        {
+          "insert": "--syntax-*",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " roles. See "
         },
         {
           "insert": "Theming",
@@ -2318,7 +2344,7 @@
           }
         },
         {
-          "insert": "."
+          "insert": " for the contract."
         }
       ],
       "children": []
@@ -2551,7 +2577,7 @@
           }
         },
         {
-          "insert": " are registered once under the registry's "
+          "insert": " live in one place under the registry's "
         },
         {
           "insert": "linking",
@@ -2753,7 +2779,7 @@
           }
         },
         {
-          "insert": ") resolves the action from the registry and validates its params. It runs "
+          "insert": ") resolves the action from the registry and validates its parameters. It runs "
         },
         {
           "insert": "apply",
@@ -2866,114 +2892,105 @@
       "props": {
         "columns": [
           "Rule ID",
-          "Engine",
-          "Policy",
+          "Enforcement",
           "What It Checks"
         ],
         "rows": [
           [
             [
               {
-                "insert": "code.annotation-note",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "code.annotation-note"
               }
             ],
-            "Rules",
-            "Gate",
+            "Rules gate",
             "Give every code annotation a non-empty note explaining why those lines matter"
           ],
           [
             [
               {
-                "insert": "code.annotation-range",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "code.annotation-range"
               }
             ],
-            "Rules",
-            "Gate",
+            "Rules gate",
             "Keep every code annotation range within the block's line count"
           ],
           [
             [
               {
-                "insert": "code.empty",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "code.empty"
               }
             ],
-            "Rules",
-            "Gate",
+            "Rules gate",
             "Keep every code block non-empty"
           ],
           [
             [
               {
-                "insert": "code.fenced-body",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "code.fenced-body"
               }
             ],
-            "Rules",
-            "Gate",
-            "Omit outer triple-backtick fences inside code block bodies except when language is markdown, md,"
+            "Rules gate",
+            "Omit outer triple-backtick fences inside code bodies except for markdown languages"
           ],
           [
             [
               {
-                "insert": "code.language",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "code.language"
               }
             ],
-            "Rules",
-            "Gate",
+            "Rules gate",
             "Set language on every code block"
           ],
           [
             [
               {
-                "insert": "code.length",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "code.length"
               }
             ],
-            "Rules",
-            "Advise",
-            "Keep code listings to 60 lines or fewer and mark omitted lines with a"
+            "Rules advise",
+            "Keep code listings to 60 lines or fewer and mark omitted lines with a cut comment"
           ],
           [
             [
               {
-                "insert": "layout.code-line-width",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "layout.code-line-width"
               }
             ],
-            "Rules",
-            "Advise",
-            "Keep code lines within 118 columns so lines do not wrap awkwardly in the"
+            "Rules advise",
+            "Keep code lines within 118 columns so lines do not wrap awkwardly in the panel"
           ],
           [
             [
               {
-                "insert": "judge.code-wrong-block",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "judge.code-wrong-block"
               }
             ],
-            "Judge",
-            "Advise",
-            "Use file-tree for directory layouts, pseudocode for plain-word algorithms, and state-shape for JSON schema"
+            "Judge advise",
+            "Use file-tree for folder layouts, pseudocode for plain-word algorithms, and state-shape for JSON schemas"
           ]
         ],
         "title": "Block Lints and Checks"

@@ -45,7 +45,7 @@
           }
         },
         {
-          "insert": ". Use it to give documents a greppable outline: "
+          "insert": ". Use it to give pages a greppable outline where "
         },
         {
           "insert": "docs grep '^## '",
@@ -54,7 +54,7 @@
           }
         },
         {
-          "insert": " finds every second-level section in a corpus."
+          "insert": " finds every second-level section."
         }
       ],
       "children": []
@@ -106,10 +106,10 @@
         "example": "{\n  \"level\": 3\n}",
         "fields": [
           {
+            "description": "Heading depth. An absent level reads as level 2 in the renderer, editor, and agent surface.",
             "name": "level",
-            "type": "integer 1-6",
             "required": false,
-            "description": "Heading depth; absent reads as level 2 in the renderer, editor, and agent surface alike."
+            "type": "integer 1-6"
           }
         ],
         "name": "HeadingState",
@@ -168,7 +168,7 @@
           }
         },
         {
-          "insert": "-"
+          "insert": " to "
         },
         {
           "insert": "3",
@@ -177,7 +177,7 @@
           }
         },
         {
-          "insert": " as top-level entries, with levels 4-6 under an "
+          "insert": " at the top level and levels 4 to 6 under "
         },
         {
           "insert": "Other Headings",
@@ -186,7 +186,7 @@
           }
         },
         {
-          "insert": " submenu. Input rules convert "
+          "insert": ". Input rules convert "
         },
         {
           "insert": "#",
@@ -213,7 +213,7 @@
           }
         },
         {
-          "insert": " plus a space at the start of a line (levels 4-6 have no input rule). One round-trip subtlety: the editor keeps a "
+          "insert": " plus a space at the start of a line. Levels 4 to 6 have no input rule. The editor keeps a "
         },
         {
           "insert": "null",
@@ -222,7 +222,7 @@
           }
         },
         {
-          "insert": " level sentinel for headings whose source props never set "
+          "insert": " sentinel when "
         },
         {
           "insert": "level",
@@ -231,7 +231,7 @@
           }
         },
         {
-          "insert": ", so editing one doesn't grow a spurious "
+          "insert": " is absent so editing never writes a spurious "
         },
         {
           "insert": "props.level",
@@ -240,7 +240,7 @@
           }
         },
         {
-          "insert": " on save."
+          "insert": "."
         }
       ],
       "children": []
@@ -321,7 +321,7 @@
           }
         },
         {
-          "insert": " props patch. There are no typed actions."
+          "insert": " props patch. This block has no typed actions."
         }
       ],
       "children": []
@@ -332,7 +332,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Corpus convention: at most one "
+          "insert": "Keep at most one "
         },
         {
           "insert": "level: 1",
@@ -341,7 +341,7 @@
           }
         },
         {
-          "insert": " heading per doc. The page title is furniture rendered above the body, so most docs have none; sections use "
+          "insert": " heading per page, and omit H1 because the page title sits above the body. Use "
         },
         {
           "insert": "level: 2",
@@ -350,7 +350,7 @@
           }
         },
         {
-          "insert": "."
+          "insert": " for top-level sections."
         }
       ],
       "children": []
@@ -374,7 +374,7 @@
       "props": {},
       "text": [
         {
-          "insert": "This block's theme file is "
+          "insert": "This block reads "
         },
         {
           "insert": "components/heading.json",
@@ -383,7 +383,7 @@
           }
         },
         {
-          "insert": " in the active theme folder. By default that folder is the "
+          "insert": " from the active theme folder, defaulting to the "
         },
         {
           "insert": "Global theme",
@@ -413,10 +413,7 @@
           }
         },
         {
-          "insert": " folder is active only when the host serves no Global theme."
-        },
-        {
-          "insert": " Every value is one string for both modes or a "
+          "insert": " folder applies only when the host serves no Global theme. Each value is one string or a "
         },
         {
           "insert": "{ light, dark }",
@@ -425,7 +422,7 @@
           }
         },
         {
-          "insert": " pair, validated against "
+          "insert": " pair validated against "
         },
         {
           "insert": "THEME_TOKEN_REGISTRY",
@@ -438,10 +435,7 @@
           }
         },
         {
-          "insert": "."
-        },
-        {
-          "insert": " The contract is "
+          "insert": ". See "
         },
         {
           "insert": "Theming",
@@ -453,7 +447,7 @@
           }
         },
         {
-          "insert": "."
+          "insert": " for the contract."
         }
       ],
       "children": []
@@ -469,9 +463,137 @@
         ],
         "rows": [
           [
-            "fg",
-            "--docs-heading-fg",
-            "Heading text color (all levels)"
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "fg"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "--docs-heading-fg"
+              }
+            ],
+            "Heading text color for all levels"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "weight"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "--docs-heading-weight"
+              }
+            ],
+            "Font weight from 300 to 900"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "marginTop"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "--docs-heading-margin-top"
+              }
+            ],
+            "Space above the heading in px"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "marginBottom"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "--docs-heading-margin-bottom"
+              }
+            ],
+            "Space below the heading in px"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "h1Size"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "--docs-heading-h1-size"
+              }
+            ],
+            "Level 1 size multiplier in em (default 1.875)"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "h2Size"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "--docs-heading-h2-size"
+              }
+            ],
+            "Level 2 size multiplier in em (default 1.25)"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "h3Size"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "--docs-heading-h3-size"
+              }
+            ],
+            "Level 3 size multiplier in em (default 1)"
           ]
         ]
       },

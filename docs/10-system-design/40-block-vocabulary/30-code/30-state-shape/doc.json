@@ -10,8 +10,8 @@
       "props": {},
       "children": [
         "b-25-state-shape-lead-2",
-        "component-worked-example-rule",
         "b-25-state-shape-lead-doctrine",
+        "field-description-authoring-h",
         "field-description-authoring",
         "b-25-state-shape-example-heading",
         "b-25-state-shape-example-intro",
@@ -71,7 +71,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The state-shape component owns one block type, "
+          "insert": "The state-shape component owns "
         },
         {
           "insert": "state-shape",
@@ -92,18 +92,7 @@
           }
         },
         {
-          "insert": ". A block carries a recursive field tree, name, type, optionality, meaning, an optional link to the defining source symbol, and an optional JSON example instance rendered beside the tree."
-        }
-      ],
-      "children": []
-    },
-    "component-worked-example-rule": {
-      "id": "component-worked-example-rule",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "When creating or revising a worked component example, show the relevant state shape with a concrete instance, the real operation signature, and its returned shape beside example data. Use one consistent scenario across all three. Verify fields and return semantics against source; identify whether the result is a props patch, full state, or response envelope. For void, primitive, or event results, document the actual result or payload instead of inventing an object. Descriptions should add non-obvious information."
+          "insert": ". Each block carries a recursive field tree, an optional source link, and an optional JSON example beside the tree."
         }
       ],
       "children": []
@@ -114,7 +103,16 @@
       "props": {},
       "text": [
         {
-          "insert": "It is the state carrier of the corpus documentation doctrine: a state-shape block carries the shape of state and an example instance side by side, an "
+          "insert": "State comes first in system docs. A "
+        },
+        {
+          "insert": "state-shape",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " block pairs the schema with an example instance. An "
         },
         {
           "insert": "interaction-surface",
@@ -126,7 +124,7 @@
           }
         },
         {
-          "insert": " lists the operations that change or query it, and annotated "
+          "insert": " lists the operations, and annotated "
         },
         {
           "insert": "code",
@@ -138,7 +136,20 @@
           }
         },
         {
-          "insert": " blocks hold the source evidence. State comes first, then operations. A code block is for material that is not an instance of the shape, a real source listing."
+          "insert": " blocks hold real source evidence."
+        }
+      ],
+      "children": []
+    },
+    "field-description-authoring-h": {
+      "id": "field-description-authoring-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Field Descriptions"
         }
       ],
       "children": []
@@ -149,7 +160,25 @@
       "props": {},
       "text": [
         {
-          "insert": "Write field and type descriptions only when they add information beyond the name, type, nesting, and optionality. Omit restatements such as \"Record identifier\" for recordId or \"Source to capture\" for source. Keep non-obvious constraints, units, defaults, ownership, null meaning, side effects, or lifecycle rules. For a path, \"Path to the source\" adds nothing; \"Relative to the repository root\" adds a useful constraint. Do not invent semantics to fill an empty description. This rule also applies to Interaction Surface parameters and returned fields."
+          "insert": "Write field descriptions only when they add facts beyond the name, type, nesting, and optionality. Keep constraints, units, defaults, ownership, null meaning, side effects, or lifecycle rules. Omit restatements like "
+        },
+        {
+          "insert": "Record identifier",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for "
+        },
+        {
+          "insert": "recordId",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and never invent semantics to fill a blank. The same rule applies to Interaction Surface parameters and returned fields."
         }
       ],
       "children": []
@@ -173,7 +202,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A live instance: a compact theme shape beside its linked JSON example pane. The shape documenting this block's own state sits under State Schema below."
+          "insert": "This live example pairs a compact theme shape with its linked JSON pane. The block's own schema sits under State Schema below."
         }
       ],
       "children": []
@@ -185,32 +214,34 @@
         "example": "{\n  \"accent\": \"#6d4cf0\",\n  \"headerBg\": {\n    \"light\": \"#f5f2ff\",\n    \"dark\": \"#262040\"\n  },\n  \"slider\": {\n    \"kind\": \"length\",\n    \"max\": 24\n  }\n}",
         "fields": [
           {
+            "description": "Accent rule color.",
             "name": "accent",
-            "type": "string",
-            "description": "Accent rule color."
+            "type": "string"
           },
           {
+            "description": "Header row background as one value or a light/dark pair.",
             "name": "headerBg",
-            "type": "string | { light, dark }",
             "required": false,
-            "description": "Header row background; one value or a per-mode pair."
+            "type": "string | { light, dark }"
           },
           {
-            "name": "slider",
-            "type": "object",
-            "required": false,
             "description": "Numeric control metadata.",
             "fields": [
               {
+                "description": "Control category that picks the style rail widget.",
                 "name": "kind",
                 "type": "\"color\" | \"length\" | \"number\""
               },
               {
+                "description": "Upper bound of the slider range.",
                 "name": "max",
-                "type": "number",
-                "required": false
+                "required": false,
+                "type": "number"
               }
-            ]
+            ],
+            "name": "slider",
+            "required": false,
+            "type": "object"
           }
         ],
         "name": "TableTheme"
@@ -234,96 +265,102 @@
       "props": {
         "operations": [
           {
+            "description": "Rejects duplicate sibling names. Omitted path and index append at the root.",
+            "exampleCall": "state-shape.addField({\n  field: {\n    name: \"enabled\",\n    type: \"boolean\",\n  },\n})",
+            "kind": "action",
             "name": "state-shape.addField",
-            "description": "Rejects duplicate sibling names; omitted path and index append at the root.",
             "params": [
               {
-                "name": "field",
-                "type": "Field",
+                "description": "Field node to insert into the tree.",
                 "fields": [
                   {
+                    "description": "Unique among siblings.",
                     "name": "name",
-                    "type": "string",
-                    "description": "Unique among siblings."
+                    "type": "string"
                   },
                   {
+                    "description": "Type text rendered in the type column.",
                     "name": "type",
-                    "type": "string",
-                    "required": false
+                    "required": false,
+                    "type": "string"
                   },
                   {
+                    "description": "Set false for optional. Omitted marks a required field.",
                     "name": "required",
-                    "type": "boolean",
                     "required": false,
-                    "description": "Omitted means required."
+                    "type": "boolean"
                   },
                   {
+                    "description": "Non-obvious fact shown when the field row opens.",
                     "name": "description",
-                    "type": "string",
-                    "required": false
+                    "required": false,
+                    "type": "string"
                   },
                   {
+                    "description": "Nested child fields following the same Field contract.",
                     "name": "fields",
-                    "type": "Field[]",
                     "required": false,
-                    "description": "Recurses with the same field contract."
+                    "type": "Field[]"
                   }
-                ]
+                ],
+                "name": "field",
+                "type": "Field"
               },
               {
+                "description": "Dot-path of the parent field. Empty or omitted selects the root.",
                 "name": "path",
-                "type": "string",
                 "required": false,
-                "description": "Dot-path of the parent; empty or omitted selects the root."
+                "type": "string"
               },
               {
+                "description": "Zero-based insert position among siblings. Omitted appends.",
                 "name": "index",
-                "type": "integer",
                 "required": false,
-                "description": "Position among siblings; omitted appends."
+                "type": "integer"
               }
             ],
-            "returns": "StateShapeFieldsPatch",
-            "kind": "action",
             "returnShape": {
+              "example": "{\n  \"fields\": [\n    {\n      \"name\": \"accent\",\n      \"type\": \"string\",\n      \"description\": \"Accent rule color.\"\n    },\n    {\n      \"name\": \"headerBg\",\n      \"type\": \"string | { light, dark }\",\n      \"required\": false,\n      \"description\": \"Header row background as one value or a light/dark pair.\"\n    },\n    {\n      \"name\": \"slider\",\n      \"type\": \"object\",\n      \"required\": false,\n      \"description\": \"Numeric control metadata.\",\n      \"fields\": [\n        {\n          \"name\": \"kind\",\n          \"type\": \"\\\"color\\\" | \\\"length\\\" | \\\"number\\\"\",\n          \"description\": \"Control category that picks the style rail widget.\"\n        },\n        {\n          \"name\": \"max\",\n          \"type\": \"number\",\n          \"required\": false,\n          \"description\": \"Upper bound of the slider range.\"\n        }\n      ]\n    },\n    {\n      \"name\": \"enabled\",\n      \"type\": \"boolean\"\n    }\n  ]\n}",
               "fields": [
                 {
-                  "name": "fields",
-                  "type": "Field[]",
                   "description": "The complete replacement field list, not only the added field.",
                   "fields": [
                     {
+                      "description": "Unique among siblings.",
                       "name": "name",
-                      "type": "string",
-                      "description": "Unique among siblings."
+                      "type": "string"
                     },
                     {
+                      "description": "Type text rendered in the type column.",
                       "name": "type",
-                      "type": "string",
-                      "required": false
+                      "required": false,
+                      "type": "string"
                     },
                     {
+                      "description": "Set false for optional. Omitted marks a required field.",
                       "name": "required",
-                      "type": "boolean",
                       "required": false,
-                      "description": "Omitted means required."
+                      "type": "boolean"
                     },
                     {
+                      "description": "Non-obvious fact shown when the field row opens.",
                       "name": "description",
-                      "type": "string",
-                      "required": false
+                      "required": false,
+                      "type": "string"
                     },
                     {
+                      "description": "Nested child fields following the same Field contract.",
                       "name": "fields",
-                      "type": "Field[]",
                       "required": false,
-                      "description": "Recurses with the same field contract."
+                      "type": "Field[]"
                     }
-                  ]
+                  ],
+                  "name": "fields",
+                  "type": "Field[]"
                 }
-              ],
-              "example": "{\n  \"fields\": [\n    {\n      \"name\": \"accent\",\n      \"type\": \"string\",\n      \"description\": \"Accent rule color.\"\n    },\n    {\n      \"name\": \"headerBg\",\n      \"type\": \"string | { light, dark }\",\n      \"required\": false,\n      \"description\": \"Header row background; one value or a per-mode pair.\"\n    },\n    {\n      \"name\": \"slider\",\n      \"type\": \"object\",\n      \"required\": false,\n      \"description\": \"Numeric control metadata.\",\n      \"fields\": [\n        {\n          \"name\": \"kind\",\n          \"type\": \"\\\"color\\\" | \\\"length\\\" | \\\"number\\\"\"\n        },\n        {\n          \"name\": \"max\",\n          \"type\": \"number\",\n          \"required\": false\n        }\n      ]\n    },\n    {\n      \"name\": \"enabled\",\n      \"type\": \"boolean\"\n    }\n  ]\n}"
-            }
+              ]
+            },
+            "returns": "StateShapeFieldsPatch"
           }
         ],
         "title": "Edit the Field Definition"
@@ -334,44 +371,50 @@
       "id": "worked-operation-return",
       "type": "state-shape",
       "props": {
-        "example": "{\n  \"fields\": [\n    {\n      \"name\": \"accent\",\n      \"type\": \"string\",\n      \"description\": \"Accent rule color.\"\n    },\n    {\n      \"name\": \"headerBg\",\n      \"type\": \"string | { light, dark }\",\n      \"required\": false,\n      \"description\": \"Header row background; one value or a per-mode pair.\"\n    },\n    {\n      \"name\": \"slider\",\n      \"type\": \"object\",\n      \"required\": false,\n      \"description\": \"Numeric control metadata.\",\n      \"fields\": [\n        {\n          \"name\": \"kind\",\n          \"type\": \"\\\"color\\\" | \\\"length\\\" | \\\"number\\\"\"\n        },\n        {\n          \"name\": \"max\",\n          \"type\": \"number\",\n          \"required\": false\n        }\n      ]\n    },\n    {\n      \"name\": \"enabled\",\n      \"type\": \"boolean\"\n    }\n  ]\n}",
+        "example": "{\n  \"fields\": [\n    {\n      \"name\": \"accent\",\n      \"type\": \"string\",\n      \"description\": \"Accent rule color.\"\n    },\n    {\n      \"name\": \"headerBg\",\n      \"type\": \"string | { light, dark }\",\n      \"required\": false,\n      \"description\": \"Header row background as one value or a light/dark pair.\"\n    },\n    {\n      \"name\": \"slider\",\n      \"type\": \"object\",\n      \"required\": false,\n      \"description\": \"Numeric control metadata.\",\n      \"fields\": [\n        {\n          \"name\": \"kind\",\n          \"type\": \"\\\"color\\\" | \\\"length\\\" | \\\"number\\\"\",\n          \"description\": \"Control category that picks the style rail widget.\"\n        },\n        {\n          \"name\": \"max\",\n          \"type\": \"number\",\n          \"required\": false,\n          \"description\": \"Upper bound of the slider range.\"\n        }\n      ]\n    },\n    {\n      \"name\": \"enabled\",\n      \"type\": \"boolean\"\n    }\n  ]\n}",
         "fields": [
           {
-            "name": "fields",
-            "type": "Field[]",
             "description": "The complete replacement field list, not only the added field.",
             "fields": [
               {
+                "description": "Unique among siblings.",
                 "name": "name",
-                "type": "string",
-                "description": "Unique among siblings."
+                "type": "string"
               },
               {
+                "description": "Type text rendered in the type column.",
                 "name": "type",
-                "type": "string",
-                "required": false
+                "required": false,
+                "type": "string"
               },
               {
+                "description": "Set false for optional. Omitted marks a required field.",
                 "name": "required",
-                "type": "boolean",
                 "required": false,
-                "description": "Omitted means required."
+                "type": "boolean"
               },
               {
+                "description": "Non-obvious fact shown when the field row opens.",
                 "name": "description",
-                "type": "string",
-                "required": false
+                "required": false,
+                "type": "string"
               },
               {
+                "description": "Nested child fields following the same Field contract.",
                 "name": "fields",
-                "type": "Field[]",
                 "required": false,
-                "description": "Recurses with the same field contract."
+                "type": "Field[]"
               }
-            ]
+            ],
+            "name": "fields",
+            "type": "Field[]"
           }
         ],
-        "name": "StateShapeFieldsPatch"
+        "name": "StateShapeFieldsPatch",
+        "source": {
+          "path": "packages/docs-model/src/components/state-shape/actions/add-field.ts",
+          "symbol": "addField"
+        }
       },
       "children": []
     },
@@ -394,19 +437,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The "
-        },
-        {
-          "insert": "State schema",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/30-data-model/20-block-design"
-            }
-          }
-        },
-        {
-          "insert": " contract element: all state lives in typed props, defined by "
+          "insert": "All state lives in typed props defined by "
         },
         {
           "insert": "StateShapeState",
@@ -424,6 +455,18 @@
             "reference": {
               "kind": "source",
               "path": "packages/docs-model/src/components/state-shape/state.ts"
+            }
+          }
+        },
+        {
+          "insert": ", following "
+        },
+        {
+          "insert": "State schema",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/30-data-model/20-block-design"
             }
           }
         },
@@ -449,77 +492,77 @@
         "example": "{\n  \"name\": \"StateShapeState\",\n  \"source\": {\n    \"path\": \"packages/docs-model/src/components/state-shape/state.ts\",\n    \"symbol\": \"StateShapeState\"\n  },\n  \"fields\": [\n    {\n      \"name\": \"name\",\n      \"type\": \"string\",\n      \"required\": false,\n      \"description\": \"Bold header-line label.\"\n    },\n    {\n      \"name\": \"source\",\n      \"type\": \"object\",\n      \"required\": false,\n      \"fields\": [\n        {\n          \"name\": \"path\",\n          \"type\": \"string\"\n        },\n        {\n          \"name\": \"symbol\",\n          \"type\": \"string\",\n          \"required\": false\n        }\n      ]\n    }\n  ]\n}",
         "fields": [
           {
+            "description": "Bold header-line label, usually the type name.",
             "name": "name",
-            "type": "string",
             "required": false,
-            "description": "Bold header-line label; usually the type name."
+            "type": "string"
           },
           {
+            "description": "Prose summary of the shape. Omitted from the markdown projection.",
             "name": "description",
-            "type": "string",
             "required": false,
-            "description": "Prose summary of the shape; not part of the markdown render."
+            "type": "string"
           },
           {
-            "name": "source",
-            "type": "object",
-            "required": false,
-            "description": "Defining source location; renders as an em-dash suffix on the header line.",
+            "description": "Defining source location rendered as a suffix on the header line.",
             "fields": [
               {
+                "description": "Repo-relative path of the defining source file.",
                 "name": "path",
-                "type": "string",
-                "description": "Path of the defining source file."
+                "type": "string"
               },
               {
+                "description": "Symbol within that file rendered as a #symbol suffix.",
                 "name": "symbol",
-                "type": "string",
                 "required": false,
-                "description": "Symbol within that file; renders as a #symbol suffix."
+                "type": "string"
               }
-            ]
+            ],
+            "name": "source",
+            "required": false,
+            "type": "object"
           },
           {
-            "name": "fields",
-            "type": "Field[]",
-            "description": "The recursive field tree, in document order.",
+            "description": "The recursive field tree in authored order.",
             "fields": [
               {
+                "description": "Sibling-unique field name used by dot-path addressing.",
                 "name": "name",
-                "type": "string",
-                "description": "Field name; unique among siblings, dot-path addressing depends on it."
+                "type": "string"
               },
               {
+                "description": "Type text drawn in the code theme's type color with literal and punctuation highlighting.",
                 "name": "type",
-                "type": "string",
                 "required": false,
-                "description": "Type text, drawn in the code theme's type color. String literal members take the string color, and union pipes take the punctuation color."
+                "type": "string"
               },
               {
+                "description": "Set false to mark optional with a ? suffix. Omitted or true marks a required field.",
                 "name": "required",
-                "type": "boolean",
                 "required": false,
-                "description": "false marks the field optional and adds a ? after its name. Omitted or true reads as required."
+                "type": "boolean"
               },
               {
+                "description": "One-liner rendered as a # suffix in markdown.",
                 "name": "description",
-                "type": "string",
                 "required": false,
-                "description": "One-liner rendered as a # suffix."
+                "type": "string"
               },
               {
+                "description": "Child fields rendered two spaces deeper. The node recurses.",
                 "name": "fields",
-                "type": "Field[]",
                 "required": false,
-                "description": "Child fields, rendered two spaces deeper; the node recurses."
+                "type": "Field[]"
               }
-            ]
+            ],
+            "name": "fields",
+            "type": "Field[]"
           },
           {
+            "description": "JSON text of an example instance rendered in the linked example pane.",
             "name": "example",
-            "type": "string",
             "required": false,
-            "description": "JSON text of an example instance of this shape; renders as the linked example pane."
+            "type": "string"
           }
         ],
         "name": "StateShapeState",
@@ -542,7 +585,7 @@
           }
         },
         {
-          "insert": " is the one required key. "
+          "insert": " is mandatory. "
         },
         {
           "insert": "name",
@@ -587,7 +630,7 @@
           }
         },
         {
-          "insert": " rejects anything else."
+          "insert": " rejects unknown props."
         }
       ],
       "children": []
@@ -617,7 +660,7 @@
           }
         },
         {
-          "insert": ", the same node "
+          "insert": " used by "
         },
         {
           "insert": "interaction-surface",
@@ -629,7 +672,7 @@
           }
         },
         {
-          "insert": " operation params use. "
+          "insert": " parameters. Setting "
         },
         {
           "insert": "required: false",
@@ -638,7 +681,7 @@
           }
         },
         {
-          "insert": " means optional; omitted or "
+          "insert": " marks optional, and omitted or "
         },
         {
           "insert": "true",
@@ -647,7 +690,7 @@
           }
         },
         {
-          "insert": " reads as required."
+          "insert": " marks a required field."
         }
       ],
       "children": []
@@ -658,7 +701,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A custom check past the schema enforces sibling-unique field names at every level, dot-path addressing depends on it, and that a present "
+          "insert": "A custom post-schema check enforces sibling-unique names at every level for dot-path addressing, and checks that "
         },
         {
           "insert": "example",
@@ -741,7 +784,7 @@
           }
         },
         {
-          "insert": " contract element. Params validate against each action's TypeBox schema before "
+          "insert": " contract element. Parameters validate against each action's TypeBox schema before "
         },
         {
           "insert": "apply()",
@@ -750,7 +793,7 @@
           }
         },
         {
-          "insert": " runs. Every action returns a shallow props patch, "
+          "insert": " runs. Each action returns a shallow props patch, either "
         },
         {
           "insert": "{ fields }",
@@ -759,19 +802,10 @@
           }
         },
         {
-          "insert": " from the tree actions, "
+          "insert": " or "
         },
         {
           "insert": "{ example }",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " from "
-        },
-        {
-          "insert": "setExample",
           "attributes": {
             "code": true
           }
@@ -869,7 +903,7 @@
           }
         },
         {
-          "insert": " inserts a field under the parent named by "
+          "insert": " inserts a field under the parent at "
         },
         {
           "insert": "path",
@@ -878,7 +912,7 @@
           }
         },
         {
-          "insert": "; "
+          "insert": ", defaulting "
         },
         {
           "insert": "index",
@@ -887,7 +921,7 @@
           }
         },
         {
-          "insert": " defaults to the end, so document order is curated order and survives edits. Duplicate names, among the target siblings or inside the inserted subtree, are rejected."
+          "insert": " to the end so authored order survives edits. Duplicate sibling names are rejected."
         }
       ],
       "children": []
@@ -1039,262 +1073,282 @@
       "props": {
         "operations": [
           {
+            "description": "Insert a field under the parent named by path. Index defaults to the end.",
+            "exampleCall": "state-shape.addField({\n  path: \"slider\",\n  field: {\n    name: \"step\",\n    type: \"number\",\n    description: \"Slider increment size.\",\n  },\n})",
+            "kind": "action",
             "name": "state-shape.addField",
-            "description": "Insert a field ({ name, type?, required?, description?, fields? }) under the parent named by path; index defaults to the end.",
             "params": [
               {
-                "name": "field",
-                "type": "Field",
-                "required": true,
-                "description": "The field to insert.",
+                "description": "The field node to insert.",
                 "fields": [
                   {
+                    "description": "Unique field name among siblings.",
                     "name": "name",
                     "type": "string"
                   },
                   {
+                    "description": "Type text rendered in the type column.",
                     "name": "type",
-                    "type": "string",
-                    "required": false
+                    "required": false,
+                    "type": "string"
                   },
                   {
+                    "description": "Set false for optional. Omitted marks a required field.",
                     "name": "required",
-                    "type": "boolean",
                     "required": false,
-                    "description": "false = optional"
+                    "type": "boolean"
                   },
                   {
+                    "description": "Factual description shown when the row opens.",
                     "name": "description",
-                    "type": "string",
-                    "required": false
+                    "required": false,
+                    "type": "string"
                   },
                   {
+                    "description": "Nested child fields following the same Field contract.",
                     "name": "fields",
-                    "type": "Field[]",
                     "required": false,
-                    "description": "Nested children, the node recurses"
+                    "type": "Field[]"
                   }
-                ]
+                ],
+                "name": "field",
+                "required": true,
+                "type": "Field"
               },
               {
+                "description": "Dot-path of the parent field. Empty or omitted inserts into the root fields array.",
                 "name": "path",
-                "type": "string",
                 "required": false,
-                "description": "Dot-path of the PARENT field; \"\" or omitted inserts into the root fields array."
+                "type": "string"
               },
               {
+                "description": "Insert position among the parent's fields. Defaults to the end.",
                 "name": "index",
-                "type": "integer",
                 "required": false,
-                "description": "Insert position among the parent's fields; default end."
+                "type": "integer"
               }
             ],
-            "returns": "StateShapeFieldsPatchPatch",
-            "kind": "action",
             "returnShape": {
+              "example": "{\n  \"fields\": [\n    {\n      \"name\": \"slider\",\n      \"type\": \"object\",\n      \"fields\": [\n        { \"name\": \"step\", \"type\": \"number\", \"description\": \"Slider increment size.\" }\n      ]\n    }\n  ]\n}",
               "fields": [
                 {
-                  "name": "fields",
-                  "type": "Field[]",
                   "description": "The complete replacement field list, not only the added field.",
                   "fields": [
                     {
+                      "description": "Unique among siblings.",
                       "name": "name",
-                      "type": "string",
-                      "description": "Unique among siblings."
+                      "type": "string"
                     },
                     {
+                      "description": "Type text rendered in the type column.",
                       "name": "type",
-                      "type": "string",
-                      "required": false
+                      "required": false,
+                      "type": "string"
                     },
                     {
+                      "description": "Set false for optional. Omitted marks a required field.",
                       "name": "required",
-                      "type": "boolean",
                       "required": false,
-                      "description": "Omitted means required."
+                      "type": "boolean"
                     },
                     {
+                      "description": "Factual description shown when the row opens.",
                       "name": "description",
-                      "type": "string",
-                      "required": false
+                      "required": false,
+                      "type": "string"
                     },
                     {
+                      "description": "Nested child fields following the same Field contract.",
                       "name": "fields",
-                      "type": "Field[]",
                       "required": false,
-                      "description": "Recurses with the same field contract."
+                      "type": "Field[]"
                     }
-                  ]
+                  ],
+                  "name": "fields",
+                  "type": "Field[]"
                 }
               ]
-            }
+            },
+            "returns": "StateShapeFieldsPatch"
           },
           {
+            "description": "Patch the field at path. Rename with patch.name, clear scalar props with null, and replace or clear child fields with patch.fields.",
+            "exampleCall": "state-shape.updateField({\n  path: \"slider.step\",\n  patch: { required: false },\n})",
+            "kind": "action",
             "name": "state-shape.updateField",
-            "description": "Patch the field at path (rename via patch.name; null clears type/required/description; patch.fields replaces the subtree, null removes it).",
             "params": [
               {
+                "description": "Dot-path of the field to patch, for example \"operations.params\".",
                 "name": "path",
-                "type": "string",
                 "required": true,
-                "description": "Dot-path of the field to patch, e.g. \"operations.params\"."
+                "type": "string"
               },
               {
-                "name": "patch",
-                "type": "object",
-                "required": true,
-                "description": "Partial field; patch.name renames, null clears.",
+                "description": "Partial field update. Pass patch.name to rename and null to clear optional keys.",
                 "fields": [
                   {
+                    "description": "Replacement name. Must stay unique among siblings.",
                     "name": "name",
-                    "type": "string",
                     "required": false,
-                    "description": "Rename; must stay unique among siblings."
+                    "type": "string"
                   },
                   {
+                    "description": "New type text, or null to clear it.",
                     "name": "type",
-                    "type": "string | null",
-                    "required": false
-                  },
-                  {
-                    "name": "required",
-                    "type": "boolean | null",
-                    "required": false
-                  },
-                  {
-                    "name": "description",
-                    "type": "string | null",
-                    "required": false
-                  },
-                  {
-                    "name": "fields",
-                    "type": "Field[] | null",
                     "required": false,
-                    "description": "Replaces the subtree; null removes it."
+                    "type": "string | null"
+                  },
+                  {
+                    "description": "New optionality flag, or null to reset to default.",
+                    "name": "required",
+                    "required": false,
+                    "type": "boolean | null"
+                  },
+                  {
+                    "description": "New description text, or null to clear it.",
+                    "name": "description",
+                    "required": false,
+                    "type": "string | null"
+                  },
+                  {
+                    "description": "Replacement child field list, or null to remove nested fields.",
+                    "name": "fields",
+                    "required": false,
+                    "type": "Field[] | null"
                   }
-                ]
+                ],
+                "name": "patch",
+                "required": true,
+                "type": "object"
               }
             ],
-            "returns": "StateShapeFieldsPatchPatch",
-            "kind": "action",
             "returnShape": {
+              "example": "{\n  \"fields\": [\n    {\n      \"name\": \"slider\",\n      \"type\": \"object\",\n      \"fields\": [\n        { \"name\": \"step\", \"type\": \"number\", \"required\": false, \"description\": \"Slider increment size.\" }\n      ]\n    }\n  ]\n}",
               "fields": [
                 {
-                  "name": "fields",
-                  "type": "Field[]",
-                  "description": "The complete replacement field list, not only the added field.",
+                  "description": "The complete replacement field list, not only the edited field.",
                   "fields": [
                     {
+                      "description": "Unique among siblings.",
                       "name": "name",
-                      "type": "string",
-                      "description": "Unique among siblings."
+                      "type": "string"
                     },
                     {
+                      "description": "Type text rendered in the type column.",
                       "name": "type",
-                      "type": "string",
-                      "required": false
+                      "required": false,
+                      "type": "string"
                     },
                     {
+                      "description": "Set false for optional. Omitted marks a required field.",
                       "name": "required",
-                      "type": "boolean",
                       "required": false,
-                      "description": "Omitted means required."
+                      "type": "boolean"
                     },
                     {
+                      "description": "Factual description shown when the row opens.",
                       "name": "description",
-                      "type": "string",
-                      "required": false
+                      "required": false,
+                      "type": "string"
                     },
                     {
+                      "description": "Nested child fields following the same Field contract.",
                       "name": "fields",
-                      "type": "Field[]",
                       "required": false,
-                      "description": "Recurses with the same field contract."
+                      "type": "Field[]"
                     }
-                  ]
+                  ],
+                  "name": "fields",
+                  "type": "Field[]"
                 }
               ]
-            }
+            },
+            "returns": "StateShapeFieldsPatch"
           },
           {
+            "description": "Remove the field at path together with its entire subtree.",
+            "exampleCall": "state-shape.removeField({\n  path: \"slider.step\",\n})",
+            "kind": "action",
             "name": "state-shape.removeField",
-            "description": "Remove the field at path, together with its entire subtree.",
             "params": [
               {
+                "description": "Dot-path of the field to remove, for example \"operations.params\".",
                 "name": "path",
-                "type": "string",
                 "required": true,
-                "description": "Dot-path of the field to remove, e.g. \"operations.params\"."
+                "type": "string"
               }
             ],
-            "returns": "StateShapeFieldsPatchPatch",
-            "kind": "action",
             "returnShape": {
+              "example": "{\n  \"fields\": [\n    { \"name\": \"slider\", \"type\": \"object\", \"fields\": [] }\n  ]\n}",
               "fields": [
                 {
-                  "name": "fields",
-                  "type": "Field[]",
-                  "description": "The complete replacement field list, not only the added field.",
+                  "description": "The complete replacement field list after removal.",
                   "fields": [
                     {
+                      "description": "Unique among siblings.",
                       "name": "name",
-                      "type": "string",
-                      "description": "Unique among siblings."
+                      "type": "string"
                     },
                     {
+                      "description": "Type text rendered in the type column.",
                       "name": "type",
-                      "type": "string",
-                      "required": false
+                      "required": false,
+                      "type": "string"
                     },
                     {
+                      "description": "Set false for optional. Omitted marks a required field.",
                       "name": "required",
-                      "type": "boolean",
                       "required": false,
-                      "description": "Omitted means required."
+                      "type": "boolean"
                     },
                     {
+                      "description": "Factual description shown when the row opens.",
                       "name": "description",
-                      "type": "string",
-                      "required": false
+                      "required": false,
+                      "type": "string"
                     },
                     {
+                      "description": "Nested child fields following the same Field contract.",
                       "name": "fields",
-                      "type": "Field[]",
                       "required": false,
-                      "description": "Recurses with the same field contract."
+                      "type": "Field[]"
                     }
-                  ]
+                  ],
+                  "name": "fields",
+                  "type": "Field[]"
                 }
               ]
-            }
+            },
+            "returns": "StateShapeFieldsPatch"
           },
           {
+            "description": "Set or clear the JSON example rendered beside the field tree. Non-null strings must parse as JSON.",
+            "exampleCall": "state-shape.setExample({\n  example: \"{\\\"accent\\\":\\\"#6d4cf0\\\"}\",\n})",
+            "kind": "action",
             "name": "state-shape.setExample",
-            "description": "Set the JSON example instance rendered beside the field tree (example must parse as JSON; null clears it).",
             "params": [
               {
+                "description": "JSON text of an example instance, or null to clear the example pane.",
                 "name": "example",
-                "type": "string | null",
                 "required": true,
-                "description": "JSON text of an example instance of this shape; null clears the example."
+                "type": "string | null"
               }
             ],
-            "returns": "StateShapePatch",
-            "kind": "action",
             "returnShape": {
+              "example": "{\n  \"example\": \"{\\\"accent\\\":\\\"#6d4cf0\\\"}\"\n}",
               "fields": [
                 {
+                  "description": "Updated JSON example text rendered in the linked example pane.",
                   "name": "example",
-                  "type": "string",
                   "required": false,
-                  "description": "JSON text of an example instance of this shape; renders as the linked example pane."
+                  "type": "string"
                 }
               ]
-            }
+            },
+            "returns": "StateShapePatch"
           }
         ],
-        "title": "state-shape, actions"
+        "title": "state-shape actions"
       },
       "children": []
     },
@@ -1426,7 +1480,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A field with no "
+          "insert": "A field without "
         },
         {
           "insert": "?",
@@ -1435,7 +1489,7 @@
           }
         },
         {
-          "insert": " is required, and the block prints no legend line for this."
+          "insert": " is a required field, and the block prints no legend line for this."
         }
       ],
       "children": []
@@ -1756,13 +1810,16 @@
       "props": {},
       "text": [
         {
+          "insert": "The renderer reads "
+        },
+        {
           "insert": "example",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " is read tolerantly: present-but-invalid JSON falls back to the single-pane tree. Schema validation reports it at authoring time."
+          "insert": " tolerantly and falls back to the single-pane tree on invalid JSON. Schema validation catches invalid JSON at authoring time."
         }
       ],
       "children": []
@@ -1988,7 +2045,7 @@
           }
         },
         {
-          "insert": " contract element: a deterministic markdown projection."
+          "insert": " projects each block as deterministic markdown in three parts."
         }
       ],
       "children": []
@@ -1996,10 +2053,12 @@
     "b-25-state-shape-ar-b1": {
       "id": "b-25-state-shape-ar-b1",
       "type": "list-item",
-      "props": {},
+      "props": {
+        "ordered": true
+      },
       "text": [
         {
-          "insert": "Header line: "
+          "insert": "The header line prints "
         },
         {
           "insert": "**<name>**",
@@ -2008,7 +2067,7 @@
           }
         },
         {
-          "insert": ", with "
+          "insert": " with "
         },
         {
           "insert": " — <path>#<symbol>",
@@ -2017,7 +2076,7 @@
           }
         },
         {
-          "insert": " appended when a source is present; without a name the source stands alone as "
+          "insert": " when a source exists. Without a name, the source stands alone as "
         },
         {
           "insert": "— <path>",
@@ -2034,10 +2093,12 @@
     "b-25-state-shape-ar-b2": {
       "id": "b-25-state-shape-ar-b2",
       "type": "list-item",
-      "props": {},
+      "props": {
+        "ordered": true
+      },
       "text": [
         {
-          "insert": "Then a bare fence, one line per field in the shared field-line grammar: two-space indent per nesting depth, "
+          "insert": "A bare fence prints one line per field with two-space nesting indent: "
         },
         {
           "insert": "<name><? when required: false>: <type>  # <description>",
@@ -2054,7 +2115,9 @@
     "b-25-state-shape-ar-b3": {
       "id": "b-25-state-shape-ar-b3",
       "type": "list-item",
-      "props": {},
+      "props": {
+        "ordered": true
+      },
       "text": [
         {
           "insert": "When a valid "
@@ -2066,7 +2129,7 @@
           }
         },
         {
-          "insert": " is present, a blank line and a "
+          "insert": " exists, a blank line and a "
         },
         {
           "insert": "json",
@@ -2075,7 +2138,7 @@
           }
         },
         {
-          "insert": " fence follow, pretty-printed through "
+          "insert": " fence pretty-printed by "
         },
         {
           "insert": "printJsonLines",
@@ -2084,7 +2147,7 @@
           }
         },
         {
-          "insert": ". The tolerant read drops a non-JSON example, so a malformed prop renders no fence rather than crashing."
+          "insert": " follow. Tolerant reads drop invalid JSON instead of crashing."
         }
       ],
       "children": []
@@ -2112,10 +2175,12 @@
     "b-25-state-shape-proj-example-8": {
       "id": "b-25-state-shape-proj-example-8",
       "type": "code",
-      "props": {},
+      "props": {
+        "language": "text"
+      },
       "text": [
         {
-          "insert": "accent: string  # Accent rule color.\nheaderBg?: string | { light, dark }  # Header row background; one value or a per-mode pair.\nslider?: object  # Numeric control metadata.\n  kind: \"color\" | \"length\" | \"number\"\n  max?: number"
+          "insert": "accent: string  # Accent rule color.\nheaderBg?: string | { light, dark }  # Header row background as one value or a light/dark pair.\nslider?: object  # Numeric control metadata.\n  kind: \"color\" | \"length\" | \"number\"  # Control category that picks the style rail widget.\n  max?: number  # Upper bound of the slider range."
         }
       ],
       "children": []
@@ -2126,7 +2191,7 @@
       "props": {},
       "text": [
         {
-          "insert": "and this "
+          "insert": "The example value projects as the following "
         },
         {
           "insert": "json",
@@ -2135,7 +2200,7 @@
           }
         },
         {
-          "insert": " fence:"
+          "insert": " fence."
         }
       ],
       "children": []
@@ -2272,22 +2337,22 @@
           [
             "border",
             "--docs-shape-border",
-            "Card border"
+            "Card border color"
           ],
           [
             "bg",
             "--docs-shape-bg",
-            "Card background"
+            "Card background color"
           ],
           [
             "name",
             "--docs-shape-name",
-            "Field names, in the key color"
+            "Field names in the key syntax color"
           ],
           [
             "type",
             "--docs-shape-type",
-            "Field types, in the type color"
+            "Field types in the type syntax color"
           ],
           [
             "muted",
@@ -2297,27 +2362,32 @@
           [
             "optionalFg",
             "--docs-shape-optional-fg",
-            "The optional `?` marker"
-          ],
-          [
-            "optionalBg",
-            "--docs-shape-optional-bg",
-            "Optional marker background"
+            "Optional ? marker color"
           ],
           [
             "rule",
             "--docs-shape-rule",
-            "Hairlines: header underline, top-level row dividers, pane split"
+            "Header underline, row dividers, and pane split hairlines"
           ],
           [
             "headerBg",
             "--docs-shape-header-bg",
-            "Header row background"
+            "Header row background color"
+          ],
+          [
+            "headerFg",
+            "--docs-shape-header-fg",
+            "Header row text color"
+          ],
+          [
+            "headerRule",
+            "--docs-shape-header-rule",
+            "Header bottom rule color"
           ],
           [
             "descFg",
             "--docs-shape-desc-fg",
-            "Description tooltip text, and description text in print"
+            "Open description text color"
           ],
           [
             "childRule",
@@ -2327,7 +2397,7 @@
           [
             "rowPad",
             "--docs-shape-row-pad",
-            "Top-level row vertical padding, a 4–16 px length slider with a 9 px default"
+            "Field row vertical padding (0 to 24px, default 5px)"
           ]
         ]
       },
@@ -2339,7 +2409,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Example-pane and range-chip linking styles come from the shared linking theme component ("
+          "insert": "Linking styles come from "
         },
         {
           "insert": "components/linking.json",
@@ -2348,7 +2418,7 @@
           }
         },
         {
-          "insert": "), registered once for every linked panel: Zebra stripe ("
+          "insert": " and apply to every linked panel. They set "
         },
         {
           "insert": "zebra",
@@ -2357,7 +2427,7 @@
           }
         },
         {
-          "insert": " → "
+          "insert": " ("
         },
         {
           "insert": "--docs-zebra",
@@ -2366,7 +2436,7 @@
           }
         },
         {
-          "insert": "), Link highlight ("
+          "insert": "), "
         },
         {
           "insert": "highlight",
@@ -2375,7 +2445,7 @@
           }
         },
         {
-          "insert": " → "
+          "insert": " ("
         },
         {
           "insert": "--docs-link-bg",
@@ -2384,7 +2454,7 @@
           }
         },
         {
-          "insert": "), Pin & rail ("
+          "insert": "), and "
         },
         {
           "insert": "pin",
@@ -2393,7 +2463,7 @@
           }
         },
         {
-          "insert": " → "
+          "insert": " ("
         },
         {
           "insert": "--docs-link-pin",
@@ -2489,7 +2559,7 @@
           }
         },
         {
-          "insert": "), resolves the action, validates params, and runs "
+          "insert": "), resolves the action, validates parameters, and runs "
         },
         {
           "insert": "apply()",
@@ -2639,88 +2709,39 @@
       "props": {
         "columns": [
           "Rule ID",
-          "Engine",
-          "Policy",
+          "Enforcement",
           "What It Checks"
         ],
         "rows": [
           [
-            [
-              {
-                "insert": "state-shape.example-consistency",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
-            "Rules",
-            "Gate",
+            "state-shape.example-consistency",
+            "Rules gate",
             "Include every required field in props.example and omit keys not declared in props.fields"
           ],
           [
-            [
-              {
-                "insert": "state-shape.example-missing",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
-            "Rules",
-            "Gate",
-            "Include a valid JSON example instance in props.example on every State Shape that lists"
+            "state-shape.example-missing",
+            "Rules gate",
+            "Include a valid JSON example instance in props.example on every State Shape that lists fields"
           ],
           [
-            [
-              {
-                "insert": "state-shape.field-description",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
-            "Rules",
-            "Gate",
+            "state-shape.field-description",
+            "Rules gate",
             "Give every State Shape field and nested child field a non-empty description"
           ],
           [
-            [
-              {
-                "insert": "state-shape.name",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
-            "Rules",
-            "Gate",
+            "state-shape.name",
+            "Rules gate",
             "Set props.name to the type or record name on every State Shape"
           ],
           [
-            [
-              {
-                "insert": "state-shape.source",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
-            "Rules",
-            "Advise",
+            "state-shape.source",
+            "Rules advise",
             "Set props.source to the defining repo-relative file path and symbol when backed by source"
           ],
           [
-            [
-              {
-                "insert": "judge.state-shape-description-value",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
-            "Judge",
-            "Advise",
-            "Start each field description with a real fact (format, unit, default, constraint, null meaning,"
+            "judge.state-shape-description-value",
+            "Judge advise",
+            "Start each field description with a real fact such as format, unit, default, constraint, or null meaning"
           ]
         ],
         "title": "Block Lints and Checks"

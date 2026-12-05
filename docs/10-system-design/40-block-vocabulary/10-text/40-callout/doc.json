@@ -31,6 +31,7 @@
         "b-15-callout-editor-h-10",
         "b-15-callout-editor-11",
         "callout-read-edit-scope",
+        "callout-anatomy-h",
         "callout-styling-scope",
         "callout-styling-scope-r0",
         "callout-styling-scope-r1",
@@ -58,7 +59,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Callout highlights short contextual information, including decisions, risks, warnings, and outcomes. It also provides the vocabulary's safety net: retired or unknown block types become callouts rather than failing validation."
+          "insert": "Callout highlights short contextual information, including decisions, risks, warnings, and outcomes. It also serves as the vocabulary's safety net because retired or unknown block types become callouts instead of failing validation."
         }
       ],
       "children": []
@@ -82,7 +83,61 @@
       "props": {},
       "text": [
         {
-          "insert": "The five supported tones are info, decision, risk, warning, and success. Each example opens with the tone icon and the printed label, then a dot and the optional title, with the body below. The label is the kind when set and the tone name otherwise."
+          "insert": "The five supported tones are "
+        },
+        {
+          "insert": "info",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "decision",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "risk",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "warning",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and "
+        },
+        {
+          "insert": "success",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Each example opens with the tone icon and printed label, then a dot, an optional title, and the body. The label uses "
+        },
+        {
+          "insert": "kind",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " when set and the tone name otherwise."
         }
       ],
       "children": []
@@ -118,7 +173,7 @@
       },
       "text": [
         {
-          "insert": "Keep the captured source and review history so the selected design can be compared with its starting point."
+          "insert": "Keep the captured source and review history so readers can compare the selected design against its starting point."
         }
       ],
       "children": []
@@ -127,7 +182,7 @@
       "id": "callout-example-risk",
       "type": "callout",
       "props": {
-        "title": "Source may have changed",
+        "title": "Stale revision drift",
         "tone": "risk"
       },
       "text": [
@@ -379,7 +434,7 @@
           }
         },
         {
-          "insert": " aliasing, a block of an unknown type coerces to a callout and keeps its old type name in "
+          "insert": " aliasing, an unknown block type coerces to a callout and stores its old type in "
         },
         {
           "insert": "props.kind",
@@ -388,7 +443,7 @@
           }
         },
         {
-          "insert": ", unless it has a "
+          "insert": " when "
         },
         {
           "insert": "kind",
@@ -397,7 +452,7 @@
           }
         },
         {
-          "insert": ". Props, text, and children carry over unchanged, and the next save writes the coerced form."
+          "insert": " is absent. Props, text, and children stay intact, and the next save writes the coerced form."
         }
       ],
       "children": []
@@ -430,7 +485,34 @@
           }
         },
         {
-          "insert": " (aliases: note, info, tip). No input rule, type "
+          "insert": " with aliases "
+        },
+        {
+          "insert": "note",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "info",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and "
+        },
+        {
+          "insert": "tip",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Callout has no input rule, so type "
         },
         {
           "insert": "/callout",
@@ -439,7 +521,7 @@
           }
         },
         {
-          "insert": " or convert an existing line."
+          "insert": " or convert a line."
         }
       ],
       "children": []
@@ -450,7 +532,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The editable view and the read view share "
+          "insert": "Read and edit views share "
         },
         {
           "insert": "CalloutDocsBlock",
@@ -459,7 +541,74 @@
           }
         },
         {
-          "insert": ", including the rail, the icon, the printed label, the optional title, and the body. In the editor, ProseMirror owns the body while the head row stays outside the editable text. Typing, formatting, undo, nested content, and clipboard metadata keep the existing document schema. Both views support info, decision, risk, warning, and success, and unknown tones fall back to info."
+          "insert": " for the rail, icon, label, title, and body. In the editor, ProseMirror owns the body while the head row sits outside editable text. Both views support "
+        },
+        {
+          "insert": "info",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "decision",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "risk",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "warning",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and "
+        },
+        {
+          "insert": "success",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", falling back to "
+        },
+        {
+          "insert": "info",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " on unknown tones."
+        }
+      ],
+      "children": []
+    },
+    "callout-anatomy-h": {
+      "id": "callout-anatomy-h",
+      "type": "heading",
+      "props": {
+        "level": 3
+      },
+      "text": [
+        {
+          "insert": "Visual Anatomy"
         }
       ],
       "children": []
@@ -683,7 +832,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Leave the title out when it would repeat the body's first sentence."
+          "insert": "Leave the title out when it repeats the body's first sentence."
         }
       ],
       "children": []
@@ -739,7 +888,25 @@
           }
         },
         {
-          "insert": " for semantic labels (\"Decision\", \"Boundary under review\") and "
+          "insert": " for semantic labels such as "
+        },
+        {
+          "insert": "Decision",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " or "
+        },
+        {
+          "insert": "Boundary under review",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and use "
         },
         {
           "insert": "tone",
@@ -748,7 +915,7 @@
           }
         },
         {
-          "insert": " for the visual register. The pair is how this corpus encodes decision records."
+          "insert": " for the visual register. The pair encodes decision records across this corpus."
         }
       ],
       "children": []
@@ -759,7 +926,7 @@
       "props": {},
       "text": [
         {
-          "insert": "No typed actions exist. Patch "
+          "insert": "Callout has no typed actions. Patch "
         },
         {
           "insert": "tone",
@@ -795,7 +962,7 @@
           }
         },
         {
-          "insert": " via "
+          "insert": " with "
         },
         {
           "insert": "updateBlock",
@@ -804,7 +971,7 @@
           }
         },
         {
-          "insert": ", and edit the body via text ops."
+          "insert": ", and edit the body with text ops."
         }
       ],
       "children": []
@@ -828,7 +995,7 @@
       "props": {},
       "text": [
         {
-          "insert": "This block's theme file is "
+          "insert": "This block reads "
         },
         {
           "insert": "components/callout.json",
@@ -837,7 +1004,7 @@
           }
         },
         {
-          "insert": " in the active theme folder. By default that folder is the "
+          "insert": " from the active theme folder, defaulting to the "
         },
         {
           "insert": "Global theme",
@@ -858,19 +1025,7 @@
           }
         },
         {
-          "insert": ". A repo "
-        },
-        {
-          "insert": "themes/<id>/",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " folder is active only when the host serves no Global theme."
-        },
-        {
-          "insert": " Every value is one string for both modes or a "
+          "insert": ". Each value is one string or a "
         },
         {
           "insert": "{ light, dark }",
@@ -879,7 +1034,7 @@
           }
         },
         {
-          "insert": " pair, validated against "
+          "insert": " pair validated against "
         },
         {
           "insert": "THEME_TOKEN_REGISTRY",
@@ -892,10 +1047,7 @@
           }
         },
         {
-          "insert": "."
-        },
-        {
-          "insert": " The contract is "
+          "insert": ", following "
         },
         {
           "insert": "Theming",
@@ -916,7 +1068,52 @@
           }
         },
         {
-          "insert": " is info, decision, warning, risk, or success, and each accent defaults to its "
+          "insert": " is "
+        },
+        {
+          "insert": "info",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "decision",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "warning",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "risk",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", or "
+        },
+        {
+          "insert": "success",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Each accent defaults to its "
         },
         {
           "insert": "--docs-tone-*",
@@ -925,7 +1122,16 @@
           }
         },
         {
-          "insert": " role. The warning tone reads "
+          "insert": " role, and "
+        },
+        {
+          "insert": "warning",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " reads "
         },
         {
           "insert": "--palette-amber",
@@ -1070,36 +1276,33 @@
       "props": {
         "columns": [
           "Rule ID",
-          "Engine",
-          "Policy",
+          "Enforcement",
           "What It Checks"
         ],
         "rows": [
           [
             [
               {
-                "insert": "structure.callout-focus",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "structure.callout-focus"
               }
             ],
-            "Rules",
-            "Gate",
-            "Keep each callout focused on one fact in 1 or 2 sentences, titled only"
+            "Rules gate",
+            "Keep each callout focused on one fact in 1 or 2 sentences, titled only when the title adds a fact"
           ],
           [
             [
               {
-                "insert": "judgment.callout-message",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "judgment.callout-message"
               }
             ],
-            "Judge",
-            "Gate",
-            "Ensure every callout states one clear takeaway that stands out from normal body prose"
+            "Judge gate",
+            "Make sure every callout states one clear takeaway that stands out from normal body prose"
           ]
         ],
         "title": "Block Lints and Checks"

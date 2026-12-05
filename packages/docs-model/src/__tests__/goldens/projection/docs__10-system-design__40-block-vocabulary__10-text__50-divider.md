@@ -26,8 +26,10 @@ A `---` line.
 
 ## Theme
 
-This block's theme file is `components/divider.json` in the active theme folder. By default that folder is the Global theme at `~/.local/state/codecaine-docs/themes/global/`. A repo `themes/<id>/` folder is active only when the host serves no Global theme. Every value is one string for both modes or a `{ light, dark }` pair, validated against `THEME_TOKEN_REGISTRY`. The contract is Theming.
+This block reads `components/divider.json` from the active theme folder, defaulting to the Global theme at `~/.local/state/codecaine-docs/themes/global/`. A repo `themes/<id>/` folder applies only when the host serves no Global theme. Each value is one string or a `{ light, dark }` pair validated against `THEME_TOKEN_REGISTRY`. See Theming for the contract.
 
 | Key | CSS variable | Styles |
 | --- | --- | --- |
-| color | --docs-divider-color | Rule color |
+| `color` | `--docs-divider-color` | Rule color |
+| `thickness` | `--docs-divider-thickness` | Rule thickness in px (0 to 8px) |
+| `spacing` | `--docs-divider-spacing` | Vertical margin multiplier in em (default 2) |

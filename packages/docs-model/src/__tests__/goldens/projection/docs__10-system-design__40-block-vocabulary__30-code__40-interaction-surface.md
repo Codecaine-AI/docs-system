@@ -1,8 +1,6 @@
-The interaction-surface component owns one block type, `interaction-surface`: the operation list of the block vocabulary. A surface lists the named operations by which a state or system is changed, queried, or observed, operation signatures on a state, not HTTP endpoints. When documenting agentic systems it is one of the three types that carry the whole model: a state-shape block holds the state, shape and example instance side by side, the interaction-surface lists the operations on it, and code blocks hold the source evidence. State first, then operations.
+The interaction-surface component owns `interaction-surface`, the operation list of the block vocabulary. Each block lists named operations that change, query, or observe a state or system. Together with state-shape and annotated code blocks, it documents state first, then operations, then source evidence.
 
-When creating or revising a worked component example, show the relevant state shape with a concrete instance, the real operation signature, and its returned shape beside example data. Use one consistent scenario across all three. Verify fields and return semantics against source. Identify whether the result is a props patch, full state, or response envelope. For void, primitive, or event results, document the actual result or payload instead of inventing an object. Descriptions should add non-obvious information.
-
-Descriptions should add non-obvious information about operations, parameters, and returned fields. Omit text that only expands a name, repeats a type, or says an ID is an identifier. Keep constraints, defaults, side effects, failure behavior, lifecycle rules, and other facts the signature does not express. Follow the State Shape description rule. Do not invent details to fill missing descriptions.
+Descriptions must add non-obvious facts about operations, parameters, and returned fields. Omit text that only expands a name or repeats a type. Keep constraints, defaults, side effects, refusal behavior, and lifecycle rules, following the State Shape description rule. Never invent details to fill a blank.
 
 ## Write Each Operation
 
@@ -10,7 +8,7 @@ Each operation gives a caller its whole contract: its real name, its kind, every
 
 - Name an operation by the call that a caller writes, `receiver.method`, such as `DraftLockStore.acquire`.
 
-  - For one action of a reducer that takes a tagged union, name the operation by its real call with the type literal, such as `docPeekReducer(state, { type: "open" })`. The row then prints the name as written, with no `(…)` after it.
+  - For a tagged-union reducer, write the literal call such as `docPeekReducer(state, { type: "open" })`. The row prints it verbatim without `(…)`.
 
 - Set `kind` on every operation.
 
@@ -26,22 +24,23 @@ Each operation gives a caller its whole contract: its real name, its kind, every
 
   - When the examples of one surface share state, write them as one scenario in call order.
 
-- For a union keyed on one field, keep the fields flat and type that field with its literal values, such as `true | false`.
+- For a tagged union, keep fields flat and list the tag's literal values such as `true | false`.
 
-  - Start the description of each field that only one branch has with that branch, such as "Only when ok is true."
+  - Start branch-only field descriptions with the branch condition, such as "Only when ok is true."
 
 ## Example
 
 This example starts with one file-tree entry. Adding src/config.ts returns the complete entries props patch. Removing src/index.ts from the same starting state returns an empty entries list. Each example starts independently from FileTreeState.
 
-**FileTreeState**
+**FileTreeState** — packages/docs-model/src/components/file-tree/state.ts#FileTreeState
 
 ```
-entries: FileTreeEntry[]  # Paths are unique; array order controls document order.
-  path: string  # No leading "./"; a trailing "/" marks a directory.
-  note?: string
-  change?: "added" | "removed" | "modified" | "renamed"
+entries: FileTreeEntry[]  # Paths are unique, and array order sets render order.
+  path: string  # No leading "./". A trailing "/" marks an explicit folder.
+  note?: string  # Short inline note printed beside the path.
+  change?: "added" | "removed" | "modified" | "renamed"  # Optional diff marker rendered as a badge.
   from?: string  # Previous path when renamed.
+  color?: "gray" | "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "violet" | "pink"  # Group color. A folder color carries to its subtree.
 ```
 
 ```json
@@ -57,10 +56,11 @@ entries: FileTreeEntry[]  # Paths are unique; array order controls document orde
 **file-tree entry operations**
 
 ```
-[action] file-tree.addEntry(path: string, note?: string, change?: "added" | "removed" | "modified" | "renamed") -> FileTreeEntriesPatch  # Duplicate paths are rejected. Returns the props patch, not the action success envelope.
-  path: string  # /-separated path, no leading "./"; a trailing "/" marks an explicit directory.
+[action] file-tree.addEntry(path: string, note?: string, change?: "added" | "removed" | "modified" | "renamed", color?: "gray" | "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "violet" | "pink") -> FileTreeEntriesPatch  # Duplicate paths are rejected. Returns the props patch, not the action success envelope.
+  path: string  # Slash-separated path without leading "./". A trailing "/" marks an explicit folder.
   note?: string  # Short annotation rendered after the path.
   change?: "added" | "removed" | "modified" | "renamed"  # Change marker rendered as a badge.
+  color?: "gray" | "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "violet" | "pink"  # Group color. A folder color carries to its subtree.
   Example call:
     file-tree.addEntry({
       path: "src/config.ts",
@@ -68,10 +68,11 @@ entries: FileTreeEntry[]  # Paths are unique; array order controls document orde
     })
   Returns FileTreeEntriesPatch:
     entries: FileTreeEntry[]  # The complete replacement list after the operation.
-      path: string  # No leading "./"; a trailing "/" marks a directory.
-      note?: string
-      change?: "added" | "removed" | "modified" | "renamed"
+      path: string  # No leading "./". A trailing "/" marks an explicit folder.
+      note?: string  # Short inline note printed beside the path.
+      change?: "added" | "removed" | "modified" | "renamed"  # Optional diff marker rendered as a badge.
       from?: string  # Previous path when renamed.
+      color?: "gray" | "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "violet" | "pink"  # Group color. A folder color carries to its subtree.
   Example:
     {
       "entries": [
@@ -92,10 +93,11 @@ entries: FileTreeEntry[]  # Paths are unique; array order controls document orde
     })
   Returns FileTreeEntriesPatch:
     entries: FileTreeEntry[]  # The complete replacement list after the operation.
-      path: string  # No leading "./"; a trailing "/" marks a directory.
-      note?: string
-      change?: "added" | "removed" | "modified" | "renamed"
+      path: string  # No leading "./". A trailing "/" marks an explicit folder.
+      note?: string  # Short inline note printed beside the path.
+      change?: "added" | "removed" | "modified" | "renamed"  # Optional diff marker rendered as a badge.
       from?: string  # Previous path when renamed.
+      color?: "gray" | "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "violet" | "pink"  # Group color. A folder color carries to its subtree.
   Example:
     {
       "entries": []
@@ -108,21 +110,21 @@ entries: FileTreeEntry[]  # Paths are unique; array order controls document orde
 
 ```
 title?: string  # Optional bold caption above the surface.
-operations: Operation[]  # Operation signatures, in document order.
-  name: string  # Operation signature name, e.g. "file-tree.addEntry".
-  description?: string  # Only constraints or behavior not already clear from the signature.
-  params?: Field[]  # Shared recursive Field nodes; required: false means optional.
-    name: string
-    type?: string
-    required?: boolean  # false = optional
-    description?: string
-    fields?: Field[]  # Nested params, the node recurses
-  returns?: string  # What the operation returns/yields.
-  kind?: "action" | "query" | "event"  # Omitted means action. All three kinds have an explicit badge.
-  returnShape?: ReturnShape  # Known object result; omit for void, primitive values, or an unsubscribe function.
+operations: Operation[]  # Operation signatures in authored order.
+  name: string  # Operation signature name, for example "file-tree.addEntry".
+  description?: string  # Constraints or behavior not already clear from the signature.
+  params?: Field[]  # Shared recursive Field nodes. Pass false on the optionality flag to mark an optional parameter.
+    name: string  # Parameter name shown in the signature and ledger.
+    type?: string  # Type text rendered in the type column.
+    required?: boolean  # Set false for optional. Omitted marks a mandatory parameter.
+    description?: string  # Factual constraint or meaning shown when the row opens.
+    fields?: Field[]  # Nested parameter fields. The node recurses.
+  returns?: string  # Return type name or primitive yielded by the operation.
+  kind?: "action" | "query" | "event"  # Omitted defaults to action. All three kinds show a badge.
+  returnShape?: ReturnShape  # Known object result. Omit for void, primitives, or an unsubscribe callback.
     fields: Field[]  # Uses the same recursive field nodes as State Shape.
     example?: string  # JSON instance of the returned object.
-  exampleCall?: string  # Code text of one real call with literal values, shown beside the parameters of an open row. An empty string is dropped. The interaction-surface lint flags an operation without one.
+  exampleCall?: string  # Code text of one real call with literal values shown beside open parameters. An empty string is dropped.
 ```
 
 ```json
@@ -140,7 +142,7 @@ operations: Operation[]  # Operation signatures, in document order.
           "description": "Exact path of the entry to remove."
         }
       ],
-      "returns": "props patch: { entries }"
+      "returns": "FileTreeEntriesPatch"
     }
   ]
 }
@@ -148,7 +150,7 @@ operations: Operation[]  # Operation signatures, in document order.
 
 No text (`carriesText: false`), every fact lives in the two props above. The schema is closed (`additionalProperties: false` at every level). Definitions live in packages/docs-model/src/components/interaction-surface/state.ts.
 
-- `params` are the shared recursive `Field` node, the same node state-shape fields use (packages/docs-model/src/components/shared/field.ts): a name plus optional `type`, `required`, `description`, and nested `fields`. `required: false` means optional; omitted or `true` reads as required.
+- `params` uses the shared recursive `Field` node from packages/docs-model/src/components/shared/field.ts. Setting `required: false` marks optional, and omitted or `true` marks a required field.
 
 - `kind` is a closed vocabulary, `"action" | "query" | "event"`, and omitted reads as action.
 
@@ -156,21 +158,21 @@ No text (`carriesText: false`), every fact lives in the two props above. The sch
 
 ## Typed Actions
 
-Three actions maintain the `operations` array. The surface below documents itself, and its examples start from a surface that holds only `file-tree.addEntry`.
+Three actions keep the `operations` array updated. The surface below documents itself from a starting state holding only `file-tree.addEntry`.
 
 **interaction-surface operation actions**
 
 ```
-[action] interaction-surface.addOperation(name: string, description?: string, params?: array, returns?: string, kind?: string, returnShape?: ReturnShape, exampleCall?: string) -> InteractionSurfacePatch  # Rejects duplicate operation names.
-  name: string
-  description?: string
-  params?: array
-  returns?: string
-  kind?: string
-  returnShape?: ReturnShape
-    fields: Field[]
-    example?: string
-  exampleCall?: string  # One real call with literal values. Leave it out or pass a nonempty string, because the action refuses an empty one.
+[action] interaction-surface.addOperation(name: string, description?: string, params?: Field[], returns?: string, kind?: "action" | "query" | "event", returnShape?: ReturnShape, exampleCall?: string) -> InteractionSurfacePatch  # Append a new operation to the surface. Rejects duplicate operation names.
+  name: string  # Unique operation name within this block.
+  description?: string  # Behavior, refusals, and side effects not shown by the signature.
+  params?: Field[]  # Ordered parameter Field definitions for the operation.
+  returns?: string  # Type name or primitive returned by the operation.
+  kind?: "action" | "query" | "event"  # Category badge: action, query, or event. Defaults to action.
+  returnShape?: ReturnShape  # Structured object return contract and matching JSON example.
+    fields: Field[]  # Returned object fields using recursive Field nodes.
+    example?: string  # Valid JSON string matching the exact result of exampleCall.
+  exampleCall?: string  # One real call with literal values. Pass a non-empty string or omit it.
   Example call:
     interaction-surface.addOperation({
       name: "file-tree.removeEntry",
@@ -179,12 +181,14 @@ Three actions maintain the `operations` array. The surface below documents itsel
       kind: "action",
     })
   Returns InteractionSurfacePatch:
-    operations: Operation[]  # The complete replacement operation list, not only the changed operation.
-      name: string
-      description?: string
-      params?: Field[]
-      returns?: string
-      kind?: "action" | "query" | "event"
+    operations: Operation[]  # The complete replacement operation list, not only the added operation.
+      name: string  # Unique operation name.
+      description?: string  # Operation behavior and refusals.
+      params?: Field[]  # Parameter Field nodes.
+      returns?: string  # Return type text.
+      returnShape?: ReturnShape  # Structured object return contract and matching JSON example.
+      exampleCall?: string  # One real call with literal values.
+      kind?: "action" | "query" | "event"  # Operation category badge.
   Example:
     {
       "operations": [
@@ -205,28 +209,30 @@ Three actions maintain the `operations` array. The surface below documents itsel
         }
       ]
     }
-[action] interaction-surface.updateOperation(name: string, patch: object) -> InteractionSurfacePatch  # Renames in place. Null clears description, params, returns, returnShape, exampleCall, or kind.
-  name: string
-  patch: object
-    name?: string  # New operation name.
-    description?: string | null
-    params?: Field[] | null
-    returns?: string | null
-    returnShape?: ReturnShape | null
-    exampleCall?: string | null  # One real call with literal values. Null removes it.
-    kind?: "action" | "query" | "event" | null
+[action] interaction-surface.updateOperation(name: string, patch: object) -> InteractionSurfacePatch  # Patch an existing operation in place. Pass null on optional patch keys to clear them.
+  name: string  # Exact name of the operation to update.
+  patch: object  # Partial operation fields to update or clear with null.
+    name?: string  # New unique operation name.
+    description?: string | null  # Updated description text, or null to clear it.
+    params?: Field[] | null  # Replacement parameter list, or null to clear parameters.
+    returns?: string | null  # Updated return type text, or null to clear it.
+    returnShape?: ReturnShape | null  # Updated object return contract, or null to clear it.
+    exampleCall?: string | null  # One real call with literal values, or null to remove it.
+    kind?: "action" | "query" | "event" | null  # Updated kind badge, or null to reset to action.
   Example call:
     interaction-surface.updateOperation({
       name: "file-tree.removeEntry",
       patch: { description: "Removes only the exact matching path." },
     })
   Returns InteractionSurfacePatch:
-    operations: Operation[]  # The complete replacement operation list, not only the changed operation.
-      name: string
-      description?: string
-      params?: Field[]
-      returns?: string
-      kind?: "action" | "query" | "event"
+    operations: Operation[]  # The complete replacement operation list after patching.
+      name: string  # Unique operation name.
+      description?: string  # Operation behavior and refusals.
+      params?: Field[]  # Parameter Field nodes.
+      returns?: string  # Return type text.
+      returnShape?: ReturnShape  # Structured object return contract and matching JSON example.
+      exampleCall?: string  # One real call with literal values.
+      kind?: "action" | "query" | "event"  # Operation category badge.
   Example:
     {
       "operations": [
@@ -249,17 +255,20 @@ Three actions maintain the `operations` array. The surface below documents itsel
       ]
     }
 [action] interaction-surface.removeOperation(name: string) -> InteractionSurfacePatch  # Remove the operation with the given name from the surface.
+  name: string  # Exact name of the operation to remove.
   Example call:
     interaction-surface.removeOperation({
       name: "file-tree.removeEntry",
     })
   Returns InteractionSurfacePatch:
-    operations: Operation[]  # The complete replacement operation list, not only the changed operation.
-      name: string
-      description?: string
-      params?: Field[]
-      returns?: string
-      kind?: "action" | "query" | "event"
+    operations: Operation[]  # The complete replacement operation list after removal.
+      name: string  # Unique operation name.
+      description?: string  # Operation behavior and refusals.
+      params?: Field[]  # Parameter Field nodes.
+      returns?: string  # Return type text.
+      returnShape?: ReturnShape  # Structured object return contract and matching JSON example.
+      exampleCall?: string  # One real call with literal values.
+      kind?: "action" | "query" | "event"  # Operation category badge.
   Example:
     {
       "operations": [
@@ -273,7 +282,7 @@ Three actions maintain the `operations` array. The surface below documents itsel
 
 - Operation names are the identity keys: `addOperation` refuses a name that already exists, and `updateOperation` refuses a rename onto an existing name.
 
-- Action params are validated against the shared `FieldSchema` and cloned to plain JSON with only the defined keys.
+- Action parameters validate against the shared `FieldSchema` and clone to plain JSON with only defined keys.
 
 - Operation order is document order, `addOperation` appends and `updateOperation` patches in place, so curated ordering survives edits.
 
@@ -295,7 +304,7 @@ On the doc surface, reader and editor alike, the block renders through `Interact
 
 - **Descriptions appear only when they add information**
 
-  - A described parameter row is a button that opens its description under its type, and the panel head's Descriptions switch opens every description on the page.
+  - Clicking a described parameter opens its text under the type. The header Descriptions switch opens every description on the page.
 
   - The operation purpose shows in the tooltip on the operation name.
 
@@ -305,23 +314,23 @@ On the doc surface, reader and editor alike, the block renders through `Interact
 
 - Linking.
 
-  - One link group per operation, line numbering is per-operation, so keys would collide across operations.
+  - Each operation uses its own link group because line numbers restart per operation and keys can otherwise collide.
 
-  - Hovering or focusing a param row lights the param's signature lines and the reverse.
+  - Hovering or focusing a parameter row lights its matching signature lines and the reverse.
 
   - A click pins with the same wash and rail and no ring. Escape or a click outside every linked row clears the pin.
 
 - Descriptions
 
-  - Parameter and returned-field rows use the State Shape ledger: each row shows only its name and type, and a click on a described row opens its description. The Descriptions switch in the panel head is the same page-wide switch as State Shape's.
+  - Parameter and return rows reuse the State Shape ledger. Each row shows name and type until clicked, and shares the page-wide Descriptions switch.
 
   - The operation purpose and kind badge share one tooltip on the operation name. Print media prints both inline under the name.
 
   - Each operation fits one name column to its longest name, up to 32ch, and each code pane fits its widest line, up to 48 columns. A long returned-example array folds to its first item and a `… N more` button, as in State Shape.
 
-  - The two blocks share one ledger reading pattern, so a reader learns the row toggle once and every closed field row stays one line tall.
+  - Both blocks share one ledger pattern, so readers learn the row toggle one time and closed rows stay one line tall.
 
-In the editor the type is a non-editable atom leaf node (`DocInteractionSurface`). The node view calls the same descriptor render, so a surface looks identical in view and edit mode. No slash-menu entry, surfaces enter through agent ops or existing content.
+In the editor the type is a non-editable atom leaf node (`DocInteractionSurface`). The node view runs the same descriptor render, so read and edit views look the same. Surfaces have no slash-menu entry and enter through agent ops or existing content.
 
 ## Agent Renderer
 
@@ -333,38 +342,39 @@ The markdown render is an optional `**<title>**` bold line, then a bare fence wi
 
   - The `-> returns` and `# description` tails print only when present.
 
-- Once any parameter has a description or nested fields, every parameter adds an indented field line beneath the signature.
+- When any parameter has a description or nested fields, every parameter adds an indented field line beneath the signature.
 
   - A `returnShape` adds a named Returns section, recursive fields, and the supplied example.
 
   - A name that is already a call, such as `docPeekReducer(state, { type: "open" })`, prints as written and always lists its parameters as lines.
 
-- Operation names remain fully dotted in the agent projection. Human-readable card headings do not change stored operation identities.
+- Operation names stay fully dotted in the agent projection. Human-readable card headings never change stored operation identities.
 
-```
-
-```
-
-[query] table.rowCount() -> number  # How many rows the table hastable.addRow(cells: string[], index?: number) -> props patch  # Insert a row  cells: string[]  # One markdown cell per column
-
-```
-
+```text
+[query] table.rowCount() -> number  # How many rows the table has
+[action] table.addRow(cells: string[], index?: number) -> StructuredTablePatch  # Insert a row
+  cells: string[]  # One markdown cell per column
+  index?: number  # Insert position in [0, rows.length]
 ```
 
 ## Theme
 
-The Theming contract sets the theme file `components/interaction-surface.json` in the active theme folder. By default that folder is the Global theme at `~/.local/state/codecaine-docs/themes/global/`. A repo `themes/<id>/` folder is active only when the host serves no Global theme. Every value is one string for both modes or a `{ light, dark }` pair, validated against `THEME_TOKEN_REGISTRY` (packages/docs-workbench/web/src/theme/theme-folders/index.ts).
+This block reads `components/interaction-surface.json` from the active theme folder, defaulting to the Global theme at `~/.local/state/codecaine-docs/themes/global/`. Each value is one string or a `{ light, dark }` pair validated against 40 tokens in `THEME_TOKEN_REGISTRY` (22 colors, 15 lengths, and 3 numbers). Untouched `--docs-interaction-*` colors inherit from `--docs-shape-*`, `--docs-ink`, or `--syntax-*`. See Theming for the contract.
 
-| Key | CSS variable | Use |
+| Key | CSS variable | Styles |
 | --- | --- | --- |
-| actionHeaderBg | --docs-operation-action-header-bg | Card header background; light and dark values |
-| actionHeaderInk | --docs-operation-action-header-ink | Curved texture and return cue |
-| queryHeaderBg | --docs-operation-query-header-bg | Card header background; light and dark values |
-| queryHeaderInk | --docs-operation-query-header-ink | Curved texture and return cue |
-| eventHeaderBg | --docs-operation-event-header-bg | Card header background; light and dark values |
-| eventHeaderInk | --docs-operation-event-header-ink | Curved texture and return cue |
-| State Shape tokens | --docs-shape-* | Shared content colors, hierarchy, and separators |
-| Legacy interaction tokens | --docs-interaction-* | Retained for compatibility; shared content follows State Shape |
+| <kind>Fg | --docs-kind-<kind> | Kind chip foreground for action, query, or event |
+| <kind>Line | --docs-kind-<kind>-line | Kind chip border color for action, query, or event |
+| <kind>Soft | --docs-kind-<kind>-soft | Kind chip soft background fill for action, query, or event |
+| border, bg, rule | --docs-interaction-border/bg/rule | Panel border, surface fill, and row dividers |
+| titleFg, headerFg | --docs-interaction-title/header-fg | Surface title ink and operation name ink |
+| columnHeadFg | --docs-interaction-column-head-fg | Parameters and Returns section label color |
+| sigName, sigType, sigPunct | --docs-interaction-sig-* | Signature parameter name, type, and punctuation colors |
+| noteName, noteType, noteFg | --docs-interaction-note-* | Ledger field name, type, and description colors |
+| childRule | --docs-interaction-child-rule | Elbow connectors for nested parameter and return fields |
+| radius, borderWidth, ruleWidth | --docs-interaction-radius/width | Panel corner radius and frame or hairline widths |
+| padX, headerPadY, rowPad | --docs-interaction-pad-x, --docs-interaction-header-pad-y, --docs-interaction-row-pad | Horizontal inset, operation row padding, and ledger row padding |
+| indent | --docs-interaction-indent | Per-level indent for nested parameter and return fields (8 to 48px) |
 
 Content uses the shared field ledger and the code theme's syntax colors. A ledger type colors string literals, numbers, keywords, keys, and punctuation by role, the same way State Shape does. Only the kind badge varies by kind. Linking uses the shared linked-panels behavior.
 
@@ -372,22 +382,22 @@ Content uses the shared field ledger and the code theme's syntax colors. A ledge
 
 The family uses the default adapter: no agent of its own, and nothing forwards to an external authority. The contract is Agent adapter.
 
-Edits arrive as generic doc ops. The three typed actions ride `componentAction`, the doc op beside `insertBlock`, `updateBlock`, `deleteBlock`, `moveBlock`, `splitBlock`, and `mergeBlocks` (see the mutation model). A `componentAction` resolves the named action from the registry, validates its params, applies it to the target block, and lands the resulting `{ operations }` patch through the `updateBlock` code path, the block id is preserved and the inverse is the usual `updateBlock` inverse (packages/docs-model/src/doc-ops.ts).
+Edits arrive as generic doc ops, and the three typed actions ride `componentAction` (see mutation model). In packages/docs-model/src/doc-ops.ts, the kernel resolves the action, validates parameters, and runs `apply()`. The returned `{ operations }` patch commits through `updateBlock`, preserving the block id and undo inverse.
 
 ## Operation Kinds
 
-Action changes state or requests work. Query reads state without changing it. Event describes notifications or observation. These are presentation categories, not new execution mechanisms. A subscription can return an unsubscribe function. That return value is different from the event payload delivered to its callback.
+Actions change state or trigger work, queries read without mutating, and events describe observation callbacks. These kinds are visual categories, not separate runtime mechanisms. A subscription can return an unsubscribe function. That return value is separate from the event payload delivered to the callback.
 
 The query example uses the real DocsStore.docGet operation from packages/docs-server/src/store.ts and agent-tools.ts. Its success result includes the document, revision hash, Markdown projection, and bundle path. Failure returns ok: false, status, and detail. The example below is a successful read of a minimal document.
 
-**DocDocument**
+**DocDocument** — packages/docs-model/src/doc-schema.ts#DocDocument
 
 ```
-schemaVersion: 1
-id: string
-title: string
-root: string  # ID of the root block.
-blocks: Record<string, DocBlock>
+schemaVersion: 1  # Stored schema format version, literal 1.
+id: string  # Stable unique identifier for the document bundle.
+title: string  # Page title rendered above the body and in navigation.
+root: string  # ID of the root block inside blocks.
+blocks: Record<string, DocBlock>  # Flat map of block IDs to DocBlock records.
 ```
 
 ```json
@@ -415,16 +425,16 @@ blocks: Record<string, DocBlock>
 **Document Observation**
 
 ```
-[query] DocsStore.docGet(path: string) -> DocGetResult
+[query] DocsStore.docGet(path: string) -> DocGetResult  # Read one document bundle with its revision hash and markdown projection. Fails with ok: false and status 404 when missing.
   path: string  # Bundle path relative to this store's docs root.
   Example call:
     DocsStore.docGet("example")
   Returns DocGetResult:
-    ok: true
-    doc: DocDocument
-    hash: string  # Use as the expected revision for a subsequent edit.
-    markdown: string
-    bundlePath: string
+    ok: true  # Literal true on successful read.
+    doc: DocDocument  # Parsed DocDocument object read from disk.
+    hash: string  # Revision hash passed as expected_hash on the next edit.
+    markdown: string  # Agent-facing markdown projection of the document.
+    bundlePath: string  # Normalized bundle path relative to the docs root.
   Example:
     {
       "ok": true,
@@ -451,26 +461,26 @@ blocks: Record<string, DocBlock>
       "markdown": "",
       "bundlePath": "example"
     }
-[event] DocsStore.subscribeChanges(listener: (event: DocsChangeEvent) => void) -> () => void  # Receives notifications in this process. Call the returned function to unsubscribe.
-  listener: (event: DocsChangeEvent) => void
-    event: DocsChangeEvent
-      path: string
-      changedIds: string[]
-      patchId: string
-      actor: string
+[event] DocsStore.subscribeChanges(listener: (event: DocsChangeEvent) => void) -> () => void  # Subscribe to in-process change notifications. Call the returned function to unsubscribe.
+  listener: (event: DocsChangeEvent) => void  # Callback invoked after each committed document write.
+    event: DocsChangeEvent  # Change notification payload passed to the listener.
+      path: string  # Bundle path of the changed document.
+      changedIds: string[]  # Block IDs changed by the write.
+      patchId: string  # Unique ID of the committed patch.
+      actor: string  # Identity of the actor that wrote the change.
   Example call:
     const unsubscribe = DocsStore.subscribeChanges((event) => {
       console.log(event.path, event.changedIds);
     });
 ```
 
-**DocsChangeEvent**
+**DocsChangeEvent** — packages/docs-server/src/docs-events.ts#DocsChangeEvent
 
 ```
-path: string
-changedIds: string[]
-patchId: string
-actor: string
+path: string  # Bundle path of the changed document.
+changedIds: string[]  # Block IDs changed by the committed patch.
+patchId: string  # Unique identifier of the applied patch.
+actor: string  # Actor label such as external-agent, undo, or session id.
 ```
 
 ```json
@@ -488,11 +498,9 @@ DocsChangeEvent is the callback payload, not the subscription return object. The
 
 ## Approved Design and Reuse
 
-Approved in Variator on 2026-09-15 from Tapered Tree List, revision 13c3f549-e558-4eec-b1bc-144d8a3d86ee. Apply d72f0fe6-cbdd-48a4-9b63-4dba3fb2c19a used a real Kernel agent and passed 40 exact visual comparisons. The component design/approval.json package keeps the original feedback, scoped decisions, revisions, and events. Earlier all-amber headers and blue Query styling are historical, superseded choices.
+The current layout reuses State Shape's field ledger, typography, and thin separators. Closed rows show a kind chip and a purpose tooltip so static pages distinguish actions, queries, and events. Open rows pair Parameters and Returns ledgers beside their code panes.
 
-Description tooltips on parameter and returned-field names were approved on 2026-09-24 as a ledger decision shared with State Shape. On 2026-10-02 the operation purpose and kind badge moved into a tooltip on the operation name. On 2026-11-06 the kind came back to the closed row as a chip, because a reader of a static page could not tell an action from a query.
-
-Reuse the State Shape field ledger, typography, and thin separators. Closed rows with a kind chip, the purpose tooltip, and separate Parameters and Returns cards with list and code side by side are Interaction Surface decisions.
+Design history lives in the component's `design/approval.json` record. The shared dark code-panel ledger replaced earlier all-amber headers and blue query fills.
 
 ## Lints and Checks
 
@@ -500,14 +508,14 @@ These block-specific checks run under Lints and Checks when an agent writes or c
 
 **Block Lints and Checks**
 
-| Rule ID | Engine | Policy | What It Checks |
-| --- | --- | --- | --- |
-| `interaction-surface.duplicate-operation` | Rules | Gate | Keep every operation name unique within an Interaction Surface block |
-| `interaction-surface.empty-operations` | Rules | Gate | Include at least one operation in every Interaction Surface block |
-| `interaction-surface.example-missing` | Rules | Gate | Give every Interaction Surface operation a concrete exampleCall |
-| `interaction-surface.field-shape` | Rules | Gate | Name each Interaction Surface param and return field by its real key and nest |
-| `interaction-surface.operation-description` | Rules | Gate | Give every Interaction Surface operation a non-empty description stating its behavior, refusals, and side |
-| `interaction-surface.return-example-json` | Rules | Gate | Make returnShape.example valid JSON containing every required return field and no undeclared keys |
-| `interaction-surface.returns-prose` | Rules | Gate | Keep Interaction Surface returns to a type name or primitive, never prose conditions |
-| `interaction-surface.param-description` | Rules | Advise | Add a short factual description to non-obvious parameters and returned fields |
-| `judge.interaction-surface-kind-and-examples` | Judge | Advise | Set kind accurately (query only when read-only, action when mutating, event for listeners) and |
+| Rule ID | Enforcement | What It Checks |
+| --- | --- | --- |
+| interaction-surface.duplicate-operation | Rules gate | Keep every operation name unique within an Interaction Surface block |
+| interaction-surface.empty-operations | Rules gate | Include at least one operation in every Interaction Surface block |
+| interaction-surface.example-missing | Rules gate | Give every Interaction Surface operation a concrete exampleCall |
+| interaction-surface.field-shape | Rules gate | Name each parameter and return field by its real key and nest child fields cleanly |
+| interaction-surface.operation-description | Rules gate | Give every operation a non-empty description stating behavior, refusals, and side effects |
+| interaction-surface.return-example-json | Rules gate | Make returnShape.example valid JSON with every required return field and no undeclared keys |
+| interaction-surface.returns-prose | Rules gate | Keep returns to a type name or primitive, never prose conditions |
+| interaction-surface.param-description | Rules advise | Add a short factual description to non-obvious parameters and returned fields |
+| judge.interaction-surface-kind-and-examples | Judge advise | Set kind accurately (query for reads, action for writes, event for listeners) with matching examples |

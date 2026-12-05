@@ -1,4 +1,4 @@
-The list block of the block vocabulary. There is no wrapping list container type: a list is simply a run of consecutive `list-item` siblings. Nesting is expressed by child `list-item` blocks, not by markup. An item with `checked` set is a checklist task with a box.
+The list block of the block vocabulary. A list is a run of consecutive `list-item` siblings with no wrapper container. Child `list-item` blocks express nesting instead of indentation markup. Setting `checked` turns an item into a checklist task with a box.
 
 ## Example
 
@@ -21,7 +21,7 @@ A checklist is a run of items with `checked` set.
 **ListItemState** — packages/docs-model/src/components/rich-text/state.ts#ListItemState
 
 ```
-ordered?: boolean  # true renders a numbered item; absent or false renders a bullet.
+ordered?: boolean  # Set true to render a numbered item. Absent or false renders a bullet.
 checked?: boolean  # Task state. Absent renders an ordinary item, false an open task, and true a done task. It works with ordered.
 ```
 
@@ -60,7 +60,7 @@ A task item adds a box after its marker: `- [ ]` for an open task and `- [x]` fo
 
 - To nest, `moveBlock` an item into another item's `children`. Never indent with spaces in the text.
 
-- Ordered numbering is derived at render time from sibling position. There is no stored number to keep in sync.
+- The renderer computes ordered numbers from sibling position at render time. Blocks store no explicit number.
 
 - Use a checklist to track open and done work, such as an install checklist or a release checklist. Use plain bullets for facts and for steps nobody ticks off.
 
@@ -70,8 +70,14 @@ A task item adds a box after its marker: `- [ ]` for an open task and `- [x]` fo
 
 ## Theme
 
-This block's theme file is `components/list-item.json` in the active theme folder. By default that folder is the Global theme at `~/.local/state/codecaine-docs/themes/global/`. A repo `themes/<id>/` folder is active only when the host serves no Global theme. Every value is one string for both modes or a `{ light, dark }` pair, validated against `THEME_TOKEN_REGISTRY`. The contract is Theming.
+This block reads `components/list-item.json` from the active theme folder, defaulting to the Global theme at `~/.local/state/codecaine-docs/themes/global/`. A repo `themes/<id>/` folder applies only when the host serves no Global theme. Each value is one string or a `{ light, dark }` pair validated against `THEME_TOKEN_REGISTRY`. See Theming for the contract.
 
 | Key | CSS variable | Styles |
 | --- | --- | --- |
-| marker | --docs-list-marker-fg | Bullet dot / ordered counter color |
+| `marker` | `--docs-list-marker-fg` | Bullet dot and ordered counter color |
+| `fg` | `--docs-list-item-fg` | List item text color |
+| `taskBorder` | `--docs-list-task-border` | Open task checkbox border color |
+| `taskFill` | `--docs-list-task-fill` | Done task checkbox fill color |
+| `taskCheck` | `--docs-list-task-check` | Done task checkmark color |
+| `taskDoneFg` | `--docs-list-task-done-fg` | Done task text color |
+| `itemGap` | `--docs-list-item-gap` | Vertical gap between list items in px |

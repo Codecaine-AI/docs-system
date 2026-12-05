@@ -1,16 +1,16 @@
-The sequence component owns one type of the Block vocabulary: `sequence`, the UML-style sequence-diagram block. The block is only a reference: `src` (or `sequenceId`) points at a `SequenceDocument` owned by the external sequence engine (`external/sequence`). Participants, messages, and style never enter the doc. Sequence diagrams are this block's whole territory, and every other diagram type belongs to the canvas block.
+The sequence component owns one type of the Block vocabulary: `sequence`, the UML-style sequence-diagram block. The block is only a reference: `src` (or `sequenceId`) points at a `SequenceDocument` owned by `external/sequence`. Participants, messages, and style never enter the page. Every other diagram type belongs to Canvas.
 
-When creating or revising a worked component example, show the relevant state shape with a concrete instance, the real operation signature, and its returned shape beside example data. Use one consistent scenario across all three. Verify fields and return semantics against source. Identify whether the result is a props patch, full state, or response envelope. For void, primitive, or event results, document the actual result or payload instead of inventing an object. Descriptions should add non-obvious information.
+> **Authoring Rule** — Pair every worked component example with one real state instance, real operation signature, and real return value. Check every field and return shape against source code.
 
 The family is the vocabulary's flagship non-default agent-adapter case. Its three typed actions carry `forward: { authority: "sequence" }` instead of a local `apply`, so diagram edits route to the sequence engine and come back validated. The JSON document is the source of truth, and a compact text program is the agent-facing projection. Agents rewrite the whole program, and the language carries no styling, no coordinates, and no ids.
 
 ## Example
 
-A live block, the login flow from `assets/sequences/login-flow.sequence.json`, followed by the program projection of the same document:
+This live block embeds the sign-in flow from `assets/sequences/login-flow.sequence.json`, followed by its program projection:
 
-<!-- sequence: ./assets/sequences/login-flow.sequence.json title="Login flow" -->
+<!-- sequence: ./assets/sequences/login-flow.sequence.json title="Sign-in flow" -->
 
-```
+```text
 participant 1 text=user kind=actor
 participant 2 text=login label="Login page"
 participant 3 text=db label="Database server" stereotype=servlet
@@ -37,13 +37,13 @@ seq
 ```
 sequenceId?: string (min length 1)  # Central reference to a diagram living in Sequence Studio.
 src?: string (min length 1)  # Sidecar path, either docs-root-relative or bundle-relative with a ./ prefix.
-title?: string  # Display title.
+title?: string  # Optional diagram title shown above the embed.
 ```
 
 ```json
 {
-  "src": "assets/sequences/login-flow.sequence.json",
-  "title": "Login flow"
+  "src": "./assets/sequences/login-flow.sequence.json",
+  "title": "Sign-in flow"
 }
 ```
 
@@ -51,7 +51,7 @@ title?: string  # Display title.
 
   - The block carries no delta text: participants, messages, fragments, and style live in the referenced `SequenceDocument`, never in block state.
 
-  - The program is a projection of that document, not a stored payload, so nothing diagram-shaped is in the doc to drift.
+  - The program is a projection of that document, not a stored payload, so nothing diagram-shaped lives in the page to drift.
 
 - `src` over `sequenceId`
 
@@ -64,9 +64,22 @@ Three actions are lifted at module load from the engine's `SEQUENCE_AGENT_PATCH_
 **sequence forwarded patch operations**
 
 ```
-[action] sequence.setProgram(program: string) -> forwarded to the sequence authority  # Replace diagram structure with a complete whole-program rewrite: every participant and item, never a patch. Styling never appears in the program.
-[action] sequence.setStyle(style: SequenceStylePatch) -> forwarded to the sequence authority  # Deep-merge visual style one level: element groups (surface, participant, lifeline, message, activation, fragment, note) merge per-field; null clears a field or a whole group; omitted fields are preserved.
-[action] sequence.setTitle(title: string) -> forwarded to the sequence authority  # Set the document title without changing structure or style.
+[action] sequence.setProgram(program: string) -> { ok: true, document: SequenceDocument } | { ok: false, errors: string[] }  # Replace diagram structure with a complete whole-program rewrite without styling. The server and MCP layers wrap the sequence engine result in their response envelopes.
+  program: string  # Complete sequence program text declaring all participants and seq items.
+  Example call:
+    sequence.setProgram({
+      program: "participant 1 text=user kind=actor\nparticipant 2 text=api\n\nseq\n  1 > 2 text=\"POST /sessions\"\n  2 --> 1 text=\"201 Created\""
+    })
+[action] sequence.setStyle(style: SequenceStylePatch) -> { ok: true, document: SequenceDocument } | { ok: false, errors: string[] }  # Deep-merge visual style one level across element groups, passing null to clear a field or group. The server and MCP layers wrap the sequence engine result in their response envelopes.
+  style: SequenceStylePatch  # Style patch object with shortcut fields or per-element groups (surface, participant, lifeline, message, activation, fragment, note).
+  Example call:
+    sequence.setStyle({
+      style: { accent: "#0b6e99", note: { fill: "#f6f7f9" } }
+    })
+[action] sequence.setTitle(title: string) -> { ok: true, document: SequenceDocument } | { ok: false, errors: string[] }  # Set the document title without changing structure or style. The server and MCP layers wrap the sequence engine result in their response envelopes.
+  title: string  # New document title string.
+  Example call:
+    sequence.setTitle({ title: "Sign-in flow" })
 ```
 
 `applySequenceOperations` in the engine gives each verb its semantics:
@@ -87,9 +100,9 @@ Three actions are lifted at module load from the engine's `SEQUENCE_AGENT_PATCH_
 
 ### The Program Language
 
-Language essentials: numbers are participant identity. `text=` is a display name. Arrows are `>` sync, `->` async, `-->` return. `alt`/`opt`/`loop` fragments take `guard=` and nest by indentation alone. There is no `end` keyword. `note` attaches `over`/`left`/`right` of a participant. Activations are derived automatically. Styling lives in the document's separate style section, *never* in the program.
+Numbers identify participants, and `text=` sets the shown label. Arrows are `>` sync, `->` async, and `-->` return. Fragments (`alt`, `opt`, `loop`) take `guard=` and nest by indentation without an `end` keyword. Notes attach `over`, `left`, or `right` of a participant, activations derive automatically, and styling lives outside the program.
 
-```
+```text
 title "Order distribution"
 participant 1 text=order label=Order
 participant 2 text=careful label="Careful distributor"
@@ -122,7 +135,7 @@ The viewer descriptor renders the block through the host's `renderSequence` slot
 
   - A `sequenceId` without a `src` renders an Open in Sequence Studio affordance instead of an inline diagram.
 
-  - The inline preview opens a full-screen viewer with Fit and zoom controls. Opening grows from the preview over 260 milliseconds. Close or Escape returns over 220 milliseconds, then restores document scrolling and focus. Reduced-motion preferences disable the transitions. Published pages use the same motion from their existing preview.
+  - The inline preview opens a full-screen viewer with Fit and zoom controls, growing over 260 ms and closing over 220 ms before restoring scroll and focus. Reduced-motion preferences disable transitions, and published pages use the same motion.
 
 - Editor surface
 
@@ -130,7 +143,7 @@ The viewer descriptor renders the block through the host's `renderSequence` slot
 
 ### Measured Text
 
-The sequence engine measures every label before it draws it, with `@codecaine-ai/text-measure` unless the host passes its own measurer. `SEQUENCE_TYPOGRAPHY` in the engine's `text.ts` is the one font table that layout and the SVG renderer both read, so measured and painted text use the same font.
+The sequence engine measures every label with `@codecaine-ai/text-measure` unless a host supplies its own measurer. Both layout and SVG rendering read `SEQUENCE_TYPOGRAPHY` in `text.ts`, so measured and painted fonts match.
 
 - **Fonts**
 
@@ -140,7 +153,7 @@ The sequence engine measures every label before it draws it, with `@codecaine-ai
 
 - **Wrapping**
 
-  - A note wraps at 140px inside its 160px box at the default 8px note padding, and a long note grows taller instead of wider.
+  - A note wraps at 140px inside its 160px box with 8px padding. Long notes grow taller instead of wider.
 
   - A title wraps at the diagram's width and never widens it, and the title band reserves the height of every title line.
 
@@ -148,7 +161,7 @@ The sequence engine measures every label before it draws it, with `@codecaine-ai
 
 - **Re-layout and custom measurers**
 
-  - The workbench embed lays the diagram out again when the bundled fonts finish loading.
+  - The workbench embed lays out the diagram again after bundled fonts load.
 
   - A host can pass its own measurer as the `measure` argument of `layoutSequence` or `renderSequenceSvgString`. `SequenceDiagram` takes no measurer and lays out with the default metrics.
 
@@ -156,19 +169,21 @@ The sequence engine measures every label before it draws it, with `@codecaine-ai
 
 The markdown projection is one comment line, a greppable reference, not the diagram:
 
-```
+```html
 <!-- sequence: assets/sequences/login-flow.sequence.json title="Login flow" -->
 ```
 
-- The comment form
+Two rules govern the comment reference and its backing diagram:
+
+- **Comment form**
 
   - `src` wins over `sequenceId` as the source. `title="…"` appends only when a title is set.
 
   - `<!-- sequence: (missing src) -->` when no source is set.
 
-- Content lives behind the reference
+- **Content behind the reference**
 
-  - An agent that needs the diagram reads the `SequenceDocument` with `sequence_get` and writes back through the forwarded actions.
+  - An agent reads the `SequenceDocument` with `sequence_get` and writes back through the forwarded actions.
 
   - `parseSequenceProgram` and `serializeSequenceProgram` round-trip document and program, so the compact program is the agent-facing text of the diagram.
 
@@ -178,7 +193,7 @@ The `sequence` entry of `THEME_TOKEN_REGISTRY` (`theme-folders/index.ts`) regist
 
 - `--docs-sequence-border`
 
-  - The one doc-side hook: the border color of the placeholder card and the embed frame. It is registered as the sequence `border` token and falls back to `--border`.
+  - This token sets the border color of the placeholder card and embed frame, falling back to `--border`. The viewer and workbench read all 15 `--docs-sequence-*` tokens across the frame and default diagram colors.
 
 - Engine-side painting
 
@@ -196,23 +211,27 @@ The flagship non-default case of Agent adapter: the sequence engine is the exter
 
 A forwarded action travels four steps:
 
-1. The dispatcher validates params against the lifted TypeBox schema. It then refuses to apply the op locally: a forwarded action "cannot be applied as a doc op" (`doc-ops.ts`).
+1. The dispatcher validates parameters against the lifted TypeBox schema and refuses local apply as a page op (`doc-ops.ts`).
 
-2. `forwardSequenceAction` (`store.ts`) takes over under the doc bundle's path lock: doc-hash precondition first, then the target block must exist and be a `sequence` block.
+2. `forwardSequenceAction` (`store.ts`) locks the bundle path, checks the page hash, and checks that the target block is a `sequence` block.
 
-3. The block's `src` resolves doc-relative to the sidecar path. Only sidecar references route; a central `sequenceId` reference is rejected.
+3. The block's `src` resolves relative to the bundle sidecar path. Only sidecar references route, and central `sequenceId` references are rejected.
 
-4. `sequence_apply_patch` (`agent-tools.ts`) applies through `applySequenceOperations`, persists atomically, and stores the full prior snapshot as the undo inverse.
+4. `sequence_apply_patch` (`agent-tools.ts`) runs `applySequenceOperations`, writes atomically, and stores the prior snapshot for undo.
 
-- Validation and undo hold for every editor
+### Guarantees and Authority
 
-  - Whether a human, host, or agent edits, every content write goes through the engine's own operations, so schema validation and the inverse snapshot apply no matter who edits.
+Three guarantees hold across every forwarded sequence write:
 
-- A registered authority
+- **Validation and undo hold for every editor**
+
+  - Every human, host, or agent write goes through the engine's operations. Schema validation and inverse snapshots apply on every edit.
+
+- **Registered authority**
 
   - `"sequence"` is a registered entry in the model's `KNOWN_AUTHORITIES` (`checks.ts`). Boot checks reject any action forwarding anywhere else.
 
-- The processing agent
+- **Processing agent**
 
   - A sequence-specialist processing agent handles the type's annotations. Its context loader assembles the sequence source instead of the doc render alone, and its writeback path is the forwarding above.
 
@@ -222,19 +241,19 @@ These block-specific checks run under Lints and Checks when an agent writes or c
 
 **Block Lints and Checks**
 
-| Rule ID | Engine | Policy | What It Checks |
-| --- | --- | --- | --- |
-| `sequence.empty-items` | Rules | Gate | Include at least one message, fragment, or note inside seq |
-| `sequence.empty-participants` | Rules | Gate | Declare at least one participant in every sequence sidecar |
-| `sequence.src-missing` | Rules | Gate | Set props.src on every sequence block to a bundle-relative ./assets/sequences/<name>.sequence.json sidecar created via docs_component_create |
-| `sequence.style-override` | Rules | Gate | Leave sidecar style empty ({}) so sequence diagrams inherit the locked Docs theme |
-| `sequence.unreadable` | Rules | Gate | Ensure the referenced sequence sidecar file exists on disk and parses as a valid |
-| `crossed-columns` | Rules | Advise | Order busy participants next to each other so arrows do not cross 2 or |
-| `joined-calls` | Rules | Advise | Draw one arrow per call instead of joining two calls on one arrow with |
-| `leftward-call` | Rules | Advise | Place the first caller in column 1 and each callee to the right of |
-| `long-guard` | Rules | Advise | Keep fragment guards to 60 characters or fewer by trimming filler words without dropping |
-| `long-label` | Rules | Advise | Keep plain-word message labels to 40 characters or fewer and code calls to 56 |
-| `sequence.message-cap` | Rules | Advise | Keep a sequence diagram to 20 messages or fewer and split longer flows into |
-| `sequence.participant-cap` | Rules | Advise | Keep a sequence diagram to 6 participants or fewer and split wider flows into |
-| `sequence.unused-participant` | Rules | Advise | Remove declared participants that appear in no message or note |
-| `judge.sequence-visual-quality` | Judge | Advise | Inspect the rendered sequence PNG for accurate arrow semantics, branch replies, participant clarity, and |
+| Rule ID | Mode | What It Checks |
+| --- | --- | --- |
+| `sequence.empty-items` | Rules · Gate | Include at least one message, fragment, or note inside seq. |
+| `sequence.empty-participants` | Rules · Gate | Declare at least one participant in every sequence sidecar. |
+| `sequence.src-missing` | Rules · Gate | Set props.src to a bundle-relative ./assets/sequences/<name>.sequence.json sidecar created with docs_component_create. |
+| `sequence.style-override` | Rules · Gate | Leave sidecar style empty ({}) so sequence diagrams inherit the locked Docs theme. |
+| `sequence.unreadable` | Rules · Gate | Make sure the referenced sequence sidecar file is on disk and parses as a valid SequenceDocument. |
+| `crossed-columns` | Rules · Advise | Order busy participants next to each other so arrows do not cross 2 or more lifelines. |
+| `joined-calls` | Rules · Advise | Draw one arrow per call instead of joining two calls on one arrow. |
+| `leftward-call` | Rules · Advise | Place the first caller in column 1 and each callee to the right of its caller. |
+| `long-guard` | Rules · Advise | Keep fragment guards to 60 characters or fewer by trimming filler words. |
+| `long-label` | Rules · Advise | Keep plain-word message labels to 40 characters or fewer and code calls to 56 characters or fewer. |
+| `sequence.message-cap` | Rules · Advise | Keep a sequence diagram to 20 messages or fewer and split longer flows into separate diagrams. |
+| `sequence.participant-cap` | Rules · Advise | Keep a sequence diagram to 6 participants or fewer and split wider flows into separate diagrams. |
+| `sequence.unused-participant` | Rules · Advise | Remove declared participants that appear in no message or note. |
+| `judge.sequence-visual-quality` | Judge · Advise | Inspect the rendered sequence PNG for accurate arrow semantics, branch replies, and participant clarity. |

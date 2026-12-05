@@ -1,16 +1,14 @@
-The structured-table family owns one block type, `structured-table`: a columns × rows grid of rich-text cells kept in typed props, not prose. Each cell is a plain string or a span array carrying inline marks. Use it for index tables, comparison matrices, and anything an agent should edit cell-by-cell instead of re-flowing text. Each section below instantiates one element of the block-design contract for this family.
-
-When creating or revising a worked component example, show the relevant state shape with a concrete instance, the real operation signature, and its returned shape beside example data. Use one consistent scenario across all three. Verify fields and return semantics against source. Identify whether the result is a props patch, full state, or response envelope. For void, primitive, or event results, document the actual result or payload instead of inventing an object. Descriptions should add non-obvious information.
+The structured-table family owns one block type, `structured-table`: a columns × rows grid of rich-text cells stored in typed props. Each cell is a plain string or a span array carrying inline marks. Use it for index tables, comparison matrices, and grids that agents edit cell by cell.
 
 ## Writing a Table
 
-A reader looks up a row by its first cell and then reads across it. The renderer never draws the `title`, so a heading or a sentence just before the table must say what its rows are.
+A reader looks up a row by its first cell and reads across it. Because the renderer never draws `title`, a heading or lead sentence before the table must name what the rows show.
 
 - **Rows**
 
-  - Give each row a short key in the first column that no other row shares. Merge two rows that would share a key, or add a qualifier.
+  - Give each row a unique short key in the first column. Merge rows that share a key, or add a qualifier.
 
-  - Put the rows in one order, such as the source order, and say which order in the sentence before the table.
+  - Order rows consistently, such as source order, and name that order before the table.
 
 - **Columns**
 
@@ -47,10 +45,10 @@ A live instance of the type, the `docs-system-classic` repo theme's five structu
 **StructuredTableState** — packages/docs-model/src/components/structured-table/state.ts#StructuredTableState
 
 ```
-title?: string  # Not displayed. It names the table for screen readers through `aria-label`, and the agent markdown view prints it as a bold line. It is always a plain string.
-columns: TableCell[]  # Header cells in order. A TableCell is a plain string or a span array whose closed mark set is bold/italic/strike/code/link.
-rows: TableCell[][]  # One cell array per row; actions normalize each row to the column count. An unmarked cell stores as the plain string (canonical).
-density?: "compact" | "normal" | "relaxed"  # Accepted by the schema, but the renderer ignores it. Spacing comes from the theme tokens.
+title?: string  # Not drawn on screen. Screen readers read it from aria-label, and the agent markdown view prints it as a bold line.
+columns: TableCell[]  # Header cells in order. Each TableCell is a plain string or a span array supporting bold, italic, strike, code, and link marks.
+rows: TableCell[][]  # One cell array per row. Actions normalize each row to the column count, and unmarked cells store as plain strings.
+density?: "compact" | "normal" | "relaxed"  # Accepted by the schema, but ignored by the renderer. Spacing comes from theme tokens.
 ```
 
 ```json
@@ -99,53 +97,116 @@ export const StructuredTableState = Type.Object(
   { additionalProperties: false },
 );
 ```
-> **L3 (Plain title):** The optional caption is always a plain string — cell marks never apply to it.
-> **L4-5 (Cell union):** TableCellSchema is a plain string (the canonical unmarked form) or an array of spans whose closed attribute set is bold/italic/strike/code/link — reference is invalid in cells.
-> **L14 (Closed schema):** additionalProperties: false — unknown props fail validation.
+> **L3 (Plain title):** The optional title is always a plain string with no cell marks.
+> **L4-5 (Cell union):** TableCellSchema allows a plain string or marked spans using bold, italic, strike, code, and link. Reference marks are invalid.
+> **L14 (Closed schema):** additionalProperties: false rejects unknown props during validation.
 
-Cells, body and header alike, carry the inline mark set: bold, italic, strike, code, and link. The cell attribute schema is closed, so `reference` chips are rejected. An unmarked cell is stored as the plain string: a span-array cell with zero attributed spans fails validation (`checkStructuredTableProps`, the beyond-schema check that runs after the TypeBox schema passes), so an all-plain table has exactly one encoding.
+Header and body cells accept `bold`, `italic`, `strike`, `code`, and `link` marks, and reject `reference` chips. `checkStructuredTableProps` rejects span arrays without attributed spans so every unmarked cell stores as a plain string.
 
 ## Typed Actions
 
 Five verbs cover the grid and form the family's whole agent write surface for cells. Each action validates, applies against the block's current props, and returns a shallow props patch. Rejections come back at `$.params.<name>` (an out-of-range index, a duplicate or unknown column name) without touching the document. The contract is Typed actions.
 
-- Column addressing takes exactly one of `column` (by name) or `columnIndex` (by position); name matching and the duplicate-name check compare the header's plain text.
+- Pass either `column` (name) or `columnIndex` (position), never both. Name checks match the header's plain text.
 
 - `addColumn` rejects a duplicate name and back-fills existing rows with `fill` (default the empty string). Row and column inserts default to the end.
 
 - `addRow` pads or truncates `cells` to the column count. The column actions re-normalize every row on the way through.
 
-- Cell-content params (`value`, `cells`, `name`, `fill`) are inline markdown, parsed to spans by the shared inline tokenizer (`parseTableCellInput`). Unmarked input stays the plain string.
+- Cell parameters (`value`, `cells`, `name`, `fill`) accept inline markdown parsed by `parseTableCellInput`. Unmarked input stays a plain string.
 
-- Links the parser classifies as doc or source references downgrade to plain `link` marks (`href` is the path plus a `#section`, `#L<line>`, or `#<symbol>` suffix) because cells forbid `reference`.
+- Page and source links downgrade to plain `link` marks because cells forbid `reference` chips.
 
 **structured-table row and column actions**
 
 ```
-[action] structured-table.addRow(cells: string[], index?: number) -> StructuredTablePatch  # Insert a row (cells are inline markdown, padded/truncated to the column count); index defaults to the end.
+[action] structured-table.addRow(cells: string[], index?: integer) -> StructuredTablePatch  # Insert a row with inline markdown cells, padded or truncated to the column count. Index defaults to the end.
+  cells: string[]  # Cell values in column order as inline markdown strings.
+  index?: integer  # Zero-based insert position in [0, rows.length]. Defaults to the end.
+  Example call:
+    structured-table.addRow({
+      cells: ["bg", "`--docs-table-bg`", "color"],
+    })
   Returns StructuredTablePatch:
-    rows: TableCell[][]  # One cell array per row; actions normalize each row to the column count. An unmarked cell stores as the plain string (canonical).
-[action] structured-table.removeRow(index: number) -> StructuredTablePatch  # Remove the row at the given index.
+    rows: TableCell[][]  # Updated rows array with each row normalized to the column count.
+  Example:
+    {
+      "rows": [
+        ["bg", [{ "insert": "--docs-table-bg", "attributes": { "code": true } }], "color"]
+      ]
+    }
+[action] structured-table.removeRow(index: integer) -> StructuredTablePatch  # Remove the row at the given index.
+  index: integer  # Zero-based index of the row to remove.
+  Example call:
+    structured-table.removeRow({
+      index: 0,
+    })
   Returns StructuredTablePatch:
-    rows: TableCell[][]  # One cell array per row; actions normalize each row to the column count. An unmarked cell stores as the plain string (canonical).
-[action] structured-table.updateCell(rowIndex: number, column?: string, columnIndex?: number, value: string) -> StructuredTablePatch  # Set one cell to inline markdown, addressing the column by name (column) or position (columnIndex).
+    rows: TableCell[][]  # Updated rows array without the removed row.
+  Example:
+    {
+      "rows": []
+    }
+[action] structured-table.updateCell(rowIndex: integer, column?: string, columnIndex?: integer, value: string) -> StructuredTablePatch  # Set one cell to inline markdown, addressing the column by name or index.
+  rowIndex: integer  # Zero-based index of the target row.
+  column?: string  # Target column header name. Supply either column or columnIndex.
+  columnIndex?: integer  # Zero-based target column position. Supply either column or columnIndex.
+  value: string  # New cell value as inline markdown. Plain text stays a string.
+  Example call:
+    structured-table.updateCell({
+      rowIndex: 0,
+      column: "Value",
+      value: "`12px`",
+    })
   Returns StructuredTablePatch:
-    rows: TableCell[][]  # One cell array per row; actions normalize each row to the column count. An unmarked cell stores as the plain string (canonical).
-[action] structured-table.addColumn(name: string, index?: number, fill?: string) -> StructuredTablePatch  # Insert a column (default at the end), extending every row with the fill value; name and fill are inline markdown.
+    rows: TableCell[][]  # Updated rows array containing the edited cell.
+  Example:
+    {
+      "rows": [
+        ["cellPaddingY", [{ "insert": "12px", "attributes": { "code": true } }]]
+      ]
+    }
+[action] structured-table.addColumn(name: string, index?: integer, fill?: string) -> StructuredTablePatch  # Insert a column at index (default end), filling existing rows with fill. Name and fill accept inline markdown.
+  name: string  # Unique column header label as inline markdown.
+  index?: integer  # Zero-based insert position in [0, columns.length]. Defaults to the end.
+  fill?: string  # Inline markdown value inserted into existing rows. Defaults to empty string.
+  Example call:
+    structured-table.addColumn({
+      name: "Default",
+      fill: "1px",
+    })
   Returns StructuredTablePatch:
-    columns: TableCell[]  # Header cells in order. A TableCell is a plain string or a span array whose closed mark set is bold/italic/strike/code/link.
-    rows: TableCell[][]  # One cell array per row; actions normalize each row to the column count. An unmarked cell stores as the plain string (canonical).
-[action] structured-table.removeColumn(column?: string, columnIndex?: number) -> StructuredTablePatch  # Remove a column by name (column) or position (columnIndex), shrinking every row.
+    columns: TableCell[]  # Updated header cell list including the new column.
+    rows: TableCell[][]  # Updated rows array extended with the fill value.
+  Example:
+    {
+      "columns": ["Key", "Default"],
+      "rows": [["borderWidth", "1px"]]
+    }
+[action] structured-table.removeColumn(column?: string, columnIndex?: integer) -> StructuredTablePatch  # Remove a column by name or position, shrinking every row.
+  column?: string  # Header name of the column to remove. Supply either column or columnIndex.
+  columnIndex?: integer  # Zero-based position of the column to remove. Supply either column or columnIndex.
+  Example call:
+    structured-table.removeColumn({
+      column: "Default",
+    })
   Returns StructuredTablePatch:
-    columns: TableCell[]  # Header cells in order. A TableCell is a plain string or a span array whose closed mark set is bold/italic/strike/code/link.
-    rows: TableCell[][]  # One cell array per row; actions normalize each row to the column count. An unmarked cell stores as the plain string (canonical).
+    columns: TableCell[]  # Updated header cell list without the removed column.
+    rows: TableCell[][]  # Updated rows array with that column stripped from each row.
+  Example:
+    {
+      "columns": ["Key"],
+      "rows": [["borderWidth"]]
+    }
 ```
 
 ## Doc Renderer
 
-The read surface and the editor at rest share one grid look. The table is a panel that shrinks to its content inside a thin outer border in the strong rule color. The header row is ink text at weight 600 on a sunken fill, over a 2px header rule. Strong 1px rules split the body rows, and a hover wash marks the current row. The first column's sans cells are ink at weight 500, so a reader can scan the row titles.
+Read and edit views share one bordered grid with a sunken, weight-600 header row over a 2px rule. Strong 1px rules split body rows, and a hover wash highlights the active row. First-column sans cells render at weight 500 for fast row scanning.
 
-Column rules are `0px` wide by default, so only row rules show. A theme that widens them with `--docs-table-column-rule-width` gets the row-rule color and opacity unless it sets its own. The block's `title` is never drawn. It only names the table for screen readers through `aria-label`.
+Column rules default to `0px` and inherit row-rule color and opacity when widened through `--docs-table-column-rule-width`. The renderer never prints `title` and passes it only to `aria-label`.
+
+### Column Sizing and Code Spans
 
 Every cell is padded on both sides so text never touches a rule. Columns size to their content, as Block Widths and Lanes describes.
 
@@ -157,11 +218,13 @@ Every cell is padded on both sides so text never touches a rule. Columns size to
 
 - The first column stays pinned when the table scrolls.
 
-The class strings live in `table-classes.ts` and are imported verbatim by both the read renderer (`StructuredTableDocsBlock.ts`) and the editor grid, so the two surfaces cannot drift. Header cells keep a 60px minimum width so a new empty column stays visible. A block with missing or malformed columns renders the invalid-block placeholder. The contract is Doc renderer.
+Both `StructuredTableDocsBlock.ts` and the editable grid import styles from `table-classes.ts` so the two surfaces match. Each header keeps at least 60px of width, and malformed blocks render the invalid-block placeholder.
 
-Inline code in a cell is plain mono with no chip, in the chip ink, 0.5px under the body size. A literal then looks the same whether it fills its cell or sits in a sentence. A code span of up to 40 characters breaks only after a `,` or a `|`, so `--root <path>` stays on one line. `column-layout.ts` holds the column rules, and `cell-render.ts` holds the code rule.
+Inline code in cells renders as plain mono text without a chip, 0.5px under body size. Code spans up to 40 characters break only after `,` or `|`, keeping `--root <path>` on one line. Column rules live in `column-layout.ts`, and code rules live in `cell-render.ts`.
 
-The `layout.table-fit` warning checks each table at stock theme settings, with its text measured in the bundled Inter and IBM Plex Mono faces. Like every layout rule in Lints and Checks, it never blocks a save. It flags two cases:
+### Layout Fit Warnings
+
+The `layout.table-fit` warning checks each table at stock theme settings using bundled Inter and IBM Plex Mono metrics. Like other rules in Lints and Checks, it advises without blocking saves. It flags two cases.
 
 - **On screen**
 
@@ -173,23 +236,23 @@ The `layout.table-fit` warning checks each table at stock theme settings, with i
 
   - Every column gets an equal share of the 688px printable width, and most text wraps anywhere.
 
-  - A code chip piece cannot break, and neither can an inline element in a column that stays on one line. Either one runs into the next column when it is wider than its share.
+  - Unbreakable code pieces and non-wrapping column cells overflow when wider than their column share.
 
-In the editor the block is a ProseMirror atom leaf that swaps in its own editable node view (`editor-node-view.ts`). Cells edit in place, Notion-style, instead of through the generic static atom views. There is no slash-menu entry. Structured tables enter a document through agent ops or existing content.
+In the editor, the block mounts as a ProseMirror atom leaf with an editable `editor-node-view.ts` grid. Structured tables have no slash-menu entry and enter a page through agent ops or existing content.
 
 ### Editing
 
-Notion-style grid controls, revealed on hover.
+Hover controls manage rows and columns inside the editor grid.
 
-- Add bars sit just outside the right edge (column) and bottom edge (row), with a corner square that adds both: click adds one, dragging adds several live (ghost preview plus a count) or removes trailing empty columns/rows.
+- Add bars sit outside the right and bottom edges, plus a corner square that adds both. Click adds one, and drag adds or trims empty tracks.
 
 - Hovering a column shows a six-dot grab handle above it. Body rows get one on the left.
 
-- Clicking a handle selects the whole column or row (a single accent outline) and opens its menu: insert left/right or above/below, move, duplicate, clear contents, and delete.
+- Click a grab handle to select that track and open its insert, move, duplicate, clear, or delete menu.
 
-- Dragging a handle past a small dead zone reorders it: a semi-transparent preview follows the cursor, the source dims, and an accent drop-indicator line marks the target gap.
+- Drag a handle to reorder it with a live preview, dimmed source, and accent drop line.
 
-- After a single add, focus lands in the new column's header cell or the new row's first cell, the added region flashes accent briefly, and empty header cells show a muted "Column N" placeholder (edit mode only, renumbered with position).
+- Single adds focus the new cell and flash an accent highlight. Empty headers show a muted "Column N" placeholder in edit mode.
 
 Each cell hosts its own mini rich-text editor: a single paragraph carrying the five cell marks, with hard breaks as in-cell newlines.
 
@@ -197,19 +260,19 @@ Each cell hosts its own mini rich-text editor: a single paragraph carrying the f
 
 - Input rules auto-convert `**bold**` and backtick code while typing. The italic and strike input rules are off, matching the main editor.
 
-- Pasting a URL over a selection creates a link. There is no other link UI and no floating toolbar.
+- Pasting a URL over a selection creates a link. Cells use no separate link popover or floating toolbar.
 
-- `Tab`/`Shift-Tab` move between cells (header first, wrapping across rows), `Enter` moves down the column, `Shift-Enter` inserts a newline, `Escape` exits.
+- Use `Tab` or `Shift-Tab` to step across cells, `Enter` to move down, `Shift-Enter` for a newline, and `Escape` to exit.
 
 - `Cmd+A` selects only the cell's contents, never the document. `Cmd+Z` / `Cmd+Shift+Z` commit pending text and forward to the editor's history, so table edits undo and redo like any other.
 
 - The focused cell draws a 2px accent outline plus small gray notches on its column's top edge and row's left edge.
 
-The header row is the `columns` array: it has a column handle but no row handle (it cannot be moved or deleted), and the last remaining column cannot be deleted. Structural actions first commit any focused cell's pending text and apply to the freshest data, so cell edits are never lost or duplicated by a move. Every edit lands as a single `updateBlock` replacing `columns`/`rows` through the standard op pipeline (validation, undo ledger, and auto-save), and agent-facing mutations stay on the typed actions above.
+The header row has column handles only and cannot be deleted, and the editor keeps at least one column. Structural actions commit focused cell edits first so moves preserve text. Every grid edit emits one `updateBlock` op replacing `columns` and `rows` through the standard validation and undo pipeline.
 
 ## Agent Renderer
 
-The agent-facing markdown projection (`agent-view.ts`): an optional `**<title>**` bold line, then a markdown pipe table: header row, `---` separator row, one line per row. A title-only or table-only block renders just the part it has. Cell marks render as inline markdown (`**bold**`, `*italic*`, `~~strike~~`, ``code``, `[text](href)`) so table reads round-trip with table writes. The contract is Agent renderer. The Example table above projects as:
+The agent projection (`agent-view.ts`) prints an optional `**<title>**` line followed by a markdown pipe table. Cell marks project as inline markdown so reads round-trip cleanly with writes. The example table above projects as shown below.
 
 ```markdown
 **docs-system-classic theme structured-table overrides**
@@ -227,34 +290,45 @@ The agent-facing markdown projection (`agent-view.ts`): an optional `**<title>**
 
 ## Theme
 
-This block's theme file is `components/structured-table.json` in the active theme folder. By default that folder is the Global theme at `~/.local/state/codecaine-docs/themes/global/`. A repo `themes/<id>/` folder is active only when the host serves no Global theme. Every value is one string for both modes or a `{ light, dark }` pair, validated against `THEME_TOKEN_REGISTRY`. The registry is kind-aware: each key declares color, length, or number, so the workbench theme rail renders a color picker or a bounded slider (min/max/step from the registry) per key. Lengths carry a px unit, and opacities are bare numbers. The contract is Theming.
+This block reads `components/structured-table.json` from the active theme folder, defaulting to the Global theme at `~/.local/state/codecaine-docs/themes/global/`. Each value is one string or a `{ light, dark }` pair validated against `THEME_TOKEN_REGISTRY`. The registry declares 31 color, length, and number tokens for the style rail. See Theming for the contract.
 
-| Key | CSS variable | Kind | Notes |
-| --- | --- | --- | --- |
-| border | --docs-table-border | color | Outer wrapper border (default: the strong rule, --docs-border-strong) |
-| headerBg | --docs-table-header-bg | color | Header row background (default: the sunken fill, --docs-sunken) |
-| headerFg | --docs-table-header-fg | color | Header text color (default: ink) |
-| headerRule | --docs-table-header-rule | color | Header rule color (default: the strong rule) |
-| headerRuleWidth | --docs-table-header-rule-width | length | Header rule thickness (default 2px) |
-| headerRuleOpacity | --docs-table-header-rule-opacity | number | Header rule opacity (default 1) |
-| rowRule | --docs-table-row-rule | color | Row rule color (default: the strong rule) |
-| rowRuleWidth | --docs-table-row-rule-width | length | Row rule thickness (default 1px) |
-| rowRuleOpacity | --docs-table-row-rule-opacity | number | Row rule opacity (default 1) |
-| columnRule | --docs-table-column-rule | color | Column rule color (falls back to rowRule) |
-| columnRuleWidth | --docs-table-column-rule-width | length | Column rule thickness (default 0px, so no column rules) |
-| columnRuleOpacity | --docs-table-column-rule-opacity | number | Column rule opacity (falls back to rowRuleOpacity) |
-| cellPaddingY | --docs-table-cell-pad-y | length | Vertical cell padding (default 4px) |
-| cellPaddingX | --docs-table-cell-pad-x | length | Horizontal cell padding on each side (default 12px) |
-| fontSize | --docs-table-font-size | length | Cell text size (default 13.5px, and headers follow it) |
-| leadFg | --docs-table-lead-fg | color | Text color of the first column's sans cells (default: ink) |
-| leadWeight | --docs-table-lead-weight | number | Weight of the first column's sans cells (default 500) |
-| handleRadius | --docs-table-handle-radius | length | Corner radius of the column/row grab handles (default 3px) |
-| handleOffset | --docs-table-handle-offset | length | How far outside the table edge the grab handles sit (default 12px) |
-| selectionPadding | --docs-table-selection-pad | length | Outward padding of the column/row selection outline (default 3px) |
+| Key | CSS variable | Styles |
+| --- | --- | --- |
+| border | --docs-table-border | Outer table border color |
+| borderWidth | --docs-table-border-width | Outer border thickness (0 to 4px) |
+| radius | --docs-table-radius | Outer corner radius (follows global radius) |
+| bg | --docs-table-bg | Table body background color |
+| headerBg | --docs-table-header-bg | Header row background color |
+| headerFg | --docs-table-header-fg | Header text color |
+| headerTextSize | --docs-table-header-text-size | Header text size (10 to 24px) |
+| headerWeight | --docs-table-header-weight | Header font weight (300 to 900) |
+| headerRule | --docs-table-header-rule | Header bottom rule color |
+| headerRuleWidth | --docs-table-header-rule-width | Header bottom rule thickness (0 to 4px) |
+| headerRuleOpacity | --docs-table-header-rule-opacity | Header rule opacity (0 to 1, default 1) |
+| rowRule | --docs-table-row-rule | Body row divider color |
+| rowRuleWidth | --docs-table-row-rule-width | Body row divider thickness (0 to 3px) |
+| rowRuleOpacity | --docs-table-row-rule-opacity | Body row divider opacity (0 to 1, default 1) |
+| columnRule | --docs-table-column-rule | Column divider color (defaults to rowRule) |
+| columnRuleWidth | --docs-table-column-rule-width | Column divider thickness (default 0px) |
+| columnRuleOpacity | --docs-table-column-rule-opacity | Column divider opacity (defaults to rowRuleOpacity) |
+| rowHoverBg | --docs-table-row-hover-bg | Body row hover background wash color |
+| cellPaddingY | --docs-table-cell-pad-y | Vertical cell padding (4 to 24px) |
+| cellPaddingX | --docs-table-cell-pad-x | Horizontal cell padding (8 to 32px) |
+| rowMinHeight | --docs-table-row-min-height | Minimum body row height (0 to 96px) |
+| fontSize | --docs-table-font-size | Body cell font size (10 to 24px) |
+| lineHeight | --docs-table-line-height | Cell line height multiplier (1 to 2.2) |
+| bodyWeight | --docs-table-body-weight | Body cell font weight (300 to 900) |
+| fg | --docs-table-fg | Body cell text color |
+| keyFg | --docs-table-key-fg | First-column mono identifier color |
+| leadFg | --docs-table-lead-fg | First-column sans title color |
+| leadWeight | --docs-table-lead-weight | First-column sans title weight (300 to 900) |
+| handleRadius | --docs-table-handle-radius | Grab handle corner radius (0 to 10px) |
+| handleOffset | --docs-table-handle-offset | Grab handle offset from table edge (4 to 20px) |
+| selectionPadding | --docs-table-selection-pad | Selection outline outward padding (default 3px) |
 
 ## Agent Adapter
 
-The family uses the default adapter: no agent of its own and no forwarding authority. All five actions carry a local apply. On the wire an edit is a `componentAction` op (one of the generic doc ops) naming the block, the action key, and params. The kernel (`doc-ops.ts`) resolves the action from the registry, validates params against the action's schema, runs apply, and executes the returned patch through the standard `updateBlock` path. The undo inverse is an ordinary `updateBlock`. Structural work on the table as a block, such as insert, move, and delete, stays on the generic ops. The contract is Agent adapter.
+The family uses the default adapter with local apply handlers for all five actions. Each edit travels as a `componentAction` op naming the block, action key, and parameters. The kernel (`doc-ops.ts`) validates parameters, runs apply, and commits the returned patch through `updateBlock`. See Agent adapter for the contract.
 
 Edit cells through the actions, never by hand-patching the `rows` array. Actions validate, normalize row widths, and return undo inverses.
 
@@ -264,13 +338,13 @@ These block-specific checks run under Lints and Checks when an agent writes or c
 
 **Block Lints and Checks**
 
-| Rule ID | Engine | Policy | What It Checks |
-| --- | --- | --- | --- |
-| `structured-table.cell-density` | Rules | Gate | Keep every table cell to 40 words or fewer |
-| `structured-table.column-cap` | Rules | Gate | Keep structured tables to at most 6 columns |
-| `structured-table.empty-rows` | Rules | Gate | Include at least one data row in every structured table |
-| `structured-table.header-names` | Rules | Gate | Give every column a unique, non-empty header label |
-| `layout.table-fit` | Rules | Advise | Keep column headers short and cells concise so the table fits the wide lane |
-| `structured-table.single-row` | Rules | Advise | Use a sentence, callout, or state-shape for one item unless comparing multiple items |
-| `judge.table-prose-duplication` | Judge | Advise | Do not restate table rows as prose bullets above or below the table |
-| `judge.table-wrong-block` | Judge | Advise | Use state-shape for nested field definitions, file-tree for directory listings, and process-outline for sequential |
+| Rule ID | Enforcement | What It Checks |
+| --- | --- | --- |
+| `structured-table.cell-density` | Rules gate | Keep every table cell to 40 words or fewer |
+| `structured-table.column-cap` | Rules gate | Keep structured tables to at most 6 columns |
+| `structured-table.empty-rows` | Rules gate | Include at least one data row in every structured table |
+| `structured-table.header-names` | Rules gate | Give every column a unique, non-empty header label |
+| `layout.table-fit` | Rules advise | Keep column headers short and cells concise so the table fits the wide lane |
+| `structured-table.single-row` | Rules advise | Use a sentence, callout, or state-shape for one item unless comparing multiple items |
+| `judge.table-prose-duplication` | Judge advise | Do not restate table rows as prose bullets above or below the table |
+| `judge.table-wrong-block` | Judge advise | Use state-shape for nested field definitions, file-tree for folder listings, and process-outline for sequences |

@@ -83,7 +83,7 @@
       "props": {},
       "text": [
         {
-          "insert": "This tree is the panel that "
+          "insert": "This tree shows the panel that "
         },
         {
           "insert": "OutlineRows",
@@ -95,13 +95,17 @@
           "insert": " in "
         },
         {
-          "insert": "packages/docs-viewer/src/components/outline-rows/OutlineRows.tsx",
+          "insert": "packages/docs-viewer/src/components/outline-rows/OutlineRows.ts",
           "attributes": {
-            "code": true
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-viewer/src/components/outline-rows/OutlineRows.ts"
+            }
           }
         },
         {
-          "insert": " draws for a component-tree block. The root's source is its definition, and every other source is the line that renders the row. The tree leaves out the "
+          "insert": " builds with Effect UI for a component-tree block. The root cites its definition, and every other source cites its render line. The tree omits the "
         },
         {
           "insert": "section",
@@ -119,7 +123,7 @@
           }
         },
         {
-          "insert": " and rows "
+          "insert": ", and rows "
         },
         {
           "insert": "div",
@@ -128,7 +132,7 @@
           }
         },
         {
-          "insert": " wrappers, because no part the reader needs hangs off them."
+          "insert": " wrappers."
         }
       ],
       "children": []
@@ -139,90 +143,90 @@
       "props": {
         "nodes": [
           {
-            "text": "<OutlineRows id={id} rows={rows} flavor={flavor}>",
             "comment": "one panel of code rows",
-            "source": "packages/docs-viewer/src/components/outline-rows/OutlineRows.tsx:333",
             "nodes": [
               {
-                "text": "<TreeHead icon={head.icon} title={head.title} />",
                 "comment": "family tile and block title",
-                "source": "packages/docs-viewer/src/components/outline-rows/OutlineRows.tsx:355"
+                "source": "packages/docs-viewer/src/components/outline-rows/OutlineRows.ts:381",
+                "text": "TreeHead(h, { icon: head.icon(h), title: head.title })"
               },
               {
-                "text": "flat.length === 0",
                 "kind": "branch",
                 "nodes": [
                   {
-                    "text": "<div className=\"docs-tree__empty\">",
                     "comment": "the (no rows) line",
-                    "source": "packages/docs-viewer/src/components/outline-rows/OutlineRows.tsx:366"
+                    "source": "packages/docs-viewer/src/components/outline-rows/OutlineRows.ts:397",
+                    "text": "h.div.class(\"docs-tree__empty\")"
                   }
-                ]
+                ],
+                "text": "flat.length === 0"
               },
               {
-                "text": "else",
                 "kind": "branch",
                 "nodes": [
                   {
-                    "text": "<div className=\"docs-tree__row\">",
                     "comment": "one per row, depth first",
-                    "source": "packages/docs-viewer/src/components/outline-rows/OutlineRows.tsx:372",
                     "nodes": [
                       {
-                        "text": "diff",
-                        "kind": "branch",
                         "comment": "some row in the block changed",
+                        "kind": "branch",
                         "nodes": [
                           {
-                            "text": "<TreeMark change={row.change} />",
                             "comment": "the +, − or ~ gutter glyph",
-                            "source": "packages/docs-viewer/src/components/outline-rows/OutlineRows.tsx:383"
+                            "source": "packages/docs-viewer/src/components/outline-rows/OutlineRows.ts:414",
+                            "text": "TreeMark(h, { change: row.change })"
                           }
-                        ]
+                        ],
+                        "text": "diff"
                       },
                       {
-                        "text": "<TreeGuides guides={guides} />",
                         "comment": "elbow and pipe guides",
-                        "source": "packages/docs-viewer/src/components/outline-rows/OutlineRows.tsx:388"
+                        "source": "packages/docs-viewer/src/components/outline-rows/OutlineRows.ts:419",
+                        "text": "TreeGuides(h, { guides })"
                       },
                       {
-                        "text": "branch",
                         "kind": "branch",
                         "nodes": [
                           {
-                            "text": "<BranchMark text={branchText(row.text)} flavor={flavor} />",
                             "comment": "the ? before a condition",
-                            "source": "packages/docs-viewer/src/components/outline-rows/OutlineRows.tsx:392"
+                            "source": "packages/docs-viewer/src/components/outline-rows/OutlineRows.ts:422",
+                            "text": "BranchMark(h, { text: branchText(row.text), flavor })"
                           }
-                        ]
+                        ],
+                        "text": "branch"
                       },
                       {
-                        "text": "row.comment",
                         "kind": "branch",
                         "nodes": [
                           {
-                            "text": "<span className=\"docs-tree__note\">",
                             "comment": "the comment beside or under the code",
-                            "source": "packages/docs-viewer/src/components/outline-rows/OutlineRows.tsx:400"
+                            "source": "packages/docs-viewer/src/components/outline-rows/OutlineRows.ts:427",
+                            "text": "h.span.class(\"docs-tree__note\")"
                           }
-                        ]
+                        ],
+                        "text": "row.comment"
                       },
                       {
-                        "text": "source",
                         "kind": "branch",
                         "nodes": [
                           {
-                            "text": "<span className=\"docs-tree__src\">",
                             "comment": "the file and line chip",
-                            "source": "packages/docs-viewer/src/components/outline-rows/OutlineRows.tsx:402"
+                            "source": "packages/docs-viewer/src/components/outline-rows/OutlineRows.ts:430",
+                            "text": "h.span.class(\"docs-tree__src\")"
                           }
-                        ]
+                        ],
+                        "text": "source"
                       }
-                    ]
+                    ],
+                    "source": "packages/docs-viewer/src/components/outline-rows/OutlineRows.ts:401",
+                    "text": "h.div.class(\"docs-tree__row\")"
                   }
-                ]
+                ],
+                "text": "else"
               }
-            ]
+            ],
+            "source": "packages/docs-viewer/src/components/outline-rows/OutlineRows.ts:356",
+            "text": "OutlineRows(h, { key: block.id, props })"
           }
         ]
       },
@@ -278,16 +282,16 @@
       "props": {},
       "text": [
         {
-          "insert": "Copy each component row from the JSX at its render site, such as "
+          "insert": "Copy each component row from its render site, such as "
         },
         {
-          "insert": "<TreeHead icon={head.icon} title={head.title} />",
+          "insert": "TreeHead(h, { icon, title })",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": "."
+          "insert": " in Effect UI or JSX tags in JSX repos."
         }
       ],
       "children": []
@@ -298,7 +302,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Keep at most 3 props on a row, the ones that pass data, children or a render callback to a row in the tree. Drop the other props with no marker, because a bare "
+          "insert": "Keep at most 3 props that pass data, children, or callbacks. Drop other props without a bare "
         },
         {
           "insert": "…",
@@ -307,7 +311,7 @@
           }
         },
         {
-          "insert": " is not valid JSX."
+          "insert": " marker."
         }
       ],
       "children": []
@@ -365,16 +369,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Put a child that a parent renders through a callback prop, such as "
-        },
-        {
-          "insert": "renderCanvas={renderCanvas}",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", under the component that calls the callback. Keep that prop on the parent row."
+          "insert": "Place a callback-rendered child under the component that invokes the callback. Keep that callback prop on the parent row."
         }
       ],
       "children": []
@@ -385,7 +380,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Draw a child that reaches the tree by 2 paths, such as a provider slot and a render callback, under each parent that creates it. Give each copy the source line of its own path."
+          "insert": "Draw a child rendered from two paths under each parent that creates it. Give each copy its own path's source line."
         }
       ],
       "children": []
@@ -435,7 +430,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Give each arm of an if/else, a ternary or an early-return chain its own branch row. Write each later test in a chain as "
+          "insert": "Give each arm of an if/else, ternary, or early-return chain its own branch row. Label later arms "
         },
         {
           "insert": "else if",
@@ -444,7 +439,7 @@
           }
         },
         {
-          "insert": " plus its condition, and the last arm as "
+          "insert": ", "
         },
         {
           "insert": "else",
@@ -453,7 +448,7 @@
           }
         },
         {
-          "insert": ", or as "
+          "insert": ", or "
         },
         {
           "insert": "default",
@@ -462,7 +457,7 @@
           }
         },
         {
-          "insert": " in a switch."
+          "insert": "."
         }
       ],
       "children": []
@@ -484,7 +479,7 @@
       "props": {},
       "text": [
         {
-          "insert": "In a chain of 3 or more arms, keep an arm that renders nothing as a branch row with no children and the comment "
+          "insert": "In a chain of 3 or more arms, keep an empty arm as a childless branch row. Add the comment "
         },
         {
           "insert": "renders nothing",
@@ -533,7 +528,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Leave out an intrinsic element such as "
+          "insert": "Omit wrapper elements like "
         },
         {
           "insert": "div",
@@ -560,7 +555,7 @@
           }
         },
         {
-          "insert": " or "
+          "insert": ", or "
         },
         {
           "insert": "nav",
@@ -569,7 +564,7 @@
           }
         },
         {
-          "insert": ", and move its component children up to its depth. Keep it when the brief names the part it draws, or when children slot into it."
+          "insert": " and lift their children. Keep a wrapper only when it names a part or slot."
         }
       ],
       "children": []
@@ -613,7 +608,7 @@
           "insert": "Give the root row the source of its own definition, such as "
         },
         {
-          "insert": "OutlineRows.tsx:333",
+          "insert": "OutlineRows.ts:356",
           "attributes": {
             "code": true
           }
@@ -630,7 +625,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Give every other row the line in its parent's file that renders it. A row that a "
+          "insert": "Give every other row the line in its parent file that renders it. A row inside a "
         },
         {
           "insert": "map",
@@ -639,7 +634,7 @@
           }
         },
         {
-          "insert": " callback renders takes the line of its JSX."
+          "insert": " callback cites its render call."
         }
       ],
       "children": []
@@ -661,7 +656,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Give a branch row a comment only when it adds a fact its condition does not state, such as what the user did to reach that case."
+          "insert": "Give a branch row a comment only when it adds a fact beyond the condition. For example, state the user action that reaches it."
         }
       ],
       "children": []
@@ -739,48 +734,49 @@
       "id": "ct-state-shape",
       "type": "state-shape",
       "props": {
+        "example": "{\n  \"nodes\": [\n    {\n      \"text\": \"OutlineRows(h, { key: block.id, props })\",\n      \"comment\": \"one panel of code rows\",\n      \"source\": \"packages/docs-viewer/src/components/outline-rows/OutlineRows.ts:356\",\n      \"nodes\": [\n        {\n          \"text\": \"TreeHead(h, { icon: head.icon(h), title: head.title })\",\n          \"comment\": \"family tile and block title\",\n          \"source\": \"packages/docs-viewer/src/components/outline-rows/OutlineRows.ts:381\"\n        },\n        {\n          \"text\": \"flat.length === 0\",\n          \"kind\": \"branch\",\n          \"nodes\": [\n            {\n              \"text\": \"h.div.class(\\\"docs-tree__empty\\\")\",\n              \"comment\": \"the (no rows) line\",\n              \"source\": \"packages/docs-viewer/src/components/outline-rows/OutlineRows.ts:397\"\n            }\n          ]\n        }\n      ]\n    }\n  ]\n}",
         "fields": [
           {
-            "name": "nodes",
-            "type": "ComponentTreeRow[]",
             "description": "Top-level nodes, drawn top to bottom.",
             "fields": [
               {
+                "description": "The component or hook call, written as code. Nonempty.",
                 "name": "text",
-                "type": "string",
-                "description": "The component or hook call, written as code. Nonempty."
+                "type": "string"
               },
               {
+                "description": "Defaults to component. A branch is a condition row that can own nodes. Give each arm of an if/else or ternary its own branch row with the source condition, and write the last arm as else.",
                 "name": "kind",
-                "type": "\"component\" | \"hook\" | \"branch\"",
                 "required": false,
-                "description": "Defaults to component. A branch is a condition row that may own nodes. Give each arm of an if/else or a ternary its own branch row with the source's own condition, such as descriptor, and write the last arm as else. The reader then sees which nodes render in which case."
+                "type": "\"component\" | \"hook\" | \"branch\""
               },
               {
+                "description": "Short note in the aligned comment column.",
                 "name": "comment",
-                "type": "string",
                 "required": false,
-                "description": "Short note in the aligned comment column."
+                "type": "string"
               },
               {
+                "description": "Diff state: gutter marker and row tint.",
                 "name": "change",
-                "type": "\"added\" | \"modified\" | \"removed\"",
                 "required": false,
-                "description": "Diff state: gutter marker and row tint."
+                "type": "\"added\" | \"modified\" | \"removed\""
               },
               {
+                "description": "Where the row lives, \"path:line\".",
                 "name": "source",
-                "type": "string",
                 "required": false,
-                "description": "Where the row lives, \"path:line\"."
+                "type": "string"
               },
               {
+                "description": "Children, drawn one level deeper.",
                 "name": "nodes",
-                "type": "ComponentTreeRow[]",
                 "required": false,
-                "description": "Children, drawn one level deeper."
+                "type": "ComponentTreeRow[]"
               }
-            ]
+            ],
+            "name": "nodes",
+            "type": "ComponentTreeRow[]"
           }
         ],
         "name": "ComponentTreeState",
@@ -1059,7 +1055,7 @@
           }
         },
         {
-          "insert": ", and the whole state is checked against "
+          "insert": ", and the whole state validates against "
         },
         {
           "insert": "ComponentTreeState",
@@ -1068,7 +1064,7 @@
           }
         },
         {
-          "insert": " before it persists."
+          "insert": " before saving."
         }
       ],
       "children": []
@@ -1079,123 +1075,129 @@
       "props": {
         "operations": [
           {
-            "name": "component-tree.insertRow",
+            "description": "Insert a node row at an index path. The last index picks the sibling position, and earlier indices walk nodes from the root. Returns a revalidated props patch.",
+            "exampleCall": "component-tree.insertRow({\n  path: [0, 0],\n  row: {\n    text: \"TreeHead(h, { icon: head.icon(h), title: head.title })\",\n    source: \"packages/docs-viewer/src/components/outline-rows/OutlineRows.ts:381\"\n  }\n})",
             "kind": "action",
-            "description": "Insert a node row (with optional nested `nodes`) at an index path: the last element is the insert position among the addressed sibling list, preceding elements walk `nodes` from the root.",
+            "name": "component-tree.insertRow",
             "params": [
               {
+                "description": "Index path. [i] inserts among roots, and [a, ..., i] inserts under the node addressed by the prefix.",
                 "name": "path",
-                "type": "integer[]",
                 "required": true,
-                "description": "Index path. [i] inserts at position i among the roots, [a, ..., i] at position i under the node addressed by the prefix."
+                "type": "integer[]"
               },
               {
+                "description": "Node row to insert, with optional nested nodes.",
                 "name": "row",
-                "type": "ComponentTreeRow",
-                "required": true
+                "required": true,
+                "type": "ComponentTreeRow"
               }
             ],
-            "returns": "Props patch { nodes }, revalidated against ComponentTreeState"
+            "returns": "{ nodes: ComponentTreeRow[] }"
           },
           {
-            "name": "component-tree.updateRow",
+            "description": "Patch the node row at an index path. Omitted fields stay, null clears an optional field, and nested nodes stay untouched. Returns a revalidated props patch.",
+            "exampleCall": "component-tree.updateRow({\n  path: [0, 0],\n  patch: { comment: \"family tile and block title\" }\n})",
             "kind": "action",
-            "description": "Patch the node row at an index path. Omitted fields stay. Null clears an optional field. Nested `nodes` are untouched.",
+            "name": "component-tree.updateRow",
             "params": [
               {
+                "description": "Index path of the node, for example [0, 2] for the third child of the first root.",
                 "name": "path",
-                "type": "integer[]",
                 "required": true,
-                "description": "Index path of the node, e.g. [0, 2] for the third child of the first root."
+                "type": "integer[]"
               },
               {
-                "name": "patch",
-                "type": "object",
-                "required": true,
                 "description": "Partial row. Null clears an optional field.",
                 "fields": [
                   {
+                    "description": "Replacement row text, written as code.",
                     "name": "text",
-                    "type": "string",
                     "required": false,
-                    "description": "Replacement row text, written as code."
+                    "type": "string"
                   },
                   {
+                    "description": "Row kind (\"component\" | \"hook\" | \"branch\"). Null clears it.",
                     "name": "kind",
-                    "type": "\"component\" | \"hook\" | \"branch\" | null",
                     "required": false,
-                    "description": "Row kind (\"component\" | \"hook\" | \"branch\"). Null clears it."
+                    "type": "\"component\" | \"hook\" | \"branch\" | null"
                   },
                   {
+                    "description": "Aligned comment. Null clears it.",
                     "name": "comment",
-                    "type": "string | null",
                     "required": false,
-                    "description": "Aligned comment. Null clears it."
+                    "type": "string | null"
                   },
                   {
+                    "description": "Diff state (\"added\" | \"modified\" | \"removed\"). Null clears it.",
                     "name": "change",
-                    "type": "\"added\" | \"modified\" | \"removed\" | null",
                     "required": false,
-                    "description": "Diff state (\"added\" | \"modified\" | \"removed\"). Null clears it."
+                    "type": "\"added\" | \"modified\" | \"removed\" | null"
                   },
                   {
+                    "description": "Source location \"path:line\". Null clears it.",
                     "name": "source",
-                    "type": "string | null",
                     "required": false,
-                    "description": "Source location \"path:line\". Null clears it."
+                    "type": "string | null"
                   }
-                ]
+                ],
+                "name": "patch",
+                "required": true,
+                "type": "object"
               }
             ],
-            "returns": "Props patch { nodes }, revalidated against ComponentTreeState"
+            "returns": "{ nodes: ComponentTreeRow[] }"
           },
           {
+            "description": "Remove the node row at an index path together with its nested nodes. Returns a revalidated props patch.",
+            "exampleCall": "component-tree.removeRow({ path: [0, 1] })",
+            "kind": "action",
             "name": "component-tree.removeRow",
-            "kind": "action",
-            "description": "Remove the node row at an index path, together with its nested `nodes`.",
             "params": [
               {
+                "description": "Index path of the node to remove, for example [0, 2].",
                 "name": "path",
-                "type": "integer[]",
                 "required": true,
-                "description": "Index path of the node to remove, e.g. [0, 2]."
+                "type": "integer[]"
               }
             ],
-            "returns": "Props patch { nodes }, revalidated against ComponentTreeState"
+            "returns": "{ nodes: ComponentTreeRow[] }"
           },
           {
-            "name": "component-tree.moveRow",
+            "description": "Move the node row at from (with nested nodes) to to. Resolves to after detaching the row. Returns a revalidated props patch.",
+            "exampleCall": "component-tree.moveRow({ from: [0, 2], to: [0, 0] })",
             "kind": "action",
-            "description": "Move the node row at `from` (with its nested `nodes`) to the insert position `to`. `to` is interpreted against the tree AFTER the row is removed.",
+            "name": "component-tree.moveRow",
             "params": [
               {
+                "description": "Index path of the node to move.",
                 "name": "from",
-                "type": "integer[]",
                 "required": true,
-                "description": "Index path of the node to move."
+                "type": "integer[]"
               },
               {
+                "description": "Insertion index path (last element is insert position), resolved after detaching the row.",
                 "name": "to",
-                "type": "integer[]",
                 "required": true,
-                "description": "Insertion index path (last element = insert position), resolved after the row is detached."
+                "type": "integer[]"
               }
             ],
-            "returns": "Props patch { nodes }, revalidated against ComponentTreeState"
+            "returns": "{ nodes: ComponentTreeRow[] }"
           },
           {
-            "name": "component-tree.setRows",
+            "description": "Swap the entire node tree for the given rows. Returns a revalidated props patch.",
+            "exampleCall": "component-tree.setRows({\n  rows: [{ text: \"OutlineRows(h, { key: block.id, props })\", source: \"packages/docs-viewer/src/components/outline-rows/OutlineRows.ts:356\" }]\n})",
             "kind": "action",
-            "description": "Bulk replace: swap the entire node tree for the given rows.",
+            "name": "component-tree.setRows",
             "params": [
               {
+                "description": "Complete replacement node tree with nested nodes. An empty array empties the block.",
                 "name": "rows",
-                "type": "ComponentTreeRow[]",
                 "required": true,
-                "description": "Complete replacement node tree (nested via `nodes`). An empty array empties the block."
+                "type": "ComponentTreeRow[]"
               }
             ],
-            "returns": "Props patch { nodes }, revalidated against ComponentTreeState"
+            "returns": "{ nodes: ComponentTreeRow[] }"
           }
         ]
       },
@@ -1229,9 +1231,13 @@
           "insert": " in "
         },
         {
-          "insert": "packages/docs-viewer/src/components/outline-rows/OutlineRows.tsx",
+          "insert": "packages/docs-viewer/src/components/outline-rows/OutlineRows.ts",
           "attributes": {
-            "code": true
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-viewer/src/components/outline-rows/OutlineRows.ts"
+            }
           }
         },
         {
@@ -1255,7 +1261,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Each node is one row with box-drawing guides. Its tokens take the code theme's TSX colors, VS Code Dark+ by default."
+          "insert": "Each node is one row with box-drawing guides. Its tokens take the code theme's TypeScript and JSX syntax colors, VS Code Dark+ by default."
         }
       ],
       "children": []
@@ -1286,16 +1292,16 @@
       "props": {},
       "text": [
         {
-          "insert": "Comments line up in one column. A source chip shows the shortest path tail that tells the block's files apart, such as "
+          "insert": "Comments line up in one column. A source chip shows the shortest path tail that separates the files, such as "
         },
         {
-          "insert": "AppShell/index.tsx:73",
+          "insert": "AppShell/index.ts:73",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": ", and the full path is its tooltip."
+          "insert": ", with the full path in its tooltip."
         }
       ],
       "children": []
@@ -1324,7 +1330,7 @@
           }
         },
         {
-          "insert": " or "
+          "insert": ", or "
         },
         {
           "insert": "~",
@@ -1333,7 +1339,25 @@
           }
         },
         {
-          "insert": " gutter mark and a row tint."
+          "insert": " gutter mark and a row tint. Every color reads the shared 31-token "
+        },
+        {
+          "insert": "outline-rows",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " theme entry ("
+        },
+        {
+          "insert": "components/outline-rows.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ")."
         }
       ],
       "children": []
@@ -1506,101 +1530,93 @@
       "props": {
         "columns": [
           "Rule ID",
-          "Engine",
-          "Policy",
+          "Mode",
           "What It Checks"
         ],
         "rows": [
           [
             [
               {
-                "insert": "component-tree.bare-ellipsis",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "component-tree.bare-ellipsis"
               }
             ],
-            "Rules",
-            "Gate",
-            "Avoid bare ellipses in component-tree opening JSX tags. Drop unneeded props with no marker"
+            "Rules · Gate",
+            "Avoid bare ellipses in component-tree opening JSX tags. Drop unneeded props with no marker."
           ],
           [
             [
               {
-                "insert": "component-tree.branch-empty",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "component-tree.branch-empty"
               }
             ],
-            "Rules",
-            "Gate",
-            "Give every component-tree branch row at least one nested child node"
+            "Rules · Gate",
+            "Give every component-tree branch row at least one nested child node."
           ],
           [
             [
               {
-                "insert": "component-tree.branch-prefix",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "component-tree.branch-prefix"
               }
             ],
-            "Rules",
-            "Gate",
-            "Omit any leading '? ' from component-tree branch row text because the renderer adds"
+            "Rules · Gate",
+            "Omit any leading \"? \" from component-tree branch row text because the renderer adds the marker."
           ],
           [
             [
               {
-                "insert": "component-tree.empty-nodes",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "component-tree.empty-nodes"
               }
             ],
-            "Rules",
-            "Gate",
-            "Include at least one node row in every component-tree block"
+            "Rules · Gate",
+            "Include at least one node row in every component-tree block."
           ],
           [
             [
               {
-                "insert": "component-tree.memo-hook",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "component-tree.memo-hook"
               }
             ],
-            "Rules",
-            "Gate",
-            "Do not add useMemo or useCallback rows to a component-tree. Mention memoization in prose"
+            "Rules · Gate",
+            "Do not add useMemo or useCallback rows to a component-tree. Mention memoization in prose."
           ],
           [
             [
               {
-                "insert": "component-tree.source-format",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "component-tree.source-format"
               }
             ],
-            "Rules",
-            "Gate",
-            "Format component-tree source fields as repo-relative path:line (or path:start-end) references"
+            "Rules · Gate",
+            "Format component-tree source fields as repo-relative path:line (or path:start-end) references."
           ],
           [
             [
               {
-                "insert": "component-tree.comment-length",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "component-tree.comment-length"
               }
             ],
-            "Rules",
-            "Advise",
-            "Keep aligned component-tree row comments to 18 words or fewer"
+            "Rules · Advise",
+            "Keep aligned component-tree row comments to 18 words or fewer."
           ]
         ],
         "title": "Block Lints and Checks"

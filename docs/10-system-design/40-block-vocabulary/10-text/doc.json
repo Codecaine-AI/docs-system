@@ -10,7 +10,6 @@
       "props": {},
       "children": [
         "b-rich-text-overview-intro-2",
-        "component-worked-example-rule",
         "b-rich-text-overview-type-paragraph-4",
         "b-rich-text-overview-type-heading-5",
         "b-rich-text-overview-type-list-item-6",
@@ -18,8 +17,10 @@
         "b-rich-text-overview-type-divider-9",
         "b-rich-text-overview-media-lead",
         "b-rich-text-overview-type-image-10",
+        "grid-doc-1789403404163-0",
         "b-rich-text-overview-type-video-11",
         "b-rich-text-html-type",
+        "b-rich-text-app-embed-type",
         "b-rtfam-example-h-23",
         "b-rtfam-example-intro-24",
         "b-rtfam-ex-heading-25",
@@ -50,12 +51,10 @@
         "b-rtfam-agentrender-h-40",
         "b-20-rich-text-bridges-out-15",
         "b-20-rich-text-bridges-in-16",
-        "b-rtfam-agent-note-37",
         "b-rtfam-theming-h-38",
         "b-rich-text-overview-theming-note-12",
         "b-rtfam-adapter-h-41",
-        "b-rtfam-adapter-p-42",
-        "grid-doc-1789403404163-0"
+        "b-rtfam-adapter-p-42"
       ]
     },
     "b-rich-text-overview-intro-2": {
@@ -77,17 +76,6 @@
         },
         {
           "insert": "."
-        }
-      ],
-      "children": []
-    },
-    "component-worked-example-rule": {
-      "id": "component-worked-example-rule",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "When creating or revising a worked component example, show the relevant state shape with a concrete instance, the real operation signature, and its returned shape beside example data. Use one consistent scenario across all three. Verify fields and return semantics against source. Identify whether the result is a props patch, full state, or response envelope. For void, primitive, or event results, document the actual result or payload instead of inventing an object. Descriptions should add non-obvious information."
         }
       ],
       "children": []
@@ -177,7 +165,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Bullets, numbered lists, and checklist tasks, nesting via children."
+          "insert": "Bullets, numbered lists, and checklist tasks that nest through child blocks."
         }
       ],
       "children": []
@@ -413,6 +401,26 @@
       ],
       "children": []
     },
+    "grid-doc-1789403404163-0": {
+      "id": "grid-doc-1789403404163-0",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Image Grid",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/40-block-vocabulary/20-media-and-embeds/20-image-grid"
+            }
+          }
+        },
+        {
+          "insert": " groups labeled image comparisons in responsive columns."
+        }
+      ],
+      "children": []
+    },
     "b-rich-text-overview-type-video-11": {
       "id": "b-rich-text-overview-type-video-11",
       "type": "list-item",
@@ -463,6 +471,26 @@
       ],
       "children": []
     },
+    "b-rich-text-app-embed-type": {
+      "id": "b-rich-text-app-embed-type",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "App Embed",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/40-block-vocabulary/20-media-and-embeds/50-app-embed"
+            }
+          }
+        },
+        {
+          "insert": " mounts a declared repo app view in a sandboxed iframe."
+        }
+      ],
+      "children": []
+    },
     "b-rtfam-example-h-23": {
       "id": "b-rtfam-example-h-23",
       "type": "heading",
@@ -495,7 +523,7 @@
       },
       "text": [
         {
-          "insert": "A level-3 Heading"
+          "insert": "A Level-3 Heading"
         }
       ],
       "children": []
@@ -574,7 +602,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A list item; nesting runs through child list-item blocks."
+          "insert": "A list item nests through child list-item blocks."
         }
       ],
       "children": [
@@ -631,7 +659,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The family's internal state is rich text itself: an array of Delta JSON spans in the block's text field. Each span is a string insert plus an optional attributes object. There is no other inline model, no HTML, no nested marks tree. A span either has an attribute or it does not."
+          "insert": "The family's internal state is rich text: an array of Delta JSON spans in the block's text field. Each span holds a string insert and an optional attributes object. The model uses no HTML and no nested mark tree. Each span either carries an attribute or omits it."
         }
       ],
       "children": []
@@ -644,49 +672,53 @@
         "example": "[\n  {\n    \"insert\": \"Validated by \"\n  },\n  {\n    \"insert\": \"validateDocDocument\",\n    \"attributes\": {\n      \"code\": true,\n      \"reference\": {\n        \"kind\": \"source\",\n        \"path\": \"packages/docs-model/src/doc-schema.ts\"\n      }\n    }\n  },\n  {\n    \"insert\": \".\"\n  }\n]",
         "fields": [
           {
+            "description": "The span text. For a reference span, this string is the label shown to readers.",
             "name": "insert",
-            "type": "string",
-            "description": "The span's text; for a reference span, the display text."
+            "type": "string"
           },
           {
-            "name": "attributes",
-            "type": "object",
-            "required": false,
-            "description": "Marks on this span; an empty object is dropped on canonicalization.",
+            "description": "Marks on this span. Canonicalization drops an empty object.",
             "fields": [
               {
+                "description": "Applies bold styling to the span.",
                 "name": "bold",
-                "type": "true",
-                "required": false
+                "required": false,
+                "type": "true"
               },
               {
+                "description": "Applies italic styling to the span.",
                 "name": "italic",
-                "type": "true",
-                "required": false
+                "required": false,
+                "type": "true"
               },
               {
+                "description": "Applies strikethrough styling to the span.",
                 "name": "strike",
-                "type": "true",
-                "required": false
+                "required": false,
+                "type": "true"
               },
               {
+                "description": "Renders the span as an inline code chip.",
                 "name": "code",
-                "type": "true",
-                "required": false
+                "required": false,
+                "type": "true"
               },
               {
+                "description": "Outbound URL mark.",
                 "name": "link",
-                "type": "string",
                 "required": false,
-                "description": "Outbound URL mark."
+                "type": "string"
               },
               {
+                "description": "Page or source mention chip holding a kind and repo-relative path.",
                 "name": "reference",
-                "type": "SpectreRef",
                 "required": false,
-                "description": "Doc or code mention chip; kind plus repo-relative path."
+                "type": "SpectreRef"
               }
-            ]
+            ],
+            "name": "attributes",
+            "required": false,
+            "type": "object"
           }
         ],
         "name": "DeltaSpan",
@@ -703,19 +735,19 @@
       "props": {
         "annotations": [
           {
-            "lines": "3,5",
             "label": "Marks",
-            "note": "Rich text is delta spans. Marks are literal true flags when present; absent marks are simply absent."
+            "lines": "3,5",
+            "note": "Rich text is delta spans. Marks are literal true flags when present and absent when off."
           },
           {
-            "lines": "6",
             "label": "Outbound link",
+            "lines": "6",
             "note": "link is the external URL mark on the span that carries it."
           },
           {
-            "lines": "11-14",
             "label": "Reference chip",
-            "note": "reference carries the shared SpectreRef identity for doc mentions and canvas links alike: kind is doc or source, path is corpus-relative. The span's insert is the display text."
+            "lines": "11-14",
+            "note": "reference carries the shared SpectreRef identity for page mentions and canvas links. The span insert sets the visible label."
           }
         ],
         "language": "json"
@@ -852,7 +884,7 @@
           }
         },
         {
-          "insert": " is a non-empty string URL for outbound destinations, external sites, mailto, anything the repo does not own. Internal identity is different: pointing at a doc or a source file uses the "
+          "insert": " is a non-empty URL string for outbound destinations outside the repo. Pointing at a page or source file uses the "
         },
         {
           "insert": "reference",
@@ -861,7 +893,7 @@
           }
         },
         {
-          "insert": " attribute. It renders as a chip in the viewer and feeds the backlink index."
+          "insert": " attribute instead. The viewer renders it as a chip and feeds the backlink index."
         }
       ],
       "children": []
@@ -918,7 +950,16 @@
       },
       "text": [
         {
-          "insert": "SpectreRef is the single reference identity shared by doc.json delta "
+          "insert": "SpectreRef is the single reference identity shared by "
+        },
+        {
+          "insert": "doc.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " delta "
         },
         {
           "insert": "reference",
@@ -936,7 +977,16 @@
           }
         },
         {
-          "insert": ". It lives in docs-model as the neutral home. The canvas project imports the type and aliases its on-disk link target to it. docs-model itself never imports from the canvas, so the dependency points one way."
+          "insert": ". It lives in "
+        },
+        {
+          "insert": "docs-model",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " so the canvas package imports it without creating a cycle."
         }
       ],
       "children": []
@@ -947,7 +997,16 @@
       "props": {},
       "text": [
         {
-          "insert": "The object carries no display text. A reference span's insert is the display, for a doc reference, the target's name. When and how to link is "
+          "insert": "The reference object holds no label text. The span's "
+        },
+        {
+          "insert": "insert",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " string sets the visible label, using the target page's title for page links. See "
         },
         {
           "insert": "cross-doc linking",
@@ -959,7 +1018,7 @@
           }
         },
         {
-          "insert": "'s subject."
+          "insert": " for linking rules."
         }
       ],
       "children": []
@@ -983,7 +1042,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Whether a type carries delta text is a per-type fact, declared as "
+          "insert": "Each component state definition declares "
         },
         {
           "insert": "carriesText",
@@ -992,7 +1051,7 @@
           }
         },
         {
-          "insert": " in the component state definitions. Text means prose only for the rich-text flow types. For "
+          "insert": " to mark if a block type holds delta text. Delta text holds prose for rich-text flow types. For "
         },
         {
           "insert": "code",
@@ -1001,7 +1060,16 @@
           }
         },
         {
-          "insert": " the delta text is the source payload, and marks are not meaningful there."
+          "insert": " and "
+        },
+        {
+          "insert": "pseudocode",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", delta text holds source lines without inline marks."
         }
       ],
       "children": []
@@ -1024,12 +1092,12 @@
           ],
           [
             "true",
-            "code",
-            "Source payload: the fenced code body. Spans are plain inserts."
+            "code, pseudocode",
+            "Source or pseudocode lines. Spans are plain text inserts."
           ],
           [
             "false",
-            "divider, image, image-grid, video, html, structured-table, file-tree, state-shape, interaction-surface, sequence, canvas, process-outline",
+            "divider, image, image-grid, video, html, app-embed, structured-table, state-shape, interaction-surface, file-tree, file-explorer, call-stack, component-tree, process-outline, stack, sequence, canvas, chart",
             "No text key. All state lives in typed props."
           ]
         ],
@@ -1151,7 +1219,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Outbound, spans render to inline markdown for the agent surface. A reference renders as its span text, the target's name, falling back to the reference path; no link syntax, because the render is a greppable terminal artifact."
+          "insert": "Outbound, spans project to inline markdown for the agent surface. A reference prints its span text and falls back to its path. The projection omits link syntax so terminal searches match clean text."
         }
       ],
       "children": []
@@ -1171,7 +1239,7 @@
           }
         },
         {
-          "insert": " tokenizes a line of inline markdown back into spans, covering exactly the inline vocabulary above. Link classification is deliberate: an href resolving under "
+          "insert": " tokenizes inline markdown back into spans. An href under "
         },
         {
           "insert": "docs/",
@@ -1193,7 +1261,7 @@
           }
         },
         {
-          "insert": " reference, a source-code-looking path becomes "
+          "insert": " reference, a source path becomes "
         },
         {
           "insert": "kind: \"source\"",
@@ -1202,7 +1270,7 @@
           }
         },
         {
-          "insert": ", and everything else stays a plain "
+          "insert": ", and other URLs stay "
         },
         {
           "insert": "link",
@@ -1211,18 +1279,7 @@
           }
         },
         {
-          "insert": " mark."
-        }
-      ],
-      "children": []
-    },
-    "b-rtfam-agent-note-37": {
-      "id": "b-rtfam-agent-note-37",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Per-type agent guidance lives on each type page."
+          "insert": " marks. Per-type agent rules live on each child page."
         }
       ],
       "children": []
@@ -1297,7 +1354,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The family uses the default adapter: no agent of its own. Edits arrive as generic ops over blocks and delta text; nothing forwards to an external authority. The contract is "
+          "insert": "The family uses the default adapter with no dedicated agent. Edits arrive as generic block operations and delta text updates. Nothing forwards to an external authority. The contract is "
         },
         {
           "insert": "Agent adapter",
@@ -1310,26 +1367,6 @@
         },
         {
           "insert": "."
-        }
-      ],
-      "children": []
-    },
-    "grid-doc-1789403404163-0": {
-      "id": "grid-doc-1789403404163-0",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Image Grid",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/40-block-vocabulary/20-media-and-embeds/20-image-grid"
-            }
-          }
-        },
-        {
-          "insert": " groups labeled image comparisons in responsive columns."
         }
       ],
       "children": []

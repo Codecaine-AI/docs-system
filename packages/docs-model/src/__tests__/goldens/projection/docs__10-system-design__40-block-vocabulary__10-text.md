@@ -1,7 +1,5 @@
 The rich-text component owns text flow blocks and media embeds. Text pages and structured-table live here, while media and embed pages live in Media and Embeds.
 
-When creating or revising a worked component example, show the relevant state shape with a concrete instance, the real operation signature, and its returned shape beside example data. Use one consistent scenario across all three. Verify fields and return semantics against source. Identify whether the result is a props patch, full state, or response envelope. For void, primitive, or event results, document the actual result or payload instead of inventing an object. Descriptions should add non-obvious information.
-
 - paragraph
 
   - The default flow block.
@@ -12,7 +10,7 @@ When creating or revising a worked component example, show the relevant state sh
 
 - list-item
 
-  - Bullets, numbered lists, and checklist tasks, nesting via children.
+  - Bullets, numbered lists, and checklist tasks that nest through child blocks.
 
 - callout
 
@@ -32,21 +30,25 @@ The media and embed blocks (image, image-grid, video, html, and app-embed) are d
 
   - Bundle-asset image in a framed panel with a full-screen viewer.
 
+- Image Grid groups labeled image comparisons in responsive columns.
+
 - video
 
   - File or provider-URL embed with caption.
 
 - HTML renders a self-contained HTML/CSS artifact in an isolated iframe.
 
+- App Embed mounts a declared repo app view in a sandboxed iframe.
+
 ## Example
 
 The blocks below are live instances of the family's core types, rendered the same way as any corpus content.
 
-### A level-3 Heading
+### A Level-3 Heading
 
 A paragraph carries **bold**, *italic*, ~~strike~~, and `code` marks, [an outbound link](https://example.com), and a reference chip to the block vocabulary.
 
-- A list item; nesting runs through child list-item blocks.
+- A list item nests through child list-item blocks.
 
   - A nested list item.
 
@@ -56,19 +58,19 @@ A paragraph carries **bold**, *italic*, ~~strike~~, and `code` marks, [an outbou
 
 ## State Schema
 
-The family's internal state is rich text itself: an array of Delta JSON spans in the block's text field. Each span is a string insert plus an optional attributes object. There is no other inline model, no HTML, no nested marks tree. A span either has an attribute or it does not.
+The family's internal state is rich text: an array of Delta JSON spans in the block's text field. Each span holds a string insert and an optional attributes object. The model uses no HTML and no nested mark tree. Each span either carries an attribute or omits it.
 
 **DeltaSpan** — packages/docs-model/src/doc-schema.ts#DeltaSpan
 
 ```
-insert: string  # The span's text; for a reference span, the display text.
-attributes?: object  # Marks on this span; an empty object is dropped on canonicalization.
-  bold?: true
-  italic?: true
-  strike?: true
-  code?: true
+insert: string  # The span text. For a reference span, this string is the label shown to readers.
+attributes?: object  # Marks on this span. Canonicalization drops an empty object.
+  bold?: true  # Applies bold styling to the span.
+  italic?: true  # Applies italic styling to the span.
+  strike?: true  # Applies strikethrough styling to the span.
+  code?: true  # Renders the span as an inline code chip.
   link?: string  # Outbound URL mark.
-  reference?: SpectreRef  # Doc or code mention chip; kind plus repo-relative path.
+  reference?: SpectreRef  # Page or source mention chip holding a kind and repo-relative path.
 ```
 
 ```json
@@ -112,9 +114,9 @@ attributes?: object  # Marks on this span; an empty object is dropped on canonic
   { "insert": "." }
 ]
 ```
-> **L3,5 (Marks):** Rich text is delta spans. Marks are literal true flags when present; absent marks are simply absent.
+> **L3,5 (Marks):** Rich text is delta spans. Marks are literal true flags when present and absent when off.
 > **L6 (Outbound link):** link is the external URL mark on the span that carries it.
-> **L11-14 (Reference chip):** reference carries the shared SpectreRef identity for doc mentions and canvas links alike: kind is doc or source, path is corpus-relative. The span's insert is the display text.
+> **L11-14 (Reference chip):** reference carries the shared SpectreRef identity for page mentions and canvas links. The span insert sets the visible label.
 
 ### The Four Marks
 
@@ -126,7 +128,7 @@ attributes?: object  # Marks on this span; an empty object is dropped on canonic
 
 ### Links and Reference Chips
 
-`link` is a non-empty string URL for outbound destinations, external sites, mailto, anything the repo does not own. Internal identity is different: pointing at a doc or a source file uses the `reference` attribute. It renders as a chip in the viewer and feeds the backlink index.
+`link` is a non-empty URL string for outbound destinations outside the repo. Pointing at a page or source file uses the `reference` attribute instead. The viewer renders it as a chip and feeds the backlink index.
 
 ### SpectreRef, the Shared Reference Identity
 
@@ -142,21 +144,21 @@ attributes?: object  # Marks on this span; an empty object is dropped on canonic
 > **L3 (Repo-relative):** path is always repo-relative — no registry ids, no absolute paths in v1.
 > **L4-6 (Optional precision):** symbol, line, and section narrow the target.
 
-> **One link model** — SpectreRef is the single reference identity shared by doc.json delta `reference` spans and canvas `links[].target`. It lives in docs-model as the neutral home. The canvas project imports the type and aliases its on-disk link target to it. docs-model itself never imports from the canvas, so the dependency points one way.
+> **One link model** — SpectreRef is the single reference identity shared by `doc.json` delta `reference` spans and canvas `links[].target`. It lives in `docs-model` so the canvas package imports it without creating a cycle.
 
-The object carries no display text. A reference span's insert is the display, for a doc reference, the target's name. When and how to link is cross-doc linking's subject.
+The reference object holds no label text. The span's `insert` string sets the visible label, using the target page's title for page links. See cross-doc linking for linking rules.
 
 ### Which Types Carry Text
 
-Whether a type carries delta text is a per-type fact, declared as `carriesText` in the component state definitions. Text means prose only for the rich-text flow types. For `code` the delta text is the source payload, and marks are not meaningful there.
+Each component state definition declares `carriesText` to mark if a block type holds delta text. Delta text holds prose for rich-text flow types. For `code` and `pseudocode`, delta text holds source lines without inline marks.
 
 **Text carriers**
 
 | carriesText | types | what text means |
 | --- | --- | --- |
 | true | paragraph, heading, list-item, callout | Prose: marks, links, and reference chips all apply. |
-| true | code | Source payload: the fenced code body. Spans are plain inserts. |
-| false | divider, image, image-grid, video, html, structured-table, file-tree, state-shape, interaction-surface, sequence, canvas, process-outline | No text key. All state lives in typed props. |
+| true | code, pseudocode | Source or pseudocode lines. Spans are plain text inserts. |
+| false | divider, image, image-grid, video, html, app-embed, structured-table, state-shape, interaction-surface, file-tree, file-explorer, call-stack, component-tree, process-outline, stack, sequence, canvas, chart | No text key. All state lives in typed props. |
 
 ## Typed Actions
 
@@ -179,11 +181,9 @@ The rich-text types have one typed action, `list-item.setChecked`, which sets a 
 
 ## Agent Renderer
 
-Outbound, spans render to inline markdown for the agent surface. A reference renders as its span text, the target's name, falling back to the reference path; no link syntax, because the render is a greppable terminal artifact.
+Outbound, spans project to inline markdown for the agent surface. A reference prints its span text and falls back to its path. The projection omits link syntax so terminal searches match clean text.
 
-Inbound, `markdown-to-delta.ts` tokenizes a line of inline markdown back into spans, covering exactly the inline vocabulary above. Link classification is deliberate: an href resolving under `docs/` becomes a `kind: "doc"` reference, a source-code-looking path becomes `kind: "source"`, and everything else stays a plain `link` mark.
-
-Per-type agent guidance lives on each type page.
+Inbound, `markdown-to-delta.ts` tokenizes inline markdown back into spans. An href under `docs/` becomes a `kind: "doc"` reference, a source path becomes `kind: "source"`, and other URLs stay `link` marks. Per-type agent rules live on each child page.
 
 ## Theme
 
@@ -191,6 +191,4 @@ Each type has its own theme file, see the Theme section on every type page, and 
 
 ## Agent Adapter
 
-The family uses the default adapter: no agent of its own. Edits arrive as generic ops over blocks and delta text; nothing forwards to an external authority. The contract is Agent adapter.
-
-- Image Grid groups labeled image comparisons in responsive columns.
+The family uses the default adapter with no dedicated agent. Edits arrive as generic block operations and delta text updates. Nothing forwards to an external authority. The contract is Agent adapter.
