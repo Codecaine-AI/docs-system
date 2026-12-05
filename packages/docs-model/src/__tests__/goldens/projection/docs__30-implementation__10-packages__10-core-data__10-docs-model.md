@@ -1,141 +1,59 @@
-The runtime-neutral schema authority for `doc.json`: one definition of document state, valid mutations, canonical bytes, discovery metadata, and agent-facing Markdown, shared by the viewer, server, and CLI. Source: `packages/docs-model`.
+This pure TypeScript package owns document schemas, the typed op kernel, the component registry, layout metrics, and Markdown projection. Source lives in packages/docs-model.
 
 ## Governed By
 
-The data model: the shapes, invariants, block contract, and serialization the package realizes.
+Six design pages define the contracts that this package enforces.
 
-Block vocabulary: the block roster and per-family element definitions.
+- Data Model defines the canonical document envelope, block tree, and serialization bytes.
 
-The mutation model: the op algebra, inverses, and undo semantics behind `doc-ops.ts`.
+- Block Vocabulary specifies the 24 block types, their props schemas, and their typed actions.
 
-Lints and Checks defines the three layout rules, and Block Widths and Lanes defines the page lanes whose widths the layout module records.
+- Mutation Model and Lints and Checks govern the op kernel, inverse generation, and lint rules.
 
-Text Measurement defines the bundled faces, the measuring backends, and the conditions under which a width is exact.
+- Block Widths and Text Measurement govern lane caps and exact width measurement.
 
 ## Decisions
 
-### One Format Crosses Three Runtimes
+### Fixed Authority Modules
 
-- **Decision**
+Each format contract lives in one module under packages/docs-model/src. Consumers import these modules instead of writing parallel validators or serializers.
 
-  - The package stays free of React, TipTap, DOM, document filesystem, network, and host application code.
+| Module | Contract Owned |
+| --- | --- |
+| `doc-schema.ts` | Envelope, 24 block types, validation, traversal, and canonical serializer. |
+| `doc-ops.ts` | Typed op kernel, block updates, and inverse op generation. |
+| `annotations-schema.ts` | Annotation sidecar schema and stable target fingerprints. |
+| `discovery.ts` | Agent discovery metadata and block capability descriptions. |
+| `project-markdown.ts` | Markdown projection paired with delta conversion helpers. |
 
-  - Its schema, operation, serialization, and Markdown contracts stay in memory.
+### Zero UI or Host Dependencies
 
-- **Why**
+The package imports zero browser UI frameworks, zero DOM libraries, and zero filesystem or HTTP modules. One validation and serialization path runs identically in browsers, Bun servers, and CLI commands.
 
-  - The browser viewer, Bun server, and CLI consume one definition. Moving any runtime dependency into the model would make the shared contract unusable in at least one consumer.
+- import-boundaries.test.ts rejects host-app imports and blocks React and TipTap imports across the package.
 
-  - Per-runtime copies of the format were rejected.
+- Diagram imports from canvas and sequence use only their `/agent-schema` leaf entry points.
 
-- **Applies to**
+### Vertical Component Bundles and Boot Checks
 
-  - The rule covers every current and future module in `packages/docs-model/src`. `import-boundaries.test.ts` enforces it.
+Fifteen component bundles live under packages/docs-model/src/components, with shared primitives in `shared/`. Each bundle packs `manifest.ts`, `state.ts`, `actions/`, and `agent-view.ts` together.
 
-### Format contracts live in fixed authority modules
+- components/index.ts derives `COMPONENT_BY_TYPE`, `ACTION_REGISTRY`, and `EMPTY_STATE_BY_TYPE` from `ALL_COMPONENTS`.
 
-- Decision: Everything the data model defines is defined in this package, one authority module per contract: `src/doc-schema.ts` owns the envelope, full-document validation, traversal order, and the canonical serializer; `src/doc-ops.ts` owns the typed operation kernel and inverses; `src/annotations-schema.ts` owns the sidecar schema; `src/discovery.ts` owns agent discovery; and `src/project-markdown.ts` with `src/markdown-to-delta.ts` and `src/delta-markdown.ts` own the agent-facing text forms. Consumers call these modules; they do not reimplement validation or serialization.
+- components/checks.ts validates full block-type coverage, unique actions, and valid blank states at import time.
 
-- Why: Canonical bytes and hashes only work if every write path round-trips through one validator and one serializer. Scattering those contracts across consumers was rejected because a second implementation drifts and pollutes diffs and hashes.
+- Canvas and sequence actions lift external schemas through `actions/lift.ts` and `shared/lift-diagram-operations.ts`.
 
-- Applies to: `packages/docs-model/src`. A new format contract lands here as its own module, never inside a consumer package.
+- Text-carrying blocks edit through core ops, with `list-item.setChecked` as the sole typed props action exception.
 
-### One component, one vertical bundle folder
+### Layout Geometry and Text Measurement
 
-- Decision: Each block component is a vertical bundle folder under `packages/docs-model/src/components` holding `manifest.ts` (ownership), `state.ts` (a closed TypeBox schema over props), `actions/` (typed actions), and `agent-view.ts` (state to Markdown). Shared primitives live in `components/shared/`.
+Geometry constants and fit lints live under packages/docs-model/src/layout so viewers, PDF export, and lints never drift apart.
 
-- Why: State, update logic, and the agent render travel together, so adding a type touches one bundle per home instead of scattered files. Rejected: role-grouped layout (all schemas together, all actions together), which spreads one component across the tree.
+- metrics.ts defines the lane caps at stock body size: text 675 px, code 990 px, wide 1100 px, and full uncapped.
 
-- Applies to: `packages/docs-model/src/components/*`. Every future block component follows the same bundle shape.
+- block-width.ts, inline-measure.ts, and table-columns.ts feed the fit lints in rules.ts and lint/index.ts.
 
-### Registration Is an Explicit Allow-List
+- Drift tests in docs-viewer and docs-workbench compare CSS variables against `metrics.ts`.
 
-- **Decision**
-
-  - `packages/docs-model/src/components/index.ts` keeps the `ALL_COMPONENTS` allow-list and folds it into the type, action, state, and agent-view registries.
-
-  - `packages/docs-model/src/components/checks.ts` runs at module load and throws on ownership, schema, action, or authority drift.
-
-  - A new component registers by adding its bundle to `ALL_COMPONENTS` and its types to `DOC_BLOCK_TYPES`. Discovery then serves it to every surface.
-
-- **Why**
-
-  - Controlled extensibility keeps the block set closed and the allow-list a deliberate review point.
-
-  - Run-time plug-in discovery and filesystem-scan auto-registration were rejected.
-
-- **Applies to**
-
-  - The rule covers `index.ts` and `checks.ts`, and every future component and block type.
-
-### Per-Component Typed-Action Modules
-
-- **Decision**
-
-  - A component's typed actions live one file per action under its bundle's `actions/` directory, keyed `<type>.<verb>` and built with `defineComponentAction`.
-
-  - A local action's pure `apply` returns a props patch.
-
-  - Components whose authority is external (canvas and sequence) lift their descriptors from the external package's `agent-schema` in an `actions/lift.ts`. They mark them `forward: { authority }` with no local apply.
-
-  - Named actions exist only for mutations with positional or keyed collection semantics. Scalar props and block text change through `updateBlock`.
-
-    - The one exception is `list-item.setChecked`, a named verb for checklist state that agents can find. It returns the same props patch as `updateBlock`.
-
-- **Why**
-
-  - Actions as data on one registry let any surface list and invoke them, and they make inverses and undo free.
-
-  - Forwarding keeps external schema truth in its owning package instead of redefining it here.
-
-  - Imperative update methods on renderers and local copies of external schemas were rejected.
-
-- **Applies to**
-
-  - The rule covers `packages/docs-model/src/components/*/actions` and every new block action, local or forwarded, in any future component.
-
-### Layout Facts Have One Home
-
-- **Decision**
-
-  - `packages/docs-model/src/layout/metrics.ts` holds the numbers the docs viewer lays blocks out with at stock theme settings. Its lane caps are 675px for text, 990px for code, and 1100px for wide blocks.
-
-  - `block-width.ts` gives each block its width on screen and in PDF export.
-
-  - `inline-measure.ts` measures inline text, bold, links, and code chips in the bundled fonts.
-
-  - `table-columns.ts` copies the viewer's table cell typing and column sizing.
-
-  - The three layout rules are `layout.code-line-width`, `layout.table-fit`, and `layout.stack-detail-fit`. `rules.ts` lists them, and `lint/index.ts` adds them to `lintRules`.
-
-  - Other packages import the module as `@codecaine-ai/docs-model/layout`. PDF export reads `DOCS_DEFAULT_FONTS` from it to set the print fonts.
-
-- **Why**
-
-  - One home keeps every layout rule on the widths the viewer paints, so no rule carries its own copy of a lane width.
-
-  - The viewer and the workbench cannot import the constants, because Tailwind generates CSS only for literal class strings. `packages/docs-viewer/src/__tests__/layout-metrics-drift.test.ts` and `packages/docs-workbench/web/src/__tests__/layout-metrics-drift.test.ts` fail when their copy and this one differ.
-
-- **Applies to**
-
-  - The rule covers `packages/docs-model/src/layout` and every future layout rule. A new stock width joins `metrics.ts` together with a drift-test assertion.
-
-### Text Measuring Goes Through the Core Entry
-
-- **Decision**
-
-  - docs-model imports `@codecaine-ai/text-measure` only through its core entry, which is synchronous and has no WASM or `node:*` imports. The package lives in the canvas repository, in `canvas/packages/text-measure`.
-
-  - Hosts choose the backend. The docs MCP service, docs-cli, and docs-server load HarfBuzz through the `/headless` entry, and the workbench loads the bundled fonts through `/browser`.
-
-  - Without an exact backend, the layout rules run on the default `table` backend and call their widths approximate.
-
-- **Why**
-
-  - The core entry runs in the browser viewer, the Bun server, and the CLI, so the package stays usable in all three runtimes.
-
-  - The `/headless` entry reads font files with `node:fs`, and `/browser` needs a DOM.
-
-- **Applies to**
-
-  - `import-boundaries.test.ts` enforces the rule for every module in `packages/docs-model/src`. It also rejects direct imports of Pretext and harfbuzzjs.
+- Width checks call `@codecaine-ai/text-measure`, defaulting to an approximate table until a Bun host loads HarfBuzz.

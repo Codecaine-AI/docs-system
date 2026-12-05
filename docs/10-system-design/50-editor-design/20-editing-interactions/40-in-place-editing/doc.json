@@ -11,14 +11,17 @@
       "children": [
         "b-inpl-intro",
         "b-inpl-structure-heading",
+        "b-inpl-structure-lead",
         "b-inpl-pattern-table",
         "b-inpl-rule-heading",
+        "b-inpl-rule-lead",
         "b-inpl-rendered",
         "b-inpl-code",
         "b-inpl-table",
         "b-inpl-fallback",
         "b-inpl-open-call",
         "b-inpl-why-heading",
+        "b-inpl-why-lead",
         "b-inpl-why-context",
         "b-inpl-why-history",
         "b-inpl-why-explicit"
@@ -30,7 +33,16 @@
       "props": {},
       "text": [
         {
-          "insert": "Object blocks edit inside the surface where they render. No modal editor replaces the document context. Custom node views add block-specific editing while the outer editor keeps structural authority. This page defines that shared pattern and the read-only fallback for types without it."
+          "insert": "Object blocks edit directly inside the reading surface without modal dialogs. Custom Effect UI node views mounted through "
+        },
+        {
+          "insert": "EffectUiNodeView.make",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " add block-specific editing while the outer editor keeps structural authority. This page defines the three node-view patterns and lists which block types use each one."
         }
       ],
       "children": []
@@ -48,6 +60,35 @@
       ],
       "children": []
     },
+    "b-inpl-structure-lead": {
+      "id": "b-inpl-structure-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Three node-view patterns cover every block type in "
+        },
+        {
+          "insert": "packages/docs-viewer/src/editor/views/node-views.ts",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "callout.ts",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
     "b-inpl-pattern-table": {
       "id": "b-inpl-pattern-table",
       "type": "structured-table",
@@ -55,23 +96,27 @@
         "columns": [
           "Pattern",
           "Outer Editor",
-          "Inside the Block"
+          "Inside the Block",
+          "Live Block Types"
         ],
         "rows": [
           [
             "Editable text node view",
-            "Owns block position, selection, and history",
-            "Edits the block's text and local controls"
+            "Owns block position, selection, text content, and history",
+            "Renders live card chrome and local controls around editable contentDOM",
+            "code, callout"
           ],
           [
             "Editable atom node view",
             "Treats the whole block as one structural leaf",
-            "Owns focused editing islands and writes block state back"
+            "Runs focused Effect UI editing controls and commits block props back",
+            "structured-table, process-outline, image-grid, html, app-embed"
           ],
           [
             "Read-only atom view",
             "Treats the whole block as one structural leaf",
-            "Renders current state without an in-place editor"
+            "Renders current state through the shared AtomBlockView without local editors",
+            "divider, image, video, canvas, sequence, file-tree, interaction-surface, state-shape, stack, call-stack, component-tree, pseudocode, file-explorer, chart"
           ]
         ]
       },
@@ -85,7 +130,18 @@
       },
       "text": [
         {
-          "insert": "The Rule"
+          "insert": "Editing Rules"
+        }
+      ],
+      "children": []
+    },
+    "b-inpl-rule-lead": {
+      "id": "b-inpl-rule-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Four rules govern in-place object editing across the workbench."
         }
       ],
       "children": []
@@ -151,7 +207,19 @@
           }
         },
         {
-          "insert": " node view establishes the text pattern: its content remains editable by the outer editor while the block supplies its own in-place controls."
+          "insert": " and "
+        },
+        {
+          "insert": "callout",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/40-block-vocabulary/10-text/40-callout"
+            }
+          }
+        },
+        {
+          "insert": " node views keep text editable by the outer editor while rendering block chrome and local controls."
         }
       ],
       "children": []
@@ -179,7 +247,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The "
+          "insert": "Editable atoms like "
         },
         {
           "insert": "structured-table",
@@ -191,7 +259,19 @@
           }
         },
         {
-          "insert": " node view places a mini rich-text editor in each cell, but undo and redo remain document-level."
+          "insert": " and "
+        },
+        {
+          "insert": "process-outline",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/40-block-vocabulary/50-flow-and-diagrams/10-process-outline"
+            }
+          }
+        },
+        {
+          "insert": " write edits back through outer editor transactions so undo and redo stay document-level."
         }
       ],
       "children": []
@@ -202,7 +282,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Its block-vocabulary contract owns cell behavior, focus furniture, and commit timing."
+          "insert": "Each block's vocabulary page owns its cell or step behavior, focus furniture, and commit timing."
         }
       ],
       "children": []
@@ -263,12 +343,11 @@
       "type": "callout",
       "props": {
         "kind": "Decision",
-        "title": "Editability Is Per-Type and Deliberate",
         "tone": "decision"
       },
       "text": [
         {
-          "insert": "No general policy grants object types in-place editing. Each editable node view is a deliberate per-type decision. The shared read-only atom view is the designed fallback for every type without one."
+          "insert": "Each editable node view is a deliberate per-type decision rather than an automatic registry feature. Every other atom type renders through the shared read-only view."
         }
       ],
       "children": []
@@ -281,7 +360,18 @@
       },
       "text": [
         {
-          "insert": "Why"
+          "insert": "Design Rationale"
+        }
+      ],
+      "children": []
+    },
+    "b-inpl-why-lead": {
+      "id": "b-inpl-why-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Three goals shape the node-view split."
         }
       ],
       "children": []
@@ -292,7 +382,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The document remains the workspace",
+          "insert": "The document stays the workspace",
           "attributes": {
             "bold": true
           }
@@ -319,7 +409,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Undo remains coherent",
+          "insert": "Undo stays coherent",
           "attributes": {
             "bold": true
           }

@@ -1,23 +1,37 @@
-How the current docs-system code realizes the system design: how the source is organized and why key implementation choices were made. This section is a concise transition from the design into the code.
+This section maps the system design to live source code and records key implementation choices. Use it to find which workspace package or submodule owns each capability.
 
 ## Source Areas
 
-- packages/: the workspace packages, from the document model and the backlinks index to the viewer, the workbench and the command-line dialect. Decisions live under Packages and its per-package children.
+Five top-level repo folders organize the packages, external submodules, themes, and quality-climb harness.
 
-- packages/docs-workbench: the composition host where the server and viewer meet. Host-wiring decisions live under Workbench.
+| Area | Path | Responsibility |
+| --- | --- | --- |
+| Workspace packages | `packages/` | Model, index, server, viewer, CLI, MCP, style, and publish packages. |
+| Workbench host | `packages/docs-workbench` | Composition host joining docs-server, the Effect UI viewer, and PDF export. |
+| External submodules | `external/` | Five submodules: annotations, canvas, design-system, prompt-kit, and sequence. |
+| Quality climb | `evals/`, `hill-climb/` | Fixed AI writer, briefs, and UI Hill Climb adapter scripts. |
+| Themes | `themes/` | Built-in theme folders and component style token defaults. |
 
-- external/ mounts five independently owned submodules: annotations, canvas, sequence, design-system, and prompt-kit. Boundary decisions live under External Canvas and Sequence.
+Each area maps to a dedicated implementation page.
 
-- evals/: the quality-climb writer and its briefs, which UI Hill Climb calls through the adapter in hill-climb/. The method and the results live under Quality Climb.
+- Read Packages for workspace boundaries under packages/.
 
-- themes/: theme folders and component style knobs. Decisions live under Theming.
+- Read Workbench for host wiring in packages/docs-workbench.
+
+- Read External Canvas and Sequence for submodule boundaries under external/.
+
+- Read Quality Climb for the writer in evals/ and the adapter in hill-climb/.
+
+- Read Theming for built-in theme folders and style tokens under themes/.
 
 ## Tier Contract
 
-This tier maps the design to current code and records key implementation choices. System Design owns behavior, state models, and load-bearing schemas. The source files own file-local detail, and point-in-time reports stay outside the docs tree.
+The Implementation tier follows the Code Mapping standard and the Layered layout in Layout Patterns. Four rules govern every page in this tier.
 
-The **inclusion test** is that an entry helps the reader locate how the design is implemented or understand why the code is built this way.
+- System Design owns behavior, state models, and schemas, while Implementation maps those contracts to source code.
 
-Agents adding code either conform to the decisions recorded here or file a proposal to change them: never silently deviate.
+- Source files own file-local detail, and point-in-time reports stay outside the docs tree.
 
-The layer's shape, code links, and rationale follow the optional Code Mapping standard and the Layered layout in Layout Patterns.
+- Every entry must help readers find where the design lives or understand why the code uses that shape.
+
+- Contributors and agents must follow recorded decisions here or stage a proposal before changing them.

@@ -11,10 +11,12 @@
       "children": [
         "central-0",
         "e5c5c2f9-d7c2-4c27-841a-f451895b784d",
+        "central-find-lead",
         "4ded6f8e-87db-4ffe-b9f4-5507ebf03f75",
         "f7a664e0-f005-4888-8895-e35e843c8055",
         "4de1be4c-e2f3-4952-83e3-ec32ac466b2d",
         "central-1",
+        "central-open-lead",
         "central-2",
         "central-3",
         "central-4",
@@ -22,6 +24,7 @@
         "central-6",
         "central-7",
         "central-8",
+        "central-hot-lead",
         "central-9",
         "central-10",
         "central-11",
@@ -77,13 +80,24 @@
       ],
       "children": []
     },
+    "central-find-lead": {
+      "id": "central-find-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Use the local home page to discover and filter corpora on this machine:"
+        }
+      ],
+      "children": []
+    },
     "4ded6f8e-87db-4ffe-b9f4-5507ebf03f75": {
       "id": "4ded6f8e-87db-4ffe-b9f4-5507ebf03f75",
       "type": "list-item",
       "props": {},
       "text": [
         {
-          "insert": "Open the home page. Its first visit starts device discovery and adds supported corpora as it finds them. Existing registrations remain available during the scan."
+          "insert": "Open the home page so its first visit scans this device and adds supported corpora. Existing registrations stay available during the scan."
         }
       ],
       "children": []
@@ -123,7 +137,7 @@
           }
         },
         {
-          "insert": ". Expand discovery notices to inspect inaccessible folders or corpora that require migration, then retry after resolving the reported cause."
+          "insert": ". Expand discovery notices to inspect unreadable folders or unmigrated corpora, then retry after fixing the cause."
         }
       ],
       "children": []
@@ -137,6 +151,17 @@
       "text": [
         {
           "insert": "Open a Project"
+        }
+      ],
+      "children": []
+    },
+    "central-open-lead": {
+      "id": "central-open-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Register or open a workspace from the command line when working outside the home page:"
         }
       ],
       "children": []
@@ -205,7 +230,7 @@
           }
         },
         {
-          "insert": " calls connect to the installed central service. Custom theme locks, theme locations, or kernel settings require "
+          "insert": " calls connect to the installed central service. Custom theme locks, theme folders, or kernel settings must pass "
         },
         {
           "insert": "--standalone",
@@ -214,7 +239,7 @@
           }
         },
         {
-          "insert": " so those options keep their original behavior."
+          "insert": " to keep their original behavior."
         }
       ],
       "children": []
@@ -238,24 +263,52 @@
       "props": {
         "columns": [
           "Action",
-          "Command from the Docs System Checkout"
+          "Command From the Docs System Checkout"
         ],
         "rows": [
           [
             "Inspect readiness and active build",
-            "bun packages/docs-mcp/src/cli.ts background status"
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "bun packages/docs-mcp/src/cli.ts background status"
+              }
+            ]
           ],
           [
             "Start the installed service",
-            "bun packages/docs-mcp/src/cli.ts background start"
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "bun packages/docs-mcp/src/cli.ts background start"
+              }
+            ]
           ],
           [
             "Stop the installed service",
-            "bun packages/docs-mcp/src/cli.ts background stop"
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "bun packages/docs-mcp/src/cli.ts background stop"
+              }
+            ]
           ],
           [
             "Install or replace the signed app",
-            "bun packages/docs-mcp/src/cli.ts background install --workspace /Users/Ford/workspace/codecaine/core --port 4820"
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "bun packages/docs-mcp/src/cli.ts background install --workspace /path/to/core --port 4820"
+              }
+            ]
           ]
         ]
       },
@@ -267,7 +320,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The installation uses "
+          "insert": "The install uses "
         },
         {
           "insert": "/Applications/Codecaine Docs.app",
@@ -285,7 +338,7 @@
           }
         },
         {
-          "insert": ". It starts at login while the user session runs. It does not keep serving while the Mac is asleep or the user is logged out."
+          "insert": ". It starts when you log in and stops serving while the Mac sleeps or while you are logged out."
         }
       ],
       "children": []
@@ -299,6 +352,17 @@
       "text": [
         {
           "insert": "Work With Hot Reload"
+        }
+      ],
+      "children": []
+    },
+    "central-hot-lead": {
+      "id": "central-hot-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The central service hot-reloads docs, viewer assets, and runtime builds on save:"
         }
       ],
       "children": []
@@ -331,7 +395,7 @@
       "props": {},
       "text": [
         {
-          "insert": "If status says "
+          "insert": "If status shows "
         },
         {
           "insert": "waiting-for-authoring-tasks",
@@ -340,7 +404,7 @@
           }
         },
         {
-          "insert": ", wait for the open authoring tasks to expire after 30 idle minutes, or close the active editor draft. The pending build activates when the authority is idle."
+          "insert": ", wait 30 idle minutes or close the active draft. The pending build activates when the service is idle."
         }
       ],
       "children": []
@@ -364,7 +428,7 @@
       },
       "text": [
         {
-          "insert": "Locate Installation State"
+          "insert": "Find Installation State"
         }
       ],
       "children": []
@@ -379,23 +443,58 @@
         ],
         "rows": [
           [
-            "~/.local/state/codecaine-docs/background.log",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "~/.local/state/codecaine-docs/background.log"
+              }
+            ],
             "Startup, build, and viewer diagnostics."
           ],
           [
-            "~/.local/state/codecaine-docs/projects.json",
-            "Persisted project registrations and workspace paths."
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "~/.local/state/codecaine-docs/projects.json"
+              }
+            ],
+            "Saved project registrations and workspace paths."
           ],
           [
-            "~/.local/state/codecaine-docs/builds/",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "~/.local/state/codecaine-docs/builds/"
+              }
+            ],
             "Generated runtime artifacts used for activation and recovery."
           ],
           [
-            "~/.local/state/codecaine-docs/install-backups/",
-            "Previous installation files retained during replacement."
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "~/.local/state/codecaine-docs/install-backups/"
+              }
+            ],
+            "Previous installation files kept during replacement."
           ],
           [
-            "~/.config/codecaine-docs/signing.json",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "~/.config/codecaine-docs/signing.json"
+              }
+            ],
             "Pinned certificate and keychain references."
           ]
         ]
@@ -408,7 +507,25 @@
       "props": {},
       "text": [
         {
-          "insert": "Keep service-token and daemon.json private because they contain the local API credential. Inspect "
+          "insert": "Keep "
+        },
+        {
+          "insert": "service-token",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "daemon.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " private because they hold the local API credential. Inspect "
         },
         {
           "insert": "/api/status",
@@ -417,7 +534,7 @@
           }
         },
         {
-          "insert": " for shareable build and readiness information. Reinstall when changing the native launcher, bundled runtimes, bootstrap, or signing entitlements."
+          "insert": " for shareable build and readiness data. Reinstall when changing the native launcher, bundled runtimes, bootstrap, or signing entitlements."
         }
       ],
       "children": []
@@ -428,7 +545,16 @@
       "props": {},
       "text": [
         {
-          "insert": "If the service stops, run the start command and inspect background.log. If a known process already owns port 4820, stop that process through its own service command before starting Docs. The installer refuses an unrelated port owner."
+          "insert": "If the service stops, run the start command and inspect "
+        },
+        {
+          "insert": "background.log",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". If a known process owns port 4820, stop it through its own command before starting Docs. The installer refuses an unrelated port owner."
         }
       ],
       "children": []

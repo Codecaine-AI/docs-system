@@ -11,40 +11,31 @@
       "children": [
         "b-dm-role",
         "b-dm-gov-h",
-        "b-dm-gov-data",
-        "b-dm-gov-vocab",
-        "b-dm-gov-mut",
-        "b-dm-gov-layout",
-        "b-dm-gov-measure",
+        "p-dm-gov-lead",
+        "li-dm-gov-1",
+        "li-dm-gov-2",
+        "li-dm-gov-3",
+        "li-dm-gov-4",
         "b-dm-decisions-h",
-        "b-dm-pure-h",
-        "b-dm-pure-d",
-        "b-dm-pure-w",
-        "b-dm-pure-a",
-        "b-dm-modules-h",
-        "b-dm-modules-d",
-        "b-dm-modules-w",
-        "b-dm-modules-a",
-        "b-dm-bundle-h",
-        "b-dm-bundle-d",
-        "b-dm-bundle-w",
-        "b-dm-bundle-a",
-        "b-dm-registry-h",
-        "b-dm-registry-d",
-        "b-dm-registry-w",
-        "b-dm-registry-a",
-        "b-dm-actions-h",
-        "b-dm-actions-d",
-        "b-dm-actions-w",
-        "b-dm-actions-a",
-        "b-dm-layout-h",
-        "b-dm-layout-d",
-        "b-dm-layout-w",
-        "b-dm-layout-a",
-        "b-dm-measure-h",
-        "b-dm-measure-d",
-        "b-dm-measure-w",
-        "b-dm-measure-a"
+        "h-dm-modules",
+        "p-dm-modules",
+        "tbl-dm-modules",
+        "h-dm-purity",
+        "p-dm-purity",
+        "li-dm-purity-1",
+        "li-dm-purity-2",
+        "h-dm-components",
+        "p-dm-components",
+        "li-dm-comp-1",
+        "li-dm-comp-2",
+        "li-dm-comp-3",
+        "li-dm-comp-4",
+        "h-dm-layout",
+        "p-dm-layout",
+        "li-dm-layout-1",
+        "li-dm-layout-2",
+        "li-dm-layout-3",
+        "li-dm-layout-4"
       ]
     },
     "b-dm-role": {
@@ -53,24 +44,15 @@
       "props": {},
       "text": [
         {
-          "insert": "The runtime-neutral schema authority for "
-        },
-        {
-          "insert": "doc.json",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ": one definition of document state, valid mutations, canonical bytes, discovery metadata, and agent-facing Markdown, shared by the viewer, server, and CLI. Source: "
+          "insert": "This pure TypeScript package owns document schemas, the typed op kernel, the component registry, layout metrics, and Markdown projection. Source lives in "
         },
         {
           "insert": "packages/docs-model",
           "attributes": {
-            "code": true,
             "reference": {
               "kind": "source",
-              "path": "packages/docs-model"
+              "path": "packages/docs-model",
+              "label": "packages/docs-model"
             }
           }
         },
@@ -93,126 +75,131 @@
       ],
       "children": []
     },
-    "b-dm-gov-data": {
-      "id": "b-dm-gov-data",
+    "p-dm-gov-lead": {
+      "id": "p-dm-gov-lead",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "The data model",
+          "insert": "Six design pages define the contracts that this package enforces."
+        }
+      ],
+      "children": []
+    },
+    "li-dm-gov-1": {
+      "id": "li-dm-gov-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Data Model",
           "attributes": {
             "reference": {
               "kind": "doc",
               "path": "10-system-design/30-data-model",
-              "label": "The data model"
+              "label": "Data Model"
             }
           }
         },
         {
-          "insert": ": the shapes, invariants, block contract, and serialization the package realizes."
+          "insert": " defines the canonical document envelope, block tree, and serialization bytes."
         }
       ],
       "children": []
     },
-    "b-dm-gov-vocab": {
-      "id": "b-dm-gov-vocab",
-      "type": "paragraph",
-      "props": {},
+    "li-dm-gov-2": {
+      "id": "li-dm-gov-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
-          "insert": "Block vocabulary",
+          "insert": "Block Vocabulary",
           "attributes": {
             "reference": {
               "kind": "doc",
               "path": "10-system-design/40-block-vocabulary",
-              "label": "Block vocabulary"
+              "label": "Block Vocabulary"
             }
           }
         },
         {
-          "insert": ": the block roster and per-family element definitions."
+          "insert": " specifies the 24 block types, their props schemas, and their typed actions."
         }
       ],
       "children": []
     },
-    "b-dm-gov-mut": {
-      "id": "b-dm-gov-mut",
-      "type": "paragraph",
-      "props": {},
+    "li-dm-gov-3": {
+      "id": "li-dm-gov-3",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
-          "insert": "The mutation model",
+          "insert": "Mutation Model",
           "attributes": {
             "reference": {
               "kind": "doc",
               "path": "10-system-design/30-data-model/50-mutation-model",
-              "label": "The mutation model"
+              "label": "Mutation Model"
             }
           }
         },
         {
-          "insert": ": the op algebra, inverses, and undo semantics behind "
+          "insert": " and "
         },
-        {
-          "insert": "doc-ops.ts",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
-        }
-      ],
-      "children": []
-    },
-    "b-dm-gov-layout": {
-      "id": "b-dm-gov-layout",
-      "type": "paragraph",
-      "props": {},
-      "text": [
         {
           "insert": "Lints and Checks",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/10-doc-standards/60-lints-and-checks"
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks",
+              "label": "Lints and Checks"
             }
           }
         },
         {
-          "insert": " defines the three layout rules, and "
-        },
-        {
-          "insert": "Block Widths and Lanes",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/50-editor-design/40-visual-system/50-block-widths"
-            }
-          }
-        },
-        {
-          "insert": " defines the page lanes whose widths the layout module records."
+          "insert": " govern the op kernel, inverse generation, and lint rules."
         }
       ],
       "children": []
     },
-    "b-dm-gov-measure": {
-      "id": "b-dm-gov-measure",
-      "type": "paragraph",
-      "props": {},
+    "li-dm-gov-4": {
+      "id": "li-dm-gov-4",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
       "text": [
+        {
+          "insert": "Block Widths",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/50-editor-design/40-visual-system/50-block-widths",
+              "label": "Block Widths"
+            }
+          }
+        },
+        {
+          "insert": " and "
+        },
         {
           "insert": "Text Measurement",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/50-editor-design/40-visual-system/60-text-measurement"
+              "path": "10-system-design/50-editor-design/40-visual-system/60-text-measurement",
+              "label": "Text Measurement"
             }
           }
         },
         {
-          "insert": " defines the bundled faces, the measuring backends, and the conditions under which a width is exact."
+          "insert": " govern lane caps and exact width measurement."
         }
       ],
       "children": []
@@ -230,315 +217,222 @@
       ],
       "children": []
     },
-    "b-dm-pure-h": {
-      "id": "b-dm-pure-h",
+    "h-dm-modules": {
+      "id": "h-dm-modules",
       "type": "heading",
       "props": {
         "level": 3
       },
       "text": [
         {
-          "insert": "One Format Crosses Three Runtimes"
+          "insert": "Fixed Authority Modules"
         }
       ],
       "children": []
     },
-    "b-dm-pure-d": {
-      "id": "b-dm-pure-d",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Decision",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-dm-pure-d-1",
-        "b-dm-pure-d-2"
-      ]
-    },
-    "b-dm-pure-d-1": {
-      "id": "b-dm-pure-d-1",
-      "type": "list-item",
+    "p-dm-modules": {
+      "id": "p-dm-modules",
+      "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "The package stays free of React, TipTap, DOM, document filesystem, network, and host application code."
-        }
-      ],
-      "children": []
-    },
-    "b-dm-pure-d-2": {
-      "id": "b-dm-pure-d-2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Its schema, operation, serialization, and Markdown contracts stay in memory."
-        }
-      ],
-      "children": []
-    },
-    "b-dm-pure-w": {
-      "id": "b-dm-pure-w",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Why",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-dm-pure-w-1",
-        "b-dm-pure-w-2"
-      ]
-    },
-    "b-dm-pure-w-1": {
-      "id": "b-dm-pure-w-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The browser viewer, Bun server, and CLI consume one definition. Moving any runtime dependency into the model would make the shared contract unusable in at least one consumer."
-        }
-      ],
-      "children": []
-    },
-    "b-dm-pure-w-2": {
-      "id": "b-dm-pure-w-2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Per-runtime copies of the format were rejected."
-        }
-      ],
-      "children": []
-    },
-    "b-dm-pure-a": {
-      "id": "b-dm-pure-a",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Applies to",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-dm-pure-a-1"
-      ]
-    },
-    "b-dm-pure-a-1": {
-      "id": "b-dm-pure-a-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The rule covers every current and future module in "
+          "insert": "Each format contract lives in one module under "
         },
         {
           "insert": "packages/docs-model/src",
           "attributes": {
-            "code": true,
             "reference": {
               "kind": "source",
-              "path": "packages/docs-model/src"
+              "path": "packages/docs-model/src",
+              "label": "packages/docs-model/src"
             }
           }
         },
         {
-          "insert": ". "
-        },
+          "insert": ". Consumers import these modules instead of writing parallel validators or serializers."
+        }
+      ],
+      "children": []
+    },
+    "tbl-dm-modules": {
+      "id": "tbl-dm-modules",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Module",
+          "Contract Owned"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "doc-schema.ts"
+              }
+            ],
+            "Envelope, 24 block types, validation, traversal, and canonical serializer."
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "doc-ops.ts"
+              }
+            ],
+            "Typed op kernel, block updates, and inverse op generation."
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "annotations-schema.ts"
+              }
+            ],
+            "Annotation sidecar schema and stable target fingerprints."
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "discovery.ts"
+              }
+            ],
+            "Agent discovery metadata and block capability descriptions."
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "project-markdown.ts"
+              }
+            ],
+            "Markdown projection paired with delta conversion helpers."
+          ]
+        ]
+      },
+      "children": []
+    },
+    "h-dm-purity": {
+      "id": "h-dm-purity",
+      "type": "heading",
+      "props": {
+        "level": 3
+      },
+      "text": [
+        {
+          "insert": "Zero UI or Host Dependencies"
+        }
+      ],
+      "children": []
+    },
+    "p-dm-purity": {
+      "id": "p-dm-purity",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The package imports zero browser UI frameworks, zero DOM libraries, and zero filesystem or HTTP modules. One validation and serialization path runs identically in browsers, Bun servers, and CLI commands."
+        }
+      ],
+      "children": []
+    },
+    "li-dm-purity-1": {
+      "id": "li-dm-purity-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
         {
           "insert": "import-boundaries.test.ts",
           "attributes": {
-            "code": true,
             "reference": {
               "kind": "source",
-              "path": "import-boundaries.test.ts"
+              "path": "import-boundaries.test.ts",
+              "label": "import-boundaries.test.ts"
             }
           }
         },
         {
-          "insert": " enforces it."
+          "insert": " rejects host-app imports and blocks React and TipTap imports across the package."
         }
       ],
       "children": []
     },
-    "b-dm-modules-h": {
-      "id": "b-dm-modules-h",
+    "li-dm-purity-2": {
+      "id": "li-dm-purity-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Diagram imports from canvas and sequence use only their "
+        },
+        {
+          "insert": "/agent-schema",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " leaf entry points."
+        }
+      ],
+      "children": []
+    },
+    "h-dm-components": {
+      "id": "h-dm-components",
       "type": "heading",
       "props": {
         "level": 3
       },
       "text": [
         {
-          "insert": "Format contracts live in fixed authority modules"
+          "insert": "Vertical Component Bundles and Boot Checks"
         }
       ],
       "children": []
     },
-    "b-dm-modules-d": {
-      "id": "b-dm-modules-d",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
+    "p-dm-components": {
+      "id": "p-dm-components",
+      "type": "paragraph",
+      "props": {},
       "text": [
         {
-          "insert": "Decision: Everything the data model defines is defined in this package, one authority module per contract: "
-        },
-        {
-          "insert": "src/doc-schema.ts",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " owns the envelope, full-document validation, traversal order, and the canonical serializer; "
-        },
-        {
-          "insert": "src/doc-ops.ts",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " owns the typed operation kernel and inverses; "
-        },
-        {
-          "insert": "src/annotations-schema.ts",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " owns the sidecar schema; "
-        },
-        {
-          "insert": "src/discovery.ts",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " owns agent discovery; and "
-        },
-        {
-          "insert": "src/project-markdown.ts",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " with "
-        },
-        {
-          "insert": "src/markdown-to-delta.ts",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " and "
-        },
-        {
-          "insert": "src/delta-markdown.ts",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " own the agent-facing text forms. Consumers call these modules; they do not reimplement validation or serialization."
-        }
-      ],
-      "children": []
-    },
-    "b-dm-modules-w": {
-      "id": "b-dm-modules-w",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Why: Canonical bytes and hashes only work if every write path round-trips through one validator and one serializer. Scattering those contracts across consumers was rejected because a second implementation drifts and pollutes diffs and hashes."
-        }
-      ],
-      "children": []
-    },
-    "b-dm-modules-a": {
-      "id": "b-dm-modules-a",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Applies to: "
-        },
-        {
-          "insert": "packages/docs-model/src",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". A new format contract lands here as its own module, never inside a consumer package."
-        }
-      ],
-      "children": []
-    },
-    "b-dm-bundle-h": {
-      "id": "b-dm-bundle-h",
-      "type": "heading",
-      "props": {
-        "level": 3
-      },
-      "text": [
-        {
-          "insert": "One component, one vertical bundle folder"
-        }
-      ],
-      "children": []
-    },
-    "b-dm-bundle-d": {
-      "id": "b-dm-bundle-d",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Decision: Each block component is a vertical bundle folder under "
+          "insert": "Fifteen component bundles live under "
         },
         {
           "insert": "packages/docs-model/src/components",
           "attributes": {
-            "code": true,
             "reference": {
               "kind": "source",
-              "path": "packages/docs-model/src/components"
+              "path": "packages/docs-model/src/components",
+              "label": "packages/docs-model/src/components"
             }
           }
         },
         {
-          "insert": " holding "
+          "insert": ", with shared primitives in "
+        },
+        {
+          "insert": "shared/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Each bundle packs "
         },
         {
           "insert": "manifest.ts",
@@ -547,7 +441,7 @@
           }
         },
         {
-          "insert": " (ownership), "
+          "insert": ", "
         },
         {
           "insert": "state.ts",
@@ -556,7 +450,7 @@
           }
         },
         {
-          "insert": " (a closed TypeBox schema over props), "
+          "insert": ", "
         },
         {
           "insert": "actions/",
@@ -565,7 +459,7 @@
           }
         },
         {
-          "insert": " (typed actions), and "
+          "insert": ", and "
         },
         {
           "insert": "agent-view.ts",
@@ -574,664 +468,33 @@
           }
         },
         {
-          "insert": " (state to Markdown). Shared primitives live in "
-        },
-        {
-          "insert": "components/shared/",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
+          "insert": " together."
         }
       ],
       "children": []
     },
-    "b-dm-bundle-w": {
-      "id": "b-dm-bundle-w",
+    "li-dm-comp-1": {
+      "id": "li-dm-comp-1",
       "type": "list-item",
       "props": {
         "ordered": false
       },
       "text": [
         {
-          "insert": "Why: State, update logic, and the agent render travel together, so adding a type touches one bundle per home instead of scattered files. Rejected: role-grouped layout (all schemas together, all actions together), which spreads one component across the tree."
-        }
-      ],
-      "children": []
-    },
-    "b-dm-bundle-a": {
-      "id": "b-dm-bundle-a",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Applies to: "
-        },
-        {
-          "insert": "packages/docs-model/src/components/*",
+          "insert": "components/index.ts",
           "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". Every future block component follows the same bundle shape."
-        }
-      ],
-      "children": []
-    },
-    "b-dm-registry-h": {
-      "id": "b-dm-registry-h",
-      "type": "heading",
-      "props": {
-        "level": 3
-      },
-      "text": [
-        {
-          "insert": "Registration Is an Explicit Allow-List"
-        }
-      ],
-      "children": []
-    },
-    "b-dm-registry-d": {
-      "id": "b-dm-registry-d",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Decision",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-dm-registry-d-1",
-        "b-dm-registry-d-2",
-        "b-dm-registry-d-3"
-      ]
-    },
-    "b-dm-registry-d-1": {
-      "id": "b-dm-registry-d-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "packages/docs-model/src/components/index.ts",
-          "attributes": {
-            "code": true,
             "reference": {
               "kind": "source",
-              "path": "packages/docs-model/src/components/index.ts"
+              "path": "packages/docs-model/src/components/index.ts",
+              "label": "components/index.ts"
             }
           }
         },
         {
-          "insert": " keeps the "
+          "insert": " derives "
         },
         {
-          "insert": "ALL_COMPONENTS",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " allow-list and folds it into the type, action, state, and agent-view registries."
-        }
-      ],
-      "children": []
-    },
-    "b-dm-registry-d-2": {
-      "id": "b-dm-registry-d-2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "packages/docs-model/src/components/checks.ts",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "packages/docs-model/src/components/checks.ts"
-            }
-          }
-        },
-        {
-          "insert": " runs at module load and throws on ownership, schema, action, or authority drift."
-        }
-      ],
-      "children": []
-    },
-    "b-dm-registry-d-3": {
-      "id": "b-dm-registry-d-3",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A new component registers by adding its bundle to "
-        },
-        {
-          "insert": "ALL_COMPONENTS",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " and its types to "
-        },
-        {
-          "insert": "DOC_BLOCK_TYPES",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". Discovery then serves it to every surface."
-        }
-      ],
-      "children": []
-    },
-    "b-dm-registry-w": {
-      "id": "b-dm-registry-w",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Why",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-dm-registry-w-1",
-        "b-dm-registry-w-2"
-      ]
-    },
-    "b-dm-registry-w-1": {
-      "id": "b-dm-registry-w-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Controlled extensibility keeps the block set closed and the allow-list a deliberate review point."
-        }
-      ],
-      "children": []
-    },
-    "b-dm-registry-w-2": {
-      "id": "b-dm-registry-w-2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Run-time plug-in discovery and filesystem-scan auto-registration were rejected."
-        }
-      ],
-      "children": []
-    },
-    "b-dm-registry-a": {
-      "id": "b-dm-registry-a",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Applies to",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-dm-registry-a-1"
-      ]
-    },
-    "b-dm-registry-a-1": {
-      "id": "b-dm-registry-a-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The rule covers "
-        },
-        {
-          "insert": "index.ts",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "packages/docs-model/src/components/index.ts"
-            }
-          }
-        },
-        {
-          "insert": " and "
-        },
-        {
-          "insert": "checks.ts",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "packages/docs-model/src/components/checks.ts"
-            }
-          }
-        },
-        {
-          "insert": ", and every future component and block type."
-        }
-      ],
-      "children": []
-    },
-    "b-dm-actions-h": {
-      "id": "b-dm-actions-h",
-      "type": "heading",
-      "props": {
-        "level": 3
-      },
-      "text": [
-        {
-          "insert": "Per-Component Typed-Action Modules"
-        }
-      ],
-      "children": []
-    },
-    "b-dm-actions-d": {
-      "id": "b-dm-actions-d",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Decision",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-dm-actions-d-1",
-        "b-dm-actions-d-2",
-        "b-dm-actions-d-3",
-        "b-dm-actions-d-4"
-      ]
-    },
-    "b-dm-actions-d-1": {
-      "id": "b-dm-actions-d-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A component's typed actions live one file per action under its bundle's "
-        },
-        {
-          "insert": "actions/",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " directory, keyed "
-        },
-        {
-          "insert": "<type>.<verb>",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " and built with "
-        },
-        {
-          "insert": "defineComponentAction",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
-        }
-      ],
-      "children": []
-    },
-    "b-dm-actions-d-2": {
-      "id": "b-dm-actions-d-2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A local action's pure "
-        },
-        {
-          "insert": "apply",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " returns a props patch."
-        }
-      ],
-      "children": []
-    },
-    "b-dm-actions-d-3": {
-      "id": "b-dm-actions-d-3",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Components whose authority is external (canvas and sequence) lift their descriptors from the external package's "
-        },
-        {
-          "insert": "agent-schema",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " in an "
-        },
-        {
-          "insert": "actions/lift.ts",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". They mark them "
-        },
-        {
-          "insert": "forward: { authority }",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " with no local apply."
-        }
-      ],
-      "children": []
-    },
-    "b-dm-actions-d-4": {
-      "id": "b-dm-actions-d-4",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Named actions exist only for mutations with positional or keyed collection semantics. Scalar props and block text change through "
-        },
-        {
-          "insert": "updateBlock",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
-        }
-      ],
-      "children": [
-        "b-dm-actions-d-4-checklist"
-      ]
-    },
-    "b-dm-actions-d-4-checklist": {
-      "id": "b-dm-actions-d-4-checklist",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The one exception is "
-        },
-        {
-          "insert": "list-item.setChecked",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", a named verb for checklist state that agents can find. It returns the same props patch as "
-        },
-        {
-          "insert": "updateBlock",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
-        }
-      ],
-      "children": []
-    },
-    "b-dm-actions-w": {
-      "id": "b-dm-actions-w",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Why",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-dm-actions-w-1",
-        "b-dm-actions-w-2",
-        "b-dm-actions-w-3"
-      ]
-    },
-    "b-dm-actions-w-1": {
-      "id": "b-dm-actions-w-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Actions as data on one registry let any surface list and invoke them, and they make inverses and undo free."
-        }
-      ],
-      "children": []
-    },
-    "b-dm-actions-w-2": {
-      "id": "b-dm-actions-w-2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Forwarding keeps external schema truth in its owning package instead of redefining it here."
-        }
-      ],
-      "children": []
-    },
-    "b-dm-actions-w-3": {
-      "id": "b-dm-actions-w-3",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Imperative update methods on renderers and local copies of external schemas were rejected."
-        }
-      ],
-      "children": []
-    },
-    "b-dm-actions-a": {
-      "id": "b-dm-actions-a",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Applies to",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-dm-actions-a-1"
-      ]
-    },
-    "b-dm-actions-a-1": {
-      "id": "b-dm-actions-a-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The rule covers "
-        },
-        {
-          "insert": "packages/docs-model/src/components/*/actions",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " and every new block action, local or forwarded, in any future component."
-        }
-      ],
-      "children": []
-    },
-    "b-dm-layout-h": {
-      "id": "b-dm-layout-h",
-      "type": "heading",
-      "props": {
-        "level": 3
-      },
-      "text": [
-        {
-          "insert": "Layout Facts Have One Home"
-        }
-      ],
-      "children": []
-    },
-    "b-dm-layout-d": {
-      "id": "b-dm-layout-d",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Decision",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-dm-layout-d-1",
-        "b-dm-layout-d-2",
-        "b-dm-layout-d-2b",
-        "b-dm-layout-d-2c",
-        "b-dm-layout-d-3",
-        "b-dm-layout-d-4"
-      ]
-    },
-    "b-dm-layout-d-1": {
-      "id": "b-dm-layout-d-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "packages/docs-model/src/layout/metrics.ts",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "packages/docs-model/src/layout/metrics.ts"
-            }
-          }
-        },
-        {
-          "insert": " holds the numbers the docs viewer lays blocks out with at stock theme settings. Its lane caps are 675px for text, 990px for code, and 1100px for wide blocks."
-        }
-      ],
-      "children": []
-    },
-    "b-dm-layout-d-2": {
-      "id": "b-dm-layout-d-2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "block-width.ts",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "packages/docs-model/src/layout/block-width.ts"
-            }
-          }
-        },
-        {
-          "insert": " gives each block its width on screen and in PDF export."
-        }
-      ],
-      "children": []
-    },
-    "b-dm-layout-d-2b": {
-      "id": "b-dm-layout-d-2b",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "inline-measure.ts",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "packages/docs-model/src/layout/inline-measure.ts"
-            }
-          }
-        },
-        {
-          "insert": " measures inline text, bold, links, and code chips in the bundled fonts."
-        }
-      ],
-      "children": []
-    },
-    "b-dm-layout-d-2c": {
-      "id": "b-dm-layout-d-2c",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "table-columns.ts",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "packages/docs-model/src/layout/table-columns.ts"
-            }
-          }
-        },
-        {
-          "insert": " copies the viewer's table cell typing and column sizing."
-        }
-      ],
-      "children": []
-    },
-    "b-dm-layout-d-3": {
-      "id": "b-dm-layout-d-3",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The three layout rules are "
-        },
-        {
-          "insert": "layout.code-line-width",
+          "insert": "COMPONENT_BY_TYPE",
           "attributes": {
             "code": true
           }
@@ -1240,7 +503,7 @@
           "insert": ", "
         },
         {
-          "insert": "layout.table-fit",
+          "insert": "ACTION_REGISTRY",
           "attributes": {
             "code": true
           }
@@ -1249,42 +512,16 @@
           "insert": ", and "
         },
         {
-          "insert": "layout.stack-detail-fit",
+          "insert": "EMPTY_STATE_BY_TYPE",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": ". "
+          "insert": " from "
         },
         {
-          "insert": "rules.ts",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "packages/docs-model/src/layout/rules.ts"
-            }
-          }
-        },
-        {
-          "insert": " lists them, and "
-        },
-        {
-          "insert": "lint/index.ts",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "packages/docs-model/src/lint/index.ts"
-            }
-          }
-        },
-        {
-          "insert": " adds them to "
-        },
-        {
-          "insert": "lintRules",
+          "insert": "ALL_COMPONENTS",
           "attributes": {
             "code": true
           }
@@ -1295,78 +532,195 @@
       ],
       "children": []
     },
-    "b-dm-layout-d-4": {
-      "id": "b-dm-layout-d-4",
+    "li-dm-comp-2": {
+      "id": "li-dm-comp-2",
       "type": "list-item",
-      "props": {},
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
-          "insert": "Other packages import the module as "
-        },
-        {
-          "insert": "@codecaine-ai/docs-model/layout",
+          "insert": "components/checks.ts",
           "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". PDF export reads "
-        },
-        {
-          "insert": "DOCS_DEFAULT_FONTS",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " from it to set the print fonts."
-        }
-      ],
-      "children": []
-    },
-    "b-dm-layout-w": {
-      "id": "b-dm-layout-w",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Why",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-dm-layout-w-1",
-        "b-dm-layout-w-2"
-      ]
-    },
-    "b-dm-layout-w-1": {
-      "id": "b-dm-layout-w-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "One home keeps every layout rule on the widths the viewer paints, so no rule carries its own copy of a lane width."
-        }
-      ],
-      "children": []
-    },
-    "b-dm-layout-w-2": {
-      "id": "b-dm-layout-w-2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The viewer and the workbench cannot import the constants, because Tailwind generates CSS only for literal class strings. "
-        },
-        {
-          "insert": "packages/docs-viewer/src/__tests__/layout-metrics-drift.test.ts",
-          "attributes": {
-            "code": true,
             "reference": {
               "kind": "source",
-              "path": "packages/docs-viewer/src/__tests__/layout-metrics-drift.test.ts"
+              "path": "packages/docs-model/src/components/checks.ts",
+              "label": "components/checks.ts"
+            }
+          }
+        },
+        {
+          "insert": " validates full block-type coverage, unique actions, and valid blank states at import time."
+        }
+      ],
+      "children": []
+    },
+    "li-dm-comp-3": {
+      "id": "li-dm-comp-3",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Canvas and sequence actions lift external schemas through "
+        },
+        {
+          "insert": "actions/lift.ts",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "shared/lift-diagram-operations.ts",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "li-dm-comp-4": {
+      "id": "li-dm-comp-4",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Text-carrying blocks edit through core ops, with "
+        },
+        {
+          "insert": "list-item.setChecked",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " as the sole typed props action exception."
+        }
+      ],
+      "children": []
+    },
+    "h-dm-layout": {
+      "id": "h-dm-layout",
+      "type": "heading",
+      "props": {
+        "level": 3
+      },
+      "text": [
+        {
+          "insert": "Layout Geometry and Text Measurement"
+        }
+      ],
+      "children": []
+    },
+    "p-dm-layout": {
+      "id": "p-dm-layout",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Geometry constants and fit lints live under "
+        },
+        {
+          "insert": "packages/docs-model/src/layout",
+          "attributes": {
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-model/src/layout",
+              "label": "packages/docs-model/src/layout"
+            }
+          }
+        },
+        {
+          "insert": " so viewers, PDF export, and lints never drift apart."
+        }
+      ],
+      "children": []
+    },
+    "li-dm-layout-1": {
+      "id": "li-dm-layout-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "metrics.ts",
+          "attributes": {
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-model/src/layout/metrics.ts",
+              "label": "metrics.ts"
+            }
+          }
+        },
+        {
+          "insert": " defines the lane caps at stock body size: text 675 px, code 990 px, wide 1100 px, and full uncapped."
+        }
+      ],
+      "children": []
+    },
+    "li-dm-layout-2": {
+      "id": "li-dm-layout-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "block-width.ts",
+          "attributes": {
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-model/src/layout/block-width.ts",
+              "label": "block-width.ts"
+            }
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "inline-measure.ts",
+          "attributes": {
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-model/src/layout/inline-measure.ts",
+              "label": "inline-measure.ts"
+            }
+          }
+        },
+        {
+          "insert": ", and "
+        },
+        {
+          "insert": "table-columns.ts",
+          "attributes": {
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-model/src/layout/table-columns.ts",
+              "label": "table-columns.ts"
+            }
+          }
+        },
+        {
+          "insert": " feed the fit lints in "
+        },
+        {
+          "insert": "rules.ts",
+          "attributes": {
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-model/src/layout/rules.ts",
+              "label": "rules.ts"
             }
           }
         },
@@ -1374,57 +728,56 @@
           "insert": " and "
         },
         {
-          "insert": "packages/docs-workbench/web/src/__tests__/layout-metrics-drift.test.ts",
+          "insert": "lint/index.ts",
           "attributes": {
-            "code": true,
             "reference": {
               "kind": "source",
-              "path": "packages/docs-workbench/web/src/__tests__/layout-metrics-drift.test.ts"
+              "path": "packages/docs-model/src/lint/index.ts",
+              "label": "lint/index.ts"
             }
           }
         },
         {
-          "insert": " fail when their copy and this one differ."
+          "insert": "."
         }
       ],
       "children": []
     },
-    "b-dm-layout-a": {
-      "id": "b-dm-layout-a",
+    "li-dm-layout-3": {
+      "id": "li-dm-layout-3",
       "type": "list-item",
-      "props": {},
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
-          "insert": "Applies to",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-dm-layout-a-1"
-      ]
-    },
-    "b-dm-layout-a-1": {
-      "id": "b-dm-layout-a-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The rule covers "
+          "insert": "Drift tests in "
         },
         {
-          "insert": "packages/docs-model/src/layout",
+          "insert": "docs-viewer",
           "attributes": {
-            "code": true,
             "reference": {
               "kind": "source",
-              "path": "packages/docs-model/src/layout"
+              "path": "packages/docs-viewer/src/__tests__/layout-metrics-drift.test.ts",
+              "label": "docs-viewer"
             }
           }
         },
         {
-          "insert": " and every future layout rule. A new stock width joins "
+          "insert": " and "
+        },
+        {
+          "insert": "docs-workbench",
+          "attributes": {
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-workbench/web/src/__tests__/layout-metrics-drift.test.ts",
+              "label": "docs-workbench"
+            }
+          }
+        },
+        {
+          "insert": " compare CSS variables against "
         },
         {
           "insert": "metrics.ts",
@@ -1433,49 +786,20 @@
           }
         },
         {
-          "insert": " together with a drift-test assertion."
+          "insert": "."
         }
       ],
       "children": []
     },
-    "b-dm-measure-h": {
-      "id": "b-dm-measure-h",
-      "type": "heading",
+    "li-dm-layout-4": {
+      "id": "li-dm-layout-4",
+      "type": "list-item",
       "props": {
-        "level": 3
+        "ordered": false
       },
       "text": [
         {
-          "insert": "Text Measuring Goes Through the Core Entry"
-        }
-      ],
-      "children": []
-    },
-    "b-dm-measure-d": {
-      "id": "b-dm-measure-d",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Decision",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-dm-measure-d-1",
-        "b-dm-measure-d-2",
-        "b-dm-measure-d-3"
-      ]
-    },
-    "b-dm-measure-d-1": {
-      "id": "b-dm-measure-d-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "docs-model imports "
+          "insert": "Width checks call "
         },
         {
           "insert": "@codecaine-ai/text-measure",
@@ -1484,186 +808,7 @@
           }
         },
         {
-          "insert": " only through its core entry, which is synchronous and has no WASM or "
-        },
-        {
-          "insert": "node:*",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " imports. The package lives in the canvas repository, in "
-        },
-        {
-          "insert": "canvas/packages/text-measure",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
-        }
-      ],
-      "children": []
-    },
-    "b-dm-measure-d-2": {
-      "id": "b-dm-measure-d-2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Hosts choose the backend. The docs MCP service, docs-cli, and docs-server load HarfBuzz through the "
-        },
-        {
-          "insert": "/headless",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " entry, and the workbench loads the bundled fonts through "
-        },
-        {
-          "insert": "/browser",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
-        }
-      ],
-      "children": []
-    },
-    "b-dm-measure-d-3": {
-      "id": "b-dm-measure-d-3",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Without an exact backend, the layout rules run on the default "
-        },
-        {
-          "insert": "table",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " backend and call their widths approximate."
-        }
-      ],
-      "children": []
-    },
-    "b-dm-measure-w": {
-      "id": "b-dm-measure-w",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Why",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-dm-measure-w-1",
-        "b-dm-measure-w-2"
-      ]
-    },
-    "b-dm-measure-w-1": {
-      "id": "b-dm-measure-w-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The core entry runs in the browser viewer, the Bun server, and the CLI, so the package stays usable in all three runtimes."
-        }
-      ],
-      "children": []
-    },
-    "b-dm-measure-w-2": {
-      "id": "b-dm-measure-w-2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The "
-        },
-        {
-          "insert": "/headless",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " entry reads font files with "
-        },
-        {
-          "insert": "node:fs",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", and "
-        },
-        {
-          "insert": "/browser",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " needs a DOM."
-        }
-      ],
-      "children": []
-    },
-    "b-dm-measure-a": {
-      "id": "b-dm-measure-a",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Applies to",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-dm-measure-a-1"
-      ]
-    },
-    "b-dm-measure-a-1": {
-      "id": "b-dm-measure-a-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "import-boundaries.test.ts",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "import-boundaries.test.ts"
-            }
-          }
-        },
-        {
-          "insert": " enforces the rule for every module in "
-        },
-        {
-          "insert": "packages/docs-model/src",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". It also rejects direct imports of Pretext and harfbuzzjs."
+          "insert": ", defaulting to an approximate table until a Bun host loads HarfBuzz."
         }
       ],
       "children": []

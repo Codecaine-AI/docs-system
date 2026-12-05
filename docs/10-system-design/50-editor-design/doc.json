@@ -11,11 +11,13 @@
       "children": [
         "b-edsn-opener",
         "b-edsn-contracts-heading",
+        "b-edsn-contracts-lead",
         "b-edsn-reading",
         "b-edsn-editing",
         "b-edsn-rail",
         "b-edsn-visual",
         "b-edsn-media",
+        "b-edsn-copypaste",
         "b-edsn25-degrade-h",
         "b-edsn25-degrade"
       ]
@@ -26,7 +28,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Editor design is the contract for the workbench's designed human surface: what any implementation must present and how it must feel to use. It owns the reading frame and the system UI around and between blocks; each block family's own appearance and editing behavior remains in "
+          "insert": "Editor design defines the contract for the workbench's human surface: what any implementation presents and how it feels to use. It owns the reading frame and the system UI around and between blocks. Each block family's own appearance and editing behavior stays in "
         },
         {
           "insert": "Block vocabulary",
@@ -38,7 +40,7 @@
           }
         },
         {
-          "insert": ". The contract covers reading, editing, styling, shared visuals, and canvas and media behavior."
+          "insert": "."
         }
       ],
       "children": []
@@ -51,7 +53,18 @@
       },
       "text": [
         {
-          "insert": "The Surface Contracts"
+          "insert": "Surface Contracts"
+        }
+      ],
+      "children": []
+    },
+    "b-edsn-contracts-lead": {
+      "id": "b-edsn-contracts-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Six sub-contracts divide the surface by user responsibility."
         }
       ],
       "children": []
@@ -81,7 +94,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The document column, page title, numbered navigation, reference peek, and backlinks footer."
+          "insert": "Layout lanes, page title, numbered sidebar, reference peek, backlinks footer, and PDF export."
         }
       ],
       "children": []
@@ -171,7 +184,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The token, typography, font, and theme decisions shared across the designed surface."
+          "insert": "Design tokens, typography, fonts, themes, code colors, block widths, and text measurement."
         }
       ],
       "children": []
@@ -201,7 +214,37 @@
       "props": {},
       "text": [
         {
-          "insert": "The inline and expanded viewing behavior for canvas, image, and video content."
+          "insert": "Inline and expanded viewing for canvas, sequence, image, image-grid, video, HTML, and app embeds."
+        }
+      ],
+      "children": []
+    },
+    "b-edsn-copypaste": {
+      "id": "b-edsn-copypaste",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Copy and Paste",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/50-editor-design/60-copy-paste"
+            }
+          }
+        }
+      ],
+      "children": [
+        "b-edsn-copypaste-gloss"
+      ]
+    },
+    "b-edsn-copypaste-gloss": {
+      "id": "b-edsn-copypaste-gloss",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Block clipboard round-trips, structured markdown paste, and inline paste behavior."
         }
       ],
       "children": []
@@ -225,7 +268,16 @@
       "props": {},
       "text": [
         {
-          "insert": "The designed surface degrades by capability, not by error. Every host-dependent power (persistence, annotation writes, live change events, theme writes, asset upload) is a supplied capability, and an absent capability removes its affordances instead of failing. A static export is the limit case: the same surface with no write capabilities renders the same documents read-only, with editing, annotation composing, live updates, and theme authoring simply absent rather than broken."
+          "insert": "The surface degrades by capability, not by error. Every host-dependent feature (persistence, annotation writes, live events, theme writes, asset upload, and PDF export) arrives as an optional capability. When a host omits a capability, the workbench removes that control instead of failing. Static exports omit all write methods on "
+        },
+        {
+          "insert": "DocsClient",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", so the same surface renders read-only without broken controls."
         }
       ],
       "children": []

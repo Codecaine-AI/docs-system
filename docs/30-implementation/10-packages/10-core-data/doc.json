@@ -9,7 +9,15 @@
       "type": "paragraph",
       "props": {},
       "children": [
-        "opener"
+        "opener",
+        "h-core-packages",
+        "p-core-lead",
+        "tbl-core-packages",
+        "h-core-boundaries",
+        "p-core-boundaries",
+        "li-core-1",
+        "li-core-2",
+        "li-core-3"
       ]
     },
     "opener": {
@@ -18,7 +26,256 @@
       "props": {},
       "text": [
         {
-          "insert": "The core data packages define the document model, index the corpus, and serve documents to every client."
+          "insert": "The core data packages define the document model, index inbound references, and serve documents to every client. Every browser view, CLI command, and MCP server depends on this layer."
+        }
+      ],
+      "children": []
+    },
+    "h-core-packages": {
+      "id": "h-core-packages",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Package Map"
+        }
+      ],
+      "children": []
+    },
+    "p-core-lead": {
+      "id": "p-core-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Three workspace packages separate pure format contracts, SQLite backlinks indexing, and HTTP write handling."
+        }
+      ],
+      "children": []
+    },
+    "tbl-core-packages": {
+      "id": "tbl-core-packages",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Package",
+          "Source",
+          "Runtime",
+          "Role"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs-model"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "packages/docs-model"
+              }
+            ],
+            "Pure TypeScript",
+            "Schemas, typed ops, component bundles, layout metrics, and projection."
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs-index"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "packages/docs-index"
+              }
+            ],
+            "Bun and SQLite",
+            "Derived backlinks index, reference matching, move fixup, and confinement."
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs-server"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "packages/docs-server"
+              }
+            ],
+            "Bun and Elysia",
+            "Single-root write store, HTTP routes, SSE events, history, and change sets."
+          ]
+        ]
+      },
+      "children": []
+    },
+    "h-core-boundaries": {
+      "id": "h-core-boundaries",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Layer Boundaries"
+        }
+      ],
+      "children": []
+    },
+    "p-core-boundaries": {
+      "id": "p-core-boundaries",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Dependencies flow downward from server to index and model so each package stays reusable in isolation."
+        }
+      ],
+      "children": []
+    },
+    "li-core-1": {
+      "id": "li-core-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "docs-model",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "30-implementation/10-packages/10-core-data/10-docs-model",
+              "label": "docs-model"
+            }
+          }
+        },
+        {
+          "insert": " ("
+        },
+        {
+          "insert": "packages/docs-model",
+          "attributes": {
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-model",
+              "label": "packages/docs-model"
+            }
+          }
+        },
+        {
+          "insert": ") imports zero browser UI frameworks and zero filesystem modules."
+        }
+      ],
+      "children": []
+    },
+    "li-core-2": {
+      "id": "li-core-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "docs-index",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "30-implementation/10-packages/10-core-data/20-docs-index",
+              "label": "docs-index"
+            }
+          }
+        },
+        {
+          "insert": " ("
+        },
+        {
+          "insert": "packages/docs-index",
+          "attributes": {
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-index",
+              "label": "packages/docs-index"
+            }
+          }
+        },
+        {
+          "insert": ") stays free of HTTP routes so CLI checks and servers share one path-confinement contract."
+        }
+      ],
+      "children": []
+    },
+    "li-core-3": {
+      "id": "li-core-3",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "docs-server",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "30-implementation/10-packages/10-core-data/30-docs-server",
+              "label": "docs-server"
+            }
+          }
+        },
+        {
+          "insert": " ("
+        },
+        {
+          "insert": "packages/docs-server",
+          "attributes": {
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-server",
+              "label": "packages/docs-server"
+            }
+          }
+        },
+        {
+          "insert": ") wraps both packages behind "
+        },
+        {
+          "insert": "createDocsStore",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "createDocsRoutes",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " with zero UI coupling."
         }
       ],
       "children": []

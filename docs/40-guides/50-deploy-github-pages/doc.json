@@ -93,7 +93,7 @@
           }
         },
         {
-          "insert": " export command turns a Codecaine Docs corpus into a static website that GitHub Pages can host. This guide publishes that export to a "
+          "insert": " export command turns a Codecaine Docs corpus into a static site that GitHub Pages can host. This guide publishes that export to a "
         },
         {
           "insert": "gh-pages",
@@ -102,7 +102,16 @@
           }
         },
         {
-          "insert": " branch, using the Lascari-AI/objectives repository as the worked example. The live result is at "
+          "insert": " branch, using the "
+        },
+        {
+          "insert": "Lascari-AI/objectives",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " repo as the worked example. The live result is at "
         },
         {
           "insert": "https://lascari-ai.github.io/objectives/",
@@ -328,7 +337,7 @@
       "props": {},
       "text": [
         {
-          "insert": "You need three things before the first deploy."
+          "insert": "Prepare three prerequisites before the first deploy."
         }
       ],
       "children": []
@@ -412,7 +421,7 @@
       },
       "text": [
         {
-          "insert": "A public repository, or a plan that supports Pages",
+          "insert": "A public repo, or a plan that supports Pages",
           "attributes": {
             "bold": true
           }
@@ -430,7 +439,7 @@
       },
       "text": [
         {
-          "insert": "The objectives repository is public."
+          "insert": "The objectives repo is public."
         }
       ],
       "children": []
@@ -470,33 +479,85 @@
         ],
         "rows": [
           [
-            "Repository",
-            "Lascari-AI/objectives",
+            "Repo",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "Lascari-AI/objectives"
+              }
+            ],
             "Your owner/repo"
           ],
           [
             "Docs branch",
-            "docs/objectives-first-draft",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs/objectives-first-draft"
+              }
+            ],
             "Your docs source branch"
           ],
           [
             "Docs root",
-            "docs",
-            "The root registered in codecaine.docs.json"
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs"
+              }
+            ],
+            [
+              {
+                "insert": "The root in "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "codecaine.docs.json"
+              }
+            ]
           ],
           [
-            "Export directory",
-            "/tmp/objectives-pages",
-            "Any empty directory"
+            "Export folder",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "/tmp/objectives-pages"
+              }
+            ],
+            "Any empty folder"
           ],
           [
-            "Publish directory",
-            "/tmp/objectives-ghpages",
-            "Any empty directory"
+            "Publish folder",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "/tmp/objectives-ghpages"
+              }
+            ],
+            "Any empty folder"
           ],
           [
             "docs-system checkout",
-            "/Users/Ford/workspace/codecaine/core/docs-system",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "/path/to/docs-system"
+              }
+            ],
             "Your checkout path"
           ]
         ]
@@ -522,7 +583,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Run the seven steps in order. Steps 5 and 6 run once per repository."
+          "insert": "Run the seven steps in order. Run steps 5 and 6 one time per repo."
         }
       ],
       "children": []
@@ -578,7 +639,7 @@
       "type": "image",
       "props": {
         "alt": "GitHub page for Lascari-AI/objectives on the main branch, listing .codex, docs, examples, LICENSE, README.md, and codecaine.docs.json, with the README rendered below.",
-        "caption": "The objectives main branch after step 1, with the docs corpus, README, and MIT license. The About panel is still empty because step 6 has not run.",
+        "caption": "The objectives main branch after step 1, with the docs corpus, README, and MIT license. The About panel is empty before step 6 runs.",
         "src": "./assets/images/repo-home.png"
       },
       "children": []
@@ -602,7 +663,43 @@
       "props": {},
       "text": [
         {
-          "insert": "From the repository root, run the docs-cli export from your docs-system checkout."
+          "insert": "From your "
+        },
+        {
+          "insert": "docs-system",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " checkout, run "
+        },
+        {
+          "insert": "docs export",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " with "
+        },
+        {
+          "insert": "--root",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " set to the target repo's "
+        },
+        {
+          "insert": "docs",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " folder."
         }
       ],
       "children": []
@@ -615,7 +712,7 @@
       },
       "text": [
         {
-          "insert": "bun run docs export --root docs --out /tmp/objectives-pages \\\n  --repo-url https://github.com/Lascari-AI/objectives --site-title \"Objectives Docs\""
+          "insert": "bun run docs export --root /path/to/objectives/docs --out /tmp/objectives-pages \\\n  --repo-url https://github.com/Lascari-AI/objectives --site-title \"Objectives Docs\""
         }
       ],
       "children": []
@@ -735,7 +832,43 @@
       },
       "text": [
         {
-          "insert": "The output directory holds index.html, assets/, and data/. The file data/site.json carries the repository link and the site title."
+          "insert": "The output folder holds "
+        },
+        {
+          "insert": "index.html",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "assets/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and "
+        },
+        {
+          "insert": "data/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". The file "
+        },
+        {
+          "insert": "data/site.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " holds the repo link and site title."
         }
       ],
       "children": []
@@ -759,7 +892,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The export is a read-only reading site. It has no Style rail, theme controls, Export button, or editing tools, and its header links to the repository."
+          "insert": "The export is a read-only reading site. It omits the Style rail, theme controls, Export button, and editing tools, and its header links to the repo."
         }
       ],
       "children": []
@@ -772,7 +905,34 @@
       },
       "text": [
         {
-          "insert": "The --repo-url flag takes an absolute http or https URL."
+          "insert": "The "
+        },
+        {
+          "insert": "--repo-url",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " flag takes an absolute "
+        },
+        {
+          "insert": "http",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " or "
+        },
+        {
+          "insert": "https",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " URL."
         }
       ],
       "children": [
@@ -800,7 +960,34 @@
       },
       "text": [
         {
-          "insert": "Without --repo-url, the exporter reads the repository field from the codecaine.docs.json file beside the docs root."
+          "insert": "Without "
+        },
+        {
+          "insert": "--repo-url",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", the exporter reads "
+        },
+        {
+          "insert": "repository",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " from the "
+        },
+        {
+          "insert": "codecaine.docs.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " file beside the docs root."
         }
       ],
       "children": []
@@ -833,7 +1020,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Copy the export into a standalone repository. Push it as "
+          "insert": "Copy the export into a standalone repo and push it as "
         },
         {
           "insert": "gh-pages",
@@ -851,7 +1038,7 @@
           }
         },
         {
-          "insert": ", so a separate repository keeps the branch free of source history."
+          "insert": ", so a separate repo keeps the branch free of source history."
         }
       ],
       "children": []
@@ -960,7 +1147,7 @@
           }
         },
         {
-          "insert": ". Run this once per repository."
+          "insert": ". Run this one time per repo."
         }
       ],
       "children": []
@@ -1106,7 +1293,7 @@
       },
       "text": [
         {
-          "insert": "6. Set the Repository Website"
+          "insert": "6. Set the Repo Website"
         }
       ],
       "children": []
@@ -1117,7 +1304,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Add the site URL and a one-line description to the repository About panel."
+          "insert": "Add the site URL and a one-line description to the repo About panel."
         }
       ],
       "children": []
@@ -1130,7 +1317,7 @@
       },
       "text": [
         {
-          "insert": "gh api -X PATCH repos/Lascari-AI/objectives -f homepage=\"https://lascari-ai.github.io/objectives/\" -f description=\"A lightweight way to keep coding agents on track for long-running tasks.\""
+          "insert": "gh api -X PATCH repos/Lascari-AI/objectives \\\n  -f homepage=\"https://lascari-ai.github.io/objectives/\" \\\n  -f description=\"A lightweight way to keep coding agents on track for long-running tasks.\""
         }
       ],
       "children": []
@@ -1143,7 +1330,7 @@
       },
       "text": [
         {
-          "insert": "7. Verify the Live Site"
+          "insert": "7. Check the Live Site"
         }
       ],
       "children": []
@@ -1185,7 +1372,7 @@
           }
         },
         {
-          "insert": ". Each should render its page beside the sidebar."
+          "insert": ". Each route must render its page beside the sidebar."
         }
       ],
       "children": []
@@ -1198,7 +1385,7 @@
       },
       "text": [
         {
-          "insert": "Expect no failed requests and a repository link in the header."
+          "insert": "Expect no failed requests and a repo link in the header."
         }
       ],
       "children": []
@@ -1210,16 +1397,16 @@
         "columns": 2,
         "images": [
           {
-            "src": "./assets/images/live-overview.png",
-            "heading": "#/00-foundation",
             "alt": "Objectives docs site on the Foundation page from the first deploy, with a sidebar listing 00-foundation through 40-guides.",
-            "caption": "The first deploy, before the read-only export removed the badge and added the repository link."
+            "caption": "The first deploy, before the read-only export removed the badge and added the repo link.",
+            "heading": "#/00-foundation",
+            "src": "./assets/images/live-overview.png"
           },
           {
-            "src": "./assets/images/live-guide.png",
+            "alt": "Objectives docs site on the Guides page from the first deploy, showing a bash code block that clones the objectives repo.",
+            "caption": "The 40-guides hash route loads with code blocks intact.",
             "heading": "#/40-guides",
-            "alt": "Objectives docs site on the Guides page from the first deploy, showing a bash code block that clones the objectives repository.",
-            "caption": "The 40-guides hash route loads with code blocks intact."
+            "src": "./assets/images/live-guide.png"
           }
         ]
       },
@@ -1244,7 +1431,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Every docs change needs a fresh export. Pages then rebuilds on its own after the push."
+          "insert": "Run a fresh export after each docs edit. Pages rebuilds on its own after the push."
         }
       ],
       "children": []
@@ -1270,7 +1457,7 @@
       },
       "text": [
         {
-          "insert": "Confirm the repository link and title with step 3."
+          "insert": "Confirm the repo link and title with step 3."
         }
       ],
       "children": []
@@ -1307,7 +1494,7 @@
           }
         },
         {
-          "insert": " repository, or re-init it and force-push."
+          "insert": " repo, or re-init it and force-push."
         }
       ],
       "children": []
@@ -1331,7 +1518,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The deployed site works, but two gaps remain."
+          "insert": "The deployed site works, with two open gaps."
         }
       ],
       "children": []

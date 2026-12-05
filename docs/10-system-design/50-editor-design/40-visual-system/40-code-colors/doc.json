@@ -46,7 +46,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Every component that shows code colors its tokens with the colors of the code editor you already use. The colors come from the central code theme, which "
+          "insert": "Every component that shows code colors its tokens with your code editor's palette. The colors come from the central code theme imported by "
         },
         {
           "insert": "docs-cli code-theme import",
@@ -55,7 +55,7 @@
           }
         },
         {
-          "insert": " reads from your active VS Code or Cursor theme. A function, a type, or a string then looks the way it does where you write it, so a diagram reads at a glance instead of through a new palette."
+          "insert": " from VS Code or Cursor. Functions, types, and strings match your editor so diagrams read at a glance."
         }
       ],
       "children": []
@@ -259,31 +259,31 @@
           [
             "function",
             "`--syntax-function`",
-            "Callees, calls, hooks, operation names, and pseudocode step verbs",
+            "Callees, calls, operation names, and pseudocode step verbs",
             "`#DCDCAA`"
           ],
           [
             "key",
             "`--syntax-key`",
-            "Variables, arguments, properties, JSX attributes, and field names",
+            "Variables, arguments, properties, element attributes, and field names",
             "`#9CDCFE`"
           ],
           [
             "type",
             "`--syntax-type`",
-            "Types and React components",
+            "Types and UI components",
             "`#4EC9B0`"
           ],
           [
             "tag",
             "`--syntax-tag`",
-            "Intrinsic JSX tags",
+            "Intrinsic HTML and markup tags",
             "`#569CD6`"
           ],
           [
             "keyword",
             "`--syntax-keyword`",
-            "Declaration keywords and JSX expression braces",
+            "Declaration keywords and template expression braces",
             "`#569CD6`"
           ],
           [
@@ -307,7 +307,7 @@
           [
             "punctuation",
             "`--syntax-punctuation`",
-            "Operators and punctuation, and JSX angle brackets at 60%",
+            "Operators, punctuation, and angle brackets at 60%",
             "`#D4D4D4`"
           ]
         ]
@@ -415,7 +415,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The type and number colors are darkened from Light+ "
+          "insert": "The design-system light chip tokens darken type and number from Light+ "
         },
         {
           "insert": "#267F99",
@@ -486,7 +486,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The import writes your editor's colors into the syntax roles, and every workbench applies the active code theme to every code surface. Run these two steps from the repository root:"
+          "insert": "The import writes your editor's colors into the syntax roles, and every workbench applies them across code surfaces. Run these steps from the repo root:"
         }
       ],
       "children": []
@@ -670,7 +670,7 @@
       },
       "text": [
         {
-          "insert": "Color each role through a "
+          "insert": "Map each role to a "
         },
         {
           "insert": "--docs-<component>-*",
@@ -679,7 +679,7 @@
           }
         },
         {
-          "insert": " knob that defaults to its "
+          "insert": " token that falls back to "
         },
         {
           "insert": "--syntax-*",
@@ -688,7 +688,7 @@
           }
         },
         {
-          "insert": " variable, with the Dark+ value as the literal fallback. For a component on the page rather than in a code panel, use "
+          "insert": " and Dark+. Outside code panels, use "
         },
         {
           "insert": "typedChipVsCodeColorCss",
@@ -697,7 +697,7 @@
           }
         },
         {
-          "insert": ", which picks Light+ or Dark+ through "
+          "insert": " with "
         },
         {
           "insert": "light-dark()",
@@ -719,16 +719,7 @@
       },
       "text": [
         {
-          "insert": "Keep each registered knob at one default in the registry, in both "
-        },
-        {
-          "insert": "semantic.css",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " theme blocks, and in the component. Then run the style-rail test."
+          "insert": "Keep each registered knob at one default in the registry, in both theme stylesheets, and in the component. Then run the style-rail test."
         }
       ],
       "children": []

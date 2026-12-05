@@ -1,4 +1,4 @@
-Canvas and media define how visual artifacts sit in the document's reading flow. A canvas is inert and image-like inline, then expands into an in-app viewer when a reader chooses to explore; video and image keep medium-specific behavior. Their block-vocabulary pages own state schemas, actions, and agent renderers; this page owns the surrounding presentation and interaction contract.
+Canvas and media define how visual artifacts sit inside the reading flow. A canvas stays inert and image-like inline, then opens a full-screen viewer when clicked. Video, image, sequence, HTML, and app embeds keep their medium-specific surfaces while sharing one viewer-motion contract.
 
 ## Structure
 
@@ -6,7 +6,7 @@ One board file stays authoritative across three rendered surfaces:
 
 - **Canonical board file**
 
-  - A bundle-local canvas sidecar in the docs repo remains the source of truth for reading and editing.
+  - A bundle-local canvas sidecar in the docs repo stays the source of truth for reading and editing.
 
 - **Inline preview**
 
@@ -20,35 +20,41 @@ One board file stays authoritative across three rendered surfaces:
 
   - The authoring handoff opens the same sidecar in a new Studio tab.
 
-Images and videos stay in the document instead of passing through the canvas viewer:
+Media and HTML embeds stay in the document with medium-specific controls rather than routing through the canvas viewer.
 
 - **Video**
 
-  - Known providers supply their player, local files use native playback, and other URLs remain links.
+  - YouTube, Vimeo, and Loom URLs load provider players, local files use native playback, and other URLs stay links.
 
 - **Image**
 
   - One picture renders in a framed panel. The **Expand** button or a click on the image opens it in a full-screen viewer.
 
-## The Rule
+- **Sequence and HTML**
+
+  - Sequence diagrams and sandboxed HTML frames preview inline (HTML caps at min(600px, 70vh)) and share the non-modal full-screen viewer shell.
+
+## Surface Rules
+
+Five rules govern inline previews, full-screen exploration, sidecar ownership, video, and images.
 
 - **Canvas stays image-like inline**
 
-  - The inline rendered diagram is inert. It does not expose object focus or capture object clicks, drag, pan, or zoom; the whole surface opens the viewer.
+  - The inline rendered diagram is inert without object focus, drag, pan, or zoom. Clicking the surface opens the full-screen viewer.
 
   - The selected view determines the natural aspect ratio, clamped from 6:16 portrait through 4:1 wide, with a 200px minimum height. A forced letterbox is not part of the surface.
 
   - The inline diagram has no header, badge, board id, card, or wrapper title chip. The document host supplies one border around the bare diagram.
 
-  - Annotation targeting is the one inline-interactivity exception. Object clicks remain live only while the reader is choosing a canvas target; the separate maximize action stays available.
+  - Annotation targeting is the only inline-interactivity exception, enabling object clicks while the reader picks a canvas target. The maximize button stays available.
 
 - **Expanded canvas is an in-app exploration surface**
 
   - The initial viewport fits the same named view crop the reader opened inline.
 
-  - Plain drag and wheel pan. Pinch or a modified wheel gesture zooms. Zoom-out, zoom-level-to-100%, and zoom-in controls remain over the diagram.
+  - Drag pans the canvas, while mouse wheel or pinch zooms. Overlay buttons adjust zoom out, reset to 100%, and zoom in.
 
-  - The dialog owns the only header; the viewer remains a bare diagram surface. Canvas preview and exploration never nest Studio or another canvas application in an iframe.
+  - The dialog owns the only header while the viewer stays a bare diagram surface. Canvas exploration never nests Studio inside an iframe.
 
   - The canvas, sequence, image, and HTML viewers fill the host's viewer area, the CSS `inset` value in `--docs-viewer-inset`. With no value set, the area is the whole window.
 
@@ -78,11 +84,13 @@ Images and videos stay in the document instead of passing through the canvas vie
 
   - A light-gray head row holds only the image icon tile and an icon-only **Expand** button, with no text.
 
-  - The editor treats the block as an atom and provides no in-place props surface.
+  - The editor treats single images as read-only atoms with no in-place props editor.
 
   - Images use their own full-screen viewer, not the canvas viewer. The **Expand** button or a click on the image opens it, with the caption as its title.
 
-## Why
+## Design Rationale
+
+Five goals keep visual embeds calm during reading and accurate during editing.
 
 - **Reading stays reading**
 
@@ -90,7 +98,7 @@ Images and videos stay in the document instead of passing through the canvas vie
 
 - **Exploration is an explicit transition**
 
-  - A same-window viewer preserves scroll position for inspection. Studio opens separately because editing is a longer-lived task and the document remains useful for comparison.
+  - A same-window viewer keeps scroll position during inspection. Studio opens in a new tab so the document stays visible for comparison.
 
 - **Hosts own framing**
 

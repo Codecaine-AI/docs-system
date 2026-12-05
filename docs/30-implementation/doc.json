@@ -11,16 +11,20 @@
       "children": [
         "b-implov-opening",
         "b-implov-areas-h",
-        "b-implov-area-packages",
-        "b-implov-area-workbench",
-        "b-implov-area-external",
-        "b-implov-area-evals",
-        "b-implov-area-themes",
+        "b-implov-areas-lead",
+        "tbl-implov-areas",
+        "b-implov-links-lead",
+        "b-implov-link-1",
+        "b-implov-link-2",
+        "b-implov-link-3",
+        "b-implov-link-4",
+        "b-implov-link-5",
         "b-implov-tier-h",
         "b-implov-tier-purpose",
-        "b-implov-tier-inclusion",
-        "b-implov-tier-conform",
-        "b-implov-tier-standard"
+        "b-implov-rule-1",
+        "b-implov-rule-2",
+        "b-implov-rule-3",
+        "b-implov-rule-4"
       ]
     },
     "b-implov-opening": {
@@ -29,7 +33,7 @@
       "props": {},
       "text": [
         {
-          "insert": "How the current docs-system code realizes the system design: how the source is organized and why key implementation choices were made. This section is a concise transition from the design into the code."
+          "insert": "This section maps the system design to live source code and records key implementation choices. Use it to find which workspace package or submodule owns each capability."
         }
       ],
       "children": []
@@ -47,25 +51,120 @@
       ],
       "children": []
     },
-    "b-implov-area-packages": {
-      "id": "b-implov-area-packages",
+    "b-implov-areas-lead": {
+      "id": "b-implov-areas-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Five top-level repo folders organize the packages, external submodules, themes, and quality-climb harness."
+        }
+      ],
+      "children": []
+    },
+    "tbl-implov-areas": {
+      "id": "tbl-implov-areas",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Area",
+          "Path",
+          "Responsibility"
+        ],
+        "rows": [
+          [
+            "Workspace packages",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "packages/"
+              }
+            ],
+            "Model, index, server, viewer, CLI, MCP, style, and publish packages."
+          ],
+          [
+            "Workbench host",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "packages/docs-workbench"
+              }
+            ],
+            "Composition host joining docs-server, the Effect UI viewer, and PDF export."
+          ],
+          [
+            "External submodules",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "external/"
+              }
+            ],
+            "Five submodules: annotations, canvas, design-system, prompt-kit, and sequence."
+          ],
+          [
+            "Quality climb",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "evals/"
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "hill-climb/"
+              }
+            ],
+            "Fixed AI writer, briefs, and UI Hill Climb adapter scripts."
+          ],
+          [
+            "Themes",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "themes/"
+              }
+            ],
+            "Built-in theme folders and component style token defaults."
+          ]
+        ]
+      },
+      "children": []
+    },
+    "b-implov-links-lead": {
+      "id": "b-implov-links-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Each area maps to a dedicated implementation page."
+        }
+      ],
+      "children": []
+    },
+    "b-implov-link-1": {
+      "id": "b-implov-link-1",
       "type": "list-item",
       "props": {
         "ordered": false
       },
       "text": [
         {
-          "insert": "packages/",
-          "attributes": {
-            "reference": {
-              "kind": "source",
-              "path": "packages",
-              "label": "packages/"
-            }
-          }
-        },
-        {
-          "insert": ": the workspace packages, from the document model and the backlinks index to the viewer, the workbench and the command-line dialect. Decisions live under "
+          "insert": "Read "
         },
         {
           "insert": "Packages",
@@ -78,30 +177,33 @@
           }
         },
         {
-          "insert": " and its per-package children."
+          "insert": " for workspace boundaries under "
+        },
+        {
+          "insert": "packages/",
+          "attributes": {
+            "reference": {
+              "kind": "source",
+              "path": "packages",
+              "label": "packages/"
+            }
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []
     },
-    "b-implov-area-workbench": {
-      "id": "b-implov-area-workbench",
+    "b-implov-link-2": {
+      "id": "b-implov-link-2",
       "type": "list-item",
       "props": {
         "ordered": false
       },
       "text": [
         {
-          "insert": "packages/docs-workbench",
-          "attributes": {
-            "reference": {
-              "kind": "source",
-              "path": "packages/docs-workbench",
-              "label": "packages/docs-workbench"
-            }
-          }
-        },
-        {
-          "insert": ": the composition host where the server and viewer meet. Host-wiring decisions live under "
+          "insert": "Read "
         },
         {
           "insert": "Workbench",
@@ -114,36 +216,54 @@
           }
         },
         {
+          "insert": " for host wiring in "
+        },
+        {
+          "insert": "packages/docs-workbench",
+          "attributes": {
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-workbench",
+              "label": "packages/docs-workbench"
+            }
+          }
+        },
+        {
           "insert": "."
         }
       ],
       "children": []
     },
-    "b-implov-area-external": {
-      "id": "b-implov-area-external",
+    "b-implov-link-3": {
+      "id": "b-implov-link-3",
       "type": "list-item",
       "props": {
         "ordered": false
       },
       "text": [
         {
-          "insert": "external/",
-          "attributes": {
-            "reference": {
-              "kind": "source",
-              "path": "external"
-            }
-          }
-        },
-        {
-          "insert": " mounts five independently owned submodules: annotations, canvas, sequence, design-system, and prompt-kit. Boundary decisions live under "
+          "insert": "Read "
         },
         {
           "insert": "External Canvas and Sequence",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "30-implementation/10-packages/20-viewer-and-workbench/30-external-canvas"
+              "path": "30-implementation/10-packages/20-viewer-and-workbench/30-external-canvas",
+              "label": "External Canvas and Sequence"
+            }
+          }
+        },
+        {
+          "insert": " for submodule boundaries under "
+        },
+        {
+          "insert": "external/",
+          "attributes": {
+            "reference": {
+              "kind": "source",
+              "path": "external",
+              "label": "external/"
             }
           }
         },
@@ -153,38 +273,15 @@
       ],
       "children": []
     },
-    "b-implov-area-evals": {
-      "id": "b-implov-area-evals",
+    "b-implov-link-4": {
+      "id": "b-implov-link-4",
       "type": "list-item",
       "props": {
         "ordered": false
       },
       "text": [
         {
-          "insert": "evals/",
-          "attributes": {
-            "reference": {
-              "kind": "source",
-              "path": "evals",
-              "label": "evals/"
-            }
-          }
-        },
-        {
-          "insert": ": the quality-climb writer and its briefs, which UI Hill Climb calls through the adapter in "
-        },
-        {
-          "insert": "hill-climb/",
-          "attributes": {
-            "reference": {
-              "kind": "source",
-              "path": "hill-climb",
-              "label": "hill-climb/"
-            }
-          }
-        },
-        {
-          "insert": ". The method and the results live under "
+          "insert": "Read "
         },
         {
           "insert": "Quality Climb",
@@ -197,30 +294,46 @@
           }
         },
         {
+          "insert": " for the writer in "
+        },
+        {
+          "insert": "evals/",
+          "attributes": {
+            "reference": {
+              "kind": "source",
+              "path": "evals",
+              "label": "evals/"
+            }
+          }
+        },
+        {
+          "insert": " and the adapter in "
+        },
+        {
+          "insert": "hill-climb/",
+          "attributes": {
+            "reference": {
+              "kind": "source",
+              "path": "hill-climb",
+              "label": "hill-climb/"
+            }
+          }
+        },
+        {
           "insert": "."
         }
       ],
       "children": []
     },
-    "b-implov-area-themes": {
-      "id": "b-implov-area-themes",
+    "b-implov-link-5": {
+      "id": "b-implov-link-5",
       "type": "list-item",
       "props": {
         "ordered": false
       },
       "text": [
         {
-          "insert": "themes/",
-          "attributes": {
-            "reference": {
-              "kind": "source",
-              "path": "themes",
-              "label": "themes/"
-            }
-          }
-        },
-        {
-          "insert": ": theme folders and component style knobs. Decisions live under "
+          "insert": "Read "
         },
         {
           "insert": "Theming",
@@ -229,6 +342,19 @@
               "kind": "doc",
               "path": "30-implementation/40-theming",
               "label": "Theming"
+            }
+          }
+        },
+        {
+          "insert": " for built-in theme folders and style tokens under "
+        },
+        {
+          "insert": "themes/",
+          "attributes": {
+            "reference": {
+              "kind": "source",
+              "path": "themes",
+              "label": "themes/"
             }
           }
         },
@@ -257,49 +383,7 @@
       "props": {},
       "text": [
         {
-          "insert": "This tier maps the design to current code and records key implementation choices. System Design owns behavior, state models, and load-bearing schemas. The source files own file-local detail, and point-in-time reports stay outside the docs tree."
-        }
-      ],
-      "children": []
-    },
-    "b-implov-tier-inclusion": {
-      "id": "b-implov-tier-inclusion",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "The "
-        },
-        {
-          "insert": "inclusion test",
-          "attributes": {
-            "bold": true
-          }
-        },
-        {
-          "insert": " is that an entry helps the reader locate how the design is implemented or understand why the code is built this way."
-        }
-      ],
-      "children": []
-    },
-    "b-implov-tier-conform": {
-      "id": "b-implov-tier-conform",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Agents adding code either conform to the decisions recorded here or file a proposal to change them: never silently deviate."
-        }
-      ],
-      "children": []
-    },
-    "b-implov-tier-standard": {
-      "id": "b-implov-tier-standard",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "The layer's shape, code links, and rationale follow the optional "
+          "insert": "The Implementation tier follows the "
         },
         {
           "insert": "Code Mapping",
@@ -325,7 +409,59 @@
           }
         },
         {
-          "insert": "."
+          "insert": ". Four rules govern every page in this tier."
+        }
+      ],
+      "children": []
+    },
+    "b-implov-rule-1": {
+      "id": "b-implov-rule-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "System Design owns behavior, state models, and schemas, while Implementation maps those contracts to source code."
+        }
+      ],
+      "children": []
+    },
+    "b-implov-rule-2": {
+      "id": "b-implov-rule-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Source files own file-local detail, and point-in-time reports stay outside the docs tree."
+        }
+      ],
+      "children": []
+    },
+    "b-implov-rule-3": {
+      "id": "b-implov-rule-3",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Every entry must help readers find where the design lives or understand why the code uses that shape."
+        }
+      ],
+      "children": []
+    },
+    "b-implov-rule-4": {
+      "id": "b-implov-rule-4",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Contributors and agents must follow recorded decisions here or stage a proposal before changing them."
         }
       ],
       "children": []

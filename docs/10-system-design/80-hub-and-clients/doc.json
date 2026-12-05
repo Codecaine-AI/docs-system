@@ -55,19 +55,20 @@
       "props": {},
       "text": [
         {
-          "insert": "The Docs System runs as one central server and a client on each machine. services-01, a Mac mini, runs the central Docs server and holds the knowledge-base docs. Each client machine reaches it over the tailnet through the docs-mcp bridge or the hub UI. "
+          "insert": "The Docs System runs as one central server and a client on each host. The central host runs the docs hub and holds the knowledge-base docs. Each client reaches it over the tailnet through the docs-mcp bridge or the hub UI. "
         },
         {
           "insert": "Central Docs Service",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/70-central-docs-service"
+              "path": "10-system-design/70-central-docs-service",
+              "label": "Central Docs Service"
             }
           }
         },
         {
-          "insert": " describes one Docs server process, and this page shows how the servers and clients connect."
+          "insert": " describes one Docs server process, and this page shows how servers and clients connect."
         }
       ],
       "children": []
@@ -91,7 +92,16 @@
       "props": {},
       "text": [
         {
-          "insert": "The central Docs server listens on 127.0.0.1:4820 on services-01, next to the Knowledge server on port 4870. Caddy publishes it at https://docs.lascari.dev on the tailnet. A client machine is command-center, dev-01, or recording-01."
+          "insert": "The central Docs server listens on "
+        },
+        {
+          "insert": "127.0.0.1:4820",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " on the central host, beside the Knowledge server on port 4870. Caddy publishes it on the tailnet HTTPS origin for workstations and development hosts."
         }
       ],
       "children": []
@@ -146,7 +156,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A client reaches four kinds of docs project. The kind sets which server answers and whether a write can land."
+          "insert": "A client reaches four kinds of docs project. The kind decides which server answers and if a write can save."
         }
       ],
       "children": []
@@ -157,96 +167,100 @@
       "props": {
         "columns": [
           "Kind",
-          "Where the Files Live",
-          "Server That Answers",
+          "Where Files Live",
+          "Server",
           "Writes"
         ],
         "rows": [
           [
             "Knowledge-base docs",
-            "The NVMe disk of services-01",
-            "The central Docs server, through docs.lascari.dev",
-            "Writable through the docs tools"
+            "Central host NVMe disk",
+            "Central Docs server through docs hub",
+            "Writable through the docs tools."
           ],
           [
-            "Codebase docs",
-            "The docs folder of each Codebase entity in the knowledge base on services-01",
-            "The central Docs server, through docs.lascari.dev",
+            "Repo docs in hub",
+            "Docs folder of each repo entity on central host",
+            "Central Docs server through docs hub",
             [
               {
-                "insert": "Writable through the docs tools. Call "
+                "insert": "Writable. Call "
               },
               {
-                "insert": "docs_capabilities",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "docs_capabilities"
               },
               {
                 "insert": " with "
               },
               {
-                "insert": "codebase",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "codebase"
               },
               {
-                "insert": " set to the Codebase "
+                "insert": " set to the "
               },
               {
-                "insert": "ent_",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "ent_"
               },
               {
-                "insert": " id to get the project and the docs folder."
+                "insert": " id."
               }
             ]
           ],
           [
-            "Codebase replica docs",
-            "A read-only clone of each repo on services-01",
-            "The central Docs server, through docs.lascari.dev",
+            "Repo replica docs",
+            "Read-only git clone on central host",
+            "Central Docs server through docs hub",
             [
               {
-                "insert": "Read-only. A Codebase whose entity keeps "
+                "insert": "Read-only ("
               },
               {
-                "insert": "docsRoot",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "repo_docs"
               },
               {
-                "insert": ", such as docs-system, keeps its docs in the repo, and "
-              },
-              {
-                "insert": "docs_capabilities",
-                "attributes": {
-                  "code": true
-                }
-              },
-              {
-                "insert": " returns them as "
-              },
-              {
-                "insert": "repo_docs",
-                "attributes": {
-                  "code": true
-                }
-              },
-              {
-                "insert": ". Edit those docs in a repo checkout and open a PR. The hub shows the change after the merge to the default branch."
+                "insert": "). Edit in a local checkout and open a PR."
               }
             ]
           ],
           [
             "Local checkout docs",
-            "A repo checkout on the client machine",
-            "The local Docs daemon on 127.0.0.1:4820 of that machine",
-            "Writable through a docs_capabilities call with workspace set to the checkout path"
+            "Repo checkout on the client host",
+            "Local Docs daemon on 127.0.0.1:4820",
+            [
+              {
+                "insert": "Writable through "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_capabilities"
+              },
+              {
+                "insert": " with "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "workspace"
+              },
+              {
+                "insert": " set to the checkout path."
+              }
+            ]
           ]
         ]
       },
@@ -258,7 +272,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The codebase replica job on services-01 fetches every branch and pull request head of each repo from GitHub every 15 minutes. It fast-forwards only the default branch. The central Docs server serves the docs of each replica as a read-only project."
+          "insert": "The repo replica job on the central host fetches every branch and PR head from GitHub every 15 minutes. It fast-forwards only the default branch. The central Docs server serves each replica's docs as a read-only project."
         }
       ],
       "children": []
@@ -269,7 +283,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A code link on a page in a Codebase's docs folder names a path in the repo of that Codebase. The link resolves against the replica of that repo, on its default branch. "
+          "insert": "A code link on a page inside a repo entity's docs folder names a path in that repo. The link resolves against the central replica on its default branch. "
         },
         {
           "insert": "docs_check",
@@ -292,11 +306,15 @@
         {
           "insert": "packages/docs-index/src/codebase-docs.ts",
           "attributes": {
-            "code": true
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-index/src/codebase-docs.ts",
+              "label": "packages/docs-index/src/codebase-docs.ts"
+            }
           }
         },
         {
-          "insert": ") and fails each code link whose file or folder is not on that branch."
+          "insert": ") and fails any missing path."
         }
       ],
       "children": []
@@ -307,7 +325,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A link with an absolute path, a home path, or a path that leaves the repo is listed as outside the repo and never fails the check."
+          "insert": "Links with an absolute path, a home path, or an escaping path are marked outside the repo and never break the check."
         }
       ],
       "children": []
@@ -527,7 +545,7 @@
       "props": {},
       "text": [
         {
-          "insert": "When a call names a project that the list does not have, "
+          "insert": "When a call names an unlisted project, "
         },
         {
           "insert": "centralProjects",
@@ -536,7 +554,7 @@
           }
         },
         {
-          "insert": " asks the central server. It sends "
+          "insert": " queries the central server. It posts "
         },
         {
           "insert": "docs_capabilities",
@@ -545,7 +563,7 @@
           }
         },
         {
-          "insert": " through "
+          "insert": " to "
         },
         {
           "insert": "POST /rpc",
@@ -563,7 +581,7 @@
           }
         },
         {
-          "insert": ", or on the first remote path of "
+          "insert": " or the first remote path in "
         },
         {
           "insert": "CODECAINE_DOCS_REMOTE_PATH_MAP",
@@ -572,7 +590,7 @@
           }
         },
         {
-          "insert": ", and follows "
+          "insert": ", following "
         },
         {
           "insert": "next_cursor",
@@ -581,7 +599,7 @@
           }
         },
         {
-          "insert": " to the last page."
+          "insert": "."
         }
       ],
       "children": []
@@ -598,7 +616,7 @@
           }
         },
         {
-          "insert": " keeps the result of each ask for 60 seconds, and a failed ask counts as a result."
+          "insert": " caches each query result for 60 seconds, including failed queries."
         }
       ],
       "children": []
@@ -609,7 +627,7 @@
       "props": {},
       "text": [
         {
-          "insert": "After a failed ask, it uses its last good list, or none, and a call for a project outside that list goes to the local daemon."
+          "insert": "After a failed query, it uses its last good list or an empty list. Calls outside that list go to the local daemon."
         }
       ],
       "children": []
@@ -771,7 +789,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A knowledge-base edit from an agent thread crosses the tailnet once and the gate once. The bridge sends no bearer token when "
+          "insert": "A knowledge-base edit from an agent session crosses the tailnet and the role gate. The bridge sends no bearer token when "
         },
         {
           "insert": "CODECAINE_DOCS_REMOTE_TOKEN_FILE",
@@ -799,7 +817,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The bridge drops the "
+          "insert": "The bridge strips "
         },
         {
           "insert": "svg_path",
@@ -808,7 +826,7 @@
           }
         },
         {
-          "insert": " field from a remote reply in "
+          "insert": " from remote replies in "
         },
         {
           "insert": "clientReply",
@@ -817,7 +835,7 @@
           }
         },
         {
-          "insert": ", because that path names a file on services-01."
+          "insert": ", because that path names a file on the central host."
         }
       ],
       "children": []
@@ -841,7 +859,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Syncthing copies the knowledge base one way from services-01 to command-center as a read-only mirror. An offline Docs server on port 4920 of command-center serves that mirror when the central server is not reachable."
+          "insert": "Syncthing mirrors the knowledge base one way from the central host to a workstation as read-only storage. An offline Docs server on port 4920 serves that mirror when the central hub is unreachable."
         }
       ],
       "children": []
@@ -913,7 +931,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A project in a git repo below a mirror marker is a Codebase replica. Its refusal names the repo and says to edit a checkout of the repo and open a pull request."
+          "insert": "A project in a git repo below a mirror marker is a repo replica. Its refusal names the repo and directs you to edit a checkout and open a PR."
         }
       ],
       "children": []
@@ -1004,12 +1022,12 @@
       "props": {
         "entries": [
           {
-            "path": ".doc-history/blobs/<first 2 hash characters>/<hash>",
-            "note": "The saved doc.json bytes, once for each SHA-256 hash"
+            "note": "Saved doc.json bytes, stored per unique SHA-256 hash",
+            "path": ".doc-history/blobs/<first 2 hash characters>/<hash>"
           },
           {
-            "path": ".doc-history/pages/<page path>/versions.jsonl",
-            "note": "One version record for each save, oldest first"
+            "note": "One version record per save, oldest first",
+            "path": ".doc-history/pages/<page path>/versions.jsonl"
           }
         ]
       },
@@ -1047,7 +1065,7 @@
           }
         },
         {
-          "insert": " lists the versions of a page. "
+          "insert": " lists page versions, and "
         },
         {
           "insert": "docs_history_restore",
@@ -1056,7 +1074,7 @@
           }
         },
         {
-          "insert": " saves an old version as a new version with writer "
+          "insert": " saves an old version as a new "
         },
         {
           "insert": "restore",
@@ -1065,7 +1083,7 @@
           }
         },
         {
-          "insert": ", and every older version stays. The tree, search and backlinks skip "
+          "insert": " entry while keeping older versions. Tree walks, search, and backlinks skip "
         },
         {
           "insert": ".doc-history/",
@@ -1074,7 +1092,7 @@
           }
         },
         {
-          "insert": ". The MacBook mirror leaves it out, and the NAS nightly copy keeps it."
+          "insert": ". The workstation mirror skips it, while nightly backups include it."
         }
       ],
       "children": []
@@ -1098,7 +1116,7 @@
       "props": {},
       "text": [
         {
-          "insert": "An agent on a code branch stages its doc edits as a changeset, and the changeset applies when the pull request of the branch merges. The Knowledge server calls the accept and reject routes after each pull request poll, before it closes a merged Session."
+          "insert": "An agent on a code branch stages doc edits as a changeset that applies when the branch PR merges. The Knowledge server calls the accept and reject routes after each PR poll before closing a merged Session."
         }
       ],
       "children": []
@@ -1114,39 +1132,39 @@
         ],
         "rows": [
           [
-            "The agent stages on the branch",
+            "Agent stages on a branch",
             "docs_changeset_stage with session_id and branch",
-            "Status open. Each entry keeps the live page hash as its base."
+            "Status open. Each entry stores the live page hash as its base."
           ],
           [
-            "The pull request opens",
+            "PR opens",
             "docs_changeset_bind with pr_url",
-            "Status open, with the pull request URL"
+            "Status open, with the PR URL attached."
           ],
           [
-            "The pull request merges, and every base matches its page",
-            "The accept route",
-            "The pages change under the journal .changesets/<id>.journal.json. Status applied, with a version for each page."
+            "PR merges with matching hashes",
+            "Accept route",
+            "Applies under .changesets/<id>.journal.json. Status applied, with new versions."
           ],
           [
-            "The pull request merges, and a page changed after staging",
-            "The accept route",
-            "409, and no page changes. Status open, with a conflict. The Knowledge server tries again after 10 minutes."
+            "PR merges after a page changed",
+            "Accept route",
+            "Returns 409 with no page writes and records a conflict. Retries in 10 minutes."
           ],
           [
-            "The pull request closes without a merge",
-            "The reject route",
-            "Status declined, resolvedBy pr-closed"
+            "PR closes without merge",
+            "Reject route",
+            "Status declined, resolvedBy pr-closed."
           ],
           [
-            "The Session reaches done with no pull request bound",
-            "The reject route",
-            "Status declined, resolvedBy session-done"
+            "Session ends with no PR bound",
+            "Reject route",
+            "Status declined, resolvedBy session-done."
           ],
           [
-            "A person declines it",
+            "Person declines changeset",
             "docs_changeset_decide",
-            "Status declined, resolvedBy person"
+            "Status declined, resolvedBy person."
           ]
         ],
         "title": "Changeset events"
@@ -1192,7 +1210,7 @@
       "props": {},
       "text": [
         {
-          "insert": "One central server gives every machine the same knowledge-base docs and one write authority, so two machines never edit two copies. Most Codebases keep their docs in the knowledge base, so an agent edits them through the docs tools with no PR. A Codebase that keeps its docs in git, such as docs-system, changes them through a PR. The local daemon keeps checkout edits on the machine that holds the checkout."
+          "insert": "One central server gives every host the same knowledge-base docs and one write authority, so two hosts never edit separate copies. Repos with docs in the knowledge base update through docs tools with no PR, while repos with git-tracked docs update through a PR. The local daemon keeps checkout edits on the host that holds the checkout."
         }
       ],
       "children": []

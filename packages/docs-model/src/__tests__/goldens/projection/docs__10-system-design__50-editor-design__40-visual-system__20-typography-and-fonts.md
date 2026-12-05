@@ -1,6 +1,8 @@
-Typography assigns font families by reading role: body, heading, code, and numeric. The Default theme sets body and headings in Inter and code in IBM Plex Mono, the two families the workbench bundles. Shared reading metrics set the size, line height, and tracking for the document column, and the shared Global theme from Themes starts from these stock values. The structural decisions behind theme loading and variable injection live in Theming: Overview.
+Typography assigns font families by reading role: body, heading, code, and numeric. Stock defaults set body and headings in Inter and code in IBM Plex Mono, the two families the workbench bundles. Shared reading metrics control size, line height, and tracking for the document column. Theme loading details live in Theming: Overview.
 
 ## Structure
+
+Four CSS tokens bind each reading role, and three metrics control prose rhythm.
 
 | Reading role | Token | Default theme | Stylesheet default |
 | --- | --- | --- | --- |
@@ -9,15 +11,15 @@ Typography assigns font families by reading role: body, heading, code, and numer
 | Code | --docs-font-code | IBM Plex Mono | IBM Plex Mono |
 | Numeric | --docs-font-numeric | Body font | Body font |
 
-| Reading metric | Stock Default | Style Rail range |
-| --- | --- | --- |
-| Font size | 18px | 12 to 28px |
-| Line height | 1.45 | 1.1 to 2.1 |
-| Letter spacing | 0em | -0.02 to 0.08em |
+| Reading metric | Stock Default | Repo Default | Style Rail Range |
+| --- | --- | --- | --- |
+| Font size | 18px | 18px | 12 to 28px (0.5px step) |
+| Line height | 1.5 (27px pitch) | 1.45 (about 26px pitch) | 1.1 to 2.1 (0.05 step) |
+| Letter spacing | 0em | 0em | -0.02 to 0.08em (0.005em step) |
 
-## The Rule
+## Role Rules
 
-A font follows its reading role across every surface. Components do not choose local font families.
+Every surface reads its font from a role token rather than picking a local font family.
 
 - **Body**
 
@@ -35,7 +37,7 @@ A font follows its reading role across every surface. Components do not choose l
 
   - List markers and ordered counters use the numeric token, which inherits body by default.
 
-The style rail exposes all four family roles plus font size, line height, and letter spacing. A theme manifest may supply an arbitrary CSS stack for each role.
+The style rail exposes all four family roles plus font size, line height, and letter spacing. A theme manifest can supply any CSS stack for each role.
 
 ## Font Sources
 
@@ -47,32 +49,32 @@ Each reading role takes its family from the first of three sources that sets it:
 
 2. The active theme's `fonts` block comes next. The Default theme sets Inter and IBM Plex Mono there.
 
-3. The `:root` defaults in `read-surface.css` come last. They also set Inter for body and headings and IBM Plex Mono for code, so a theme without a `fonts` block paints the bundled faces too.
+3. The `:root` defaults in `read-surface.css` come last. They set Inter for prose and IBM Plex Mono for code when a theme omits `fonts`.
 
-The rail's stock choices are the bundled faces. Inter resolves to `Inter, ui-sans-serif, system-ui, sans-serif`, and IBM Plex Mono, the stock code choice, resolves to `"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace`. Serif and Mono name faces the host provides: `ui-serif, Georgia, 'Times New Roman', serif` and `ui-monospace, 'SF Mono', SFMono-Regular, Menlo, monospace`. A saved Fira Code pick, the earlier stock code choice, reads as IBM Plex Mono.
+Stock stacks resolve to `Inter, ui-sans-serif, system-ui, sans-serif` and `"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace`. Serif and Mono use host stacks, and saved Fira Code values map to IBM Plex Mono.
 
-> **Boundary: Measured text needs the bundled faces** — The layout lints measure document text in Inter and IBM Plex Mono. A page paints what they measured when it loads text-measure's `fonts.css` and keeps the stock faces. The workbench loads the file at startup, and a published page links the copy in `docs-publish`'s build output. A theme or a rail pick that names another face, such as Serif or Mono, paints that face, so layout findings only approximate what its pages paint. Sequence and canvas diagrams paint in the bundled faces whatever the theme sets, and Text Measurement states the full guarantee.
+> **Boundary** — Layout lints measure exact widths only when pages paint the bundled Inter and IBM Plex Mono faces. Custom font picks paint as configured, so layout findings become approximate, as detailed in Text Measurement.
 
 ## Reference Book
 
-The stock reading metrics adapt the layout of *Building a Second Brain* by Tiago Forte. The book's face, EB Garamond, was tried as a serif body, and the owner chose a sans body instead. The owner also chose a slightly smaller size with more open leading, 18px at 1.45 instead of the book's 20px at 1.3. Both give a line pitch of about 26px, so the vertical rhythm matches the book. The book values come from body pages of the calibre-made US Letter PDF, 612 by 792pt. The measure is the line length, and the leading is the distance between baselines.
+Reading defaults adapt the proportions of *Building a Second Brain* by Tiago Forte (US Letter PDF, 612 by 792pt). The workbench sets 18px Inter at 1.5 stock line height (1.45 in `themes/default`). That yields a 26 to 27px line pitch across about 79 characters per line.
 
-| Metric | Book | Workbench |
+| Metric | Reference Book | Workbench |
 | --- | --- | --- |
-| Body face | EB Garamond | Inter in the Default theme |
+| Body face | EB Garamond | Inter |
 | Font size | 15pt (20px) | `18px` |
-| Leading | 19.5pt (26px), a 1.3 ratio | `1.45` (about 26px) |
-| Measure | About 80 characters (79 to 82 on full lines), 468pt (624px) wide inside 1in margins | `60ch` (675px), about 79 characters |
-| Headings | Roboto Medium, about 17pt (23px) | Inter in the Default theme |
-| Paragraph spacing | None | Not matched: 0.75rem above and below |
-| First-line indent | 18pt (1.2em) | Not matched: none |
-| Alignment | Justified | Not matched: left-aligned |
+| Leading | 19.5pt (26px, 1.3 ratio) | `1.5` stock (27px), `1.45` repo default (26px) |
+| Measure | About 80 characters (624px) | `60ch` (675px), about 79 characters |
+| Headings | Roboto Medium, 17pt (23px) | Inter |
+| Paragraph rhythm | No vertical gap, 18pt indent, justified | 0.75rem vertical gap, no indent, left-aligned |
 
-Inter's `0` is 0.625em wide, so `1ch` at 18px is 11.25px and a `60ch` lane is 675px. On this corpus's prose Inter averages about 8.5px per character at 18px, so the lane holds about 79 characters, close to the book's line of about 80. The lane is set in `ch`, so its width scales with the font size and the character count stays the same. A different body face changes the lane width. For example, SF Pro on macOS has a `0` of about 10.84px, which makes the lane about 650px. The content width control ranges from `40ch` to `140ch`.
+Inter's `0` is 0.625em wide, so `1ch` at 18px equals 11.25px and a `60ch` lane is 675px. Setting the lane in `ch` keeps roughly 79 Inter characters per line as font size scales. The width control spans 40ch to 140ch.
 
 > **Limitation: Paragraph metrics are hard-coded** — Paragraph spacing, first-line indent, and alignment are not theme settings. `PARAGRAPH_CLASSES` applies `my-3` to every paragraph, so paragraphs keep 0.75rem above and below and stay left-aligned.
 
-## Why
+Two choices keep long-form reading steady across themes.
+
+## Design Rationale
 
 - **Reading roles are explicit seams**
 
@@ -80,8 +82,8 @@ Inter's `0` is 0.625em wide, so `1ch` at 18px is 11.25px and a `60ch` lane is 67
 
 - **Metrics follow a book that reads well**
 
-  - The stock defaults adapt a printed layout the owner reads comfortably for long sessions, and the Global theme every project renders starts from them.
+  - Stock metrics preserve comfortable long-session reading proportions across every project that uses the Global theme.
 
-  - The 18px size at a 1.45 line height keeps the book's 26px line pitch.
+  - An 18px size with 1.45 to 1.5 line height matches the book's 26 to 27px baseline pitch.
 
   - The measure is set in `ch`, so a line keeps about 79 Inter characters when the font size changes.

@@ -26,8 +26,8 @@
         "tm-rule-edge",
         "tm-rule-covered",
         "tm-rule-unreliable",
-        "tm-rule-limits",
         "tm-h-verdicts",
+        "tm-rule-limits",
         "tm-verdicts-lead",
         "tm-verdict-overflows",
         "tm-verdict-borderline",
@@ -39,6 +39,7 @@
         "tm-acc-model",
         "tm-acc-drift",
         "tm-h-why",
+        "tm-why-lead",
         "tm-why-one",
         "tm-why-edge",
         "tm-why-faces"
@@ -50,7 +51,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Text measurement predicts how wide text paints and where it wraps, without rendering a page. The docs layout lints and the sequence layout measure through one package, "
+          "insert": "Text measurement predicts painted text width and line breaks without rendering a browser page. Layout lints and diagram layouts share "
         },
         {
           "insert": "@codecaine-ai/text-measure",
@@ -59,7 +60,7 @@
           }
         },
         {
-          "insert": ", so a label that a lint says fits also fits on screen. The answers are exact only when the three conditions in The Rule hold."
+          "insert": " so checked labels fit on screen when the three accuracy rules hold."
         }
       ],
       "children": []
@@ -83,7 +84,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Pretext 0.0.9 breaks lines, and the active backend supplies every width. "
+          "insert": "Pretext 0.0.9 handles line breaking while the active backend supplies glyph widths through "
         },
         {
           "insert": "measureWidth",
@@ -110,25 +111,7 @@
           }
         },
         {
-          "insert": " answer one-line widths, wrapped lines, and fit verdicts. The package bundles Inter 3.19 (400 to 700) and IBM Plex Mono 2.5 (400 to 600) as woff2 and TTF files. It lives at "
-        },
-        {
-          "insert": "external/canvas/packages/text-measure",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " in this repo, and its "
-        },
-        {
-          "insert": "README.md",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " documents the full API."
+          "insert": ". The package bundles Inter 3.19 (weights 400 to 700) and IBM Plex Mono 2.5 (weights 400 to 600) as woff2 and TTF files."
         }
       ],
       "children": []
@@ -221,7 +204,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Each host picks its backend once at startup, before any lint or layout runs. A host whose load fails keeps the "
+          "insert": "Each host picks its backend once at startup before any lint or layout runs. If backend loading fails, the host falls back to "
         },
         {
           "insert": "table",
@@ -230,7 +213,7 @@
           }
         },
         {
-          "insert": " backend, so its lints still run and call their widths approximate."
+          "insert": " and marks widths approximate."
         }
       ],
       "children": []
@@ -541,7 +524,7 @@
       },
       "text": [
         {
-          "insert": "The Rule"
+          "insert": "Accuracy Rules"
         }
       ],
       "children": []
@@ -552,7 +535,7 @@
       "props": {},
       "text": [
         {
-          "insert": "An exact backend reproduces the line counts and widths Chromium paints only when three conditions hold:"
+          "insert": "Exact backends match Chromium line counts and widths only when three conditions hold."
         }
       ],
       "children": []
@@ -563,7 +546,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The page paints with a bundled face.",
+          "insert": "The page paints with a bundled face",
           "attributes": {
             "bold": true
           }
@@ -626,7 +609,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Answers near the edge are borderline.",
+          "insert": "Answers near the edge are borderline",
           "attributes": {
             "bold": true
           }
@@ -648,7 +631,7 @@
           }
         },
         {
-          "insert": " asks whether the text fits at the box width and at 1px either side. When the answers differ, the verdict is "
+          "insert": " checks the box width and 1px on each side. If those checks disagree, it returns "
         },
         {
           "insert": "borderline",
@@ -686,7 +669,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Every character is covered.",
+          "insert": "Every character is covered",
           "attributes": {
             "bold": true
           }
@@ -731,7 +714,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A result is also unreliable on the "
+          "insert": "Results also become unreliable on the "
         },
         {
           "insert": "table",
@@ -740,34 +723,7 @@
           }
         },
         {
-          "insert": " backend, for a family outside the bundle, and for a weight the faces lack. Such a weight snaps the way CSS font matching does, so weight 620 paints and measures as Bold."
-        }
-      ],
-      "children": []
-    },
-    "tm-rule-limits": {
-      "id": "tm-rule-limits",
-      "type": "callout",
-      "props": {
-        "kind": "Limitation",
-        "title": "Where the guarantee stops",
-        "tone": "warning"
-      },
-      "text": [
-        {
-          "insert": "The layout lints assume stock settings. A theme or rail pick that names another face, such as Serif or Mono, paints that face, as "
-        },
-        {
-          "insert": "Typography and Fonts",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/50-editor-design/40-visual-system/20-typography-and-fonts"
-            }
-          }
-        },
-        {
-          "insert": " describes, so findings describe widths its pages do not paint. A page that never loads "
+          "insert": " backend, for unbundled families, or for unbundled weights snapped with CSS font matching. Custom themes, missing "
         },
         {
           "insert": "fonts.css",
@@ -776,16 +732,7 @@
           }
         },
         {
-          "insert": " paints the fallback stack. Published sites ship the faces, but their diagrams come from the "
-        },
-        {
-          "insert": "external/",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " copies of canvas and sequence. Those pinned commits predate text-measure. The Chromium truth comes from macOS, and other platforms have not been measured."
+          "insert": ", and non-macOS platforms fall outside the recorded Chromium truth."
         }
       ],
       "children": []
@@ -799,6 +746,41 @@
       "text": [
         {
           "insert": "Verdicts in Layout Findings"
+        }
+      ],
+      "children": []
+    },
+    "tm-rule-limits": {
+      "id": "tm-rule-limits",
+      "type": "callout",
+      "props": {
+        "kind": "Limitation",
+        "tone": "warning"
+      },
+      "text": [
+        {
+          "insert": "Layout lints expect stock settings with the bundled Inter and IBM Plex Mono faces from "
+        },
+        {
+          "insert": "Typography and Fonts",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/50-editor-design/40-visual-system/20-typography-and-fonts"
+            }
+          }
+        },
+        {
+          "insert": ". Changing the page font or skipping "
+        },
+        {
+          "insert": "fonts.css",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " makes layout findings approximate."
         }
       ],
       "children": []
@@ -875,7 +857,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The answer flips within 1px of the edge, and the finding says the content may overflow."
+          "insert": "The answer flips within 1px of the edge, so the finding warns of a possible overflow."
         }
       ],
       "children": []
@@ -902,7 +884,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The content would fit without the characters the bundled faces lack. The finding says it may overflow and never counts those characters as an overflow."
+          "insert": "Content fits without uncovered glyphs, so the finding warns of a possible overflow rather than reporting a confirmed overflow."
         }
       ],
       "children": []
@@ -1119,7 +1101,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Drift tests in docs-viewer and docs-workbench fail when the viewer's literals stop matching "
+          "insert": "Drift tests catch any mismatch between viewer literals and "
         },
         {
           "insert": "layout/metrics.ts",
@@ -1132,7 +1114,7 @@
           }
         },
         {
-          "insert": ", which holds the stock widths from "
+          "insert": " (the stock widths in "
         },
         {
           "insert": "Block Widths and Lanes",
@@ -1144,7 +1126,7 @@
           }
         },
         {
-          "insert": "."
+          "insert": ")."
         }
       ],
       "children": []
@@ -1157,7 +1139,18 @@
       },
       "text": [
         {
-          "insert": "Why"
+          "insert": "Design Rationale"
+        }
+      ],
+      "children": []
+    },
+    "tm-why-lead": {
+      "id": "tm-why-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Three principles keep headless measurements honest."
         }
       ],
       "children": []
@@ -1211,7 +1204,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Within 1px of the edge, Chromium's layout-unit rounding and end-of-line kerning decide the answer. A finding there says \"may\" instead of claiming a result it cannot know."
+          "insert": "Within 1px of the edge, Chromium layout-unit rounding and end-of-line kerning decide the break, so the verdict stays cautious."
         }
       ],
       "children": []
@@ -1222,7 +1215,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Only bundled faces can be measured ahead of time",
+          "insert": "Only bundled faces measure ahead of time",
           "attributes": {
             "bold": true
           }
@@ -1238,7 +1231,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A system stack resolves to a different face on each platform and machine. Inter and IBM Plex Mono ship with the package, so a page that declares them paints the face the lint measured."
+          "insert": "System stacks resolve differently across machines. Bundling Inter and IBM Plex Mono ensures pages paint the exact faces the lint measured."
         }
       ],
       "children": []

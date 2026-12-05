@@ -11,6 +11,7 @@
       "children": [
         "b-typo-intro",
         "b-typo-structure-heading",
+        "b-typo-structure-lead",
         "b-typo-role-table",
         "b-typo-metric-table",
         "b-typo-rule-heading",
@@ -33,6 +34,7 @@
         "b-typo-book-table",
         "b-typo-book-measure",
         "b-typo-book-limit",
+        "b-typo-why-lead",
         "b-typo-why-heading",
         "b-typo-why-seams",
         "b-typo-why-book"
@@ -44,19 +46,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Typography assigns font families by reading role: body, heading, code, and numeric. The Default theme sets body and headings in Inter and code in IBM Plex Mono, the two families the workbench bundles. Shared reading metrics set the size, line height, and tracking for the document column, and the shared Global theme from "
-        },
-        {
-          "insert": "Themes",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/50-editor-design/40-visual-system/30-themes"
-            }
-          }
-        },
-        {
-          "insert": " starts from these stock values. The structural decisions behind theme loading and variable injection live in "
+          "insert": "Typography assigns font families by reading role: body, heading, code, and numeric. Stock defaults set body and headings in Inter and code in IBM Plex Mono, the two families the workbench bundles. Shared reading metrics control size, line height, and tracking for the document column. Theme loading details live in "
         },
         {
           "insert": "Theming: Overview",
@@ -82,6 +72,17 @@
       "text": [
         {
           "insert": "Structure"
+        }
+      ],
+      "children": []
+    },
+    "b-typo-structure-lead": {
+      "id": "b-typo-structure-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Four CSS tokens bind each reading role, and three metrics control prose rhythm."
         }
       ],
       "children": []
@@ -132,23 +133,27 @@
         "columns": [
           "Reading metric",
           "Stock Default",
-          "Style Rail range"
+          "Repo Default",
+          "Style Rail Range"
         ],
         "rows": [
           [
             "Font size",
             "18px",
-            "12 to 28px"
+            "18px",
+            "12 to 28px (0.5px step)"
           ],
           [
             "Line height",
-            "1.45",
-            "1.1 to 2.1"
+            "1.5 (27px pitch)",
+            "1.45 (about 26px pitch)",
+            "1.1 to 2.1 (0.05 step)"
           ],
           [
             "Letter spacing",
             "0em",
-            "-0.02 to 0.08em"
+            "0em",
+            "-0.02 to 0.08em (0.005em step)"
           ]
         ]
       },
@@ -162,7 +167,7 @@
       },
       "text": [
         {
-          "insert": "The Rule"
+          "insert": "Role Rules"
         }
       ],
       "children": []
@@ -173,7 +178,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A font follows its reading role across every surface. Components do not choose local font families."
+          "insert": "Every surface reads its font from a role token rather than picking a local font family."
         }
       ],
       "children": []
@@ -292,7 +297,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The style rail exposes all four family roles plus font size, line height, and letter spacing. A theme manifest may supply an arbitrary CSS stack for each role."
+          "insert": "The style rail exposes all four family roles plus font size, line height, and letter spacing. A theme manifest can supply any CSS stack for each role."
         }
       ],
       "children": []
@@ -463,7 +468,7 @@
           }
         },
         {
-          "insert": " come last. They also set Inter for body and headings and IBM Plex Mono for code, so a theme without a "
+          "insert": " come last. They set Inter for prose and IBM Plex Mono for code when a theme omits "
         },
         {
           "insert": "fonts",
@@ -472,7 +477,7 @@
           }
         },
         {
-          "insert": " block paints the bundled faces too."
+          "insert": "."
         }
       ],
       "children": []
@@ -483,7 +488,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The rail's stock choices are the bundled faces. Inter resolves to "
+          "insert": "Stock stacks resolve to "
         },
         {
           "insert": "Inter, ui-sans-serif, system-ui, sans-serif",
@@ -492,7 +497,7 @@
           }
         },
         {
-          "insert": ", and IBM Plex Mono, the stock code choice, resolves to "
+          "insert": " and "
         },
         {
           "insert": "\"IBM Plex Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
@@ -501,25 +506,7 @@
           }
         },
         {
-          "insert": ". Serif and Mono name faces the host provides: "
-        },
-        {
-          "insert": "ui-serif, Georgia, 'Times New Roman', serif",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " and "
-        },
-        {
-          "insert": "ui-monospace, 'SF Mono', SFMono-Regular, Menlo, monospace",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". A saved Fira Code pick, the earlier stock code choice, reads as IBM Plex Mono."
+          "insert": ". Serif and Mono use host stacks, and saved Fira Code values map to IBM Plex Mono."
         }
       ],
       "children": []
@@ -529,30 +516,11 @@
       "type": "callout",
       "props": {
         "kind": "Boundary",
-        "title": "Measured text needs the bundled faces",
         "tone": "warning"
       },
       "text": [
         {
-          "insert": "The layout lints measure document text in Inter and IBM Plex Mono. A page paints what they measured when it loads text-measure's "
-        },
-        {
-          "insert": "fonts.css",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " and keeps the stock faces. The workbench loads the file at startup, and a published page links the copy in "
-        },
-        {
-          "insert": "docs-publish",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "'s build output. A theme or a rail pick that names another face, such as Serif or Mono, paints that face, so layout findings only approximate what its pages paint. Sequence and canvas diagrams paint in the bundled faces whatever the theme sets, and "
+          "insert": "Layout lints measure exact widths only when pages paint the bundled Inter and IBM Plex Mono faces. Custom font picks paint as configured, so layout findings become approximate, as detailed in "
         },
         {
           "insert": "Text Measurement",
@@ -564,7 +532,7 @@
           }
         },
         {
-          "insert": " states the full guarantee."
+          "insert": "."
         }
       ],
       "children": []
@@ -588,7 +556,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The stock reading metrics adapt the layout of "
+          "insert": "Reading defaults adapt the proportions of "
         },
         {
           "insert": "Building a Second Brain",
@@ -597,7 +565,16 @@
           }
         },
         {
-          "insert": " by Tiago Forte. The book's face, EB Garamond, was tried as a serif body, and the owner chose a sans body instead. The owner also chose a slightly smaller size with more open leading, 18px at 1.45 instead of the book's 20px at 1.3. Both give a line pitch of about 26px, so the vertical rhythm matches the book. The book values come from body pages of the calibre-made US Letter PDF, 612 by 792pt. The measure is the line length, and the leading is the distance between baselines."
+          "insert": " by Tiago Forte (US Letter PDF, 612 by 792pt). The workbench sets 18px Inter at 1.5 stock line height (1.45 in "
+        },
+        {
+          "insert": "themes/default",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "). That yields a 26 to 27px line pitch across about 79 characters per line."
         }
       ],
       "children": []
@@ -608,76 +585,39 @@
       "props": {
         "columns": [
           "Metric",
-          "Book",
+          "Reference Book",
           "Workbench"
         ],
         "rows": [
           [
             "Body face",
             "EB Garamond",
-            "Inter in the Default theme"
+            "Inter"
           ],
           [
             "Font size",
             "15pt (20px)",
-            [
-              {
-                "insert": "18px",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ]
+            "`18px`"
           ],
           [
             "Leading",
-            "19.5pt (26px), a 1.3 ratio",
-            [
-              {
-                "insert": "1.45",
-                "attributes": {
-                  "code": true
-                }
-              },
-              {
-                "insert": " (about 26px)"
-              }
-            ]
+            "19.5pt (26px, 1.3 ratio)",
+            "`1.5` stock (27px), `1.45` repo default (26px)"
           ],
           [
             "Measure",
-            "About 80 characters (79 to 82 on full lines), 468pt (624px) wide inside 1in margins",
-            [
-              {
-                "insert": "60ch",
-                "attributes": {
-                  "code": true
-                }
-              },
-              {
-                "insert": " (675px), about 79 characters"
-              }
-            ]
+            "About 80 characters (624px)",
+            "`60ch` (675px), about 79 characters"
           ],
           [
             "Headings",
-            "Roboto Medium, about 17pt (23px)",
-            "Inter in the Default theme"
+            "Roboto Medium, 17pt (23px)",
+            "Inter"
           ],
           [
-            "Paragraph spacing",
-            "None",
-            "Not matched: 0.75rem above and below"
-          ],
-          [
-            "First-line indent",
-            "18pt (1.2em)",
-            "Not matched: none"
-          ],
-          [
-            "Alignment",
-            "Justified",
-            "Not matched: left-aligned"
+            "Paragraph rhythm",
+            "No vertical gap, 18pt indent, justified",
+            "0.75rem vertical gap, no indent, left-aligned"
           ]
         ]
       },
@@ -707,7 +647,7 @@
           }
         },
         {
-          "insert": " at 18px is 11.25px and a "
+          "insert": " at 18px equals 11.25px and a "
         },
         {
           "insert": "60ch",
@@ -716,7 +656,7 @@
           }
         },
         {
-          "insert": " lane is 675px. On this corpus's prose Inter averages about 8.5px per character at 18px, so the lane holds about 79 characters, close to the book's line of about 80. The lane is set in "
+          "insert": " lane is 675px. Setting the lane in "
         },
         {
           "insert": "ch",
@@ -725,34 +665,7 @@
           }
         },
         {
-          "insert": ", so its width scales with the font size and the character count stays the same. A different body face changes the lane width. For example, SF Pro on macOS has a "
-        },
-        {
-          "insert": "0",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " of about 10.84px, which makes the lane about 650px. The content width control ranges from "
-        },
-        {
-          "insert": "40ch",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " to "
-        },
-        {
-          "insert": "140ch",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
+          "insert": " keeps roughly 79 Inter characters per line as font size scales. The width control spans 40ch to 140ch."
         }
       ],
       "children": []
@@ -795,6 +708,17 @@
       ],
       "children": []
     },
+    "b-typo-why-lead": {
+      "id": "b-typo-why-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Two choices keep long-form reading steady across themes."
+        }
+      ],
+      "children": []
+    },
     "b-typo-why-heading": {
       "id": "b-typo-why-heading",
       "type": "heading",
@@ -803,7 +727,7 @@
       },
       "text": [
         {
-          "insert": "Why"
+          "insert": "Design Rationale"
         }
       ],
       "children": []
@@ -859,7 +783,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The stock defaults adapt a printed layout the owner reads comfortably for long sessions, and the Global theme every project renders starts from them."
+          "insert": "Stock metrics preserve comfortable long-session reading proportions across every project that uses the Global theme."
         }
       ],
       "children": []
@@ -870,7 +794,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The 18px size at a 1.45 line height keeps the book's 26px line pitch."
+          "insert": "An 18px size with 1.45 to 1.5 line height matches the book's 26 to 27px baseline pitch."
         }
       ],
       "children": []

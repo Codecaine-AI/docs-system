@@ -63,21 +63,16 @@
       "props": {},
       "text": [
         {
-          "insert": "The quality climb measures how well a fixed AI writer documents this codebase with the docs tools. Each climb changes the viewer or the writer to raise the judges' scores. UI Hill Climb, a local tool repo at "
-        },
-        {
-          "insert": "codebases/codecaine/tools/ui-hill-climb",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", runs every climb. This repo keeps the 2 parts that the tool calls: the writer in "
+          "insert": "The quality climb measures how well a fixed AI writer documents this repo with the docs tools. Each climb changes the viewer or the writer to raise judge scores. UI Hill Climb, an external tool repo, runs every climb using the writer in "
         },
         {
           "insert": "evals/quality-climb/",
           "attributes": {
-            "code": true
+            "reference": {
+              "kind": "source",
+              "path": "evals/quality-climb",
+              "label": "evals/quality-climb/"
+            }
           }
         },
         {
@@ -86,7 +81,11 @@
         {
           "insert": "hill-climb/",
           "attributes": {
-            "code": true
+            "reference": {
+              "kind": "source",
+              "path": "hill-climb",
+              "label": "hill-climb/"
+            }
           }
         },
         {
@@ -114,7 +113,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A climb starts from a run package that Ford approves. A run package is the file that names the target, its states, its criteria, its judge ladder and its briefs. Each round runs 5 steps in order."
+          "insert": "A climb starts from an approved run package. A run package names the target, states, criteria, judge ladder, and briefs. Each round runs 5 steps in order."
         }
       ],
       "children": []
@@ -125,55 +124,55 @@
       "props": {
         "steps": [
           {
-            "text": "Hill Climb Round",
             "steps": [
               {
-                "text": "Write or Reuse the Pages",
                 "steps": [
                   {
-                    "text": "On a writer round, the adapter's writer writes each brief's page again"
+                    "text": "On a writer round, the adapter writes each brief's page again"
                   },
                   {
-                    "text": "On a viewer round, the round renders the pages of the last kept writer round, or the frozen pages"
+                    "text": "On a viewer round, the round renders the last kept writer pages or frozen pages"
                   },
                   {
-                    "text": "The seed points each page at this checkout's themes and unpacks the brief sources that the judges lack"
+                    "text": "The seed links this checkout's themes and unpacks missing brief sources for the judges"
                   }
-                ]
+                ],
+                "text": "Write or Reuse the Pages"
               },
               {
-                "text": "Serve the Pages",
                 "steps": [
                   {
-                    "text": "hill-climb/serve.ts exports each page with this checkout's viewer and serves the sites on a free port"
+                    "text": "hill-climb/serve.ts exports each page with this checkout's viewer on a free port"
                   }
-                ]
+                ],
+                "text": "Serve the Pages"
               },
               {
-                "text": "Screenshot Each State",
                 "steps": [
                   {
-                    "text": "The tool screenshots each state of each brief, in each theme and in each width that the state takes"
+                    "text": "The tool captures each state of each brief across each configured theme and width"
                   }
-                ]
+                ],
+                "text": "Screenshot Each State"
               },
               {
-                "text": "Judge Each Page",
                 "steps": [
                   {
-                    "text": "Each judge on the board gives each criterion one score per screenshot, and scores the 8 page categories"
+                    "text": "Each judge gives one score per criterion per screenshot and scores the 8 page categories"
                   }
-                ]
+                ],
+                "text": "Judge Each Page"
               },
               {
-                "text": "Gate the Round",
                 "steps": [
                   {
-                    "text": "Each judge on the board must reach a set mean of 9.5 on each criterion, on both sets, with no page under 9.0"
+                    "text": "Each judge must reach a 9.5 set mean on every criterion on both sets, with no page under 9.0"
                   }
-                ]
+                ],
+                "text": "Gate the Round"
               }
-            ]
+            ],
+            "text": "Hill Climb Round"
           }
         ]
       },
@@ -185,7 +184,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Between rounds, the builder, Claude Opus 5.5 at high effort, makes one viewer or writer change. It works in its own git repo, "
+          "insert": "Between rounds, the builder (Claude Opus 5.5 at high effort) makes one viewer or writer change. It works in its own git repo, "
         },
         {
           "insert": "<run>-builder/worktree",
@@ -194,7 +193,7 @@
           }
         },
         {
-          "insert": ", and reads findings for the climb set only. The held-out set then shows whether a change helps pages it was not made for. The driver keeps a change when its gate passes or its climb score stays at or above the last kept round's."
+          "insert": ", and reads findings for the climb set only. The held-out set shows if a change helps pages it did not target. The driver keeps a change when its gate passes or its climb score stays at or above the last kept round."
         }
       ],
       "children": []
@@ -258,24 +257,24 @@
       "props": {
         "entries": [
           {
-            "path": "hill-climb/adapter.json",
-            "note": "The start, seed and writer commands, the isolated env, the page route and the reach steps"
+            "note": "Start, seed, and writer commands, isolated env, route, and reach steps",
+            "path": "hill-climb/adapter.json"
           },
           {
-            "path": "hill-climb/seed.ts",
-            "note": "Points each page's themes link at this checkout's themes, and unpacks the brief sources it lacks from DOCS_SOURCE_REF for the judges"
+            "note": "Sibling repos, install folder, and overlay file for remote runs",
+            "path": "hill-climb/remote.json"
           },
           {
-            "path": "hill-climb/serve.ts",
-            "note": "Exports each page with docs-cli export, writes page.md, blocks.json and lint.json, copies metrics.json, then serves the sites"
+            "note": "Links checkout themes and unpacks missing brief sources from DOCS_SOURCE_REF",
+            "path": "hill-climb/seed.ts"
           },
           {
-            "path": "hill-climb/remote.json",
-            "note": "The sibling repos, the install folder and the overlay file that a run on another host needs"
+            "note": "Exports pages, writes page.md, blocks.json, and lint.json, then serves sites",
+            "path": "hill-climb/serve.ts"
           },
           {
-            "path": "hill-climb/worktree-setup.sh",
-            "note": "Copies Core's node_modules and the sibling repos into the sealed builder worktree"
+            "note": "Copies Core node_modules and sibling repos into the sealed builder worktree",
+            "path": "hill-climb/worktree-setup.sh"
           }
         ]
       },
@@ -350,7 +349,16 @@
           }
         },
         {
-          "insert": " starts one Claude Code run per brief, with Opus 5.5 at medium effort. Each run writes one page in its own scratch corpus, with only the docs MCP tools and Read on the brief's sources. The writer reads each repo-relative source as of commit "
+          "insert": " starts one Claude Code run per brief with Opus 5.5 at medium effort. Each run writes one page in a scratch corpus with only docs MCP tools and "
+        },
+        {
+          "insert": "Read",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " on the brief's sources. The writer reads each repo-relative source as of commit "
         },
         {
           "insert": "ef186cd4",
@@ -359,7 +367,7 @@
           }
         },
         {
-          "insert": ", "
+          "insert": ", set by "
         },
         {
           "insert": "SOURCE_REF",
@@ -377,7 +385,7 @@
           }
         },
         {
-          "insert": ". At most 3 runs go at once unless you pass "
+          "insert": ". At most 3 runs start in parallel unless you pass "
         },
         {
           "insert": "--concurrency",
@@ -426,20 +434,20 @@
       "props": {
         "entries": [
           {
-            "path": "<out>/<set>/<NN>-<slug>/corpus/docs/<slug>/doc.json",
-            "note": "The written page"
+            "note": "The written page",
+            "path": "<out>/<set>/<NN>-<slug>/corpus/docs/<slug>/doc.json"
           },
           {
-            "path": "<out>/<set>/<NN>-<slug>/writer.jsonl",
-            "note": "The writer's stream-json transcript"
+            "note": "Tool calls, tokens, cost, and duration. Failed writes save metrics.failed.json instead",
+            "path": "<out>/<set>/<NN>-<slug>/metrics.json"
           },
           {
-            "path": "<out>/<set>/<NN>-<slug>/metrics.json",
-            "note": "Tool calls, tokens, cost and duration of a finished write. A failed write saves metrics.failed.json instead"
+            "note": "Brief id, slug, set, and if the brief is local",
+            "path": "<out>/<set>/<NN>-<slug>/page.json"
           },
           {
-            "path": "<out>/<set>/<NN>-<slug>/page.json",
-            "note": "The brief id, slug and set, and whether the brief is local"
+            "note": "Writer stream-json transcript",
+            "path": "<out>/<set>/<NN>-<slug>/writer.jsonl"
           }
         ]
       },
@@ -468,32 +476,32 @@
       "props": {
         "entries": [
           {
-            "path": "evals/quality-climb/write.ts",
-            "note": "The writer and its command-line entry"
+            "note": "One lane's 12 briefs: 4 in climb and 8 in held-out",
+            "path": "evals/quality-climb/lanes/<type>/briefs.json"
           },
           {
-            "path": "evals/quality-climb/schema.ts",
-            "note": "The Brief type, the 2 sets and the block-type groups"
+            "note": "One lane's criteria",
+            "path": "evals/quality-climb/lanes/<type>/criteria.json"
           },
           {
-            "path": "evals/quality-climb/briefs.json",
-            "note": "The 8 whole-page briefs"
+            "note": "The 8 whole-page briefs (5 climb and 3 held-out)",
+            "path": "evals/quality-climb/briefs.json"
           },
           {
-            "path": "evals/quality-climb/lanes/<type>/briefs.json",
-            "note": "One lane's 12 briefs: 4 in the climb set and 8 in the held-out set"
+            "note": "Checks lane brief shape, 4 and 8 split, unique ids, and SOURCE_REF paths",
+            "path": "evals/quality-climb/lane-briefs.test.ts"
           },
           {
-            "path": "evals/quality-climb/lanes/<type>/criteria.json",
-            "note": "One lane's own criteria"
+            "note": "The Brief type, 2 sets, and block-type groups",
+            "path": "evals/quality-climb/schema.ts"
           },
           {
-            "path": "evals/quality-climb/write.test.ts",
-            "note": "Checks the whole-page briefs, the source snapshot and the writer's output folders"
+            "note": "Checks whole-page briefs, source snapshot, and writer output folders",
+            "path": "evals/quality-climb/write.test.ts"
           },
           {
-            "path": "evals/quality-climb/lane-briefs.test.ts",
-            "note": "Checks each lane's briefs: the shape, the 4 and 8 split, unique ids and sources that exist at SOURCE_REF"
+            "note": "The writer and its CLI entry point",
+            "path": "evals/quality-climb/write.ts"
           }
         ]
       },
@@ -518,7 +526,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Ask for a climb through the "
+          "insert": "Start a climb through the "
         },
         {
           "insert": "ui-hill-climb",
@@ -527,7 +535,7 @@
           }
         },
         {
-          "insert": " skill, with words such as "
+          "insert": " skill with a prompt such as "
         },
         {
           "insert": "optimize this component",
@@ -536,16 +544,7 @@
           }
         },
         {
-          "insert": ". The tool's "
-        },
-        {
-          "insert": "README.md",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " documents "
+          "insert": ". The tool repo documents "
         },
         {
           "insert": "round.ts",
@@ -554,7 +553,16 @@
           }
         },
         {
-          "insert": ", the climb driver and the lanes. One interaction-surface round runs from frozen pages with the fake judge, at no model cost. Run it from the tool repo:"
+          "insert": ", the climb driver, and lanes in its "
+        },
+        {
+          "insert": "README.md",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Run one interaction-surface round from frozen pages with the fake judge at zero model cost:"
         }
       ],
       "children": []
@@ -663,32 +671,32 @@
           [
             "Meaning",
             "Scope",
-            "The page adds nothing the brief does not ask for"
+            "The page adds nothing outside the brief"
           ],
           [
             "Writing",
             "Clarity",
-            "Each sentence has one reading, in STE and the house style"
+            "Each sentence has one reading in STE and house style"
           ],
           [
             "Writing",
             "Structure",
-            "The opening, headings and bullets let a reader scan the page"
+            "The opening, headings, and bullets let a reader scan the page"
           ],
           [
             "Writing",
             "Block choice",
-            "Each table, list or structured block fits its content"
+            "Each table, list, or structured block fits its content"
           ],
           [
             "Look",
             "Hierarchy",
-            "Type sizes, spacing and headings show what matters first"
+            "Type sizes, spacing, and headings show what matters first"
           ],
           [
             "Look",
             "Craft",
-            "The page looks finished and ready to publish"
+            "The page looks complete and ready to publish"
           ]
         ]
       },
@@ -742,12 +750,16 @@
           }
         },
         {
-          "insert": " runs several lanes of one repo at once, each with its own builder worktree. The briefs and criteria of the 12 lanes in Per-Component Lanes stay in "
+          "insert": " runs several lanes in parallel, each with its own builder worktree. Briefs and criteria for the 12 lanes in Per-Component Lanes live in "
         },
         {
           "insert": "evals/quality-climb/lanes/",
           "attributes": {
-            "code": true
+            "reference": {
+              "kind": "source",
+              "path": "evals/quality-climb/lanes",
+              "label": "evals/quality-climb/lanes/"
+            }
           }
         },
         {
@@ -900,7 +912,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The climb found 3 things that shape the next one."
+          "insert": "The climb surfaced 3 findings that shape the next run."
         }
       ],
       "children": []
@@ -1004,7 +1016,7 @@
       },
       "text": [
         {
-          "insert": "A judge score does not settle a render change. After reading pages in the live app, Ford took out open interaction-surface operations and a tall state-shape example below its fields."
+          "insert": "A judge score does not settle a render change. Human review in the live app removed open interaction-surface operations and tall state-shape examples."
         }
       ],
       "children": []
@@ -1017,7 +1029,7 @@
       },
       "text": [
         {
-          "insert": "The measure needed 2 fixes before the scores meant anything",
+          "insert": "The measure took 2 fixes before scores became reliable",
           "attributes": {
             "bold": true
           }
@@ -1204,7 +1216,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A viewer change alone moved held-out pages by 0.45 or less, and the judges missed what Ford's review changed."
+          "insert": "A viewer change alone moved held-out pages by 0.45 or less, and judges missed layout flaws that human review caught."
         }
       ],
       "children": []
@@ -1277,7 +1289,7 @@
       },
       "text": [
         {
-          "insert": "In late rounds, judge noise and judges that disagree set the limit, such as Sol and Muse Wonder asking for opposite component-tree fixes on 2 criteria."
+          "insert": "In late rounds, judge noise and conflicting feedback set the ceiling. Sol and Muse Wonder requested opposite component-tree fixes on 2 criteria."
         }
       ],
       "children": []
@@ -1342,7 +1354,7 @@
       },
       "text": [
         {
-          "insert": "In pseudocode, Ford's review added step verbs in the call color through "
+          "insert": "In pseudocode, human review added step verbs in the call color through "
         },
         {
           "insert": "--docs-pseudo-verb-fg",
@@ -1364,7 +1376,7 @@
       },
       "text": [
         {
-          "insert": "In interaction-surface, Ford's review made each open operation a nested list."
+          "insert": "In interaction-surface, human review turned each open operation into a nested list."
         }
       ],
       "children": []
@@ -1377,7 +1389,7 @@
       },
       "text": [
         {
-          "insert": "No judge scored the 2 final viewers that Ford's review changed."
+          "insert": "No judge scored the 2 final viewers that human review changed."
         }
       ],
       "children": []

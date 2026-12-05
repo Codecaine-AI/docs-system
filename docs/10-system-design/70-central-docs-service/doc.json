@@ -41,7 +41,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A Docs service provides one address at "
+          "insert": "A Docs service serves one local address at "
         },
         {
           "insert": "http://127.0.0.1:4820/",
@@ -50,7 +50,7 @@
           }
         },
         {
-          "insert": " on its machine. Each registered corpus opens at "
+          "insert": " on its host. Each registered corpus opens at "
         },
         {
           "insert": "/projects/<project-id>/docs/",
@@ -59,7 +59,7 @@
           }
         },
         {
-          "insert": ", and every project uses the shared viewer and active write authority."
+          "insert": ", and every project shares one viewer and active write authority."
         }
       ],
       "children": []
@@ -70,19 +70,20 @@
       "props": {},
       "text": [
         {
-          "insert": "This page describes one Docs service process. On services-01, this process is the central Docs server, and Caddy publishes its loopback port to the tailnet. "
+          "insert": "This page describes one Docs service process. On the central host, this process runs as the central Docs server, and Caddy publishes its loopback port to the tailnet. "
         },
         {
           "insert": "Hub and Clients",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/80-hub-and-clients"
+              "path": "10-system-design/80-hub-and-clients",
+              "label": "Hub and Clients"
             }
           }
         },
         {
-          "insert": " shows that server and the clients on each machine."
+          "insert": " shows that server and the clients on each host."
         }
       ],
       "children": []
@@ -115,7 +116,7 @@
           ],
           [
             "macOS LaunchAgent",
-            "Starts the application at login and keeps it running in the user's session."
+            "Starts the application when you log in and keeps it active in the user session."
           ],
           [
             "Supervisor on port 4820",
@@ -131,7 +132,7 @@
           ],
           [
             "Project registry",
-            "Persists workspace paths, corpus paths, and project IDs across service restarts."
+            "Stores workspace paths, corpus paths, and project IDs across service restarts."
           ]
         ]
       },
@@ -143,7 +144,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Documents remain in their project's native Docs corpus. Registration changes how a project is reached, without copying its documents into a central data directory. Only normalized corpora are registered. Markdown-only folders require the supported migration workflow."
+          "insert": "Documents stay in each project's native Docs corpus. Registration maps how clients reach a project without copying files into a central data folder. Only normalized corpora register, and Markdown-only folders must run the migration workflow first."
         }
       ],
       "children": []
@@ -154,7 +155,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The home page starts device discovery on its first visit and provides "
+          "insert": "The home page starts device discovery on first visit and shows "
         },
         {
           "insert": "Register docs on this device",
@@ -163,7 +164,7 @@
           }
         },
         {
-          "insert": " for later scans. It searches the current user's home, shared user storage, mounted drives, and registered workspaces. Hidden folders, system storage, dependencies, backups, archives, and container storage are excluded. Each candidate uses the existing normalized-corpus discovery rules, including declared project members and custom docs roots. Canonical paths prevent symlink duplicates. Unreadable folders, timeouts, and unsupported corpora produce discovery notices while other projects continue registering. Search filters registered projects by name or folder."
+          "insert": " for manual scans. Discovery checks the user's home, shared storage, mounted drives, and registered workspaces while skipping hidden folders, dependencies, backups, archives, and containers. Each candidate follows normalized-corpus discovery rules, including declared project members and custom docs roots, with canonical paths preventing symlink duplicates. Unreadable folders, timeouts, and unsupported corpora emit discovery notices while search filters registered projects by name or folder."
         }
       ],
       "children": []
@@ -198,7 +199,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Route every document request through its project ID. Browser preferences and session IDs are scoped to the project, and draft locks remain scoped to the corpus."
+          "insert": "Route every document request through its project ID. Browser preferences and session IDs stay scoped to the project, and draft locks stay scoped to the corpus."
         }
       ],
       "children": []
@@ -209,7 +210,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Keep one active runtime for browser and MCP writes. A replacement waits for requests, authoring tasks, and active editor leases to finish."
+          "insert": "Keep one active runtime for browser and MCP writes. A replacement waits until active requests, authoring tasks, and editor leases complete."
         }
       ],
       "children": []
@@ -244,7 +245,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A one-doc write finishes in under 1 s at p95 without the model style check."
+          "insert": "A single-page write completes in under 1 s at p95 without the model style check."
         }
       ],
       "children": []
@@ -255,7 +256,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A move apply finishes in under 2 s at p95 on a corpus of 16,700 files."
+          "insert": "A move apply completes in under 2 s at p95 on a corpus of 16,700 files."
         }
       ],
       "children": []
@@ -290,21 +291,19 @@
       "props": {
         "steps": [
           {
-            "text": "Apply a Local Runtime Update",
             "steps": [
               {
                 "text": "Watch the runtime source and linked Core packages"
               },
               {
-                "text": "Bundle the Changed Source",
                 "steps": [
                   {
                     "text": "If the build fails, keep the active runtime"
                   }
-                ]
+                ],
+                "text": "Bundle the Changed Source"
               },
               {
-                "text": "Start a Replacement Runtime",
                 "steps": [
                   {
                     "text": "Check readiness and registered workspaces"
@@ -312,29 +311,31 @@
                   {
                     "text": "If startup fails, keep the active runtime"
                   }
-                ]
+                ],
+                "text": "Start a Replacement Runtime"
               },
               {
-                "text": "Wait for the Write Authority to Become Idle",
                 "steps": [
                   {
-                    "text": "Open authoring tasks and editor leases delay replacement.",
-                    "kind": "note"
+                    "kind": "note",
+                    "text": "Open authoring tasks and editor leases delay replacement."
                   }
-                ]
+                ],
+                "text": "Wait for the Write Authority to Become Idle"
               },
               {
-                "text": "Activate the Replacement",
                 "steps": [
                   {
                     "text": "Reconnect document event streams through the same address"
                   },
                   {
-                    "text": "Retain the successful artifact for startup recovery"
+                    "text": "Keep the successful artifact for startup recovery"
                   }
-                ]
+                ],
+                "text": "Activate the Replacement"
               }
-            ]
+            ],
+            "text": "Apply a Local Runtime Update"
           }
         ]
       },
@@ -346,7 +347,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Saved document changes publish change events without a source build. Frontend source changes use Vite HMR. Runtime source changes trigger a debounced build and health-checked replacement. Supervisor or package configuration changes restart the service after active authoring work finishes."
+          "insert": "Saved document changes publish change events without a source build. Frontend source changes use Vite HMR. Runtime source changes trigger a debounced build and health-checked replacement. Supervisor or package configuration changes restart the service after active authoring work completes."
         }
       ],
       "children": []
@@ -381,7 +382,25 @@
       "props": {},
       "text": [
         {
-          "insert": "The signed application bundles the launcher, Bun, Node, and bootstrap. Editable JavaScript runs from the local service state directory and the checkout. Ordinary source updates leave the signed application untouched."
+          "insert": "The signed application bundles the launcher, Bun, Node, and bootstrap. Editable JavaScript runs from the local service state folder ("
+        },
+        {
+          "insert": "CODECAINE_DOCS_STATE_DIR",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", defaulting to "
+        },
+        {
+          "insert": "~/.local/state/codecaine-docs",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ") and the checkout. Ordinary source updates leave the signed application untouched."
         }
       ],
       "children": []
@@ -392,7 +411,29 @@
       "props": {},
       "text": [
         {
-          "insert": "Reinstalling native executables uses the pinned local signing certificate and fixed application identifiers. This follows the local Sotto signing setup. New macOS capabilities can still require permission, and the local certificate is not a public notarized distribution identity."
+          "insert": "Reinstalling native executables uses a pinned local signing certificate and fixed application identifiers. Ordinary "
+        },
+        {
+          "insert": "serve",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " commands connect to the installed service through "
+        },
+        {
+          "insert": "central-service.ts",
+          "attributes": {
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-workbench/src/central-service.ts",
+              "label": "central-service.ts"
+            }
+          }
+        },
+        {
+          "insert": ". New macOS capabilities can still prompt for permission, and the local certificate is not a public notarized identity."
         }
       ],
       "children": []
@@ -416,7 +457,7 @@
       "props": {},
       "text": [
         {
-          "insert": "One project directory removes the need to remember a port for each corpus. Separating the stable signed launcher, the replaceable write runtime, and the shared viewer allows code updates while keeping one local address."
+          "insert": "One project folder index removes the hassle of tracking a port per corpus. Separating the stable signed launcher, replaceable write runtime, and shared viewer lets code update while keeping one local address."
         }
       ],
       "children": []

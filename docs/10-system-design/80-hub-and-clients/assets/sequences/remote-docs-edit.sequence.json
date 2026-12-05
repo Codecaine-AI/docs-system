@@ -5,7 +5,7 @@
   "participants": [
     {
       "id": "p1",
-      "name": "Agent thread",
+      "name": "Agent session",
       "kind": "participant"
     },
     {
@@ -50,7 +50,7 @@
       "from": "p2",
       "to": "p3",
       "line": "sync",
-      "text": "POST /rpc to docs.lascari.dev"
+      "text": "POST /rpc to docs hub"
     },
     {
       "kind": "message",

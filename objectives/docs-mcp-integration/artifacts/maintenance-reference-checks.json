@@ -2,31 +2,31 @@
   "pages": [
     {
       "path": "40-guides",
-      "hash": "505622a7101bc04ad89290f1199a0a1ef76b6733071229a91c14b25d51936891"
+      "hash": "2d1d8ae1efb92861e9bd33631c3017b196699bdc114b3649674e80358c2e1516"
     },
     {
       "path": "40-guides/10-docs-mcp",
-      "hash": "8a5b88d851edaf606bc9a1d30644d265b6e0654b1bc282028960a4b8f3948fd0"
+      "hash": "40cf0786bec7a0e75b3070736a649f821a775e9f1f6c35310bc33e680764c310"
     },
     {
       "path": "40-guides/10-docs-mcp/10-setup",
-      "hash": "881c8f54a823cf1a6b35e67f33a9b79a3c1339fe6d9fe4f8e041023228b4d51d"
+      "hash": "75969b77b8da0c371cbf626d22c0913f86fd114a30ddc20a75462dccd5fca432"
     },
     {
       "path": "40-guides/10-docs-mcp/20-skills",
-      "hash": "b13ef044610268ca529c92c0b1b60ab8f7b126bb6bdbf1726d7fcb84f6fc8949"
+      "hash": "9818ed0ad77d96a2d88ab37a9a700216cdf689eee4d0394e835b24586a11e989"
     },
     {
       "path": "40-guides/10-docs-mcp/30-sync",
-      "hash": "26700c3f44da596d4fdd82eacaa9c3e635cd0f12be85dcdc50b7c07ca0752882"
+      "hash": "92aec4f4273d671eb1cbac26fae52068a2b61cd960927bfa2e525ef5d5bacd87"
     },
     {
       "path": "40-guides/10-docs-mcp/40-recovery",
-      "hash": "450b563e79679b76dd86028c6822096ad022ef8031dbc13adc30457f7ef13e34"
+      "hash": "7d0bf9058161f3e2e7f85d95b12865a5fc4de4dd95ee28085ba7dd06c02339a6"
     },
     {
       "path": "40-guides/10-docs-mcp/50-document-management",
-      "hash": "9c7f598e08d4dc68080fb2f235f692b277ef68fbe5f2ce04ff608a59ffaf0fa6"
+      "hash": "e9a70115594162d04fe38739c79f650f8ef973973185fe7a835cf56ed29430d4"
     },
     {
       "path": "30-implementation/10-packages/30-tools-and-delivery/30-docs-mcp",

@@ -28,6 +28,7 @@
         "maintenance-16",
         "maintenance-17",
         "maintenance-18",
+        "recovery-state-files",
         "maintenance-19",
         "maintenance-20",
         "page-tree-tools-0",
@@ -45,7 +46,16 @@
       "props": {},
       "text": [
         {
-          "insert": "Start with doctor for installed-file differences, discovery for workspace coverage, and a small real edit for end-to-end acceptance. These checks answer different questions."
+          "insert": "Run "
+        },
+        {
+          "insert": "doctor",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for installed-file drift, discovery for workspace coverage, and a small real edit for end-to-end checks. Each check answers a different question."
         }
       ],
       "children": []
@@ -65,22 +75,35 @@
     },
     "maintenance-2": {
       "id": "maintenance-2",
-      "type": "paragraph",
-      "props": {},
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
       "text": [
         {
-          "insert": "1. Open a new client session in the target project. Ask it to explain one existing documentation page without editing. Expect docs_capabilities and a tree, search, or read call against the correct project ID."
+          "insert": "Open a new client session in the target project and request a read-only explanation of one page. Expect "
+        },
+        {
+          "insert": "docs_capabilities",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and a tree, search, or read call for that project ID."
         }
       ],
       "children": []
     },
     "maintenance-3": {
       "id": "maintenance-3",
-      "type": "paragraph",
-      "props": {},
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
       "text": [
         {
-          "insert": "2. Ask for one source-supported documentation correction without naming the tools. Expect "
+          "insert": "Request one source-backed correction without naming the tools. Expect "
         },
         {
           "insert": "docs_begin",
@@ -89,34 +112,7 @@
           }
         },
         {
-          "insert": ", then "
-        },
-        {
-          "insert": "docs_guidance",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " topic "
-        },
-        {
-          "insert": "style",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " with the returned "
-        },
-        {
-          "insert": "task_id",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", before the first edit. Expect "
+          "insert": ", "
         },
         {
           "insert": "docs_read",
@@ -125,7 +121,7 @@
           }
         },
         {
-          "insert": " for the current document hash and a typed edit with "
+          "insert": ", and a typed edit carrying "
         },
         {
           "insert": "task_id",
@@ -143,27 +139,29 @@
           }
         },
         {
-          "insert": ". Other topics and component references are optional."
+          "insert": "."
         }
       ],
       "children": []
     },
     "maintenance-4": {
       "id": "maintenance-4",
-      "type": "paragraph",
-      "props": {},
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
       "text": [
         {
-          "insert": "3. Expect fixes for reported "
+          "insert": "Expect fixes for any "
         },
         {
-          "insert": "style_findings",
+          "insert": "issues",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " as the agent edits, then "
+          "insert": " on writes, then "
         },
         {
           "insert": "docs_check",
@@ -181,29 +179,42 @@
           }
         },
         {
-          "insert": " on each changed page. Read back the page and inspect it in the shared UI. A successful tool response alone does not establish that the prose is correct."
+          "insert": " on each changed page. Read the page back in the shared UI to confirm the prose."
         }
       ],
       "children": []
     },
     "maintenance-5": {
       "id": "maintenance-5",
-      "type": "paragraph",
-      "props": {},
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
       "text": [
         {
-          "insert": "4. For a Canvas or Sequence edit, expect docs_component_read and an advertised typed component action using the document and sidecar revision hashes. For a multi-project request, verify each project separately and report partial success explicitly."
+          "insert": "For Canvas or Sequence edits, expect "
+        },
+        {
+          "insert": "docs_component_read",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and a typed component action with both hashes. For multi-project edits, check each project and report partial results."
         }
       ],
       "children": []
     },
     "maintenance-6": {
       "id": "maintenance-6",
-      "type": "paragraph",
-      "props": {},
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
       "text": [
         {
-          "insert": "5. Repeat the implicit request in each supported coding client. Separately exercise a built-in agent through its existing staged review flow after shared guidance changes. Protocol tests, installer checks, and external edits do not prove model behavior in every client."
+          "insert": "Repeat the implicit request in each client, and test built-in agents through staged review after guidance edits. Protocol and installer checks alone do not prove client model behavior."
         }
       ],
       "children": []
@@ -240,7 +251,43 @@
       "props": {},
       "text": [
         {
-          "insert": "Use advertised schemas for exact arguments. Common edits include docs_write_text, docs_insert, and docs_apply_ops. Component action names are generated from the registered actions. Do not infer a name or bypass an unsupported action with a filesystem write."
+          "insert": "Use advertised schemas for exact arguments. Common edit tools include "
+        },
+        {
+          "insert": "docs_write_text",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "docs_insert",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and "
+        },
+        {
+          "insert": "docs_apply_ops",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Component action names come from registered actions, so never guess a name or edit "
+        },
+        {
+          "insert": "doc.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " directly."
         }
       ],
       "children": []
@@ -264,34 +311,73 @@
       "props": {
         "columns": [
           "Symptom",
-          "Cause to check",
+          "Cause to Check",
           "Recovery"
         ],
         "rows": [
           [
             "Tools absent",
-            "Client has not loaded its config or pi extension, or the configured checkout path moved.",
-            "Run doctor, preview reinstall, restart client or reload pi."
+            "Client did not load its config or pi extension, or the checkout path moved.",
+            [
+              {
+                "insert": "Run "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "doctor"
+              },
+              {
+                "insert": ", preview reinstall, then restart the client or reload pi."
+              }
+            ]
           ],
           [
-            "No projects or wrong project",
-            "Wrong workspace, undeclared member, invalid docsRoot, or no normalized corpus.",
+            "No projects or incorrect project",
+            [
+              {
+                "insert": "Incorrect workspace, undeclared member, invalid "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docsRoot"
+              },
+              {
+                "insert": ", or no normalized corpus."
+              }
+            ],
             "Inspect discovery warnings, declare relative members, and rediscover in the intended workspace."
           ],
           [
             "Unknown task or project",
-            "Task belongs to another workspace, service restarted, or project identity changed.",
-            "Rediscover, begin a new task, and reread the target."
+            "Task belongs to another workspace, the service restarted, or project identity changed.",
+            "Rediscover, start a new task, and reread the target page."
           ],
           [
             "Another checkout owns the service",
             "A healthy daemon belongs to a different package root.",
-            "Finish work and stop that service before switching installations."
+            "End open tasks and stop that service before switching checkouts."
           ],
           [
             "Service will not start",
             "Startup or dependency failure.",
-            "Inspect service.log in the configured state directory. Correct the reported error before reconnecting."
+            [
+              {
+                "insert": "Inspect "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "service.log"
+              },
+              {
+                "insert": " in the state folder and fix the reported error before reconnecting."
+              }
+            ]
           ]
         ]
       },
@@ -323,74 +409,83 @@
           [
             "Revision conflict",
             "Content changed after the read.",
-            "Read again, reconcile the intended change, and submit the fresh hash."
+            "Read the page again, reconcile the change, and send the fresh hash."
           ],
           [
             "Sidecar revision conflict",
             "Embedded Canvas or Sequence state changed.",
-            "Reread both document and component, then reconcile both revisions."
+            "Read both document and component again, then reconcile both revisions."
           ],
           [
             "Implementation changed",
             "Imported source differs from the running service.",
-            "Finish or abandon the task, restart service and clients, and begin again."
+            "End the task, restart the service and clients, and start a new task."
           ],
           [
-            "Required lint or invalid structure",
-            "The operation or final page violates a checked rule.",
-            "Inspect returned findings and repair through typed tools. Do not rewrite doc.json."
-          ],
-          [
-            "Content write refused",
+            "Invalid structure or lint error",
+            "The operation or page breaks a checked rule.",
             [
               {
-                "insert": "The task has not read "
+                "insert": "Inspect returned "
               },
               {
-                "insert": "docs_guidance",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "issues"
+              },
+              {
+                "insert": " and repair through typed tools instead of editing "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "doc.json"
+              },
+              {
+                "insert": "."
+              }
+            ]
+          ],
+          [
+            "Sequence write refused",
+            [
+              {
+                "insert": "The task did not read "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs_guidance"
               },
               {
                 "insert": " topic "
               },
               {
-                "insert": "style",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "sequence-writing"
               },
               {
                 "insert": "."
               }
             ],
-            [
-              {
-                "insert": "Read that topic with "
-              },
-              {
-                "insert": "task_id",
-                "attributes": {
-                  "code": true
-                }
-              },
-              {
-                "insert": ", then retry the write."
-              }
-            ]
+            "Read the returned micro-card or sequence topic, then retry the write."
           ],
           [
-            "Style gate failure",
+            "Check issues returned",
             [
               {
-                "insert": "The task introduced gated style warnings, listed in "
+                "insert": "The task introduced blocking issues listed in "
               },
               {
-                "insert": "style_gate",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "issues"
               },
               {
                 "insert": "."
@@ -401,10 +496,10 @@
                 "insert": "Fix each listed block through typed tools and run "
               },
               {
-                "insert": "docs_check",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "docs_check"
               },
               {
                 "insert": " again."
@@ -413,8 +508,8 @@
           ],
           [
             "Undo unavailable or rejected",
-            "Patch is outside this process, belongs elsewhere, has a conflicting revision, or is page creation.",
-            "Use a new reviewed typed correction. Page creation has no exposed undo."
+            "Patch came from another process, has a conflicting revision, or created a page.",
+            "Apply a new reviewed typed edit. Page creation has no exposed undo."
           ]
         ]
       },
@@ -452,7 +547,16 @@
       "props": {},
       "text": [
         {
-          "insert": "Preview restore first. Restore verifies backup and installed-file hashes and refuses to overwrite post-install changes. Claude can update its configuration during normal use, so an exact restore may refuse. To remove only its MCP entry, use claude mcp remove docs-system -s user and preserve the newer file. The pi configuration requires its own reviewed cleanup."
+          "insert": "Preview restore first because it checks backup and installed-file hashes and refuses to overwrite later changes. Claude updates its config during normal use, so an exact restore can refuse. Run "
+        },
+        {
+          "insert": "claude mcp remove docs-system -s user",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to drop only the MCP entry and keep the newer file. Clean up custom pi files after review."
         }
       ],
       "children": []
@@ -476,27 +580,84 @@
       "props": {},
       "text": [
         {
-          "insert": "Runtime state defaults to ~/.local/state/codecaine-docs or CODECAINE_DOCS_STATE_DIR. daemon.json contains the bearer credential and service address. daemon.lock and startup.lock coordinate startup, and service.log records daemon output. Do not share daemon.json as a diagnostic artifact. No model API key is needed for this editing service."
+          "insert": "Runtime state defaults to "
+        },
+        {
+          "insert": "~/.local/state/codecaine-docs",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " or "
+        },
+        {
+          "insert": "CODECAINE_DOCS_STATE_DIR",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Keep "
+        },
+        {
+          "insert": "daemon.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " private because it holds the bearer token and address. This service runs with no model API key."
+        }
+      ],
+      "children": []
+    },
+    "recovery-state-files": {
+      "id": "recovery-state-files",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "daemon.lock",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "startup.lock",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " serialize startup, while "
+        },
+        {
+          "insert": "service.log",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " records daemon output."
         }
       ],
       "children": []
     },
     "maintenance-19": {
       "id": "maintenance-19",
-      "type": "paragraph",
-      "props": {},
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
-          "insert": "Task contexts and guarded undo are process-local. A task context holds the pinned guidance snapshot, whether the task has read the "
-        },
-        {
-          "insert": "style",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " topic, and one edit baseline per page. The service releases that context 12 hours after "
+          "insert": "Task contexts and guarded undo live in process memory, holding the pinned snapshot, read topics, and page baselines. Tasks expire 12 hours after "
         },
         {
           "insert": "docs_begin",
@@ -505,45 +666,29 @@
           }
         },
         {
-          "insert": ", or after 30 minutes without a "
-        },
-        {
-          "insert": "docs_guidance",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "docs_check",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", or write call that passes its "
-        },
-        {
-          "insert": "task_id",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". Expiry does not revert applied edits. Stopping the service loses that in-memory state, while saved documents remain on disk. Cross-project edits are not atomic."
+          "insert": " or after 30 idle minutes without reverting disk edits."
         }
       ],
       "children": []
     },
     "maintenance-20": {
       "id": "maintenance-20",
-      "type": "paragraph",
-      "props": {},
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
-          "insert": "Save tool results, final hashes, lint findings, and a reviewed content diff when recording acceptance. Label a user-reported successful exercise separately from automated evidence. Keep those dated records in objectives/docs-mcp-integration/artifacts and the handoff, outside the maintained corpus."
+          "insert": "Store tool outputs, final hashes, check results, and content diffs in "
+        },
+        {
+          "insert": "objectives/docs-mcp-integration/artifacts",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", outside the corpus. Label manual user tests separately from automated runs."
         }
       ],
       "children": []
@@ -567,40 +712,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Page and section operations include descendants. docs_move previews its complete file and reference changes, for a move with to and for a rename with name. Apply it with preview:false and expected_tree_hash. Use docs_set_title for display titles."
-        }
-      ],
-      "children": []
-    },
-    "page-tree-tools-2": {
-      "id": "page-tree-tools-2",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Management operations keep recovery journals and expose docs_management_restore. Restore refuses subsequent edits or added descendants. Shared-store operations serialize during a reorganization, while independent service processes remain separate authorities."
-        }
-      ],
-      "children": []
-    },
-    "page-tree-tools-3": {
-      "id": "page-tree-tools-3",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "To delete, first call docs_delete with path and expected_hash. Its default preview returns the files to remove and tree_hash. Review those files and the user's deletion authorization. Apply with preview:false and expected_tree_hash set to that preview hash. A change to a file the preview deletes, or to a file that references it, invalidates the preview. No user documentation is deleted merely by requesting the preview."
-        }
-      ],
-      "children": []
-    },
-    "page-tree-tools-4": {
-      "id": "page-tree-tools-4",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Deletion refuses external references into the deleted subtree. Move shared assets with "
+          "insert": "Tree operations include descendants and preview every change before writing. Call "
         },
         {
           "insert": "docs_move",
@@ -609,27 +721,286 @@
           }
         },
         {
-          "insert": " and the asset path before removing their owner page. Section moves rewrite both descendant links and shared or external asset paths. Use "
+          "insert": " with "
         },
         {
-          "insert": "recursive:true",
+          "insert": "to",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " to request deletion of a section and all descendants."
+          "insert": " or "
+        },
+        {
+          "insert": "name",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "docs_set_title",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for page titles, or "
+        },
+        {
+          "insert": "docs_delete",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to remove pages."
+        }
+      ],
+      "children": []
+    },
+    "page-tree-tools-2": {
+      "id": "page-tree-tools-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Preview and apply",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "page-tree-tools-2a",
+        "page-tree-tools-2b"
+      ]
+    },
+    "page-tree-tools-2a": {
+      "id": "page-tree-tools-2a",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Apply reviewed previews with "
+        },
+        {
+          "insert": "preview: false",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "expected_tree_hash",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "page-tree-tools-2b": {
+      "id": "page-tree-tools-2b",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Concurrent edits to a planned file or referencing file invalidate the preview."
+        }
+      ],
+      "children": []
+    },
+    "page-tree-tools-3": {
+      "id": "page-tree-tools-3",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Deletion guards",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "page-tree-tools-3a",
+        "page-tree-tools-3b"
+      ]
+    },
+    "page-tree-tools-3a": {
+      "id": "page-tree-tools-3a",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Preview deletes nothing, and deletion refuses external links into the target subtree."
+        }
+      ],
+      "children": []
+    },
+    "page-tree-tools-3b": {
+      "id": "page-tree-tools-3b",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Move shared assets with "
+        },
+        {
+          "insert": "docs_move",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " first, and pass "
+        },
+        {
+          "insert": "recursive: true",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " only for full subtrees."
+        }
+      ],
+      "children": []
+    },
+    "page-tree-tools-4": {
+      "id": "page-tree-tools-4",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Recovery and locks",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "page-tree-tools-4a",
+        "page-tree-tools-4b"
+      ]
+    },
+    "page-tree-tools-4a": {
+      "id": "page-tree-tools-4a",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Management writes recovery journals for "
+        },
+        {
+          "insert": "docs_management_restore",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", which refuses later edits or added children."
+        }
+      ],
+      "children": []
+    },
+    "page-tree-tools-4b": {
+      "id": "page-tree-tools-4b",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Shared-store operations serialize inside one process, not across separate servers."
         }
       ],
       "children": []
     },
     "page-tree-tools-5": {
       "id": "page-tree-tools-5",
-      "type": "paragraph",
-      "props": {},
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
-          "insert": "After a move or rename, read the destination, inspect rewritten links, and run docs_check on affected pages. After deletion, inspect docs_tree and check remaining affected pages. Reconnect clients after the service restart so their tool catalogs include docs_move and docs_delete. When the daemon address changes, restart shared workbenches."
+          "insert": "After tree changes",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "page-tree-tools-5a",
+        "page-tree-tools-5b"
+      ]
+    },
+    "page-tree-tools-5a": {
+      "id": "page-tree-tools-5a",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Inspect "
+        },
+        {
+          "insert": "docs_tree",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", read updated targets, and run "
+        },
+        {
+          "insert": "docs_check",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " on affected pages."
+        }
+      ],
+      "children": []
+    },
+    "page-tree-tools-5b": {
+      "id": "page-tree-tools-5b",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Reconnect clients after a service restart and restart workbenches if the address changes."
         }
       ],
       "children": []
@@ -649,7 +1020,7 @@
           }
         },
         {
-          "insert": " gives the complete section, asset, and recovery procedure."
+          "insert": " gives the full section, asset, and recovery procedure."
         }
       ],
       "children": []

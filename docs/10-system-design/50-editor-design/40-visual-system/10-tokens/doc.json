@@ -11,9 +11,11 @@
       "children": [
         "b-tokn-intro",
         "b-tokn-structure-heading",
+        "b-tokn-structure-lead",
         "b-tokn-pipeline-table",
         "b-tokn-rule-heading",
         "b-tokn-semantic-heading",
+        "b-tokn-semantic-lead",
         "b-tokn-semantic-palette",
         "b-tokn-semantic-name",
         "b-tokn-semantic-consumer",
@@ -21,7 +23,7 @@
         "b-tokn-radius-heading",
         "b-tokn-radius-contract",
         "b-tokn-radius-table",
-        "b-tokn-radius-exempt",
+        "b-tokn-radius-exempt-p",
         "b-tokn-radius-live-callout",
         "b-tokn-accent-heading",
         "b-tokn-accent-contract",
@@ -29,6 +31,7 @@
         "b-tokn-accent-open",
         "b-tokn-geometry-heading",
         "b-tokn-geometry-contract",
+        "b-tokn-why-lead",
         "b-tokn-why-heading",
         "b-tokn-why-mode",
         "b-tokn-why-sharpness",
@@ -41,7 +44,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Tokens are the visual contract between palette, theme, and rendered surface. They define how mode-aware colors, shared sharpness, component rules, and fixed geometry reach consumers. This page owns the shared contract. Per-block appearance remains in the "
+          "insert": "Tokens define the visual contract between palette, theme, and rendered surface. They carry mode-aware colors, shared corner sharpness, component rules, and coupled row metrics to every consumer. Per-block appearance stays in "
         },
         {
           "insert": "Block vocabulary",
@@ -71,6 +74,17 @@
       ],
       "children": []
     },
+    "b-tokn-structure-lead": {
+      "id": "b-tokn-structure-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Four layers carry raw design-system values to components without mode branches."
+        }
+      ],
+      "children": []
+    },
     "b-tokn-pipeline-table": {
       "id": "b-tokn-pipeline-table",
       "type": "structured-table",
@@ -83,22 +97,22 @@
         "rows": [
           [
             "Palette",
-            "Raw light and dark values",
-            "--color-accent-blue"
+            "Raw light and dark values from @codecaine-ai/design-system",
+            "--palette-accent"
           ],
           [
             "Semantic tokens",
-            "Surface and component meaning",
+            "Surface, role, and component meaning",
             "--docs-editor-accent"
           ],
           [
             "Consumers",
-            "Rendered use without mode branches",
+            "Rendered styles without mode branches",
             "var(--docs-editor-accent, #2383e2)"
           ],
           [
             "Theme and rail sources",
-            "Registered replacements for semantic values",
+            "Registered overrides for semantic values",
             "Inline rail values outrank theme values"
           ]
         ]
@@ -113,7 +127,7 @@
       },
       "text": [
         {
-          "insert": "The Rule"
+          "insert": "Token Rules"
         }
       ],
       "children": []
@@ -127,6 +141,17 @@
       "text": [
         {
           "insert": "Semantic Before Consumption"
+        }
+      ],
+      "children": []
+    },
+    "b-tokn-semantic-lead": {
+      "id": "b-tokn-semantic-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Every visual value enters components through a named semantic token."
         }
       ],
       "children": []
@@ -192,7 +217,7 @@
       },
       "text": [
         {
-          "insert": "One Sharpness Scale"
+          "insert": "One Corner Radius"
         }
       ],
       "children": []
@@ -203,7 +228,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The base semantic contract and token registry set "
+          "insert": "The semantic contract sets "
         },
         {
           "insert": "--radius",
@@ -212,19 +237,34 @@
           }
         },
         {
-          "insert": " to 8px and expose a 0–16px range in 1px steps. The stock defaults, which the "
+          "insert": " to "
         },
         {
-          "insert": "Global theme",
+          "insert": "var(--ds-radius-base)",
           "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/50-editor-design/40-visual-system/30-themes"
-            }
+            "code": true
           }
         },
         {
-          "insert": " starts from, keep 8px. General UI corners derive from this one sharpness scale."
+          "insert": " (2px at stock) and exposes a 0 to 16px range in 1px steps. Every Tailwind "
+        },
+        {
+          "insert": "rounded-*",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " step and component corner token resolves directly to "
+        },
+        {
+          "insert": "var(--radius)",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []
@@ -235,65 +275,54 @@
       "props": {
         "columns": [
           "Role",
-          "Derivation"
+          "Resolution"
         ],
         "rows": [
           [
-            "Small / medium / large",
-            "calc(var(--radius) - 4px) / calc(var(--radius) - 2px) / var(--radius)"
+            "Tailwind rounded-xs through rounded-4xl",
+            "var(--radius) (2px at stock)"
           ],
           [
-            "Extra large / double extra large",
-            "calc(var(--radius) + 4px) / calc(var(--radius) + 8px)"
+            "Block frames (code, table, callout, image, video, file-tree)",
+            "var(--radius)"
           ],
           [
             "Structured-table handle",
-            "max(0px, calc(var(--radius) - 5px))"
+            "var(--docs-table-handle-radius) -> var(--radius)"
           ],
           [
-            "Block highlight",
-            "max(0px, calc(var(--radius) - 2px))"
-          ],
-          [
-            "Drop cursor",
-            "max(0px, calc(var(--radius) - 6px))"
+            "Block highlight and drop cursor",
+            "var(--docs-highlight-radius) and var(--docs-dropcursor-radius) -> var(--radius)"
           ]
         ]
       },
       "children": []
     },
-    "b-tokn-radius-exempt": {
-      "id": "b-tokn-radius-exempt",
-      "type": "list-item",
+    "b-tokn-radius-exempt-p": {
+      "id": "b-tokn-radius-exempt-p",
+      "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "Only semantic shape and geometry are exempt."
-        }
-      ],
-      "children": [
-        "b-tokn-radius-exempt-pills",
-        "b-tokn-radius-exempt-canvas"
-      ]
-    },
-    "b-tokn-radius-exempt-pills": {
-      "id": "b-tokn-radius-exempt-pills",
-      "type": "list-item",
-      "props": {},
-      "text": [
+          "insert": "Only pills and circles ("
+        },
         {
-          "insert": "Pills and circles keep complete rounding because the radius defines their identity."
-        }
-      ],
-      "children": []
-    },
-    "b-tokn-radius-exempt-canvas": {
-      "id": "b-tokn-radius-exempt-canvas",
-      "type": "list-item",
-      "props": {},
-      "text": [
+          "insert": "rounded-full",
+          "attributes": {
+            "code": true
+          }
+        },
         {
-          "insert": "Canvas corners remain shape geometry rather than application sharpness."
+          "insert": ") and canvas shape geometry stay exempt from "
+        },
+        {
+          "insert": "--radius",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []
@@ -303,7 +332,6 @@
       "type": "callout",
       "props": {
         "kind": "Named deviation",
-        "title": "Classic theme interaction radii",
         "tone": "warning"
       },
       "text": [
@@ -317,7 +345,16 @@
           }
         },
         {
-          "insert": " repo theme selects a 4px radius and sets the block-highlight and drop-cursor radii to 1px through dedicated rail values. Those two effective radii do not follow their global derivations while the overrides are present. The structured-table handle remains derived and resolves to 0px at 4px. The stock defaults set no such overrides, so at 8px the block highlight resolves to 6px and the drop cursor to 2px."
+          "insert": " repo theme sets a 4px global radius and overrides highlight and drop-cursor radii to 1px. Stock defaults and "
+        },
+        {
+          "insert": "themes/default",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " keep every corner at 2px."
         }
       ],
       "children": []
@@ -365,12 +402,12 @@
         ],
         "rows": [
           [
-            "Light",
-            "rgb(0, 120, 223)"
+            "Light (--ds-light-color-accent)",
+            "#0078df"
           ],
           [
-            "Dark",
-            "rgb(82, 156, 202)"
+            "Dark (--ds-dark-color-accent)",
+            "#4493f8"
           ],
           [
             "Host-neutral consumer fallback",
@@ -396,7 +433,25 @@
           }
         },
         {
-          "insert": " is a semantic token, not a theme-folder key. The closed theme registry does not include it."
+          "insert": " resolves through "
+        },
+        {
+          "insert": "--docs-accent",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and stays outside "
+        },
+        {
+          "insert": "THEME_TOKEN_REGISTRY",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", so themes cannot override editor chrome accent independently."
         }
       ],
       "children": []
@@ -409,7 +464,7 @@
       },
       "text": [
         {
-          "insert": "Fixed Geometry"
+          "insert": "Coupled Row Geometry"
         }
       ],
       "children": []
@@ -432,7 +487,36 @@
           }
         },
         {
-          "insert": " block uses a 20px line height as a surface contract. Numbered rows, zebra periods, gutters, and annotation overlays share that metric, so it is deliberately not a theme knob."
+          "insert": " block locks line rows, zebra stripes, gutters, and annotation overlays to one token: "
+        },
+        {
+          "insert": "--docs-code-line-height",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " (stock 21px from "
+        },
+        {
+          "insert": "--ds-line-height-code",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "). All four layers read that token together so overlays stay aligned when the value changes."
+        }
+      ],
+      "children": []
+    },
+    "b-tokn-why-lead": {
+      "id": "b-tokn-why-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Three principles keep tokens predictable across modes and components."
         }
       ],
       "children": []
@@ -445,7 +529,7 @@
       },
       "text": [
         {
-          "insert": "Why"
+          "insert": "Design Rationale"
         }
       ],
       "children": []
@@ -526,7 +610,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Overlay coordinates remain aligned with the content they explain."
+          "insert": "Sharing one row-height token keeps annotation overlays aligned with code rows at every scale."
         }
       ],
       "children": []

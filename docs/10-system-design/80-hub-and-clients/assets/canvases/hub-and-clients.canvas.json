@@ -12,7 +12,6 @@
     "width": 2400,
     "height": 1300
   },
-  "annotations": [],
   "objects": [
     {
       "id": "legend",
@@ -32,7 +31,7 @@
     {
       "id": "client",
       "type": "section",
-      "text": "Each client machine: command-center, dev-01, recording-01",
+      "text": "Each client host (workstation or dev host)",
       "color": "gray",
       "parentId": null,
       "geometry": {
@@ -133,7 +132,7 @@
     {
       "id": "hub",
       "type": "section",
-      "text": "services-01 hub (Mac mini)",
+      "text": "Central host (docs hub)",
       "color": "gray",
       "parentId": null,
       "geometry": {
@@ -154,7 +153,7 @@
     {
       "id": "gate",
       "type": "process",
-      "text": "Caddy role gate, docs.lascari.dev",
+      "text": "Caddy role gate (tailnet HTTPS)",
       "color": "violet",
       "parentId": "hub",
       "geometry": {
@@ -250,7 +249,7 @@
     {
       "id": "offline",
       "type": "section",
-      "text": "command-center offline mode",
+      "text": "Workstation offline mode",
       "color": "gray",
       "parentId": null,
       "geometry": {
@@ -312,7 +311,7 @@
       },
       "label": "stdio · tool calls",
       "style": "solid",
-      "arrow": "end",
+      "arrow": "forward",
       "color": "gray"
     },
     {
@@ -325,7 +324,7 @@
       },
       "label": "loopback · checkout calls",
       "style": "solid",
-      "arrow": "end",
+      "arrow": "forward",
       "color": "gray"
     },
     {
@@ -338,7 +337,7 @@
       },
       "label": "file read and write",
       "style": "solid",
-      "arrow": "end",
+      "arrow": "forward",
       "color": "gray"
     },
     {
@@ -353,7 +352,7 @@
       },
       "label": "HTTPS · knowledge-base calls",
       "style": "solid",
-      "arrow": "end",
+      "arrow": "forward",
       "color": "gray"
     },
     {
@@ -368,7 +367,7 @@
       },
       "label": "HTTPS · read, write",
       "style": "solid",
-      "arrow": "end",
+      "arrow": "forward",
       "color": "gray"
     },
     {
@@ -381,7 +380,7 @@
       },
       "label": "loopback · role, upstream key",
       "style": "solid",
-      "arrow": "end",
+      "arrow": "forward",
       "color": "gray"
     },
     {
@@ -394,7 +393,7 @@
       },
       "label": "file read and write",
       "style": "solid",
-      "arrow": "end",
+      "arrow": "forward",
       "color": "gray"
     },
     {
@@ -409,7 +408,7 @@
       },
       "label": "read only",
       "style": "solid",
-      "arrow": "end",
+      "arrow": "forward",
       "color": "gray"
     },
     {
@@ -424,7 +423,7 @@
       },
       "label": "git · every 15 min",
       "style": "solid",
-      "arrow": "end",
+      "arrow": "forward",
       "color": "gray"
     },
     {
@@ -439,7 +438,7 @@
       },
       "label": "fast-forward default branch",
       "style": "solid",
-      "arrow": "end",
+      "arrow": "forward",
       "color": "gray"
     },
     {
@@ -454,7 +453,7 @@
       },
       "label": "Syncthing · one way",
       "style": "solid",
-      "arrow": "end",
+      "arrow": "forward",
       "color": "gray"
     },
     {
@@ -469,7 +468,7 @@
       },
       "label": "offline · read",
       "style": "dashed",
-      "arrow": "end",
+      "arrow": "forward",
       "color": "gray"
     },
     {
@@ -484,8 +483,9 @@
       },
       "label": "file read",
       "style": "solid",
-      "arrow": "end",
+      "arrow": "forward",
       "color": "gray"
     }
-  ]
+  ],
+  "annotations": []
 }

@@ -1,8 +1,8 @@
-The reading surface is a left-justified full-width page where each top-level block claims its own layout lane, with stable page furniture and navigation that keeps context visible. This page defines its lane measures and spacing, derived title, numbered sidebar, reference peek, and backlinks footer. Per-block presentation remains in Block vocabulary.
+The reading surface renders a left-justified full-width page where each top-level block claims its own layout lane. Stable page furniture and navigation keep document context visible across modes. Each block family's own rendering stays in Block vocabulary.
 
 ## Structure
 
-The workbench's stock defaults define the document frame below. Every project renders the shared Global theme described in Themes, which starts from these values. Until that theme is first saved, projects get the stock defaults directly. A host without a Global theme uses the project's own `themes/` folder, or the stock defaults when the project has none.
+The workbench stock defaults in `DEFAULT_STYLE_RAIL_SETTINGS` define the document frame below. Every project starts from these values and layers the active theme described in Themes. A host without a saved Global theme reads the project's `themes/` folder or falls back to stock defaults.
 
 | Control | Stock Default | Effect |
 | --- | --- | --- |
@@ -14,7 +14,9 @@ The workbench's stock defaults define the document frame below. Every project re
 | `--style-title-padding` | `20px` | Gap from the page title to the first block |
 | `--style-content-bottom` | `24px` | Bottom run-out after the document |
 
-## The Rule
+## Surface Rules
+
+Five rules govern the frame around the document body.
 
 - **Per-block layout lanes**
 
@@ -28,11 +30,11 @@ The workbench's stock defaults define the document frame below. Every project re
 
 - **Page title**
 
-  - The title is navigation furniture derived from the bundle name. The numeric prefix is removed, hyphens become spaces, Title Case is applied, and domain acronyms are uppercased.
+  - The title is fixed page furniture outside the editor and renderer, so users cannot select or drag it. `docPageTitle` reads `doc.json`'s title and falls back to the folder name in Title Case with domain acronyms uppercased.
 
-  - It sits one visual step above a block H1.
+  - It renders one visual step above a block H1 (`--ds-font-size-title`, 2.25rem) inside a text-lane wrapper so it wraps on the prose right edge.
 
-  - Clicking the title edits the bundle name in place. A committed rename preserves the numeric prefix, runs the move path, rewrites inbound references, follows the new path, and refreshes the sidebar.
+  - Clicking the title edits `doc.json`'s title in place (Enter or blur commits, Escape reverts). The bundle folder name, URL, and inbound links stay unchanged.
 
 - **Numbered navigation**
 
@@ -50,25 +52,26 @@ The workbench's stock defaults define the document frame below. Every project re
 
 - **Backlinks**
 
-  - A plain “Referenced by” footer after the document lists the unique source paths that reference it.
+  - A plain "Referenced by" footer renders in edit mode and static exports when inbound links are present. Each link opens the owning bundle for a unique referencing source path.
 
 ## PDF Export
 
-The live workbench exposes Export beside the sidebar title. The dialog starts with the current page selected and ZIP of PDFs as the format. Page checkboxes select individual docs. Folder checkboxes select descendants, and Select section includes a parent page with all its descendants.
+The live workbench exposes Export beside the sidebar title. The dialog opens with the current page checked and ZIP of PDFs selected. Checkboxes select pages or whole folders, and Select section selects a parent page with its descendants.
 
-- Export reads saved pages in sidebar order. A docs page may produce several A4 PDF sheets. The dialog allows 1 to 100 selected docs pages.
+| Export Aspect | Contract |
+| --- | --- |
+| Page scope | Reads 1 to 100 saved pages in sidebar order. One page can span multiple A4 sheets. |
+| Combined PDF | Starts each page on a new sheet and numbers the whole file continuously. |
+| Separate PDFs | Prefixes each download with a sequence number and the page's final path segment. |
+| ZIP archive | Stores each page at its docs-root-relative path plus .pdf, keeping numbered folders. |
+| Print rendering | Omits editor controls, uses light colors, draws static diagrams, expands disclosures, and turns code annotations into notes. |
+| Embedded media and errors | Prints HTML without scripts and notes videos. Missing sidecars, external assets, or tall HTML stop the batch with an error. |
 
-- One combined PDF starts each docs page on a new sheet and numbers the whole file continuously. Separate files use a sequence number and the page's final path segment to avoid duplicate download names.
+The dialog shows progress and download links when the export completes. Cancel stops the client batch, though an in-flight server render completes first. Static exports omit PDF export.
 
-- ZIP entries use the docs-root-relative page path with a .pdf extension. A parent page exports beside the directory containing its children, preserving numbered folder names.
+## Design Rationale
 
-- Print output omits editor controls and uses light colors. Canvas and Sequence sidecars render as static diagrams. Code annotations become text notes. Native disclosures open, and videos become a note referring to the live page.
-
-- Embedded HTML prints without scripts. Images must be available as data or same-origin Docs assets. Missing sidecars, failed resources, oversized requests, and HTML taller than one printable sheet report errors instead of a completed batch.
-
-The dialog shows progress and offers download links after completion. Cancel stops the client batch. A render already accepted by the server can finish before the printer becomes available again. Static website exports do not expose PDF export.
-
-## Why
+Four choices keep reading steady across modes and panes.
 
 - **One reading rhythm**
 
@@ -80,16 +83,16 @@ The dialog shows progress and offers download links after completion. Cancel sto
 
   - A pushed layout keeps the document visible while a secondary pane is open.
 
-  - A reference peek lets the reader inspect a target without abandoning the source. Explicit gestures still choose full navigation.
+  - A reference peek lets the reader inspect a target without leaving the source. Explicit gestures still select full navigation.
 
 - **Navigation identity stays synchronized**
 
-  - The page title and sidebar derive from the same bundle name, so there is no separate display label to drift.
+  - Both `DocPage` and `DocPeekPanel` call `docPageTitle` in `packages/docs-viewer/src/render/doc-title.ts`, so main and peek titles never drift.
 
-  - The move-based rename keeps the displayed identity, storage path, inbound references, and sidebar entry aligned.
+  - Editing the shown title updates only `doc.json`, so URLs and inbound links stay stable during casual renames.
 
 - **The text lane follows a book's measure**
 
-  - The text lane is `60ch`, 675px of the 18px Inter body, and holds about 79 characters. That line is close to the reference book's line of about 80 characters in Typography and Fonts.
+  - The text lane is `60ch` (675px at 18px Inter), holding about 79 characters. That measure matches the reference book line of about 80 characters in Typography and Fonts.
 
-The division between tree navigation and substantive reference links is governed by Cross-doc linking.
+Cross-doc linking governs the division between tree navigation and substantive reference links.

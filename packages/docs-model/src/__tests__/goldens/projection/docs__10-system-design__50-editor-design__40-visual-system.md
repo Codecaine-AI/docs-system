@@ -1,10 +1,12 @@
-The visual system is a bounded contract for the document surface. Semantic tokens name visual roles, typography assigns faces by reading role, and themes tune those roles without changing fixed system UI structure. Components consume the contract instead of choosing light or dark values for themselves. The implementation mechanics live in Theming: Overview.
+The visual system defines the shared contract for the document surface. Semantic tokens name visual roles, typography assigns faces by reading role, and themes tune those roles without changing fixed system UI structure. Components read the contract instead of branching on light or dark mode. Implementation details live in Theming: Overview.
 
-## The Visual Contract
+## Visual Contract
+
+Six specifications cover tokens, typography, themes, syntax colors, lanes, and text measurement.
 
 - Tokens
 
-  - Palette-to-semantic resolution, the shared sharpness scale, editor accent, and the geometry that remains fixed.
+  - Palette-to-semantic resolution, the shared corner radius, editor accent, and coupled row geometry.
 
 - Typography and Fonts
 

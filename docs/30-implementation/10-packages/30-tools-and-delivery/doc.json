@@ -9,7 +9,16 @@
       "type": "paragraph",
       "props": {},
       "children": [
-        "opener"
+        "opener",
+        "h-td-packages",
+        "p-td-lead",
+        "tbl-td-packages",
+        "h-td-contracts",
+        "p-td-contracts",
+        "li-td-1",
+        "li-td-2",
+        "li-td-3",
+        "li-td-4"
       ]
     },
     "opener": {
@@ -18,7 +27,325 @@
       "props": {},
       "text": [
         {
-          "insert": "The tools and delivery packages give agents and people the CLI, the framework skill, the MCP server, and static publishing."
+          "insert": "The tools and delivery packages expose the corpus to terminals, AI agents, and static web hosts. Each package adapts the core data and viewer layers to one delivery channel."
+        }
+      ],
+      "children": []
+    },
+    "h-td-packages": {
+      "id": "h-td-packages",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Package Map"
+        }
+      ],
+      "children": []
+    },
+    "p-td-lead": {
+      "id": "p-td-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Four documented packages give users command-line operations, agent workflows, MCP tooling, and static site publishing."
+        }
+      ],
+      "children": []
+    },
+    "tbl-td-packages": {
+      "id": "tbl-td-packages",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Package",
+          "Source",
+          "Channel",
+          "Role"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs-cli"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "packages/docs-cli"
+              }
+            ],
+            "Terminal CLI",
+            "Render, grep, links, audit, style, migrate, serve, export, and code themes."
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "framework"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "packages/framework"
+              }
+            ],
+            "Agent skill",
+            "Operational cookbooks and interview workflows for agent authoring."
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs-mcp"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "packages/docs-mcp"
+              }
+            ],
+            "MCP server",
+            "Typed MCP tools, guidance delivery, local background service, and remote bridge."
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs-publish"
+              }
+            ],
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "packages/docs-publish"
+              }
+            ],
+            "Static hosting",
+            "Static build packaging and GitHub Pages publishing workflows."
+          ]
+        ]
+      },
+      "children": []
+    },
+    "h-td-contracts": {
+      "id": "h-td-contracts",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Shared Contracts"
+        }
+      ],
+      "children": []
+    },
+    "p-td-contracts": {
+      "id": "p-td-contracts",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Delivery packages orchestrate shared core primitives instead of duplicating validation or serialization logic."
+        }
+      ],
+      "children": []
+    },
+    "li-td-1": {
+      "id": "li-td-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "docs-cli",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "30-implementation/10-packages/30-tools-and-delivery/10-docs-cli",
+              "label": "docs-cli"
+            }
+          }
+        },
+        {
+          "insert": " ("
+        },
+        {
+          "insert": "packages/docs-cli",
+          "attributes": {
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-cli",
+              "label": "packages/docs-cli"
+            }
+          }
+        },
+        {
+          "insert": ") runs style sweeps through "
+        },
+        {
+          "insert": "packages/docs-style",
+          "attributes": {
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-style",
+              "label": "packages/docs-style"
+            }
+          }
+        },
+        {
+          "insert": " and delegates serving and export to "
+        },
+        {
+          "insert": "docs-workbench",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "li-td-2": {
+      "id": "li-td-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "framework",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "30-implementation/10-packages/30-tools-and-delivery/20-framework",
+              "label": "framework"
+            }
+          }
+        },
+        {
+          "insert": " ("
+        },
+        {
+          "insert": "packages/framework",
+          "attributes": {
+            "reference": {
+              "kind": "source",
+              "path": "packages/framework",
+              "label": "packages/framework"
+            }
+          }
+        },
+        {
+          "insert": ") stores operational workflows only and points agents to corpus standards."
+        }
+      ],
+      "children": []
+    },
+    "li-td-3": {
+      "id": "li-td-3",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "docs-mcp",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "30-implementation/10-packages/30-tools-and-delivery/30-docs-mcp",
+              "label": "docs-mcp"
+            }
+          }
+        },
+        {
+          "insert": " ("
+        },
+        {
+          "insert": "packages/docs-mcp",
+          "attributes": {
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-mcp",
+              "label": "packages/docs-mcp"
+            }
+          }
+        },
+        {
+          "insert": ") routes every document write through "
+        },
+        {
+          "insert": "docs-server",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " locally or over a remote hub bridge."
+        }
+      ],
+      "children": []
+    },
+    "li-td-4": {
+      "id": "li-td-4",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "docs-publish",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "30-implementation/10-packages/30-tools-and-delivery/40-docs-publish",
+              "label": "docs-publish"
+            }
+          }
+        },
+        {
+          "insert": " ("
+        },
+        {
+          "insert": "packages/docs-publish",
+          "attributes": {
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-publish",
+              "label": "packages/docs-publish"
+            }
+          }
+        },
+        {
+          "insert": ") packages static workbench exports for hosts with no runtime server."
         }
       ],
       "children": []

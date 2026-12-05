@@ -16,6 +16,7 @@
         "central-4",
         "central-5",
         "central-6",
+        "central-6-lead",
         "central-7",
         "central-8",
         "central-9"
@@ -63,47 +64,47 @@
       "props": {
         "steps": [
           {
-            "text": "Prepare One Core Product Release",
             "steps": [
               {
-                "text": "Select the Product and Next Version",
                 "steps": [
                   {
-                    "text": "Confirm compatibility changes before choosing the increment.",
-                    "kind": "note"
+                    "kind": "note",
+                    "text": "Confirm compatibility changes before selecting the increment."
                   }
-                ]
+                ],
+                "text": "Select the Product and Next Version"
               },
               {
-                "text": "Create an Isolated Checkout From the Intended Release Base",
                 "steps": [
                   {
-                    "text": "Preserve unrelated local commits and working changes.",
-                    "kind": "note"
+                    "kind": "note",
+                    "text": "Preserve unrelated local commits and working changes."
                   }
-                ]
+                ],
+                "text": "Create an Isolated Checkout From the Intended Release Base"
               },
               {
-                "text": "Update the Product's Owned Package Versions",
                 "steps": [
                   {
-                    "text": "Synchronize existing lockfile workspace version entries"
+                    "text": "Synchronize workspace version entries in the lockfile"
                   }
-                ]
+                ],
+                "text": "Update the Product's Owned Package Versions"
               },
               {
-                "text": "Run the Product's Relevant Build and Tests",
                 "steps": [
                   {
-                    "text": "Record failures or skipped checks explicitly.",
-                    "kind": "note"
+                    "kind": "note",
+                    "text": "Record failures or skipped checks explicitly."
                   }
-                ]
+                ],
+                "text": "Run the Product's Relevant Build and Tests"
               },
               {
                 "text": "Review and commit the release tree"
               }
-            ]
+            ],
+            "text": "Prepare One Core Product Release"
           }
         ]
       },
@@ -117,7 +118,7 @@
       },
       "text": [
         {
-          "insert": "Publish and Verify"
+          "insert": "Publish and Check"
         }
       ],
       "children": []
@@ -128,25 +129,23 @@
       "props": {
         "steps": [
           {
-            "text": "Publish the Reviewed Source Release",
             "steps": [
               {
-                "text": "Confirm the tag does not already exist"
+                "text": "Confirm the tag is not already on the remote"
               },
               {
-                "text": "Push the Reviewed Release Commit",
                 "steps": [
                   {
-                    "text": "Do not force-push unrelated branch history.",
-                    "kind": "note"
+                    "kind": "note",
+                    "text": "Do not force-push unrelated branch history."
                   }
-                ]
+                ],
+                "text": "Push the Reviewed Release Commit"
               },
               {
                 "text": "Create the product's version tag at that commit"
               },
               {
-                "text": "Create the GitHub Release",
                 "steps": [
                   {
                     "text": "Attach the package manifest with its exact commit"
@@ -154,17 +153,19 @@
                   {
                     "text": "Describe behavior, compatibility, and validation in the release notes"
                   }
-                ]
+                ],
+                "text": "Create the GitHub Release"
               },
               {
-                "text": "Verify the Remote Tag and Downloaded Asset",
                 "steps": [
                   {
                     "text": "Compare the tag commit and asset SHA-256 with local evidence"
                   }
-                ]
+                ],
+                "text": "Check the Remote Tag and Downloaded Asset"
               }
-            ]
+            ],
+            "text": "Publish the Reviewed Source Release"
           }
         ]
       },
@@ -185,7 +186,25 @@
           }
         },
         {
-          "insert": " (for example, the 0.0.1 baseline and current v0.0.2 releases for docs-system and prompt-kit). Use that asset to identify the packages in the tagged release tree."
+          "insert": " (for example, the 0.0.1 baseline and current 0.0.2 releases for "
+        },
+        {
+          "insert": "docs-system",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "prompt-kit",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "). Use that asset to identify the packages in the tagged release tree."
         }
       ],
       "children": []
@@ -199,6 +218,17 @@
       "text": [
         {
           "insert": "Keep Development Separate"
+        }
+      ],
+      "children": []
+    },
+    "central-6-lead": {
+      "id": "central-6-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Keep release commits, package publication, and documentation changes separate from active development:"
         }
       ],
       "children": []
@@ -220,7 +250,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Keep source releases distinct from npm publication, native application installation, and deployment. Perform those actions only when they are part of the release scope."
+          "insert": "Keep source releases distinct from npm publication, native app installs, and deployment. Run those actions only when they belong to the release scope."
         }
       ],
       "children": []

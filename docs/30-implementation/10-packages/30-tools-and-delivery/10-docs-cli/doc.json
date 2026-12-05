@@ -11,29 +11,23 @@
       "children": [
         "b-dc-role",
         "b-dc-gov-h",
-        "b-dc-gov-trans",
-        "b-dc-gov-measure",
+        "p-dc-gov-lead",
+        "li-dc-gov-1",
+        "li-dc-gov-2",
         "b-dc-decisions-h",
-        "b-dc-dialect-h",
-        "b-dc-dialect-d",
-        "b-dc-dialect-w",
-        "b-dc-dialect-a",
-        "b-dc-leaf-h",
-        "b-dc-leaf-d",
-        "b-dc-leaf-w",
-        "b-dc-leaf-a",
-        "b-dc-effects-h",
-        "b-dc-effects-d",
-        "b-dc-effects-w",
-        "b-dc-effects-a",
-        "b-dc-migrate-h",
-        "b-dc-migrate-d",
-        "b-dc-migrate-w",
-        "b-dc-migrate-a",
-        "b-dc-measure-h",
-        "b-dc-measure-d",
-        "b-dc-measure-w",
-        "b-dc-measure-a"
+        "h-dc-commands",
+        "p-dc-commands",
+        "tbl-dc-commands",
+        "h-dc-leaf",
+        "p-dc-leaf",
+        "li-dc-leaf-1",
+        "li-dc-leaf-2",
+        "li-dc-leaf-3",
+        "h-dc-migrate",
+        "p-dc-migrate",
+        "li-dc-mig-1",
+        "li-dc-mig-2",
+        "li-dc-mig-3"
       ]
     },
     "b-dc-role": {
@@ -42,16 +36,25 @@
       "props": {},
       "text": [
         {
-          "insert": "The executable command dialect for agents, humans, and repository automation: reading, discovery, integrity checks, migration, serving, and export as stable process calls. Source: "
+          "insert": "This terminal CLI exposes the corpus to people, scripts, and agents as one command dialect. Source lives in "
         },
         {
           "insert": "packages/docs-cli",
           "attributes": {
-            "code": true,
             "reference": {
               "kind": "source",
-              "path": "packages/docs-cli"
+              "path": "packages/docs-cli",
+              "label": "packages/docs-cli"
             }
+          }
+        },
+        {
+          "insert": " and runs through "
+        },
+        {
+          "insert": "bun run docs <command>",
+          "attributes": {
+            "code": true
           }
         },
         {
@@ -73,340 +76,36 @@
       ],
       "children": []
     },
-    "b-dc-gov-trans": {
-      "id": "b-dc-gov-trans",
+    "p-dc-gov-lead": {
+      "id": "p-dc-gov-lead",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "Translation layer",
+          "insert": "Two design pages govern the agent text output and layout measurement behavior of the CLI."
+        }
+      ],
+      "children": []
+    },
+    "li-dc-gov-1": {
+      "id": "li-dc-gov-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Translation Layer",
           "attributes": {
             "reference": {
               "kind": "doc",
               "path": "10-system-design/20-translation-layer",
-              "label": "Translation layer"
+              "label": "Translation Layer"
             }
           }
         },
         {
-          "insert": ": the text-first agent reading surface the CLI makes operational."
-        }
-      ],
-      "children": []
-    },
-    "b-dc-gov-measure": {
-      "id": "b-dc-gov-measure",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Text Measurement",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/50-editor-design/40-visual-system/60-text-measurement"
-            }
-          }
-        },
-        {
-          "insert": " defines the measuring backends and the startup rule every docs host follows."
-        }
-      ],
-      "children": []
-    },
-    "b-dc-decisions-h": {
-      "id": "b-dc-decisions-h",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "Decisions"
-        }
-      ],
-      "children": []
-    },
-    "b-dc-dialect-h": {
-      "id": "b-dc-dialect-h",
-      "type": "heading",
-      "props": {
-        "level": 3
-      },
-      "text": [
-        {
-          "insert": "The Command Dialect Is Durable"
-        }
-      ],
-      "children": []
-    },
-    "b-dc-dialect-d": {
-      "id": "b-dc-dialect-d",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Decision",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-dc-dialect-d-1",
-        "b-dc-dialect-d-2",
-        "b-dc-dialect-d-3"
-      ]
-    },
-    "b-dc-dialect-d-1": {
-      "id": "b-dc-dialect-d-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Command names, arguments, stdout shapes, and exit behavior are a stable contract."
-        }
-      ],
-      "children": []
-    },
-    "b-dc-dialect-d-2": {
-      "id": "b-dc-dialect-d-2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Verification commands fail through exit status. "
-        },
-        {
-          "insert": "links check",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " fails on stale references, and "
-        },
-        {
-          "insert": "audit",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " fails on structural errors while warnings stay informational."
-        }
-      ],
-      "children": []
-    },
-    "b-dc-dialect-d-3": {
-      "id": "b-dc-dialect-d-3",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "New capability extends the dialect rather than breaking it."
-        }
-      ],
-      "children": []
-    },
-    "b-dc-dialect-w": {
-      "id": "b-dc-dialect-w",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Why",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-dc-dialect-w-1",
-        "b-dc-dialect-w-2",
-        "b-dc-dialect-w-3"
-      ]
-    },
-    "b-dc-dialect-w-1": {
-      "id": "b-dc-dialect-w-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Repository instructions, scripts, and agent tools gate work on command vocabulary and failure semantics, not on workbench UI state."
-        }
-      ],
-      "children": []
-    },
-    "b-dc-dialect-w-2": {
-      "id": "b-dc-dialect-w-2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The process boundary must outlive UI refactors, and it holds whether or not the package ever merges into the workbench."
-        }
-      ],
-      "children": []
-    },
-    "b-dc-dialect-w-3": {
-      "id": "b-dc-dialect-w-3",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Treating the CLI as an internal detail of the app shell was rejected."
-        }
-      ],
-      "children": []
-    },
-    "b-dc-dialect-a": {
-      "id": "b-dc-dialect-a",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Applies to",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-dc-dialect-a-1"
-      ]
-    },
-    "b-dc-dialect-a-1": {
-      "id": "b-dc-dialect-a-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The rule covers "
-        },
-        {
-          "insert": "packages/docs-cli/src/index.ts",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "packages/docs-cli/src/index.ts"
-            }
-          }
-        },
-        {
-          "insert": " and every future command and flag."
-        }
-      ],
-      "children": []
-    },
-    "b-dc-leaf-h": {
-      "id": "b-dc-leaf-h",
-      "type": "heading",
-      "props": {
-        "level": 3
-      },
-      "text": [
-        {
-          "insert": "The executable is a leaf"
-        }
-      ],
-      "children": []
-    },
-    "b-dc-leaf-d": {
-      "id": "b-dc-leaf-d",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Decision: No library module imports docs-cli; reusable logic lives in the packages below it, and the entrypoint dispatches argv only when executed as the CLI. "
-        },
-        {
-          "insert": "serve",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " and "
-        },
-        {
-          "insert": "export",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " dynamically import docs-workbench instead of duplicating its server, route table, or export layer."
-        }
-      ],
-      "children": []
-    },
-    "b-dc-leaf-w": {
-      "id": "b-dc-leaf-w",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Why: Importing helpers must not start the command parser or the browser stack. Rejected: putting reusable logic in the CLI, which would force consumers through the executable."
-        }
-      ],
-      "children": []
-    },
-    "b-dc-leaf-a": {
-      "id": "b-dc-leaf-a",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Applies to: "
-        },
-        {
-          "insert": "packages/docs-cli",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". Future shared logic lands in a lower package, not here."
-        }
-      ],
-      "children": []
-    },
-    "b-dc-effects-h": {
-      "id": "b-dc-effects-h",
-      "type": "heading",
-      "props": {
-        "level": 3
-      },
-      "text": [
-        {
-          "insert": "Side effects stay command-explicit"
-        }
-      ],
-      "children": []
-    },
-    "b-dc-effects-d": {
-      "id": "b-dc-effects-d",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Decision: "
+          "insert": " defines the rendered Markdown surface that "
         },
         {
           "insert": "render",
@@ -424,81 +123,475 @@
           }
         },
         {
-          "insert": " never write; backlink and link commands replace only derived SQLite state; migration, serve, and export confine writes to the selected repository, docs root, build directory, or output directory."
+          "insert": " print."
         }
       ],
       "children": []
     },
-    "b-dc-effects-w": {
-      "id": "b-dc-effects-w",
+    "li-dc-gov-2": {
+      "id": "li-dc-gov-2",
       "type": "list-item",
       "props": {
         "ordered": false
       },
       "text": [
         {
-          "insert": "Why: A scriptable surface must be safe to call from automation without surprise writes. Rejected: commands with implicit side effects outside their declared scope."
-        }
-      ],
-      "children": []
-    },
-    "b-dc-effects-a": {
-      "id": "b-dc-effects-a",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Applies to: "
-        },
-        {
-          "insert": "packages/docs-cli/src",
+          "insert": "Text Measurement",
           "attributes": {
-            "code": true
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/50-editor-design/40-visual-system/60-text-measurement",
+              "label": "Text Measurement"
+            }
           }
         },
         {
-          "insert": ". Every future command declares and confines its write scope."
+          "insert": " governs HarfBuzz loading for linting commands."
         }
       ],
       "children": []
     },
-    "b-dc-migrate-h": {
-      "id": "b-dc-migrate-h",
+    "b-dc-decisions-h": {
+      "id": "b-dc-decisions-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Decisions"
+        }
+      ],
+      "children": []
+    },
+    "h-dc-commands": {
+      "id": "h-dc-commands",
       "type": "heading",
       "props": {
         "level": 3
       },
       "text": [
         {
-          "insert": "Migration stays below the dispatcher and never deletes by default"
+          "insert": "Single Command Dialect"
         }
       ],
       "children": []
     },
-    "b-dc-migrate-d": {
-      "id": "b-dc-migrate-d",
+    "p-dc-commands": {
+      "id": "p-dc-commands",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Ten commands live in "
+        },
+        {
+          "insert": "packages/docs-cli/src/index.ts",
+          "attributes": {
+            "reference": {
+              "kind": "source",
+              "path": "packages/docs-cli/src/index.ts",
+              "label": "packages/docs-cli/src/index.ts"
+            }
+          }
+        },
+        {
+          "insert": ". Keeping one binary prevents scripts and agent skills from drifting across separate tools."
+        }
+      ],
+      "children": []
+    },
+    "tbl-dc-commands": {
+      "id": "tbl-dc-commands",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Command",
+          "Purpose"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "render <path>"
+              }
+            ],
+            "Print the Markdown projection of one page bundle."
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "grep <term> [prefix]"
+              }
+            ],
+            "Search rendered corpus text across matching paths."
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "backlinks rescan"
+              }
+            ],
+            "Rebuild the derived SQLite backlinks database from bundles."
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "links check"
+              }
+            ],
+            "Report stale page or source references and exit non-zero on error."
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "audit [docsRoot]"
+              }
+            ],
+            "Validate tree health, block lints, and text-measure backend status."
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "style lint|sweep|report|stage"
+              }
+            ],
+            "Run prose-style sweeps and stage review proposals through docs-style."
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "migrate [repoRoot]"
+              }
+            ],
+            "Convert Markdown or MDX twins into doc.json bundles safely."
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "serve [options]"
+              }
+            ],
+            "Connect to the central Docs service or start a standalone workbench."
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "export --out <dir>"
+              }
+            ],
+            "Build a static HTML site from one docs root."
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "code-theme <action>"
+              }
+            ],
+            "Import, list, activate, or inspect stored code syntax themes."
+          ]
+        ]
+      },
+      "children": []
+    },
+    "h-dc-leaf": {
+      "id": "h-dc-leaf",
+      "type": "heading",
+      "props": {
+        "level": 3
+      },
+      "text": [
+        {
+          "insert": "Thin Leaf Package and Explicit Side Effects"
+        }
+      ],
+      "children": []
+    },
+    "p-dc-leaf": {
+      "id": "p-dc-leaf",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The CLI sits at the top of the workspace graph and imports "
+        },
+        {
+          "insert": "docs-model",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "docs-index",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "docs-style",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and "
+        },
+        {
+          "insert": "docs-workbench",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". No other package imports "
+        },
+        {
+          "insert": "docs-cli",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "li-dc-leaf-1": {
+      "id": "li-dc-leaf-1",
       "type": "list-item",
       "props": {
         "ordered": false
       },
       "text": [
         {
-          "insert": "Decision: Adoption machinery lives in its own "
+          "insert": "Read commands ("
+        },
+        {
+          "insert": "render",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "grep",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "audit",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ") never write to disk. "
+        },
+        {
+          "insert": "links check",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " refreshes "
+        },
+        {
+          "insert": "<docsRoot>/.index/backlinks.db",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " without changing "
+        },
+        {
+          "insert": "doc.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " files."
+        }
+      ],
+      "children": []
+    },
+    "li-dc-leaf-2": {
+      "id": "li-dc-leaf-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Commands that write disk state name that action explicitly in their verb, such as "
+        },
+        {
+          "insert": "rescan",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "migrate",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", or "
+        },
+        {
+          "insert": "export",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "li-dc-leaf-3": {
+      "id": "li-dc-leaf-3",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "serve",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " forwards to the installed Docs service unless you pass "
+        },
+        {
+          "insert": "--standalone",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and binds loopback unless "
+        },
+        {
+          "insert": "--host",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " is set."
+        }
+      ],
+      "children": []
+    },
+    "h-dc-migrate": {
+      "id": "h-dc-migrate",
+      "type": "heading",
+      "props": {
+        "level": 3
+      },
+      "text": [
+        {
+          "insert": "Non-Destructive Migration and Exact Text Measurement"
+        }
+      ],
+      "children": []
+    },
+    "p-dc-migrate": {
+      "id": "p-dc-migrate",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Migration under "
         },
         {
           "insert": "packages/docs-cli/src/migrate",
           "attributes": {
-            "code": true,
             "reference": {
               "kind": "source",
-              "path": "packages/docs-cli/src/migrate"
+              "path": "packages/docs-cli/src/migrate",
+              "label": "packages/docs-cli/src/migrate"
             }
           }
         },
         {
-          "insert": " directory, separate from steady-state commands. Ordinary migration writes bundles alongside Markdown sources without changing or deleting them; retirement is a separate "
+          "insert": " writes "
+        },
+        {
+          "insert": "doc.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " bundles beside existing Markdown sources without deleting them. Two safeguards protect migration and linting runs."
+        }
+      ],
+      "children": []
+    },
+    "li-dc-mig-1": {
+      "id": "li-dc-mig-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "To delete Markdown twins, you must pass both "
         },
         {
           "insert": "--retire-twins",
@@ -507,7 +600,7 @@
           }
         },
         {
-          "insert": " branch that requires "
+          "insert": " and "
         },
         {
           "insert": "--yes-delete-markdown",
@@ -516,81 +609,39 @@
           }
         },
         {
-          "insert": " for a real deletion."
-        }
-      ],
-      "children": []
-    },
-    "b-dc-migrate-w": {
-      "id": "b-dc-migrate-w",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Why: Adoption is not steady-state reading, and a converter that silently destroys its sources was rejected. Deletion is a separate, doubly confirmed act."
-        }
-      ],
-      "children": []
-    },
-    "b-dc-migrate-a": {
-      "id": "b-dc-migrate-a",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Applies to: "
+          "insert": ", unless "
         },
         {
-          "insert": "packages/docs-cli/src/migrate",
+          "insert": "--dry-run",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": ". Future adoption tooling lands here under the same safety split."
+          "insert": " previews the plan."
         }
       ],
       "children": []
     },
-    "b-dc-measure-h": {
-      "id": "b-dc-measure-h",
-      "type": "heading",
+    "li-dc-mig-2": {
+      "id": "li-dc-mig-2",
+      "type": "list-item",
       "props": {
-        "level": 3
+        "ordered": false
       },
       "text": [
         {
-          "insert": "Linting Commands Load HarfBuzz First"
-        }
-      ],
-      "children": []
-    },
-    "b-dc-measure-d": {
-      "id": "b-dc-measure-d",
-      "type": "list-item",
-      "props": {},
-      "text": [
+          "insert": "Commands in "
+        },
         {
-          "insert": "Decision",
+          "insert": "LINTING_COMMANDS",
           "attributes": {
-            "bold": true
+            "code": true
           }
-        }
-      ],
-      "children": [
-        "b-dc-measure-d-r0",
-        "b-dc-measure-d-r1"
-      ]
-    },
-    "b-dc-measure-d-r0": {
-      "id": "b-dc-measure-d-r0",
-      "type": "list-item",
-      "props": {},
-      "text": [
+        },
+        {
+          "insert": " ("
+        },
         {
           "insert": "audit",
           "attributes": {
@@ -625,7 +676,7 @@
           }
         },
         {
-          "insert": ", and "
+          "insert": ", "
         },
         {
           "insert": "migrate",
@@ -634,134 +685,33 @@
           }
         },
         {
-          "insert": " load the exact HarfBuzz backend of "
-        },
-        {
-          "insert": "@codecaine-ai/text-measure",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " before they run, because each one lints documents."
+          "insert": ") load HarfBuzz before dispatch."
         }
       ],
       "children": []
     },
-    "b-dc-measure-d-r1": {
-      "id": "b-dc-measure-d-r1",
+    "li-dc-mig-3": {
+      "id": "li-dc-mig-3",
       "type": "list-item",
-      "props": {},
+      "props": {
+        "ordered": false
+      },
       "text": [
         {
-          "insert": "When HarfBuzz does not load, the command prints one warning and runs on the approximate table backend. audit ends its report with the backend it used, such as "
+          "insert": "If HarfBuzz fails to load, the CLI prints one warning on stderr and "
         },
         {
-          "insert": "text measure: harfbuzz (exact)",
+          "insert": "audit.ts",
           "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". Commands that never lint skip the load."
-        }
-      ],
-      "children": []
-    },
-    "b-dc-measure-w": {
-      "id": "b-dc-measure-w",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Why",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-dc-measure-w-r0"
-      ]
-    },
-    "b-dc-measure-w-r0": {
-      "id": "b-dc-measure-w-r0",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Layout lints measure text widths, and only an exact backend matches what the browser paints. Without it, the lints still run and call their widths approximate."
-        }
-      ],
-      "children": []
-    },
-    "b-dc-measure-a": {
-      "id": "b-dc-measure-a",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Applies to",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "b-dc-measure-a-r0"
-      ]
-    },
-    "b-dc-measure-a-r0": {
-      "id": "b-dc-measure-a-r0",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The rule covers "
-        },
-        {
-          "insert": "LINTING_COMMANDS",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " in "
-        },
-        {
-          "insert": "packages/docs-cli/src/index.ts",
-          "attributes": {
-            "code": true,
             "reference": {
               "kind": "source",
-              "path": "packages/docs-cli/src/index.ts"
+              "path": "packages/docs-cli/src/audit.ts",
+              "label": "audit.ts"
             }
           }
         },
         {
-          "insert": " and the report in "
-        },
-        {
-          "insert": "packages/docs-cli/src/audit.ts",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "packages/docs-cli/src/audit.ts"
-            }
-          }
-        },
-        {
-          "insert": ". A future command that lints joins "
-        },
-        {
-          "insert": "LINTING_COMMANDS",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
+          "insert": " reports the approximate backend."
         }
       ],
       "children": []

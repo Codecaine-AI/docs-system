@@ -13,10 +13,12 @@
         "b-srail-structure-heading",
         "b-srail-layout-decision",
         "b-srail-geometry-table",
+        "b-srail-nav-lead",
         "b-srail-nav-theme",
         "b-srail-nav-layout",
         "b-srail-nav-blocks",
         "b-srail-rule-heading",
+        "b-srail-rule-lead",
         "b-srail-rule-two-click",
         "b-srail-rule-attribution",
         "b-srail-rule-default",
@@ -26,6 +28,7 @@
         "b-srail-preview-open",
         "b-srail-discovery-open",
         "b-srail-why-heading",
+        "b-srail-why-lead",
         "b-srail-why-reach",
         "b-srail-why-tuning",
         "b-srail-why-derived",
@@ -39,7 +42,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The style rail is the right-docked authoring surface for tuning the active values defined by "
+          "insert": "The style rail is the right-docked inspector for tuning active values from "
         },
         {
           "insert": "Themes",
@@ -51,7 +54,7 @@
           }
         },
         {
-          "insert": " without leaving the workbench. Its mirrored layout keeps detail controls beside the document and navigation at the screen edge. This page defines the rail's geometry, navigation depth, override signals, reset scope, and control behavior."
+          "insert": " without leaving the workbench. Its mirrored layout keeps controls next to the document and navigation on the outer edge. This page defines the rail's geometry, navigation roster, override signals, reset scope, and control rules."
         }
       ],
       "children": []
@@ -74,12 +77,12 @@
       "type": "callout",
       "props": {
         "kind": "Decision",
-        "title": "The panel uses a mirrored two-pane layout",
+        "title": "Mirrored Two-Pane Split",
         "tone": "decision"
       },
       "text": [
         {
-          "insert": "The detail pane sits on the left, next to the document. The navigation rail sits on the right, flush with the workbench's outer edge. Both panes are flat surfaces with independent vertical scrolling."
+          "insert": "The detail pane sits on the left beside the document, and the navigation rail sits flush on the right edge. Both panes scroll independently as flat surfaces."
         }
       ],
       "children": []
@@ -95,14 +98,14 @@
         ],
         "rows": [
           [
-            "Expanded panel",
-            "Right-docked workbench sibling",
-            "46rem total width"
+            "Expanded inspector",
+            "Right-docked shell sibling above 800px",
+            "Clamped between 23.5rem and min(46rem, 50vw), leaving 22.5rem for the document column"
           ],
           [
             "Detail pane",
             "Left, beside the document",
-            "The width remaining after the navigation rail"
+            "The grid width left after the navigation rail (minmax(0, 1fr))"
           ],
           [
             "Navigation rail",
@@ -110,12 +113,32 @@
             "13rem fixed width"
           ],
           [
-            "Collapsed panel",
-            "Right edge",
-            "3.25rem total width"
+            "Closed inspector",
+            "Hidden off-canvas",
+            "Re-opened from the topbar Style button"
           ]
         ]
       },
+      "children": []
+    },
+    "b-srail-nav-lead": {
+      "id": "b-srail-nav-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Six flat groups in "
+        },
+        {
+          "insert": "STYLE_RAIL_GROUPS",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " organize all 32 destinations with no nested navigation levels."
+        }
+      ],
       "children": []
     },
     "b-srail-nav-theme": {
@@ -195,7 +218,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The navigation groups 21 content-type panes under Rich text, Code, Structure, and Diagrams. With the 6 Theme and 5 Layout panes, the rail has 32 destinations, listed in "
+          "insert": "Four content-type groups hold 21 panes. Combined with 6 Theme panes and 5 Layout panes, "
         },
         {
           "insert": "STYLE_RAIL_GROUPS",
@@ -209,7 +232,7 @@
           }
         },
         {
-          "insert": "."
+          "insert": " defines 32 destinations."
         }
       ],
       "children": [
@@ -258,7 +281,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Diagrams holds Sequence, Canvas, Process Outline, and Stack."
+          "insert": "Diagrams holds Sequence, Canvas, Process Outline, Stack, and Chart."
         }
       ],
       "children": []
@@ -269,7 +292,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Each destination opens one detail pane, and the family labels add no navigation level."
+          "insert": "Each destination opens one detail pane directly, and group headers add no extra click."
         }
       ],
       "children": []
@@ -282,7 +305,18 @@
       },
       "text": [
         {
-          "insert": "The Rule"
+          "insert": "Rail Rules"
+        }
+      ],
+      "children": []
+    },
+    "b-srail-rule-lead": {
+      "id": "b-srail-rule-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Six rules keep styling fast, transparent, and safe to reset."
         }
       ],
       "children": []
@@ -321,7 +355,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Every subgroup in the selected pane stays expanded. There are no accordions or chevrons."
+          "insert": "Every subgroup in the selected pane stays expanded with no accordions or chevrons."
         }
       ],
       "children": []
@@ -351,7 +385,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Override state is derived from settings versus defaults and the theme-token registry. It is not stored as a second state model."
+          "insert": "The rail derives override state by comparing active settings against defaults and the token registry rather than storing duplicate state."
         }
       ],
       "children": []
@@ -452,7 +486,16 @@
       "props": {},
       "text": [
         {
-          "insert": "At default, the rail removes the inline custom property so the active theme remains authoritative."
+          "insert": "At stock default, "
+        },
+        {
+          "insert": "styleRailVars",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " removes the inline custom property so the active theme stylesheet stays authoritative."
         }
       ],
       "children": []
@@ -527,7 +570,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Reset Surfaces tokens to theme clears only registered Surfaces component tokens. Independent surface settings remain."
+          "insert": "Reset Surfaces tokens to theme clears only registered Surfaces component tokens and keeps independent surface knobs intact."
         }
       ],
       "children": []
@@ -538,7 +581,16 @@
       "props": {},
       "text": [
         {
-          "insert": "Reset to defaults restores the complete rail settings object."
+          "insert": "Reset to defaults restores the full repo baseline from "
+        },
+        {
+          "insert": "getStyleRailBaseline",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []
@@ -627,7 +679,16 @@
       "props": {},
       "text": [
         {
-          "insert": "Color tokens render color inputs with a direct return-to-theme action."
+          "insert": "Color tokens render color inputs with a return-to-theme action when "
+        },
+        {
+          "insert": "styleRailColorControls()",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " is enabled. When hidden (the default), stored colors stay saved without overriding design-system tokens."
         }
       ],
       "children": []
@@ -659,12 +720,11 @@
       "type": "callout",
       "props": {
         "kind": "Decision",
-        "title": "Navigation rows omit value previews",
         "tone": "decision"
       },
       "text": [
         {
-          "insert": "Each navigation row contains an icon, label, and override status. Colors and Typography use the same row shape as every other destination."
+          "insert": "Navigation rows show only an icon, a label, and override status with no value previews. Colors and Typography share that same row shape."
         }
       ],
       "children": []
@@ -679,7 +739,16 @@
       },
       "text": [
         {
-          "insert": "The registry supplies controls within a component pane. Each user-facing component also has an explicit icon, label, and content-type group in the navigation roster. A registered theme file alone does not create a destination."
+          "insert": "The token registry supplies controls inside a pane, while "
+        },
+        {
+          "insert": "STYLE_RAIL_GROUPS",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " explicitly classifies each destination with its icon, label, and group. Registering a theme file alone creates no rail destination."
         }
       ],
       "children": []
@@ -692,7 +761,18 @@
       },
       "text": [
         {
-          "insert": "Why"
+          "insert": "Design Rationale"
+        }
+      ],
+      "children": []
+    },
+    "b-srail-why-lead": {
+      "id": "b-srail-why-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Five choices keep repeated theme tuning predictable."
         }
       ],
       "children": []
@@ -731,7 +811,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The 13rem rail has enough room for labels and status without making the detail pane pay for that width. The 46rem panel preserves the control space needed for dense theme tuning."
+          "insert": "The 13rem rail fits labels and badges without crowding controls, and the 46rem ceiling keeps dense panes legible on wide screens."
         }
       ],
       "children": []
@@ -839,7 +919,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A token's declared kind and range determine its control. Block components do not add bespoke rail behavior for each style value."
+          "insert": "Declared token metadata drives every slider and picker, so block components add no custom rail widgets."
         }
       ],
       "children": []

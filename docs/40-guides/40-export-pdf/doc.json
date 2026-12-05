@@ -23,6 +23,7 @@
         "pdf-guide-11",
         "pdf-guide-12",
         "pdf-guide-13",
+        "pdf-print-lead",
         "pdf-guide-14",
         "pdf-guide-15",
         "pdf-guide-16",
@@ -39,9 +40,8 @@
         "pdf-check-notes",
         "pdf-guide-18",
         "pdf-guide-19",
+        "pdf-recover-table",
         "pdf-guide-20",
-        "pdf-guide-21",
-        "pdf-guide-22",
         "pdf-guide-23"
       ]
     },
@@ -51,7 +51,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Use Export to download saved Docs pages as PDFs. This guide covers choosing pages, selecting a download format, checking the embedded fonts, and recovering from export errors."
+          "insert": "Use Export to download saved Docs pages as PDFs. This guide covers selecting pages, picking a download format, checking embedded fonts, and recovering from export errors."
         }
       ],
       "children": []
@@ -112,7 +112,16 @@
       },
       "text": [
         {
-          "insert": "Wait for the document's save indicator to show Saved."
+          "insert": "Wait for the save indicator to show "
+        },
+        {
+          "insert": "Saved",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []
@@ -125,7 +134,16 @@
       },
       "text": [
         {
-          "insert": "Click Export beside Docs at the top of the sidebar."
+          "insert": "Click "
+        },
+        {
+          "insert": "Export",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " beside Docs at the top of the sidebar."
         }
       ],
       "children": []
@@ -138,7 +156,16 @@
       },
       "text": [
         {
-          "insert": "Choose pages in the tree. Use a folder checkbox for its descendants or Select section for a parent page and its descendants."
+          "insert": "Select pages in the tree. Use a folder checkbox for descendants or "
+        },
+        {
+          "insert": "Select section",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " for a parent page and its descendants."
         }
       ],
       "children": []
@@ -151,7 +178,7 @@
       },
       "text": [
         {
-          "insert": "Choose the download format below."
+          "insert": "Select the download format below."
         }
       ],
       "children": []
@@ -164,7 +191,16 @@
       },
       "text": [
         {
-          "insert": "Click Export. Keep the dialog open until the downloads are ready."
+          "insert": "Click "
+        },
+        {
+          "insert": "Export",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " and keep the dialog open until the downloads are ready."
         }
       ],
       "children": []
@@ -177,7 +213,7 @@
       },
       "text": [
         {
-          "insert": "Choose a Download Format"
+          "insert": "Select a Download Format"
         }
       ],
       "children": []
@@ -194,12 +230,32 @@
         "rows": [
           [
             "ZIP of PDFs",
-            "docs-pdfs.zip, with one PDF per selected docs page and numbered folder paths preserved.",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs-pdfs.zip"
+              },
+              {
+                "insert": ", with one PDF per selected docs page and numbered folder paths kept."
+              }
+            ],
             "You want a portable collection with its hierarchy. This is the default."
           ],
           [
             "One combined PDF",
-            "docs.pdf, with each docs page starting on a new sheet and continuous page numbering.",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs.pdf"
+              },
+              {
+                "insert": ", with each docs page starting on a new sheet and continuous page numbering."
+              }
+            ],
             "You want one file to read or share."
           ],
           [
@@ -217,7 +273,25 @@
       "props": {},
       "text": [
         {
-          "insert": "A docs page can span multiple PDF sheets. Export order follows the sidebar. A ZIP can contain both 10-guide.pdf and 10-guide/20-setup.pdf when a selected parent page also has selected children."
+          "insert": "A docs page can span multiple PDF sheets, and export order follows the sidebar. A ZIP can hold both "
+        },
+        {
+          "insert": "10-guide.pdf",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "10-guide/20-setup.pdf",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " when a selected parent page also has selected children."
         }
       ],
       "children": []
@@ -241,7 +315,7 @@
       "props": {},
       "text": [
         {
-          "insert": "If the browser blocks automatic downloads, use the download links in the completed dialog. For separate PDFs, allow multiple downloads when prompted. Download links remain available while the dialog stays open."
+          "insert": "If the browser blocks automatic downloads, click the links in the completed dialog. For separate PDFs, let the browser download multiple files when prompted. Download links stay active while the dialog stays open."
         }
       ],
       "children": []
@@ -259,6 +333,17 @@
       ],
       "children": []
     },
+    "pdf-print-lead": {
+      "id": "pdf-print-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Check these print limits before starting an export:"
+        }
+      ],
+      "children": []
+    },
     "pdf-guide-14": {
       "id": "pdf-guide-14",
       "type": "list-item",
@@ -267,7 +352,7 @@
       },
       "text": [
         {
-          "insert": "Select at most 100 docs pages per export. Wait for saves to finish because export reads saved content without flushing the editor."
+          "insert": "Select at most 100 docs pages per export. Wait for saves to complete because export reads saved files without flushing the editor."
         }
       ],
       "children": []
@@ -293,7 +378,22 @@
       },
       "text": [
         {
-          "insert": "Store images in Docs. The printer cannot fetch external resources. Videos become a note directing readers to the live page."
+          "insert": "Store images in Docs because the printer cannot fetch external resources."
+        }
+      ],
+      "children": [
+        "pdf-guide-16a"
+      ]
+    },
+    "pdf-guide-16a": {
+      "id": "pdf-guide-16a",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Videos print as a note directing readers to the live page."
         }
       ],
       "children": []
@@ -306,7 +406,22 @@
       },
       "text": [
         {
-          "insert": "Keep embedded HTML self-contained. Scripts do not run during printing. Split an HTML block if export reports that it exceeds one PDF sheet."
+          "insert": "Keep embedded HTML self-contained because scripts do not run during printing."
+        }
+      ],
+      "children": [
+        "pdf-guide-17a"
+      ]
+    },
+    "pdf-guide-17a": {
+      "id": "pdf-guide-17a",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Split an HTML block if export reports that it exceeds one PDF sheet."
         }
       ],
       "children": []
@@ -342,7 +457,7 @@
           }
         },
         {
-          "insert": " measure with. Theme and style rail font choices do not apply to print. Export embeds the font files each page uses, so the printer needs no network access and no installed fonts."
+          "insert": " measure with. Theme and style rail font choices do not apply to print. Export embeds each page's font files, so printing works with no network access and no installed fonts."
         }
       ],
       "children": []
@@ -368,7 +483,7 @@
       },
       "text": [
         {
-          "insert": "If a font file does not download within 10 seconds, the page prints without it. The completed dialog lists each face it could not embed, such as "
+          "insert": "If a font file fails to download within 10 seconds, the page prints without it. The completed dialog lists each face that failed to embed, such as "
         },
         {
           "insert": "IBM Plex Mono 600",
@@ -476,7 +591,7 @@
       },
       "text": [
         {
-          "insert": "Check that the "
+          "insert": "Check that "
         },
         {
           "insert": "name",
@@ -485,7 +600,7 @@
           }
         },
         {
-          "insert": " column lists Inter and IBM Plex Mono faces, such as "
+          "insert": " lists Inter and IBM Plex Mono faces, such as "
         },
         {
           "insert": "Inter-Regular",
@@ -503,7 +618,7 @@
           }
         },
         {
-          "insert": ", and that the "
+          "insert": ". Confirm that "
         },
         {
           "insert": "emb",
@@ -512,7 +627,7 @@
           }
         },
         {
-          "insert": " column shows "
+          "insert": " shows "
         },
         {
           "insert": "yes",
@@ -541,7 +656,7 @@
           }
         },
         {
-          "insert": ". Page numbers can add one more face. Chromium draws the footer of a ZIP or separate PDF with an installed font, such as "
+          "insert": ", and page numbers can add one face. Chromium draws ZIP and separate PDF footers with an installed font, such as "
         },
         {
           "insert": ".SFNS-Regular",
@@ -550,7 +665,7 @@
           }
         },
         {
-          "insert": " on macOS, because the footer cannot use the page's embedded faces. A combined PDF numbers its pages in Helvetica, a standard PDF font that is not embedded."
+          "insert": " on macOS. Combined PDFs number pages in Helvetica, an unembedded standard PDF font."
         }
       ],
       "children": []
@@ -574,9 +689,86 @@
       "props": {},
       "text": [
         {
-          "insert": "A 404 from the PDF export request means the server handling that window has no export route. Refreshing a window connected to an older backend does not install the missing route."
+          "insert": "Match the status code or symptom below to find its cause and recovery step."
         }
       ],
+      "children": []
+    },
+    "pdf-recover-table": {
+      "id": "pdf-recover-table",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Error or Limit",
+          "Cause",
+          "Recovery"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "404"
+              }
+            ],
+            "The server handling the window has no export route.",
+            "Wait for open tasks and draft locks to clear on central Docs, or rebuild and restart a standalone server."
+          ],
+          [
+            "Missing Chromium",
+            "Bundled Chromium is missing and Chrome cannot start.",
+            [
+              {
+                "insert": "Run "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "bunx playwright install chromium"
+              },
+              {
+                "insert": " in "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "packages/docs-workbench"
+              },
+              {
+                "insert": ", then retry."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "429"
+              }
+            ],
+            "Another PDF render runs on the server now.",
+            "Wait for the active PDF render to complete, then retry."
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "413"
+              }
+            ],
+            "The page exceeds the 20 MiB request limit.",
+            "Shrink embedded images or HTML blocks. A failed batch writes no partial archive, so fix the issue and export again."
+          ]
+        ]
+      },
       "children": []
     },
     "pdf-guide-20": {
@@ -585,7 +777,7 @@
       "props": {},
       "text": [
         {
-          "insert": "For central Docs, use "
+          "insert": "For central Docs, inspect update status with "
         },
         {
           "insert": "Run the Central Docs Service",
@@ -597,40 +789,29 @@
           }
         },
         {
-          "insert": " to check update status. A backend waiting for authoring tasks cannot activate until those tasks and active draft locks are released. Finish the owning tasks normally. Coordinate any restart with their owners rather than interrupting active work. For a standalone server, rebuild and restart that server with the updated source."
-        }
-      ],
-      "children": []
-    },
-    "pdf-guide-21": {
-      "id": "pdf-guide-21",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "If Chromium is missing, run bunx playwright install chromium from packages/docs-workbench, then retry. The printer also tries an installed Google Chrome browser when bundled Chromium cannot start."
-        }
-      ],
-      "children": []
-    },
-    "pdf-guide-22": {
-      "id": "pdf-guide-22",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "For a 429 response, wait for the other PDF render to finish. For a 413 response, reduce the page's embedded image or HTML payload. The request limit is 20 MiB per docs page. A failed batch does not offer a partial archive; correct the reported issue and export again."
+          "insert": ". End open authoring tasks normally instead of interrupting active work."
         }
       ],
       "children": []
     },
     "pdf-guide-23": {
       "id": "pdf-guide-23",
-      "type": "paragraph",
-      "props": {},
+      "type": "callout",
+      "props": {
+        "tone": "info"
+      },
       "text": [
         {
-          "insert": "The sidebar export button requires a live Docs server. The docs-cli export command creates a static website with Markdown copies. That website does not provide PDF generation."
+          "insert": "Sidebar PDF export works only with a live Docs server. "
+        },
+        {
+          "insert": "docs-cli export",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " builds a static website with Markdown copies and includes no PDF printer."
         }
       ],
       "children": []
