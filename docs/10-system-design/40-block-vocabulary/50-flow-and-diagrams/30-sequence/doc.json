@@ -516,49 +516,49 @@
       "props": {
         "operations": [
           {
-            "description": "Replace diagram structure with a complete whole-program rewrite without styling. The server and MCP layers wrap the sequence engine result in their response envelopes.",
-            "exampleCall": "sequence.setProgram({\n  program: \"participant 1 text=user kind=actor\\nparticipant 2 text=api\\n\\nseq\\n  1 > 2 text=\\\"POST /sessions\\\"\\n  2 --> 1 text=\\\"201 Created\\\"\"\n})",
-            "kind": "action",
             "name": "sequence.setProgram",
+            "description": "Replace diagram structure with a complete whole-program rewrite without styling. The server and MCP layers wrap the sequence engine result in their response envelopes.",
             "params": [
               {
-                "description": "Complete sequence program text declaring all participants and seq items.",
                 "name": "program",
+                "type": "string",
                 "required": true,
-                "type": "string"
+                "description": "Complete sequence program text declaring all participants and seq items."
               }
             ],
-            "returns": "{ ok: true, document: SequenceDocument }"
+            "returns": "{ ok: true, document: SequenceDocument } | { ok: false, errors: string[] }",
+            "exampleCall": "sequence.setProgram({\n  program: \"participant 1 text=user kind=actor\\nparticipant 2 text=api\\n\\nseq\\n  1 > 2 text=\\\"POST /sessions\\\"\\n  2 --> 1 text=\\\"201 Created\\\"\"\n})",
+            "kind": "action"
           },
           {
-            "description": "Deep-merge visual style one level across element groups, passing null to clear a field or group. The server and MCP layers wrap the sequence engine result in their response envelopes.",
-            "exampleCall": "sequence.setStyle({\n  style: { accent: \"#0b6e99\", note: { fill: \"#f6f7f9\" } }\n})",
-            "kind": "action",
             "name": "sequence.setStyle",
+            "description": "Deep-merge visual style one level across element groups, passing null to clear a field or group. The server and MCP layers wrap the sequence engine result in their response envelopes.",
             "params": [
               {
-                "description": "Style patch object with shortcut fields or per-element groups (surface, participant, lifeline, message, activation, fragment, note).",
                 "name": "style",
+                "type": "SequenceStylePatch",
                 "required": true,
-                "type": "SequenceStylePatch"
+                "description": "Style patch object with shortcut fields or per-element groups (surface, participant, lifeline, message, activation, fragment, note)."
               }
             ],
-            "returns": "{ ok: true, document: SequenceDocument }"
+            "returns": "{ ok: true, document: SequenceDocument } | { ok: false, errors: string[] }",
+            "exampleCall": "sequence.setStyle({\n  style: { accent: \"#0b6e99\", note: { fill: \"#f6f7f9\" } }\n})",
+            "kind": "action"
           },
           {
-            "description": "Set the document title without changing structure or style. The server and MCP layers wrap the sequence engine result in their response envelopes.",
-            "exampleCall": "sequence.setTitle({ title: \"Sign-in flow\" })",
-            "kind": "action",
             "name": "sequence.setTitle",
+            "description": "Set the document title without changing structure or style. The server and MCP layers wrap the sequence engine result in their response envelopes.",
             "params": [
               {
-                "description": "New document title string.",
                 "name": "title",
+                "type": "string",
                 "required": true,
-                "type": "string"
+                "description": "New document title string."
               }
             ],
-            "returns": "{ ok: true, document: SequenceDocument }"
+            "returns": "{ ok: true, document: SequenceDocument } | { ok: false, errors: string[] }",
+            "exampleCall": "sequence.setTitle({ title: \"Sign-in flow\" })",
+            "kind": "action"
           }
         ],
         "title": "sequence forwarded patch operations"

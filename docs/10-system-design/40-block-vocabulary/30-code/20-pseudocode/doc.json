@@ -1047,94 +1047,94 @@
       "props": {
         "operations": [
           {
-            "description": "Insert one pseudocode line at a 0-based index, appending when index equals line count. Returns replacement DeltaSpan[] text in the action result.",
-            "exampleCall": "pseudocode.insertLine({\n  index: 1,\n  text: \"  if items is empty -> return []\",\n})",
-            "kind": "action",
             "name": "pseudocode.insertLine",
+            "description": "Insert one pseudocode line at a 0-based index, appending when index equals line count. Returns replacement DeltaSpan[] text in the action result.",
             "params": [
               {
-                "description": "Insert position in [0, line count].",
                 "name": "index",
+                "type": "integer",
                 "required": true,
-                "type": "integer"
+                "description": "Insert position in [0, line count]."
               },
               {
-                "description": "Line text without a diff marker or newlines. Leading spaces indent.",
                 "name": "text",
+                "type": "string",
                 "required": true,
-                "type": "string"
+                "description": "Line text without a diff marker or newlines. Leading spaces indent."
               },
               {
-                "description": "Diff marker for diff blocks only. Defaults to a space.",
                 "name": "marker",
+                "type": "\"+\" | \"-\" | \" \"",
                 "required": false,
-                "type": "\"+\" | \"-\" | \" \""
+                "description": "Diff marker for diff blocks only. Defaults to a space."
               }
             ],
-            "returns": "{ text: DeltaSpan[] }"
+            "returns": "{ ok: true, props: {}, text: DeltaSpan[] }",
+            "exampleCall": "pseudocode.insertLine({\n  index: 1,\n  text: \"  if items is empty -> return []\",\n})",
+            "kind": "action"
           },
           {
-            "description": "Replace the text, the diff marker, or both on the line at a 0-based index. Returns replacement DeltaSpan[] text in the action result.",
-            "exampleCall": "pseudocode.updateLine({\n  index: 1,\n  text: \"  if items is empty -> return null\",\n})",
-            "kind": "action",
             "name": "pseudocode.updateLine",
+            "description": "Replace the text, the diff marker, or both on the line at a 0-based index. Returns replacement DeltaSpan[] text in the action result.",
             "params": [
               {
-                "description": "Line index in [0, line count - 1].",
                 "name": "index",
+                "type": "integer",
                 "required": true,
-                "type": "integer"
+                "description": "Line index in [0, line count - 1]."
               },
               {
-                "description": "New line text without a diff marker or newlines.",
                 "name": "text",
+                "type": "string",
                 "required": false,
-                "type": "string"
+                "description": "New line text without a diff marker or newlines."
               },
               {
-                "description": "New diff marker for diff blocks only. Null resets it to a space, an unchanged line.",
                 "name": "marker",
+                "type": "\"+\" | \"-\" | \" \" | null",
                 "required": false,
-                "type": "\"+\" | \"-\" | \" \" | null"
+                "description": "New diff marker for diff blocks only. Null resets it to a space, an unchanged line."
               }
             ],
-            "returns": "{ text: DeltaSpan[] }"
+            "returns": "{ ok: true, props: {}, text: DeltaSpan[] }",
+            "exampleCall": "pseudocode.updateLine({\n  index: 1,\n  text: \"  if items is empty -> return null\",\n})",
+            "kind": "action"
           },
           {
-            "description": "Remove the pseudocode line at a 0-based index. Returns replacement DeltaSpan[] text in the action result.",
-            "exampleCall": "pseudocode.removeLine({\n  index: 1,\n})",
-            "kind": "action",
             "name": "pseudocode.removeLine",
+            "description": "Remove the pseudocode line at a 0-based index. Returns replacement DeltaSpan[] text in the action result.",
             "params": [
               {
-                "description": "Line index in [0, line count - 1].",
                 "name": "index",
+                "type": "integer",
                 "required": true,
-                "type": "integer"
+                "description": "Line index in [0, line count - 1]."
               }
             ],
-            "returns": "{ text: DeltaSpan[] }"
+            "returns": "{ ok: true, props: {}, text: DeltaSpan[] }",
+            "exampleCall": "pseudocode.removeLine({\n  index: 1,\n})",
+            "kind": "action"
           },
           {
-            "description": "Replace every pseudocode line and optionally toggle the diff gutter. Returns replacement DeltaSpan[] text plus a { diff } props patch when diff is supplied.",
-            "exampleCall": "pseudocode.setLines({\n  diff: true,\n  lines: [\n    { marker: \" \", text: \"resolveLanguage(code, lang)\" },\n    { marker: \"+\", text: \"  if lang is empty -> return null\" },\n  ],\n})",
-            "kind": "action",
             "name": "pseudocode.setLines",
+            "description": "Replace every pseudocode line and optionally toggle the diff gutter. Returns replacement DeltaSpan[] text plus a { diff } props patch when diff is supplied.",
             "params": [
               {
-                "description": "Complete replacement lines in order. An empty array clears the pseudocode.",
                 "name": "lines",
+                "type": "{ text, marker? }[]",
                 "required": true,
-                "type": "{ text, marker? }[]"
+                "description": "Complete replacement lines in order. An empty array clears the pseudocode."
               },
               {
-                "description": "Set the diff gutter on or off in the same edit. Omit to keep it.",
                 "name": "diff",
+                "type": "boolean",
                 "required": false,
-                "type": "boolean"
+                "description": "Set the diff gutter on or off in the same edit. Omit to keep it."
               }
             ],
-            "returns": "{ props: { diff?: boolean }, text: DeltaSpan[] }"
+            "returns": "{ ok: true, props: { diff?: boolean }, text: DeltaSpan[] }",
+            "exampleCall": "pseudocode.setLines({\n  diff: true,\n  lines: [\n    { marker: \" \", text: \"resolveLanguage(code, lang)\" },\n    { marker: \"+\", text: \"  if lang is empty -> return null\" },\n  ],\n})",
+            "kind": "action"
           }
         ]
       },

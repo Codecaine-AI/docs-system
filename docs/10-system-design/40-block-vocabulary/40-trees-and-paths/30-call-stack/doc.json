@@ -1158,129 +1158,129 @@
       "props": {
         "operations": [
           {
-            "description": "Insert a frame row at an index path. The last index picks the sibling position, and earlier indices walk frames from the root. Returns a revalidated props patch.",
-            "exampleCall": "call-stack.insertRow({\n  path: [2],\n  row: {\n    text: \"validateDocDocument(result.doc)\",\n    source: \"packages/docs-server/src/doc-ops.ts:191\"\n  }\n})",
-            "kind": "action",
             "name": "call-stack.insertRow",
+            "description": "Insert a frame row at an index path. The last index picks the sibling position, and earlier indices walk frames from the root. Returns a revalidated props patch.",
             "params": [
               {
-                "description": "Index path. [i] inserts among roots, and [a, ..., i] inserts under the frame addressed by the prefix.",
                 "name": "path",
+                "type": "integer[]",
                 "required": true,
-                "type": "integer[]"
+                "description": "Index path. [i] inserts among roots, and [a, ..., i] inserts under the frame addressed by the prefix."
               },
               {
-                "description": "Frame row to insert, with optional nested frames.",
                 "name": "row",
+                "type": "CallStackRow",
                 "required": true,
-                "type": "CallStackRow"
+                "description": "Frame row to insert, with optional nested frames."
               }
             ],
-            "returns": "{ frames: CallStackRow[] }"
+            "returns": "{ frames: CallStackRow[] }",
+            "exampleCall": "call-stack.insertRow({\n  path: [1],\n  row: {\n    text: \"validateDocDocument(result.doc)\",\n    source: \"packages/docs-server/src/doc-ops.ts:191\"\n  }\n})",
+            "kind": "action"
           },
           {
-            "description": "Patch the frame row at an index path. Omitted fields stay, null clears an optional field, and nested frames stay untouched. Returns a revalidated props patch.",
-            "exampleCall": "call-stack.updateRow({\n  path: [1, 0],\n  patch: { comment: \"stale hash, caller reloads first\" }\n})",
-            "kind": "action",
             "name": "call-stack.updateRow",
+            "description": "Patch the frame row at an index path. Omitted fields stay, null clears an optional field, and nested frames stay untouched. Returns a revalidated props patch.",
             "params": [
               {
-                "description": "Index path of the frame, for example [0, 2] for the third child of the first root.",
                 "name": "path",
+                "type": "integer[]",
                 "required": true,
-                "type": "integer[]"
+                "description": "Index path of the frame, for example [0, 2] for the third child of the first root."
               },
               {
+                "name": "patch",
+                "type": "object",
+                "required": true,
                 "description": "Partial row. Null clears an optional field.",
                 "fields": [
                   {
-                    "description": "Replacement row text, written as code.",
                     "name": "text",
+                    "type": "string",
                     "required": false,
-                    "type": "string"
+                    "description": "Replacement row text, written as code."
                   },
                   {
-                    "description": "Row kind (\"call\" | \"branch\"). Null clears it.",
                     "name": "kind",
+                    "type": "\"call\" | \"branch\" | null",
                     "required": false,
-                    "type": "\"call\" | \"branch\" | null"
+                    "description": "Row kind (\"call\" | \"branch\"). Null clears it."
                   },
                   {
-                    "description": "Aligned comment. Null clears it.",
                     "name": "comment",
+                    "type": "string | null",
                     "required": false,
-                    "type": "string | null"
+                    "description": "Aligned comment. Null clears it."
                   },
                   {
-                    "description": "Diff state (\"added\" | \"modified\" | \"removed\"). Null clears it.",
                     "name": "change",
+                    "type": "\"added\" | \"modified\" | \"removed\" | null",
                     "required": false,
-                    "type": "\"added\" | \"modified\" | \"removed\" | null"
+                    "description": "Diff state (\"added\" | \"modified\" | \"removed\"). Null clears it."
                   },
                   {
-                    "description": "Source location \"path:line\". Null clears it.",
                     "name": "source",
+                    "type": "string | null",
                     "required": false,
-                    "type": "string | null"
+                    "description": "Source location \"path:line\". Null clears it."
                   }
-                ],
-                "name": "patch",
-                "required": true,
-                "type": "object"
+                ]
               }
             ],
-            "returns": "{ frames: CallStackRow[] }"
+            "returns": "{ frames: CallStackRow[] }",
+            "exampleCall": "call-stack.updateRow({\n  path: [0, 0],\n  patch: { comment: \"stale hash, caller reloads first\" }\n})",
+            "kind": "action"
           },
           {
-            "description": "Remove the frame row at an index path together with its nested frames. Returns a revalidated props patch.",
-            "exampleCall": "call-stack.removeRow({ path: [1, 0] })",
-            "kind": "action",
             "name": "call-stack.removeRow",
+            "description": "Remove the frame row at an index path together with its nested frames. Returns a revalidated props patch.",
             "params": [
               {
-                "description": "Index path of the frame to remove, for example [0, 2].",
                 "name": "path",
+                "type": "integer[]",
                 "required": true,
-                "type": "integer[]"
+                "description": "Index path of the frame to remove, for example [0, 2]."
               }
             ],
-            "returns": "{ frames: CallStackRow[] }"
+            "returns": "{ frames: CallStackRow[] }",
+            "exampleCall": "call-stack.removeRow({ path: [0, 0] })",
+            "kind": "action"
           },
           {
-            "description": "Move the frame row at from (with nested frames) to to. Resolves to after detaching the row. Returns a revalidated props patch.",
-            "exampleCall": "call-stack.moveRow({ from: [1], to: [0] })",
-            "kind": "action",
             "name": "call-stack.moveRow",
+            "description": "Move the frame row at from (with nested frames) to to. Resolves to after detaching the row. Returns a revalidated props patch.",
             "params": [
               {
-                "description": "Index path of the frame to move.",
                 "name": "from",
+                "type": "integer[]",
                 "required": true,
-                "type": "integer[]"
+                "description": "Index path of the frame to move."
               },
               {
-                "description": "Insertion index path (last element is insert position), resolved after detaching the row.",
                 "name": "to",
+                "type": "integer[]",
                 "required": true,
-                "type": "integer[]"
+                "description": "Insertion index path (last element is insert position), resolved after detaching the row."
               }
             ],
-            "returns": "{ frames: CallStackRow[] }"
+            "returns": "{ frames: CallStackRow[] }",
+            "exampleCall": "call-stack.moveRow({ from: [0, 0], to: [0] })",
+            "kind": "action"
           },
           {
-            "description": "Swap the entire frame tree for the given rows. Returns a revalidated props patch.",
-            "exampleCall": "call-stack.setRows({\n  rows: [{ text: \"loadDocBundle(docsRoot, path)\", source: \"packages/docs-server/src/doc-ops.ts:141\" }]\n})",
-            "kind": "action",
             "name": "call-stack.setRows",
+            "description": "Swap the entire frame tree for the given rows. Returns a revalidated props patch.",
             "params": [
               {
-                "description": "Complete replacement frame tree with nested frames. An empty array empties the block.",
                 "name": "rows",
+                "type": "CallStackRow[]",
                 "required": true,
-                "type": "CallStackRow[]"
+                "description": "Complete replacement frame tree with nested frames. An empty array empties the block."
               }
             ],
-            "returns": "{ frames: CallStackRow[] }"
+            "returns": "{ frames: CallStackRow[] }",
+            "exampleCall": "call-stack.setRows({\n  rows: [{ text: \"loadDocBundle(docsRoot, path)\", source: \"packages/docs-server/src/doc-ops.ts:141\" }]\n})",
+            "kind": "action"
           }
         ]
       },
