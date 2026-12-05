@@ -441,7 +441,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Plain drag and wheel pan, while pinch or modified wheel zooms. Overlay buttons adjust zoom out, reset to 100%, and zoom in."
+          "insert": "Drag pans the canvas, while mouse wheel or pinch zooms. Overlay buttons adjust zoom out, reset to 100%, and zoom in."
         }
       ],
       "children": []

@@ -52,7 +52,7 @@ Five rules govern inline previews, full-screen exploration, sidecar ownership, v
 
   - The initial viewport fits the same named view crop the reader opened inline.
 
-  - Plain drag and wheel pan, while pinch or modified wheel zooms. Overlay buttons adjust zoom out, reset to 100%, and zoom in.
+  - Drag pans the canvas, while mouse wheel or pinch zooms. Overlay buttons adjust zoom out, reset to 100%, and zoom in.
 
   - The dialog owns the only header while the viewer stays a bare diagram surface. Canvas exploration never nests Studio inside an iframe.
 

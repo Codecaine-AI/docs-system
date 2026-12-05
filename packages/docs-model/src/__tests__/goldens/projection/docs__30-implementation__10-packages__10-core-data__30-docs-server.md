@@ -30,7 +30,7 @@ All writes serialize per path in doc-ops.ts and save by writing a temp file and 
 
 - `UNLOCKED_READS` in store.ts runs read methods outside the store-operation lock while every write method keeps it.
 
-- store-lock.test.ts proves reads do not block behind locked writes and new methods default to locked.
+- store-lock.test.ts checks that reads do not block behind locked writes and exercises write-lock enforcement on store writes.
 
 - Startup recovers any unfinished change-set journal before the first write runs, and proposal-ops.ts keeps staged proposals atomic.
 
@@ -46,4 +46,4 @@ All writes serialize per path in doc-ops.ts and save by writing a temp file and 
 
 ### Lazy Exact Text Measurement
 
-`textMeasureReady()` in text-measure.ts loads HarfBuzz on the first save-time lint and retries up to 3 times on failure. If HarfBuzz cannot load, lints stay active on the approximate table backend.
+`textMeasureReady()` in text-measure.ts starts loading HarfBuzz at route creation and runs up to 3 total loads before stopping. If HarfBuzz cannot load, lints stay active on the approximate table backend.

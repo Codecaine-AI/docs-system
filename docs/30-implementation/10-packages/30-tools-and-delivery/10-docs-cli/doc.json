@@ -422,22 +422,40 @@
           "insert": ", "
         },
         {
-          "insert": "links check",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
           "insert": "audit",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": ") never write to disk."
+          "insert": ") never write to disk. "
+        },
+        {
+          "insert": "links check",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " refreshes "
+        },
+        {
+          "insert": "<docsRoot>/.index/backlinks.db",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " without changing "
+        },
+        {
+          "insert": "doc.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " files."
         }
       ],
       "children": []

@@ -663,16 +663,7 @@
       "props": {},
       "text": [
         {
-          "insert": "From the repo root, run the "
-        },
-        {
-          "insert": "docs-cli",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " export from your "
+          "insert": "From your "
         },
         {
           "insert": "docs-system",
@@ -681,7 +672,34 @@
           }
         },
         {
-          "insert": " checkout."
+          "insert": " checkout, run "
+        },
+        {
+          "insert": "docs export",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " with "
+        },
+        {
+          "insert": "--root",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " set to the target repo's "
+        },
+        {
+          "insert": "docs",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " folder."
         }
       ],
       "children": []
@@ -694,7 +712,7 @@
       },
       "text": [
         {
-          "insert": "bun run docs export --root docs --out /tmp/objectives-pages \\\n  --repo-url https://github.com/Lascari-AI/objectives --site-title \"Objectives Docs\""
+          "insert": "bun run docs export --root /path/to/objectives/docs --out /tmp/objectives-pages \\\n  --repo-url https://github.com/Lascari-AI/objectives --site-title \"Objectives Docs\""
         }
       ],
       "children": []

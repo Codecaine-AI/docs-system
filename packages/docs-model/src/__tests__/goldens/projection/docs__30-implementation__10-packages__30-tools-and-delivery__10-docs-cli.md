@@ -31,7 +31,7 @@ Ten commands live in packages/docs-cli/src/index.ts. Keeping one binary prevents
 
 The CLI sits at the top of the workspace graph and imports `docs-model`, `docs-index`, `docs-style`, and `docs-workbench`. No other package imports `docs-cli`.
 
-- Read commands (`render`, `grep`, `links check`, `audit`) never write to disk.
+- Read commands (`render`, `grep`, `audit`) never write to disk. `links check` refreshes `<docsRoot>/.index/backlinks.db` without changing `doc.json` files.
 
 - Commands that write disk state name that action explicitly in their verb, such as `rescan`, `migrate`, or `export`.
 

@@ -361,7 +361,7 @@
           }
         },
         {
-          "insert": " proves reads do not block behind locked writes and new methods default to locked."
+          "insert": " checks that reads do not block behind locked writes and exercises write-lock enforcement on store writes."
         }
       ],
       "children": []
@@ -592,7 +592,7 @@
           }
         },
         {
-          "insert": " loads HarfBuzz on the first save-time lint and retries up to 3 times on failure. If HarfBuzz cannot load, lints stay active on the approximate table backend."
+          "insert": " starts loading HarfBuzz at route creation and runs up to 3 total loads before stopping. If HarfBuzz cannot load, lints stay active on the approximate table backend."
         }
       ],
       "children": []

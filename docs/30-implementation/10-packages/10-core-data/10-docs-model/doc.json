@@ -81,7 +81,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Five design pages define the contracts that this package enforces."
+          "insert": "Six design pages define the contracts that this package enforces."
         }
       ],
       "children": []
@@ -364,7 +364,7 @@
           }
         },
         {
-          "insert": " rejects host-app imports and UI framework imports across the package."
+          "insert": " rejects host-app imports and blocks React and TipTap imports across the package."
         }
       ],
       "children": []

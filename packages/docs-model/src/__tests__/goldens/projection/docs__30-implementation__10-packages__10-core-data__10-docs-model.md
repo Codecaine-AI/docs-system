@@ -2,7 +2,7 @@ This pure TypeScript package owns document schemas, the typed op kernel, the com
 
 ## Governed By
 
-Five design pages define the contracts that this package enforces.
+Six design pages define the contracts that this package enforces.
 
 - Data Model defines the canonical document envelope, block tree, and serialization bytes.
 
@@ -30,7 +30,7 @@ Each format contract lives in one module under packages/docs-model/src. Consumer
 
 The package imports zero browser UI frameworks, zero DOM libraries, and zero filesystem or HTTP modules. One validation and serialization path runs identically in browsers, Bun servers, and CLI commands.
 
-- import-boundaries.test.ts rejects host-app imports and UI framework imports across the package.
+- import-boundaries.test.ts rejects host-app imports and blocks React and TipTap imports across the package.
 
 - Diagram imports from canvas and sequence use only their `/agent-schema` leaf entry points.
 
