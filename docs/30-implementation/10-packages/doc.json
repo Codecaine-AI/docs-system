@@ -42,14 +42,7 @@
         "b-pkga-enf-w",
         "b-pkga-enf-a",
         "b-pkga-roster-h",
-        "b-pkga-roster-model",
-        "b-pkga-roster-index",
-        "b-pkga-roster-server",
-        "b-pkga-roster-viewer",
-        "b-pkga-roster-workbench",
-        "b-pkga-roster-cli",
-        "b-pkga-roster-framework",
-        "b-pkga-roster-external",
+        "tbl-pkga-roster",
         "mcp-index-0"
       ]
     },
@@ -158,7 +151,7 @@
       },
       "text": [
         {
-          "insert": "Decision: A package boundary exists where a consumer must not inherit the union of React and TipTap, filesystem and SQLite access, HTTP policy, application routing, and external editor engines. Imports stay one-way: lower layers define contracts, higher layers compose them, and host-specific code never flows back into a reusable package. A package may expose a narrow seam to a heavier layer without absorbing that layer's implementation, runtime, or host policy."
+          "insert": "A package boundary sits where a consumer must not inherit Effect UI, TipTap, filesystem, SQLite, HTTP policy, or external editor engines together. Imports stay one-way so host code never flows back into a reusable package."
         }
       ],
       "children": []
@@ -228,7 +221,7 @@
       },
       "text": [
         {
-          "insert": "Decision: Four runtime walls hold regardless of package renames — pure model ("
+          "insert": "Runtime walls separate pure model and style packages ("
         },
         {
           "insert": "docs-model",
@@ -237,7 +230,16 @@
           }
         },
         {
-          "insert": ": free of React, TipTap, DOM, filesystem, network, and host code), server-side ("
+          "insert": ", "
+        },
+        {
+          "insert": "docs-style",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "), Node server and tool packages ("
         },
         {
           "insert": "docs-index",
@@ -255,7 +257,7 @@
           }
         },
         {
-          "insert": ", and command-only "
+          "insert": ", "
         },
         {
           "insert": "docs-cli",
@@ -264,7 +266,25 @@
           }
         },
         {
-          "insert": " paths: Bun, SQLite, filesystem, and HTTP may live here and never enter browser packages), browser-side ("
+          "insert": ", "
+        },
+        {
+          "insert": "docs-mcp",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "docs-publish",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "), the browser viewer ("
         },
         {
           "insert": "docs-viewer",
@@ -273,7 +293,7 @@
           }
         },
         {
-          "insert": ": React and TipTap may live here; transport, persistence, routing, server policy, and external engines stay behind host seams), and the runnable app ("
+          "insert": "), and the deliverable host ("
         },
         {
           "insert": "docs-workbench",
@@ -282,79 +302,7 @@
           }
         },
         {
-          "insert": ": may import both sides because composition is its purpose; no lower package imports it). The dependency chain reads strictly downward: "
-        },
-        {
-          "insert": "docs-cli",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " → "
-        },
-        {
-          "insert": "docs-workbench",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " → "
-        },
-        {
-          "insert": "docs-server",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " → "
-        },
-        {
-          "insert": "docs-index",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " → "
-        },
-        {
-          "insert": "docs-model",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", with "
-        },
-        {
-          "insert": "docs-viewer",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " depending only on "
-        },
-        {
-          "insert": "docs-model",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " and "
-        },
-        {
-          "insert": "framework",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " carrying no dependency edges at all."
+          "insert": ")."
         }
       ],
       "children": []
@@ -367,7 +315,7 @@
       },
       "text": [
         {
-          "insert": "Why: Collapsing a wall was rejected because it forces some consumer to carry a runtime it cannot use — the model in a browser bundle would drag Bun I/O, the viewer in a server would drag React. The workspace holds more directories than walls because each wall can contain smaller responsibility or distribution cuts."
+          "insert": "Collapsing a wall forces consumers to carry a runtime they cannot use. The model in a browser bundle would drag Bun I/O, and the viewer in a server would drag Effect UI and TipTap."
         }
       ],
       "children": []
@@ -437,7 +385,7 @@
       },
       "text": [
         {
-          "insert": "Why: SQLite forces server-side placement but not a separate package. Folding the index into docs-server was considered — the server is its primary consumer and owns the save hooks and connection cache, so co-location would remove glue — and rejected so rebuildable link analysis stays usable by link checks and maintenance scripts without constructing a server."
+          "insert": "SQLite forces server-side placement, not a separate package. Keeping docs-index separate lets link checks and maintenance scripts run without constructing docs-server."
         }
       ],
       "children": []
@@ -595,7 +543,7 @@
       },
       "text": [
         {
-          "insert": "Why: Workspace packaging makes the manual resolvable, versionable, and symlinkable into host repositories. Unpackaging it into plain repository content was considered — a running installation behaves identically without it — and rejected only on delivery convenience; the boundary names a distribution unit, not a runtime wall."
+          "insert": "Workspace packaging makes the framework manual resolvable, versionable, and linkable into host repos. The boundary names a delivery unit rather than a runtime wall."
         }
       ],
       "children": []
@@ -630,7 +578,13 @@
       },
       "text": [
         {
-          "insert": "Canvas and Sequence mount under external/"
+          "insert": "External Submodules Mount Under "
+        },
+        {
+          "insert": "external/",
+          "attributes": {
+            "code": true
+          }
         }
       ],
       "children": []
@@ -674,7 +628,7 @@
       },
       "text": [
         {
-          "insert": "Why: The layout records ownership — moving either project into "
+          "insert": "The layout records ownership. Moving an external project into "
         },
         {
           "insert": "packages/",
@@ -683,7 +637,7 @@
           }
         },
         {
-          "insert": " would falsely assign its engine and editor to the docs-system package graph. Rejected: vendoring the engines as docs-system packages."
+          "insert": " would assign its engine and editor to docs-system."
         }
       ],
       "children": []
@@ -696,7 +650,7 @@
       },
       "text": [
         {
-          "insert": "Applies to: "
+          "insert": "Applies to "
         },
         {
           "insert": "external/",
@@ -705,7 +659,7 @@
           }
         },
         {
-          "insert": ", "
+          "insert": " and "
         },
         {
           "insert": ".gitmodules",
@@ -714,15 +668,14 @@
           }
         },
         {
-          "insert": " — every future externally owned project; seam rules live on "
+          "insert": ", which mount five submodules: annotations, canvas, sequence, design-system, and prompt-kit. Seam rules live on "
         },
         {
           "insert": "External Canvas and Sequence",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "30-implementation/10-packages/20-viewer-and-workbench/30-external-canvas",
-              "label": "External Canvas and Sequence"
+              "path": "30-implementation/10-packages/20-viewer-and-workbench/30-external-canvas"
             }
           }
         },
@@ -753,7 +706,7 @@
       },
       "text": [
         {
-          "insert": "Decision: The repo-root "
+          "insert": "The repo-root "
         },
         {
           "insert": "import-boundaries.test.ts",
@@ -766,38 +719,7 @@
           }
         },
         {
-          "insert": " enforces the walls: host-application imports are forbidden from reusable package roots, React and TipTap imports are forbidden from docs-model, and docs-model's Canvas and Sequence imports are restricted to each project's "
-        },
-        {
-          "insert": "agent-schema",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " leaf. The root "
-        },
-        {
-          "insert": "package.json",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "package.json"
-            }
-          }
-        },
-        {
-          "insert": " defines "
-        },
-        {
-          "insert": "bun run test",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " as scripts/test-packages.ts. Its AREAS list holds import-boundaries.test.ts in the repo area, so every run executes the boundary checks. A future package must be added to AREAS."
+          "insert": " enforces package walls. It blocks host-app imports from reusable roots, blocks Effect UI and TipTap from docs-model, and limits Canvas and Sequence imports in docs-model to agent-schema leaves."
         }
       ],
       "children": []
@@ -868,197 +790,139 @@
       ],
       "children": []
     },
-    "b-pkga-roster-model": {
-      "id": "b-pkga-roster-model",
-      "type": "list-item",
+    "tbl-pkga-roster": {
+      "id": "tbl-pkga-roster",
+      "type": "structured-table",
       "props": {
-        "ordered": false
+        "columns": [
+          "Package",
+          "Role"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs-model"
+              }
+            ],
+            "Dependency-pure format authority: schemas, ops, component registries, validation, and agent rendering."
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs-style"
+              }
+            ],
+            "Prose-style rule engine, judge integration, and sweep reports."
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs-index"
+              }
+            ],
+            "Bun and SQLite derived backlinks index, reference matching, and safe path confinement."
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs-server"
+              }
+            ],
+            "Embeddable mutation authority, HTTP routes, SSE live updates, proposals, change sets, and history."
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs-viewer"
+              }
+            ],
+            "Browser-pure Effect UI and TipTap renderer and editor with injected DocsBackend and embed seams."
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs-workbench"
+              }
+            ],
+            "Runnable Bun server, Vite Effect UI SPA, Style Rail, PDF export, and Electron wrapper."
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs-cli"
+              }
+            ],
+            "Scriptable CLI for render, grep, links, audit, style, serve, export, migrate, and code-theme."
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs-mcp"
+              }
+            ],
+            "MCP server connecting external coding agents to the Docs store and authoring guidance."
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "docs-publish"
+              }
+            ],
+            "Build-time HTML publisher (Effect UI HtmlServer), draft editor bundle, and theme head generator."
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "framework"
+              }
+            ],
+            "Runtime-optional authoring methodology, templates, and agent skill."
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "external/*"
+              }
+            ],
+            "Five git submodules: annotations, canvas (with text-measure), sequence, design-system, and prompt-kit."
+          ]
+        ],
+        "title": "Workspace Packages and External Submodules"
       },
-      "text": [
-        {
-          "insert": "docs-model",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "30-implementation/10-packages/10-core-data/10-docs-model",
-              "label": "docs-model"
-            }
-          }
-        },
-        {
-          "insert": " — the dependency-pure format authority: schema, operations, component registries, validation, and agent rendering."
-        }
-      ],
-      "children": []
-    },
-    "b-pkga-roster-index": {
-      "id": "b-pkga-roster-index",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "docs-index",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "30-implementation/10-packages/10-core-data/20-docs-index",
-              "label": "docs-index"
-            }
-          }
-        },
-        {
-          "insert": ": the Bun/SQLite derived backlinks index, reference identity, and move fixup."
-        }
-      ],
-      "children": []
-    },
-    "b-pkga-roster-server": {
-      "id": "b-pkga-roster-server",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "docs-server",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "30-implementation/10-packages/10-core-data/30-docs-server",
-              "label": "docs-server"
-            }
-          }
-        },
-        {
-          "insert": ": the embeddable mutation authority for one docs tree."
-        }
-      ],
-      "children": []
-    },
-    "b-pkga-roster-viewer": {
-      "id": "b-pkga-roster-viewer",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "docs-viewer",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "30-implementation/10-packages/20-viewer-and-workbench/10-docs-viewer",
-              "label": "docs-viewer"
-            }
-          }
-        },
-        {
-          "insert": ": the browser-pure React renderer and editor with injected data and embed seams."
-        }
-      ],
-      "children": []
-    },
-    "b-pkga-roster-workbench": {
-      "id": "b-pkga-roster-workbench",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "docs-workbench",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "30-implementation/10-packages/20-viewer-and-workbench/20-docs-workbench",
-              "label": "docs-workbench"
-            }
-          }
-        },
-        {
-          "insert": ": the runnable composition host; a running installation is docs-model + docs-index + docs-server + docs-viewer composed by this package."
-        }
-      ],
-      "children": []
-    },
-    "b-pkga-roster-cli": {
-      "id": "b-pkga-roster-cli",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "docs-cli",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "30-implementation/10-packages/30-tools-and-delivery/10-docs-cli",
-              "label": "docs-cli"
-            }
-          }
-        },
-        {
-          "insert": ": the scriptable command dialect an agent interacting with an installation speaks."
-        }
-      ],
-      "children": []
-    },
-    "b-pkga-roster-framework": {
-      "id": "b-pkga-roster-framework",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "framework",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "30-implementation/10-packages/30-tools-and-delivery/20-framework",
-              "label": "framework"
-            }
-          }
-        },
-        {
-          "insert": ": the runtime-optional methodology, templates, and agent skill."
-        }
-      ],
-      "children": []
-    },
-    "b-pkga-roster-external": {
-      "id": "b-pkga-roster-external",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "External Canvas and Sequence",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "30-implementation/10-packages/20-viewer-and-workbench/30-external-canvas",
-              "label": "External Canvas and Sequence"
-            }
-          }
-        },
-        {
-          "insert": ": the independently owned engines and studios mounted under "
-        },
-        {
-          "insert": "external/",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
-        }
-      ],
       "children": []
     },
     "mcp-index-0": {

@@ -1,0 +1,178 @@
+{
+  "annotations": [],
+  "connections": [
+    {
+      "arrow": "forward",
+      "from": {
+        "objectId": "read"
+      },
+      "id": "e1",
+      "style": "solid",
+      "to": {
+        "objectId": "apply"
+      }
+    },
+    {
+      "arrow": "forward",
+      "from": {
+        "objectId": "apply"
+      },
+      "id": "e2",
+      "label": "docs_check",
+      "style": "solid",
+      "to": {
+        "objectId": "gate"
+      }
+    },
+    {
+      "arrow": "forward",
+      "from": {
+        "anchor": "right",
+        "objectId": "gate"
+      },
+      "id": "e3",
+      "label": "no",
+      "style": "solid",
+      "to": {
+        "anchor": "left",
+        "objectId": "done"
+      }
+    },
+    {
+      "arrow": "forward",
+      "from": {
+        "anchor": "bottom",
+        "objectId": "gate"
+      },
+      "id": "e4",
+      "label": "yes",
+      "style": "solid",
+      "to": {
+        "anchor": "top",
+        "objectId": "fix"
+      }
+    },
+    {
+      "arrow": "forward",
+      "from": {
+        "anchor": "left",
+        "objectId": "fix"
+      },
+      "id": "e5",
+      "style": "solid",
+      "to": {
+        "anchor": "bottom",
+        "objectId": "apply"
+      }
+    }
+  ],
+  "description": "Ordered agent editing flow from reading a page, applying typed ops, running docs_check, fixing blocking issues if any, and reporting complete.",
+  "family": "flow",
+  "id": "flow-example",
+  "mode": "diagram",
+  "objects": [
+    {
+      "color": "white",
+      "geometry": {
+        "height": 500,
+        "width": 1620,
+        "x": 40,
+        "y": 100
+      },
+      "id": "page-frame",
+      "parentId": null,
+      "style": {
+        "shape": "section"
+      },
+      "text": "Agent Edit and Check Flow",
+      "type": "section"
+    },
+    {
+      "color": "gray",
+      "geometry": {
+        "height": 100,
+        "width": 280,
+        "x": 80,
+        "y": 220
+      },
+      "id": "read",
+      "parentId": "page-frame",
+      "style": {
+        "shape": "ellipse"
+      },
+      "text": "Read page",
+      "type": "ellipse"
+    },
+    {
+      "color": "blue",
+      "geometry": {
+        "height": 100,
+        "width": 280,
+        "x": 460,
+        "y": 220
+      },
+      "id": "apply",
+      "parentId": "page-frame",
+      "style": {
+        "shape": "rounded-rect"
+      },
+      "text": "Apply typed ops",
+      "type": "process"
+    },
+    {
+      "color": "yellow",
+      "geometry": {
+        "height": 140,
+        "width": 280,
+        "x": 880,
+        "y": 180
+      },
+      "id": "gate",
+      "parentId": "page-frame",
+      "style": {
+        "shape": "diamond"
+      },
+      "text": "Blocking issues?",
+      "type": "decision"
+    },
+    {
+      "color": "green",
+      "geometry": {
+        "height": 100,
+        "width": 280,
+        "x": 1340,
+        "y": 220
+      },
+      "id": "done",
+      "parentId": "page-frame",
+      "style": {
+        "shape": "ellipse"
+      },
+      "text": "Report complete",
+      "type": "ellipse"
+    },
+    {
+      "color": "orange",
+      "geometry": {
+        "height": 100,
+        "width": 280,
+        "x": 840,
+        "y": 420
+      },
+      "id": "fix",
+      "parentId": "page-frame",
+      "style": {
+        "shape": "rounded-rect"
+      },
+      "text": "Fix blocking issues",
+      "type": "process"
+    }
+  ],
+  "schemaVersion": 1,
+  "title": "Agent Edit and Check Flow",
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  }
+}

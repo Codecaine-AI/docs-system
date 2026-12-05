@@ -62,19 +62,7 @@
           }
         },
         {
-          "insert": " offers. The existing software convention becomes one profile. The "
-        },
-        {
-          "insert": "document model",
-          "attributes": {
-            "reference": {
-              "kind": "source",
-              "path": "/Users/Ford/workspace/codebases/lascari-ai/knowledge-system/docs/40-document-model"
-            }
-          }
-        },
-        {
-          "insert": " and the writing guidance stay shared across all profiles. Repo docs keep the "
+          "insert": " offers. The existing software convention becomes one profile. The document model and the writing guidance stay shared across all profiles. Repo docs keep the "
         },
         {
           "insert": "software",
@@ -324,19 +312,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The "
-        },
-        {
-          "insert": "Network Setup",
-          "attributes": {
-            "reference": {
-              "kind": "source",
-              "path": "/Users/Ford/workspace/codebases/knowledge/network-setup/docs"
-            }
-          }
-        },
-        {
-          "insert": " migration on 2026-09-18 exposed the cost of treating one layout as universal. The corpus's real deliverable was the runbook, but the runbook sat in a "
+          "insert": "The Network Setup migration on 2026-09-18 exposed the cost of treating one layout as universal. The corpus's real deliverable was the runbook, but the runbook sat in a "
         },
         {
           "insert": "40-",
@@ -365,55 +341,7 @@
       "props": {},
       "text": [
         {
-          "insert": "By 2026-09-30 Ford had removed Agents and Implementation and reorganized "
-        },
-        {
-          "insert": "Network Setup",
-          "attributes": {
-            "reference": {
-              "kind": "source",
-              "path": "/Users/Ford/workspace/codebases/knowledge/network-setup/docs"
-            }
-          }
-        },
-        {
-          "insert": " into setup guides such as "
-        },
-        {
-          "insert": "firewall setup",
-          "attributes": {
-            "reference": {
-              "kind": "source",
-              "path": "/Users/Ford/workspace/codebases/knowledge/network-setup/docs/20-firewall-setup"
-            }
-          }
-        },
-        {
-          "insert": ", a "
-        },
-        {
-          "insert": "device directory",
-          "attributes": {
-            "reference": {
-              "kind": "source",
-              "path": "/Users/Ford/workspace/codebases/knowledge/network-setup/docs/50-devices"
-            }
-          }
-        },
-        {
-          "insert": ", and dated "
-        },
-        {
-          "insert": "current-state pages",
-          "attributes": {
-            "reference": {
-              "kind": "source",
-              "path": "/Users/Ford/workspace/codebases/knowledge/network-setup/docs/99-appendix"
-            }
-          }
-        },
-        {
-          "insert": ". That reorganization is a runbook-profile layout built by hand inside the software profile, which supports making profiles selectable."
+          "insert": "By 2026-09-30 Ford had removed Agents and Implementation. Ford then reorganized Network Setup into setup guides such as firewall setup, a device directory, and dated current-state pages. That reorganization is a runbook-profile layout built by hand inside the software profile. It supports making profiles selectable."
         }
       ],
       "children": []
@@ -916,19 +844,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The same "
-        },
-        {
-          "insert": "Network Setup",
-          "attributes": {
-            "reference": {
-              "kind": "source",
-              "path": "/Users/Ford/workspace/codebases/knowledge/network-setup/docs"
-            }
-          }
-        },
-        {
-          "insert": " material takes a different shape under each profile:"
+          "insert": "The same Network Setup material takes a different shape under each profile:"
         }
       ],
       "children": []
@@ -1057,19 +973,7 @@
           }
         },
         {
-          "insert": ", as "
-        },
-        {
-          "insert": "Places",
-          "attributes": {
-            "reference": {
-              "kind": "source",
-              "path": "/Users/Ford/workspace/codebases/lascari-ai/knowledge-system/docs/35-data-model/10-places"
-            }
-          }
-        },
-        {
-          "insert": " describes."
+          "insert": ", as Places describes."
         }
       ],
       "children": []

@@ -9,7 +9,18 @@
       "type": "paragraph",
       "props": {},
       "children": [
-        "opener"
+        "opener",
+        "h-fl-when",
+        "p-fl-when",
+        "li-fl-1",
+        "li-fl-2",
+        "h-fl-budget",
+        "li-fl-b1",
+        "li-fl-b2",
+        "li-fl-b3",
+        "h-fl-example",
+        "p-fl-example",
+        "ex-fl-canvas"
       ]
     },
     "opener": {
@@ -21,6 +32,166 @@
           "insert": "A flow canvas shows the steps of a process and the order in which they run."
         }
       ],
+      "children": []
+    },
+    "h-fl-when": {
+      "id": "h-fl-when",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "When to Use"
+        }
+      ],
+      "children": []
+    },
+    "p-fl-when": {
+      "id": "p-fl-when",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Use "
+        },
+        {
+          "insert": "family: \"flow\"",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " when nodes are actions or decisions that branch or loop through a workflow."
+        }
+      ],
+      "children": []
+    },
+    "li-fl-1": {
+      "id": "li-fl-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Use "
+        },
+        {
+          "insert": "process-outline",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for a straight list of steps with no branches."
+        }
+      ],
+      "children": []
+    },
+    "li-fl-2": {
+      "id": "li-fl-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Use "
+        },
+        {
+          "insert": "state-machine",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " when nodes are persistent states rather than actions."
+        }
+      ],
+      "children": []
+    },
+    "h-fl-budget": {
+      "id": "h-fl-budget",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Budget and Layout Rules"
+        }
+      ],
+      "children": []
+    },
+    "li-fl-b1": {
+      "id": "li-fl-b1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Keep each board within 9 nodes, 12 arrows, and 3 exits per decision diamond."
+        }
+      ],
+      "children": []
+    },
+    "li-fl-b2": {
+      "id": "li-fl-b2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Run the happy path left to right on one row, and drop retry or error paths below it."
+        }
+      ],
+      "children": []
+    },
+    "li-fl-b3": {
+      "id": "li-fl-b3",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Label every branch leaving a decision diamond with its condition. Leave plain next-step wires unlabeled."
+        }
+      ],
+      "children": []
+    },
+    "h-fl-example": {
+      "id": "h-fl-example",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Example"
+        }
+      ],
+      "children": []
+    },
+    "p-fl-example": {
+      "id": "p-fl-example",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "This flow shows the agent edit loop through "
+        },
+        {
+          "insert": "docs_check",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " with a retry branch for blocking issues:"
+        }
+      ],
+      "children": []
+    },
+    "ex-fl-canvas": {
+      "id": "ex-fl-canvas",
+      "type": "canvas",
+      "props": {
+        "src": "./assets/canvases/flow-example.canvas.json"
+      },
       "children": []
     }
   }

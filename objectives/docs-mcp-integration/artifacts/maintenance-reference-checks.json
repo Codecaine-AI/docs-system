@@ -14,7 +14,7 @@
     },
     {
       "path": "40-guides/10-docs-mcp/20-skills",
-      "hash": "9297acf1ea2e602525ab182fc8acc406550bec5052ed15218aba5ccc72a406a8"
+      "hash": "b13ef044610268ca529c92c0b1b60ab8f7b126bb6bdbf1726d7fcb84f6fc8949"
     },
     {
       "path": "40-guides/10-docs-mcp/30-sync",
@@ -30,8 +30,8 @@
     },
     {
       "path": "30-implementation/10-packages/30-tools-and-delivery/30-docs-mcp",
-      "hash": "ffaf2cb1679e10f7885638448b748879724e63f1e1a63339ef40f23d1fc684c2"
+      "hash": "5d059c5f9490ac04f5649ff399f5936417052c48f57c05a372ead654590ec63d"
     }
   ],
-  "validatedReferences": 50
+  "validatedReferences": 51
 }

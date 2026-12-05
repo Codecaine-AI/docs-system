@@ -9,7 +9,18 @@
       "type": "paragraph",
       "props": {},
       "children": [
-        "opener"
+        "opener",
+        "h-hi-when",
+        "p-hi-when",
+        "li-hi-1",
+        "li-hi-2",
+        "h-hi-budget",
+        "li-hi-b1",
+        "li-hi-b2",
+        "li-hi-b3",
+        "h-hi-example",
+        "p-hi-example",
+        "ex-hi-canvas"
       ]
     },
     "opener": {
@@ -21,6 +32,166 @@
           "insert": "A hierarchy canvas shows parent and child relations as a tree of nodes."
         }
       ],
+      "children": []
+    },
+    "h-hi-when": {
+      "id": "h-hi-when",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "When to Use"
+        }
+      ],
+      "children": []
+    },
+    "p-hi-when": {
+      "id": "p-hi-when",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Use "
+        },
+        {
+          "insert": "family: \"hierarchy\"",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " when every child node has exactly one parent and ownership or taxonomy flows top down."
+        }
+      ],
+      "children": []
+    },
+    "li-hi-1": {
+      "id": "li-hi-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Use "
+        },
+        {
+          "insert": "file-tree",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for folder listings and "
+        },
+        {
+          "insert": "component-tree",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for UI component composition."
+        }
+      ],
+      "children": []
+    },
+    "li-hi-2": {
+      "id": "li-hi-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Use "
+        },
+        {
+          "insert": "system-map",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " if nodes have multiple parents or cross-branch connections."
+        }
+      ],
+      "children": []
+    },
+    "h-hi-budget": {
+      "id": "h-hi-budget",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Budget and Layout Rules"
+        }
+      ],
+      "children": []
+    },
+    "li-hi-b1": {
+      "id": "li-hi-b1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Keep each board within depth 4 and at most 12 nodes."
+        }
+      ],
+      "children": []
+    },
+    "li-hi-b2": {
+      "id": "li-hi-b2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Center the root node at the top and align each depth level on its own horizontal row."
+        }
+      ],
+      "children": []
+    },
+    "li-hi-b3": {
+      "id": "li-hi-b3",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Leave plain parent-to-child wires unlabeled."
+        }
+      ],
+      "children": []
+    },
+    "h-hi-example": {
+      "id": "h-hi-example",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Example"
+        }
+      ],
+      "children": []
+    },
+    "p-hi-example": {
+      "id": "p-hi-example",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "This hierarchy groups the core Docs System packages into three functional branches:"
+        }
+      ],
+      "children": []
+    },
+    "ex-hi-canvas": {
+      "id": "ex-hi-canvas",
+      "type": "canvas",
+      "props": {
+        "src": "./assets/canvases/hierarchy-example.canvas.json"
+      },
       "children": []
     }
   }

@@ -1,0 +1,210 @@
+{
+  "annotations": [],
+  "connections": [
+    {
+      "arrow": "none",
+      "cardinality": {
+        "from": "1..*",
+        "to": "1"
+      },
+      "from": {
+        "objectId": "page",
+        "rowId": "workspaceId"
+      },
+      "id": "dm1",
+      "style": "solid",
+      "to": {
+        "objectId": "ws",
+        "rowId": "id"
+      }
+    },
+    {
+      "arrow": "none",
+      "cardinality": {
+        "from": "0..*",
+        "to": "0..1"
+      },
+      "from": {
+        "anchor": "right",
+        "objectId": "page",
+        "rowId": "parentId"
+      },
+      "id": "dm2",
+      "style": "solid",
+      "to": {
+        "anchor": "right",
+        "objectId": "page",
+        "rowId": "id"
+      }
+    },
+    {
+      "arrow": "none",
+      "cardinality": {
+        "from": "0..*",
+        "to": "1"
+      },
+      "from": {
+        "anchor": "left",
+        "objectId": "comment",
+        "rowId": "pageId"
+      },
+      "id": "dm3",
+      "style": "dashed",
+      "to": {
+        "anchor": "left",
+        "objectId": "page",
+        "rowId": "id"
+      }
+    }
+  ],
+  "description": "Illustrative data-model board showing Workspace, a recursive Page hierarchy, and dashed Comment links with crow's-foot cardinality.",
+  "family": "data-model",
+  "id": "data-model-example",
+  "mode": "diagram",
+  "objects": [
+    {
+      "color": "white",
+      "geometry": {
+        "height": 280,
+        "width": 1320,
+        "x": 60,
+        "y": 60
+      },
+      "id": "page-frame",
+      "parentId": null,
+      "style": {
+        "shape": "section"
+      },
+      "text": "Workspace, Page, and Comment Schema",
+      "type": "section"
+    },
+    {
+      "color": "gray",
+      "geometry": {
+        "height": 156,
+        "width": 220,
+        "x": 200,
+        "y": 140
+      },
+      "id": "ws",
+      "parentId": "page-frame",
+      "rows": [
+        {
+          "id": "id",
+          "key": "PK",
+          "name": "id",
+          "type": "uuid"
+        },
+        {
+          "id": "slug",
+          "name": "slug",
+          "type": "text"
+        },
+        {
+          "id": "name",
+          "name": "name",
+          "type": "text"
+        },
+        {
+          "id": "createdAt",
+          "name": "created_at",
+          "type": "timestamp"
+        }
+      ],
+      "style": {
+        "shape": "entity"
+      },
+      "text": "Workspace",
+      "type": "entity"
+    },
+    {
+      "color": "gray",
+      "geometry": {
+        "height": 156,
+        "width": 200,
+        "x": 580,
+        "y": 140
+      },
+      "id": "page",
+      "parentId": "page-frame",
+      "rows": [
+        {
+          "id": "id",
+          "key": "PK",
+          "name": "id",
+          "type": "uuid"
+        },
+        {
+          "id": "workspaceId",
+          "key": "FK",
+          "name": "workspace_id",
+          "type": "uuid"
+        },
+        {
+          "id": "parentId",
+          "key": "FK",
+          "name": "parent_id",
+          "optional": true,
+          "type": "uuid"
+        },
+        {
+          "id": "title",
+          "name": "title",
+          "type": "text"
+        }
+      ],
+      "style": {
+        "shape": "entity"
+      },
+      "text": "Page",
+      "type": "entity"
+    },
+    {
+      "color": "gray",
+      "geometry": {
+        "height": 156,
+        "width": 280,
+        "x": 960,
+        "y": 140
+      },
+      "id": "comment",
+      "parentId": "page-frame",
+      "rows": [
+        {
+          "id": "id",
+          "key": "PK",
+          "name": "id",
+          "type": "uuid"
+        },
+        {
+          "id": "pageId",
+          "key": "FK",
+          "name": "page_id",
+          "type": "uuid"
+        },
+        {
+          "id": "author",
+          "name": "author",
+          "type": "text"
+        },
+        {
+          "id": "status",
+          "name": "status",
+          "type": "\"open\" | \"resolved\""
+        }
+      ],
+      "style": {
+        "shape": "entity"
+      },
+      "text": "Comment",
+      "type": "entity"
+    }
+  ],
+  "schemaVersion": 1,
+  "title": "Workspace, Page, and Comment Schema",
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  }
+}

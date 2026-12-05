@@ -1,4 +1,4 @@
-Theming compiles theme folders and normalized style-rail state into CSS custom properties on the document root. The code lives in `packages/docs-workbench/web/src/theme` (`notion-palette.css`, `semantic.css`, `theme-folders.ts`, `read-surface.css`) and `packages/docs-workbench/web/src/shell` (`style-rail-settings.ts`, `StyleRail.tsx`, `App.tsx`). `packages/docs-server/src/themes.ts` reads and writes theme roots, `themes/` holds the package-owned theme catalogue, and `<stateDirectory>/themes/global/` holds the shared Global theme.
+Theming compiles theme folders and normalized style-rail state into CSS custom properties on the document root. The code lives in `packages/docs-workbench/web/src/theme` (including `theme-folders/index.ts`), `shared/style-rail-settings/`, `_components/StyleRailPanel/`, `_lib/style-rail-apply.ts`, and `App.ts`. `packages/docs-server/src/themes.ts` reads and writes theme roots, `themes/` holds built-in themes, and `<stateDirectory>/themes/global/` holds the Global theme.
 
 ## Governed By
 
@@ -18,7 +18,7 @@ Theming (block design): the typed component-knob contract and sparse override se
 
 - Why: Merging the layers into one computed set at runtime was rejected. CSS arbitration (inline over injected over stylesheet) carries the design's precedence order, so no application code re-implements it.
 
-- Applies to: `packages/docs-workbench/web/src/theme` and `packages/docs-workbench/web/src/shell/StyleRail.tsx`, including future variable groups and layers.
+- Covers `packages/docs-workbench/web/src/theme` and `packages/docs-workbench/web/src/_lib/style-rail-apply.ts`, including future variable groups and layers.
 
 ### Reset by property removal
 
@@ -28,7 +28,7 @@ Theming (block design): the typed component-knob contract and sparse override se
 
 - **Applies to**
 
-  - The rule covers `styleRailVars` in `style-rail-settings.ts` and `applyStyleRailVars` in `StyleRail.tsx`, including future rail settings.
+  - The rule covers `styleRailVars` in `style-rail-settings/vars.ts` and `applyStyleRailVars` in `style-rail-apply.ts`, including future rail settings.
 
 ### Closed registry is the single theme vocabulary
 
@@ -36,7 +36,7 @@ Theming (block design): the typed component-knob contract and sparse override se
 
 - Why: Open-ended folder acceptance was rejected. An unregistered key must not reach an arbitrary application property, and typed registry entries give the style rail a correct control for every knob without component-specific code.
 
-- Applies to: `packages/docs-workbench/web/src/theme/theme-folders.ts`, `packages/docs-workbench/web/src/theme/semantic.css`, and `packages/docs-workbench/web/src/shell/StyleRail.tsx`. Every future theme knob registers here, never through a bypass path.
+- Covers `packages/docs-workbench/web/src/theme/theme-folders/index.ts`, `packages/docs-workbench/web/src/theme/semantic.css`, and `packages/docs-workbench/web/src/_components/StyleRailPanel/index.ts`. Every future theme knob registers here, never through a bypass path.
 
 ### Sparse per-surface component files
 
@@ -50,13 +50,13 @@ Theming (block design): the typed component-knob contract and sparse override se
 
 - **Decision**
 
-  - Font stacks flow through the same two theming paths as every other value. Manifest `fonts` strings compile through `FONT_VARS` in `theme-folders.ts` into both mode blocks, and rail font choices map to built-in stacks in `styleRailVars`.
+  - Font stacks flow through the same two theming paths as every other value. Manifest `fonts` strings compile through `FONT_VARS` in `theme-folders/definition.ts` into both mode blocks, and rail font choices map to built-in stacks in `styleRailVars`.
 
   - The Default theme's `fonts` block in `themes/default/theme.json` sets body and headings to `Inter, ui-sans-serif, system-ui, sans-serif` and code to `"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace`. The rail's stock picks and the `:root` defaults name the same two stacks.
 
   - A rail pick that differs from stock wins over the theme's `fonts` block, and the theme's block wins over the `:root` defaults in `read-surface.css`.
 
-  - `main.tsx` imports the `fonts.css` of `@codecaine-ai/text-measure`, and `docs-fonts.ts` loads its faces at startup without blocking the first render.
+  - `index.css` imports `@codecaine-ai/design-system/fonts.css`, and `main.ts` calls `loadDocsFonts()` in `docs-fonts.ts` at startup without blocking first render.
 
   - docs-publish ships a copy of `fonts.css` and the font files in its build output for published pages.
 
@@ -70,7 +70,7 @@ Theming (block design): the typed component-knob contract and sparse override se
 
 - **Applies to**
 
-  - The rule covers `theme-folders.ts`, `read-surface.css`, `style-rail-settings.ts`, `docs-fonts.ts`, and `themes/default/theme.json`. Future font features extend these modules.
+  - The rule covers `theme-folders/index.ts`, `read-surface.css`, `style-rail-settings/index.ts`, `docs-fonts.ts`, and `themes/default/theme.json`. Future font features extend these modules.
 
 ### One package-owned theme root
 
@@ -88,11 +88,11 @@ Theming (block design): the typed component-knob contract and sparse override se
 
   - Workbench autosave from an unlocked serve without a Global theme is its only writer.
 
-  - `theme.json` also carries the `fonts` block, which autosave keeps because `themeWritePayload` in `App.tsx` copies the active manifest.
+  - `theme.json` also carries the `fonts` block, which autosave keeps because `themeWritePayload` in `App.ts` copies the active manifest.
 
 - Why: A browser-local or exported-file home was rejected. A repository folder makes the core look versionable and shareable, and a single writer keeps the manifest and component files from diverging.
 
-- Applies to: `themes/default/`, `packages/docs-workbench/web/src/shell/App.tsx`, and `packages/docs-server/src/themes.ts`. Future settings groups join `railDefaults`, never a new store.
+- Covers `themes/default/`, `packages/docs-workbench/web/src/App.ts`, and `packages/docs-server/src/themes.ts`. Future settings groups join `railDefaults`, never a new store.
 
 ### The Global theme lives in the service state directory
 
@@ -124,10 +124,11 @@ packages/
     │   └── server.ts  # reports globalTheme in GET /api/serve-config
     └── web/src/
         ├── data/
-        │   ├── api.ts  # getServeConfig reads globalTheme and defaults it to false
+        │   ├── api/
+        │   │   ├── config.ts  # getServeConfig reads globalTheme and defaults it to false
+        │   │   └── themes.ts  # loads and saves global themes through /api/themes
         │   └── project-storage.ts  # themeStorage routes the theme cache to docs-global: keys
-        └── shell/
-            └── App.tsx  # loads and saves global, guards writes on read errors, and follows storage events
+        └── App.ts  # loads and saves global, guards writes on read errors, and follows storage events
 ```
 
 | Endpoint | Global theme behavior |
@@ -155,11 +156,11 @@ packages/
 
   - PDF and ZIP exports render the client's HTML, so they use whichever theme the client shows.
 
-  - Print CSS in `pdf-document.tsx` still sets text in Inter and code in IBM Plex Mono, whatever fonts the theme names.
+  - Print CSS in `pdf-document.ts` still sets text in Inter and code in IBM Plex Mono, whatever fonts the theme names.
 
 ## Style Rail Runtime
 
-The style-rail runtime normalizes persisted settings, translates them into CSS custom properties, and applies them to the document root. Source: `packages/docs-workbench/web/src/shell/style-rail-settings.ts`, `packages/docs-workbench/web/src/shell/StyleRail.tsx`, `packages/docs-workbench/web/src/shell/App.tsx`, and `packages/docs-workbench/web/src/data/project-storage.ts`.
+The style-rail runtime normalizes stored settings, translates them into CSS custom properties, and applies them to the document root. Source: `shared/style-rail-settings/index.ts`, `_components/StyleRailPanel/index.ts`, `_lib/style-rail-apply.ts`, `App.ts`, and `project-storage.ts`.
 
 Themes: selection, precedence, and persistence-authority behavior for rail settings, the Global theme, and the Default theme.
 
@@ -173,7 +174,7 @@ Tokens: the semantic variable vocabulary the rail may set.
 
   - `style-rail-settings.ts` owns the settings type, compiled defaults, normalization, and variable conversion. It reads no DOM and no storage, so docs-publish builds its static theme head from the same code.
 
-  - `StyleRail.tsx` re-exports that module and owns the browser side: the tolerant local-storage reader and root application.
+  - `_lib/style-rail-storage.ts` and `_lib/style-rail-apply.ts` own the browser side: tolerant local-storage reads and CSS root application.
 
   - Rail settings never gain a third reader or writer module.
 
@@ -183,7 +184,7 @@ Tokens: the semantic variable vocabulary the rail may set.
 
 - **Applies to**
 
-  - The rule covers `packages/docs-workbench/web/src/shell/style-rail-settings.ts` and `StyleRail.tsx`. Future settings groups extend these modules rather than adding parallel readers.
+  - The rule covers `shared/style-rail-settings/index.ts` and `_lib/style-rail-storage.ts`. Future settings groups extend these modules rather than adding parallel readers.
 
 ### All Rail Variables Flow Through One Translation Map
 
@@ -201,15 +202,15 @@ Tokens: the semantic variable vocabulary the rail may set.
 
 - **Applies to**
 
-  - The rule covers `styleRailVars` in `style-rail-settings.ts` and `applyStyleRailVars` in `StyleRail.tsx`. Future rail variables join the map, never bypass it.
+  - The rule covers `styleRailVars` in `style-rail-settings/vars.ts` and `applyStyleRailVars` in `style-rail-apply.ts`. Future rail variables join the map, never bypass it.
 
 ### Persistence writes gate in one place
 
-- Decision: `App.tsx` gates local-storage and theme writes on serve configuration. An unlocked serve that answers `globalTheme: true` writes style-rail edits to the Global theme, and one without it writes to the repository Default. A Global theme read that fails with anything other than 404 blocks writes. A `--theme-locked` serve hides the style rail and rejects `POST /api/themes` with HTTP 403. Locked viewers reload the active theme when the window regains focus. No other module persists rail settings. Registered component settings follow the sparse component-file decision on Theming: Overview.
+- `App.ts` gates theme writes on serve configuration, saving unlocked edits to the Global theme or Default and hiding the style rail under `--theme-locked`. Component settings follow the sparse file rule on Theming: Overview.
 
 - Why: One gate keeps theme-locked serves and static exports write-free by construction. The read-error guard keeps a transient server failure from overwriting the theme every project shares. Focus refresh gives locked consumer repositories live theme updates without granting write authority.
 
-- Applies to: `packages/docs-workbench/web/src/shell/App.tsx`. Future persistence targets route through the same gate.
+- Covers `packages/docs-workbench/web/src/App.ts`. Future persistence targets route through the same gate.
 
 ### The theme cache follows the theme's scope
 
@@ -217,7 +218,7 @@ Tokens: the semantic variable vocabulary the rail may set.
 
 - Why: Per-project copies of a shared theme were rejected. A copy goes stale when another project changes the theme, and reading it on load would override the server copy.
 
-- Applies to: `packages/docs-workbench/web/src/data/project-storage.ts`, `packages/docs-workbench/web/src/shell/StyleRail.tsx`, and `packages/docs-workbench/web/src/shell/App.tsx`. Future theme-scoped cache keys go through `themeStorage`.
+- Covers `packages/docs-workbench/web/src/data/project-storage.ts`, `packages/docs-workbench/web/src/_lib/style-rail-storage.ts`, and `packages/docs-workbench/web/src/App.ts`. Future theme-scoped cache keys go through `themeStorage`.
 
 ### Font Picks Defer to the Theme at Stock
 
@@ -235,7 +236,7 @@ Tokens: the semantic variable vocabulary the rail may set.
 
 - **Applies to**
 
-  - The rule covers the font roles in `packages/docs-workbench/web/src/shell/style-rail-settings.ts` and every future font role.
+  - The rule covers the font roles in `shared/style-rail-settings/vars.ts` and every future font role.
 
 ## Style Rail Variable Groups
 

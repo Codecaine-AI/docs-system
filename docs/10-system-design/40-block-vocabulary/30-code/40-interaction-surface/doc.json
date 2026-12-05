@@ -1826,7 +1826,7 @@
           }
         },
         {
-          "insert": " contract element: theme file "
+          "insert": " contract sets the theme file "
         },
         {
           "insert": "components/interaction-surface.json",
@@ -1889,11 +1889,11 @@
           "insert": " ("
         },
         {
-          "insert": "packages/docs-workbench/web/src/theme/theme-folders.ts",
+          "insert": "packages/docs-workbench/web/src/theme/theme-folders/index.ts",
           "attributes": {
             "reference": {
               "kind": "source",
-              "path": "packages/docs-workbench/web/src/theme/theme-folders.ts"
+              "path": "packages/docs-workbench/web/src/theme/theme-folders/index.ts"
             }
           }
         },

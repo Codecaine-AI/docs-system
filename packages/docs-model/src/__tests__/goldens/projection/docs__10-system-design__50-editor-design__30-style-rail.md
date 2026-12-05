@@ -21,7 +21,7 @@ The style rail is the right-docked authoring surface for tuning the active value
 
 - **Content types**
 
-  - The navigation groups 20 content-type panes under Rich text, Code, Structure, and Diagrams. With the Theme and Layout panes, the rail has 31 destinations, listed in `STYLE_RAIL_GROUPS`.
+  - The navigation groups 21 content-type panes under Rich text, Code, Structure, and Diagrams. With the 6 Theme and 5 Layout panes, the rail has 32 destinations, listed in `STYLE_RAIL_GROUPS`.
 
     - Rich text holds Paragraph, Heading, List item, Callout, Divider, Image, Video, and References.
 

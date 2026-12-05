@@ -317,7 +317,7 @@
           }
         },
         {
-          "insert": " copies serve standalone use. The docs-system "
+          "insert": " copies serve standalone use and list in the root "
         },
         {
           "insert": "package.json",
@@ -330,7 +330,34 @@
           }
         },
         {
-          "insert": " lists them as workspaces, and docs-publish imports their sources by relative path."
+          "insert": " workspaces, including "
+        },
+        {
+          "insert": "external/canvas/packages/text-measure",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". docs-publish imports Canvas and Sequence through their package exports ("
+        },
+        {
+          "insert": "@codecaine-ai/canvas/render",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "@codecaine-ai/sequence",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ")."
         }
       ],
       "children": []
@@ -594,25 +621,16 @@
       "props": {},
       "text": [
         {
-          "insert": "docs-viewer never imports either engine. Hosts inject renderers through the "
+          "insert": "docs-viewer never imports either diagram engine directly. Hosts inject diagram renderers through "
         },
         {
-          "insert": "canvasEmbed",
+          "insert": "DocBlockRendererHost",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " and "
-        },
-        {
-          "insert": "sequenceEmbed",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " provider slots."
+          "insert": " callbacks wired in the workbench embeds."
         }
       ],
       "children": []
@@ -721,17 +739,17 @@
           "insert": " and "
         },
         {
-          "insert": "packages/docs-workbench/web/src/pages",
+          "insert": "packages/docs-workbench/web/src/shared/_components",
           "attributes": {
             "code": true,
             "reference": {
               "kind": "source",
-              "path": "packages/docs-workbench/web/src/pages"
+              "path": "packages/docs-workbench/web/src/shared/_components"
             }
           }
         },
         {
-          "insert": ". Every future engine embed uses a provider slot and stays mutation-free."
+          "insert": ". Every future engine embed uses a host callback and stays out of docs-viewer."
         }
       ],
       "children": []
@@ -948,16 +966,20 @@
       "props": {},
       "text": [
         {
-          "insert": "The package lives in the canvas repository, in "
+          "insert": "The package lives at "
         },
         {
-          "insert": "canvas/packages/text-measure",
+          "insert": "external/canvas/packages/text-measure",
           "attributes": {
-            "code": true
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "external/canvas/packages/text-measure"
+            }
           }
         },
         {
-          "insert": ", and installs only from the Core root workspace. The docs-system workspace list does not include it."
+          "insert": " and is listed directly in the root docs-system workspace manifest alongside Canvas and Sequence."
         }
       ],
       "children": []
@@ -968,15 +990,15 @@
       "props": {},
       "text": [
         {
-          "insert": "The workbench loads the bundled faces at startup. "
+          "insert": "The workbench loads bundled fonts at startup. "
         },
         {
-          "insert": "CanvasEmbed.tsx",
+          "insert": "CanvasEmbed/index.ts",
           "attributes": {
             "code": true,
             "reference": {
               "kind": "source",
-              "path": "packages/docs-workbench/web/src/pages/CanvasEmbed.tsx"
+              "path": "packages/docs-workbench/web/src/shared/_components/CanvasEmbed/index.ts"
             }
           }
         },
@@ -984,17 +1006,17 @@
           "insert": " and "
         },
         {
-          "insert": "SequenceEmbed.tsx",
+          "insert": "SequenceEmbed/index.ts",
           "attributes": {
             "code": true,
             "reference": {
               "kind": "source",
-              "path": "packages/docs-workbench/web/src/pages/SequenceEmbed.tsx"
+              "path": "packages/docs-workbench/web/src/shared/_components/SequenceEmbed/index.ts"
             }
           }
         },
         {
-          "insert": " lay their diagrams out again when the faces arrive."
+          "insert": " lay out diagrams with the same text metrics used by headless checks."
         }
       ],
       "children": []
@@ -1080,15 +1102,15 @@
       "props": {},
       "text": [
         {
-          "insert": "The rule covers the embeds in "
+          "insert": "The rule covers embeds in "
         },
         {
-          "insert": "packages/docs-workbench/web/src/pages",
+          "insert": "packages/docs-workbench/web/src/shared/_components",
           "attributes": {
             "code": true,
             "reference": {
               "kind": "source",
-              "path": "packages/docs-workbench/web/src/pages"
+              "path": "packages/docs-workbench/web/src/shared/_components"
             }
           }
         },
@@ -1101,7 +1123,7 @@
             "code": true,
             "reference": {
               "kind": "source",
-              "path": "packages/docs-workbench/web/src/lib/docs-fonts.ts"
+              "path": "packages/docs-workbench/web/src/shared/docs-fonts.ts"
             }
           }
         },
@@ -1134,7 +1156,7 @@
       },
       "text": [
         {
-          "insert": "docs-publish lays out diagrams with the "
+          "insert": "docs-publish lays out diagrams with the pinned "
         },
         {
           "insert": "external/canvas",
@@ -1152,7 +1174,7 @@
           }
         },
         {
-          "insert": " sources, so a published diagram measures text the way the pinned commits do. The current pins predate "
+          "insert": " submodules. Both include "
         },
         {
           "insert": "@codecaine-ai/text-measure",
@@ -1161,7 +1183,7 @@
           }
         },
         {
-          "insert": ", so published labels can sit a few pixels off the widths the workbench measures. Moving both pins to commits that use the package closes the gap."
+          "insert": ", so published SVGs match live workbench HarfBuzz text metrics."
         }
       ],
       "children": []

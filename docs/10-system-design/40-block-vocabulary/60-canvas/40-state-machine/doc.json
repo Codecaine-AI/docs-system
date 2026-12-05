@@ -9,7 +9,17 @@
       "type": "paragraph",
       "props": {},
       "children": [
-        "opener"
+        "opener",
+        "h-stm-when",
+        "p-stm-when",
+        "li-stm-1",
+        "h-stm-budget",
+        "li-stm-b1",
+        "li-stm-b2",
+        "li-stm-b3",
+        "h-stm-example",
+        "p-stm-example",
+        "ex-stm-canvas"
       ]
     },
     "opener": {
@@ -21,6 +31,137 @@
           "insert": "A state machine canvas shows the states of a thing and the events that move it between them."
         }
       ],
+      "children": []
+    },
+    "h-stm-when": {
+      "id": "h-stm-when",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "When to Use"
+        }
+      ],
+      "children": []
+    },
+    "p-stm-when": {
+      "id": "p-stm-when",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Use "
+        },
+        {
+          "insert": "family: \"state-machine\"",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " when nodes represent states of one entity and labeled arrows represent events or guards."
+        }
+      ],
+      "children": []
+    },
+    "li-stm-1": {
+      "id": "li-stm-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Use "
+        },
+        {
+          "insert": "flow",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " when nodes are tasks run by a person or system rather than states."
+        }
+      ],
+      "children": []
+    },
+    "h-stm-budget": {
+      "id": "h-stm-budget",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Budget and Layout Rules"
+        }
+      ],
+      "children": []
+    },
+    "li-stm-b1": {
+      "id": "li-stm-b1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Keep each board within 9 states, 12 transitions, and 2 self-loops per state."
+        }
+      ],
+      "children": []
+    },
+    "li-stm-b2": {
+      "id": "li-stm-b2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Label every transition with its trigger event and optional guard in square brackets."
+        }
+      ],
+      "children": []
+    },
+    "li-stm-b3": {
+      "id": "li-stm-b3",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Distinguish terminal states clearly and route recovery or retry loops along a clean outer corridor."
+        }
+      ],
+      "children": []
+    },
+    "h-stm-example": {
+      "id": "h-stm-example",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Example"
+        }
+      ],
+      "children": []
+    },
+    "p-stm-example": {
+      "id": "p-stm-example",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "This state machine tracks a staged proposal through acceptance, rejection, or stale restaging:"
+        }
+      ],
+      "children": []
+    },
+    "ex-stm-canvas": {
+      "id": "ex-stm-canvas",
+      "type": "canvas",
+      "props": {
+        "src": "./assets/canvases/state-machine-example.canvas.json"
+      },
       "children": []
     }
   }

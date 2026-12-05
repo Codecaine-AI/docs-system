@@ -1114,12 +1114,12 @@
           "insert": "The HTML renderer is "
         },
         {
-          "insert": "html.tsx",
+          "insert": "html.ts",
           "attributes": {
             "code": true,
             "reference": {
               "kind": "source",
-              "path": "packages/docs-viewer/src/components/rich-text/html.tsx"
+              "path": "packages/docs-viewer/src/components/rich-text/html.ts"
             }
           }
         },

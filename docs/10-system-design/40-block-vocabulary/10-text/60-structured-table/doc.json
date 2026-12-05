@@ -1137,12 +1137,12 @@
           "insert": " and are imported verbatim by both the read renderer ("
         },
         {
-          "insert": "StructuredTableDocsBlock.tsx",
+          "insert": "StructuredTableDocsBlock.ts",
           "attributes": {
             "code": true,
             "reference": {
               "kind": "source",
-              "path": "packages/docs-viewer/src/components/structured-table/StructuredTableDocsBlock.tsx"
+              "path": "packages/docs-viewer/src/components/structured-table/StructuredTableDocsBlock.ts"
             }
           }
         },
@@ -1213,12 +1213,12 @@
           "insert": " holds the column rules, and "
         },
         {
-          "insert": "cell-render.tsx",
+          "insert": "cell-render.ts",
           "attributes": {
             "code": true,
             "reference": {
               "kind": "source",
-              "path": "packages/docs-viewer/src/components/structured-table/cell-render.tsx"
+              "path": "packages/docs-viewer/src/components/structured-table/cell-render.ts"
             }
           }
         },
@@ -1347,12 +1347,12 @@
           "insert": "In the editor the block is a ProseMirror atom leaf that swaps in its own editable node view ("
         },
         {
-          "insert": "editor-node-view.tsx",
+          "insert": "editor-node-view.ts",
           "attributes": {
             "code": true,
             "reference": {
               "kind": "source",
-              "path": "packages/docs-viewer/src/components/structured-table/editor-node-view.tsx"
+              "path": "packages/docs-viewer/src/components/structured-table/editor-node-view.ts"
             }
           }
         },
@@ -1882,7 +1882,7 @@
             "code": true,
             "reference": {
               "kind": "source",
-              "path": "packages/docs-workbench/web/src/theme/theme-folders.ts"
+              "path": "packages/docs-workbench/web/src/theme/theme-folders/index.ts"
             }
           }
         },

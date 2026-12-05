@@ -6,6 +6,20 @@ Reach for canvas when the question is how things relate: spatial boards, archite
 
 The family is the vocabulary's flagship non-default Agent adapter case. The canvas project is the authority, schema truth stays in the canvas package, and every content action forwards there instead of patching doc props.
 
+## Canvas Families
+
+Set the board `family` field to one of five subtypes so `docs_check` enforces its layout budget. Open a child guide for full rules and a live board: System Map, Flow, Hierarchy, State Machine, or Data Model.
+
+**Canvas Families**
+
+| Family | Shape | Budget |
+| --- | --- | --- |
+| `system-map` | Services, clients, and stores | 9 nodes, 12 arrows, 3 sections |
+| `flow` | Ordered steps and branches | 9 nodes, 12 arrows, 3 exits per decision |
+| `hierarchy` | Single-parent tree | Depth 4, 12 nodes |
+| `state-machine` | States and guarded transitions | 9 states, 12 transitions, 2 self-loops per state |
+| `data-model` | Entity cards and crow's-foot wires | 9 entities per section, 8 rows per card |
+
 ## Example
 
 A live embed. The sidecar (`./assets/canvases/interaction-surfaces.canvas.json`) is a bundle-local copy of the canvas embedded on Translation layer. `view` crops it to the `one-state-two-readers` section:
@@ -111,7 +125,7 @@ The agent view is one HTML-comment reference line: `<!-- canvas: <src-or-canvasI
 
 ## Theme
 
-The Theming contract element at its smallest is one registered token. `components/canvas.json` in the active theme folder may set `border`, as one string for both modes or a `{ light, dark }` pair, validated against THEME_TOKEN_REGISTRY. By default that folder is the Global theme at `~/.local/state/codecaine-docs/themes/global/`. A repo `themes/<id>/` folder is active only when the host serves no Global theme.
+The Theming contract registers one token per entry. `components/canvas.json` can set `border` as one string or a `{ light, dark }` pair validated against THEME_TOKEN_REGISTRY. By default that folder is the Global theme at `~/.local/state/codecaine-docs/themes/global/`. A repo `themes/<id>/` folder applies when no Global theme exists.
 
 | Key | CSS variable | Styles |
 | --- | --- | --- |

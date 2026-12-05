@@ -1,0 +1,215 @@
+{
+  "annotations": [],
+  "connections": [
+    {
+      "arrow": "forward",
+      "from": {
+        "objectId": "workbench"
+      },
+      "id": "wb-api",
+      "label": "REST and SSE",
+      "style": "solid",
+      "to": {
+        "objectId": "api"
+      }
+    },
+    {
+      "arrow": "forward",
+      "from": {
+        "objectId": "agent"
+      },
+      "id": "ag-api",
+      "label": "MCP JSON-RPC",
+      "style": "solid",
+      "to": {
+        "objectId": "api"
+      }
+    },
+    {
+      "arrow": "forward",
+      "from": {
+        "objectId": "api"
+      },
+      "id": "api-corpus",
+      "label": "atomic writes",
+      "style": "solid",
+      "to": {
+        "objectId": "corpus"
+      }
+    },
+    {
+      "arrow": "forward",
+      "from": {
+        "objectId": "api"
+      },
+      "id": "api-index",
+      "label": "query",
+      "style": "solid",
+      "to": {
+        "objectId": "index"
+      }
+    }
+  ],
+  "description": "System map showing Workbench and MCP Agent calling the Docs Server API, which writes to Corpus Disk and queries the Search Index.",
+  "family": "system-map",
+  "id": "system-map-example",
+  "mode": "diagram",
+  "objects": [
+    {
+      "color": "white",
+      "geometry": {
+        "height": 580,
+        "width": 1560,
+        "x": 60,
+        "y": 20
+      },
+      "id": "page-frame",
+      "parentId": null,
+      "style": {
+        "shape": "section"
+      },
+      "text": "Docs Hub Architecture",
+      "type": "section"
+    },
+    {
+      "color": "gray",
+      "geometry": {
+        "height": 460,
+        "width": 380,
+        "x": 140,
+        "y": 100
+      },
+      "id": "clients",
+      "parentId": "page-frame",
+      "style": {
+        "shape": "section"
+      },
+      "text": "Clients",
+      "type": "section"
+    },
+    {
+      "color": "blue",
+      "geometry": {
+        "height": 240,
+        "width": 380,
+        "x": 600,
+        "y": 220
+      },
+      "id": "hub",
+      "parentId": "page-frame",
+      "style": {
+        "shape": "section"
+      },
+      "text": "Docs Server",
+      "type": "section"
+    },
+    {
+      "color": "green",
+      "geometry": {
+        "height": 460,
+        "width": 380,
+        "x": 1060,
+        "y": 100
+      },
+      "id": "storage",
+      "parentId": "page-frame",
+      "style": {
+        "shape": "section"
+      },
+      "text": "Storage",
+      "type": "section"
+    },
+    {
+      "color": "gray",
+      "geometry": {
+        "height": 120,
+        "width": 300,
+        "x": 180,
+        "y": 180
+      },
+      "icon": "browser",
+      "id": "workbench",
+      "parentId": "clients",
+      "style": {
+        "shape": "icon"
+      },
+      "text": "Docs Workbench",
+      "type": "icon"
+    },
+    {
+      "color": "gray",
+      "geometry": {
+        "height": 120,
+        "width": 300,
+        "x": 180,
+        "y": 400
+      },
+      "icon": "agent",
+      "id": "agent",
+      "parentId": "clients",
+      "style": {
+        "shape": "icon"
+      },
+      "text": "MCP Agent",
+      "type": "icon"
+    },
+    {
+      "color": "blue",
+      "geometry": {
+        "height": 120,
+        "width": 300,
+        "x": 640,
+        "y": 300
+      },
+      "icon": "server",
+      "id": "api",
+      "parentId": "hub",
+      "style": {
+        "shape": "icon"
+      },
+      "text": "HTTP and MCP API",
+      "type": "icon"
+    },
+    {
+      "color": "green",
+      "geometry": {
+        "height": 120,
+        "width": 300,
+        "x": 1100,
+        "y": 180
+      },
+      "icon": "database",
+      "id": "corpus",
+      "parentId": "storage",
+      "style": {
+        "shape": "icon"
+      },
+      "text": "Corpus Disk",
+      "type": "icon"
+    },
+    {
+      "color": "green",
+      "geometry": {
+        "height": 120,
+        "width": 300,
+        "x": 1100,
+        "y": 400
+      },
+      "icon": "database",
+      "id": "index",
+      "parentId": "storage",
+      "style": {
+        "shape": "icon"
+      },
+      "text": "Search Index",
+      "type": "icon"
+    }
+  ],
+  "schemaVersion": 1,
+  "title": "Docs Hub Architecture",
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  }
+}

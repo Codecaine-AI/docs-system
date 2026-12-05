@@ -1,4 +1,4 @@
-The browser-only React package turns validated documents into reading, editing, peeking, and annotation surfaces. Hosts supply data access, navigation, persistence callbacks, and embed implementations. Source: `packages/docs-viewer`.
+The browser-only Effect UI and TipTap package turns validated documents into reading, editing, peeking, and annotation surfaces. Hosts supply data access, navigation, persistence callbacks, and embed implementations. Source: `packages/docs-viewer`.
 
 ## Governed By
 
@@ -8,11 +8,11 @@ Block vocabulary: the block definitions each renderer realizes.
 
 ## Decisions
 
-### Model-only dependency; host actions leave through seams
+### Browser-Pure Dependencies and Explicit Host Seams
 
-- Decision: The package's only workspace dependency is docs-model; it imports no docs-index, docs-server, docs-workbench, filesystem, SQLite, or external engine code. Every host-dependent action (data reads, navigation, persistence, locks, uploads, canvas and sequence embeds) enters or leaves through the `DocsClientProvider` seams and typed callbacks in `packages/docs-viewer/src/client.tsx`.
+- The package depends on `docs-model`, `@codecaine-ai/annotations`, and `@effect/ui`, with no filesystem, SQLite, or external diagram engine imports. Host actions (reads, navigation, saves, locks, uploads, and diagram embeds) cross through the `DocsBackend` service and `DocBlockRendererHost` callbacks.
 
-- Why: Browser purity in both directions keeps the format dependency-pure and the viewer liftable into an arbitrary React host. Rejected: importing transport, storage, or engines directly, which would weld the viewer to one host.
+- Browser purity keeps the document format isolated and lets any Effect UI host mount the viewer. Direct transport or engine imports would weld the viewer to one host.
 
 - Applies to: `packages/docs-viewer` (every future surface and capability). Host-app imports are enforced by `import-boundaries.test.ts`.
 
@@ -38,4 +38,4 @@ Block vocabulary: the block definitions each renderer realizes.
 
 - Why: One image renderer keeps asset resolution, ordering, and proportions consistent in readers, editor previews, static Docs exports, and published articles. CSS handles column wrapping without a client layout dependency.
 
-- Applies to: image-grid.tsx, image-grid-editor-node-view.tsx, and image-grid.css.
+- Covers image-grid.ts, image-grid-editor-node-view.ts, and image-grid.css.

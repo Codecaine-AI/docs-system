@@ -2184,7 +2184,7 @@
           }
         },
         {
-          "insert": " contract element: theme file "
+          "insert": " contract sets "
         },
         {
           "insert": "components/state-shape.json",
@@ -2214,7 +2214,7 @@
           }
         },
         {
-          "insert": ". A repo "
+          "insert": ", with repo "
         },
         {
           "insert": "themes/<id>/",
@@ -2223,19 +2223,7 @@
           }
         },
         {
-          "insert": " folder is active only when the host serves no Global theme."
-        },
-        {
-          "insert": " Every value is one string for both modes or a "
-        },
-        {
-          "insert": "{ light, dark }",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " pair, validated against the "
+          "insert": " used only when no Global theme is served. Each token validates against the "
         },
         {
           "insert": "state-shape",
@@ -2256,17 +2244,17 @@
           "insert": " in "
         },
         {
-          "insert": "packages/docs-workbench/web/src/theme/theme-folders.ts",
+          "insert": "packages/docs-workbench/web/src/theme/theme-folders/index.ts",
           "attributes": {
             "code": true,
             "reference": {
               "kind": "source",
-              "path": "packages/docs-workbench/web/src/theme/theme-folders.ts"
+              "path": "packages/docs-workbench/web/src/theme/theme-folders/index.ts"
             }
           }
         },
         {
-          "insert": ". Thirteen tokens, twelve colors and one length:"
+          "insert": ". The registry defines 30 tokens (12 colors, 16 lengths, and 2 numbers), with representative tokens listed below:"
         }
       ],
       "children": []

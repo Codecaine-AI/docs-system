@@ -353,7 +353,7 @@ The markdown render is an optional `**<title>**` bold line, then a bare fence wi
 
 ## Theme
 
-The Theming contract element: theme file `components/interaction-surface.json` in the active theme folder. By default that folder is the Global theme at `~/.local/state/codecaine-docs/themes/global/`. A repo `themes/<id>/` folder is active only when the host serves no Global theme. Every value is one string for both modes or a `{ light, dark }` pair, validated against `THEME_TOKEN_REGISTRY` (packages/docs-workbench/web/src/theme/theme-folders.ts).
+The Theming contract sets the theme file `components/interaction-surface.json` in the active theme folder. By default that folder is the Global theme at `~/.local/state/codecaine-docs/themes/global/`. A repo `themes/<id>/` folder is active only when the host serves no Global theme. Every value is one string for both modes or a `{ light, dark }` pair, validated against `THEME_TOKEN_REGISTRY` (packages/docs-workbench/web/src/theme/theme-folders/index.ts).
 
 | Key | CSS variable | Use |
 | --- | --- | --- |

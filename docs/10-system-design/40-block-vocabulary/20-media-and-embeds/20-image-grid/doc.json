@@ -16,6 +16,9 @@
         "grid-when-2",
         "grid-when-3",
         "grid-when-4",
+        "h-grid-example",
+        "p-grid-example",
+        "ex-image-grid",
         "grid-doc-1789403403163-1",
         "grid-doc-1789403403163-2",
         "grid-doc-1789403403163-3",
@@ -125,6 +128,52 @@
           "insert": " block for a standalone illustration."
         }
       ],
+      "children": []
+    },
+    "h-grid-example": {
+      "id": "h-grid-example",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Example"
+        }
+      ],
+      "children": []
+    },
+    "p-grid-example": {
+      "id": "p-grid-example",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Compare an unstructured API reference page against its structured-table rewrite side by side:"
+        }
+      ],
+      "children": []
+    },
+    "ex-image-grid": {
+      "id": "ex-image-grid",
+      "type": "image-grid",
+      "props": {
+        "columns": 2,
+        "images": [
+          {
+            "alt": "API reference rendered as a dense paragraph above a plain-text ASCII grid table.",
+            "caption": "Dense prose buries tool inputs and breaks on narrow screens.",
+            "heading": "Before: Prose and ASCII",
+            "src": "./assets/images/layout-before.png"
+          },
+          {
+            "alt": "Same API reference rendered as a clean three-column structured table with code badges.",
+            "caption": "Typed columns align inputs and failure guards for instant scanning.",
+            "heading": "After: Structured Table",
+            "src": "./assets/images/layout-after.png"
+          }
+        ]
+      },
       "children": []
     },
     "grid-doc-1789403403163-1": {

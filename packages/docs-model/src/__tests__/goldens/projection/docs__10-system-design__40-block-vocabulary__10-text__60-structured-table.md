@@ -157,9 +157,9 @@ Every cell is padded on both sides so text never touches a rule. Columns size to
 
 - The first column stays pinned when the table scrolls.
 
-The class strings live in `table-classes.ts` and are imported verbatim by both the read renderer (`StructuredTableDocsBlock.tsx`) and the editor grid, so the two surfaces cannot drift. Header cells keep a 60px minimum width so a new empty column stays visible. A block with missing or malformed columns renders the invalid-block placeholder. The contract is Doc renderer.
+The class strings live in `table-classes.ts` and are imported verbatim by both the read renderer (`StructuredTableDocsBlock.ts`) and the editor grid, so the two surfaces cannot drift. Header cells keep a 60px minimum width so a new empty column stays visible. A block with missing or malformed columns renders the invalid-block placeholder. The contract is Doc renderer.
 
-Inline code in a cell is plain mono with no chip, in the chip ink, 0.5px under the body size. A literal then looks the same whether it fills its cell or sits in a sentence. A code span of up to 40 characters breaks only after a `,` or a `|`, so `--root <path>` stays on one line. `column-layout.ts` holds the column rules, and `cell-render.tsx` holds the code rule.
+Inline code in a cell is plain mono with no chip, in the chip ink, 0.5px under the body size. A literal then looks the same whether it fills its cell or sits in a sentence. A code span of up to 40 characters breaks only after a `,` or a `|`, so `--root <path>` stays on one line. `column-layout.ts` holds the column rules, and `cell-render.ts` holds the code rule.
 
 The `layout.table-fit` warning checks each table at stock theme settings, with its text measured in the bundled Inter and IBM Plex Mono faces. Like every layout rule in Lints and Checks, it never blocks a save. It flags two cases:
 
@@ -175,7 +175,7 @@ The `layout.table-fit` warning checks each table at stock theme settings, with i
 
   - A code chip piece cannot break, and neither can an inline element in a column that stays on one line. Either one runs into the next column when it is wider than its share.
 
-In the editor the block is a ProseMirror atom leaf that swaps in its own editable node view (`editor-node-view.tsx`). Cells edit in place, Notion-style, instead of through the generic static atom views. There is no slash-menu entry. Structured tables enter a document through agent ops or existing content.
+In the editor the block is a ProseMirror atom leaf that swaps in its own editable node view (`editor-node-view.ts`). Cells edit in place, Notion-style, instead of through the generic static atom views. There is no slash-menu entry. Structured tables enter a document through agent ops or existing content.
 
 ### Editing
 

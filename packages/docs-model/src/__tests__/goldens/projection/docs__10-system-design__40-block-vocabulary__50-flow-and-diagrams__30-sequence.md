@@ -8,7 +8,7 @@ The family is the vocabulary's flagship non-default agent-adapter case. Its thre
 
 A live block, the login flow from `assets/sequences/login-flow.sequence.json`, followed by the program projection of the same document:
 
-<!-- sequence: /assets/sequences/login-flow.sequence.json title="Login flow" -->
+<!-- sequence: ./assets/sequences/login-flow.sequence.json title="Login flow" -->
 
 ```
 participant 1 text=user kind=actor
@@ -174,7 +174,7 @@ The markdown projection is one comment line, a greppable reference, not the diag
 
 ## Theme
 
-The docs theme owns one token here: the `sequence` entry of `THEME_TOKEN_REGISTRY` (`theme-folders.ts`) registers `border`, set through `components/sequence.json` in the active theme folder. By default that folder is the Global theme at `~/.local/state/codecaine-docs/themes/global/`. Diagram visuals live in the `SequenceDocument`'s own `style` section, edited through `sequence.setStyle`. See Theming for the contract this deviates from.
+The `sequence` entry of `THEME_TOKEN_REGISTRY` (`theme-folders/index.ts`) registers 15 tokens (10 colors and 5 lengths) in `components/sequence.json`. Those tokens style the embed frame and default diagram colors in the active Global theme at `~/.local/state/codecaine-docs/themes/global/`. Explicit colors in a `SequenceDocument`'s own `style` section still win over theme defaults, edited through `sequence.setStyle`. See Theming for the base theme contract.
 
 - `--docs-sequence-border`
 
