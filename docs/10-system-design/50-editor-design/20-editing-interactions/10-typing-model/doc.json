@@ -16,12 +16,14 @@
         "b-typm-markdown-lead",
         "b-typm-markdown-table",
         "b-typm-rule-h",
+        "b-typm-rule-lead",
         "b-typm-rule-siblings",
         "b-typm-rule-lists",
         "b-typm-rule-backspace",
-        "b-typm-rule-marks",
         "b-typm-rule-code",
+        "b-typm-rule-marks",
         "b-typm-why-h",
+        "b-typm-why-lead",
         "b-typm-why-learned",
         "b-typm-why-identity",
         "b-typm-why-owned",
@@ -76,12 +78,12 @@
           [
             "Enter",
             "Start of a non-empty text block",
-            "Inserts an empty paragraph sibling above; the original block stays intact and keeps the cursor."
+            "Inserts an empty paragraph sibling above. The original block stays intact and keeps the cursor."
           ],
           [
             "Enter",
             "Middle of a text block",
-            "Splits into same-type siblings; the head keeps its block ID, the tail mints a fresh ID, and nested children ride with the tail."
+            "Splits into same-type siblings. The head keeps its ID, the tail mints a fresh ID, and children ride with the tail."
           ],
           [
             "Enter",
@@ -101,12 +103,12 @@
           [
             "Enter",
             "Empty list item",
-            "Outdents one level when nested; converts the top-level item to a paragraph."
+            "Outdents one level when nested, or converts a top-level item to a paragraph."
           ],
           [
             "Backspace",
             "Start of a heading, callout, or list item",
-            "Outdents a nested list item one level; otherwise converts the block to a paragraph."
+            "Outdents a nested list item one level, or converts the block to a paragraph."
           ],
           [
             "Backspace",
@@ -115,13 +117,13 @@
           ],
           [
             "Tab",
-            "List item / code block",
-            "Nests the item under its previous list sibling / inserts two spaces."
+            "List item or code block",
+            "Nests the item under its previous list sibling, or inserts two spaces in code."
           ],
           [
             "Shift-Tab",
             "Text block nested inside a list item",
-            "Outdents one level; following siblings remain visually below by becoming its children."
+            "Outdents one level. Following siblings stay visually below by becoming its children."
           ],
           [
             "Enter",
@@ -130,8 +132,8 @@
           ],
           [
             "Mod-Enter",
-            "Code block",
-            "Exits to a fresh paragraph sibling below."
+            "Code block or task item",
+            "Exits a code block to a paragraph sibling below, or toggles a task item checkbox."
           ]
         ]
       },
@@ -159,7 +161,7 @@
         "rows": [
           [
             "# / ## / ### plus space",
-            "Heading levels 1 / 2 / 3."
+            "Heading levels 1, 2, or 3."
           ],
           [
             "- or * plus space",
@@ -171,23 +173,23 @@
           ],
           [
             "[ ] or [x] plus space",
-            "Open or done task item."
+            "Open or done task item (also accepts [] plus space)."
           ],
           [
             "---",
-            "Divider, followed by an empty paragraph; conversion fires on the third hyphen."
+            "Divider followed by an empty paragraph, firing on the third hyphen."
           ],
           [
             "```",
-            "Code block; conversion fires on the third backtick."
+            "Code block, firing on the third backtick."
           ],
           [
             "**text** / `text`",
-            "Bold / inline code."
+            "Bold or inline code mark on the closing delimiter."
           ],
           [
             "*text* / ~~text~~",
-            "Literal text; italic and strike remain formatting-command shortcuts only."
+            "Stays literal text. Italic and strike use keyboard shortcuts only."
           ]
         ]
       },
@@ -201,7 +203,18 @@
       },
       "text": [
         {
-          "insert": "The Rule"
+          "insert": "Typing Rules"
+        }
+      ],
+      "children": []
+    },
+    "b-typm-rule-lead": {
+      "id": "b-typm-rule-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Four structural rules govern keyboard input across wrapped text blocks and code blocks."
         }
       ],
       "children": []
@@ -335,21 +348,6 @@
       ],
       "children": []
     },
-    "b-typm-rule-marks": {
-      "id": "b-typm-rule-marks",
-      "type": "callout",
-      "props": {
-        "kind": "Decision",
-        "title": "Two Inline Typing Conversions",
-        "tone": "decision"
-      },
-      "text": [
-        {
-          "insert": "Bold and inline code delimiters convert as the closing delimiter lands. Italic and strike delimiters stay literal. Their formatting commands remain available through keyboard shortcuts."
-        }
-      ],
-      "children": []
-    },
     "b-typm-rule-code": {
       "id": "b-typm-rule-code",
       "type": "list-item",
@@ -389,6 +387,21 @@
       ],
       "children": []
     },
+    "b-typm-rule-marks": {
+      "id": "b-typm-rule-marks",
+      "type": "callout",
+      "props": {
+        "kind": "Decision",
+        "title": "Two Inline Typing Conversions",
+        "tone": "decision"
+      },
+      "text": [
+        {
+          "insert": "Bold and inline code delimiters convert as the closing delimiter lands. Italic and strike delimiters stay literal and apply only through formatting shortcuts."
+        }
+      ],
+      "children": []
+    },
     "b-typm-why-h": {
       "id": "b-typm-why-h",
       "type": "heading",
@@ -397,7 +410,18 @@
       },
       "text": [
         {
-          "insert": "Why"
+          "insert": "Design Rationale"
+        }
+      ],
+      "children": []
+    },
+    "b-typm-why-lead": {
+      "id": "b-typm-why-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Four goals shape these key bindings."
         }
       ],
       "children": []

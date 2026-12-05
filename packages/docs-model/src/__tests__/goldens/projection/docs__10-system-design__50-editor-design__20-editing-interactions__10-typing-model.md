@@ -6,33 +6,35 @@ Structural keys act on the cursor's visual block context:
 
 | Key | Context | Result |
 | --- | --- | --- |
-| Enter | Start of a non-empty text block | Inserts an empty paragraph sibling above; the original block stays intact and keeps the cursor. |
-| Enter | Middle of a text block | Splits into same-type siblings; the head keeps its block ID, the tail mints a fresh ID, and nested children ride with the tail. |
+| Enter | Start of a non-empty text block | Inserts an empty paragraph sibling above. The original block stays intact and keeps the cursor. |
+| Enter | Middle of a text block | Splits into same-type siblings. The head keeps its ID, the tail mints a fresh ID, and children ride with the tail. |
 | Enter | End of a non-list text block | Inserts a fresh empty paragraph sibling below. |
 | Enter | Non-empty list item | Splits into a sibling list item with the same ordered or unordered form. |
 | Enter | Non-empty task item | Splits into a sibling task item that starts open. |
-| Enter | Empty list item | Outdents one level when nested; converts the top-level item to a paragraph. |
-| Backspace | Start of a heading, callout, or list item | Outdents a nested list item one level; otherwise converts the block to a paragraph. |
+| Enter | Empty list item | Outdents one level when nested, or converts a top-level item to a paragraph. |
+| Backspace | Start of a heading, callout, or list item | Outdents a nested list item one level, or converts the block to a paragraph. |
 | Backspace | Start of a paragraph | Merges into the deepest last text block of the visually preceding sibling in one press. |
-| Tab | List item / code block | Nests the item under its previous list sibling / inserts two spaces. |
-| Shift-Tab | Text block nested inside a list item | Outdents one level; following siblings remain visually below by becoming its children. |
+| Tab | List item or code block | Nests the item under its previous list sibling, or inserts two spaces in code. |
+| Shift-Tab | Text block nested inside a list item | Outdents one level. Following siblings stay visually below by becoming its children. |
 | Enter | Code block | Inserts a newline in the same block. |
-| Mod-Enter | Code block | Exits to a fresh paragraph sibling below. |
+| Mod-Enter | Code block or task item | Exits a code block to a paragraph sibling below, or toggles a task item checkbox. |
 
 Typing patterns convert only at the start of a paragraph or when their closing inline delimiter lands:
 
 | Typed Pattern | Result |
 | --- | --- |
-| # / ## / ### plus space | Heading levels 1 / 2 / 3. |
+| # / ## / ### plus space | Heading levels 1, 2, or 3. |
 | - or * plus space | Unordered list item. |
 | Number plus . plus space | Ordered list item. |
-| [ ] or [x] plus space | Open or done task item. |
-| --- | Divider, followed by an empty paragraph; conversion fires on the third hyphen. |
-| ``` | Code block; conversion fires on the third backtick. |
-| **text** / `text` | Bold / inline code. |
-| *text* / ~~text~~ | Literal text; italic and strike remain formatting-command shortcuts only. |
+| [ ] or [x] plus space | Open or done task item (also accepts [] plus space). |
+| --- | Divider followed by an empty paragraph, firing on the third hyphen. |
+| ``` | Code block, firing on the third backtick. |
+| **text** / `text` | Bold or inline code mark on the closing delimiter. |
+| *text* / ~~text~~ | Stays literal text. Italic and strike use keyboard shortcuts only. |
 
-## The Rule
+## Typing Rules
+
+Four structural rules govern keyboard input across wrapped text blocks and code blocks.
 
 - **Siblings are the default**
 
@@ -54,15 +56,17 @@ Typing patterns convert only at the start of a paragraph or when their closing i
 
   - When the preceding visual block is an atom or code block, the editor's ordinary node-boundary behavior owns the key.
 
-> **Decision: Two Inline Typing Conversions** — Bold and inline code delimiters convert as the closing delimiter lands. Italic and strike delimiters stay literal. Their formatting commands remain available through keyboard shortcuts.
-
 - **Code owns its line break**
 
   - Enter is content inside a code block, so it inserts a newline instead of splitting the block.
 
   - Mod-Enter is the explicit structural exit to a paragraph sibling.
 
-## Why
+> **Decision: Two Inline Typing Conversions** — Bold and inline code delimiters convert as the closing delimiter lands. Italic and strike delimiters stay literal and apply only through formatting shortcuts.
+
+## Design Rationale
+
+Four goals shape these key bindings.
 
 - **Learned interaction**
 

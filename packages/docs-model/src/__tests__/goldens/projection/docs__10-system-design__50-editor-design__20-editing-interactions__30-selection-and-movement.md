@@ -2,17 +2,21 @@ Selection and movement treat top-level blocks as a contiguous structural run. Dr
 
 ## Structure
 
+Each pointer or keyboard gesture maps directly to one selection or movement action.
+
 | Gesture | Result |
 | --- | --- |
-| Drag at least 4 px from a page margin, a gap between blocks, or the empty run-out beside a line | A screenshot-style rectangle collects the touched top-level blocks into one contiguous band |
-| Move less than 4 px before release | A plain click clears the band; a click inside the editor column also places the caret |
-| Press on text, inside a node view, or on a real control | The band stays out of the gesture and the local interaction owns it |
-| Press Escape | The band clears and its real editor selection collapses to a caret at the run's first block |
-| Press Backspace or Delete with a band active | The complete selected run is deleted in one edit |
-| Drag the grip of a selected block | The complete run moves as one top-level slice under a stacked ghost |
-| Paste a copied block run | The blocks land as top-level siblings rather than inside the caret block |
+| Drag at least 4 px from a page margin, a gap between blocks, or empty run-out beside a line | A borderless rectangle collects touched top-level blocks into one contiguous band. |
+| Move less than 4 px before release | A plain click clears the band. Clicking inside the editor column places the caret. |
+| Press on text, inside a node view, or on a real control | The band ignores the press so the local interaction owns it. |
+| Press Escape | Clears the band and collapses the editor selection to a caret at the run's first block. |
+| Press Backspace or Delete with a band active | Deletes the complete selected run in one edit. |
+| Drag the grip of a selected block | Moves the complete run as one top-level slice under a stacked ghost. |
+| Paste a copied block run | Inserts the blocks as top-level siblings instead of nesting them inside the caret block. |
 
-## The Rule
+## Selection Rules
+
+Five rules keep visual band selection and ProseMirror selection synchronized.
 
 - **The band is contiguous and top-level**
 
@@ -48,7 +52,7 @@ Selection and movement treat top-level blocks as a contiguous structural run. Dr
 
 - **Block-shaped paste preserves top-level structure**
 
-  - An empty caret block is replaced by the run.
+  - The run replaces an empty caret block.
 
   - A caret at a block edge places the run before or after that block.
 
@@ -60,7 +64,9 @@ Selection and movement treat top-level blocks as a contiguous structural run. Dr
 
 > **Decision: Native Drag Handoff** — The hover grip owns block pickup, then hands a single block's selection and dragged slice to native ProseMirror movement. The editor adds the top-level drop clamp and selected-run move.
 
-## Why
+## Design Rationale
+
+Three design choices make structural selection predictable.
 
 - **Whitespace can carry structure**
 

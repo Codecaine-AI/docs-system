@@ -10,13 +10,18 @@
       "props": {},
       "children": [
         "b-cp-intro-1",
+        "b-cp-struct-h",
+        "b-cp-struct-lead",
+        "b-cp-struct-table",
         "b-cp-rule-h-2",
+        "b-cp-rule-lead",
         "b-cp-copy-3",
         "b-cp-toplevel-4",
         "b-cp-freshids-5",
         "b-cp-external-6",
         "b-cp-gate-7",
         "b-cp-why-h-8",
+        "b-cp-why-lead",
         "b-cp-why-structure-9",
         "b-cp-why-untrusted-10"
       ]
@@ -27,9 +32,87 @@
       "props": {},
       "text": [
         {
-          "insert": "Copy and paste move structure, not strings. The clipboard carries typed block payloads, and a paste becomes ordinary typed operations, so nothing pasted can bypass validation."
+          "insert": "Copy and paste move typed block structure instead of plain strings. The clipboard carries structured payloads, and every paste saves through ordinary typed operations so nothing bypasses document validation."
         }
       ],
+      "children": []
+    },
+    "b-cp-struct-h": {
+      "id": "b-cp-struct-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Paste Routing"
+        }
+      ],
+      "children": []
+    },
+    "b-cp-struct-lead": {
+      "id": "b-cp-struct-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "DocBlockPaste",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "packages/docs-viewer/src/editor/input/block-paste.ts",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " routes clipboard slices by content shape and caret position."
+        }
+      ],
+      "children": []
+    },
+    "b-cp-struct-table": {
+      "id": "b-cp-struct-table",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Clipboard Slice",
+          "Caret Context",
+          "Result"
+        ],
+        "rows": [
+          [
+            "Closed block slice or multi-block open slice",
+            "Empty top-level text block",
+            "Replaces the empty block with the pasted top-level run."
+          ],
+          [
+            "Closed block slice or multi-block open slice",
+            "Block start or end edge",
+            "Inserts the run before or after the caret block at top level."
+          ],
+          [
+            "Closed block slice or multi-block open slice",
+            "Middle of a text block",
+            "Splits the block around the pasted top-level run."
+          ],
+          [
+            "Closed block slice or multi-block open slice",
+            "Nested child, code, or atom interior",
+            "Inserts the run after the enclosing top-level block."
+          ],
+          [
+            "Single-block open slice or inline text",
+            "Any editable text block",
+            "Merges marked text into the caret block through default ProseMirror paste."
+          ]
+        ]
+      },
       "children": []
     },
     "b-cp-rule-h-2": {
@@ -40,7 +123,18 @@
       },
       "text": [
         {
-          "insert": "The Rule"
+          "insert": "Clipboard Rules"
+        }
+      ],
+      "children": []
+    },
+    "b-cp-rule-lead": {
+      "id": "b-cp-rule-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Five rules keep copied blocks intact and untrusted pastes safe."
         }
       ],
       "children": []
@@ -126,7 +220,7 @@
       "props": {},
       "text": [
         {
-          "insert": "An empty caret block is replaced; at a block's start or end the run inserts before or after; mid-text, the block splits around it."
+          "insert": "An empty caret block gets replaced by the run, edge carets insert before or after, and mid-text carets split the block around it."
         }
       ],
       "children": []
@@ -137,7 +231,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Never accidental nesting — depth is authored deliberately, not created by a paste."
+          "insert": "Pasting never creates accidental nesting. Authors create block depth deliberately."
         }
       ],
       "children": []
@@ -148,7 +242,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Inline and partial-selection pastes merge into the caret block as marked text, the way a text editor would."
+          "insert": "Inline and partial-selection pastes merge into the caret block as marked text."
         }
       ],
       "children": []
@@ -230,7 +324,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A paste persists as ordinary ops, and the save validates the entire resulting document before bytes reach disk."
+          "insert": "A paste saves as ordinary ops, and the save validates the entire resulting page before bytes reach disk."
         }
       ],
       "children": []
@@ -241,7 +335,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Malformed clipboard data degrades to plain text instead of writing a span that fails validation later."
+          "insert": "Malformed clipboard data degrades to plain text instead of writing a span that breaks validation later."
         }
       ],
       "children": []
@@ -254,7 +348,18 @@
       },
       "text": [
         {
-          "insert": "Why"
+          "insert": "Design Rationale"
+        }
+      ],
+      "children": []
+    },
+    "b-cp-why-lead": {
+      "id": "b-cp-why-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Two goals govern the clipboard boundary."
         }
       ],
       "children": []
@@ -281,7 +386,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A paste that flattened blocks would make the human surface a text editor with pictures. Structure surviving the clipboard is what keeps both surfaces honest."
+          "insert": "A paste that flattened blocks turns the human surface into a plain text editor. Preserving structure keeps both surfaces consistent."
         }
       ],
       "children": []

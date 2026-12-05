@@ -57,7 +57,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Every block sits in one of three lanes that start on the page's left rail. A block type declares its lane on its registry descriptor, and the lane caps how wide the block may grow. Inside its lane most blocks shrink to their content, so a short call stack stays narrow while a dense state shape spends the room it needs."
+          "insert": "Every top-level block sits in a named layout lane starting on the page's left rail. Each block descriptor declares its lane, which caps maximum width while allowing most blocks to shrink to their content."
         }
       ],
       "children": []
@@ -70,7 +70,7 @@
       },
       "text": [
         {
-          "insert": "The Rule"
+          "insert": "Lane Rules"
         }
       ],
       "children": []
@@ -81,7 +81,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Five rules decide how wide a block is:"
+          "insert": "Five rules decide how wide a block renders."
         }
       ],
       "children": []
@@ -196,7 +196,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The state shape, interaction surface, canvas, sequence, and code block fill their lane because their panes need the room."
+          "insert": "State shape, interaction surface, canvas, sequence, chart, and code blocks fill their lane because their panels require room."
         }
       ],
       "children": []
@@ -234,7 +234,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Descriptions, comments, tooltips, captions, and most notes keep the reading measure inside a block. A file tree note is a one-line label, so it runs to the panel's right edge and wraps only when it is longer than the panel."
+          "insert": "Descriptions, comments, tooltips, captions, and most notes cap at 60ch. File-tree notes run to the panel edge and wrap only when wider than the panel."
         }
       ],
       "children": []
@@ -404,16 +404,16 @@
       "props": {},
       "text": [
         {
-          "insert": "The table lists each lane, the variable that sets its width, and the Style rail knob that tunes it. The "
+          "insert": "The table lists the three capped lanes (plus "
         },
         {
-          "insert": "Code lane",
+          "insert": "full",
           "attributes": {
-            "bold": true
+            "code": true
           }
         },
         {
-          "insert": " slider runs from 60ch to 160ch."
+          "insert": " for uncapped width), their CSS variables, stock defaults, and member blocks. The Code lane slider spans 60ch to 160ch."
         }
       ],
       "children": []
@@ -424,39 +424,28 @@
       "props": {
         "columns": [
           "Lane",
-          "Variable",
-          "Default",
-          "Style rail knob",
+          "Token and Stock Default",
+          "Rail Knob",
           "Blocks"
         ],
         "rows": [
           [
             "text",
-            "`--style-content-width`",
-            "`60ch`",
+            "`--style-content-width` (`60ch`)",
             "Max width",
-            "Prose, and every block type that declares no lane"
+            "Paragraph, heading, list-item, callout, divider, and any descriptor without layout"
           ],
           [
             "code",
-            "`--style-code-width`",
-            "`88ch`",
+            "`--style-code-width` (`88ch`)",
             "Code lane",
-            "Code, pseudocode, file tree, and file explorer"
+            "Code, pseudocode, file-tree, and file-explorer"
           ],
           [
             "wide",
-            "`--style-wide-width`",
-            [
-              {
-                "insert": "1100px",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
+            "`--style-wide-width` (`1100px`)",
             "Wide lane",
-            "State shape, interaction surface, call stack, component tree, structured table, canvas, sequence, process outline, stack, image, image grid, video, and HTML"
+            "Structured-table, state-shape, interaction-surface, call-stack, component-tree, process-outline, stack, canvas, sequence, chart, image, image-grid, video, html, and app-embed"
           ]
         ]
       },
@@ -481,16 +470,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The page has two alignments. You pick one with the "
-        },
-        {
-          "insert": "Alignment",
-          "attributes": {
-            "bold": true
-          }
-        },
-        {
-          "insert": " control in the Style rail under Layout, Editor. Left is the stock alignment, and centered moves the left rail into a centered column."
+          "insert": "The page supports left and centered alignments under Layout, Editor in the style rail. Left is stock, and centered moves the left rail into a centered column."
         }
       ],
       "children": []
@@ -731,16 +711,7 @@
           }
         },
         {
-          "insert": " turns the lane caps into pixels at the stock 18px body size, where Inter's "
-        },
-        {
-          "insert": "1ch",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " is 11.25px. The layout lints read these constants instead of rendering a page, and "
+          "insert": " converts lane caps into pixels at stock 18px Inter (1ch equals 11.25px). Layout lints read these constants without rendering, under the conditions in "
         },
         {
           "insert": "Text Measurement",
@@ -752,7 +723,7 @@
           }
         },
         {
-          "insert": " explains when they match what a reader sees."
+          "insert": "."
         }
       ],
       "children": []
@@ -1064,16 +1035,25 @@
       },
       "text": [
         {
-          "insert": "Give the block's panel "
+          "insert": "Give the block panel "
         },
         {
-          "insert": "width: fit-content; max-width: 100%",
+          "insert": "width: fit-content",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " unless its panes need the full lane."
+          "insert": " and "
+        },
+        {
+          "insert": "max-width: 100%",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " unless its panes require the full lane."
         }
       ],
       "children": []
@@ -1152,7 +1132,7 @@
       },
       "text": [
         {
-          "insert": "Why"
+          "insert": "Design Rationale"
         }
       ],
       "children": []
@@ -1163,7 +1143,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Four reasons shape the lanes:"
+          "insert": "Four goals shape the lane layout."
         }
       ],
       "children": []
@@ -1201,7 +1181,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Wide blocks spend room only when content needs it",
+          "insert": "Wide blocks spend room only when content requires it",
           "attributes": {
             "bold": true
           }

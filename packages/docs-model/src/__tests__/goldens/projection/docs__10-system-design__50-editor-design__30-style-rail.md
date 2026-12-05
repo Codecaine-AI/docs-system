@@ -1,15 +1,17 @@
-The style rail is the right-docked authoring surface for tuning the active values defined by Themes without leaving the workbench. Its mirrored layout keeps detail controls beside the document and navigation at the screen edge. This page defines the rail's geometry, navigation depth, override signals, reset scope, and control behavior.
+The style rail is the right-docked inspector for tuning active values from Themes without leaving the workbench. Its mirrored layout keeps controls next to the document and navigation on the outer edge. This page defines the rail's geometry, navigation roster, override signals, reset scope, and control rules.
 
 ## Structure
 
-> **Decision: The panel uses a mirrored two-pane layout** — The detail pane sits on the left, next to the document. The navigation rail sits on the right, flush with the workbench's outer edge. Both panes are flat surfaces with independent vertical scrolling.
+> **Decision: Mirrored Two-Pane Split** — The detail pane sits on the left beside the document, and the navigation rail sits flush on the right edge. Both panes scroll independently as flat surfaces.
 
 | Region | Position | Geometry |
 | --- | --- | --- |
-| Expanded panel | Right-docked workbench sibling | 46rem total width |
-| Detail pane | Left, beside the document | The width remaining after the navigation rail |
+| Expanded inspector | Right-docked shell sibling above 800px | Clamped between 23.5rem and min(46rem, 50vw), leaving 22.5rem for the document column |
+| Detail pane | Left, beside the document | The grid width left after the navigation rail (minmax(0, 1fr)) |
 | Navigation rail | Right, at the screen edge | 13rem fixed width |
-| Collapsed panel | Right edge | 3.25rem total width |
+| Closed inspector | Hidden off-canvas | Re-opened from the topbar Style button |
+
+Six flat groups in `STYLE_RAIL_GROUPS` organize all 32 destinations with no nested navigation levels.
 
 - **Theme**
 
@@ -21,7 +23,7 @@ The style rail is the right-docked authoring surface for tuning the active value
 
 - **Content types**
 
-  - The navigation groups 21 content-type panes under Rich text, Code, Structure, and Diagrams. With the 6 Theme and 5 Layout panes, the rail has 32 destinations, listed in `STYLE_RAIL_GROUPS`.
+  - Four content-type groups hold 21 panes. Combined with 6 Theme panes and 5 Layout panes, `STYLE_RAIL_GROUPS` defines 32 destinations.
 
     - Rich text holds Paragraph, Heading, List item, Callout, Divider, Image, Video, and References.
 
@@ -29,21 +31,23 @@ The style rail is the right-docked authoring surface for tuning the active value
 
     - Structure holds Structured table, File tree, Call stack & component tree, State shape, and Interaction surface.
 
-    - Diagrams holds Sequence, Canvas, Process Outline, and Stack.
+    - Diagrams holds Sequence, Canvas, Process Outline, Stack, and Chart.
 
-  - Each destination opens one detail pane, and the family labels add no navigation level.
+  - Each destination opens one detail pane directly, and group headers add no extra click.
 
-## The Rule
+## Rail Rules
+
+Six rules keep styling fast, transparent, and safe to reset.
 
 - **Every control is reachable in two clicks**
 
   - Open the panel. Then select a navigation item.
 
-  - Every subgroup in the selected pane stays expanded. There are no accordions or chevrons.
+  - Every subgroup in the selected pane stays expanded with no accordions or chevrons.
 
 - **Every override leaf belongs to one pane**
 
-  - Override state is derived from settings versus defaults and the theme-token registry. It is not stored as a second state model.
+  - The rail derives override state by comparing active settings against defaults and the token registry rather than storing duplicate state.
 
   - A value shown as a convenience in another pane still contributes to only its owning pane. Counts cannot double-count it.
 
@@ -59,7 +63,7 @@ The style rail is the right-docked authoring surface for tuning the active value
 
 - **A default value is semantic absence**
 
-  - At default, the rail removes the inline custom property so the active theme remains authoritative.
+  - At stock default, `styleRailVars` removes the inline custom property so the active theme stylesheet stays authoritative.
 
   - A stored length or number equal to its registry default does not count as an override.
 
@@ -71,9 +75,9 @@ The style rail is the right-docked authoring surface for tuning the active value
 
   - List item also restores its marker and indent settings because those leaves belong to the List item pane.
 
-  - Reset Surfaces tokens to theme clears only registered Surfaces component tokens. Independent surface settings remain.
+  - Reset Surfaces tokens to theme clears only registered Surfaces component tokens and keeps independent surface knobs intact.
 
-  - Reset to defaults restores the complete rail settings object.
+  - Reset to defaults restores the full repo baseline from `getStyleRailBaseline`.
 
 - **The rail edits the shared Global theme**
 
@@ -85,23 +89,25 @@ The style rail is the right-docked authoring surface for tuning the active value
 
 - **Component controls are registry-driven and kind-aware**
 
-  - Color tokens render color inputs with a direct return-to-theme action.
+  - Color tokens render color inputs with a return-to-theme action when `styleRailColorControls()` is enabled. When hidden (the default), stored colors stay saved without overriding design-system tokens.
 
   - Length and number tokens render sliders from registry minimum, maximum, step, unit, and default metadata.
 
   - A registered token appears automatically inside an existing component pane.
 
-> **Decision: Navigation rows omit value previews** — Each navigation row contains an icon, label, and override status. Colors and Typography use the same row shape as every other destination.
+> **Decision** — Navigation rows show only an icon, a label, and override status with no value previews. Colors and Typography share that same row shape.
 
-> **Decision: Navigation classification is explicit** — The registry supplies controls within a component pane. Each user-facing component also has an explicit icon, label, and content-type group in the navigation roster. A registered theme file alone does not create a destination.
+> **Decision: Navigation classification is explicit** — The token registry supplies controls inside a pane, while `STYLE_RAIL_GROUPS` explicitly classifies each destination with its icon, label, and group. Registering a theme file alone creates no rail destination.
 
-## Why
+## Design Rationale
+
+Five choices keep repeated theme tuning predictable.
 
 - **The mirrored split preserves reach and working width**
 
   - The controls stay beside the surface they change, while stable navigation occupies the panel's outer edge.
 
-  - The 13rem rail has enough room for labels and status without making the detail pane pay for that width. The 46rem panel preserves the control space needed for dense theme tuning.
+  - The 13rem rail fits labels and badges without crowding controls, and the 46rem ceiling keeps dense panes legible on wide screens.
 
 - **Shallow navigation serves repeated tuning**
 
@@ -117,4 +123,4 @@ The style rail is the right-docked authoring surface for tuning the active value
 
 - **Registry-driven controls keep extension bounded**
 
-  - A token's declared kind and range determine its control. Block components do not add bespoke rail behavior for each style value.
+  - Declared token metadata drives every slider and picker, so block components add no custom rail widgets.

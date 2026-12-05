@@ -11,8 +11,10 @@
       "children": [
         "b-selm-intro",
         "b-selm-structure-heading",
+        "b-selm-structure-lead",
         "b-selm-structure-table",
         "b-selm-rule-heading",
+        "b-selm-rule-lead",
         "b-selm-rule-band",
         "b-selm-rule-interaction-owners",
         "b-selm-rule-real-selection",
@@ -20,6 +22,7 @@
         "b-selm-rule-paste",
         "b-selm-grip-decision",
         "b-selm-why-heading",
+        "b-selm-why-lead",
         "b-selm-why-whitespace",
         "b-selm-why-one-selection",
         "b-selm-why-top-level"
@@ -49,6 +52,17 @@
       ],
       "children": []
     },
+    "b-selm-structure-lead": {
+      "id": "b-selm-structure-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Each pointer or keyboard gesture maps directly to one selection or movement action."
+        }
+      ],
+      "children": []
+    },
     "b-selm-structure-table": {
       "id": "b-selm-structure-table",
       "type": "structured-table",
@@ -59,32 +73,32 @@
         ],
         "rows": [
           [
-            "Drag at least 4 px from a page margin, a gap between blocks, or the empty run-out beside a line",
-            "A screenshot-style rectangle collects the touched top-level blocks into one contiguous band"
+            "Drag at least 4 px from a page margin, a gap between blocks, or empty run-out beside a line",
+            "A borderless rectangle collects touched top-level blocks into one contiguous band."
           ],
           [
             "Move less than 4 px before release",
-            "A plain click clears the band; a click inside the editor column also places the caret"
+            "A plain click clears the band. Clicking inside the editor column places the caret."
           ],
           [
             "Press on text, inside a node view, or on a real control",
-            "The band stays out of the gesture and the local interaction owns it"
+            "The band ignores the press so the local interaction owns it."
           ],
           [
             "Press Escape",
-            "The band clears and its real editor selection collapses to a caret at the run's first block"
+            "Clears the band and collapses the editor selection to a caret at the run's first block."
           ],
           [
             "Press Backspace or Delete with a band active",
-            "The complete selected run is deleted in one edit"
+            "Deletes the complete selected run in one edit."
           ],
           [
             "Drag the grip of a selected block",
-            "The complete run moves as one top-level slice under a stacked ghost"
+            "Moves the complete run as one top-level slice under a stacked ghost."
           ],
           [
             "Paste a copied block run",
-            "The blocks land as top-level siblings rather than inside the caret block"
+            "Inserts the blocks as top-level siblings instead of nesting them inside the caret block."
           ]
         ]
       },
@@ -98,7 +112,18 @@
       },
       "text": [
         {
-          "insert": "The Rule"
+          "insert": "Selection Rules"
+        }
+      ],
+      "children": []
+    },
+    "b-selm-rule-lead": {
+      "id": "b-selm-rule-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Five rules keep visual band selection and ProseMirror selection synchronized."
         }
       ],
       "children": []
@@ -345,7 +370,7 @@
       "props": {},
       "text": [
         {
-          "insert": "An empty caret block is replaced by the run."
+          "insert": "The run replaces an empty caret block."
         }
       ],
       "children": []
@@ -417,7 +442,18 @@
       },
       "text": [
         {
-          "insert": "Why"
+          "insert": "Design Rationale"
+        }
+      ],
+      "children": []
+    },
+    "b-selm-why-lead": {
+      "id": "b-selm-why-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Three design choices make structural selection predictable."
         }
       ],
       "children": []

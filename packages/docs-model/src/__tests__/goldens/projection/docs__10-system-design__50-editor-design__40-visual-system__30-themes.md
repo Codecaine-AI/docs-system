@@ -1,49 +1,55 @@
-A theme may change registered document-surface roles while fixed system UI structure preserves the tool's identity. Theme folders are sparse, closed inputs; the style rail is a higher-precedence user layer over them. When the host serves it, one Global theme stored outside every repository is the look every project renders and edits. Structural decisions about the theming code live in Theming: Overview.
+A theme changes registered document-surface roles while fixed system UI structure keeps tool identity steady. Theme folders are sparse, closed inputs, and the style rail layers user overrides above them. When served, one Global theme stored outside every repo sets the look every project renders. Implementation details live in Theming: Overview.
 
 ## Structure
 
+Each theme folder holds one manifest and sparse component JSON files.
+
 ```
 themes/
-├── <id>/  # one theme folder; the folder name is the theme id
+├── <id>/  # one theme folder whose name is the theme id
 │   ├── components/  # sparse registered component values
 │   │   └── code.json  # only code values that differ from the base
 │   └── theme.json  # manifest: name, optional base and dark mode, font stacks, and rail defaults
-└── default/  # the living Default
+└── default/  # the living Default theme
 ```
 
 | Manifest field | Meaning |
 | --- | --- |
-| name | The theme's display label. |
+| name | The theme label shown in the picker. |
 | base | The built-in theme this folder layers over. |
 | dark | The light or dark mode the theme declares. |
 | fonts | Optional body, heading, code, and numeric stacks. |
 | railDefaults | The theme's durable style-rail settings. |
 
-## The Rule
+## Theme Rules
 
 ### Closed Reach
 
-- The `THEME_TOKEN_REGISTRY` allow-list bounds every component file and key a theme may reach.
+Three rules bound what a theme folder can change.
+
+- The `THEME_TOKEN_REGISTRY` allow-list bounds every component file and key a theme can target.
 
 - Component files are sparse. An absent value falls through to the base theme and semantic contract.
 
-- Unknown files, unknown keys, and malformed mode values are ignored rather than applied.
+- The loader ignores unknown files, unknown keys, and malformed mode values safely.
 
 ### Resolution and Selection
 
-- A theme resolves over a base chain. The folder's values apply over its named built-in base, and an unknown base ends the chain rather than failing the theme.
+Resolution chains layers from the semantic contract up to the active style rail.
 
-- A repository theme shadows a built-in theme with the same id.
+- Each folder layers over its named built-in base, and an unknown base stops the chain without error.
 
-- The id `global` is reserved. A repository folder named `global` is ignored, so it never shadows the Global theme.
+- A repo theme shadows a built-in theme with the same id.
+
+- The id `global` is reserved, so the loader ignores any repo folder named `global`.
 
 - Every theme resolves to a light and a dark value set. A single scalar value applies to both modes.
 
-- Selecting a theme applies its declared mode, adopts its rail defaults as the working settings, and persists as the active selection across sessions.
+- Selecting a theme applies its mode, adopts its rail defaults, and saves the selection across sessions.
 
-- Theme settings also travel as an exported file. Import validates and normalizes the payload, and an invalid file leaves the active state unchanged.
+- Exported JSON files normalize on import, and invalid files leave active settings unchanged.
 
-| Layer | May decide | Precedence |
+| Layer | Scope | Precedence |
 | --- | --- | --- |
 | Semantic contract | Fallback palette, roles, and geometry | Base |
 | Theme folder | Registered role values, font stacks, and rail defaults | Over the semantic contract |
@@ -52,7 +58,7 @@ themes/
 
 ### The Global Theme
 
-The Global theme is one shared look that every project renders and any project can edit. It has the reserved id `global` and lives outside every repository at `<stateDirectory>/themes/global/`, by default `~/.local/state/codecaine-docs/themes/global/`. The folder has the same shape as a repository theme, with a `theme.json` manifest and a `components/` folder. Its values start from this repository's Default, which sets Inter at 18px, a 1.45 line height, and a `60ch` measure.
+The Global theme uses reserved id `global` and lives at `<stateDirectory>/themes/global/` (default `~/.local/state/codecaine-docs/themes/global/`). It shares the theme-folder format and starts from stock defaults (18px Inter, 1.5 line height, 60ch text lane).
 
 - **One look, edited from any project**
 
@@ -62,21 +68,21 @@ The Global theme is one shared look that every project renders and any project c
 
 - **The server copy is the authority**
 
-  - Every project shares one browser cache under `docs-global:` keys. The cache paints the first frame, and the server copy replaces it on load. A per-project cache is never read while the Global theme is active.
+  - Projects share one browser cache under `docs-global:` keys for first-frame paint, and the server copy replaces it on load.
 
   - Until the Global theme is first saved, projects render the stock defaults. The first control change creates the theme.
 
-  - Any read error other than a missing theme also renders the stock defaults, but it blocks writes. A transient server error therefore cannot overwrite the theme every project shares.
+  - Any read error other than a missing theme renders stock defaults and blocks writes. A transient server error cannot overwrite the shared theme.
 
 - **Precedence**
 
-  - While the Global theme is active, a value resolves from the Global theme, then from the stock defaults. Repository themes do not enter the chain.
+  - While the Global theme is active, values resolve from Global and then from stock defaults. Repo themes stay out of the chain.
 
 - **Hosts without a Global theme**
 
-  - A standalone serve on a machine without the docs service state directory keeps per-project theme selection, per-project caches, and repository themes.
+  - A standalone serve without a docs-service state folder keeps per-project theme selection, per-project caches, and repo themes.
 
-  - A static export is read-only. It snapshots the Global theme when the exporting machine has one, and the repository Default otherwise.
+  - A static export is read-only. It snapshots the Global theme when present, or the repo Default otherwise.
 
 The Global theme shares the document's look. Workbench layout state stays with each project.
 
@@ -87,27 +93,29 @@ The Global theme shares the document's look. Workbench layout state stays with e
 | Rail collapse | Per project |
 | Selected rail section | Per project |
 
-> **Boundary: Repository themes are inactive for now** — Repository `themes/` folders, including `themes/default/`, stay on disk, but no project loads them while the Global theme is active. The owner chose the Global theme as the default for now.
+> **Boundary: Repository themes are inactive for now** — Repo `themes/` folders stay on disk, but projects load only the Global theme while the host serves it.
 
 ### The Living Default
 
-Default is the repository's living theme on a host that serves no Global theme. Every rail setting, dark toggle, and component override auto-saves into it shortly after the last change. Selecting Default restores the saved look.
+When no Global theme is served, `themes/default/` acts as the repo's living theme and autosaves every rail edit.
 
-- The saved state is complete: every scalar setting carries a saved value, so Default restores the whole look rather than a diff; component values are saved only where they diverge.
+- Saved state stores every scalar rail setting for full restoration, while component JSON files stay sparse.
 
 - Active rail overrides still win over the saved values.
 
-- The repository copy is the durable authority. Browser-local state is a cache and a fallback, and never overrides settings loaded from the repository.
+- The repo copy is the durable authority. Browser-local state acts as a cache and fallback, never overriding values loaded from the repo.
 
-- A fresh browser profile hydrates from the repository Default before autosave engages.
+- A fresh browser profile hydrates from the repo Default before autosave engages.
 
-- A theme-locked serve applies the Global theme unconditionally, or the repository Default when it serves no Global theme. It hides the rail and rejects theme writes. A static export is read-only.
+- A theme-locked serve applies the active theme unconditionally, hides the style rail, and rejects theme writes.
 
 ### The Customization Boundary
 
-Registered colors, typography, global radius, document layout values, and component tokens may follow a theme. System UI structure stays fixed. Unregistered widths, row geometry, visibility breakpoints, and interaction framing do not become theme values. The fixed structure keeps every theme recognizable as the same tool.
+Registered colors, typography, global radius, document layout metrics, and component tokens follow the active theme. Unregistered chrome widths, row geometry, breakpoints, and interaction framing stay fixed so every project looks like the same tool.
 
-## Why
+## Design Rationale
+
+Four principles shape the theme boundary.
 
 - **Hand editing fails safely**
 
@@ -123,4 +131,4 @@ Registered colors, typography, global radius, document layout values, and compon
 
 - **One reading look across projects**
 
-  - The owner wants one reading look across all projects. Per-repository themes drifted apart, and a change tuned in one project stayed hidden from the others.
+  - Sharing one Global theme keeps every project visually consistent without copying edits across repos.

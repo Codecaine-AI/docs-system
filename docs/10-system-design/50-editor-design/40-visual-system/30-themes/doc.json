@@ -11,14 +11,17 @@
       "children": [
         "b-them-intro",
         "b-them-structure-heading",
+        "b-them-structure-lead",
         "b-them-tree",
         "b-them-manifest-table",
         "b-them-rule-heading",
         "b-them-reach-heading",
+        "b-them-reach-lead",
         "b-them-registry",
         "b-them-sparse",
         "b-them-values",
         "b-them-resolution-heading",
+        "b-them-resolution-lead",
         "b-them-res-chain",
         "b-them-res-shadow",
         "b-them-res-reserved",
@@ -45,6 +48,7 @@
         "b-them-boundary-heading",
         "b-them-boundary-contract",
         "b-them-why-heading",
+        "b-them-why-lead",
         "b-them-why-safe",
         "b-them-why-visual",
         "b-them-why-identity",
@@ -57,7 +61,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A theme may change registered document-surface roles while fixed system UI structure preserves the tool's identity. Theme folders are sparse, closed inputs; the style rail is a higher-precedence user layer over them. When the host serves it, one Global theme stored outside every repository is the look every project renders and edits. Structural decisions about the theming code live in "
+          "insert": "A theme changes registered document-surface roles while fixed system UI structure keeps tool identity steady. Theme folders are sparse, closed inputs, and the style rail layers user overrides above them. When served, one Global theme stored outside every repo sets the look every project renders. Implementation details live in "
         },
         {
           "insert": "Theming: Overview",
@@ -87,30 +91,41 @@
       ],
       "children": []
     },
+    "b-them-structure-lead": {
+      "id": "b-them-structure-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Each theme folder holds one manifest and sparse component JSON files."
+        }
+      ],
+      "children": []
+    },
     "b-them-tree": {
       "id": "b-them-tree",
       "type": "file-tree",
       "props": {
         "entries": [
           {
-            "path": "themes/<id>/",
-            "note": "one theme folder; the folder name is the theme id"
+            "note": "one theme folder whose name is the theme id",
+            "path": "themes/<id>/"
           },
           {
-            "path": "themes/<id>/theme.json",
-            "note": "manifest: name, optional base and dark mode, font stacks, and rail defaults"
+            "note": "manifest: name, optional base and dark mode, font stacks, and rail defaults",
+            "path": "themes/<id>/theme.json"
           },
           {
-            "path": "themes/<id>/components/",
-            "note": "sparse registered component values"
+            "note": "sparse registered component values",
+            "path": "themes/<id>/components/"
           },
           {
-            "path": "themes/<id>/components/code.json",
-            "note": "only code values that differ from the base"
+            "note": "only code values that differ from the base",
+            "path": "themes/<id>/components/code.json"
           },
           {
-            "path": "themes/default/",
-            "note": "the living Default"
+            "note": "the living Default theme",
+            "path": "themes/default/"
           }
         ]
       },
@@ -127,7 +142,7 @@
         "rows": [
           [
             "name",
-            "The theme's display label."
+            "The theme label shown in the picker."
           ],
           [
             "base",
@@ -157,7 +172,7 @@
       },
       "text": [
         {
-          "insert": "The Rule"
+          "insert": "Theme Rules"
         }
       ],
       "children": []
@@ -171,6 +186,17 @@
       "text": [
         {
           "insert": "Closed Reach"
+        }
+      ],
+      "children": []
+    },
+    "b-them-reach-lead": {
+      "id": "b-them-reach-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Three rules bound what a theme folder can change."
         }
       ],
       "children": []
@@ -190,7 +216,7 @@
           }
         },
         {
-          "insert": " allow-list bounds every component file and key a theme may reach."
+          "insert": " allow-list bounds every component file and key a theme can target."
         }
       ],
       "children": []
@@ -212,7 +238,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Unknown files, unknown keys, and malformed mode values are ignored rather than applied."
+          "insert": "The loader ignores unknown files, unknown keys, and malformed mode values safely."
         }
       ],
       "children": []
@@ -230,13 +256,24 @@
       ],
       "children": []
     },
+    "b-them-resolution-lead": {
+      "id": "b-them-resolution-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Resolution chains layers from the semantic contract up to the active style rail."
+        }
+      ],
+      "children": []
+    },
     "b-them-res-chain": {
       "id": "b-them-res-chain",
       "type": "list-item",
       "props": {},
       "text": [
         {
-          "insert": "A theme resolves over a base chain. The folder's values apply over its named built-in base, and an unknown base ends the chain rather than failing the theme."
+          "insert": "Each folder layers over its named built-in base, and an unknown base stops the chain without error."
         }
       ],
       "children": []
@@ -247,7 +284,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A repository theme shadows a built-in theme with the same id."
+          "insert": "A repo theme shadows a built-in theme with the same id."
         }
       ],
       "children": []
@@ -267,7 +304,7 @@
           }
         },
         {
-          "insert": " is reserved. A repository folder named "
+          "insert": " is reserved, so the loader ignores any repo folder named "
         },
         {
           "insert": "global",
@@ -276,7 +313,7 @@
           }
         },
         {
-          "insert": " is ignored, so it never shadows the Global theme."
+          "insert": "."
         }
       ],
       "children": []
@@ -298,7 +335,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Selecting a theme applies its declared mode, adopts its rail defaults as the working settings, and persists as the active selection across sessions."
+          "insert": "Selecting a theme applies its mode, adopts its rail defaults, and saves the selection across sessions."
         }
       ],
       "children": []
@@ -309,7 +346,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Theme settings also travel as an exported file. Import validates and normalizes the payload, and an invalid file leaves the active state unchanged."
+          "insert": "Exported JSON files normalize on import, and invalid files leave active settings unchanged."
         }
       ],
       "children": []
@@ -320,7 +357,7 @@
       "props": {
         "columns": [
           "Layer",
-          "May decide",
+          "Scope",
           "Precedence"
         ],
         "rows": [
@@ -367,7 +404,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The Global theme is one shared look that every project renders and any project can edit. It has the reserved id "
+          "insert": "The Global theme uses reserved id "
         },
         {
           "insert": "global",
@@ -376,7 +413,7 @@
           }
         },
         {
-          "insert": " and lives outside every repository at "
+          "insert": " and lives at "
         },
         {
           "insert": "<stateDirectory>/themes/global/",
@@ -385,7 +422,7 @@
           }
         },
         {
-          "insert": ", by default "
+          "insert": " (default "
         },
         {
           "insert": "~/.local/state/codecaine-docs/themes/global/",
@@ -394,34 +431,7 @@
           }
         },
         {
-          "insert": ". The folder has the same shape as a repository theme, with a "
-        },
-        {
-          "insert": "theme.json",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " manifest and a "
-        },
-        {
-          "insert": "components/",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " folder. Its values start from this repository's Default, which sets Inter at 18px, a 1.45 line height, and a "
-        },
-        {
-          "insert": "60ch",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " measure."
+          "insert": "). It shares the theme-folder format and starts from stock defaults (18px Inter, 1.5 line height, 60ch text lane)."
         }
       ],
       "children": []
@@ -507,7 +517,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Every project shares one browser cache under "
+          "insert": "Projects share one browser cache under "
         },
         {
           "insert": "docs-global:",
@@ -516,7 +526,7 @@
           }
         },
         {
-          "insert": " keys. The cache paints the first frame, and the server copy replaces it on load. A per-project cache is never read while the Global theme is active."
+          "insert": " keys for first-frame paint, and the server copy replaces it on load."
         }
       ],
       "children": []
@@ -538,7 +548,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Any read error other than a missing theme also renders the stock defaults, but it blocks writes. A transient server error therefore cannot overwrite the theme every project shares."
+          "insert": "Any read error other than a missing theme renders stock defaults and blocks writes. A transient server error cannot overwrite the shared theme."
         }
       ],
       "children": []
@@ -565,7 +575,7 @@
       "props": {},
       "text": [
         {
-          "insert": "While the Global theme is active, a value resolves from the Global theme, then from the stock defaults. Repository themes do not enter the chain."
+          "insert": "While the Global theme is active, values resolve from Global and then from stock defaults. Repo themes stay out of the chain."
         }
       ],
       "children": []
@@ -593,7 +603,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A standalone serve on a machine without the docs service state directory keeps per-project theme selection, per-project caches, and repository themes."
+          "insert": "A standalone serve without a docs-service state folder keeps per-project theme selection, per-project caches, and repo themes."
         }
       ],
       "children": []
@@ -604,7 +614,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A static export is read-only. It snapshots the Global theme when the exporting machine has one, and the repository Default otherwise."
+          "insert": "A static export is read-only. It snapshots the Global theme when present, or the repo Default otherwise."
         }
       ],
       "children": []
@@ -659,7 +669,7 @@
       },
       "text": [
         {
-          "insert": "Repository "
+          "insert": "Repo "
         },
         {
           "insert": "themes/",
@@ -668,16 +678,7 @@
           }
         },
         {
-          "insert": " folders, including "
-        },
-        {
-          "insert": "themes/default/",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", stay on disk, but no project loads them while the Global theme is active. The owner chose the Global theme as the default for now."
+          "insert": " folders stay on disk, but projects load only the Global theme while the host serves it."
         }
       ],
       "children": []
@@ -701,7 +702,16 @@
       "props": {},
       "text": [
         {
-          "insert": "Default is the repository's living theme on a host that serves no Global theme. Every rail setting, dark toggle, and component override auto-saves into it shortly after the last change. Selecting Default restores the saved look."
+          "insert": "When no Global theme is served, "
+        },
+        {
+          "insert": "themes/default/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " acts as the repo's living theme and autosaves every rail edit."
         }
       ],
       "children": []
@@ -712,7 +722,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The saved state is complete: every scalar setting carries a saved value, so Default restores the whole look rather than a diff; component values are saved only where they diverge."
+          "insert": "Saved state stores every scalar rail setting for full restoration, while component JSON files stay sparse."
         }
       ],
       "children": []
@@ -734,7 +744,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The repository copy is the durable authority. Browser-local state is a cache and a fallback, and never overrides settings loaded from the repository."
+          "insert": "The repo copy is the durable authority. Browser-local state acts as a cache and fallback, never overriding values loaded from the repo."
         }
       ],
       "children": []
@@ -745,7 +755,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A fresh browser profile hydrates from the repository Default before autosave engages."
+          "insert": "A fresh browser profile hydrates from the repo Default before autosave engages."
         }
       ],
       "children": []
@@ -756,7 +766,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A theme-locked serve applies the Global theme unconditionally, or the repository Default when it serves no Global theme. It hides the rail and rejects theme writes. A static export is read-only."
+          "insert": "A theme-locked serve applies the active theme unconditionally, hides the style rail, and rejects theme writes."
         }
       ],
       "children": []
@@ -780,7 +790,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Registered colors, typography, global radius, document layout values, and component tokens may follow a theme. System UI structure stays fixed. Unregistered widths, row geometry, visibility breakpoints, and interaction framing do not become theme values. The fixed structure keeps every theme recognizable as the same tool."
+          "insert": "Registered colors, typography, global radius, document layout metrics, and component tokens follow the active theme. Unregistered chrome widths, row geometry, breakpoints, and interaction framing stay fixed so every project looks like the same tool."
         }
       ],
       "children": []
@@ -793,7 +803,18 @@
       },
       "text": [
         {
-          "insert": "Why"
+          "insert": "Design Rationale"
+        }
+      ],
+      "children": []
+    },
+    "b-them-why-lead": {
+      "id": "b-them-why-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Four principles shape the theme boundary."
         }
       ],
       "children": []
@@ -901,7 +922,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The owner wants one reading look across all projects. Per-repository themes drifted apart, and a change tuned in one project stayed hidden from the others."
+          "insert": "Sharing one Global theme keeps every project visually consistent without copying edits across repos."
         }
       ],
       "children": []

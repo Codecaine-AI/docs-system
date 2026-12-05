@@ -19,13 +19,16 @@
         "b-cmed-media-lead",
         "b-cmed-media-video",
         "b-cmed-media-image",
+        "b-cmed-media-html",
         "b-cmed-rule-h",
+        "b-cmed-rule-lead",
         "b-cmed-rule-inline",
         "b-cmed-rule-viewer",
         "b-cmed-rule-file",
         "b-cmed-rule-video",
         "b-cmed-rule-image",
         "b-cmed-why-h",
+        "b-cmed-why-lead",
         "b-cmed-why-reading",
         "b-cmed-why-exploration",
         "b-cmed-why-host",
@@ -39,7 +42,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Canvas and media define how visual artifacts sit in the document's reading flow. A "
+          "insert": "Canvas and media define how visual artifacts sit inside the reading flow. A "
         },
         {
           "insert": "canvas",
@@ -51,10 +54,10 @@
           }
         },
         {
-          "insert": " is inert and image-like inline, then expands into an in-app viewer when a reader chooses to explore; "
+          "insert": " stays inert and image-like inline, then opens a full-screen viewer when clicked. "
         },
         {
-          "insert": "video",
+          "insert": "Video",
           "attributes": {
             "reference": {
               "kind": "doc",
@@ -63,7 +66,7 @@
           }
         },
         {
-          "insert": " and "
+          "insert": ", "
         },
         {
           "insert": "image",
@@ -75,7 +78,7 @@
           }
         },
         {
-          "insert": " keep medium-specific behavior. Their block-vocabulary pages own state schemas, actions, and agent renderers; this page owns the surrounding presentation and interaction contract."
+          "insert": ", sequence, HTML, and app embeds keep their medium-specific surfaces while sharing one viewer-motion contract."
         }
       ],
       "children": []
@@ -126,7 +129,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A bundle-local canvas sidecar in the docs repo remains the source of truth for reading and editing."
+          "insert": "A bundle-local canvas sidecar in the docs repo stays the source of truth for reading and editing."
         }
       ],
       "children": []
@@ -218,7 +221,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Images and videos stay in the document instead of passing through the canvas viewer:"
+          "insert": "Media and HTML embeds stay in the document with medium-specific controls rather than routing through the canvas viewer."
         }
       ],
       "children": []
@@ -245,7 +248,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Known providers supply their player, local files use native playback, and other URLs remain links."
+          "insert": "YouTube, Vimeo, and Loom URLs load provider players, local files use native playback, and other URLs stay links."
         }
       ],
       "children": []
@@ -286,6 +289,33 @@
       ],
       "children": []
     },
+    "b-cmed-media-html": {
+      "id": "b-cmed-media-html",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Sequence and HTML",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "b-cmed-media-html-detail"
+      ]
+    },
+    "b-cmed-media-html-detail": {
+      "id": "b-cmed-media-html-detail",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Sequence diagrams and sandboxed HTML frames preview inline (HTML caps at min(600px, 70vh)) and share the non-modal full-screen viewer shell."
+        }
+      ],
+      "children": []
+    },
     "b-cmed-rule-h": {
       "id": "b-cmed-rule-h",
       "type": "heading",
@@ -294,7 +324,18 @@
       },
       "text": [
         {
-          "insert": "The Rule"
+          "insert": "Surface Rules"
+        }
+      ],
+      "children": []
+    },
+    "b-cmed-rule-lead": {
+      "id": "b-cmed-rule-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Five rules govern inline previews, full-screen exploration, sidecar ownership, video, and images."
         }
       ],
       "children": []
@@ -324,7 +365,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The inline rendered diagram is inert. It does not expose object focus or capture object clicks, drag, pan, or zoom; the whole surface opens the viewer."
+          "insert": "The inline rendered diagram is inert without object focus, drag, pan, or zoom. Clicking the surface opens the full-screen viewer."
         }
       ],
       "children": []
@@ -357,7 +398,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Annotation targeting is the one inline-interactivity exception. Object clicks remain live only while the reader is choosing a canvas target; the separate maximize action stays available."
+          "insert": "Annotation targeting is the only inline-interactivity exception, enabling object clicks while the reader picks a canvas target. The maximize button stays available."
         }
       ],
       "children": []
@@ -400,7 +441,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Plain drag and wheel pan. Pinch or a modified wheel gesture zooms. Zoom-out, zoom-level-to-100%, and zoom-in controls remain over the diagram."
+          "insert": "Plain drag and wheel pan, while pinch or modified wheel zooms. Overlay buttons adjust zoom out, reset to 100%, and zoom in."
         }
       ],
       "children": []
@@ -411,7 +452,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The dialog owns the only header; the viewer remains a bare diagram surface. Canvas preview and exploration never nest Studio or another canvas application in an iframe."
+          "insert": "The dialog owns the only header while the viewer stays a bare diagram surface. Canvas exploration never nests Studio inside an iframe."
         }
       ],
       "children": []
@@ -661,7 +702,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The editor treats the block as an atom and provides no in-place props surface."
+          "insert": "The editor treats single images as read-only atoms with no in-place props editor."
         }
       ],
       "children": []
@@ -694,7 +735,18 @@
       },
       "text": [
         {
-          "insert": "Why"
+          "insert": "Design Rationale"
+        }
+      ],
+      "children": []
+    },
+    "b-cmed-why-lead": {
+      "id": "b-cmed-why-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Five goals keep visual embeds calm during reading and accurate during editing."
         }
       ],
       "children": []
@@ -748,7 +800,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A same-window viewer preserves scroll position for inspection. Studio opens separately because editing is a longer-lived task and the document remains useful for comparison."
+          "insert": "A same-window viewer keeps scroll position during inspection. Studio opens in a new tab so the document stays visible for comparison."
         }
       ],
       "children": []

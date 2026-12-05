@@ -1,17 +1,21 @@
-Tokens are the visual contract between palette, theme, and rendered surface. They define how mode-aware colors, shared sharpness, component rules, and fixed geometry reach consumers. This page owns the shared contract. Per-block appearance remains in the Block vocabulary.
+Tokens define the visual contract between palette, theme, and rendered surface. They carry mode-aware colors, shared corner sharpness, component rules, and coupled row metrics to every consumer. Per-block appearance stays in Block vocabulary.
 
 ## Structure
 
+Four layers carry raw design-system values to components without mode branches.
+
 | Layer | Owns | Example |
 | --- | --- | --- |
-| Palette | Raw light and dark values | --color-accent-blue |
-| Semantic tokens | Surface and component meaning | --docs-editor-accent |
-| Consumers | Rendered use without mode branches | var(--docs-editor-accent, #2383e2) |
-| Theme and rail sources | Registered replacements for semantic values | Inline rail values outrank theme values |
+| Palette | Raw light and dark values from @codecaine-ai/design-system | --palette-accent |
+| Semantic tokens | Surface, role, and component meaning | --docs-editor-accent |
+| Consumers | Rendered styles without mode branches | var(--docs-editor-accent, #2383e2) |
+| Theme and rail sources | Registered overrides for semantic values | Inline rail values outrank theme values |
 
-## The Rule
+## Token Rules
 
 ### Semantic Before Consumption
+
+Every visual value enters components through a named semantic token.
 
 - Raw colors stay in the palette.
 
@@ -21,25 +25,20 @@ Tokens are the visual contract between palette, theme, and rendered surface. The
 
 - Zebra and rule tokens belong to the component or shared surface whose geometry they control. Similar values do not create shared ownership.
 
-### One Sharpness Scale
+### One Corner Radius
 
-The base semantic contract and token registry set `--radius` to 8px and expose a 0–16px range in 1px steps. The stock defaults, which the Global theme starts from, keep 8px. General UI corners derive from this one sharpness scale.
+The semantic contract sets `--radius` to `var(--ds-radius-base)` (2px at stock) and exposes a 0 to 16px range in 1px steps. Every Tailwind `rounded-*` step and component corner token resolves directly to `var(--radius)`.
 
-| Role | Derivation |
+| Role | Resolution |
 | --- | --- |
-| Small / medium / large | calc(var(--radius) - 4px) / calc(var(--radius) - 2px) / var(--radius) |
-| Extra large / double extra large | calc(var(--radius) + 4px) / calc(var(--radius) + 8px) |
-| Structured-table handle | max(0px, calc(var(--radius) - 5px)) |
-| Block highlight | max(0px, calc(var(--radius) - 2px)) |
-| Drop cursor | max(0px, calc(var(--radius) - 6px)) |
+| Tailwind rounded-xs through rounded-4xl | var(--radius) (2px at stock) |
+| Block frames (code, table, callout, image, video, file-tree) | var(--radius) |
+| Structured-table handle | var(--docs-table-handle-radius) -> var(--radius) |
+| Block highlight and drop cursor | var(--docs-highlight-radius) and var(--docs-dropcursor-radius) -> var(--radius) |
 
-- Only semantic shape and geometry are exempt.
+Only pills and circles (`rounded-full`) and canvas shape geometry stay exempt from `--radius`.
 
-  - Pills and circles keep complete rounding because the radius defines their identity.
-
-  - Canvas corners remain shape geometry rather than application sharpness.
-
-> **Named deviation: Classic theme interaction radii** — The `docs-system-classic` repo theme selects a 4px radius and sets the block-highlight and drop-cursor radii to 1px through dedicated rail values. Those two effective radii do not follow their global derivations while the overrides are present. The structured-table handle remains derived and resolves to 0px at 4px. The stock defaults set no such overrides, so at 8px the block highlight resolves to 6px and the drop cursor to 2px.
+> **Named deviation** — The `docs-system-classic` repo theme sets a 4px global radius and overrides highlight and drop-cursor radii to 1px. Stock defaults and `themes/default` keep every corner at 2px.
 
 ### Editor Accent
 
@@ -47,17 +46,19 @@ The fixed semantic token `--docs-editor-accent` gives selection outlines, drop i
 
 | Mode | Value |
 | --- | --- |
-| Light | rgb(0, 120, 223) |
-| Dark | rgb(82, 156, 202) |
+| Light (--ds-light-color-accent) | #0078df |
+| Dark (--ds-dark-color-accent) | #4493f8 |
 | Host-neutral consumer fallback | #2383e2 |
 
-> **Boundary: Editor accent is not a theme key** — `--docs-editor-accent` is a semantic token, not a theme-folder key. The closed theme registry does not include it.
+> **Boundary: Editor accent is not a theme key** — `--docs-editor-accent` resolves through `--docs-accent` and stays outside `THEME_TOKEN_REGISTRY`, so themes cannot override editor chrome accent independently.
 
-### Fixed Geometry
+### Coupled Row Geometry
 
-The code block uses a 20px line height as a surface contract. Numbered rows, zebra periods, gutters, and annotation overlays share that metric, so it is deliberately not a theme knob.
+The code block locks line rows, zebra stripes, gutters, and annotation overlays to one token: `--docs-code-line-height` (stock 21px from `--ds-line-height-code`). All four layers read that token together so overlays stay aligned when the value changes.
 
-## Why
+Three principles keep tokens predictable across modes and components.
+
+## Design Rationale
 
 - **Mode changes stop at the semantic layer**
 
@@ -69,4 +70,4 @@ The code block uses a 20px line height as a surface contract. Numbered rows, zeb
 
 - **Geometry stays fixed when interaction depends on it**
 
-  - Overlay coordinates remain aligned with the content they explain.
+  - Sharing one row-height token keeps annotation overlays aligned with code rows at every scale.

@@ -1,10 +1,12 @@
-Editor design is the contract for the workbench's designed human surface: what any implementation must present and how it must feel to use. It owns the reading frame and the system UI around and between blocks; each block family's own appearance and editing behavior remains in Block vocabulary. The contract covers reading, editing, styling, shared visuals, and canvas and media behavior.
+Editor design defines the contract for the workbench's human surface: what any implementation presents and how it feels to use. It owns the reading frame and the system UI around and between blocks. Each block family's own appearance and editing behavior stays in Block vocabulary.
 
-## The Surface Contracts
+## Surface Contracts
+
+Six sub-contracts divide the surface by user responsibility.
 
 - Reading Surface
 
-  - The document column, page title, numbered navigation, reference peek, and backlinks footer.
+  - Layout lanes, page title, numbered sidebar, reference peek, backlinks footer, and PDF export.
 
 - Editing Interactions
 
@@ -16,12 +18,16 @@ Editor design is the contract for the workbench's designed human surface: what a
 
 - Visual System
 
-  - The token, typography, font, and theme decisions shared across the designed surface.
+  - Design tokens, typography, fonts, themes, code colors, block widths, and text measurement.
 
 - Canvas and Media
 
-  - The inline and expanded viewing behavior for canvas, image, and video content.
+  - Inline and expanded viewing for canvas, sequence, image, image-grid, video, HTML, and app embeds.
+
+- Copy and Paste
+
+  - Block clipboard round-trips, structured markdown paste, and inline paste behavior.
 
 ## Capability Degradation
 
-The designed surface degrades by capability, not by error. Every host-dependent power (persistence, annotation writes, live change events, theme writes, asset upload) is a supplied capability, and an absent capability removes its affordances instead of failing. A static export is the limit case: the same surface with no write capabilities renders the same documents read-only, with editing, annotation composing, live updates, and theme authoring simply absent rather than broken.
+The surface degrades by capability, not by error. Every host-dependent feature (persistence, annotation writes, live events, theme writes, asset upload, and PDF export) arrives as an optional capability. When a host omits a capability, the workbench removes that control instead of failing. Static exports omit all write methods on `DocsClient`, so the same surface renders read-only without broken controls.

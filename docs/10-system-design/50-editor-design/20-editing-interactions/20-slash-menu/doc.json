@@ -13,7 +13,11 @@
         "b-slsh-structure-heading",
         "b-slsh-trigger",
         "b-slsh-membership-table",
-        "b-slsh-geometry",
+        "b-slsh-geometry-h",
+        "b-slsh-geometry-lead",
+        "b-slsh-geometry-panel",
+        "b-slsh-geometry-row",
+        "b-slsh-geometry-placement",
         "b-slsh-rule-heading",
         "b-slsh-curated",
         "b-slsh-registry",
@@ -22,6 +26,7 @@
         "b-slsh-filter",
         "b-slsh-omissions",
         "b-slsh-why-heading",
+        "b-slsh-why-lead",
         "b-slsh-why-borrow",
         "b-slsh-why-vocabulary"
       ]
@@ -82,23 +87,29 @@
       },
       "children": []
     },
-    "b-slsh-geometry": {
-      "id": "b-slsh-geometry",
-      "type": "list-item",
+    "b-slsh-geometry-h": {
+      "id": "b-slsh-geometry-h",
+      "type": "heading",
+      "props": {
+        "level": 3
+      },
+      "text": [
+        {
+          "insert": "Menu Geometry"
+        }
+      ],
+      "children": []
+    },
+    "b-slsh-geometry-lead": {
+      "id": "b-slsh-geometry-lead",
+      "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "Menu Geometry",
-          "attributes": {
-            "bold": true
-          }
+          "insert": "The floating panel uses fixed dimensions from the AFFiNE command model."
         }
       ],
-      "children": [
-        "b-slsh-geometry-panel",
-        "b-slsh-geometry-row",
-        "b-slsh-geometry-placement"
-      ]
+      "children": []
     },
     "b-slsh-geometry-panel": {
       "id": "b-slsh-geometry-panel",
@@ -106,7 +117,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The panel is 280px wide and scrolls past a 390px maximum height. Padding is 8px on the top, bottom, and left and 4px on the right."
+          "insert": "The panel is 280px wide and scrolls past a 390px maximum height, with 8px top, bottom, and left padding and 4px right padding."
         }
       ],
       "children": []
@@ -128,7 +139,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The panel starts 6px below the query range. A submenu starts 12px from its parent row and flips when the available space is tight."
+          "insert": "The panel opens 6px below the query range. A submenu opens 12px from its parent row and flips when space is tight."
         }
       ],
       "children": []
@@ -141,7 +152,7 @@
       },
       "text": [
         {
-          "insert": "The Rule"
+          "insert": "Menu Rules"
         }
       ],
       "children": []
@@ -156,7 +167,7 @@
       },
       "text": [
         {
-          "insert": "The slash menu is an authoring policy, not an inventory of every registered block type. A type earns a command only when a blank instance should be user-insertable."
+          "insert": "The slash menu is an authoring policy, not an inventory of every registered block type. A type earns a command only when users insert blank instances directly."
         }
       ],
       "children": []
@@ -167,7 +178,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The type registry described in "
+          "insert": "The type registry in "
         },
         {
           "insert": "Block design",
@@ -179,7 +190,7 @@
           }
         },
         {
-          "insert": " and slash-menu membership are separate contracts. Registering a type does not add a command."
+          "insert": " and slash-menu membership stay separate contracts. Registering a type adds no slash command automatically."
         }
       ],
       "children": []
@@ -293,7 +304,7 @@
       "props": {},
       "text": [
         {
-          "insert": "When text remains before the slash, the new block lands immediately after the current block as a true sibling. It never enters the current block's child slot."
+          "insert": "When text stays before the slash, the new block lands right after the current block as a true sibling. It never enters the child slot."
         }
       ],
       "children": []
@@ -352,9 +363,7 @@
       "children": [
         "b-slsh-omissions-deliberate",
         "b-slsh-omissions-table",
-        "b-slsh-omissions-video",
-        "b-slsh-omissions-process-outline",
-        "b-slsh-omissions-structural"
+        "b-slsh-omissions-video"
       ]
     },
     "b-slsh-omissions-deliberate": {
@@ -363,7 +372,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Sequence and state-shape are deliberately absent."
+          "insert": "Data and diagram types (sequence, state-shape, interaction-surface, file-tree, stack, call-stack, component-tree, pseudocode, file-explorer, chart, and app-embed) enter through typed operations rather than blank inserts."
         }
       ],
       "children": []
@@ -374,7 +383,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Structured-table is absent. It enters through typed agent operations or existing document content."
+          "insert": "Structured-table and process-outline enter through typed operations or existing page content, then edit in place."
         }
       ],
       "children": []
@@ -385,29 +394,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Video is absent because its authoring path is content-driven: provider URL paste or drop, or a host-backed video file drop."
-        }
-      ],
-      "children": []
-    },
-    "b-slsh-omissions-process-outline": {
-      "id": "b-slsh-omissions-process-outline",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Process Outline is absent."
-        }
-      ],
-      "children": []
-    },
-    "b-slsh-omissions-structural": {
-      "id": "b-slsh-omissions-structural",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "File-tree and interaction-surface are absent."
+          "insert": "Video uses a content-driven path: paste or drop a provider URL, or drop a video file onto a host with upload support."
         }
       ],
       "children": []
@@ -420,7 +407,18 @@
       },
       "text": [
         {
-          "insert": "Why"
+          "insert": "Design Rationale"
+        }
+      ],
+      "children": []
+    },
+    "b-slsh-why-lead": {
+      "id": "b-slsh-why-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Two principles keep the command list predictable."
         }
       ],
       "children": []
@@ -459,7 +457,7 @@
       "props": {},
       "text": [
         {
-          "insert": "AFFiNE supplies the interaction precedent, not a second editor architecture. The document's block structure and editor runtime remain authoritative."
+          "insert": "AFFiNE supplies the interaction precedent, not a second editor architecture. The document's block tree and editor runtime stay authoritative."
         }
       ],
       "children": []
@@ -486,7 +484,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Curated membership keeps the authoring vocabulary opinionated while the registered block contract remains broader."
+          "insert": "Curated membership keeps the human authoring menu small while the registered block vocabulary stays broader."
         }
       ],
       "children": []
