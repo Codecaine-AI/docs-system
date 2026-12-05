@@ -37,7 +37,8 @@ export const blockAttrs = {
   // changed-flash.ts decoration instead.
   // It also renders `id="block:<id>"` (descriptor-helpers.ts `blockPlaceId`),
   // in the node's DOM from the start, so a screen-capture tool can read the
-  // block id through accessibility. Paste reads only `data-block-id`.
+  // block id through accessibility. Copy drops that id (block-paste.ts
+  // `ClipboardSerializer`), and paste reads only `data-block-id`.
   blockId: {
     default: null as string | null,
     parseHTML: (element: HTMLElement) => element.getAttribute("data-block-id"),

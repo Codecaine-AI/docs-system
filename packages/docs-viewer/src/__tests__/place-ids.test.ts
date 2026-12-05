@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "bun:test";
+import { AllSelection } from "@tiptap/pm/state";
 import type { DocBlock, DocDocument } from "@codecaine-ai/docs-model/doc-schema";
 import { componentHtml } from "../effect-ui/testing/mount";
 import { DocBlockRenderer } from "../render/DocBlockRenderer";
@@ -64,6 +65,19 @@ describe("place ids", () => {
       expect([id, element?.tagName]).toEqual([id, editorTag]);
       expect(placeIdsUp(element).slice(-2)).toEqual([`block:${id}`, "doc:doc-place-ids"]);
     }
+  });
+
+  it("copied editor HTML keeps data-block-id and carries no place id", async () => {
+    const mounted = await mountEditor({ document: page, onApplyOps: async () => ({ ok: true }) });
+    const { view } = mounted.editor()!;
+    view.dispatch(view.state.tr.setSelection(new AllSelection(view.state.doc)));
+    const { dom } = view.serializeForClipboard(view.state.selection.content());
+    const blockIds = [...dom.querySelectorAll("[data-block-id]")].map((element) => element.getAttribute("data-block-id"));
+    expect(blockIds).toEqual(expect.arrayContaining(["p1", "h1", "li1", "t1"]));
+    const placeIds = [...dom.querySelectorAll("[id]")].map((element) => element.id).filter((id) => /^(block|doc):/.test(id));
+    expect(placeIds).toEqual([]);
+    // The live editor DOM still names each block.
+    expect(mounted.container.querySelector('[id="block:t1"]')).not.toBeNull();
   });
 
   it("two pages that hold the same block id give two different pages", async () => {
