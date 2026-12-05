@@ -27,7 +27,7 @@ The lint engine in `docs-model` and the STE rules in `docs-style` check every pa
 | `structure.list-item-sentences` | List item with 3 or more sentences (Gate) | Keep one sentence and nest details as sub-bullets |
 | `structure.heading-title-case` | Heading not in Title Case (Gate) | Capitalize major words and first and last words |
 | `structure.label-colon-opener` | Short label-and-colon opener or lead-in (Gate) | Write a full sentence or use bold-label parents |
-| `structure.lone-label-parent` | Single label parent or leadless label groups (Gate) | Promote items directly or use H3 headings |
+| `structure.lone-label-parent` | Single label parent or leadless label groups (Advisory) | Promote items directly or use H3 headings |
 | `structure.split-ordered-list` | Block interrupting a numbered list (Gate) | Nest the block inside the step above it |
 | `structure.callout-focus` | Callout over 2 sentences or redundant title (Gate) | Keep one message in 1 to 2 sentences |
 | `structure.sequence-bullets` | Unordered bullets opening with order words (Gate) | Convert to a numbered list and drop order words |

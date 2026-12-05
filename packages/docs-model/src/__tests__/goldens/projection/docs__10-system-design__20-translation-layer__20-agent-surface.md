@@ -244,8 +244,9 @@ advisory?: Issue[]  # Non-blocking findings, pre-existing legacy debt, suppresse
 **Core Agent MCP Operations**
 
 ```
-[action] docs_begin(project: string) -> { ok: true, task_id: string, snapshot_id: string }  # Start a pinned editing task, return task_id and the compact inline authoring_guide, and unlock writes and asset uploads at once.
-  project: string  # Project ID discovered from docs_capabilities.
+[action] docs_begin(project?: string, thread_id?: string) -> { ok: true, task_id: string, snapshot_id: string, topics_read: [], authoring_guide: string }  # Start a pinned editing task, return task_id, snapshot_id, an empty topics_read list, and the compact inline authoring_guide, and unlock writes and asset uploads at once.
+  project?: string  # Optional project ID discovered from docs_capabilities. Picks the server in remote mode.
+  thread_id?: string  # Optional T3 thread ID when the harness does not pass T3CODE_THREAD_ID.
   Example call:
     docs_begin({ project: "docs-system" })
 [query] docs_guidance(task_id: string, topic: string) -> { ok: true, topic: string, guidance: string }  # Read a guidance topic under task_id. Topic style is optional deep reference, and only sequence-writing gates sequence writes.

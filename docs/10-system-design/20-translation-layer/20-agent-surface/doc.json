@@ -275,16 +275,22 @@
         "operations": [
           {
             "name": "docs_begin",
-            "description": "Start a pinned editing task, return task_id and the compact inline authoring_guide, and unlock writes and asset uploads at once.",
+            "description": "Start a pinned editing task, return task_id, snapshot_id, an empty topics_read list, and the compact inline authoring_guide, and unlock writes and asset uploads at once.",
             "params": [
               {
                 "name": "project",
                 "type": "string",
-                "required": true,
-                "description": "Project ID discovered from docs_capabilities."
+                "required": false,
+                "description": "Optional project ID discovered from docs_capabilities. Picks the server in remote mode."
+              },
+              {
+                "name": "thread_id",
+                "type": "string",
+                "required": false,
+                "description": "Optional T3 thread ID when the harness does not pass T3CODE_THREAD_ID."
               }
             ],
-            "returns": "{ ok: true, task_id: string, snapshot_id: string }",
+            "returns": "{ ok: true, task_id: string, snapshot_id: string, topics_read: [], authoring_guide: string }",
             "exampleCall": "docs_begin({ project: \"docs-system\" })",
             "kind": "action"
           },

@@ -190,7 +190,7 @@
           }
         },
         {
-          "insert": " writes, which the service refuses until the task reads that topic or topic "
+          "insert": " writes. The service refuses those writes until the task reads that topic, reads topic "
         },
         {
           "insert": "all",
@@ -199,7 +199,7 @@
           }
         },
         {
-          "insert": "."
+          "insert": ", or receives the matching micro-card."
         }
       ],
       "children": []
@@ -1809,7 +1809,7 @@
           }
         },
         {
-          "insert": ". It holds the sequence language page with its column order and writing rules, and the sequence design decisions. The service refuses "
+          "insert": " with the sequence language, column order, writing rules, and design decisions. The service gates "
         },
         {
           "insert": "docs_sequence_set_program",
@@ -1818,25 +1818,7 @@
           }
         },
         {
-          "insert": ", and "
-        },
-        {
-          "insert": "docs_component_create",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " with "
-        },
-        {
-          "insert": "component",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " "
+          "insert": " and new "
         },
         {
           "insert": "sequence",
@@ -1845,7 +1827,16 @@
           }
         },
         {
-          "insert": ", until the task reads the topic or topic "
+          "insert": " sidecars in "
+        },
+        {
+          "insert": "docs_component_create",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". A task unlocks them by reading this topic, reading topic "
         },
         {
           "insert": "all",
@@ -1854,10 +1845,19 @@
           }
         },
         {
-          "insert": ". The refusal names its recovery call, "
+          "insert": ", or receiving the "
         },
         {
-          "insert": "docs_guidance",
+          "insert": "sequence",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " micro-card via "
+        },
+        {
+          "insert": "docs_component_read",
           "attributes": {
             "code": true
           }
@@ -1872,7 +1872,16 @@
           }
         },
         {
-          "insert": " and topic "
+          "insert": ". The first refusal attaches that micro-card inline to unlock the retry, and names "
+        },
+        {
+          "insert": "docs_guidance",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " with topic "
         },
         {
           "insert": "sequence-writing",

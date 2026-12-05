@@ -352,6 +352,7 @@ export function createInteractionService(options: { env?: Env; managed?: boolean
   const properties=inputSchema.properties as object;
   const out=outputSchema?{outputSchema}:{};
   if(name==='docs_check')return {name,description:`${description} Include task_id to block on style violations this task introduced.`,inputSchema:{...inputSchema,properties:{...properties,task_id:string}},...out};
+  if(name==='docs_component_read')return {name,description:`${description} Include task_id to receive the component's XML micro-card once per task and unlock sequence writes for a sequence block.`,inputSchema:{...inputSchema,properties:{...properties,task_id:string}},...out};
   const mutation=!MUTATION_READS.has(name);
   const sequence=requiredTopics(name).includes('sequence-writing')?' A sequence write also requires reading docs_guidance topic "sequence-writing" or receiving the sequence micro-card (via docs_component_read with task_id, or inline on a first write refusal).':'';
   return {name,description:mutation?`${description} Call docs_begin first and include task_id.${sequence}`:description,inputSchema:mutation?{...inputSchema,properties:{...properties,task_id:string},required:[...(inputSchema.required as string[]??[]),'task_id']}:inputSchema,...out};

@@ -355,7 +355,7 @@ const SEQUENCE_UNITS: readonly UnitSpec[] = [
   {
     id: "sequence.workflow.guide", kind: "step", file: "SKILL.md", lines: [48, 48], scenario: "draw-sequence", destination: sequenceWriting,
     text: "3. Read `references/language.md` before you write a program. Read `references/design-decisions.md` before you change how a diagram is built. Reading `docs_guidance` topic `sequence-writing` or receiving the `sequence` micro-card (via `docs_component_read` with `task_id` or inline on a first write refusal) unlocks sequence writes for the task.",
-    anchors: ["Read `docs_guidance` topic `sequence-writing` with your `task_id` before you write a program", "The docs server refuses `docs_sequence_set_program` and a new sequence sidecar until the task reads it", "Read these decisions before you change how a diagram is built"],
+    anchors: ["Read `docs_guidance` topic `sequence-writing` with your `task_id` before you write a program", "unlock sequence writes via the `sequence` micro-card (from `docs_component_read` with `task_id`, or attached inline on a first write refusal for retry)", "The docs server refuses `docs_sequence_set_program` and a new sequence sidecar until the task reads the topic or receives the micro-card", "Read these decisions before you change how a diagram is built"],
     behavior: { tools: ["docs_guidance", "docs_sequence_set_program"], refusal: SEQUENCE_WRITING_REFUSAL },
   },
   {

@@ -139,6 +139,12 @@ export function trimLintedSequenceWritingGuide(guide: string): string {
     "",
     "manual findings reminder",
   );
+  out = replaceRequired(
+    out,
+    "  - Read `docs_guidance` topic `sequence-writing` with your `task_id` before you write a program. The docs server refuses `docs_sequence_set_program` and a new sequence sidecar until the task reads it.",
+    "  - Read `docs_guidance` topic `sequence-writing` with your `task_id` before you write a program, or unlock sequence writes via the `sequence` micro-card (from `docs_component_read` with `task_id`, or attached inline on a first write refusal for retry). The docs server refuses `docs_sequence_set_program` and a new sequence sidecar until the task reads the topic or receives the micro-card.",
+    "sequence write unlock rule",
+  );
   return out;
 }
 
@@ -301,7 +307,7 @@ function splitTopics(snapshot: Pick<GuidanceSnapshot, "text">): { topics: Guidan
       const doc = page(standards, bundle);
       return { topic: standardsTopic(bundle), title: `${doc.title} Standard`, covers: STANDARDS_COVERS[bundle] ?? `${doc.title} standard.`, text: [standards[0]!, ...doc.lines, standards.at(-1)!].join("\n") };
     }),
-    { topic: "sequence-writing", title: "Sequence Writing", covers: "The sequence language, column order, the writing rules for sequence programs, and the sequence design decisions. Required once per task before a sequence program or a new sequence sidecar.", text: section("sequence_writing").join("\n") },
+    { topic: "sequence-writing", title: "Sequence Writing", covers: "The sequence language, column order, the writing rules for sequence programs, and the sequence design decisions. Reading this topic or receiving the sequence micro-card (via docs_component_read with task_id or inline on a first write refusal) unlocks sequence writes once per task.", text: section("sequence_writing").join("\n") },
     ...CHART_GUIDES.map(guide => {
       // Each chart topic is its one page inside the section's opening and closing lines.
       const start = chart.indexOf(`<chart_guide topic="${guide.topic}">`);
