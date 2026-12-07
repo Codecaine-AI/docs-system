@@ -1,6 +1,7 @@
 import type { View } from "@effect/ui";
 import type { Html } from "@effect/ui/html";
 import type { DocsTreeNode } from "@codecaine-ai/docs-viewer/client";
+import { docPlaceId } from "@codecaine-ai/docs-viewer/place-ids";
 import { cn } from "@codecaine-ai/docs-viewer/ui/cn";
 import { ChevronDownIcon, ChevronRightIcon, FileTextIcon } from "../../../../../../../../../docs-viewer/src/effect-ui/icons";
 import { FolderIcon, PlainIcon } from "../../../../../../_lib/icons";
@@ -104,8 +105,10 @@ export const TreeNode = <M>(h: Html.H<M>, options: TreeNodeOptions<M>): TreeView
               .on("click", options.onToggle(node.path))
               .children(open ? PlainIcon(ChevronDownIcon(h, { class: "h-3 w-3" })) : PlainIcon(ChevronRightIcon(h, { class: "h-3 w-3" })))
             : h.span.class("w-3 shrink-0"),
+          // The link opens the doc page, so it names the doc as the page root does: `doc:<id>`.
           h.a
             .attrs({
+              id: docPlaceId(node.docId),
               href: `#/${node.path}`,
               "data-docs-tree-kind": "bundle",
               "data-docs-tree-path": node.path,

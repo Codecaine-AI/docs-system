@@ -11,6 +11,7 @@
     "./pan-zoom": "./src/transitions/usePanZoom.ts",
     "./page-transition": "./src/transitions/PageTransition.ts",
     "./client": "./src/client.tsx",
+    "./place-ids": "./src/render/descriptor-helpers.ts",
     "./bundle-src": "./src/render/bundle-src.ts",
     "./doc-block-renderer": "./src/render/DocBlockRenderer.ts",
     "./doc-peek-panel": "./src/peek/DocPeekPanel.ts",
