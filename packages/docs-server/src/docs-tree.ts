@@ -42,6 +42,8 @@ export type DocsTreeNode = {
   name: string;
   path: string;
   kind: "dir" | "file" | "bundle";
+  /** A bundle's `doc.json` id, when it has one: the id its page names itself by (`doc:<id>`). */
+  docId?: string;
   children?: DocsTreeNode[];
 };
 
@@ -91,7 +93,7 @@ function pacer(): DocsWalkYield {
 }
 
 // Stays async: it yields to the event loop through the caller's Promise pacer; no failure of its own.
-async function walkListed(context: Walk, dir: DocsListedDir): Promise<{ nodes: DocsTreeNode[]; isBundle: boolean }> {
+async function walkListed(context: Walk, dir: DocsListedDir): Promise<{ nodes: DocsTreeNode[]; isBundle: boolean; docId?: string }> {
   const due = context.yieldIfDue();
   if (due) await due;
   const { exclude } = context;
@@ -116,6 +118,7 @@ async function walkListed(context: Walk, dir: DocsListedDir): Promise<{ nodes: D
           name: entry.name,
           path: childRel,
           kind: "bundle",
+          ...(child.docId ? { docId: child.docId } : {}),
           ...(child.nodes.length > 0 ? { children: child.nodes } : {}),
         });
       } else {
@@ -139,7 +142,20 @@ async function walkListed(context: Walk, dir: DocsListedDir): Promise<{ nodes: D
 
   dirs.sort((a, b) => a.name.localeCompare(b.name));
   files.sort((a, b) => a.name.localeCompare(b.name));
-  return { nodes: [...dirs, ...files], isBundle };
+  const docId = isBundle ? await bundleDocId(context.fs, dir) : undefined;
+  return { nodes: [...dirs, ...files], isBundle, ...(docId ? { docId } : {}) };
+}
+
+// Stays async: one guarded read; a missing, refused or unreadable doc.json means no id, never a failed walk.
+/** The `id` of the bundle's `doc.json`, so a tree row names the same doc its page does. */
+async function bundleDocId(fs: DocsFs, dir: DocsListedDir): Promise<string | undefined> {
+  try {
+    const doc: unknown = JSON.parse(await fs.readFile(dir.rel ? `${dir.rel}/${BUNDLE_FILE}` : BUNDLE_FILE, "utf8"));
+    const id = typeof doc === "object" && doc !== null ? (doc as { id?: unknown }).id : undefined;
+    return typeof id === "string" && id.length > 0 ? id : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /**

@@ -56,5 +56,5 @@ test('the managed runtime serves a registered project while the scan of one of i
   const { line } = await ready([process.execPath, join(PACKAGE_ROOT, 'src/managed-runtime.ts')], { CODECAINE_DOCS_RUNTIME_TOKEN: 'test-token', CODECAINE_DOCS_REGISTRY: join(state, 'projects.json'), CODECAINE_DOCS_BUILD: 'test' });
   const tree = await fetch(`http://127.0.0.1:${line.port}/projects/scratch-1/api/tree`, { headers: { authorization: 'Bearer test-token' } });
   expect(tree.status).toBe(200);
-  expect(await tree.json()).toEqual({ tree: [{ name: 'page', path: 'page', kind: 'bundle' }] });
+  expect(await tree.json()).toEqual({ tree: [{ name: 'page', path: 'page', kind: 'bundle', docId: 'page' }] });
 });

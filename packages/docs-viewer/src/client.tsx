@@ -40,6 +40,8 @@ export type DocsTreeNode = {
    * folder nests other docs.
    */
   kind: "dir" | "file" | "bundle";
+  /** A bundle's doc id, when its doc.json has one: the id its page names itself by (`doc:<id>`). */
+  docId?: string;
   children?: DocsTreeNode[];
 };
 

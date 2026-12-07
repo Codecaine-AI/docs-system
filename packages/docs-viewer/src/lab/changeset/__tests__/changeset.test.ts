@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import { checkPlaceIds } from "@codecaine-ai/design-system/place";
 import { UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Schema } from "effect";
@@ -152,6 +153,15 @@ describe("change-set model", () => {
 });
 
 describe("ChangeSetCard", () => {
+	it("names its change-set as the place a pointer on a document row climbs to", async () => {
+		const mounted = await mountCard({ changeset: fixture({ id: "chs_0042" }) });
+		const root = mounted.container;
+		const row = root.querySelector('[data-docs-lab-changeset-row="docs/10-architecture/20-north-star"]');
+		expect(row?.closest("[id]")?.id).toBe("changeset:chs_0042");
+		expect(checkPlaceIds(root)).toEqual([]);
+		await mounted.unmount();
+	});
+
 	it("renders document counts, stale state, and the current document row", async () => {
 		const changeset = fixture({
 			entries: [

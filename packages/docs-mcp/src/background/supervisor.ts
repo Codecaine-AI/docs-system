@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { createRegistrySaver, localBrowserRequest, mergeDiscovery, projectRoute, readRegistry, replyDiscovery, writeRegistry } from './registry';
-import { directoryHtml } from './home';
+import { directoryHtml, homeProjects } from './home';
 import { DESIGN_SYSTEM_PREFIX, designSystemAssets } from './design-system-assets';
 import { deviceSearchRoots, emptyDeviceScan, scanDevice, scanWarning, type DeviceScan } from './device-discovery';
 import { currentEnv, readSetting } from '../codecaine-env';
@@ -301,7 +301,7 @@ const handler = async (request: Request, host: Bun.Server<SocketData>): Promise<
     return proxyRuntime(request, url.pathname);
   }
   if (url.pathname === '/api/status') return Response.json(status(), { headers: { 'cache-control': 'no-store' } });
-  if (url.pathname === '/api/projects') return Response.json({ projects: registry.projects }, { headers: { 'cache-control': 'no-store' } });
+  if (url.pathname === '/api/projects') return Response.json({ projects: homeProjects(registry.projects) }, { headers: { 'cache-control': 'no-store' } });
   if (url.pathname === '/api/discovery') {
     if (request.method === 'GET') return Response.json(deviceScan, { headers: { 'cache-control': 'no-store' } });
     if (request.method !== 'POST') return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, POST' } });

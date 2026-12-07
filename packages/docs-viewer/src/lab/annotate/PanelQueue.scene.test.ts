@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import { checkPlaceIds } from "@codecaine-ai/design-system/place";
 import { UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Schema } from "effect";
@@ -48,6 +49,23 @@ const mount = (requests: ReadonlyArray<DocEditRequest>, extra: Partial<PanelQueu
 const texts = (root: ParentNode) => root.textContent ?? "";
 
 describe("PanelQueue", () => {
+	it("names each open card and done record by its annotation, and a request with none by nothing", async () => {
+		const open = { ...request, annotationId: "ann_0042" };
+		const done = { ...request, id: "request-2", alias: "R2", annotationId: "ann_0043", status: "resolved" as const };
+		const bare = { ...request, id: "request-3", alias: "R3", annotationId: undefined };
+		const mounted = await mount([open, done, bare]);
+		const root = mounted.container;
+		const idOf = (selector: string) => root.querySelector(selector)?.id;
+		expect([idOf('[data-docs-lab-session-card="R1"]'), idOf('[data-docs-lab-session-card="R3"]')]).toEqual(["annotation:ann_0042", ""]);
+		expect(checkPlaceIds(root)).toEqual([]);
+
+		one<HTMLButtonElement>(root, '[data-docs-lab-filter="done"]').click();
+		await mounted.settle();
+		expect(idOf('[data-docs-lab-session-record="R2"]')).toBe("annotation:ann_0043");
+		expect(checkPlaceIds(root)).toEqual([]);
+		await mounted.unmount();
+	});
+
 	it("filters open requests and completed records with accurate counts", async () => {
 		const completed = { ...request, id: "request-2", alias: "R2", status: "resolved" as const };
 		const mounted = await mount([request, completed]);

@@ -93,7 +93,7 @@ jobs:
           sequence 38e6d40c67bd1a0dbfc4275ebe283178cf6d0f7a # Uses the Core lockfile and provides SequenceDiagram.
           agent-kernel da62360f797c863859b2c4457c3e8f3a79479202 # Uses the Core lockfile for packages and examples.
           observatory 6897b5e38b0abdedc710dd751d8ef0ac47a83ea3 # Matches the Core member's Effect UI DevTools setup.
-          design-system 0f6fe2ea7aa910ba7fe42f47578b1350e0d11965 # Matches the Core lockfile's axe-core dependency.
+          design-system 8e82c2ce7e1c5aef097c0d28c04103d4d7b6ef53 # 0.2.2: the ./place subpath that docs-viewer and docs-mcp import. Same axe-core dependency as before.
           EOF
 
       # trace-viewer is private and docs-system never imports it, but an
@@ -193,7 +193,7 @@ jobs:
           sequence 38e6d40c67bd1a0dbfc4275ebe283178cf6d0f7a # Uses the Core lockfile and provides SequenceDiagram.
           agent-kernel da62360f797c863859b2c4457c3e8f3a79479202 # Uses the Core lockfile for packages and examples.
           observatory 6897b5e38b0abdedc710dd751d8ef0ac47a83ea3 # Matches the Core member's Effect UI DevTools setup.
-          design-system 0f6fe2ea7aa910ba7fe42f47578b1350e0d11965 # Matches the Core lockfile's axe-core dependency.
+          design-system 8e82c2ce7e1c5aef097c0d28c04103d4d7b6ef53 # 0.2.2: the ./place subpath that docs-viewer and docs-mcp import. Same axe-core dependency as before.
           EOF
 
       - name: Stub trace-viewer workspace packages
@@ -282,7 +282,7 @@ jobs:
           sequence 38e6d40c67bd1a0dbfc4275ebe283178cf6d0f7a # Uses the Core lockfile and provides SequenceDiagram.
           agent-kernel da62360f797c863859b2c4457c3e8f3a79479202 # Uses the Core lockfile for packages and examples.
           observatory 6897b5e38b0abdedc710dd751d8ef0ac47a83ea3 # Matches the Core member's Effect UI DevTools setup.
-          design-system 0f6fe2ea7aa910ba7fe42f47578b1350e0d11965 # Matches the Core lockfile's axe-core dependency.
+          design-system 8e82c2ce7e1c5aef097c0d28c04103d4d7b6ef53 # 0.2.2: the ./place subpath that docs-viewer and docs-mcp import. Same axe-core dependency as before.
           EOF
 
       - name: Stub trace-viewer workspace packages
