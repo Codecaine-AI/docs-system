@@ -7,6 +7,7 @@
 //               within each section.
 //   DOCK        pinned at the very bottom, chat-composer position: the
 //               whole-document input. Enter files a document note.
+import { placeAttrs } from "@codecaine-ai/design-system/place";
 import { Subscription, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Schema, Stream } from "effect";
@@ -148,6 +149,9 @@ const freshRows = (props: PanelQueueProps) => {
 	return { threadOpen: openAll(waiting), recordOpen: {}, replyDrafts: {}, waiting };
 };
 
+/** A row shows the annotation that drives its request: `annotation:<id>`. A request with no annotation gets no place id. */
+const annotationPlace = (request: DocEditRequest) => (request.annotationId ? placeAttrs("annotation", request.annotationId) : {});
+
 const MUTED = "text-[color:var(--docs-muted-foreground,var(--muted-foreground,#71717a))]";
 
 /**
@@ -276,6 +280,7 @@ const QueueRow = PanelQueueDef.fragment((h, entry: PanelQueueEntry, model: Panel
 	const waiting = request.status === "waiting";
 	const alias = request.alias;
 	return h.div
+		.attrs(annotationPlace(request))
 		.attr("data-docs-lab-session-card", alias)
 		.class(`group rounded-[var(--radius,2px)] border-l-2 px-1.5 py-1 transition-colors ${waiting ? "border-transparent" : "border-transparent hover:bg-[color:var(--ds-color-fill-hover)]"} ${target ? "cursor-pointer" : ""}`)
 		.style(waiting ? { borderLeftColor: "color-mix(in srgb, var(--annotation-thread-accent,#f59e0b) 60%, transparent)" } : {})
@@ -342,6 +347,7 @@ const RecordRow = PanelQueueDef.fragment((h, record: PanelQueueRecord, model: Pa
 	const alias = request.alias;
 	const undoReason = undoDisabledReason(h.props, alias);
 	return h.div
+		.attrs(annotationPlace(request))
 		.attr("data-docs-lab-session-record", alias)
 		.attr("data-docs-lab-record-state", record.stateLabel)
 		.class(`rounded-[var(--radius,2px)] px-1.5 py-1 text-[color:var(--docs-muted-foreground,var(--muted-foreground,#a1a1aa))] ${target ? "cursor-pointer hover:bg-[color:var(--ds-color-fill-hover)]" : ""}`)

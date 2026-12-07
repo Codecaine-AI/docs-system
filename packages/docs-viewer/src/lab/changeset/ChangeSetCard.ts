@@ -1,4 +1,5 @@
 // Slice: changeset
+import { placeAttrs } from "@codecaine-ai/design-system/place";
 import type { Html } from "@effect/ui/html";
 
 import {
@@ -49,6 +50,7 @@ export const ChangeSetCard = <M>(
 	const undoLabel = busy === "undoing" ? "Undoing…" : "Undo change-set";
 
 	return h.section
+		.attrs(placeAttrs("changeset", changeset.id))
 		.attr("data-docs-lab-changeset", changeset.id)
 		.class("flex flex-col gap-2 rounded-[var(--radius,2px)] border px-2.5 py-2")
 		.style({
