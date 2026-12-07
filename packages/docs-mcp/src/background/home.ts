@@ -1,7 +1,17 @@
 /** Serve the project directory with local filtering and progress for device registration. */
+import { placeAttrs } from '@codecaine-ai/design-system/place';
 import type { DocsProject } from '../discovery';
 
 const escape = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+/** A project card's place id, `project:<id>`, or none when a screen-capture tool would refuse the id. */
+const projectPlaceId = (project: DocsProject) => placeAttrs('project', project.id).id;
+
+const placeIdAttr = (project: DocsProject) => { const id = projectPlaceId(project); return id ? ` id="${escape(id)}"` : ''; };
+
+/** The projects `/api/projects` serves to the home page: each with the place id its card carries. */
+export const homeProjects = (projects: readonly DocsProject[]) =>
+  projects.map(p => { const placeId = projectPlaceId(p); return placeId ? { ...p, placeId } : p; });
+
 /**
  * The page links the design-system package at /@codecaine-ai/design-system/<package path>, which the
  * docs service serves from the package docs-mcp resolves (design-system-assets.ts): fonts.css, then the
@@ -12,7 +22,7 @@ const escape = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '
  * and 22px padding, and the status lines' 1.6 line height.
  */
 export function directoryHtml(projects: DocsProject[], version: string) {
-  const rows = [...projects].sort((a, b) => a.name.localeCompare(b.name) || a.root.localeCompare(b.root)).map(p => `<a class="project" href="/projects/${encodeURIComponent(p.id)}/docs/"><strong>${escape(p.name)}</strong><span>${escape(p.root)}</span><b aria-hidden="true">↗</b></a>`).join('');
+  const rows = [...projects].sort((a, b) => a.name.localeCompare(b.name) || a.root.localeCompare(b.root)).map(p => `<a class="project"${placeIdAttr(p)} href="/projects/${encodeURIComponent(p.id)}/docs/"><strong>${escape(p.name)}</strong><span>${escape(p.root)}</span><b aria-hidden="true">↗</b></a>`).join('');
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Codecaine Docs</title>
 <link rel="stylesheet" href="/@codecaine-ai/design-system/css/fonts.css"><link rel="stylesheet" href="/@codecaine-ai/design-system/dist/css/tokens-dark-first.css">
@@ -29,7 +39,7 @@ export function directoryHtml(projects: DocsProject[], version: string) {
 const search=document.getElementById('search'),list=document.getElementById('projects'),count=document.getElementById('count'),empty=document.getElementById('empty'),button=document.getElementById('scan'),scanStatus=document.getElementById('scan-status'),serviceStatus=document.getElementById('service-status');
 let signature='',refreshing=false,starting=false,autoStarted=false;
 function filter(){const query=search.value.trim().toLocaleLowerCase();let visible=0;for(const row of list.children){const matches=row.textContent.toLocaleLowerCase().includes(query);row.hidden=!matches;if(matches)visible++}count.textContent=query?visible+' of '+list.children.length+' projects':list.children.length+' projects';empty.hidden=visible>0;empty.textContent=query?'No projects match your search.':'No registered docs yet. Device discovery will add them here.'}
-function renderProjects(projects){const next=JSON.stringify(projects);if(next===signature)return;signature=next;const fragment=document.createDocumentFragment();projects.sort((a,b)=>a.name.localeCompare(b.name)||a.root.localeCompare(b.root));for(const p of projects){const row=document.createElement('a');row.className='project';row.href='/projects/'+encodeURIComponent(p.id)+'/docs/';const title=document.createElement('strong');title.textContent=p.name;const path=document.createElement('span');path.textContent=p.root;const arrow=document.createElement('b');arrow.textContent='↗';arrow.setAttribute('aria-hidden','true');row.append(title,path,arrow);fragment.append(row)}list.replaceChildren(fragment);filter()}
+function renderProjects(projects){const next=JSON.stringify(projects);if(next===signature)return;signature=next;const fragment=document.createDocumentFragment();projects.sort((a,b)=>a.name.localeCompare(b.name)||a.root.localeCompare(b.root));for(const p of projects){const row=document.createElement('a');row.className='project';if(p.placeId)row.id=p.placeId;row.href='/projects/'+encodeURIComponent(p.id)+'/docs/';const title=document.createElement('strong');title.textContent=p.name;const path=document.createElement('span');path.textContent=p.root;const arrow=document.createElement('b');arrow.textContent='↗';arrow.setAttribute('aria-hidden','true');row.append(title,path,arrow);fragment.append(row)}list.replaceChildren(fragment);filter()}
 function renderScan(scan){const busy=scan.phase==='scanning';button.disabled=busy||starting;button.textContent=busy?'Scanning device…':'Register docs on this device';scanStatus.textContent=busy?'Scanning · '+scan.folders+' folders checked · '+scan.added+' projects added':scan.phase==='complete'?'Device scan complete · '+scan.added+' projects added':scan.phase==='failed'?'Device scan failed. Use the button to retry.':scan.phase==='interrupted'?'Previous scan interrupted. Use the button to resume.':'Docs are discovered automatically on your first visit.';const details=document.getElementById('scan-details');details.hidden=!scan.skipped;document.getElementById('scan-summary').textContent=scan.skipped+' discovery notices';const warnings=document.getElementById('scan-warnings');warnings.replaceChildren(...scan.warnings.map(w=>{const li=document.createElement('li');li.textContent=w;return li}));if(scan.skipped>scan.warnings.length){const li=document.createElement('li');li.textContent='Showing the first '+scan.warnings.length+' notices.';warnings.append(li)}}
 async function startScan(){if(starting)return;starting=true;button.disabled=true;try{const response=await fetch('/api/discovery',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});if(!response.ok)throw new Error('Discovery could not start. Retry when the service is ready.');autoStarted=true;renderScan(await response.json())}catch(e){serviceStatus.hidden=false;serviceStatus.textContent=e.message}finally{starting=false;button.disabled=false;void refresh()}}
 async function refresh(){if(refreshing)return;refreshing=true;try{const responses=await Promise.all(['/api/projects','/api/discovery','/api/status'].map(url=>fetch(url,{cache:'no-store'})));if(responses.some(r=>!r.ok))throw new Error('Docs is reconnecting…');const [data,scan,status]=await Promise.all(responses.map(r=>r.json()));renderProjects(data.projects);renderScan(scan);serviceStatus.hidden=!status.error;serviceStatus.textContent=status.error?'Service update failed. The previous build is still running.':'';if(!autoStarted&&scan.phase==='idle'&&status.ready)void startScan()}catch(e){serviceStatus.hidden=false;serviceStatus.textContent=e.message}finally{refreshing=false}}

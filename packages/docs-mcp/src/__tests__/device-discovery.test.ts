@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import { emptyDeviceScan, scanDevice } from '../background/device-discovery';
 import { discoverProjects } from '../discovery';
 import { mergeDiscovery, readRegistry, writeRegistry } from '../background/registry';
-import { directoryHtml } from '../background/home';
+import { directoryHtml, homeProjects } from '../background/home';
+import { checkPlaceIds } from '@codecaine-ai/design-system/place';
 import { Window } from 'happy-dom';
 
 const document = { schemaVersion: 1, id: 'test', title: 'Test', root: 'root', blocks: { root: { id: 'root', type: 'paragraph', props: {}, children: ['p'] }, p: { id: 'p', type: 'paragraph', props: {}, text: [{ insert: 'Device docs.' }], children: [] } } };
@@ -264,5 +265,23 @@ test('home filters names and folder paths, shows no matches, and starts initial 
     refresh(); for (let i = 0; i < 40; i++) await Promise.resolve();
     expect(posts).toBe(1);
     expect(search.value).toBe('missing');
+  } finally { await window.happyDOM.close(); }
+});
+
+test('home names each project card by its project, on first load and after a refresh adds one', async () => {
+  const window = new Window({ url: 'http://localhost:4820/', settings: { disableCSSFileLoading: true, handleDisabledFileLoadingAsSuccess: true } });
+  const card = (id: string, name: string) => ({ id, name, root: `/projects/${name}`, docsRoot: `/projects/${name}/docs`, products: ['docs'] });
+  let projects = [card('prj_0042', 'alpha'), card('has space', 'beta')];
+  window.document.body.innerHTML = directoryHtml(projects, '0.0.2');
+  const ids = () => [...window.document.querySelectorAll('.project')].map(e => e.id);
+  expect(ids()).toEqual(['project:prj_0042', '']);
+  let refresh = () => {};
+  const fetch = async (url: string) => ({ ok: true, json: async () => url === '/api/projects' ? { projects: homeProjects(projects) } : url === '/api/status' ? { ready: true, error: null } : { ...emptyDeviceScan(), phase: 'complete' } });
+  try {
+    new Function('document', 'fetch', 'setInterval', window.document.querySelector('script')!.textContent!)(window.document, fetch, (fn: () => void) => { refresh = fn; });
+    projects = [...projects, card('prj_0043', 'gamma')];
+    refresh(); for (let i = 0; i < 40; i++) await Promise.resolve();
+    expect(ids()).toEqual(['project:prj_0042', '', 'project:prj_0043']);
+    expect(checkPlaceIds(window.document.body as unknown as ParentNode)).toEqual([]);
   } finally { await window.happyDOM.close(); }
 });
