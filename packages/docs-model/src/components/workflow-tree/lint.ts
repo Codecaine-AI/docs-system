@@ -79,7 +79,10 @@ export function workflowTreeTitleRef(title: string): string | undefined {
   if (hash) return `commit hash "${hash[0]}"`;
   const date = title.match(ISO_DATE_RE) ?? title.match(MONTH_DAY_RE);
   if (date) return `date "${date[0]}"`;
-  const ref = title.split(/\s+/).find(isSlashRef);
+  const ref = title
+    .split(/\s+/)
+    .map((token) => token.replace(/^[`"'(]+|[`"'),.:;]+$/g, ""))
+    .find(isSlashRef);
   if (ref) return `path or branch ref "${ref}"`;
   return undefined;
 }

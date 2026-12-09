@@ -39,6 +39,7 @@ describe("workflow-tree lint rules", () => {
     ["Review Round on 2026-12-09", "workflow-tree.title-plain"],
     ["Review Round on Dec 9", "workflow-tree.title-plain"],
     ["Rebase Onto origin/main Today", "workflow-tree.title-plain"],
+    ["Rebase Onto `origin/main` Today", "workflow-tree.title-plain"],
   ])("flags the title %p with %p", (title, ruleId) => {
     expect(findings([base("n", [], title)])).toEqual([`${ruleId} props.nodes[0].title`]);
   });
