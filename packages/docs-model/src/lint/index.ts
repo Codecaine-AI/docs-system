@@ -159,6 +159,20 @@ export {
   chartUniqueIdRule,
 } from "../components/chart/lint";
 export {
+  WORKFLOW_TREE_MAX_POINTS,
+  WORKFLOW_TREE_TITLE_MAX_WORDS,
+  WORKFLOW_TREE_TITLE_MIN_WORDS,
+  workflowTreeLintRules,
+  workflowTreePointCountRule,
+  workflowTreePointRepeatsRule,
+  workflowTreePointTitleCaseRule,
+  workflowTreeTitleCaseRule,
+  workflowTreeTitleLengthRule,
+  workflowTreeTitlePlainRule,
+  workflowTreeTitleCaseViolations,
+  workflowTreeTitleRef,
+} from "../components/workflow-tree/lint";
+export {
   OUTLINE_COMMENT_MAX_WORDS,
   hasBranchQuestionPrefix,
   isValidOutlineSource,

@@ -7,7 +7,7 @@
 export const INSTRUCTIONS = [
   "Use the Docs tools to read and edit a Docs System corpus. Never write doc.json or sidecars directly.",
   "Call docs_capabilities first for project ids. Call docs_begin to start editing; it returns task_id and your compact XML authoring guide.",
-  "Show a shape in its typed block (state-shape, file-tree, process-outline, canvas, sequence, html, structured-table).",
+  "Show a shape in its typed block (state-shape, file-tree, process-outline, workflow-tree, canvas, sequence, html, structured-table).",
   "First use of a visual or structured block pushes its XML micro-card automatically. Use docs_guidance for deep reference.",
   "Edit through typed tools with task_id and the docs_read hash. Fix issues when ok is false.",
   "Run docs_check with task_id on each changed page before you report.",

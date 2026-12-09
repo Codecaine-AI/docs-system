@@ -21,6 +21,7 @@ import {
   DocPseudocode,
   DocFileExplorer,
   DocChart,
+  DocWorkflowTree,
   NODE_TYPE_TO_BLOCK_TYPE,
 } from "../core/schema";
 import { CodeBlockNodeView } from "../../components/code/editor-node-view";
@@ -76,6 +77,7 @@ const DocComponentTreeWithView = atomWithView(DocComponentTree);
 const DocPseudocodeWithView = atomWithView(DocPseudocode);
 const DocFileExplorerWithView = atomWithView(DocFileExplorer);
 const DocChartWithView = atomWithView(DocChart);
+const DocWorkflowTreeWithView = atomWithView(DocWorkflowTree);
 
 /** All atom node definitions WITH their NodeView wiring attached — the extension list DocEditor actually registers. */
 export const ATOM_BLOCK_NODES_WITH_VIEWS = [
@@ -98,6 +100,7 @@ export const ATOM_BLOCK_NODES_WITH_VIEWS = [
   DocPseudocodeWithView,
   DocFileExplorerWithView,
   DocChartWithView,
+  DocWorkflowTreeWithView,
 ];
 
 /**

@@ -93,6 +93,9 @@ const CLAIM_ROWS: Readonly<Record<string, (block: Block) => string[]>> = {
   pseudocode: (block) => blockText(block).split("\n").map((line) => line.trim()).filter((line) => line && isCodeClaim(line)),
   "call-stack": (block) => codeOutlineClaims(block.props.frames, "frames"),
   "process-outline": (block) => outlineRows(block.props.steps, "steps").flatMap((step) => sentences(str(step.text)).filter(isProseClaim)),
+  // A closed row shows only its title, so each point the reader opens is a fact about that step.
+  "workflow-tree": (block) => list(block.props.nodes).flatMap((node) =>
+    (Array.isArray(node.points) ? node.points : []).map(str).filter(isProseClaim).map((point) => `${str(node.title)}: ${point}`)),
   "state-shape": (block) => [...sentences(str(block.props.description)).filter(isProseClaim), ...fieldClaims(block.props.fields)],
   // A row is one fact. Round 6 judges found a dropped condition in table cells whose prose twin was right
   // (brief 2 refuse-table, brief 5 tests-table, brief 6 rules-table).

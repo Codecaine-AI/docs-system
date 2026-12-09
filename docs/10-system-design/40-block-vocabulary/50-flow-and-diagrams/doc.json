@@ -19,7 +19,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Flow and diagrams blocks show how work moves through nested outlines, layer stacks, and sequence diagrams. Free-form boards sit in "
+          "insert": "Flow and diagrams blocks show how work moves through nested outlines, layer stacks, sequence diagrams and workflow trees. Free-form boards sit in "
         },
         {
           "insert": "Canvas",
@@ -112,6 +112,25 @@
                   "link": "#/10-system-design/40-block-vocabulary/50-flow-and-diagrams/30-sequence"
                 },
                 "insert": "Sequence"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "workflow-tree",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Work that forks into parallel lanes and merges back, read top-down.",
+            [
+              {
+                "insert": "Workflow Tree",
+                "attributes": {
+                  "link": "#/10-system-design/40-block-vocabulary/50-flow-and-diagrams/40-workflow-tree"
+                }
               }
             ]
           ]

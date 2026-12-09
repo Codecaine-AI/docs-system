@@ -54,6 +54,7 @@ const CORPUS_PATHS = [
   "docs/10-system-design/40-block-vocabulary/50-flow-and-diagrams/30-sequence/doc.json",
   "docs/10-system-design/40-block-vocabulary/60-canvas/doc.json",
   "docs/10-system-design/40-block-vocabulary/50-flow-and-diagrams/10-process-outline/doc.json",
+  "docs/10-system-design/40-block-vocabulary/50-flow-and-diagrams/40-workflow-tree/doc.json",
   "docs/10-system-design/40-block-vocabulary/70-charts/doc.json",
   "docs/10-system-design/40-block-vocabulary/70-charts/10-bar/doc.json",
   "docs/10-system-design/40-block-vocabulary/70-charts/20-line/doc.json",

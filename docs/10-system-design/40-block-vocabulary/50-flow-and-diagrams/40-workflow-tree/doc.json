@@ -1,0 +1,1106 @@
+{
+  "schemaVersion": 1,
+  "id": "doc-94a06abc7466b96aabf8d3ddb2d3ee87",
+  "title": "Workflow Tree",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": [
+        "lead",
+        "h-example",
+        "example-lead",
+        "example-tree",
+        "h-author",
+        "author-lead",
+        "author-title",
+        "author-points",
+        "author-when",
+        "h-state",
+        "state-lead",
+        "state-lanes",
+        "state-nodes",
+        "state-status",
+        "state-check",
+        "h-graph",
+        "graph-lead",
+        "graph-fork",
+        "graph-merge",
+        "graph-end",
+        "graph-depth",
+        "graph-through",
+        "h-actions",
+        "actions-lead",
+        "action-set",
+        "action-add",
+        "action-update",
+        "action-remove",
+        "h-agent",
+        "agent-lead",
+        "agent-row",
+        "agent-marker",
+        "agent-points",
+        "h-lints-and-checks",
+        "p-lints-and-checks",
+        "tbl-lints-and-checks"
+      ]
+    },
+    "lead": {
+      "id": "lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The workflow-tree component owns one block type, "
+        },
+        {
+          "insert": "workflow-tree",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". It shows work that forks into parallel lanes and merges back, read top-down. A lane graph runs at the left, and each node gets one row at the right. Use "
+        },
+        {
+          "insert": "process-outline",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for a straight sequence and "
+        },
+        {
+          "insert": "stack",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for static layers."
+        }
+      ],
+      "children": []
+    },
+    "h-example": {
+      "id": "h-example",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Example"
+        }
+      ],
+      "children": []
+    },
+    "example-lead": {
+      "id": "example-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "This tree shows one design run for a row layout. The request forks into 3 variants. The reviewer picks one, and the other 2 end as dead stubs. A nested fork tries an accent before the work merges back to the main lane."
+        }
+      ],
+      "children": []
+    },
+    "example-tree": {
+      "id": "example-tree",
+      "type": "workflow-tree",
+      "props": {
+        "lanes": [
+          {
+            "id": "main",
+            "label": "Main"
+          },
+          {
+            "id": "quiet",
+            "label": "Quiet Rows"
+          },
+          {
+            "id": "dense",
+            "label": "Dense Grid"
+          },
+          {
+            "id": "cards",
+            "label": "Card Stack"
+          },
+          {
+            "id": "leader",
+            "label": "Leader Line"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "ask",
+            "lane": "main",
+            "parents": [],
+            "status": "done",
+            "title": "Reviewer Asks for Row Layouts",
+            "points": [
+              "Rows Must Read Well on Phones"
+            ]
+          },
+          {
+            "id": "fork",
+            "lane": "main",
+            "parents": [
+              "ask"
+            ],
+            "status": "done",
+            "title": "Fork Into 3 Directions",
+            "points": [
+              "One Worker per Variant",
+              "Each Worker Gets the Same Brief"
+            ]
+          },
+          {
+            "id": "quiet",
+            "lane": "quiet",
+            "parents": [
+              "fork"
+            ],
+            "status": "done",
+            "title": "Quiet Rows Variant Built",
+            "points": [
+              "Generous Spacing and Muted Dividers"
+            ]
+          },
+          {
+            "id": "dense",
+            "lane": "dense",
+            "parents": [
+              "fork"
+            ],
+            "status": "dropped",
+            "title": "Dense Grid Variant Dropped",
+            "points": [
+              "Too Cramped at Phone Width"
+            ]
+          },
+          {
+            "id": "cards",
+            "lane": "cards",
+            "parents": [
+              "fork"
+            ],
+            "status": "dropped",
+            "title": "Card Stack Variant Dropped",
+            "points": [
+              "Cards Hide the Row Order"
+            ]
+          },
+          {
+            "id": "pick",
+            "lane": "quiet",
+            "parents": [
+              "quiet"
+            ],
+            "status": "done",
+            "title": "Reviewer Picks Quiet Rows",
+            "points": []
+          },
+          {
+            "id": "leader",
+            "lane": "leader",
+            "parents": [
+              "pick"
+            ],
+            "status": "done",
+            "title": "Try a Leader Line Accent",
+            "points": [
+              "Thin Rule Links Label and Value"
+            ]
+          },
+          {
+            "id": "accent",
+            "lane": "quiet",
+            "parents": [
+              "pick",
+              "leader"
+            ],
+            "status": "done",
+            "title": "Merge: Leader Line Wins",
+            "points": []
+          },
+          {
+            "id": "land",
+            "lane": "main",
+            "parents": [
+              "fork",
+              "accent"
+            ],
+            "status": "active",
+            "title": "Quiet Rows Land on Main",
+            "points": [
+              "Review Round in Progress"
+            ]
+          },
+          {
+            "id": "ship",
+            "lane": "main",
+            "parents": [
+              "land"
+            ],
+            "status": "planned",
+            "title": "Ship the New Row Layout",
+            "points": []
+          }
+        ]
+      },
+      "children": []
+    },
+    "h-author": {
+      "id": "h-author",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Author Rules"
+        }
+      ],
+      "children": []
+    },
+    "author-lead": {
+      "id": "author-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "A closed row shows its title only. The bullets show when the reader opens the row."
+        }
+      ],
+      "children": []
+    },
+    "author-title": {
+      "id": "author-title",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Titles",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "author-title-1",
+        "author-title-2",
+        "author-title-3"
+      ]
+    },
+    "author-title-1": {
+      "id": "author-title-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Each title makes sense alone and says what occurred at that step, such as \"Reviewer Picks Quiet Rows\"."
+        }
+      ],
+      "children": []
+    },
+    "author-title-2": {
+      "id": "author-title-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Write it in Title Case with 3 to 7 words. A \"Label: Rest\" title such as \"Merge: Leader Line Wins\" is fine."
+        }
+      ],
+      "children": []
+    },
+    "author-title-3": {
+      "id": "author-title-3",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Put no refs, commit hashes, slugs or dates in a title."
+        }
+      ],
+      "children": []
+    },
+    "author-points": {
+      "id": "author-points",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Points",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "author-points-1",
+        "author-points-2",
+        "author-points-3"
+      ]
+    },
+    "author-points-1": {
+      "id": "author-points-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Points are bullets, never prose. Each one holds one fact, and a node holds 5 at most."
+        }
+      ],
+      "children": []
+    },
+    "author-points-2": {
+      "id": "author-points-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "The first point is the summary. No point repeats the title or a point of a parent node."
+        }
+      ],
+      "children": []
+    },
+    "author-points-3": {
+      "id": "author-points-3",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "A node with nothing to add has no points, so its row does not open."
+        }
+      ],
+      "children": []
+    },
+    "author-when": {
+      "id": "author-when",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "When to Use",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "author-when-1",
+        "author-when-2"
+      ]
+    },
+    "author-when-1": {
+      "id": "author-when-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Use it for work that forks and merges, such as agent workflows with parallel variants, git branching or review rounds."
+        }
+      ],
+      "children": []
+    },
+    "author-when-2": {
+      "id": "author-when-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Use "
+        },
+        {
+          "insert": "process-outline",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for a straight sequence and "
+        },
+        {
+          "insert": "stack",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for a static layering."
+        }
+      ],
+      "children": []
+    },
+    "h-state": {
+      "id": "h-state",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "State Schema"
+        }
+      ],
+      "children": []
+    },
+    "state-lead": {
+      "id": "state-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "WorkflowTreeState",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "packages/docs-model/src/components/workflow-tree/state.ts",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " holds two arrays, "
+        },
+        {
+          "insert": "lanes",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "nodes",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". The type carries no delta text ("
+        },
+        {
+          "insert": "carriesText: false",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "). The blank state "
+        },
+        {
+          "insert": "{ lanes: [], nodes: [] }",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " is valid."
+        }
+      ],
+      "children": []
+    },
+    "state-lanes": {
+      "id": "state-lanes",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Lane order is column order, and lane 0 is the trunk. Each lane has an "
+        },
+        {
+          "insert": "id",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and a "
+        },
+        {
+          "insert": "label",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "state-nodes": {
+      "id": "state-nodes",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Node order is row order, top-down. Each node has an "
+        },
+        {
+          "insert": "id",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", a "
+        },
+        {
+          "insert": "lane",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", its "
+        },
+        {
+          "insert": "parents",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", a "
+        },
+        {
+          "insert": "status",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", a "
+        },
+        {
+          "insert": "title",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and its "
+        },
+        {
+          "insert": "points",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "state-status": {
+      "id": "state-status",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "A status is "
+        },
+        {
+          "insert": "done",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "active",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "planned",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " or "
+        },
+        {
+          "insert": "dropped",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "state-check": {
+      "id": "state-check",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "workflowTreeState.check",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " refuses a duplicate id, an unknown lane, a blank title and a missing or duplicate parent. It also refuses a parent that sits below its child, so the graph has no cycle."
+        }
+      ],
+      "children": []
+    },
+    "h-graph": {
+      "id": "h-graph",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Graph Layout"
+        }
+      ],
+      "children": []
+    },
+    "graph-lead": {
+      "id": "graph-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "layoutWorkflowTree",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "lib.ts",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " turns the props into one layout row per node, so the renderer holds no graph logic of its own."
+        }
+      ],
+      "children": []
+    },
+    "graph-fork": {
+      "id": "graph-fork",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "A fork is a node with a parent on another lane and no parent on its own lane. It starts its lane from that parent."
+        }
+      ],
+      "children": []
+    },
+    "graph-merge": {
+      "id": "graph-merge",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "A merge is a node with a parent on its own lane and parents on other lanes. Those lanes curve into it."
+        }
+      ],
+      "children": []
+    },
+    "graph-end": {
+      "id": "graph-end",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "A lane ends at its last node. A lane whose last node is dropped ends in a stub."
+        }
+      ],
+      "children": []
+    },
+    "graph-depth": {
+      "id": "graph-depth",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Depth counts the fork hops from the trunk. Rows on a branch indent 16px per depth level."
+        }
+      ],
+      "children": []
+    },
+    "graph-through": {
+      "id": "graph-through",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Each row also lists the other lanes whose line passes straight through it."
+        }
+      ],
+      "children": []
+    },
+    "h-actions": {
+      "id": "h-actions",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Typed Actions"
+        }
+      ],
+      "children": []
+    },
+    "actions-lead": {
+      "id": "actions-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Four actions edit the graph. Each action is also an MCP tool, such as "
+        },
+        {
+          "insert": "docs_workflow_tree_add_node",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and each one rechecks the whole state before it saves."
+        }
+      ],
+      "children": []
+    },
+    "action-set": {
+      "id": "action-set",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "setGraph",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " replaces all lanes and nodes."
+        }
+      ],
+      "children": []
+    },
+    "action-add": {
+      "id": "action-add",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "addNode",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " adds a node as the last row, or right after "
+        },
+        {
+          "insert": "afterId",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "action-update": {
+      "id": "action-update",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "updateNode",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " patches the title, points, status, lane or parents of one node."
+        }
+      ],
+      "children": []
+    },
+    "action-remove": {
+      "id": "action-remove",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "removeNode",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " removes one node. It refuses while another node lists that node as a parent."
+        }
+      ],
+      "children": []
+    },
+    "h-agent": {
+      "id": "h-agent",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Agent Renderer"
+        }
+      ],
+      "children": []
+    },
+    "agent-lead": {
+      "id": "agent-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The projection is one fenced outline. The first line lists the lanes."
+        }
+      ],
+      "children": []
+    },
+    "agent-row": {
+      "id": "agent-row",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Each node is one line in row order, indented two spaces per depth. The line holds a status marker, the title, then its id, lane and parents."
+        }
+      ],
+      "children": []
+    },
+    "agent-marker": {
+      "id": "agent-marker",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "The markers are "
+        },
+        {
+          "insert": "[x]",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " done, "
+        },
+        {
+          "insert": "[>]",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " active, "
+        },
+        {
+          "insert": "[ ]",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " planned and "
+        },
+        {
+          "insert": "[-]",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " dropped."
+        }
+      ],
+      "children": []
+    },
+    "agent-points": {
+      "id": "agent-points",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Each point follows its node as a bullet."
+        }
+      ],
+      "children": []
+    },
+    "h-lints-and-checks": {
+      "id": "h-lints-and-checks",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Lints and Checks"
+        }
+      ],
+      "children": []
+    },
+    "p-lints-and-checks": {
+      "id": "p-lints-and-checks",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "These block-specific checks run under "
+        },
+        {
+          "insert": "Lints and Checks",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-doc-standards/60-lints-and-checks"
+            }
+          }
+        },
+        {
+          "insert": " when an agent writes or checks this block."
+        }
+      ],
+      "children": []
+    },
+    "tbl-lints-and-checks": {
+      "id": "tbl-lints-and-checks",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Rule",
+          "What It Checks"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "insert": "workflow-tree.point-count",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " (Rules · Gate)"
+              }
+            ],
+            "Give each Workflow Tree node 5 points or fewer."
+          ],
+          [
+            [
+              {
+                "insert": "workflow-tree.title-case",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " (Rules · Gate)"
+              }
+            ],
+            "Write each Workflow Tree node title in Title Case."
+          ],
+          [
+            [
+              {
+                "insert": "workflow-tree.title-length",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " (Rules · Gate)"
+              }
+            ],
+            "Keep each Workflow Tree node title to 3 to 7 words."
+          ],
+          [
+            [
+              {
+                "insert": "workflow-tree.title-plain",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " (Rules · Gate)"
+              }
+            ],
+            "Keep commit hashes, dates, slash paths, and branch refs out of Workflow Tree node titles."
+          ],
+          [
+            [
+              {
+                "insert": "workflow-tree.point-repeats",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " (Rules · Advise)"
+              }
+            ],
+            "Never repeat the node title or a point of a parent node in a Workflow Tree point."
+          ],
+          [
+            [
+              {
+                "insert": "workflow-tree.point-title-case",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " (Rules · Advise)"
+              }
+            ],
+            "Write each Workflow Tree point in Title Case."
+          ]
+        ],
+        "title": "Block Lints and Checks"
+      },
+      "children": []
+    }
+  }
+}

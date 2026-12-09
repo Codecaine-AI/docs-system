@@ -67,6 +67,10 @@ const ACTION_KEYS = [
   "structured-table.removeColumn",
   "structured-table.removeRow",
   "structured-table.updateCell",
+  "workflow-tree.addNode",
+  "workflow-tree.removeNode",
+  "workflow-tree.setGraph",
+  "workflow-tree.updateNode",
 ] as const;
 
 function closedState() {
@@ -107,7 +111,7 @@ function syntheticAction(
 
 describe("component registry", () => {
   it("imports ../index with a healthy registry", () => {
-    expect(ALL_COMPONENTS).toHaveLength(15);
+    expect(ALL_COMPONENTS).toHaveLength(16);
     expect(collectRegistryIssues(ALL_COMPONENTS)).toEqual([]);
   });
 
