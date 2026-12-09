@@ -133,8 +133,9 @@ test("docs_guidance lists topics by default and serves each topic from the task 
     const read = result.structuredContent as Record<string, any>;
     expect([entry.topic, read.snapshot_id, read.guidance.length]).toEqual([entry.topic, task.snapshot_id, entry.chars]);
     // Each topic stays small enough for a client to show inline. Only the unsplit text is larger.
-    // components carries the block-choice map and catalog, which grew past 30,000 bytes when chart added its 7 chartType subtypes.
-    const cap = entry.topic === "components" ? 35_000 : 20_000;
+    // components carries the block-choice map and catalog, which grew past 30,000 bytes when chart added its 7 chartType subtypes,
+    // and past 35,000 bytes when workflow-tree added its map row and catalog entry.
+    const cap = entry.topic === "components" ? 37_000 : 20_000;
     if (entry.topic !== "all") expect([entry.topic, Buffer.byteLength((result.content[0] as { text: string }).text) < cap]).toEqual([entry.topic, true]);
   }
   expect((await invoke("docs_guidance", { task_id: task.task_id, topic: "style" })).guidance).toContain("<docs_style_guide");

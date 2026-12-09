@@ -30,6 +30,7 @@ const WIDE_TYPES: DocBlockType[] = [
   "canvas",
   "sequence",
   "chart",
+  "workflow-tree",
 ];
 
 describe("per-block-type page layout", () => {

@@ -942,6 +942,40 @@
           [
             [
               {
+                "insert": "workflow-tree",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "workflow-tree",
+            [
+              {
+                "insert": "Lane graph of work that forks and merges. "
+              },
+              {
+                "insert": "props.lanes",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " holds the lanes in column order, and "
+              },
+              {
+                "insert": "props.nodes",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " holds the nodes in row order with their parents and status."
+              }
+            ]
+          ],
+          [
+            [
+              {
                 "attributes": {
                   "code": true
                 },
@@ -1131,7 +1165,7 @@
                 "insert": "Flow and Diagrams"
               }
             ],
-            "process-outline, stack, and sequence"
+            "process-outline, stack, sequence, and workflow-tree"
           ],
           [
             [

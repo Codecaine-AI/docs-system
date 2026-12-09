@@ -238,6 +238,12 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
         notFor: "User-followed procedures (use numbered list-item) or exact function calls (use call-stack).",
       },
       {
+        block: "workflow-tree",
+        shape: "Work that forks into parallel lanes and merges back",
+        useWhen: "Show agent variants, git branches or review rounds that fork, get picked or dropped, and merge, read top-down.",
+        notFor: "A straight sequence (use process-outline) or static layers (use stack).",
+      },
+      {
         block: "call-stack",
         shape: "Exact function-to-function call path with file:line sources",
         useWhen: "Trace concrete code calls with branch conditions, source chips, and optional diff markers.",

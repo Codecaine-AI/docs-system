@@ -60,6 +60,7 @@ export const DOC_BLOCK_TYPES = [
   "pseudocode",
   "file-explorer",
   "chart",
+  "workflow-tree",
 ] as const;
 
 export type DocBlockType = (typeof DOC_BLOCK_TYPES)[number];

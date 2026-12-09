@@ -29,6 +29,7 @@ import {
   stackExtraLintRules,
   stateShapeLintRules,
   structuredTableLintRules,
+  workflowTreeLintRules,
   type LintRule,
 } from "../packages/docs-model/src/lint/index";
 import { serializeDocDocument, validateDocDocument, type DocDocument } from "../packages/docs-model/src/doc-schema";
@@ -53,6 +54,7 @@ const CARD_TO_VOCAB_PATH: Record<string, string> = {
   "process-outline": "10-system-design/40-block-vocabulary/50-flow-and-diagrams/10-process-outline",
   stack: "10-system-design/40-block-vocabulary/50-flow-and-diagrams/20-stack",
   sequence: "10-system-design/40-block-vocabulary/50-flow-and-diagrams/30-sequence",
+  "workflow-tree": "10-system-design/40-block-vocabulary/50-flow-and-diagrams/40-workflow-tree",
   canvas: "10-system-design/40-block-vocabulary/60-canvas",
   chart: "10-system-design/40-block-vocabulary/70-charts",
   image: "10-system-design/40-block-vocabulary/20-media-and-embeds/10-image",
@@ -79,6 +81,7 @@ const ALL_CODE_RULES: readonly LintRule[] = [
   ...callStackLintRules,
   ...componentTreeExtraLintRules,
   ...chartLintRules,
+  ...workflowTreeLintRules,
 ];
 
 interface RuleRow {

@@ -34,13 +34,13 @@ describe("coverage", () => {
 });
 
 // In process, never through the daemon: ensureDaemon reuses a running daemon without a code check.
-test("lists 88 tools, built from createDocsTools plus the metadata tools", () => {
+test("lists 92 tools, built from createDocsTools plus the metadata tools", () => {
   const service = createInteractionService({ judgmentEngine: null, managed: true, env: { CODECAINE_DOCS_BUILD: "test" } });
   try {
     const tools = service.listTools();
     const names = tools.map(tool => tool.name);
-    expect(names.length).toBe(88);
-    expect(new Set(names).size).toBe(88);
+    expect(names.length).toBe(92);
+    expect(new Set(names).size).toBe(92);
     expect(names).toEqual(expect.arrayContaining(["docs_annotation_write", "docs_proposal_decide", "docs_changeset_decide", "docs_changeset_bind", "docs_history", "docs_history_restore", "docs_move", "docs_delete", "docs_assets"]));
     // A merged tool picks its mode from typed properties. Pi's Anthropic converter drops a top-level oneOf, anyOf or allOf.
     expect(tools.filter(tool => ["oneOf", "anyOf", "allOf"].some(key => key in tool.inputSchema)).map(tool => tool.name)).toEqual([]);

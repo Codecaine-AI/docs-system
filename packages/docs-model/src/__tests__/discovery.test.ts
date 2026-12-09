@@ -34,6 +34,7 @@ const CARRIES_TEXT = {
   pseudocode: true,
   "file-explorer": false,
   chart: false,
+  "workflow-tree": false,
 } as const;
 
 const ACTION_KEYS = [
@@ -92,6 +93,10 @@ const ACTION_KEYS = [
   "structured-table.removeColumn",
   "structured-table.removeRow",
   "structured-table.updateCell",
+  "workflow-tree.addNode",
+  "workflow-tree.removeNode",
+  "workflow-tree.setGraph",
+  "workflow-tree.updateNode",
 ] as const;
 
 const OP_NAMES = [

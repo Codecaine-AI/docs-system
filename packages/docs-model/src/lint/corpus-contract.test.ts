@@ -19,6 +19,7 @@ import {
   stackExtraLintRules,
   stateShapeLintRules,
   structuredTableLintRules,
+  workflowTreeLintRules,
 } from "./index";
 import { validateDocDocument } from "../doc-schema";
 import { projectToMarkdown } from "../project-markdown";
@@ -75,6 +76,7 @@ test("every lint references valid corpus guidance and lives on its owning standa
     ...callStackLintRules,
     ...componentTreeExtraLintRules,
     ...chartLintRules,
+    ...workflowTreeLintRules,
   ];
   for (const rule of blockRulePacks) {
     expect(rule.docsPath.startsWith(VOCAB_PREFIX)).toBe(true);

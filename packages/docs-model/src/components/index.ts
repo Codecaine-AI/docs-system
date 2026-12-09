@@ -19,6 +19,7 @@ import { componentTreeComponent } from "./component-tree";
 import { pseudocodeComponent } from "./pseudocode";
 import { fileExplorerComponent } from "./file-explorer";
 import { chartComponent } from "./chart";
+import { workflowTreeComponent } from "./workflow-tree";
 import type {
   BlockStateDefinition,
   ComponentAction,
@@ -93,6 +94,20 @@ export type {
   ScatterData,
   TimelineData,
 } from "./chart";
+export {
+  WORKFLOW_TREE_STATUSES,
+  layoutWorkflowTree,
+  readWorkflowTree,
+  workflowTreeComponent,
+} from "./workflow-tree";
+export type {
+  WorkflowTreeLane,
+  WorkflowTreeLayout,
+  WorkflowTreeNode,
+  WorkflowTreeProps,
+  WorkflowTreeRowLayout,
+  WorkflowTreeStatus,
+} from "./workflow-tree";
 
 export const ALL_COMPONENTS: readonly ComponentBundle[] = [
   richTextComponent,
@@ -110,6 +125,7 @@ export const ALL_COMPONENTS: readonly ComponentBundle[] = [
   pseudocodeComponent,
   fileExplorerComponent,
   chartComponent,
+  workflowTreeComponent,
 ];
 
 export const COMPONENT_BY_TYPE: ReadonlyMap<DocBlockType, ComponentBundle> = new Map(

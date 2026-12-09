@@ -22,6 +22,7 @@ import {
   stackExtraLintRules,
   stateShapeLintRules,
   structuredTableLintRules,
+  workflowTreeLintRules,
   type LintFinding,
 } from "@codecaine-ai/docs-model/lint";
 import { styleRules, toLintRule } from "@codecaine-ai/docs-style/rules";
@@ -54,6 +55,7 @@ const CP4_LINT_RULES = [
   ...callStackLintRules,
   ...componentTreeExtraLintRules,
   ...chartLintRules,
+  ...workflowTreeLintRules,
 ];
 
 /** Tree rules a task that created a page answers for on its folder. */

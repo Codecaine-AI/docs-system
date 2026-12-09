@@ -18,6 +18,7 @@ import { componentTreeComponent } from "./component-tree";
 import { pseudocodeComponent } from "./pseudocode";
 import { fileExplorerComponent } from "./file-explorer";
 import { chartComponent } from "./chart";
+import { workflowTreeComponent } from "./workflow-tree";
 import type { ComponentBundle } from "./types";
 import { invariant } from "../lib/invariant";
 
@@ -37,6 +38,7 @@ const COMPONENTS: readonly ComponentBundle[] = [
   pseudocodeComponent,
   fileExplorerComponent,
   chartComponent,
+  workflowTreeComponent,
 ];
 
 const stateChecks = new Map(

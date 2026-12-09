@@ -761,6 +761,7 @@ describe("GET /api/blocks (edit-surface discovery)", () => {
     "pseudocode",
     "file-explorer",
     "chart",
+    "workflow-tree",
   ] as const;
   const ACTION_KEYS = [
     "call-stack.insertRow",
@@ -818,6 +819,10 @@ describe("GET /api/blocks (edit-surface discovery)", () => {
     "structured-table.removeColumn",
     "structured-table.removeRow",
     "structured-table.updateCell",
+    "workflow-tree.addNode",
+    "workflow-tree.removeNode",
+    "workflow-tree.setGraph",
+    "workflow-tree.updateNode",
   ] as const;
 
   let docsRoot: string;
@@ -856,7 +861,7 @@ describe("GET /api/blocks (edit-surface discovery)", () => {
     const { body } = await getBlocks();
     const { DOC_BLOCK_TYPES } = await import("@codecaine-ai/docs-model/doc-schema");
 
-    expect(body.components).toHaveLength(15);
+    expect(body.components).toHaveLength(16);
     expect(body.components.map((component) => component.name)).toEqual([...COMPONENT_NAMES]);
 
     const servedTypes = body.components.flatMap((component) =>

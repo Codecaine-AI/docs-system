@@ -24,6 +24,7 @@ export type GuidanceCardTarget =
   | "file-tree"
   | "file-explorer"
   | "process-outline"
+  | "workflow-tree"
   | "stack"
   | "call-stack"
   | "component-tree"
@@ -675,6 +676,55 @@ export const CORE_RULE_REGISTRY: readonly AuthoringRuleSpec[] = [
     mode: "advise",
     promptRule: "Write ordered concrete actor-and-action steps instead of vague abstract nouns or static taxonomies.",
   },
+  // Workflow Tree rules
+  {
+    id: "workflow-tree.title-case",
+    card: "workflow-tree",
+    section: "component",
+    engine: "code",
+    mode: "gate",
+    promptRule: "Write each Workflow Tree node title in Title Case.",
+  },
+  {
+    id: "workflow-tree.title-length",
+    card: "workflow-tree",
+    section: "component",
+    engine: "code",
+    mode: "gate",
+    promptRule: "Keep each Workflow Tree node title to 3 to 7 words.",
+  },
+  {
+    id: "workflow-tree.title-plain",
+    card: "workflow-tree",
+    section: "component",
+    engine: "code",
+    mode: "gate",
+    promptRule: "Keep commit hashes, dates, slash paths, and branch refs out of Workflow Tree node titles.",
+  },
+  {
+    id: "workflow-tree.point-count",
+    card: "workflow-tree",
+    section: "component",
+    engine: "code",
+    mode: "gate",
+    promptRule: "Give each Workflow Tree node 5 points or fewer.",
+  },
+  {
+    id: "workflow-tree.point-title-case",
+    card: "workflow-tree",
+    section: "component",
+    engine: "code",
+    mode: "advise",
+    promptRule: "Write each Workflow Tree point in Title Case.",
+  },
+  {
+    id: "workflow-tree.point-repeats",
+    card: "workflow-tree",
+    section: "component",
+    engine: "code",
+    mode: "advise",
+    promptRule: "Never repeat the node title or a point of a parent node in a Workflow Tree point.",
+  },
   // Interaction Surface rules (cp12)
   {
     id: "interaction-surface.empty-operations",
@@ -1234,6 +1284,7 @@ export const GATED_CP4_RULE_IDS = new Set<string>(
         r.id.startsWith("file-explorer.") ||
         r.id.startsWith("html.") ||
         r.id.startsWith("process-outline.") ||
+        r.id.startsWith("workflow-tree.") ||
         r.id.startsWith("interaction-surface.") ||
         r.id === "sequence.src-missing" ||
         r.id.startsWith("pseudocode.") ||
@@ -1650,6 +1701,7 @@ export const COMPONENT_MICRO_CARDS: Readonly<Record<Exclude<GuidanceCardTarget, 
     `  <when_to_use>`,
     `    - Use for an expected execution workflow with nested phases and actor-action steps that can be compared against a trace.`,
     `    - Use call-stack for exact function-to-function code calls, and use component-tree for UI render trees.`,
+    `    - Use workflow-tree when the work forks into parallel lanes and merges back.`,
     `  </when_to_use>`,
     `  <authoring_rules>`,
     `    - Write substeps as sentence-case actor-and-action steps.`,
@@ -1671,6 +1723,39 @@ export const COMPONENT_MICRO_CARDS: Readonly<Record<Exclude<GuidanceCardTarget, 
     `    - Edit outlines with docs_process_outline_set_steps, docs_process_outline_insert_step, docs_process_outline_set_step_text, docs_process_outline_remove_step, and docs_process_outline_move_step.`,
     `  </tools>`,
     `</process_outline_card>`,
+  ].join("\n"),
+
+  "workflow-tree": [
+    `<workflow_tree_card>`,
+    `  <when_to_use>`,
+    `    - Use for work that forks into parallel lanes and merges back, read top-down, such as agent runs with parallel variants, git branches, or review rounds.`,
+    `    - Use process-outline for a straight sequence of steps, and use stack for static layers.`,
+    `  </when_to_use>`,
+    `  <authoring_rules>`,
+    `    - Put lanes in column order. Lane 0 is the trunk.`,
+    `    - List nodes top-down in row order. Each parent must be an earlier node.`,
+    `    - Start a lane with a node whose parent is on another lane. Merge lanes with a node that has parents on its own lane and on other lanes.`,
+    `    - Set status to done, active, planned, or dropped. A lane that ends on a dropped node ends in a dead end.`,
+    `    - A closed row shows only its title. Write a title that makes sense alone and says what happened at that step, such as "Fork Into 3 Directions", "Reviewer Picks Quiet Rows", or "Merge: Leader Line Wins".`,
+    `    - Write points as bullets with one fact each, never prose. Put the summary point first.`,
+    `    - Leave points empty when a node has nothing to add. That row does not open.`,
+    `    - Example props { lanes: [{ id: "main", label: "Main" }, { id: "alt", label: "Variant B" }], nodes: [{ id: "n1", lane: "main", parents: [], status: "done", title: "Fork Into 2 Directions", points: [] }, { id: "n2", lane: "alt", parents: ["n1"], status: "done", title: "Variant B Tries Dense Rows", points: ["Rows Shrink to 28 Pixels"] }, { id: "n3", lane: "main", parents: ["n1", "n2"], status: "active", title: "Merge Keeps Dense Rows", points: [] }] }.`,
+    `  </authoring_rules>`,
+    `  <gated_rules>`,
+    `    - Write each node title in Title Case (workflow-tree.title-case).`,
+    `    - Keep each node title to 3 to 7 words (workflow-tree.title-length).`,
+    `    - Keep commit hashes, dates, slash paths, and branch refs out of node titles (workflow-tree.title-plain).`,
+    `    - Give each node 5 points or fewer (workflow-tree.point-count).`,
+    `  </gated_rules>`,
+    `  <advisory_rules>`,
+    `    - Write each point in Title Case (workflow-tree.point-title-case).`,
+    `    - Never repeat the node title or a point of a parent node in a point (workflow-tree.point-repeats).`,
+    `  </advisory_rules>`,
+    `  <tools>`,
+    `    - Edit trees with docs_workflow_tree_set_graph, docs_workflow_tree_add_node, docs_workflow_tree_update_node, and docs_workflow_tree_remove_node.`,
+    `    - If another node lists a node as a parent, docs_workflow_tree_remove_node refuses it. Remove or repoint the child first.`,
+    `  </tools>`,
+    `</workflow_tree_card>`,
   ].join("\n"),
 
   stack: [

@@ -14,6 +14,7 @@ import * as componentTreeEditorNodes from "../components/component-tree/editor-n
 import * as pseudocodeEditorNodes from "../components/pseudocode/editor-nodes";
 import * as fileExplorerEditorNodes from "../components/file-explorer/editor-nodes";
 import * as chartEditorNodes from "../components/chart/editor-nodes";
+import * as workflowTreeEditorNodes from "../components/workflow-tree/editor-nodes";
 import { BLOCK_TYPE_TO_NODE_TYPE, NODE_TYPE_TO_BLOCK_TYPE } from "../editor/core/schema";
 
 const componentNodeModules = [
@@ -32,6 +33,7 @@ const componentNodeModules = [
   pseudocodeEditorNodes,
   fileExplorerEditorNodes,
   chartEditorNodes,
+  workflowTreeEditorNodes,
 ];
 
 describe("component editor nodes", () => {
@@ -68,6 +70,7 @@ describe("component editor nodes", () => {
       "pseudocode": "docPseudocode",
       "file-explorer": "docFileExplorer",
       chart: "docChart",
+      "workflow-tree": "docWorkflowTree",
     });
 
     for (const node of componentNodes) {
