@@ -6,6 +6,7 @@ import type { DocOp } from "@codecaine-ai/docs-model/doc-ops";
 import { ACTION_REGISTRY, buildBlocksDiscovery } from "@codecaine-ai/docs-model";
 
 import type { DocsStore } from "./store";
+import { normalizeTreeRoot } from "./docs-tree";
 import { ifNoneMatchHits } from "./tree-etag";
 
 export { treeEtag } from "./tree-etag";
@@ -240,10 +241,18 @@ export function createDocsRoutes(
     )
 
     // -- reads ---------------------------------------------------------------
-    .get("/api/tree", async ({ set, request }) => {
+    .get("/api/tree", async ({ query, set, request }) => {
+      const normalizedRoot = normalizeTreeRoot(typeof query.root === "string" ? query.root : undefined);
+      if (normalizedRoot === "invalid") {
+        set.status = 400;
+        return { detail: "Invalid `root` path: must be a clean relative path without `..` or `\\`." };
+      }
+      const docsOnly = query.docsOnly === "1" || query.docsOnly === "true";
       try {
-        // The index computed the revision once per build, so no hash runs per request.
-        const { tree, revision } = await store.treeSnapshot();
+        // The index computes the revision once per build (or slices in memory when warm).
+        const { tree, revision } = await store.treeSnapshot(
+          normalizedRoot !== null || docsOnly ? { root: normalizedRoot, docsOnly } : undefined,
+        );
         const etag = `"${revision}"`;
         set.headers["etag"] = etag;
         set.headers["cache-control"] = "no-cache";

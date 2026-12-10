@@ -91,4 +91,50 @@ describe("GET /api/tree ETag", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("etag")).not.toBe(before);
   });
+
+  test("GET /api/tree?root=&docsOnly=1 returns scoped bundle tree with ETag/304 and rejects invalid root", async () => {
+    await mkdir(join(docsRoot, "areas/making/docs/manual"), { recursive: true });
+    await writeFile(join(docsRoot, "areas/making/docs/manual/doc.json"), JSON.stringify({ ...DOC, id: "manual" }), "utf8");
+    await writeFile(join(docsRoot, "areas/making/loose.md"), "# loose\n", "utf8");
+    await mkdir(join(docsRoot, "areas/making/empty"), { recursive: true });
+
+    const scopedRes = await app.handle(new Request("http://localhost/api/tree?root=areas/making&docsOnly=1"));
+    expect(scopedRes.status).toBe(200);
+    const scopedEtag = scopedRes.headers.get("etag") ?? "";
+    expect(scopedEtag).toMatch(/^"[0-9a-f]{64}"$/);
+    expect(scopedRes.headers.get("cache-control")).toBe("no-cache");
+    const scopedBody = (await scopedRes.json()) as { tree: Array<{ path: string; children?: Array<{ path: string; children?: Array<{ path: string; kind: string }> }> }> };
+    expect(scopedBody.tree).toEqual([
+      {
+        name: "making",
+        path: "areas/making",
+        kind: "dir",
+        children: [
+          {
+            name: "docs",
+            path: "areas/making/docs",
+            kind: "dir",
+            children: [{ name: "manual", path: "areas/making/docs/manual", kind: "bundle", docId: "manual" }],
+          },
+        ],
+      },
+    ]);
+
+    const reval = await app.handle(
+      new Request("http://localhost/api/tree?root=areas/making&docsOnly=1", { headers: { "if-none-match": scopedEtag } }),
+    );
+    expect(reval.status).toBe(304);
+    expect(reval.headers.get("etag")).toBe(scopedEtag);
+
+    const fullEtag = await currentEtag();
+    expect(fullEtag).not.toBe(scopedEtag);
+
+    const missing = await app.handle(new Request("http://localhost/api/tree?root=areas/nonexistent&docsOnly=1"));
+    expect(missing.status).toBe(200);
+    expect(await missing.json()).toEqual({ tree: [] });
+
+    expect((await app.handle(new Request("http://localhost/api/tree?root=../outside"))).status).toBe(400);
+    expect((await app.handle(new Request("http://localhost/api/tree?root=a//b"))).status).toBe(400);
+    expect((await app.handle(new Request("http://localhost/api/tree?root=a\\b"))).status).toBe(400);
+  });
 });

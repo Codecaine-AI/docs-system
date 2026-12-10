@@ -450,4 +450,52 @@ describe("tree index", () => {
     expect(names(current.tree)).toEqual(["alpha", "beta", "gamma"]);
     expect(performance.now() - started).toBeLessThan(1_000);
   }, 5_000);
+
+  test("snapshotScoped slices warm cache in memory, and on cold root walks only the prefix while warming full tree", async () => {
+    await addBundle(dir, "areas/making/docs/guide");
+    await writeFile(join(dir, "areas/making/notes.md"), "# notes\n");
+    await mkdir(join(dir, "areas/empty-dir"), { recursive: true });
+
+    let scopedCalls = 0;
+    const scopedIndex = createTreeIndex({
+      walk: walk.walk,
+      walkScoped: async (r, prefix, docsOnly) => {
+        scopedCalls += 1;
+        const { walkScopedDocsDir } = await import("./docs-tree");
+        return walkScopedDocsDir(r, prefix, { docsOnly });
+      },
+      now: clock.now,
+      setTimer: clock.setTimer,
+      clearTimer: clock.clearTimer,
+    });
+    unwatch = scopedIndex.watch(dir);
+
+    // Cold watched root with prefix: walks only the prefix and kicks off background full build.
+    const cold = await scopedIndex.snapshotScoped(dir, { root: "areas/making", docsOnly: true });
+    expect(scopedCalls).toBe(1);
+    expect(cold.tree).toEqual([
+      {
+        name: "making",
+        path: "areas/making",
+        kind: "dir",
+        children: [
+          {
+            name: "docs",
+            path: "areas/making/docs",
+            kind: "dir",
+            children: [{ name: "guide", path: "areas/making/docs/guide", kind: "bundle", docId: "areas/making/docs/guide" }],
+          },
+        ],
+      },
+    ]);
+
+    // Wait for background full build to land; subsequent scoped reads slice in memory with zero extra walks.
+    await settled(scopedIndex, dir);
+    expect(walk.state.walks).toBe(1);
+    const warm = await scopedIndex.snapshotScoped(dir, { root: "areas/making", docsOnly: true });
+    expect(scopedCalls).toBe(1);
+    expect(walk.state.walks).toBe(1);
+    expect(warm.tree).toEqual(cold.tree);
+    expect(warm.revision).toBe(cold.revision);
+  });
 });
