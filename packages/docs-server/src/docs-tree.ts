@@ -1,7 +1,14 @@
 import { extname } from "node:path";
 
 import { foldsTogether, isExcludedDocPath } from "@codecaine-ai/docs-index/paths";
-import { docsFs, type DocsFs, type DocsListedDir, type DocsListingWalk } from "@codecaine-ai/docs-index/safe-path";
+import {
+  docsFs,
+  DocsFsError,
+  isDocsPathRefusal,
+  type DocsFs,
+  type DocsListedDir,
+  type DocsListingWalk,
+} from "@codecaine-ai/docs-index/safe-path";
 
 // Port note (S-STRUCT): DocsTreeNode stays a TypeScript type: it refers to itself, and a recursive Schema needs Schema.suspend.
 /**
@@ -104,22 +111,27 @@ export async function walkDocsDir(
   return nodes;
 }
 
+export type NormalizedTreeRoot =
+  | { readonly ok: true; readonly root: string | null }
+  | { readonly ok: false };
+
 /**
  * Validates and normalizes an optional `?root=<prefix>` query parameter for
- * scoped tree reads. Returns `null` when empty/omitted, `"invalid"` when the
- * path contains traversal, dot segments, backslashes, null bytes, or empty
- * inner segments, and the slash-trimmed relative prefix otherwise.
+ * scoped tree reads. Returns `{ ok: true, root: null }` when empty/omitted,
+ * `{ ok: false }` when the path contains traversal, dot segments, backslashes,
+ * null bytes, or empty inner segments, and `{ ok: true, root: <prefix> }`
+ * otherwise (never colliding with a real folder name such as `invalid`).
  */
-export function normalizeTreeRoot(raw: string | undefined | null): string | null | "invalid" {
-  if (raw === undefined || raw === null) return null;
-  if (raw.includes("\\") || raw.includes("\0")) return "invalid";
+export function normalizeTreeRoot(raw: string | undefined | null): NormalizedTreeRoot {
+  if (raw === undefined || raw === null) return { ok: true, root: null };
+  if (raw.includes("\\") || raw.includes("\0")) return { ok: false };
   const trimmed = raw.replace(/^\/+|\/+$/g, "");
-  if (trimmed === "") return null;
+  if (trimmed === "") return { ok: true, root: null };
   const parts = trimmed.split("/");
   for (const part of parts) {
-    if (part === "" || part === "." || part === "..") return "invalid";
+    if (part === "" || part === "." || part === "..") return { ok: false };
   }
-  return trimmed;
+  return { ok: true, root: trimmed };
 }
 
 /** Returns only the subtree rooted at `prefix` (matching node or descendants under `prefix/`). */
@@ -198,13 +210,19 @@ export async function walkScopedDocsDir(
   try {
     start = await walk.list(root);
   } catch (error) {
-    const tag = (error as { _tag?: string; code?: string })?._tag;
-    const code = (error as { code?: string })?.code;
-    // Missing, non-directory, or excluded/unsafe subtree: matches sliceTreeByRoot returning [].
-    if (tag === "DocsFsError" && (code === "ENOENT" || code === "ENOTDIR")) return [];
-    if (tag === "DocsPathRefusedError") {
-      const refusalCode = (error as { refusal?: { code?: string } })?.refusal?.code;
-      if (refusalCode === "excluded" || refusalCode === "escape" || refusalCode === "unsafe") return [];
+    // Missing, non-directory, or excluded/unlisted target: matches warm sliceTreeByRoot returning [].
+    const fsCode = error instanceof DocsFsError ? error.code : (error as NodeJS.ErrnoException | null)?.code;
+    if (fsCode === "ENOENT" || fsCode === "ENOTDIR") return [];
+    if (isDocsPathRefusal(error)) {
+      if (
+        error.reason === "excluded" ||
+        error.reason === "outside-root" ||
+        error.reason === "symlink" ||
+        error.reason === "unsafe" ||
+        error.reason === "unresolvable"
+      ) {
+        return [];
+      }
     }
     throw error;
   }

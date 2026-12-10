@@ -242,11 +242,12 @@ export function createDocsRoutes(
 
     // -- reads ---------------------------------------------------------------
     .get("/api/tree", async ({ query, set, request }) => {
-      const normalizedRoot = normalizeTreeRoot(typeof query.root === "string" ? query.root : undefined);
-      if (normalizedRoot === "invalid") {
+      const parsedRoot = normalizeTreeRoot(typeof query.root === "string" ? query.root : undefined);
+      if (!parsedRoot.ok) {
         set.status = 400;
         return { detail: "Invalid `root` path: must be a clean relative path without `..` or `\\`." };
       }
+      const normalizedRoot = parsedRoot.root;
       const docsOnly = query.docsOnly === "1" || query.docsOnly === "true";
       try {
         // The index computes the revision once per build (or slices in memory when warm).
