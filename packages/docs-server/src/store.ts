@@ -14,7 +14,7 @@ import type { MoveDocResult } from "@codecaine-ai/docs-index/move-doc";
 import { loadDocsRootExcludePolicy, resolveDocBundleJsonPath, setDocsRootExclude } from "@codecaine-ai/docs-index/paths";
 
 import type { DocsTreeNode } from "./docs-tree";
-import { treeIndex, type TreeSnapshot } from "./tree-index";
+import { treeIndex, type TreeQuery, type TreeSnapshot } from "./tree-index";
 import {
   loadDocBundle,
   loadDocProjection,
@@ -143,7 +143,7 @@ import {
 import { ensureChangeSetRecovery } from "./changesets/changeset-journal";
 import type { DocChangeSetResolvedBy } from "./changesets/changesets-sidecar";
 
-export { treeIndex, type TreeSnapshot } from "./tree-index";
+export { treeIndex, type TreeQuery, type TreeSnapshot } from "./tree-index";
 
 /**
  * `createDocsStore(docsRoot)` — the docs framework's single mutation
@@ -174,7 +174,7 @@ export interface DocsStore {
    */
   tree(): Promise<DocsTreeNode[]>;
   /** The tree with its revision (sha256 hex of the serialized tree). `GET /api/tree` answers with the ETag `"<revision>"`. */
-  treeSnapshot(): Promise<TreeSnapshot>;
+  treeSnapshot(query?: TreeQuery): Promise<TreeSnapshot>;
   bundle(path: string): Promise<DocBundleLoadResult | DocBundleLoadError>;
   projection(path: string): Promise<DocProjectionResult | DocBundleLoadError>;
   annotations(path: string): Promise<BundleAnnotationsReadResult>;
@@ -672,7 +672,7 @@ export function createDocsStore(docsRoot: string, options: { exclude?: readonly 
     locks: draftLockStore.forRoot(root),
 
     tree: () => treeIndex.tree(root),
-    treeSnapshot: () => treeIndex.snapshot(root),
+    treeSnapshot: (query) => treeIndex.snapshotScoped(root, query),
     bundle: (path) => loadDocBundle(root, path),
     projection: (path) => loadDocProjection(root, path),
     annotations: (path) => getBundleAnnotations(root, path),

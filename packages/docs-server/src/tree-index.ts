@@ -4,7 +4,7 @@ import { docsRootExclude, docsRootPolicyScopes } from "@codecaine-ai/docs-index/
 import { canonicalPathKey, realDocsRootPath } from "@codecaine-ai/docs-index/safe-path";
 
 import { subscribeToDocsChangeEvents } from "./docs-events";
-import { walkDocsDir, type DocsTreeNode } from "./docs-tree";
+import { sliceDocsTree, walkDocsDir, walkScopedDocsDir, type DocsTreeNode } from "./docs-tree";
 import { treeEtag } from "./tree-etag";
 
 // Port note (S-ALIAS): TreeSnapshot stays a TypeScript type: it uses the generic type `Readonly<{ /** The whole tree, deep-frozen. A rebuild publishes a new snapshot; this one never changes. */ tree: DocsTreeNode[]; /** sha256 hex of the serialized tree. `GET /api/tree` answers with the ETag `"<revision>"`. */ revision: string; /** When the build finished (`Date.now()`). */ builtAt: number; }>`.
@@ -48,9 +48,18 @@ export type TreeSnapshot = Readonly<{
   builtAt: number;
 }>;
 
+export type TreeQuery = Readonly<{
+  /** Normalized relative subtree prefix (no leading/trailing slash), or null/undefined for the full tree. */
+  root?: string | null;
+  /** When true, omit plain markdown files and empty directories without bundles. */
+  docsOnly?: boolean;
+}>;
+
 export type TreeIndexOptions = {
   /** The walk a build runs (default `walkDocsDir`). Tests count it or make it fail. */
   walk?: (root: string) => Promise<DocsTreeNode[]>;
+  /** Scoped subtree walk used on cold cache misses when `query.root` is set (default `walkScopedDocsDir`). */
+  walkScoped?: (root: string, prefix: string, docsOnly: boolean) => Promise<DocsTreeNode[]>;
   /** The effective exclude-policy fingerprint (default `excludePolicyFingerprint`). */
   fingerprint?: (root: string) => string;
   now?: () => number;
@@ -83,6 +92,13 @@ export interface TreeIndex {
   tree(root: string): Promise<DocsTreeNode[]>;
   /** The current tree with its revision. An unregistered root gets a fresh walk and revision. */
   snapshot(root: string): Promise<TreeSnapshot>;
+  /**
+   * A scoped or filtered tree snapshot (`?root=<prefix>&docsOnly=1`).
+   * - When the root is watched and warm, slices the cached full tree in memory (zero disk I/O).
+   * - When the root is cold and `query.root` is set, starts a background full build (if watched)
+   *   and answers immediately from a scoped walk of `query.root` only.
+   */
+  snapshotScoped(root: string, query?: TreeQuery): Promise<TreeSnapshot>;
   /**
    * After a mutation made through this process: builds now (after the running
    * build, if any) and makes every `tree()` and `snapshot()` call that follows
@@ -150,6 +166,9 @@ const defaultClearTimer = (handle: unknown): void => clearTimeout(handle as Retu
 
 export function createTreeIndex(options: TreeIndexOptions = {}): TreeIndex {
   const walk = options.walk ?? ((root: string) => walkDocsDir(root));
+  const walkScoped =
+    options.walkScoped ??
+    ((root: string, prefix: string, docsOnly: boolean) => walkScopedDocsDir(root, prefix, { docsOnly }));
   const fingerprint = options.fingerprint ?? excludePolicyFingerprint;
   const now = options.now ?? Date.now;
   const setTimer = options.setTimer ?? defaultSetTimer;
@@ -278,6 +297,37 @@ export function createTreeIndex(options: TreeIndexOptions = {}): TreeIndex {
     return build(entry);
   };
 
+  // Stays async: slices a warm snapshot in memory, or runs a targeted scoped walk when cold.
+  const snapshotScoped = async (root: string, query: TreeQuery = {}): Promise<TreeSnapshot> => {
+    const prefix = query.root ?? null;
+    const docsOnly = Boolean(query.docsOnly);
+    if (prefix === null && !docsOnly) return snapshot(root);
+
+    const key = canonicalPathKey(root);
+    const entry = entries.get(key);
+    if (!entry) {
+      const tree = prefix !== null
+        ? await walkScoped(key, prefix, docsOnly)
+        : sliceDocsTree(await walk(key), null, true);
+      return Object.freeze({ tree, revision: treeRevision(tree), builtAt: now() });
+    }
+    observeFingerprint(entry);
+    if (entry.awaited) await entry.awaited;
+    if (entry.snapshot) {
+      const sliced = sliceDocsTree(entry.snapshot.tree, prefix, docsOnly);
+      return Object.freeze({ tree: sliced, revision: treeRevision(sliced), builtAt: entry.snapshot.builtAt });
+    }
+    if (prefix !== null) {
+      // Cold watched root with a scoped prefix: warm the full tree in the background and walk only `prefix` now.
+      startBuild(entry);
+      const tree = await walkScoped(key, prefix, docsOnly);
+      return Object.freeze({ tree, revision: treeRevision(tree), builtAt: now() });
+    }
+    const base = await build(entry);
+    const sliced = sliceDocsTree(base.tree, null, true);
+    return Object.freeze({ tree: sliced, revision: treeRevision(sliced), builtAt: base.builtAt });
+  };
+
   // Stays async: TreeIndex is a Promise interface that store.ts awaits; no failure of its own.
   return {
     watch(root) {
@@ -317,6 +367,7 @@ export function createTreeIndex(options: TreeIndexOptions = {}): TreeIndex {
     isWatched: (root) => entries.has(canonicalPathKey(root)),
     tree: async (root) => (await snapshot(root)).tree,
     snapshot,
+    snapshotScoped,
     invalidate(root) {
       const entry = entries.get(canonicalPathKey(root));
       if (entry) invalidate(entry);

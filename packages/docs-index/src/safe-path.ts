@@ -477,6 +477,12 @@ export type DocsListingWalk = {
    * root, and is never followed. Null when the child is no longer that folder.
    */
   listChild(parent: DocsListedDir, entry: Dirent): Promise<DocsListedDir | null>;
+  /**
+   * Reads a regular UTF-8 file directly inside a listed folder using the walk's
+   * captured exclude policy and a realpath check against `parent.canonical`.
+   * Returns null when the file is excluded, replaced by a link, or missing.
+   */
+  readChildText(parent: DocsListedDir, name: string): Promise<string | null>;
 };
 
 function classifyEntries(docsRoot: string, dir: DocsPathTarget, entries: Dirent[]): DocsDirEntry[] {
@@ -674,29 +680,23 @@ export function docsFs(docsRoot: string): DocsFs {
     readdirClassified: listing,
     listingWalk() {
       let snapshot: DocsExcludeSnapshot | undefined;
-      const policy: Effect.Effect<DocsExcludeSnapshot, DocsPathRefusedError> = Effect.suspend(() => {
-        if (snapshot) return Effect.succeed(snapshot);
-        return Effect.try({
-          try: () => snapshotDocsRootExclude(docsRoot),
-          catch: (error) =>
-            new DocsPathRefusedError(
-              refusal(
-                500,
-                "policy-invalid",
-                ".",
-                `Docs project policy cannot be read: ${error instanceof Error ? error.message : String(error)}`,
-              ),
+      const loadPolicy = (): DocsExcludeSnapshot => {
+        if (snapshot) return snapshot;
+        try {
+          snapshot = snapshotDocsRootExclude(docsRoot);
+          return snapshot;
+        } catch (error) {
+          throw new DocsPathRefusedError(
+            refusal(
+              500,
+              "policy-invalid",
+              ".",
+              `Docs project policy cannot be read: ${error instanceof Error ? error.message : String(error)}`,
             ),
-        }).pipe(Effect.tap((loaded) => Effect.sync(() => (snapshot = loaded))));
-      });
-      const listed = Effect.fn("docsFs.listed")(function* (dir: Omit<DocsListedDir, "entries">) {
-        // A synchronous listing: the walk yields to the event loop on its own clock, and the
-        // thread-pool round trip of an asynchronous readdir costs more than reading the folder.
-        const read = yield* Effect.try({
-          try: () => readdirSync(dir.canonical, { withFileTypes: true }),
-          catch: fsError("readdir"),
-        });
-        const excluded = yield* policy;
+          );
+        }
+      };
+      const filterEntries = (dir: Omit<DocsListedDir, "entries">, read: Dirent[], excluded: DocsExcludeSnapshot): DocsListedDir => {
         // The same verdicts as classifyEntries: the lexical and the canonical location, when they differ.
         const judgedTwice = dir.rel !== dir.canonicalRel;
         const entries = read.filter(
@@ -704,40 +704,82 @@ export function docsFs(docsRoot: string): DocsFs {
             !excluded.excludesChild(dir.rel, entry.name) &&
             !(judgedTwice && excluded.excludesChild(dir.canonicalRel, entry.name)),
         );
-        const listing: DocsListedDir = { rel: dir.rel, canonical: dir.canonical, canonicalRel: dir.canonicalRel, entries };
-        return listing;
-      });
+        return { rel: dir.rel, canonical: dir.canonical, canonicalRel: dir.canonicalRel, entries };
+      };
       return {
-        list: (path) => Effect.runPromise(guardEffect(path, "read").pipe(Effect.flatMap(listed))),
-        listChild: (parent, entry) =>
-          Effect.runPromise(
-            Effect.gen(function* () {
-              const rel = parent.rel ? `${parent.rel}/${entry.name}` : entry.name;
-              if (!entry.isDirectory()) {
-                return yield* new DocsPathRefusedError(
-                  refusal(400, "unsafe", rel, `Not a directory entry of the listing of ${parent.rel || "."}: ${entry.name}`),
-                );
-              }
-              const canonical = join(parent.canonical, entry.name);
-              // The parent's listing is a snapshot, and the walk yields between listings. readdir
-              // follows a link in any component of its path, so the child is read only while its
-              // real path is still the one the walk expects: the parent's canonical folder plus
-              // the stored name. A link that took the child's place, or an ancestor's, resolves
-              // somewhere else (inside or outside the root) and the child is not listed. A file
-              // or nothing in its place is refused by the read itself, in the same tick.
-              if (canonicalOrNull(canonical) !== canonical) return null;
-              return yield* listed({
-                rel,
-                canonical,
-                canonicalRel: parent.canonicalRel ? `${parent.canonicalRel}/${entry.name}` : entry.name,
-              }).pipe(
-                Effect.catchIf(
-                  (error) => error._tag === "DocsFsError" && (error.code === "ENOENT" || error.code === "ENOTDIR"),
-                  () => Effect.succeed(null),
-                ),
-              );
-            }),
-          ),
+        async list(path) {
+          const target = guard(path, "read");
+          const excluded = loadPolicy();
+          let read: Dirent[];
+          try {
+            read = await fsp.readdir(target.canonical, { withFileTypes: true });
+          } catch (cause) {
+            throw fsError("readdir")(cause);
+          }
+          return filterEntries(target, read, excluded);
+        },
+        async listChild(parent, entry) {
+          const rel = parent.rel ? `${parent.rel}/${entry.name}` : entry.name;
+          if (!entry.isDirectory()) {
+            throw new DocsPathRefusedError(
+              refusal(400, "unsafe", rel, `Not a directory entry of the listing of ${parent.rel || "."}: ${entry.name}`),
+            );
+          }
+          const excluded = loadPolicy();
+          const canonical = join(parent.canonical, entry.name);
+          // The parent's listing is a snapshot, and the walk yields between listings. readdir
+          // follows a link in any component of its path, so the child is read only while its
+          // real path is still the one the walk expects: the parent's canonical folder plus
+          // the stored name. A link that took the child's place, or an ancestor's, resolves
+          // somewhere else (inside or outside the root) and the child is not listed. A file
+          // or nothing in its place is refused by the read itself.
+          let real: string | null;
+          try {
+            real = await fsp.realpath(canonical);
+          } catch {
+            real = canonicalOrNull(canonical);
+          }
+          if (real !== canonical) return null;
+          let read: Dirent[];
+          try {
+            read = await fsp.readdir(canonical, { withFileTypes: true });
+          } catch (cause) {
+            const code = (cause as NodeJS.ErrnoException)?.code;
+            if (code === "ENOENT" || code === "ENOTDIR") return null;
+            throw fsError("readdir")(cause);
+          }
+          return filterEntries(
+            {
+              rel,
+              canonical,
+              canonicalRel: parent.canonicalRel ? `${parent.canonicalRel}/${entry.name}` : entry.name,
+            },
+            read,
+            excluded,
+          );
+        },
+        async readChildText(parent, name) {
+          const excluded = loadPolicy();
+          if (
+            excluded.excludesChild(parent.rel, name) ||
+            (parent.rel !== parent.canonicalRel && excluded.excludesChild(parent.canonicalRel, name))
+          ) {
+            return null;
+          }
+          const fileAbs = join(parent.canonical, name);
+          let real: string | null;
+          try {
+            real = await fsp.realpath(fileAbs);
+          } catch {
+            real = canonicalOrNull(fileAbs);
+          }
+          if (real !== fileAbs) return null;
+          try {
+            return await fsp.readFile(fileAbs, "utf8");
+          } catch {
+            return null;
+          }
+        },
       };
     },
     async writeFile(path, data) {
