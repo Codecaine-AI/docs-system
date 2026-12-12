@@ -90,6 +90,9 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
       expect(visuals).toContain("Open with a short paragraph");
       expect(COMPONENT_MICRO_CARDS.canvas).toContain("a column for a narrow flow");
       expect(COMPONENT_MICRO_CARDS.canvas).not.toContain("Run the main path on one row");
+      for (const text of [visuals, COMPONENT_MICRO_CARDS.canvas]) {
+        expect(text).toContain("document.size.width and document.size.height");
+      }
       for (const text of [visuals, catalog, COMPONENT_MICRO_CARDS.canvas]) {
         expect(text).toContain("map their roles after the opening and before setup steps");
         expect(text).toContain("port numbers in a table below the map. Omit them from map labels");
