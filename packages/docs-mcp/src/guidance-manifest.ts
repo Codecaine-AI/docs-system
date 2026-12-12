@@ -232,7 +232,7 @@ const DOCS_UNITS: readonly UnitSpec[] = [
     anchors: [
       "## Block Choice Map",
       "Scan the categories below to pick the closed typed block for each shape",
-      "### When to Use a Table",
+      "### Alternatives to a Table",
       "Use a table for a lookup across the same fields.",
       "### Shape-to-Block Lookup Table",
       "Keep plain orientation prose, short fact lists, and reader procedures in rich-text blocks",
