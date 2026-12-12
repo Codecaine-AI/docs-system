@@ -77,6 +77,7 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
         expect(text).toContain("ownership boundaries or alternate paths");
         expect(text).toContain("Pair a fallback order with one short takeaway");
         expect(text).toContain("fatal errors next to a retry loop");
+        expect(text).toContain("enlarge the decision and outline the surrounding stages");
         expect(text).toContain("local retries and exceptions under the step they affect");
         expect(text).toContain("loops across stages and paths that rejoin with canvas");
         expect(text).toContain("visible without expanding descriptions");
@@ -90,7 +91,11 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
       expect(visuals).toContain("draw a canvas flow");
       expect(visuals).toContain("which setting wins");
       expect(visuals).toContain("what can retry and what stops immediately");
-      expect(visuals).toContain("outline only if it helps readers track the surrounding stages");
+      expect(visuals).toContain("On a server setup page, open with two sentences");
+      expect(visuals).toContain("Then start setup");
+      expect(visuals).toContain("Check the retry diagram at page width");
+      expect(visuals).toContain("draw just the decision and its exits in larger type");
+      expect(visuals).toContain("surrounding stages in a short process-outline");
       expect(visuals).toContain("visible without expanding a block");
       expect(visuals).not.toContain("before prose");
       for (const family of ["system-map", "flow", "hierarchy", "state-machine", "data-model"]) {
