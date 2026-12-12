@@ -1306,7 +1306,11 @@ export const SUPERSEDED_MODEL_RULES = new Set<string>([
 const COMMAND_EXCEPTION_RULE =
   "When a command depends on the reader’s setup, show the usual command first. Immediately highlight the exception in a callout. Give the replacement its own copyable block in the same step, including in Quick Start.";
 const DECISION_ROW_RULE =
-  "To compare decisions, use a structured-table. Use short decision labels so readers can see the result without scrolling sideways. Keep each outcome in its row. Use attributes.bold for the surprising action only. If rejection resumes a run, name the step that cancels it in the same row.";
+  "To compare decisions, use a structured-table. Use short decision labels so readers can see the result without scrolling sideways. Keep each outcome in its row. Use attributes.bold for the surprising action only. If rejection resumes a run, name the step that cancels it in the same row. State what a skipped path leaves undone.";
+const DECISION_CODE_RULE =
+  "Keep long expressions out of narrow decision tables. Below the table, label each action and give its exact condition in a separate copyable code block. Preserve the source syntax.";
+const SERVER_QUEUE_RULE =
+  "When uploads can overlap but processing runs one at a time, draw the queue inside the server map. Show two uploads feeding one queue. Label what runs one at a time.";
 
 /**
  * Generates the Layer 1 XML `<docs_authoring_guide>` pushed inline by `docs_begin`.
@@ -1355,6 +1359,7 @@ export function renderCoreAuthoringGuideXml(): string {
     `      - Explain how the system works first. Weave rationale into the relevant sections instead of opening a doc with a "Documented Decisions" log.`,
     `      - Open with a short paragraph that answers the reader’s main question. When a diagram helps readers understand the whole system, show it next. Save the detailed explanation for after the diagram.`,
     `      - On a server setup page, open with two sentences. Explain what the service does and one practical capability or limit. If separate helpers do the work, follow with a compact canvas system-map. Name the server and each helper with its job. Then start setup.`,
+    `      - ${SERVER_QUEUE_RULE}`,
     `      - ${LOCAL_SETUP_RULE} Keep the canvas system-map compact. Leave simple command lists alone.`,
     `      - Give each section one job. Name who acts and what changes. Put the condition and result together so readers can follow a path without looking back.`,
     `      - Find source diagrams, including sketches inside code blocks. Rebuild useful relationships in a typed visual. Preserve branches, return paths and joins even when the prose names every step.`,
@@ -1365,7 +1370,7 @@ export function renderCoreAuthoringGuideXml(): string {
     `      - For ownership across processes, draw a canvas system-map. For calls, replies and waits, use sequence.`,
     `      - Use process-outline for stages in order. Keep a local retry under its step if it changes no other stage. Number steps the reader performs. Put the purpose beside each command. Keep plain facts in text.`,
     `      - ${COMMAND_EXCEPTION_RULE}`,
-    `      - ${DECISION_ROW_RULE}`,
+    `      - ${DECISION_ROW_RULE} ${DECISION_CODE_RULE}`,
     `      - For connection rules with exceptions, use a table first for lookup, then a canvas flow with short labels. Keep exact IP ranges in the table only. State each condition and fallback in the table itself. Label the exit for an uncertain route when the source gives one.`,
     `      - ${NARROW_FLOW_RULE} Put outcomes beside their checks. In docs_component_create, set document.size.width and document.size.height to fit the flow. Check branch labels at page width.`,
     `      - ${REFERENCE_EXAMPLE_RULE}`,
@@ -1462,6 +1467,7 @@ export const COMPONENT_MICRO_CARDS: Readonly<Record<Exclude<GuidanceCardTarget, 
     `    - Use for a board of boxes and wires: a system map, a flow, a hierarchy, a state machine, or a data model.`,
     `    - Draw what crosses an ownership boundary or where paths split and rejoin. Trace each path to its outcome. Pair a priority diagram with one takeaway. Keep a short note on fatal errors next to a retry loop.`,
     `    - On a system map, label the server and each helper with its name and job. On a flow, keep each flag and its exact value on the branch that sets it.`,
+    `    - ${SERVER_QUEUE_RULE}`,
     `    - ${LOCAL_SETUP_RULE}`,
     `    - ${CONNECTION_RULE} ${NARROW_FLOW_RULE}`,
     `    - If a retry loop needs zoom at page width, enlarge the decision and its exits. Move surrounding stages to a short process-outline. Keep the return path and join visible.`,
@@ -1538,7 +1544,7 @@ export const COMPONENT_MICRO_CARDS: Readonly<Record<Exclude<GuidanceCardTarget, 
     `<structured_table_card>`,
     `  <when_to_use>`,
     `    - Use for a side-by-side comparison, index, or mapping where every row shares the same properties.`,
-    `    - ${DECISION_ROW_RULE}`,
+    `    - ${DECISION_ROW_RULE} ${DECISION_CODE_RULE}`,
     `    - ${CONNECTION_RULE} ${NARROW_FLOW_RULE}`,
     `    - Use state-shape for nested typed fields or JSON schemas, file-tree for directory listings, and process-outline for sequential steps.`,
     `  </when_to_use>`,
@@ -1566,6 +1572,7 @@ export const COMPONENT_MICRO_CARDS: Readonly<Record<Exclude<GuidanceCardTarget, 
     `  <when_to_use>`,
     `    - Use for verbatim source listings, shell commands, or real wire payloads.`,
     `    - ${COMMAND_EXCEPTION_RULE}`,
+    `    - ${DECISION_CODE_RULE}`,
     `    - ${CONFIG_EXAMPLE_RULE}`,
     `    - ${REFERENCE_EXAMPLE_RULE}`,
     `    - Use file-tree for directory layouts, pseudocode for plain-word algorithms, and state-shape for persisted JSON schemas.`,

@@ -94,11 +94,16 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
       for (const text of [visuals, COMPONENT_MICRO_CARDS["structured-table"]]) {
         expect(text).toContain("short decision labels so readers can see the result without scrolling sideways");
         expect(text).toMatch(/outcome in its row.*attributes\.bold.*surprising action.*step that cancels it in the same row/);
+        expect(text).toContain("what a skipped path leaves undone");
+      }
+      for (const text of [visuals, COMPONENT_MICRO_CARDS["structured-table"], COMPONENT_MICRO_CARDS.code]) {
+        expect(text).toMatch(/Below the table.*each action.*exact condition in a separate copyable code block/);
       }
       expect(COMPONENT_MICRO_CARDS.canvas).toContain("a column for a narrow flow");
       expect(COMPONENT_MICRO_CARDS.canvas).not.toContain("Run the main path on one row");
       for (const text of [visuals, COMPONENT_MICRO_CARDS.canvas]) {
         expect(text).toContain("document.size.width and document.size.height");
+        expect(text).toMatch(/uploads can overlap.*draw the queue inside the server map.*two uploads feeding one queue/);
       }
       for (const text of [visuals, catalog, COMPONENT_MICRO_CARDS.canvas]) {
         expect(text).toContain("map their roles after the opening and before setup steps");
