@@ -98,7 +98,8 @@ function sealFixture() {
       model, round: 0, sourceSha256: sha256, bundle: join(base, dir, "bundle"),
       readable: true, final: true, attempt, promptSha256: sha(attempt.prompt),
       attemptSha256: save(join(dir, "attempt.json"), JSON.stringify(attempt)),
-      lintSha256: save(join(round, "checks", model + ".json"), "{}"),
+      findings: [],
+      lintSha256: save(join(round, "checks", model + ".json"), '{"findings":[]}'),
       bundleSha256: bundle(join(dir, "bundle"), id, model === "astra" ? "Sun" : "Moon"),
     };
     return { id, model, history: [final], final };

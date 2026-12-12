@@ -185,19 +185,14 @@ body {
   font-weight: var(--ds-font-weight-semibold);
 }
 
-.arena-message svg {
-  color: var(--ds-color-status-success-text);
-  width: var(--ds-space-8);
-  height: var(--ds-space-8);
-}
-
 @media (max-width: 48rem) {
   .arena-header {
     grid-template-columns: 1fr auto;
     padding-block: var(--ds-space-2);
   }
 
-  .arena-progress > div {
+  .arena-progress > div,
+  .arena-score progress {
     display: none;
   }
 

@@ -20,6 +20,12 @@ const sealSchema = Schema.Struct({
     id: Schema.String, model, history: Schema.NonEmptyArray(Schema.Unknown), final: Schema.Unknown,
   })).check(Schema.isBetweenLength(40, 40)),
 });
+const lintReport = Schema.Struct({
+  findings: Schema.Array(Schema.Struct({
+    check: Schema.String, block: Schema.String, problem: Schema.String, severity: Schema.String,
+  })),
+});
+const lintRound = Schema.Struct({ ...lintReport.fields, round: Schema.Natural, lintSha256: digest });
 const finalSchema = Schema.Struct({
   model, round: Schema.Literals([0, 1, 2]), sourceSha256: digest, bundle: Schema.String,
   readable: Schema.Literal(true), final: Schema.Literal(true), bundleSha256: hashes,
@@ -275,6 +281,7 @@ export function loadCorpus(base: string) {
   const originals = inventory(root, inputs, ["frozen", "originals", "rules"]);
   const manifest = Schema.decodeUnknownSync(manifestSchema)(json(required(originals, "frozen/manifest.json")));
   const pages = new Map<string, Page>();
+  const histories = new Map<string, {round: number; findings: typeof lintReport.Type.findings}[]>();
   const sources = manifest.map(({ file, docId, title, sha256 }) => {
     const id = basename(file, ".txt");
     const project = /\/([^/]+)\/docs\//.exec(docId)?.[1];
@@ -300,13 +307,26 @@ export function loadCorpus(base: string) {
       throw new Error("Invalid corpus final");
     }
     read(join(root, draft, "attempt.json"), entry.attemptSha256);
-    read(join(root, round, "checks", model + ".json"), entry.lintSha256);
+    histories.set(key, history.map((value, index) => {
+      const report = Schema.decodeUnknownSync(lintRound)(value);
+      const path = join(root, "private/rounds", id, String(index), "checks", model + ".json");
+      const saved = Schema.decodeUnknownSync(lintReport)(json(read(path, report.lintSha256)));
+      if (report.round !== index || !isDeepStrictEqual(saved.findings, report.findings)) {
+        throw new Error("Lint history changed");
+      }
+      return { round: index, findings: saved.findings };
+    }));
     const page = blindPage(inventory(join(root, bundle), entry.bundleSha256));
     if (page.doc.title !== original.doc.title) throw new Error("Unexpected final title");
     pages.set(key, page);
   }
   return {
     manifestHash, sources,
+    history(source: string, writer: Exclude<Writer, "original">) {
+      const history = histories.get(source + "/" + writer);
+      if (!history) throw new Error("Unknown lint history");
+      return structuredClone(history);
+    },
     page(source: string, writer: Writer): Page {
       const page = pages.get(source + "/" + writer);
       if (!page) throw new Error("Unknown corpus page");

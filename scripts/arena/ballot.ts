@@ -23,7 +23,7 @@ const edit = Schema.Struct({
   vote: Schema.Literals(["A", "B", "Tie", "Both poor"]),
   revision: Schema.Natural,
 });
-const voteRequest = Schema.Struct({ ...edit.fields, requestId: identifier });
+const voteRequest = Schema.Struct({ ...edit.fields, requestId: identifier, confirmed: Schema.optionalKey(Schema.Boolean) });
 const decodeVote = Schema.decodeUnknownOption(voteRequest, { onExcessProperty: "error" });
 const readLatest = Schema.decodeUnknownSync(Schema.Array(edit));
 const readPrevious = Schema.decodeUnknownSync(Schema.NullOr(edit));
@@ -125,7 +125,7 @@ function ballot(db: Database, assignments: Map<string, typeof assignment.Type>) 
 
   const previous = db.query("SELECT id, vote, revision FROM history WHERE requestId = ?");
   const insert = db.query("INSERT INTO history (revision, requestId, id, vote) VALUES (?, ?, ?, ?)");
-  const record = db.transaction(({ id, vote, revision, requestId }: typeof voteRequest.Type) => {
+  const record = db.transaction(({ id, vote, revision, requestId, confirmed }: typeof voteRequest.Type) => {
     const current = state();
     const saved = readPrevious(previous.get(requestId));
     // A reply can be lost even for the last vote. Never apply the request twice.
@@ -138,6 +138,8 @@ function ballot(db: Database, assignments: Map<string, typeof assignment.Type>) 
     if (current.locked) throw new BallotError({ message: "Ballot locked" });
     if (current.revision !== revision) throw new BallotError({ message: "Stale revision" });
     if (!assignments.has(id)) throw new BallotError({ message: "Invalid pair" });
+    const willLock = current.pairs.every(pair => pair.vote !== null || pair.id === id);
+    if (willLock && !confirmed) throw new BallotError({ message: "Confirm the final vote" });
     insert.run(revision + 1, requestId, id, vote);
     return state();
   });

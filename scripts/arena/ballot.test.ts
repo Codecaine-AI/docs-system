@@ -93,7 +93,9 @@ test("locks on 20 distinct votes, persists the lock and accepts an exact retry o
   const choices = ["Tie", "Both poor", "A", "B"] as const;
   for (const [index, { id }] of pairs.entries()) {
     expect(current.locked).toBe(false);
-    current = ballot.vote({ id, vote: choices[index % choices.length], revision: current.revision, requestId: String(index) });
+    const request = { id, vote: choices[index % choices.length], revision: current.revision, requestId: String(index) };
+    if (index === 19) expect(() => ballot.vote(request)).toThrow(/confirm/i);
+    current = ballot.vote({ ...request, confirmed: index === 19 });
   }
   expect(current).toEqual({
     revision: 21,

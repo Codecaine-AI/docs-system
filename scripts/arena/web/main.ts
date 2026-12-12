@@ -3,7 +3,8 @@ import { Command, Component, Query, UiSchema } from "@effect/ui";
 import { BrowserHost, Html, HtmlCommand } from "@effect/ui/html";
 import { Duration, Effect, Layer, Schema } from "effect";
 import { validateDocDocument, type DocDocument } from "@codecaine-ai/docs-model/doc-schema";
-import { CheckIcon, ChevronRightIcon, CircleCheckIcon } from "../../../packages/docs-viewer/src/effect-ui/icons";
+import { CheckIcon, ChevronRightIcon } from "../../../packages/docs-viewer/src/effect-ui/icons";
+import { ExportLink, PairReview, Results, Scoreboard, resultRow } from "./_components/Results";
 import Reader from "./Reader";
 import "./shell.css";
 
@@ -25,6 +26,7 @@ const Submission = Schema.Struct({
   vote: Vote,
   revision: Schema.Number,
   requestId: Schema.NonEmptyString,
+  confirmed: Schema.optionalKey(Schema.Literal(true)),
 });
 
 function readJson<A>(path: string, schema: Schema.Decoder<A>) {
@@ -56,17 +58,34 @@ class GetPage extends Query.Service<GetPage>()("Arena/GetPage", {
     readJson(`/api/page/${encodeURIComponent(id)}/${side}`, Page));
 }
 
+class GetResults extends Query.Service<GetResults>()("Arena/GetResults", {
+  success: Results,
+  error: Schema.String,
+  staleTime: Duration.infinity,
+}) {
+  static readonly layer = this.toLayer(() => readJson("/api/results", Results));
+}
+
 const Message = UiSchema.TaggedEnum({
   PickedPair: { id: Schema.String },
+  ReturnedToResults: { id: Schema.String },
   PickedSide: { side: Side },
   ClickedVote: { submission: Submission },
+  ConfirmedVote: { submission: Submission },
+  CancelledVote: {},
   SavedVote: { ballot: Ballot, id: Schema.String },
   RejectedVote: {},
   FailedVote: { submission: Submission },
   RetriedVote: {},
   RetriedBallot: {},
   RetriedPage: {},
+  RetriedResults: {},
 });
+
+const ConfirmVote = Command.make("Arena/ConfirmVote", { args: Submission }, submission =>
+  Effect.sync(() => window.confirm(
+    `Save “${submission.vote}” and lock the ballot? You cannot change any votes after this.`,
+  ) ? Message.ConfirmedVote({ submission }) : Message.CancelledVote()));
 
 class SaveVote extends Command.Service<SaveVote>()("Arena/SaveVote", {
   args: Submission,
@@ -99,6 +118,7 @@ class SaveVote extends Command.Service<SaveVote>()("Arena/SaveVote", {
 
 const ReloadBallot = Command.make("ReloadBallot", { args: {} }, () => GetBallot.invalidate());
 const ReloadPage = Command.make("ReloadPage", { args: {} }, () => GetPage.invalidate());
+const ReloadResults = Command.make("ReloadResults", { args: {} }, () => GetResults.invalidate());
 
 const Model = Schema.Struct({
   id: Schema.NullOr(Schema.String),
@@ -141,12 +161,16 @@ export const ReviewNoDeps = Html.component({
   message: Message,
   queries: {
     ballot: { query: GetBallot, args: () => ({}) },
+    results: {
+      query: GetResults,
+      args: ({ queries }) => queries.ballot._tag === "Success" && queries.ballot.value.locked ? {} : undefined,
+    },
     page: {
       query: GetPage,
       dropPrevious: true,
       args: ({ model, queries }) => {
         const ballot = queries.ballot;
-        if (ballot._tag !== "Success" || ballot.value.locked) return;
+        if (ballot._tag !== "Success" || (ballot.value.locked && !model.id)) return;
         return { id: currentPair(ballot.value, model.id).id, side: model.side };
       },
     },
@@ -154,15 +178,26 @@ export const ReviewNoDeps = Html.component({
 }).make({
   init: () => ({ id: null, side: "A", saving: false, retry: null, notice: "" }),
   update: {
-    PickedPair: ($, { id }) => $.model.saving || $.model.retry ? $.model : $.evolve({ id, side: "A", notice: "" }),
+    PickedPair: ($, { id }) => {
+      if ($.model.saving || $.model.retry) return $.model;
+      const picked = $.evolve({ id, side: "A", notice: "" });
+      return $.queries.results._tag === "Success" && !$.model.id ? picked.run(focusTab("A")) : picked;
+    },
+    ReturnedToResults: ($, { id }) => $.evolve({ id: null })
+      .run(Command.asNoop(HtmlCommand.focus(resultRow.at(id), () => null))),
     PickedSide: ($, { side }) => $.evolve({ side }).run(focusTab(side)),
     ClickedVote: ($, { submission }) => {
       const { ballot, page } = $.queries;
       if ($.model.saving || $.model.retry || ballot._tag !== "Success" || ballot.waiting ||
         ballot.value.locked || page._tag !== "Success") return $.model;
-      if (currentPair(ballot.value, $.model.id).id !== submission.id) return $.model;
-      return $.evolve({ id: submission.id, saving: true, notice: "" }).run(SaveVote.make(submission));
+      const pair = currentPair(ballot.value, $.model.id);
+      if (pair.id !== submission.id || ballot.value.revision !== submission.revision) return $.model;
+      const last = pair.vote === null && ballot.value.pairs.every(item => item.id === pair.id || item.vote !== null);
+      const pending = $.evolve({ id: submission.id, saving: true, notice: "" });
+      return last ? pending.run(ConfirmVote.make(submission)) : pending.run(SaveVote.make(submission));
     },
+    ConfirmedVote: ($, { submission }) => $.run(SaveVote.make({ ...submission, confirmed: true })),
+    CancelledVote: ($) => $.evolve({ saving: false }),
     RetriedVote: ($) => $.model.retry && !$.model.saving
       ? $.evolve({ saving: true, retry: null }).run(SaveVote.make($.model.retry))
       : $.model,
@@ -178,9 +213,10 @@ export const ReviewNoDeps = Html.component({
     },
     RetriedBallot: ($) => $.run(Command.asNoop(ReloadBallot.make({}))),
     RetriedPage: ($) => $.run(Command.asNoop(ReloadPage.make({}))),
+    RetriedResults: ($) => $.run(Command.asNoop(ReloadResults.make({}))),
   },
   view: (h, model) => {
-    const { ballot, page } = h.queries;
+    const { ballot, page, results } = h.queries;
     if (ballot._tag !== "Success") {
       return h.main.class("arena-message").children(ballot._tag === "Failure"
         ? [h.p.attr("role", "alert").children("Could not load the ballot."),
@@ -189,14 +225,23 @@ export const ReviewNoDeps = Html.component({
     }
     const { pairs, locked, revision } = ballot.value;
     const total = pairs.length;
-    if (locked) {
-      return h.main.class("arena-message arena-enter").attr("role", "status").children(
-        CircleCheckIcon(h),
+    const pair = currentPair(ballot.value, model.id);
+    const review = locked && results._tag === "Success"
+      ? results.value.pairs.find(item => item.id === model.id)
+      : undefined;
+    if (locked && !review) {
+      if (results._tag === "Success") {
+        return Scoreboard(h, results.value, id => Message.PickedPair({ id }));
+      }
+      return h.main.class("arena-message arena-enter").children(
         h.h1.children("Ballot locked"),
-        h.p.children(`All ${total} votes are saved.`),
+        results._tag === "Failure"
+          ? [h.p.attr("role", "alert").children("Could not load results."),
+            h.button.on("click", Message.RetriedResults()).children("Retry")]
+          : h.p.attr("role", "status").children("Loading results…"),
+        ExportLink(h),
       );
     }
-    const pair = currentPair(ballot.value, model.id);
     const index = pairs.indexOf(pair);
     const count = pairs.filter(item => item.vote !== null).length;
     const busy = model.saving || !!model.retry || ballot.waiting;
@@ -230,15 +275,19 @@ export const ReviewNoDeps = Html.component({
             .on("keydown", event => tabKey(i, event), { preventDefault: true })
             .children(side)),
         ),
-        h.div.class("arena-progress").children(
-          h.div.attr("aria-hidden", "true").children(pairs.map(item => h.span.key(item.id)
-            .attr("data-saved", String(item.vote !== null)))),
-          h.span.attr("role", "status").children(`${count} of ${total} saved`),
-        ),
+        locked
+          ? h.button.class("arena-return").on("click", Message.ReturnedToResults({ id: pair.id }))
+            .children(ChevronRightIcon(h, { class: "arena-back" }), "Results")
+          : h.div.class("arena-progress").children(
+            h.div.attr("aria-hidden", "true").children(pairs.map(item => h.span.key(item.id)
+              .attr("data-saved", String(item.vote !== null)))),
+            h.span.attr("role", "status").children(`${count} of ${total} saved`),
+          ),
       ),
       h.main.key(panelKey).class("arena-panel").id(h.id("document")).attrs({
         role: "tabpanel", tabindex: "0", "aria-labelledby": h.id("tab", model.side),
       }).children(
+        review ? PairReview(h, review) : null,
         page._tag === "Success"
           ? h.div.class("arena-enter").children(Reader(h, { key: panelKey, props: { page: page.value } }))
           : h.div.class("arena-message").children(page._tag === "Failure"
@@ -246,7 +295,7 @@ export const ReviewNoDeps = Html.component({
               h.button.on("click", Message.RetriedPage()).children("Retry")]
             : h.p.attr("role", "status").children("Loading document…")),
       ),
-      h.footer.class("arena-footer").children(
+      locked ? null : h.footer.class("arena-footer").children(
         h.div.class("arena-prompt").children(
           h.strong.id(h.id("vote")).children("Which rewrite is better?"),
           h.span.attr("role", "status").children(voteStatus(model, pair.vote, count, total)),
@@ -269,5 +318,5 @@ export const ReviewNoDeps = Html.component({
   },
 });
 
-const Review = ReviewNoDeps.pipe(Component.provide([GetBallot.layer, GetPage.layer, SaveVote.layer]));
+export const Review = ReviewNoDeps.pipe(Component.provide([GetBallot.layer, GetPage.layer, GetResults.layer, SaveVote.layer]));
 Effect.runFork(Layer.launch(BrowserHost.mount(Review, {}, document.getElementById("root")!)));

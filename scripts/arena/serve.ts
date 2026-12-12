@@ -10,6 +10,7 @@ import { HTML_FRAME_BRIDGE_HASH } from "../../packages/docs-viewer/src/component
 import { io, runScript } from "../lib/script-failure";
 import { openBallot } from "./ballot";
 import { loadCorpus } from "./corpus";
+import { results } from "./results";
 
 const args = Schema.Tuple([Schema.NonEmptyString, Schema.Literals(["test", "live"]), Schema.NumberFromString]);
 const policy = [
@@ -94,6 +95,16 @@ async function serve() {
     }
     if (req.method !== "GET") return missing();
     if (path === "/api/state") return Response.json(ballot.state());
+    if (path === "/api/results" || path === "/api/export") {
+      if (!ballot.state().locked) return missing();
+      const report = results(ballot, corpus);
+      if (path === "/api/results") return Response.json(report);
+      const projects: Record<string, number> = {};
+      for (const { project } of corpus.sources) projects[project] = (projects[project] ?? 0) + 1;
+      return Response.json({ manifestHash: corpus.manifestHash, projects, ...report }, {
+        headers: { "Content-Disposition": 'attachment; filename="rewrite-results.json"' },
+      });
+    }
     const match = /^\/api\/page\/([\w-]+)\/(A|B|Original)$/.exec(path);
     if (match) {
       const [, id, side] = match;
