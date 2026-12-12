@@ -1,11 +1,13 @@
 // bunx vite build scripts/arena/web
 // bun scripts/arena/serve.ts BASE test|live PORT
 // Live traffic reaches the private socket through an SSH local forward on PORT.
-import { chmodSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { Database } from "bun:sqlite";
+import { chmodSync, lstatSync, mkdirSync, readdirSync, readFileSync, unlinkSync } from "node:fs";
+import { createConnection } from "node:net";
 import { join, resolve } from "node:path";
 import { Schema } from "effect";
 import { HTML_FRAME_BRIDGE_HASH } from "../../packages/docs-viewer/src/components/rich-text/html-frame";
-import { attempt, runScript } from "../lib/script-failure";
+import { io, runScript } from "../lib/script-failure";
 import { openBallot } from "./ballot";
 import { loadCorpus } from "./corpus";
 
@@ -33,7 +35,36 @@ function staticFiles() {
   return files;
 }
 
-function serve() {
+async function claimSocket(path: string) {
+  // Serialize the probe and bind. The OS releases the lock even on SIGKILL.
+  const lock = new Database(path + ".lock");
+  try {
+    lock.exec("BEGIN EXCLUSIVE");
+    const existing = lstatSync(path, { throwIfNoEntry: false });
+    if (!existing) return lock;
+    if (!existing.isSocket()) throw new Error("Expected a viewer socket");
+    const stale = await new Promise<boolean>((resolve, reject) => {
+      const client = createConnection(path);
+      client.once("connect", () => {
+        client.destroy();
+        resolve(false);
+      });
+      client.once("error", error => {
+        if ("code" in error && error.code === "ECONNREFUSED") resolve(true);
+        else reject(error);
+      });
+    });
+    if (!stale) throw new Error("The viewer is already running");
+    if (lstatSync(path).ino !== existing.ino) throw new Error("Viewer socket changed during startup");
+    unlinkSync(path);
+    return lock;
+  } catch (error) {
+    lock.close();
+    throw error;
+  }
+}
+
+async function serve() {
   const [root, mode, port] = Schema.decodeUnknownSync(args)(process.argv.slice(2));
   if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error("Invalid port");
   const base = resolve(root);
@@ -79,6 +110,7 @@ function serve() {
   }
 
   const unix = join(dir, "viewer.sock");
+  const lock = mode === "live" ? await claimSocket(unix) : undefined;
   const listener = mode === "live" ? { unix } : { hostname: "127.0.0.1", port };
   const server = Bun.serve({
     ...listener,
@@ -98,9 +130,10 @@ function serve() {
   async function stop() {
     await server.stop(true);
     ballot.close();
+    lock?.close();
   }
   process.once("SIGINT", stop);
   process.once("SIGTERM", stop);
 }
 
-await runScript(attempt(serve));
+await runScript(io(serve));
