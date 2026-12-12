@@ -1307,10 +1307,12 @@ const COMMAND_RULE =
   "Show the usual command first. At its first use, highlight any exception in a callout. Give the replacement its own copyable block before the next step.";
 const TROUBLESHOOTING_RULE =
   "When readers start with a problem, use the symptom they see as the heading. Put the first command directly below it. Explain what the result means and what to do next.";
+const INTERRUPTION_RULE =
+  "When the same interruption has different effects by stage, explain those effects only in a troubleshooting table. Give each stage a row. Identify the event that separates the cases.";
 const DECISION_RULE =
-  "To compare outcomes, use a structured-table with one row per choice and two columns for choice and result. Keep the immediate effect and its consequence in that row. Use attributes.bold on the unexpected action. For delayed effects, say what has not happened yet and name the later step that changes it. Say what a skipped path leaves undone.";
+  "To compare outcomes, use a structured-table with one row per choice and two columns for choice and result. Keep the immediate effect and its consequence in that row. Use attributes.bold on the unexpected action. For delayed effects, say what has not happened yet and describe what the later step does. Say what a skipped path leaves undone.";
 const CONDITION_RULE =
-  "For conditions readers must copy, keep the table labels short. Below the table, introduce each condition with one sentence naming the action and its trigger. Follow it with the exact expression in its own code block.";
+  "For conditions readers must copy, use plain language in the choice table. Give the action name only beside its condition. Below the table, introduce each condition with one sentence naming the action and its trigger. Follow it with the exact expression in its own code block.";
 const CAPACITY_RULE =
   "When parallel work shares a limited resource, show where it waits and who handles it on the map. Label the limit where it applies. On narrow pages, stack stages vertically.";
 /**
@@ -1363,13 +1365,14 @@ export function renderCoreAuthoringGuideXml(): string {
     `      - ${CAPACITY_RULE}`,
     `      - Give each section one job. Name who acts and what changes. Put the condition and result together so readers can follow a path without looking back.`,
     `      - Find source diagrams, including sketches inside code blocks. Rebuild useful relationships in a typed visual. Preserve branches, return paths and joins even when the prose names every step.`,
-    `      - When a reader must trace a choice, retry loop or fallback, draw a canvas flow. Label exits with the condition and result. Include the step name a reader must find. Put the exact flag and value on the branch that sets it. Show where paths meet.`,
+    `      - When a reader must trace a choice, retry loop or fallback, draw a canvas flow. Label exits with the condition and result. Put the exact flag and value on the branch that sets it. Show where paths meet.`,
     `      - Even for a short priority rule, pair a compact diagram with one short takeaway that says which setting wins. Let the diagram show the fallback order.`,
     `      - Put a short note immediately beside a retry loop when an error stops the run. Say what can retry and what stops immediately.`,
     `      - Check the retry diagram at page width. If labels are hard to read, draw just the decision and its exits in larger type. Keep the exact labels, retry target and join. Show the surrounding stages in a short process-outline.`,
     `      - For ownership across processes, draw a canvas system-map. For calls, replies and waits, use sequence.`,
     `      - Use process-outline for stages in order. Keep a local retry under its step if it changes no other stage. Number steps the reader performs. Put the purpose beside each command. Keep plain facts in text.`,
     `      - ${COMMAND_RULE} ${TROUBLESHOOTING_RULE}`,
+    `      - ${INTERRUPTION_RULE}`,
     `      - ${DECISION_RULE} ${CONDITION_RULE}`,
     `      - ${LOOKUP_FLOW_RULE}`,
     `      - ${NARROW_FLOW_RULE} Put outcomes beside their checks. In docs_component_create, set document.size.width and document.size.height to fit the flow. Check branch labels at page width.`,
@@ -1546,6 +1549,7 @@ export const COMPONENT_MICRO_CARDS: Readonly<Record<Exclude<GuidanceCardTarget, 
     `    - Use for a side-by-side comparison, index, or mapping where every row shares the same properties.`,
     `    - ${ROLE_MAP_RULE}`,
     `    - ${DECISION_RULE} ${CONDITION_RULE}`,
+    `    - ${INTERRUPTION_RULE}`,
     `    - ${LOOKUP_FLOW_RULE} ${NARROW_FLOW_RULE}`,
     `    - Use state-shape for nested typed fields or JSON schemas, file-tree for directory listings, and process-outline for sequential steps.`,
     `  </when_to_use>`,

@@ -95,8 +95,10 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
       for (const text of [visuals, table]) {
         expect(text).toMatch(/one row per choice.*choice and result.*immediate effect and its consequence/);
         expect(text).toMatch(/attributes\.bold.*unexpected action.*what has not happened yet.*later step.*skipped path/);
+        expect(text).toMatch(/interruption.*effects by stage.*only in a troubleshooting table.*each stage a row.*event that separates/);
       }
       for (const text of [visuals, table, code]) {
+        expect(text).toMatch(/plain language in the choice table.*action name only beside its condition/);
         expect(text).toMatch(/one sentence naming the action and its trigger.*exact expression in its own code block/);
       }
       expect(canvas).toContain("a column for a narrow flow");
