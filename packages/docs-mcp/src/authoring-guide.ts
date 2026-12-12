@@ -9,7 +9,7 @@
  * and no label-colon bullet openers. Enforced by cp4-text-and-guidance.test.ts.
  */
 
-import { CONFIG_EXAMPLE_RULE, CONNECTION_RULE, REFERENCE_EXAMPLE_RULE, formatTypedBlockList, renderBlockSelectionXml } from "@codecaine-ai/docs-model/block-choice";
+import { CONFIG_EXAMPLE_RULE, CONNECTION_RULE, LOCAL_SETUP_RULE, NARROW_FLOW_RULE, REFERENCE_EXAMPLE_RULE, formatTypedBlockList, renderBlockSelectionXml } from "@codecaine-ai/docs-model/block-choice";
 
 export type GuidanceCardTarget =
   | "core"
@@ -1348,8 +1348,9 @@ export function renderCoreAuthoringGuideXml(): string {
     `  <page_shape>`,
     `    <visuals_first>`,
     `      - Explain how the system works first. Weave rationale into the relevant sections instead of opening a doc with a "Documented Decisions" log.`,
-    `      - Open with a short paragraph that answers the reader’s main question. Put the action or visual they need next before background and setup details.`,
+    `      - Open with a short paragraph that answers the reader’s main question. When a diagram helps readers understand the whole system, show it next. Save the detailed explanation for after the diagram.`,
     `      - On a server setup page, open with two sentences. Explain what the service does and one practical capability or limit. If separate helpers do the work, follow with a compact canvas system-map. Name the server and each helper with its job. Then start setup.`,
+    `      - ${LOCAL_SETUP_RULE} Use a compact canvas system-map to show what connects to what. Leave simple command lists alone.`,
     `      - Give each section one job. Name who acts and what changes. Put the condition and result together so readers can follow a path without looking back.`,
     `      - Find source diagrams, including sketches inside code blocks. Rebuild useful relationships in a typed visual. Preserve branches, return paths and joins even when the prose names every step.`,
     `      - When a reader must trace a choice, retry loop or fallback, draw a canvas flow. Label exits with the condition and result. Include the step name a reader must find. Put the exact flag and value on the branch that sets it. Show where paths meet.`,
@@ -1359,6 +1360,7 @@ export function renderCoreAuthoringGuideXml(): string {
     `      - For ownership across processes, draw a canvas system-map. For calls, replies and waits, use sequence.`,
     `      - Use process-outline for stages in order. Keep a local retry under its step if it changes no other stage. Number steps the reader performs. Put the purpose beside each command. Keep plain facts in text.`,
     `      - For connection rules with exceptions, use a table first for lookup, then a canvas flow with short labels. Keep exact IP ranges in the table only. State each condition and fallback in the table itself. Label the exit for an uncertain route when the source gives one.`,
+    `      - ${NARROW_FLOW_RULE} Put the outcomes beside their checks. Keep labels readable at page width.`,
     `      - ${REFERENCE_EXAMPLE_RULE}`,
     `      - Remove an outline that repeats a diagram. Use custom HTML when position, scale or a change inside an object explains the answer better than a standard block.`,
     `      - Keep essential defaults, limits and exceptions visible without expanding a block. Use a table for exact lookups across the same fields. Leave secondary detail behind controls.`,
@@ -1453,7 +1455,8 @@ export const COMPONENT_MICRO_CARDS: Readonly<Record<Exclude<GuidanceCardTarget, 
     `    - Use for a board of boxes and wires: a system map, a flow, a hierarchy, a state machine, or a data model.`,
     `    - Draw what crosses an ownership boundary or where paths split and rejoin. Trace each path to its outcome. Pair a priority diagram with one takeaway. Keep a short note on fatal errors next to a retry loop.`,
     `    - On a system map, label the server and each helper with its name and job. On a flow, keep each flag and its exact value on the branch that sets it.`,
-    `    - ${CONNECTION_RULE}`,
+    `    - ${LOCAL_SETUP_RULE}`,
+    `    - ${CONNECTION_RULE} ${NARROW_FLOW_RULE}`,
     `    - If a retry loop needs zoom at page width, enlarge the decision and its exits. Move surrounding stages to a short process-outline. Keep the return path and join visible.`,
     `    - Use sequence for ordered calls and waits over time, and use stack for strict vertical layer boundaries.`,
     `    - Use state-shape for one record with its fields and an example. Two or more related records with cardinality are a canvas board with family "data-model".`,
@@ -1527,7 +1530,8 @@ export const COMPONENT_MICRO_CARDS: Readonly<Record<Exclude<GuidanceCardTarget, 
     `<structured_table_card>`,
     `  <when_to_use>`,
     `    - Use for a side-by-side comparison, index, or mapping where every row shares the same properties.`,
-    `    - ${CONNECTION_RULE}`,
+    `    - ${LOCAL_SETUP_RULE}`,
+    `    - ${CONNECTION_RULE} ${NARROW_FLOW_RULE}`,
     `    - Use state-shape for nested typed fields or JSON schemas, file-tree for directory listings, and process-outline for sequential steps.`,
     `  </when_to_use>`,
     `  <gated_rules>`,
