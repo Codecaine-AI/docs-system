@@ -1358,7 +1358,7 @@ export function renderCoreAuthoringGuideXml(): string {
     `      - Check the retry diagram at page width. If labels are hard to read, draw just the decision and its exits in larger type. Keep the exact labels, retry target and join. Show the surrounding stages in a short process-outline.`,
     `      - For ownership across processes, draw a canvas system-map. For calls, replies and waits, use sequence.`,
     `      - Use process-outline for stages in order. Keep a local retry under its step if it changes no other stage. Number steps the reader performs. Put the purpose beside each command. Keep plain facts in text.`,
-    `      - For connection rules with exceptions, use a table first for lookup, then a canvas flow with short labels. Keep exact IP ranges in the table only. If the source gives a fallback for an uncertain route, label that exit.`,
+    `      - For connection rules with exceptions, use a table first for lookup, then a canvas flow with short labels. Keep exact IP ranges in the table only. State each condition and fallback in the table itself. Label the exit for an uncertain route when the source gives one.`,
     `      - ${REFERENCE_EXAMPLE_RULE}`,
     `      - Remove an outline that repeats a diagram. Use custom HTML when position, scale or a change inside an object explains the answer better than a standard block.`,
     `      - Keep essential defaults, limits and exceptions visible without expanding a block. Use a table for exact lookups across the same fields. Leave secondary detail behind controls.`,

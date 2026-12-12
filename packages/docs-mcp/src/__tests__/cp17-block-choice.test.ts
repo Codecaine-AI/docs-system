@@ -97,10 +97,12 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
         expect(text).toMatch(/start with a structured-table of address types.*Follow it with a compact canvas flow/);
         expect(text).toContain("Keep exact IP ranges in the table");
         expect(text).toContain("Use short labels for the listed addresses");
+        expect(text).toContain("each condition and fallback in the table itself");
         expect(text).not.toContain("no other typed block or short list fits");
       }
       expect(visuals).toContain("table first for lookup, then a canvas flow");
       expect(visuals).toContain("Keep exact IP ranges in the table only");
+      expect(visuals).toContain("each condition and fallback in the table itself");
       expect(visuals).toMatch(/provider warning first.*working example.*before lookup tables/);
       expect(visuals).toContain("complete, copyable example for each case");
       expect(visuals).toContain("Rebuild useful relationships in a typed visual");
