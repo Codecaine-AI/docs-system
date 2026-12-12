@@ -8,7 +8,8 @@ import { ExportLink, PairReview, Results, Scoreboard, resultRow } from "./_compo
 import Reader from "./Reader";
 import "./shell.css";
 
-const sides = ["A", "B", "Original"] as const;
+const compare = "Side by side";
+const sides = ["A", "B", compare, "Original"] as const;
 const votes = ["A", "B", "Tie", "Both poor"] as const;
 const Side = Schema.Literals(sides);
 const Vote = Schema.Literals(votes);
@@ -49,7 +50,7 @@ class GetBallot extends Query.Service<GetBallot>()("Arena/GetBallot", {
 }
 
 class GetPage extends Query.Service<GetPage>()("Arena/GetPage", {
-  args: { id: Schema.String, side: Side },
+  args: { id: Schema.String, side: Schema.Literals(["A", "B", "Original"]) },
   success: Page,
   error: Schema.String,
   staleTime: Duration.infinity,
@@ -131,6 +132,10 @@ const tab = Html.ref("side", "button");
 const focusTab = (side: typeof Side.Type) =>
   Command.asNoop(HtmlCommand.focus(tab.at(side), () => null, { preventScroll: true }));
 
+function nextView(side: typeof Side.Type) {
+  return side === compare ? compare : "A";
+}
+
 function currentPair(ballot: typeof Ballot.Type, id: string | null) {
   return ballot.pairs.find(pair => pair.id === id)
     ?? ballot.pairs.find(pair => pair.vote === null)
@@ -171,17 +176,31 @@ export const ReviewNoDeps = Html.component({
       args: ({ model, queries }) => {
         const ballot = queries.ballot;
         if (ballot._tag !== "Success" || (ballot.value.locked && !model.id)) return;
-        return { id: currentPair(ballot.value, model.id).id, side: model.side };
+        return { id: currentPair(ballot.value, model.id).id, side: model.side === compare ? "A" : model.side };
+      },
+    },
+    right: {
+      query: GetPage,
+      dropPrevious: true,
+      args: ({ model, queries }) => {
+        const ballot = queries.ballot;
+        if (model.side !== compare || ballot._tag !== "Success" || (ballot.value.locked && !model.id)) return;
+        return { id: currentPair(ballot.value, model.id).id, side: "B" as const };
       },
     },
   },
 }).make({
-  init: () => ({ id: null, side: "A", saving: false, retry: null, notice: "" }),
+  init: () => ({
+    id: null,
+    side: window.matchMedia("(min-width: 64rem)").matches ? compare : "A",
+    saving: false, retry: null, notice: "",
+  }),
   update: {
     PickedPair: ($, { id }) => {
       if ($.model.saving || $.model.retry) return $.model;
-      const picked = $.evolve({ id, side: "A", notice: "" });
-      return $.queries.results._tag === "Success" && !$.model.id ? picked.run(focusTab("A")) : picked;
+      const side = nextView($.model.side);
+      const picked = $.evolve({ id, side, notice: "" });
+      return $.queries.results._tag === "Success" && !$.model.id ? picked.run(focusTab(side)) : picked;
     },
     ReturnedToResults: ($, { id }) => $.evolve({ id: null })
       .run(Command.asNoop(HtmlCommand.focus(resultRow.at(id), () => null))),
@@ -189,7 +208,7 @@ export const ReviewNoDeps = Html.component({
     ClickedVote: ($, { submission }) => {
       const { ballot, page } = $.queries;
       if ($.model.saving || $.model.retry || ballot._tag !== "Success" || ballot.waiting ||
-        ballot.value.locked || page._tag !== "Success") return $.model;
+        ballot.value.locked || page._tag !== "Success" || ($.model.side === compare && $.queries.right._tag !== "Success")) return $.model;
       const pair = currentPair(ballot.value, $.model.id);
       if (pair.id !== submission.id || ballot.value.revision !== submission.revision) return $.model;
       const last = pair.vote === null && ballot.value.pairs.every(item => item.id === pair.id || item.vote !== null);
@@ -208,15 +227,16 @@ export const ReviewNoDeps = Html.component({
       const index = ballot.pairs.findIndex(pair => pair.id === id);
       const next = ballot.pairs.slice(index + 1).find(pair => pair.vote === null)
         ?? ballot.pairs.find(pair => pair.vote === null);
-      const saved = $.evolve({ id: next?.id ?? null, side: "A", saving: false, notice: "" });
-      return ballot.locked ? saved : saved.run(focusTab("A"));
+      const side = nextView($.model.side);
+      const saved = $.evolve({ id: next?.id ?? null, side, saving: false, notice: "" });
+      return ballot.locked ? saved : saved.run(focusTab(side));
     },
     RetriedBallot: ($) => $.run(Command.asNoop(ReloadBallot.make({}))),
     RetriedPage: ($) => $.run(Command.asNoop(ReloadPage.make({}))),
     RetriedResults: ($) => $.run(Command.asNoop(ReloadResults.make({}))),
   },
   view: (h, model) => {
-    const { ballot, page, results } = h.queries;
+    const { ballot, page, right, results } = h.queries;
     if (ballot._tag !== "Success") {
       return h.main.class("arena-message").children(ballot._tag === "Failure"
         ? [h.p.attr("role", "alert").children("Could not load the ballot."),
@@ -246,6 +266,25 @@ export const ReviewNoDeps = Html.component({
     const count = pairs.filter(item => item.vote !== null).length;
     const busy = model.saving || !!model.retry || ballot.waiting;
     const panelKey = `${pair.id}/${model.side}`;
+    const split = model.side === compare;
+    const pane = (side: "A" | "B", value: typeof Page.Type) =>
+      h.section.class("arena-pane").attrs({ "aria-label": "Rewrite " + side, tabindex: "0" }).children(
+        h.div.class("arena-pane-label").children(side),
+        Reader(h, { key: panelKey + side, props: { page: value } }),
+      );
+    const documents = () => {
+      if (page._tag === "Success") {
+        if (!split) return h.div.class("arena-enter").children(Reader(h, { key: panelKey, props: { page: page.value } }));
+        if (right._tag === "Success") {
+          return h.div.class("arena-compare arena-enter").children(pane("A", page.value), pane("B", right.value));
+        }
+      }
+      const failed = page._tag === "Failure" || (split && right._tag === "Failure");
+      return h.div.class("arena-message").children(failed
+        ? [h.p.attr("role", "alert").children("Could not load this view."),
+          h.button.on("click", Message.RetriedPage()).children("Retry")]
+        : h.p.attr("role", "status").children("Loading…"));
+    };
     const arrow = (step: -1 | 1) => {
       const target = pairs[index + step];
       const label = step === -1 ? "Previous pair" : "Next pair";
@@ -288,12 +327,7 @@ export const ReviewNoDeps = Html.component({
         role: "tabpanel", tabindex: "0", "aria-labelledby": h.id("tab", model.side),
       }).children(
         review ? PairReview(h, review) : null,
-        page._tag === "Success"
-          ? h.div.class("arena-enter").children(Reader(h, { key: panelKey, props: { page: page.value } }))
-          : h.div.class("arena-message").children(page._tag === "Failure"
-            ? [h.p.attr("role", "alert").children("Could not load this document."),
-              h.button.on("click", Message.RetriedPage()).children("Retry")]
-            : h.p.attr("role", "status").children("Loading document…")),
+        documents(),
       ),
       locked ? null : h.footer.class("arena-footer").children(
         h.div.class("arena-prompt").children(
@@ -307,7 +341,7 @@ export const ReviewNoDeps = Html.component({
           )
           : h.div.class("arena-votes").attrs({ role: "group", "aria-labelledby": h.id("vote") }).children(
             votes.map(vote => h.button.key(vote).attr("aria-pressed", vote === pair.vote ? "true" : "false")
-              .disabled(busy || page._tag !== "Success")
+              .disabled(busy || page._tag !== "Success" || (split && right._tag !== "Success"))
               .on("click", () => Message.ClickedVote({
                 submission: { id: pair.id, vote, revision, requestId: crypto.randomUUID() },
               }))
