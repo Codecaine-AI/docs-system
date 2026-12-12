@@ -9,7 +9,7 @@
  * and no label-colon bullet openers. Enforced by cp4-text-and-guidance.test.ts.
  */
 
-import { CONFIG_EXAMPLE_RULE, CONNECTION_RULE, formatTypedBlockList, renderBlockSelectionXml } from "@codecaine-ai/docs-model/block-choice";
+import { CONFIG_EXAMPLE_RULE, CONNECTION_RULE, REFERENCE_EXAMPLE_RULE, formatTypedBlockList, renderBlockSelectionXml } from "@codecaine-ai/docs-model/block-choice";
 
 export type GuidanceCardTarget =
   | "core"
@@ -1358,7 +1358,8 @@ export function renderCoreAuthoringGuideXml(): string {
     `      - Check the retry diagram at page width. If labels are hard to read, draw just the decision and its exits in larger type. Keep the exact labels, retry target and join. Show the surrounding stages in a short process-outline.`,
     `      - For ownership across processes, draw a canvas system-map. For calls, replies and waits, use sequence.`,
     `      - Use process-outline for stages in order. Keep a local retry under its step if it changes no other stage. Number steps the reader performs. Put the purpose beside each command. Keep plain facts in text.`,
-    `      - Give each view a job. For connection rules with exceptions, use a table first for lookup, then a canvas flow to reinforce the decision. Keep the same conditions and outcomes in both.`,
+    `      - For connection rules with exceptions, use a table first for lookup, then a canvas flow with short labels. Keep exact IP ranges in the table only. If the source gives a fallback for an uncertain route, label that exit.`,
+    `      - ${REFERENCE_EXAMPLE_RULE}`,
     `      - Remove an outline that repeats a diagram. Use custom HTML when position, scale or a change inside an object explains the answer better than a standard block.`,
     `      - Keep essential defaults, limits and exceptions visible without expanding a block. Use a table for exact lookups across the same fields. Leave secondary detail behind controls.`,
     `      - Cut prose that reads back labels or rows. Preserve literal examples. For short configurations, show a complete, copyable example for each case the source supports. State the difference above the code.`,
@@ -1553,6 +1554,7 @@ export const COMPONENT_MICRO_CARDS: Readonly<Record<Exclude<GuidanceCardTarget, 
     `  <when_to_use>`,
     `    - Use for verbatim source listings, shell commands, or real wire payloads.`,
     `    - ${CONFIG_EXAMPLE_RULE}`,
+    `    - ${REFERENCE_EXAMPLE_RULE}`,
     `    - Use file-tree for directory layouts, pseudocode for plain-word algorithms, and state-shape for persisted JSON schemas.`,
     `    - Explain why a branch rejects or transforms input and what the caller must do. Name the affected field so the note still makes sense after reformatting.`,
     `  </when_to_use>`,

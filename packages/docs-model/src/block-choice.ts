@@ -48,7 +48,8 @@ export interface BlockChoiceGroup {
 }
 
 // Keep the block map, catalog and first-use cards consistent for batch and single edits.
-export const CONNECTION_RULE = "For connection rules with exceptions, start with a structured-table of address types and allowed connections. Follow it with a compact canvas flow that shows how the exceptions change the decision.";
+export const CONNECTION_RULE = "For connection rules with exceptions, start with a structured-table of address types and allowed connections. Keep exact IP ranges in the table. Follow it with a compact canvas flow. Use short labels for the listed addresses and show the conditions that change the outcome.";
+export const REFERENCE_EXAMPLE_RULE = "On a reference page with a common task, put any provider warning first, then show a working example of that task before lookup tables.";
 export const CONFIG_EXAMPLE_RULE = "For short configuration examples, give each supported case a label and a complete code block readers can copy as is. Apply any omissions in the example itself.";
 export const TABLE_RULE = `Use a table for a lookup across the same fields. Prefer a short list or a more specific block when it answers the whole question. ${CONNECTION_RULE}`;
 
@@ -221,7 +222,7 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
       {
         block: "code",
         shape: "Verbatim source snippet with line annotations",
-        useWhen: `Show real implementation evidence from source files with an explicit language tag. ${CONFIG_EXAMPLE_RULE}`,
+        useWhen: `Show real implementation evidence from source files with an explicit language tag. ${CONFIG_EXAMPLE_RULE} ${REFERENCE_EXAMPLE_RULE}`,
         notFor: "Condensed logic without syntax noise (use pseudocode).",
       },
       {
