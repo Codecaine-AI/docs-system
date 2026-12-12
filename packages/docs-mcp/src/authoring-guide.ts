@@ -1306,11 +1306,11 @@ export const SUPERSEDED_MODEL_RULES = new Set<string>([
 const COMMAND_EXCEPTION_RULE =
   "When a command depends on the reader’s setup, show the usual command first. Immediately highlight the exception in a callout. Give the replacement its own copyable block in the same step, including in Quick Start.";
 const DECISION_ROW_RULE =
-  "To compare decisions, use a structured-table with one row per decision. Use short decision labels so readers can see the result without scrolling sideways. Keep each outcome in its row. Use attributes.bold for the surprising action only. If rejection resumes a run, name the step that cancels it in the same row. State what a skipped path leaves undone.";
+  "For a branching workflow, put a structured-table with one row per decision directly above the conditions. Use two columns for the decision and result. Keep node configuration separate. Use short decision labels so readers can see the result without scrolling sideways. Keep each outcome in its row. Use attributes.bold for the surprising action only. If rejection resumes a run, bold the word “resumes” in the Reject row. Name the step that cancels it in the same row. State what a skipped path leaves undone.";
 const DECISION_CODE_RULE =
-  "Keep long expressions out of narrow decision tables. Below the table, explain when to run each action in one short sentence. Follow each sentence with the exact condition in a separate copyable code block. Preserve the source syntax.";
+  "Keep long expressions out of narrow decision tables. Below the table, explain when to run each action in one short sentence. Name the step and its trigger. Follow each sentence with the exact condition in a separate copyable code block. Preserve the source syntax.";
 const SERVER_QUEUE_RULE =
-  "When uploads can overlap but processing runs one at a time, draw the queue inside the server map. Show two uploads feeding one queue. Label what runs one at a time. If labels shrink, stack the uploads, queue and helpers vertically.";
+  "When uploads can overlap but processing runs one at a time, draw the queue inside the server map. Show two uploads feeding one queue. Label what runs one at a time. For a narrow page, stack the uploads, queue and helpers vertically. Fit the canvas frame to this stack and check the text at page width.";
 
 /**
  * Generates the Layer 1 XML `<docs_authoring_guide>` pushed inline by `docs_begin`.

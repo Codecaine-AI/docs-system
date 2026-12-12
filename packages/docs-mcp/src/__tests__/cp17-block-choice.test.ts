@@ -91,19 +91,21 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
         expect(text).toMatch(/usual command first.*exception in a callout.*replacement.*copyable block.*Quick Start/);
       }
       for (const text of [visuals, COMPONENT_MICRO_CARDS["structured-table"]]) {
-        expect(text).toContain("one row per decision");
+        expect(text).toContain("one row per decision directly above the conditions");
+        expect(text).toContain("two columns for the decision and result");
+        expect(text).toContain("bold the word “resumes” in the Reject row");
         expect(text).toContain("short decision labels so readers can see the result without scrolling sideways");
         expect(text).toMatch(/outcome in its row.*attributes\.bold.*surprising action.*step that cancels it in the same row/);
         expect(text).toContain("what a skipped path leaves undone");
       }
       for (const text of [visuals, COMPONENT_MICRO_CARDS["structured-table"], COMPONENT_MICRO_CARDS.code]) {
-        expect(text).toMatch(/Below the table.*when to run each action in one short sentence.*Follow each sentence with the exact condition in a separate copyable code block/);
+        expect(text).toMatch(/Below the table.*when to run each action in one short sentence.*Name the step and its trigger.*Follow each sentence with the exact condition in a separate copyable code block/);
       }
       expect(COMPONENT_MICRO_CARDS.canvas).toContain("a column for a narrow flow");
       expect(COMPONENT_MICRO_CARDS.canvas).not.toContain("Run the main path on one row");
       for (const text of [visuals, COMPONENT_MICRO_CARDS.canvas]) {
         expect(text).toContain("what the server and each helper do");
-        expect(text).toContain("stack the uploads, queue and helpers vertically");
+        expect(text).toMatch(/narrow page, stack the uploads, queue and helpers vertically.*check the text at page width/);
         expect(text).toContain("document.size.width and document.size.height");
         expect(text).toMatch(/uploads can overlap.*draw the queue inside the server map.*two uploads feeding one queue/);
       }
