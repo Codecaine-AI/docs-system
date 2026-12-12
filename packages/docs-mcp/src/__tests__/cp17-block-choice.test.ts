@@ -75,6 +75,8 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
       // Batch authors may never see a component card. Both entry points must explain the choice.
       for (const text of [guide, catalog]) {
         expect(text).toContain("ownership boundaries or alternate paths");
+        expect(text).toContain("Pair a fallback order with one short takeaway");
+        expect(text).toContain("fatal errors next to a retry loop");
         expect(text).toContain("local retries and exceptions under the step they affect");
         expect(text).toContain("loops across stages and paths that rejoin with canvas");
         expect(text).toContain("visible without expanding descriptions");
@@ -86,6 +88,9 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
       expect(visuals).toContain("second view only for a different question");
       expect(visuals).toContain("Rebuild useful relationships in a typed visual");
       expect(visuals).toContain("draw a canvas flow");
+      expect(visuals).toContain("which setting wins");
+      expect(visuals).toContain("what can retry and what stops immediately");
+      expect(visuals).toContain("outline only if it helps readers track the surrounding stages");
       expect(visuals).toContain("visible without expanding a block");
       expect(visuals).not.toContain("before prose");
       for (const family of ["system-map", "flow", "hierarchy", "state-machine", "data-model"]) {
