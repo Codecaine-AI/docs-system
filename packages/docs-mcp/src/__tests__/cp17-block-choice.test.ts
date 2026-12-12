@@ -89,12 +89,12 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
       expect(visuals).toContain("Open with a short paragraph");
       const { canvas, code, "structured-table": table } = COMPONENT_MICRO_CARDS;
       for (const text of [visuals, code]) {
-        expect(text).toMatch(/usual command first.*exception in a callout.*replacement.*copyable block/);
+        expect(text).toMatch(/usual command first.*first use.*exception in a callout.*replacement.*copyable block before the next step/);
         expect(text).toMatch(/symptom.*heading.*first command directly below.*result means/);
       }
       for (const text of [visuals, table]) {
         expect(text).toMatch(/one row per choice.*choice and result.*immediate effect and its consequence/);
-        expect(text).toMatch(/attributes\.bold.*unexpected action.*later step.*skipped path/);
+        expect(text).toMatch(/attributes\.bold.*unexpected action.*what has not happened yet.*later step.*skipped path/);
       }
       for (const text of [visuals, table, code]) {
         expect(text).toMatch(/one sentence naming the action and its trigger.*exact expression in its own code block/);
@@ -106,7 +106,7 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
         expect(text).toMatch(/parallel work.*where it waits.*limit where it applies.*stack stages vertically/);
       }
       for (const text of [visuals, catalog, canvas, table]) {
-        expect(text).toMatch(/short roles.*two-column table just below.*one bullet per role after the table/);
+        expect(text).toMatch(/short roles.*exact name or value.*two-column table just below.*one bullet per role after the table.*same role labels in the same order/);
         expect(text).toMatch(/lookup and a decision path.*conditions and fallbacks.*structured-table first.*canvas flow using short labels/);
         expect(text).toContain("one check per step in dependency order");
         expect(text).not.toContain("no other typed block or short list fits");
@@ -116,6 +116,7 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
         expect(text).toContain("Apply any omissions in the example itself");
         expect(text).toMatch(/limits on where it works.*working example before lookup tables/);
       }
+      expect(visuals).toMatch(/number or identifier.*full example first.*one part per bullet in reading order.*exact characters/);
       expect(visuals).toContain("Rebuild useful relationships in a typed visual");
       expect(visuals).toContain("draw a canvas flow");
       expect(visuals).toContain("which setting wins");

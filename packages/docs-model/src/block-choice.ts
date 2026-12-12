@@ -48,7 +48,7 @@ export interface BlockChoiceGroup {
 }
 
 // Keep the block map, catalog and first-use cards consistent for batch and single edits.
-export const ROLE_MAP_RULE = "On system maps, use short roles. Put names or values readers must look up in a two-column table just below. Explain responsibilities in one bullet per role after the table.";
+export const ROLE_MAP_RULE = "On system maps, use short roles. Pair each role with its exact name or value in a two-column table just below. Explain duties in one bullet per role after the table. Use the same role labels in the same order throughout.";
 export const NARROW_FLOW_RULE = "In narrow flows, stack one check per step in dependency order. Use the available width and add height before shrinking labels.";
 export const LOOKUP_FLOW_RULE = "When readers need both lookup and a decision path, put exact values, conditions and fallbacks in a structured-table first. Follow it with a compact canvas flow using short labels.";
 export const REFERENCE_EXAMPLE_RULE = "For a common task, state any limits on where it works, then show a working example before lookup tables.";

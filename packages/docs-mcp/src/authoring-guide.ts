@@ -1304,11 +1304,11 @@ export const SUPERSEDED_MODEL_RULES = new Set<string>([
 ]);
 
 const COMMAND_RULE =
-  "Show the usual command first. Highlight any exception in a callout and put the replacement in its own copyable block in the same step.";
+  "Show the usual command first. At its first use, highlight any exception in a callout. Give the replacement its own copyable block before the next step.";
 const TROUBLESHOOTING_RULE =
   "When readers start with a problem, use the symptom they see as the heading. Put the first command directly below it. Explain what the result means and what to do next.";
 const DECISION_RULE =
-  "To compare outcomes, use a structured-table with one row per choice and two columns for choice and result. Keep each immediate effect and its consequence together. Use attributes.bold only on the unexpected action. Name any later step that changes the outcome. Say what a skipped path leaves undone.";
+  "To compare outcomes, use a structured-table with one row per choice and two columns for choice and result. Keep the immediate effect and its consequence in that row. Use attributes.bold on the unexpected action. For delayed effects, say what has not happened yet and name the later step that changes it. Say what a skipped path leaves undone.";
 const CONDITION_RULE =
   "For conditions readers must copy, keep the table labels short. Below the table, introduce each condition with one sentence naming the action and its trigger. Follow it with the exact expression in its own code block.";
 const CAPACITY_RULE =
@@ -1374,6 +1374,7 @@ export function renderCoreAuthoringGuideXml(): string {
     `      - ${LOOKUP_FLOW_RULE}`,
     `      - ${NARROW_FLOW_RULE} Put outcomes beside their checks. In docs_component_create, set document.size.width and document.size.height to fit the flow. Check branch labels at page width.`,
     `      - ${REFERENCE_EXAMPLE_RULE}`,
+    `      - When a number or identifier encodes several facts, show the full example first. Explain one part per bullet in reading order. Quote the exact characters each bullet explains.`,
     `      - Remove an outline that repeats a diagram. Use custom HTML when position, scale or a change inside an object explains the answer better than a standard block.`,
     `      - Keep essential defaults, limits and exceptions visible without expanding a block. Use a table for exact lookups across the same fields. Leave secondary detail behind controls.`,
     `      - Cut prose that reads back labels or rows. Preserve literal examples. ${CONFIG_EXAMPLE_RULE}`,
