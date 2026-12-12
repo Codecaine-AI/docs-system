@@ -9,7 +9,7 @@
  * and no label-colon bullet openers. Enforced by cp4-text-and-guidance.test.ts.
  */
 
-import { formatTypedBlockList, renderBlockSelectionXml } from "@codecaine-ai/docs-model/block-choice";
+import { CONFIG_EXAMPLE_RULE, CONNECTION_RULE, formatTypedBlockList, renderBlockSelectionXml } from "@codecaine-ai/docs-model/block-choice";
 
 export type GuidanceCardTarget =
   | "core"
@@ -1358,9 +1358,11 @@ export function renderCoreAuthoringGuideXml(): string {
     `      - Check the retry diagram at page width. If labels are hard to read, draw just the decision and its exits in larger type. Keep the exact labels, retry target and join. Show the surrounding stages in a short process-outline.`,
     `      - For ownership across processes, draw a canvas system-map. For calls, replies and waits, use sequence.`,
     `      - Use process-outline for stages in order. Keep a local retry under its step if it changes no other stage. Number steps the reader performs. Put the purpose beside each command. Keep plain facts in text.`,
-    `      - Add a second view only for a different question. Remove an outline that repeats a diagram. Use custom HTML when position, scale or a change inside an object explains the answer better than a standard block.`,
+    `      - Give each view a job. For connection rules with exceptions, use a table first for lookup, then a canvas flow to reinforce the decision. Keep the same conditions and outcomes in both.`,
+    `      - Remove an outline that repeats a diagram. Use custom HTML when position, scale or a change inside an object explains the answer better than a standard block.`,
     `      - Keep essential defaults, limits and exceptions visible without expanding a block. Use a table for exact lookups across the same fields. Leave secondary detail behind controls.`,
-    `      - Cut prose that reads back labels or rows. Preserve literal examples. Name the field in a code note and check where the note lands after formatting.`,
+    `      - Cut prose that reads back labels or rows. Preserve literal examples. For short configurations, show a complete, copyable example for each case the source supports. State the difference above the code.`,
+    `      - Name the field in a code note and check where the note lands after formatting. Keep essential instructions outside line notes.`,
     `      - Verify each arrow, label, limit and exception against the source. Show conditions that change the answer in the visual. Keep examples distinct from requirements.`,
     `      - When 2 or more images show the same thing across stages, angles, or before and after, put them side by side in one image-grid instead of stacking image blocks.`,
     `    </visuals_first>`,
@@ -1450,6 +1452,7 @@ export const COMPONENT_MICRO_CARDS: Readonly<Record<Exclude<GuidanceCardTarget, 
     `    - Use for a board of boxes and wires: a system map, a flow, a hierarchy, a state machine, or a data model.`,
     `    - Draw what crosses an ownership boundary or where paths split and rejoin. Trace each path to its outcome. Pair a priority diagram with one takeaway. Keep a short note on fatal errors next to a retry loop.`,
     `    - On a system map, label the server and each helper with its name and job. On a flow, keep each flag and its exact value on the branch that sets it.`,
+    `    - ${CONNECTION_RULE}`,
     `    - If a retry loop needs zoom at page width, enlarge the decision and its exits. Move surrounding stages to a short process-outline. Keep the return path and join visible.`,
     `    - Use sequence for ordered calls and waits over time, and use stack for strict vertical layer boundaries.`,
     `    - Use state-shape for one record with its fields and an example. Two or more related records with cardinality are a canvas board with family "data-model".`,
@@ -1523,6 +1526,7 @@ export const COMPONENT_MICRO_CARDS: Readonly<Record<Exclude<GuidanceCardTarget, 
     `<structured_table_card>`,
     `  <when_to_use>`,
     `    - Use for a side-by-side comparison, index, or mapping where every row shares the same properties.`,
+    `    - ${CONNECTION_RULE}`,
     `    - Use state-shape for nested typed fields or JSON schemas, file-tree for directory listings, and process-outline for sequential steps.`,
     `  </when_to_use>`,
     `  <gated_rules>`,
@@ -1548,6 +1552,7 @@ export const COMPONENT_MICRO_CARDS: Readonly<Record<Exclude<GuidanceCardTarget, 
     `<code_card>`,
     `  <when_to_use>`,
     `    - Use for verbatim source listings, shell commands, or real wire payloads.`,
+    `    - ${CONFIG_EXAMPLE_RULE}`,
     `    - Use file-tree for directory layouts, pseudocode for plain-word algorithms, and state-shape for persisted JSON schemas.`,
     `    - Explain why a branch rejects or transforms input and what the caller must do. Name the affected field so the note still makes sense after reformatting.`,
     `  </when_to_use>`,

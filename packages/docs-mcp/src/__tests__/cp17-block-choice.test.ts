@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { ALL_BLOCK_CHOICE_TYPES, ALL_COMPONENTS, NON_NARRATIVE_BLOCK_CHOICE_ENTRIES } from "@codecaine-ai/docs-model";
 import { JUDGE_CHECKS } from "@codecaine-ai/docs-server/judge";
-import { CORE_RULE_REGISTRY, renderCoreAuthoringGuideXml } from "../authoring-guide";
+import { COMPONENT_MICRO_CARDS, CORE_RULE_REGISTRY, renderCoreAuthoringGuideXml } from "../authoring-guide";
 import { runWriteGate } from "../gate";
 import { createInteractionService } from "../service";
 
@@ -88,7 +88,16 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
       }
       const visuals = guide.match(/<visuals_first>([\s\S]*?)<\/visuals_first>/)?.[1];
       expect(visuals).toContain("Open with a short paragraph");
-      expect(visuals).toContain("second view only for a different question");
+      for (const text of [guide, catalog, COMPONENT_MICRO_CARDS.code]) {
+        expect(text).toContain("complete code block readers can copy as is");
+        expect(text).toContain("Apply any omissions in the example itself");
+      }
+      for (const text of [guide, catalog, COMPONENT_MICRO_CARDS.canvas, COMPONENT_MICRO_CARDS["structured-table"]]) {
+        expect(text).toMatch(/start with a structured-table of address types.*Follow it with a compact canvas flow/);
+        expect(text).not.toContain("no other typed block or short list fits");
+      }
+      expect(visuals).toContain("table first for lookup, then a canvas flow");
+      expect(visuals).toContain("complete, copyable example for each case");
       expect(visuals).toContain("Rebuild useful relationships in a typed visual");
       expect(visuals).toContain("draw a canvas flow");
       expect(visuals).toContain("which setting wins");

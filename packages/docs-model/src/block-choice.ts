@@ -47,11 +47,10 @@ export interface BlockChoiceGroup {
   readonly entries: readonly BlockChoiceEntry[];
 }
 
-/**
- * The one table rule. The Block Choice Map, the structured-table entry and its component guidance all quote it,
- * so a writer reads the same words everywhere. A table ranks last among the typed blocks.
- */
-export const TABLE_RULE = "Use a table only when each row compares the same fields and no other typed block or short list fits.";
+// Keep the block map, catalog and first-use cards consistent for batch and single edits.
+export const CONNECTION_RULE = "For connection rules with exceptions, start with a structured-table of address types and allowed connections. Follow it with a compact canvas flow that shows how the exceptions change the decision.";
+export const CONFIG_EXAMPLE_RULE = "For short configuration examples, give each supported case a label and a complete code block readers can copy as is. Apply any omissions in the example itself.";
+export const TABLE_RULE = `Use a table for a lookup across the same fields. Prefer a short list or a more specific block when it answers the whole question. ${CONNECTION_RULE}`;
 
 /** Better shapes for content that a writer often puts in a table, in the words of the Block Choice Map. */
 export const TABLE_ALTERNATIVES: readonly string[] = [
@@ -222,7 +221,7 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
       {
         block: "code",
         shape: "Verbatim source snippet with line annotations",
-        useWhen: "Show real implementation evidence from source files with an explicit language tag.",
+        useWhen: `Show real implementation evidence from source files with an explicit language tag. ${CONFIG_EXAMPLE_RULE}`,
         notFor: "Condensed logic without syntax noise (use pseudocode).",
       },
       {
