@@ -7,7 +7,7 @@
 export const INSTRUCTIONS = [
   "Use the Docs tools to read and edit a Docs System corpus. Never write doc.json or sidecars directly.",
   "Call docs_capabilities first for project ids. Call docs_begin to start editing; it returns task_id and your compact XML authoring guide.",
-  "Draw connections and boundaries readers must trace. Use process-outline for system stages. Keep plain facts in text.",
+  "Answer the reader’s main question first. Draw branches and boundaries with canvas, exchanges with sequence. Keep essential rules visible.",
   "Choose a typed block from docs_begin. Read docs_guidance before batch edits. Single inserts can return a component card.",
   "Edit through typed tools with task_id and the docs_read hash. Fix issues when ok is false.",
   "Run docs_check with task_id on each changed page before you report.",
