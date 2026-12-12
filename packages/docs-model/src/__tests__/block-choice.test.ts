@@ -58,7 +58,7 @@ describe("cp17 block-choice catalog", () => {
       `<subtype id="data-model" shape="Two or more related records with fields and cardinality" guide="data-model">Two or more records link to each other. Draw each record as an entity card and put a cardinality on each wire end. Avoid for one record with its fields and an example (use state-shape).</subtype>`,
     );
     expect(xml).toContain(
-      "- Use state-shape for persisted or in-memory data schema and example. Document one record: its named typed fields, optionality, nesting, and one real JSON example. Avoid for two or more related records with cardinality (use canvas with family data-model)",
+      "- Use state-shape for persisted or in-memory data schema and example. Show one record with its typed fields, nesting and an example. Keep key defaults visible without expanding descriptions. Avoid for two or more related records with cardinality (use canvas with family data-model)",
     );
     expect(renderBlockChoiceBullets()).toContain(
       '    - `family: "data-model"` for two or more related records with fields and cardinality. Two or more records link to each other.',

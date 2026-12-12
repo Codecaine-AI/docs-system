@@ -56,9 +56,9 @@ export const TABLE_RULE = "Use a table only when each row compares the same fiel
 /** Better shapes for content that a writer often puts in a table, in the words of the Block Choice Map. */
 export const TABLE_ALTERNATIVES: readonly string[] = [
   "A list of files or folders: use `file-tree`.",
-  "Steps in order: use `process-outline`, or a numbered list for steps a reader follows.",
+  "Stages in order: use `process-outline`. Draw branching routes with `canvas`. Number the steps a reader follows.",
   "The fields of one record: use `state-shape`.",
-  "Options side by side: use an `html` mockup or a `canvas` board.",
+  "Layouts side by side: use `html` when position or proportion explains the difference.",
 ];
 
 export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
@@ -70,7 +70,7 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
       {
         block: "canvas",
         shape: "System map, flow, hierarchy, state machine, or data model on a board",
-        useWhen: "Draw boxes and the wires between them, and set the board's family to the kind of diagram it is.",
+        useWhen: "Draw connections, ownership boundaries or alternate paths. Set the board's family to the kind of diagram it is.",
         notFor: "Ordered time interactions (use sequence), strict vertical layers (use stack), or one record with its fields and an example (use state-shape).",
         subtypeField: "family",
         subtypes: [
@@ -84,7 +84,7 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
           {
             id: "flow",
             shape: "Ordered steps, decisions, and branches",
-            useWhen: "The nodes are steps you do, and each decision exit carries its condition.",
+            useWhen: "Trace paths that split, rejoin or return to an earlier phase. Label each decision exit with its condition.",
             notFor: "Calls and returns between participants over time (use sequence).",
             guideTopic: "flow",
           },
@@ -184,7 +184,7 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
       {
         block: "html",
         shape: "UI mockup, wireframe, physical layout, or interactive model",
-        useWhen: "Render a self-contained HTML and CSS visual that no closed typed block can express honestly.",
+        useWhen: "Use self-contained HTML and CSS when a standard block would lose meaningful position, proportion or visible changes inside an object.",
         notFor: "Tables, trees, or standard diagrams that already have a typed block.",
       },
     ],
@@ -197,20 +197,20 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
       {
         block: "state-shape",
         shape: "Persisted or in-memory data schema and example",
-        useWhen: "Document one record: its named typed fields, optionality, nesting, and one real JSON example.",
+        useWhen: "Show one record with its typed fields, nesting and an example. Keep key defaults visible without expanding descriptions.",
         notFor: "Two or more related records with cardinality (use canvas with family data-model) or operations acting on state (use interaction-surface).",
       },
       {
         block: "interaction-surface",
         shape: "Actions, queries, commands, or events on a system",
-        useWhen: "List operations with typed parameters, return shapes, and example payloads.",
+        useWhen: "Show typed calls and results. Keep essential constraints visible. Use a structured-table for a quick lookup across operations.",
         notFor: "Static data schemas (use state-shape) or plain comparison matrices (use structured-table).",
       },
       {
         block: "structured-table",
         shape: "Comparison grid where every row has the same fields",
         useWhen: `${TABLE_RULE} Keep each cell short.`,
-        notFor: "A list of files (use file-tree), steps (use process-outline), the fields of one record (use state-shape), or options side by side (use html or canvas).",
+        notFor: "A list of files (use file-tree), steps (use process-outline), the fields of one record (use state-shape), or comparisons where position or scale matters (use html).",
       },
     ],
   },
@@ -234,7 +234,7 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
       {
         block: "process-outline",
         shape: "Expected execution workflow with phases and actor-action steps",
-        useWhen: "Show a phased system workflow that can be compared against a trace.",
+        useWhen: "Name the actor at each stage in order. Keep local retries and exceptions under the step they affect. Draw loops across stages and paths that rejoin with canvas instead.",
         notFor: "User-followed procedures (use numbered list-item) or exact function calls (use call-stack).",
       },
       {
@@ -308,7 +308,7 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
       {
         block: "paragraph",
         shape: "Short orientation lead or plain prose",
-        useWhen: "Open a page in 2 to 4 sentences or orient a reader before a typed block.",
+        useWhen: "Open a page in 1 to 4 sentences or orient a reader before a typed block.",
         notFor: "3 or more stacked prose blocks or repeated structured fields.",
       },
       {
