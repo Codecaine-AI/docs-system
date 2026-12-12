@@ -88,6 +88,12 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
       }
       const visuals = guide.match(/<visuals_first>([\s\S]*?)<\/visuals_first>/)?.[1];
       expect(visuals).toContain("Open with a short paragraph");
+      for (const text of [visuals, COMPONENT_MICRO_CARDS.code]) {
+        expect(text).toMatch(/usual command first.*exception in a callout.*replacement.*copyable block.*Quick Start/);
+      }
+      for (const text of [visuals, COMPONENT_MICRO_CARDS["structured-table"]]) {
+        expect(text).toMatch(/outcome in its row.*attributes\.bold.*surprising action.*step that cancels it in the same row/);
+      }
       expect(COMPONENT_MICRO_CARDS.canvas).toContain("a column for a narrow flow");
       expect(COMPONENT_MICRO_CARDS.canvas).not.toContain("Run the main path on one row");
       for (const text of [visuals, COMPONENT_MICRO_CARDS.canvas]) {

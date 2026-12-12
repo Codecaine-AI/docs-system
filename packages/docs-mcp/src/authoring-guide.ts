@@ -1303,6 +1303,11 @@ export const SUPERSEDED_MODEL_RULES = new Set<string>([
   "writing.filler",
 ]);
 
+const COMMAND_EXCEPTION_RULE =
+  "When a command depends on the reader’s setup, show the usual command first. Immediately highlight the exception in a callout. Give the replacement its own copyable block in the same step, including in Quick Start.";
+const DECISION_ROW_RULE =
+  "To compare decisions, use a structured-table. Keep each outcome in its row. Use attributes.bold for the surprising action only. If rejection resumes a run, name the step that cancels it in the same row.";
+
 /**
  * Generates the Layer 1 XML `<docs_authoring_guide>` pushed inline by `docs_begin`.
  * Every gated rule in `CORE_RULE_REGISTRY` is emitted directly from the registry.
@@ -1359,6 +1364,8 @@ export function renderCoreAuthoringGuideXml(): string {
     `      - Check the retry diagram at page width. If labels are hard to read, draw just the decision and its exits in larger type. Keep the exact labels, retry target and join. Show the surrounding stages in a short process-outline.`,
     `      - For ownership across processes, draw a canvas system-map. For calls, replies and waits, use sequence.`,
     `      - Use process-outline for stages in order. Keep a local retry under its step if it changes no other stage. Number steps the reader performs. Put the purpose beside each command. Keep plain facts in text.`,
+    `      - ${COMMAND_EXCEPTION_RULE}`,
+    `      - ${DECISION_ROW_RULE}`,
     `      - For connection rules with exceptions, use a table first for lookup, then a canvas flow with short labels. Keep exact IP ranges in the table only. State each condition and fallback in the table itself. Label the exit for an uncertain route when the source gives one.`,
     `      - ${NARROW_FLOW_RULE} Put outcomes beside their checks. In docs_component_create, set document.size.width and document.size.height to fit the flow. Check branch labels at page width.`,
     `      - ${REFERENCE_EXAMPLE_RULE}`,
@@ -1531,6 +1538,7 @@ export const COMPONENT_MICRO_CARDS: Readonly<Record<Exclude<GuidanceCardTarget, 
     `<structured_table_card>`,
     `  <when_to_use>`,
     `    - Use for a side-by-side comparison, index, or mapping where every row shares the same properties.`,
+    `    - ${DECISION_ROW_RULE}`,
     `    - ${CONNECTION_RULE} ${NARROW_FLOW_RULE}`,
     `    - Use state-shape for nested typed fields or JSON schemas, file-tree for directory listings, and process-outline for sequential steps.`,
     `  </when_to_use>`,
@@ -1557,6 +1565,7 @@ export const COMPONENT_MICRO_CARDS: Readonly<Record<Exclude<GuidanceCardTarget, 
     `<code_card>`,
     `  <when_to_use>`,
     `    - Use for verbatim source listings, shell commands, or real wire payloads.`,
+    `    - ${COMMAND_EXCEPTION_RULE}`,
     `    - ${CONFIG_EXAMPLE_RULE}`,
     `    - ${REFERENCE_EXAMPLE_RULE}`,
     `    - Use file-tree for directory layouts, pseudocode for plain-word algorithms, and state-shape for persisted JSON schemas.`,
