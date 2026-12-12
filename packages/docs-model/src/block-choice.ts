@@ -48,6 +48,7 @@ export interface BlockChoiceGroup {
 }
 
 // Keep the block map, catalog and first-use cards consistent for batch and single edits.
+export const SERVER_MAP_RULE = "On narrow server maps, use short roles. Match each role to its exact process name in a table just below.";
 export const LOCAL_SETUP_RULE = "For local development with connected services, map their roles after the opening and before setup steps. List port numbers in a table below the map. Omit them from map labels.";
 export const NARROW_FLOW_RULE = "In narrow flows, stack one condition per step vertically. Check the address before the private route. Prefer a wider frame when labels fit. Add height as needed for readability.";
 export const CONNECTION_RULE = "For connection rules with exceptions, start with a structured-table of address types and allowed connections. Keep exact IP ranges in the table. Include each condition and fallback in the table itself. Follow it with a compact canvas flow. Use short labels for the listed addresses and show the conditions that change the outcome.";
@@ -67,7 +68,7 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
   {
     id: "diagrams_and_visuals",
     title: "Diagrams and Visuals",
-    summary: "Pick the diagram whose structure matches the relationships you are explaining.",
+    summary: "Match the diagram to the relationships.",
     entries: [
       {
         block: "canvas",
@@ -79,14 +80,14 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
           {
             id: "system-map",
             shape: "Deployed systems, ownership zones, and dependencies",
-            useWhen: `Show services, stores and clients linked by calls or dependencies. Label the server and each helper with its name and job. ${LOCAL_SETUP_RULE}`,
+            useWhen: `Map service, store and client dependencies. ${SERVER_MAP_RULE} ${LOCAL_SETUP_RULE}`,
             notFor: "Steps in an order (use family flow).",
             guideTopic: "system-map",
           },
           {
             id: "flow",
             shape: "Ordered steps, decisions, and branches",
-            useWhen: `Trace paths that split, rejoin or return to an earlier phase. Label each exit with its condition and any exact flag value it sets. Pair a fallback order with one short takeaway. Put a note on fatal errors next to a retry loop. If labels need zoom, enlarge the decision and outline the surrounding stages. ${NARROW_FLOW_RULE}`,
+            useWhen: `Show paths that split, rejoin or loop. Label each exit with its condition and any exact flag value it sets. Pair a fallback order with one short takeaway. Put a note on fatal errors next to a retry loop. If labels need zoom, enlarge the decision and outline the surrounding stages. ${NARROW_FLOW_RULE}`,
             notFor: "Calls and returns between participants over time (use sequence).",
             guideTopic: "flow",
           },

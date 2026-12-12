@@ -9,7 +9,7 @@
  * and no label-colon bullet openers. Enforced by cp4-text-and-guidance.test.ts.
  */
 
-import { CONFIG_EXAMPLE_RULE, CONNECTION_RULE, LOCAL_SETUP_RULE, NARROW_FLOW_RULE, REFERENCE_EXAMPLE_RULE, formatTypedBlockList, renderBlockSelectionXml } from "@codecaine-ai/docs-model/block-choice";
+import { CONFIG_EXAMPLE_RULE, CONNECTION_RULE, LOCAL_SETUP_RULE, NARROW_FLOW_RULE, REFERENCE_EXAMPLE_RULE, SERVER_MAP_RULE, formatTypedBlockList, renderBlockSelectionXml } from "@codecaine-ai/docs-model/block-choice";
 
 export type GuidanceCardTarget =
   | "core"
@@ -1306,11 +1306,11 @@ export const SUPERSEDED_MODEL_RULES = new Set<string>([
 const COMMAND_EXCEPTION_RULE =
   "When a command depends on the reader’s setup, show the usual command first. Immediately highlight the exception in a callout. Give the replacement its own copyable block in the same step, including in Quick Start.";
 const DECISION_ROW_RULE =
-  "To compare decisions, use a structured-table. Use short decision labels so readers can see the result without scrolling sideways. Keep each outcome in its row. Use attributes.bold for the surprising action only. If rejection resumes a run, name the step that cancels it in the same row. State what a skipped path leaves undone.";
+  "To compare decisions, use a structured-table with one row per decision. Use short decision labels so readers can see the result without scrolling sideways. Keep each outcome in its row. Use attributes.bold for the surprising action only. If rejection resumes a run, name the step that cancels it in the same row. State what a skipped path leaves undone.";
 const DECISION_CODE_RULE =
-  "Keep long expressions out of narrow decision tables. Below the table, label each action and give its exact condition in a separate copyable code block. Preserve the source syntax.";
+  "Keep long expressions out of narrow decision tables. Below the table, explain when to run each action in one short sentence. Follow each sentence with the exact condition in a separate copyable code block. Preserve the source syntax.";
 const SERVER_QUEUE_RULE =
-  "When uploads can overlap but processing runs one at a time, draw the queue inside the server map. Show two uploads feeding one queue. Label what runs one at a time.";
+  "When uploads can overlap but processing runs one at a time, draw the queue inside the server map. Show two uploads feeding one queue. Label what runs one at a time. If labels shrink, stack the uploads, queue and helpers vertically.";
 
 /**
  * Generates the Layer 1 XML `<docs_authoring_guide>` pushed inline by `docs_begin`.
@@ -1358,7 +1358,7 @@ export function renderCoreAuthoringGuideXml(): string {
     `    <visuals_first>`,
     `      - Explain how the system works first. Weave rationale into the relevant sections instead of opening a doc with a "Documented Decisions" log.`,
     `      - Open with a short paragraph that answers the reader’s main question. When a diagram helps readers understand the whole system, show it next. Save the detailed explanation for after the diagram.`,
-    `      - On a server setup page, open with two sentences. Explain what the service does and one practical capability or limit. If separate helpers do the work, follow with a compact canvas system-map. Name the server and each helper with its job. Then start setup.`,
+    `      - On a server setup page, open with two sentences. Explain what the service does and one practical capability or limit. If separate helpers do the work, follow with a compact canvas system-map. Show what the server and each helper do. ${SERVER_MAP_RULE} Then start setup.`,
     `      - ${SERVER_QUEUE_RULE}`,
     `      - ${LOCAL_SETUP_RULE} Keep the canvas system-map compact. Leave simple command lists alone.`,
     `      - Give each section one job. Name who acts and what changes. Put the condition and result together so readers can follow a path without looking back.`,
@@ -1466,7 +1466,7 @@ export const COMPONENT_MICRO_CARDS: Readonly<Record<Exclude<GuidanceCardTarget, 
     `  <when_to_use>`,
     `    - Use for a board of boxes and wires: a system map, a flow, a hierarchy, a state machine, or a data model.`,
     `    - Draw what crosses an ownership boundary or where paths split and rejoin. Trace each path to its outcome. Pair a priority diagram with one takeaway. Keep a short note on fatal errors next to a retry loop.`,
-    `    - On a system map, label the server and each helper with its name and job. On a flow, keep each flag and its exact value on the branch that sets it.`,
+    `    - Show what the server and each helper do. ${SERVER_MAP_RULE} On a flow, keep each flag and its exact value on the branch that sets it.`,
     `    - ${SERVER_QUEUE_RULE}`,
     `    - ${LOCAL_SETUP_RULE}`,
     `    - ${CONNECTION_RULE} ${NARROW_FLOW_RULE}`,

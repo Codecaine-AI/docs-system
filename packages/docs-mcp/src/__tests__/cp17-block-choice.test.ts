@@ -78,7 +78,6 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
         expect(text).toContain("Pair a fallback order with one short takeaway");
         expect(text).toContain("fatal errors next to a retry loop");
         expect(text).toContain("enlarge the decision and outline the surrounding stages");
-        expect(text).toContain("server and each helper with its name and job");
         expect(text).toContain("exact flag value it sets");
         expect(text).toContain("local retries and exceptions under the step they affect");
         expect(text).toContain("loops across stages and paths that rejoin with canvas");
@@ -92,20 +91,24 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
         expect(text).toMatch(/usual command first.*exception in a callout.*replacement.*copyable block.*Quick Start/);
       }
       for (const text of [visuals, COMPONENT_MICRO_CARDS["structured-table"]]) {
+        expect(text).toContain("one row per decision");
         expect(text).toContain("short decision labels so readers can see the result without scrolling sideways");
         expect(text).toMatch(/outcome in its row.*attributes\.bold.*surprising action.*step that cancels it in the same row/);
         expect(text).toContain("what a skipped path leaves undone");
       }
       for (const text of [visuals, COMPONENT_MICRO_CARDS["structured-table"], COMPONENT_MICRO_CARDS.code]) {
-        expect(text).toMatch(/Below the table.*each action.*exact condition in a separate copyable code block/);
+        expect(text).toMatch(/Below the table.*when to run each action in one short sentence.*Follow each sentence with the exact condition in a separate copyable code block/);
       }
       expect(COMPONENT_MICRO_CARDS.canvas).toContain("a column for a narrow flow");
       expect(COMPONENT_MICRO_CARDS.canvas).not.toContain("Run the main path on one row");
       for (const text of [visuals, COMPONENT_MICRO_CARDS.canvas]) {
+        expect(text).toContain("what the server and each helper do");
+        expect(text).toContain("stack the uploads, queue and helpers vertically");
         expect(text).toContain("document.size.width and document.size.height");
         expect(text).toMatch(/uploads can overlap.*draw the queue inside the server map.*two uploads feeding one queue/);
       }
       for (const text of [visuals, catalog, COMPONENT_MICRO_CARDS.canvas]) {
+        expect(text).toMatch(/narrow server maps.*short roles.*each role to its exact process name in a table just below/);
         expect(text).toContain("map their roles after the opening and before setup steps");
         expect(text).toContain("port numbers in a table below the map. Omit them from map labels");
         expect(text).toContain("stack one condition per step vertically");
