@@ -1308,11 +1308,11 @@ const COMMAND_RULE =
 const TROUBLESHOOTING_RULE =
   "When readers start with a problem, use the symptom they see as the heading. Put the first command directly below it. Explain what the result means and what to do next.";
 const INTERRUPTION_RULE =
-  "When the same interruption has different effects by stage, explain those effects only in a troubleshooting table. Give each stage a row. Identify the event that separates the cases.";
+  "When the same interruption has different effects by stage, explain those effects only in a troubleshooting table. Give each stage a row. Start with the status readers can see, or the stage if no status appears. Identify the event that separates the cases and give the recovery step.";
 const DECISION_RULE =
   "To compare outcomes, use a structured-table with one row per choice and two columns for choice and result. Keep the immediate effect and its consequence in that row. Use attributes.bold on the unexpected action. For delayed effects, say what has not happened yet and describe what the later step does. Say what a skipped path leaves undone.";
 const CONDITION_RULE =
-  "For conditions readers must copy, use plain language in the choice table. Give the action name only beside its condition. Below the table, introduce each condition with one sentence naming the action and its trigger. Follow it with the exact expression in its own code block.";
+  "For conditions readers must copy, use plain language in the choice table. Give the action name only beside its condition. Below the table, introduce each condition with one sentence naming the action and its trigger. For a person’s choice, describe what they want to do. For an automatic trigger, state the event. Follow with the exact expression in its own code block.";
 const CAPACITY_RULE =
   "When parallel work shares a limited resource, show where it waits and who handles it on the map. Label the limit where it applies. On narrow pages, stack stages vertically.";
 /**
