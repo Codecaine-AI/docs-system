@@ -87,61 +87,42 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
       }
       const visuals = guide.match(/<visuals_first>([\s\S]*?)<\/visuals_first>/)?.[1];
       expect(visuals).toContain("Open with a short paragraph");
-      for (const text of [visuals, COMPONENT_MICRO_CARDS.code]) {
-        expect(text).toMatch(/usual command first.*exception in a callout.*replacement.*copyable block.*Quick Start/);
+      const { canvas, code, "structured-table": table } = COMPONENT_MICRO_CARDS;
+      for (const text of [visuals, code]) {
+        expect(text).toMatch(/usual command first.*exception in a callout.*replacement.*copyable block/);
+        expect(text).toMatch(/symptom.*heading.*first command directly below.*result means/);
       }
-      for (const text of [visuals, COMPONENT_MICRO_CARDS["structured-table"]]) {
-        expect(text).toContain("one row per decision directly above the conditions");
-        expect(text).toContain("two columns for the decision and result");
-        expect(text).toContain("bold the word “resumes” in the Reject row");
-        expect(text).toContain("short decision labels so readers can see the result without scrolling sideways");
-        expect(text).toMatch(/outcome in its row.*attributes\.bold.*surprising action.*step that cancels it in the same row/);
-        expect(text).toContain("what a skipped path leaves undone");
+      for (const text of [visuals, table]) {
+        expect(text).toMatch(/one row per choice.*choice and result.*immediate effect and its consequence/);
+        expect(text).toMatch(/attributes\.bold.*unexpected action.*later step.*skipped path/);
       }
-      for (const text of [visuals, COMPONENT_MICRO_CARDS["structured-table"], COMPONENT_MICRO_CARDS.code]) {
-        expect(text).toMatch(/Below the table.*when to run each action in one short sentence.*Name the step and its trigger.*Follow each sentence with the exact condition in a separate copyable code block/);
+      for (const text of [visuals, table, code]) {
+        expect(text).toMatch(/one sentence naming the action and its trigger.*exact expression in its own code block/);
       }
-      expect(COMPONENT_MICRO_CARDS.canvas).toContain("a column for a narrow flow");
-      expect(COMPONENT_MICRO_CARDS.canvas).not.toContain("Run the main path on one row");
-      for (const text of [visuals, COMPONENT_MICRO_CARDS.canvas]) {
-        expect(text).toContain("what the server and each helper do");
-        expect(text).toMatch(/narrow page, stack the uploads, queue and helpers vertically.*check the text at page width/);
+      expect(canvas).toContain("a column for a narrow flow");
+      expect(canvas).not.toContain("Run the main path on one row");
+      for (const text of [visuals, canvas]) {
         expect(text).toContain("document.size.width and document.size.height");
-        expect(text).toMatch(/uploads can overlap.*draw the queue inside the server map.*two uploads feeding one queue/);
+        expect(text).toMatch(/parallel work.*where it waits.*limit where it applies.*stack stages vertically/);
       }
-      for (const text of [visuals, catalog, COMPONENT_MICRO_CARDS.canvas]) {
-        expect(text).toMatch(/narrow server maps.*short roles.*each role to its exact process name in a table just below/);
-        expect(text).toContain("map their roles after the opening and before setup steps");
-        expect(text).toContain("port numbers in a table below the map. Omit them from map labels");
-        expect(text).toContain("stack one condition per step vertically");
-        expect(text).toContain("Check the address before the private route");
-        expect(text).toContain("Prefer a wider frame when labels fit. Add height as needed");
-      }
-      for (const text of [guide, catalog, COMPONENT_MICRO_CARDS.code]) {
-        expect(text).toContain("complete code block readers can copy as is");
-        expect(text).toContain("Apply any omissions in the example itself");
-        expect(text).toMatch(/provider warning first.*working example.*before lookup tables/);
-      }
-      for (const text of [guide, catalog, COMPONENT_MICRO_CARDS.canvas, COMPONENT_MICRO_CARDS["structured-table"]]) {
-        expect(text).toMatch(/start with a structured-table of address types.*Follow it with a compact canvas flow/);
-        expect(text).toContain("Keep exact IP ranges in the table");
-        expect(text).toContain("Use short labels for the listed addresses");
-        expect(text).toContain("each condition and fallback in the table itself");
+      for (const text of [visuals, catalog, canvas, table]) {
+        expect(text).toMatch(/short roles.*two-column table just below.*one bullet per role after the table/);
+        expect(text).toMatch(/lookup and a decision path.*conditions and fallbacks.*structured-table first.*canvas flow using short labels/);
+        expect(text).toContain("one check per step in dependency order");
         expect(text).not.toContain("no other typed block or short list fits");
       }
-      expect(visuals).toContain("table first for lookup, then a canvas flow");
-      expect(visuals).toContain("Keep exact IP ranges in the table only");
-      expect(visuals).toContain("each condition and fallback in the table itself");
-      expect(visuals).toMatch(/provider warning first.*working example.*before lookup tables/);
-      expect(visuals).toContain("complete, copyable example for each case");
+      for (const text of [visuals, catalog, code]) {
+        expect(text).toContain("complete code block readers can copy as is");
+        expect(text).toContain("Apply any omissions in the example itself");
+        expect(text).toMatch(/limits on where it works.*working example before lookup tables/);
+      }
       expect(visuals).toContain("Rebuild useful relationships in a typed visual");
       expect(visuals).toContain("draw a canvas flow");
       expect(visuals).toContain("which setting wins");
       expect(visuals).toContain("what can retry and what stops immediately");
-      expect(visuals).toContain("On a server setup page, open with two sentences");
-      expect(visuals).toContain("follow with a compact canvas system-map");
+      expect(visuals).toContain("For setup, use two opening sentences");
+      expect(visuals).toContain("compact canvas system-map before the steps");
       expect(visuals).toContain("exact flag and value on the branch that sets it");
-      expect(visuals).toContain("Then start setup");
       expect(visuals).toContain("Check the retry diagram at page width");
       expect(visuals).toContain("draw just the decision and its exits in larger type");
       expect(visuals).toContain("surrounding stages in a short process-outline");

@@ -48,13 +48,12 @@ export interface BlockChoiceGroup {
 }
 
 // Keep the block map, catalog and first-use cards consistent for batch and single edits.
-export const SERVER_MAP_RULE = "On narrow server maps, use short roles. Match each role to its exact process name in a table just below.";
-export const LOCAL_SETUP_RULE = "For local development with connected services, map their roles after the opening and before setup steps. List port numbers in a table below the map. Omit them from map labels.";
-export const NARROW_FLOW_RULE = "In narrow flows, stack one condition per step vertically. Check the address before the private route. Prefer a wider frame when labels fit. Add height as needed for readability.";
-export const CONNECTION_RULE = "For connection rules with exceptions, start with a structured-table of address types and allowed connections. Keep exact IP ranges in the table. Include each condition and fallback in the table itself. Follow it with a compact canvas flow. Use short labels for the listed addresses and show the conditions that change the outcome.";
-export const REFERENCE_EXAMPLE_RULE = "On a reference page with a common task, put any provider warning first, then show a working example of that task before lookup tables.";
+export const ROLE_MAP_RULE = "On system maps, use short roles. Put names or values readers must look up in a two-column table just below. Explain responsibilities in one bullet per role after the table.";
+export const NARROW_FLOW_RULE = "In narrow flows, stack one check per step in dependency order. Use the available width and add height before shrinking labels.";
+export const LOOKUP_FLOW_RULE = "When readers need both lookup and a decision path, put exact values, conditions and fallbacks in a structured-table first. Follow it with a compact canvas flow using short labels.";
+export const REFERENCE_EXAMPLE_RULE = "For a common task, state any limits on where it works, then show a working example before lookup tables.";
 export const CONFIG_EXAMPLE_RULE = "For short configuration examples, give each supported case a label and a complete code block readers can copy as is. Apply any omissions in the example itself.";
-export const TABLE_RULE = `Use a table for a lookup across the same fields. Prefer a short list or a more specific block when it answers the whole question. ${CONNECTION_RULE}`;
+export const TABLE_RULE = `Use a table for a lookup across the same fields. Prefer a short list or a more specific block when it answers the whole question. ${LOOKUP_FLOW_RULE}`;
 
 /** Better shapes for content that a writer often puts in a table, in the words of the Block Choice Map. */
 export const TABLE_ALTERNATIVES: readonly string[] = [
@@ -80,7 +79,7 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
           {
             id: "system-map",
             shape: "Deployed systems, ownership zones, and dependencies",
-            useWhen: `Map service, store and client dependencies. ${SERVER_MAP_RULE} ${LOCAL_SETUP_RULE}`,
+            useWhen: `Map dependencies and ownership. ${ROLE_MAP_RULE}`,
             notFor: "Steps in an order (use family flow).",
             guideTopic: "system-map",
           },
@@ -225,7 +224,7 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
       {
         block: "code",
         shape: "Verbatim source snippet with line annotations",
-        useWhen: `Show real implementation evidence from source files with an explicit language tag. ${CONFIG_EXAMPLE_RULE} ${REFERENCE_EXAMPLE_RULE}`,
+        useWhen: `Show source code with its language tag. ${CONFIG_EXAMPLE_RULE} ${REFERENCE_EXAMPLE_RULE}`,
         notFor: "Condensed logic without syntax noise (use pseudocode).",
       },
       {
