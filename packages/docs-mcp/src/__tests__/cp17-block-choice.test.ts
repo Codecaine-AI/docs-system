@@ -72,6 +72,17 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
         ["quadrant", "chart-quadrant"],
       ]);
       const catalog = String(comp.structuredContent!.guidance);
+      // Batch authors may never see a component card. Both entry points must explain the choice.
+      for (const text of [guide, catalog]) {
+        expect(text).toContain("ownership boundaries or alternate paths");
+        expect(text).toContain("retries and exceptions under the step they affect");
+        expect(text).toContain("position, proportion or visible changes");
+        expect(text).toContain("Open a page in 1 to 4 sentences");
+      }
+      const visuals = guide.match(/<visuals_first>([\s\S]*?)<\/visuals_first>/)?.[1];
+      expect(visuals).toContain("Open with a short paragraph");
+      expect(visuals).toContain("second view only for a different question");
+      expect(visuals).not.toContain("before prose");
       for (const family of ["system-map", "flow", "hierarchy", "state-machine", "data-model"]) {
         expect(catalog).toContain(`\`family: "${family}"\``);
         expect(registeredTypes).not.toContain(family);

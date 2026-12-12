@@ -15,7 +15,7 @@ export const openingLengthRule: LintRule = {
     "Inline code and reference spans",
   ],
   suggestion:
-    "Cut the opening to 2 to 4 sentences. Move the remaining detail into the body.",
+    "Cut the opening to 1 to 4 sentences. Move the remaining detail into the body.",
   check: ({ document, blocks }) => {
     const first = openingBlock(document, blocks);
     if (first?.type !== "paragraph") return [];

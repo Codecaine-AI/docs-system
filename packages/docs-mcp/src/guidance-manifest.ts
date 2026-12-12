@@ -236,7 +236,7 @@ const DOCS_UNITS: readonly UnitSpec[] = [
       "Use a table only when each row compares the same fields and no other typed block or short list fits.",
       "### Shape-to-Block Lookup Table",
       "Keep plain orientation prose, short fact lists, and reader procedures in rich-text blocks",
-      "Open a page in 2 to 4 sentences or orient a reader before a typed block",
+      "Open a page in 1 to 4 sentences or orient a reader before a typed block",
       "List up to 5 related facts, number sequential human steps, or track open/done checklist tasks",
     ],
   },
