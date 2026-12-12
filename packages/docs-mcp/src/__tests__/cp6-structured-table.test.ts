@@ -3,6 +3,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { isAgentMutationEnvelope, isDocsCheckEnvelope } from "@codecaine-ai/docs-model";
+import { COMPONENT_MICRO_CARDS } from "../authoring-guide";
 import { createInteractionService } from "../service";
 
 describe("cp6 · Structured Table Gate and Card", () => {
@@ -79,10 +80,10 @@ describe("cp6 · Structured Table Gate and Card", () => {
       expect(badChecks).toContain("structured-table.empty-rows");
       expect(badChecks).toContain("structured-table.header-names");
       expect(badChecks).toContain("structured-table.column-cap");
-      // First touch delivers <structured_table_card> out-of-band
-      expect(
-        badInsert.content.some((c) => c.type === "text" && c.text.includes("<structured_table_card>")),
-      ).toBe(true);
+      expect(badInsert.content.at(-1)).toEqual({
+        type: "text",
+        text: COMPONENT_MICRO_CARDS["structured-table"],
+      });
       hash = String(badInsert.structuredContent!.hash);
 
       // Replace with a 1-row clean table: write passes (ok: true), single-row stays advisory in docs_check
