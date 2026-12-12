@@ -48,8 +48,8 @@ export interface BlockChoiceGroup {
 }
 
 // Keep the block map, catalog and first-use cards consistent for batch and single edits.
-export const LOCAL_SETUP_RULE = "For local development with connected services, map their roles after the opening and before setup steps.";
-export const NARROW_FLOW_RULE = "In narrow flows, stack one condition per step vertically. Check the address before the private route.";
+export const LOCAL_SETUP_RULE = "For local development with connected services, map their roles after the opening and before setup steps. List port numbers in a table below the map. Omit them from map labels.";
+export const NARROW_FLOW_RULE = "In narrow flows, stack one condition per step vertically. Check the address before the private route. Prefer a wider frame when labels fit. Add height as needed for readability.";
 export const CONNECTION_RULE = "For connection rules with exceptions, start with a structured-table of address types and allowed connections. Keep exact IP ranges in the table. Include each condition and fallback in the table itself. Follow it with a compact canvas flow. Use short labels for the listed addresses and show the conditions that change the outcome.";
 export const REFERENCE_EXAMPLE_RULE = "On a reference page with a common task, put any provider warning first, then show a working example of that task before lookup tables.";
 export const CONFIG_EXAMPLE_RULE = "For short configuration examples, give each supported case a label and a complete code block readers can copy as is. Apply any omissions in the example itself.";
@@ -72,8 +72,8 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
       {
         block: "canvas",
         shape: "System map, flow, hierarchy, state machine, or data model on a board",
-        useWhen: "Draw connections, ownership boundaries or alternate paths. Set the board's family to the kind of diagram it is.",
-        notFor: "Ordered time interactions (use sequence), strict vertical layers (use stack), or one record with its fields and an example (use state-shape).",
+        useWhen: "Draw connections, ownership boundaries or alternate paths. Set the board family.",
+        notFor: "Calls over time (sequence), vertical layers (stack) or one record with an example (state-shape).",
         subtypeField: "family",
         subtypes: [
           {
