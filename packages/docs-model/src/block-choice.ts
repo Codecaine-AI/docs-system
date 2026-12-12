@@ -77,14 +77,14 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
           {
             id: "system-map",
             shape: "Deployed systems, ownership zones, and dependencies",
-            useWhen: "The nodes are things that exist, such as services, stores, and clients, and the wires are calls or dependencies.",
+            useWhen: "Show services, stores and clients linked by calls or dependencies. Label the server and each helper with its name and job.",
             notFor: "Steps in an order (use family flow).",
             guideTopic: "system-map",
           },
           {
             id: "flow",
             shape: "Ordered steps, decisions, and branches",
-            useWhen: "Trace paths that split, rejoin or return to an earlier phase. Label each exit with its condition. Pair a fallback order with one short takeaway. Put a note on fatal errors next to a retry loop. If labels need zoom, enlarge the decision and outline the surrounding stages.",
+            useWhen: "Trace paths that split, rejoin or return to an earlier phase. Label each exit with its condition and any exact flag value it sets. Pair a fallback order with one short takeaway. Put a note on fatal errors next to a retry loop. If labels need zoom, enlarge the decision and outline the surrounding stages.",
             notFor: "Calls and returns between participants over time (use sequence).",
             guideTopic: "flow",
           },

@@ -78,6 +78,8 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
         expect(text).toContain("Pair a fallback order with one short takeaway");
         expect(text).toContain("fatal errors next to a retry loop");
         expect(text).toContain("enlarge the decision and outline the surrounding stages");
+        expect(text).toContain("server and each helper with its name and job");
+        expect(text).toContain("exact flag value it sets");
         expect(text).toContain("local retries and exceptions under the step they affect");
         expect(text).toContain("loops across stages and paths that rejoin with canvas");
         expect(text).toContain("visible without expanding descriptions");
@@ -92,6 +94,8 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
       expect(visuals).toContain("which setting wins");
       expect(visuals).toContain("what can retry and what stops immediately");
       expect(visuals).toContain("On a server setup page, open with two sentences");
+      expect(visuals).toContain("follow with a compact canvas system-map");
+      expect(visuals).toContain("exact flag and value on the branch that sets it");
       expect(visuals).toContain("Then start setup");
       expect(visuals).toContain("Check the retry diagram at page width");
       expect(visuals).toContain("draw just the decision and its exits in larger type");
