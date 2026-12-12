@@ -1306,7 +1306,7 @@ export const SUPERSEDED_MODEL_RULES = new Set<string>([
 const COMMAND_EXCEPTION_RULE =
   "When a command depends on the reader’s setup, show the usual command first. Immediately highlight the exception in a callout. Give the replacement its own copyable block in the same step, including in Quick Start.";
 const DECISION_ROW_RULE =
-  "To compare decisions, use a structured-table. Keep each outcome in its row. Use attributes.bold for the surprising action only. If rejection resumes a run, name the step that cancels it in the same row.";
+  "To compare decisions, use a structured-table. Use short decision labels so readers can see the result without scrolling sideways. Keep each outcome in its row. Use attributes.bold for the surprising action only. If rejection resumes a run, name the step that cancels it in the same row.";
 
 /**
  * Generates the Layer 1 XML `<docs_authoring_guide>` pushed inline by `docs_begin`.

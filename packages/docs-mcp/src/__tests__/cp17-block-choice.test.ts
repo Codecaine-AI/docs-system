@@ -92,6 +92,7 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
         expect(text).toMatch(/usual command first.*exception in a callout.*replacement.*copyable block.*Quick Start/);
       }
       for (const text of [visuals, COMPONENT_MICRO_CARDS["structured-table"]]) {
+        expect(text).toContain("short decision labels so readers can see the result without scrolling sideways");
         expect(text).toMatch(/outcome in its row.*attributes\.bold.*surprising action.*step that cancels it in the same row/);
       }
       expect(COMPONENT_MICRO_CARDS.canvas).toContain("a column for a narrow flow");
