@@ -9,7 +9,7 @@
  * and no label-colon bullet openers. Enforced by cp4-text-and-guidance.test.ts.
  */
 
-import { CONFIG_EXAMPLE_RULE, CONFIRMATION_RULE, LOOKUP_FLOW_RULE, NARROW_FLOW_RULE, REFERENCE_EXAMPLE_RULE, ROLE_MAP_RULE, TABLE_COMPARISON_RULE, TASK_ROLE_RULE, formatTypedBlockList, renderBlockSelectionXml } from "@codecaine-ai/docs-model/block-choice";
+import { CONFIG_EXAMPLE_RULE, CONFIRMATION_RULE, LOOKUP_FLOW_RULE, NARROW_FLOW_RULE, PREPARATION_RULE, REFERENCE_EXAMPLE_RULE, ROLE_MAP_RULE, TABLE_COMPARISON_RULE, TASK_ROLE_RULE, formatTypedBlockList, renderBlockSelectionXml } from "@codecaine-ai/docs-model/block-choice";
 
 export type GuidanceCardTarget =
   | "core"
@@ -1373,7 +1373,7 @@ export function renderCoreAuthoringGuideXml(): string {
     `      - Put a short note immediately beside a retry loop when an error stops the run. Say what can retry and what stops immediately.`,
     `      - Check the retry diagram at page width. If labels are hard to read, draw just the decision and its exits in larger type. Keep the exact labels, retry target and join. Show the surrounding stages in a short process-outline.`,
     `      - For ownership across processes, draw a canvas system-map. For calls, replies and waits, use sequence.`,
-    `      - Use process-outline for stages in order. Keep a local retry under its step if it changes no other stage. Number steps the reader performs. Put the purpose beside each command. Keep plain facts in text.`,
+    `      - Use process-outline for stages in order. Keep a local retry under its step if it changes no other stage. Number steps the reader performs. ${PREPARATION_RULE} Put the purpose beside each command. Keep plain facts in text.`,
     `      - ${COMMAND_RULE} ${TROUBLESHOOTING_RULE}`,
     `      - ${INTERRUPTION_RULE}`,
     `      - ${DECISION_RULE} ${CONDITION_RULE}`,

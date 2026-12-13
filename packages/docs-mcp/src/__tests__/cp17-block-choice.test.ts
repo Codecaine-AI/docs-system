@@ -90,6 +90,10 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
       const { canvas, code, "structured-table": table } = COMPONENT_MICRO_CARDS;
       // A writer looking up a single block must find the rule on that block's own line.
       const catalogLines = catalog.split("\n");
+      const heading = catalogLines.find((line) => line.includes("`heading` for "));
+      for (const text of [visuals, heading]) {
+        expect(text).toMatch(/one-time preparation.*own heading before the steps readers repeat/);
+      }
       const listItem = catalogLines.find((line) => line.includes("`list-item` for "));
       const callout = catalogLines.find((line) => line.includes("`callout` for "));
       for (const text of [visuals, listItem]) {
@@ -107,6 +111,7 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
         expect(text).toMatch(/If a setting affects only new items.*before-and-after table.*which setting applies by creation time/);
         expect(text).toMatch(/worked example that spans rows once below the table/);
         expect(text).toMatch(/similar fields on one screen.*one table row per field.*exact label and meaning/);
+        expect(text).toMatch(/comparing fields.*next action.*bullets below the table.*Bold each condition, then give the action/);
       }
       for (const text of [visuals, code]) {
         expect(text).toMatch(/usual command first.*first use.*exception in a callout.*replacement.*copyable block before the next step/);
