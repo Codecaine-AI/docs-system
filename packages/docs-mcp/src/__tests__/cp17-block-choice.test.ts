@@ -100,6 +100,9 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
         expect(text).toMatch(/If the source gives a way to check the active setting.*own heading after the callout/);
       }
       const tableEntry = catalogLines.find((line) => line.includes("`structured-table` for "));
+      // Repeating the full table guidance in the component summary can exceed the client display limit.
+      expect(catalog.match(/worked example that spans rows/g)).toHaveLength(1);
+      expect(catalog.match(/lookup and a decision path/g)).toHaveLength(1);
       for (const text of [visuals, tableEntry, table]) {
         expect(text).toMatch(/If a setting affects only new items.*before-and-after table.*which setting applies by creation time/);
         expect(text).toMatch(/worked example that spans rows once below the table/);
@@ -131,9 +134,11 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
       }
       for (const text of [visuals, catalog, canvas, table]) {
         expect(text).toMatch(/short roles.*exact name or value.*two-column table just below.*one bullet per role after the table.*same role labels in the same order/);
-        expect(text).toMatch(/lookup and a decision path.*conditions and fallbacks.*structured-table first.*canvas flow using short labels/);
         expect(text).toContain("one check per step in dependency order");
         expect(text).not.toContain("no other typed block or short list fits");
+      }
+      for (const text of [visuals, tableEntry, canvas, table]) {
+        expect(text).toMatch(/lookup and a decision path.*conditions and fallbacks.*structured-table first.*canvas flow using short labels/);
       }
       for (const text of [visuals, catalog, code]) {
         expect(text).toMatch(/If saved settings take effect later.*when they take effect before the first setup step/);
