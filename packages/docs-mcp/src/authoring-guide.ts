@@ -1308,7 +1308,7 @@ const COMMAND_RULE =
 const TROUBLESHOOTING_RULE =
   "When readers start with a problem, use the symptom they see as the heading. Put the first command directly below it. Explain what the result means and what to do next.";
 const INTERRUPTION_RULE =
-  "When the same interruption has different effects by stage, explain those effects only in a troubleshooting table. Give each stage a row. Start with the status readers can see, or the stage if no status appears. Use a separate column for what happened and a third for the recovery step. Name the event that separates the cases.";
+  "When the same interruption has different effects by stage, explain those effects only in a troubleshooting table. Give each stage a row. Start with the status readers can see, or the stage if no status appears. Use a separate column for what happened and a third for the recovery step. Name the event that separates the cases. If the source gives one instruction for all other statuses, put it in the last row.";
 const DECISION_RULE =
   "To compare outcomes, use a structured-table with one row per choice and two columns for choice and result. Keep the immediate effect and its consequence in that row. Use attributes.bold on the unexpected action. For delayed effects, say what has not happened yet and describe what the later step does. Say what a skipped path leaves undone.";
 const CONDITION_RULE =

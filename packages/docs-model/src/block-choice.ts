@@ -52,7 +52,7 @@ export const ROLE_MAP_RULE = "On system maps, use short roles. Pair each role wi
 export const NARROW_FLOW_RULE = "In narrow flows, stack one check per step in dependency order. Use the available width and add height before shrinking labels.";
 export const LOOKUP_FLOW_RULE = "When readers need both lookup and a decision path, put exact values, conditions and fallbacks in a structured-table first. Follow it with a compact canvas flow using short labels.";
 export const REFERENCE_EXAMPLE_RULE = "For a common task, state any limits on where it works, then show a working example before lookup tables.";
-export const CONFIG_EXAMPLE_RULE = "For short configuration examples, give each supported case a label and a complete code block readers can copy as is. Apply any omissions in the example itself.";
+export const CONFIG_EXAMPLE_RULE = "If saved settings take effect later, say when they take effect before the first setup step. For short configuration examples, give each supported case a label and a complete code block readers can copy as is. Apply any omissions in the example itself.";
 export const TABLE_RULE = `Use a table for a lookup across the same fields. Prefer a short list or a more specific block when it answers the whole question. ${LOOKUP_FLOW_RULE}`;
 
 /** Better shapes for content that a writer often puts in a table, in the words of the Block Choice Map. */

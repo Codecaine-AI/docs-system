@@ -98,6 +98,7 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
         expect(text).toMatch(/interruption.*effects by stage.*only in a troubleshooting table.*each stage a row/);
         expect(text).toMatch(/Start with the status readers can see.*stage if no status appears/);
         expect(text).toMatch(/separate column for what happened.*third for the recovery step.*event that separates/);
+        expect(text).toMatch(/If the source gives one instruction for all other statuses.*last row/);
       }
       for (const text of [visuals, table, code]) {
         expect(text).toMatch(/plain language in the choice table.*action name only beside its condition/);
@@ -118,6 +119,7 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
         expect(text).not.toContain("no other typed block or short list fits");
       }
       for (const text of [visuals, catalog, code]) {
+        expect(text).toMatch(/If saved settings take effect later.*when they take effect before the first setup step/);
         expect(text).toContain("complete code block readers can copy as is");
         expect(text).toContain("Apply any omissions in the example itself");
         expect(text).toMatch(/limits on where it works.*working example before lookup tables/);
