@@ -42,12 +42,12 @@ let scope: Scope.Closeable | undefined;
 let container: HTMLElement | undefined;
 
 /** Mounts the shell as main.ts does, with the seed state read from this page. */
-async function renderApp(options: { isStatic?: boolean } = {}) {
+async function renderApp(boot = readAppBoot(false)) {
   container = document.createElement("div");
   document.body.append(container);
   scope = Scope.makeUnsafe("sequential");
   root = await Effect.runPromise(
-    (BrowserHost.mountEffect(App, readAppBoot(options.isStatic ?? false), container, { key: `wb-${Date.now()}` }) as Effect.Effect<AppRoot, never, Scope.Scope>)
+    (BrowserHost.mountEffect(App, boot, container, { key: `wb-${Date.now()}` }) as Effect.Effect<AppRoot, never, Scope.Scope>)
       .pipe(Scope.provide(scope)),
   );
 }
@@ -147,6 +147,17 @@ describe("workbench shell", () => {
       expect(docPage()).toBe("10-guide");
     });
     window.location.hash = "#/20-other";
+    await waitFor(() => expect(docPage()).toBe("20-other"));
+  });
+
+  it("opens the route selected after boot but before the hash listener starts", async () => {
+    const boot = readAppBoot(false);
+    const changed = new Promise<void>((resolve) => {
+      window.addEventListener("hashchange", () => resolve(), { once: true });
+    });
+    window.location.hash = "#/20-other";
+    await changed;
+    await renderApp(boot);
     await waitFor(() => expect(docPage()).toBe("20-other"));
   });
 
@@ -263,7 +274,7 @@ describe("static public-site shell", () => {
     }) as typeof fetch;
     window.location.hash = "#/10-guide";
     try {
-      await renderApp({ isStatic: true });
+      await renderApp(readAppBoot(true));
       const repoLink = () => document.querySelector<HTMLAnchorElement>("a[data-docs-repo-link]");
       await waitFor(() => {
         expect(docPage()).toBe("10-guide");
