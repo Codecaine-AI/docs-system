@@ -53,9 +53,10 @@ export const NARROW_FLOW_RULE = "In narrow flows, stack one check per step in de
 export const LOOKUP_FLOW_RULE = "When readers need both lookup and a decision path, put exact values, conditions and fallbacks in a structured-table first. Follow it with a compact canvas flow using short labels.";
 export const REFERENCE_EXAMPLE_RULE = "For a common task, state any limits on where it works, then show a working example before lookup tables.";
 export const TASK_ROLE_RULE = "On a page for several roles, keep the task heading about the action. If the source restricts the task to one role, state that rule in the first bullet under the heading. Bold the whole rule with attributes.bold.";
-export const CONFIRMATION_RULE = "If a confirmation proves only part of the result, add an info callout immediately after the steps. Say what it confirms and what it cannot prove, such as whether a saved change is active.";
+export const CONFIRMATION_RULE = "If a confirmation proves only part of the result, add an info callout immediately after the steps. Say what it confirms and what it cannot prove. If the source gives a way to check the active setting, give that check its own heading after the callout.";
+export const SETTING_SCOPE_RULE = "If a setting affects only new items, use a before-and-after table. Show which setting applies by creation time.";
 export const CONFIG_EXAMPLE_RULE = "If saved settings take effect later, say when they take effect before the first setup step. For short configuration examples, give each supported case a label and a complete code block readers can copy as is. Apply any omissions in the example itself.";
-export const TABLE_RULE = `Use a table for a lookup across the same fields. Prefer a short list or a more specific block when it answers the whole question. ${LOOKUP_FLOW_RULE}`;
+export const TABLE_RULE = `Use a table for a lookup across the same fields. Prefer a list or dedicated block when it suffices. ${SETTING_SCOPE_RULE} ${LOOKUP_FLOW_RULE}`;
 
 /** Better shapes for content that a writer often puts in a table, in the words of the Block Choice Map. */
 export const TABLE_ALTERNATIVES: readonly string[] = [
@@ -212,9 +213,9 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
       },
       {
         block: "structured-table",
-        shape: "Comparison grid where every row has the same fields",
+        shape: "Comparison across shared fields",
         useWhen: `${TABLE_RULE} Keep each cell short.`,
-        notFor: "A list of files (use file-tree), steps (use process-outline), the fields of one record (use state-shape), or comparisons where position or scale matters (use html).",
+        notFor: "Files (file-tree), steps (process-outline), one record (state-shape), or position and scale (html).",
       },
     ],
   },
@@ -329,7 +330,7 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
       {
         block: "callout",
         shape: "One high-signal takeaway, warning, or constraint",
-        useWhen: `Highlight one critical fact in 1 or 2 sentences that must stand out from normal prose. ${CONFIRMATION_RULE}`,
+        useWhen: `Highlight one critical fact in 1 or 2 sentences. ${CONFIRMATION_RULE}`,
       },
       {
         block: "divider",

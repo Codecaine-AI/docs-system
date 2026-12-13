@@ -97,6 +97,11 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
       }
       for (const text of [visuals, callout]) {
         expect(text).toMatch(/confirmation proves only part.*info callout immediately after the steps.*what it confirms and what it cannot prove/);
+        expect(text).toMatch(/If the source gives a way to check the active setting.*own heading after the callout/);
+      }
+      const tableEntry = catalogLines.find((line) => line.includes("`structured-table` for "));
+      for (const text of [visuals, tableEntry, table]) {
+        expect(text).toMatch(/If a setting affects only new items.*before-and-after table.*which setting applies by creation time/);
       }
       for (const text of [visuals, code]) {
         expect(text).toMatch(/usual command first.*first use.*exception in a callout.*replacement.*copyable block before the next step/);

@@ -9,7 +9,7 @@
  * and no label-colon bullet openers. Enforced by cp4-text-and-guidance.test.ts.
  */
 
-import { CONFIG_EXAMPLE_RULE, CONFIRMATION_RULE, LOOKUP_FLOW_RULE, NARROW_FLOW_RULE, REFERENCE_EXAMPLE_RULE, ROLE_MAP_RULE, TASK_ROLE_RULE, formatTypedBlockList, renderBlockSelectionXml } from "@codecaine-ai/docs-model/block-choice";
+import { CONFIG_EXAMPLE_RULE, CONFIRMATION_RULE, LOOKUP_FLOW_RULE, NARROW_FLOW_RULE, REFERENCE_EXAMPLE_RULE, ROLE_MAP_RULE, SETTING_SCOPE_RULE, TASK_ROLE_RULE, formatTypedBlockList, renderBlockSelectionXml } from "@codecaine-ai/docs-model/block-choice";
 
 export type GuidanceCardTarget =
   | "core"
@@ -1365,7 +1365,7 @@ export function renderCoreAuthoringGuideXml(): string {
     `      - ${CAPACITY_RULE}`,
     `      - Give each section one job. Name who acts and what changes. Put the condition and result together so readers can follow a path without looking back.`,
     `      - ${TASK_ROLE_RULE}`,
-    `      - ${CONFIRMATION_RULE}`,
+    `      - ${SETTING_SCOPE_RULE} ${CONFIRMATION_RULE}`,
     `      - Find source diagrams, including sketches inside code blocks. Rebuild useful relationships in a typed visual. Preserve branches, return paths and joins even when the prose names every step.`,
     `      - When a reader must trace a choice, retry loop or fallback, draw a canvas flow. Label exits with the condition and result. Put the exact flag and value on the branch that sets it. Show where paths meet.`,
     `      - Even for a short priority rule, pair a compact diagram with one short takeaway that says which setting wins. Let the diagram show the fallback order.`,
@@ -1549,6 +1549,7 @@ export const COMPONENT_MICRO_CARDS: Readonly<Record<Exclude<GuidanceCardTarget, 
     `<structured_table_card>`,
     `  <when_to_use>`,
     `    - Use for a side-by-side comparison, index, or mapping where every row shares the same properties.`,
+    `    - ${SETTING_SCOPE_RULE}`,
     `    - ${ROLE_MAP_RULE}`,
     `    - ${DECISION_RULE} ${CONDITION_RULE}`,
     `    - ${INTERRUPTION_RULE}`,
