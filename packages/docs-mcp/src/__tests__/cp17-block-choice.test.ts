@@ -88,6 +88,10 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
       const visuals = guide.match(/<visuals_first>([\s\S]*?)<\/visuals_first>/)?.[1];
       expect(visuals).toContain("Open with a short paragraph");
       const { canvas, code, "structured-table": table } = COMPONENT_MICRO_CARDS;
+      for (const text of [visuals, catalog]) {
+        expect(text).toMatch(/several roles.*heading about the action.*source restricts the task to one role.*first bullet under the heading.*whole rule with attributes\.bold/);
+        expect(text).toMatch(/confirmation proves only part.*info callout immediately after the steps.*what it confirms and what it cannot prove/);
+      }
       for (const text of [visuals, code]) {
         expect(text).toMatch(/usual command first.*first use.*exception in a callout.*replacement.*copyable block before the next step/);
         expect(text).toMatch(/symptom.*heading.*first command directly below.*result means/);

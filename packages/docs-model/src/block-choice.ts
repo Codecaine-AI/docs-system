@@ -52,6 +52,8 @@ export const ROLE_MAP_RULE = "On system maps, use short roles. Pair each role wi
 export const NARROW_FLOW_RULE = "In narrow flows, stack one check per step in dependency order. Use the available width and add height before shrinking labels.";
 export const LOOKUP_FLOW_RULE = "When readers need both lookup and a decision path, put exact values, conditions and fallbacks in a structured-table first. Follow it with a compact canvas flow using short labels.";
 export const REFERENCE_EXAMPLE_RULE = "For a common task, state any limits on where it works, then show a working example before lookup tables.";
+export const TASK_ROLE_RULE = "On a page for several roles, keep the task heading about the action. If the source restricts the task to one role, state that rule in the first bullet under the heading. Bold the whole rule with attributes.bold.";
+export const CONFIRMATION_RULE = "If a confirmation proves only part of the result, add an info callout immediately after the steps. Say what it confirms and what it cannot prove, such as whether a saved change is active.";
 export const CONFIG_EXAMPLE_RULE = "If saved settings take effect later, say when they take effect before the first setup step. For short configuration examples, give each supported case a label and a complete code block readers can copy as is. Apply any omissions in the example itself.";
 export const TABLE_RULE = `Use a table for a lookup across the same fields. Prefer a short list or a more specific block when it answers the whole question. ${LOOKUP_FLOW_RULE}`;
 
@@ -321,13 +323,13 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
       {
         block: "list-item",
         shape: "Short fact bullets, numbered reader steps, or task checklists",
-        useWhen: "List up to 5 related facts, number sequential human steps, or track open/done checklist tasks.",
+        useWhen: `List up to 5 related facts, number sequential human steps, or track open/done checklist tasks. ${TASK_ROLE_RULE}`,
         notFor: "Multi-column comparisons (use structured-table) or system execution traces (use process-outline).",
       },
       {
         block: "callout",
         shape: "One high-signal takeaway, warning, or constraint",
-        useWhen: "Highlight one critical fact in 1 or 2 sentences that must stand out from normal prose.",
+        useWhen: `Highlight one critical fact in 1 or 2 sentences that must stand out from normal prose. ${CONFIRMATION_RULE}`,
       },
       {
         block: "divider",
