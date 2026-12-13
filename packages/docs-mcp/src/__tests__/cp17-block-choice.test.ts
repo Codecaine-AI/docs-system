@@ -102,6 +102,8 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
       const tableEntry = catalogLines.find((line) => line.includes("`structured-table` for "));
       for (const text of [visuals, tableEntry, table]) {
         expect(text).toMatch(/If a setting affects only new items.*before-and-after table.*which setting applies by creation time/);
+        expect(text).toMatch(/worked example that spans rows once below the table/);
+        expect(text).toMatch(/similar fields on one screen.*one table row per field.*exact label and meaning/);
       }
       for (const text of [visuals, code]) {
         expect(text).toMatch(/usual command first.*first use.*exception in a callout.*replacement.*copyable block before the next step/);
