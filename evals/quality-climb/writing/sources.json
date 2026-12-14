@@ -178,5 +178,41 @@
       "Without a mat, skip the samples and leave the color field blank.",
       "For both orders, choose a frame with the customer, enter its stock number, read back the order and get a signature before moving the print."
     ]
+  },
+  {
+    "id": "rink-controls",
+    "title": "Ice Rink Controls",
+    "reader": "a shift lead assigning duties at Frostwick rink",
+    "source": "The rink console uses three role names: Coach, Referee and Steward. Its controls are Lights, Clock and Buzzer. The console uses Yes for access and No for no access. Keep these names and values exactly as shown. A Coach can use Lights and Clock only. A Referee can use Clock and Buzzer only. A Steward can use Lights only.",
+    "question": "Which roles can turn on the lights? Who can run both the clock and the buzzer? Can the steward take over the clock during a break?",
+    "answers": [
+      "A Coach or a Steward can turn on the lights.",
+      "Only a Referee can run both the clock and the buzzer.",
+      "No. A Steward can only use the lights."
+    ]
+  },
+  {
+    "id": "loom-spools",
+    "title": "Loom Spools",
+    "reader": "a weaver choosing a full spool for a portable loom",
+    "source": "The loom holds one spool up to 85 mm wide with a full mass of at most 240 g. The workshop records Width (mm) and Mass (g). Keep these exact measurement names and the spool codes. Spool S4 is 80 mm wide and weighs 255 g. Spool K2 weighs 230 g and is 85 mm wide. Spool M7 is 90 mm wide and weighs 215 g.",
+    "question": "Which full spool fits the loom? Give its width and mass. Which limit rules out each of the other two spools, and by how much?",
+    "answers": [
+      "K2 fits at 85 mm wide and 230 g.",
+      "S4 exceeds the mass limit by 15 g.",
+      "M7 exceeds the width limit by 5 mm."
+    ]
+  },
+  {
+    "id": "glider-trials",
+    "title": "Paper Glider Trials",
+    "reader": "a science club leader choosing a flight to repeat",
+    "source": "The club measured how far a paper glider flew at different release heights. Both measurements are in centimeters. The flight log gives release height first and horizontal distance second. Flights A1, A2 and A3 recorded (50, 140), (60, 165) and (70, 190). Flights A4, A5 and A6 recorded (80, 215), (90, 95) and (100, 265). Keep the exact flight codes. Repeat the flight that falls furthest below the general pattern at its original release height. The log gives no reason for the short flight.",
+    "question": "How does distance usually change with release height? Which flight should I repeat, at what height, and how far did it fly? What explains the short flight?",
+    "answers": [
+      "Distance generally increases with release height.",
+      "Repeat A5 at 90 cm. It flew 95 cm.",
+      "The cause is unknown."
+    ]
   }
 ]

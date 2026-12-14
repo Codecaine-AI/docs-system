@@ -3,6 +3,7 @@ import { ALL_COMPONENTS } from "@codecaine-ai/docs-model"
 import { Schema } from "effect"
 import { block, bullet, group as nest, p, type Comparison } from "./case"
 import { catalog } from "./catalog"
+import { notes } from "./cases/notes"
 import { count, firstUnanswered, nextBatch, Receipt, Results, restore } from "./progress"
 
 const batches = catalog()
@@ -47,6 +48,9 @@ test("published batches keep their order and revision when the queue grows", () 
     details: "6d0206fd67cbf8bad25a0036743121e6c2864331300ac147c2ff40fa2e1e5a60",
     branches: "f99c5d7e4c1a6515c69712691872fd618299aedee2e1a6bc2acfe7c8f2286847",
     reading: "6c022e0bef5de6de76b0275d10bd4fdbb519115bd860d9185d49c432a9f8d35c",
+    notes: "d36da8cc295e1bf176a0d241c1902d998e01d757e0945194f6a8053a8e535fce",
+    navigation: "8b652f8e5aefd8038db633c627d871a4f0c91bd28466038dcd4525ab72b39e22",
+    examples: "34db9617df52e69f96ac16cabcbdf9e3f32195e2710037ddde26e0b14deb1b18",
   }
   expect(batches.slice(0, Object.keys(revisions).length).map(b => [b.id, b.revision])).toEqual(Object.entries(revisions))
 })
@@ -86,14 +90,26 @@ test("preserves real nested blocks and checks their contents when building a pag
   expect(catalog([edit({ A: [nest(warning, bullet("Export first."))] })])[0].revision).not.toBe(batch.revision)
 })
 
-test("after eight submitted batches the queue opens the first new batch", () => {
-  const receipts = batches.slice(0, 8).map(b => ({
+test("callout comparisons change only the parent of the bullets", () => {
+  for (const { A, B } of notes) {
+    const [inside, below] = A[1].children ? [A, B] : [B, A]
+    const [intro, { children = [], ...callout }, end] = inside
+    expect(inside).toHaveLength(3)
+    expect(callout.type).toBe("callout")
+    expect([1, 2]).toContain(children.length)
+    expect(children.every(child => child.type === "list-item")).toBe(true)
+    expect([intro, callout, ...children, end]).toEqual(below)
+  }
+})
+
+test.each([8, 11])("after %i submitted batches the queue opens the first new batch", (completed) => {
+  const receipts = batches.slice(0, completed).map(b => ({
     batch: b.id, revision: b.revision, pairs: b.pairs.map(({ id }) => ({ id, preference: "Tie" as const, comment: "" })),
   }))
   const progress = batches.map(b => restore(b, receipts, null))
-  expect(nextBatch(progress)).toBe(8)
-  expect(progress.filter(p => p.finished)).toHaveLength(8)
-  expect(progress.reduce((sum, p) => sum + count(p.draft), 0)).toBe(40)
+  expect(nextBatch(progress)).toBe(completed)
+  expect(progress.filter(p => p.finished)).toHaveLength(completed)
+  expect(progress.reduce((sum, p) => sum + count(p.draft), 0)).toBe(completed * 5)
 })
 
 const [batch, other] = batches

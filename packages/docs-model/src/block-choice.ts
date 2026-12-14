@@ -49,6 +49,7 @@ export interface BlockChoiceGroup {
 
 // Keep the block map, catalog and first-use cards consistent for batch and single edits.
 export const BAR_LOOKUP_RULE = "To compare categories and look up exact counts, use horizontal bars with one series.";
+export const SCATTER_LOOKUP_RULE = "If readers need exact values for a scatter point, label it with both values and units.";
 export const ROLE_MAP_RULE = "On system maps, use short roles. Pair each role with its exact name or value in a two-column table just below. Explain duties in one bullet per role after the table. Use the same role labels in the same order throughout.";
 export const NARROW_FLOW_RULE = "In narrow flows, stack one check per step in dependency order. Use the available width and add height before shrinking labels.";
 export const LOOKUP_FLOW_RULE = "When readers need both lookup and a decision path, put exact values, conditions and fallbacks in a structured-table first. Follow it with a compact canvas flow using short labels.";
@@ -56,10 +57,10 @@ export const REFERENCE_EXAMPLE_RULE = "For a common task, state any limits on wh
 export const PREPARATION_RULE = "Give one-time preparation its own heading before the steps readers repeat.";
 export const TASK_ROLE_RULE = "On a page for several roles, keep the task heading about the action. If the source restricts the task to one role, say so in the first bullet under the heading. Never infer exclusivity. Bold the whole rule with attributes.bold.";
 export const CONFIRMATION_RULE = "If a confirmation proves only part of the result, add an info callout immediately after the steps. Say what it confirms and what it cannot prove. If the source gives a way to check the active setting, give that check its own heading after the callout.";
-export const TABLE_COMPARISON_RULE = "If a setting affects only new items, use a before-and-after table. Show which setting applies by creation time. Explain a worked example that spans rows once below the table. For similar fields on one screen, use one table row per field with its exact label and meaning. If comparing fields determines the next action, use bullets below the table. Bold each condition, then give the action.";
+export const TABLE_COMPARISON_RULE = "To compare permissions, use a table of roles and actions. Mark only what the source confirms. If a setting affects only new items, use a before-and-after table. Show which setting applies by creation time. Explain a worked example that spans rows once below the table. For similar fields on one screen, use one table row per field with its exact label and meaning. If comparing fields determines the next action, use bullets below the table. Bold each condition, then give the action.";
 export const CONFIG_EXAMPLE_RULE = "If saved settings take effect later, say when they take effect before the first setup step. For short configuration examples, give each supported case a label and a complete code block readers can copy as is. Apply any omissions in the example itself.";
 export const OUTCOME_LIST_RULE = "For a breakdown, state the total or main result first. Give each outcome a bullet. Nest its details under that bullet.";
-export const CALLOUT_LIST_RULE = "Keep a warning and its precaution together as two list-item children of one callout.";
+export const CALLOUT_LIST_RULE = "Keep related bullets inside the callout or immediately below it.";
 export const OPTIONAL_PATH_RULE = "Show where an optional step branches off and where the two paths rejoin.";
 export const TABLE_RULE = "Use a table for a lookup across the same fields. Put shared units in column headers. Prefer a list or dedicated block when it suffices.";
 
@@ -151,8 +152,8 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
           {
             id: "scatter",
             shape: "How two continuous values relate",
-            useWhen: "Plot 5 to 30 items by two measures, and label at most 3 of them.",
-            notFor: "Fewer than 5 points (use a short list. Use structured-table only when each point compares the same fields and no short list or other typed block fits).",
+            useWhen: `Plot 5 to 30 items by two measures. Label at most 3. ${SCATTER_LOOKUP_RULE}`,
+            notFor: "Fewer than 5 points (use a short list or a structured-table for shared fields).",
             guideTopic: "chart-scatter",
           },
           {

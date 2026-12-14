@@ -27,12 +27,13 @@ right check. The runner uses no tool traces, prose judge or model API.
 
 ## Cases
 
-[sources.json](sources.json) holds 15 fictional tasks. Each has a unique
+[sources.json](sources.json) holds 18 fictional tasks. Each has a unique
 `id`, a `title`, a `reader`, a `source`, a `question` and three reference
 `answers`. Eleven come from earlier writing trials. Book Returns adds a
 comparison that also requires exact counts. Trail Survey Results and
 Resetting a Field Recorder test how writers group facts. Receiving Prints
-for Framing tests an optional step. All are development cases.
+for Framing tests an optional step. Ice Rink Controls, Loom Spools and
+Paper Glider Trials test comparisons. All are development cases.
 
 Give writers only their own `input` from `packets`. The source hash covers
 that exact UTF-8 string, including its title and audience. Give readers
@@ -50,11 +51,29 @@ for grading after each reader records an answer.
 Keep the accepted version as the control. Record unsupported claims,
 missing facts and any exposure of private information separately.
 The trail check looks for two adjacent bullets with two direct bullet
-children each. The recorder check looks for two adjacent bullets inside
-one callout. Readers check which details support each outcome and whether
+children each. The recorder check accepts two adjacent, nonempty, unordered
+bullets inside one callout before any heading. They can also be the first
+two siblings immediately after the callout. A checkbox cannot count as a
+bullet. Readers check which details support each outcome and whether
 the warning explains both consequences. The quilt and framing tasks have
 reader questions only. For framing, check what the clerk does on each
 path and where both paths resume the same work.
+
+### Comparison checks
+
+Each table check uses the first cell in a row as its key. It matches the
+other cells by column name. Rows and data columns can appear in any order.
+Required keys and headers must be unique. Formatting can vary.
+
+| Case | What passes | What the reader checks |
+| --- | --- | --- |
+| Ice Rink Controls | One structured table gives the exact Yes or No for all nine role and control pairs. Either roles or controls can name the rows. | Who can cover each duty. |
+| Loom Spools | One structured table uses Width (mm) and Mass (g) as headers. Each spool has both exact numbers without units in its cells. | Which spool fits and how far the others exceed each limit. |
+| Paper Glider Trials | One scatter chart preserves all six pairs in any order, with height first. The focal point at (90, 95) shows 90 cm and 95 cm in that order. Its label or the chart summary names A5. | Whether the axes and rendered label are clear, which flight to repeat and whether the page invents a cause. |
+
+The checks compare source literals with typed data. They cannot credit
+equivalent wording or detect contradictory prose elsewhere on the page.
+The scatter check rejects an A5 label on another flight. It does not grade the other flight codes.
 
 ## Running
 

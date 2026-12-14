@@ -1,3 +1,4 @@
+import { CALLOUT_LIST_RULE } from "../../block-choice";
 import type { DocBlock } from "../../doc-schema";
 import type { LintRule } from "../../lint/types";
 import { proseText, sentences } from "../../writing/prose";
@@ -49,7 +50,7 @@ export const calloutFocusRule: LintRule = {
   enforcement: [],
   exclusions: ["A title that names a fact the body does not state", "A callout of one or two sentences"],
   applicability: "Callout blocks",
-  suggestion: "Delete a title that repeats the label or the body, or make it name a fact the body does not state. Keep one message in one or two sentences. A warning and its precaution can be two bullets inside the callout. Move extra detail below it.",
+  suggestion: `Delete a title that repeats the label or the body, or make it name a fact the body does not state. Keep one message in one or two sentences. ${CALLOUT_LIST_RULE}`,
   check: ({ document, blocks }) => {
     const matches: ReturnType<LintRule["check"]> = [];
     for (const block of blocks) {

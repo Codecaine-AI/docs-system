@@ -48,3 +48,10 @@ test("a warning and a precaution fit inside one callout as bullets", () => {
   doc.blocks.c!.text = [{ insert: "You could lose your times." }];
   expect(fields(doc)).toEqual(["c text"]);
 });
+
+test("bullets below a warning do not count toward its sentence limit", () => {
+  const warning = callout("c", "You cannot undo a reset.");
+  const details = ["Reset clears every split.", "Export your times first."].map((body, i): DocBlock =>
+    ({ ...paragraph("detail-" + i, body), type: "list-item", props: { ordered: false } }));
+  expect(check(document(warning, ...details))).toEqual([]);
+});

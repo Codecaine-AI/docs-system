@@ -68,6 +68,10 @@ steps, and reading charts, roles and measurements. Keep follow-ups under
 new IDs so a reviewer can return to the original comparison. Record a
 rejection of both versions separately from a tie.
 
+Batches 12 to 14 test callout boundaries, section navigation and technical
+examples. In batch 12, only the parent of the bullets changes. Both versions
+use the same callout, wording and reading order.
+
 Use the pair ID, revision and note to describe when a preference applies.
 Check it on a second subject. Add a case to the [writer evaluation](../writing/README.md)
 with a source, question and expected answer. Give a deterministic lint

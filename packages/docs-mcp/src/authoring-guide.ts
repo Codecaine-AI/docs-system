@@ -9,7 +9,7 @@
  * and no label-colon bullet openers. Enforced by cp4-text-and-guidance.test.ts.
  */
 
-import { BAR_LOOKUP_RULE, CALLOUT_LIST_RULE, CONFIG_EXAMPLE_RULE, CONFIRMATION_RULE, LOOKUP_FLOW_RULE, NARROW_FLOW_RULE, OPTIONAL_PATH_RULE, OUTCOME_LIST_RULE, PREPARATION_RULE, REFERENCE_EXAMPLE_RULE, ROLE_MAP_RULE, TABLE_COMPARISON_RULE, TABLE_RULE, TASK_ROLE_RULE, formatTypedBlockList, renderBlockSelectionXml } from "@codecaine-ai/docs-model/block-choice";
+import { BAR_LOOKUP_RULE, CALLOUT_LIST_RULE, CONFIG_EXAMPLE_RULE, CONFIRMATION_RULE, LOOKUP_FLOW_RULE, NARROW_FLOW_RULE, OPTIONAL_PATH_RULE, OUTCOME_LIST_RULE, PREPARATION_RULE, REFERENCE_EXAMPLE_RULE, ROLE_MAP_RULE, SCATTER_LOOKUP_RULE, TABLE_COMPARISON_RULE, TABLE_RULE, TASK_ROLE_RULE, formatTypedBlockList, renderBlockSelectionXml } from "@codecaine-ai/docs-model/block-choice";
 
 export type GuidanceCardTarget =
   | "core"
@@ -1705,7 +1705,7 @@ export const COMPONENT_MICRO_CARDS: Readonly<Record<Exclude<GuidanceCardTarget, 
     `<chart_card>`,
     `  <when_to_use>`,
     `    - Use to show one takeaway in numbers or dates as a bar, line, scatter, heatmap, timeline, gantt, or quadrant chart.`,
-    `    - ${BAR_LOOKUP_RULE} Use structured-table for lookup alone and canvas for boxes and wires.`,
+    `    - ${BAR_LOOKUP_RULE} ${SCATTER_LOOKUP_RULE} Use structured-table for lookup alone and canvas for boxes and wires.`,
     `  </when_to_use>`,
     `  <authoring_rules>`,
     `    - Set chartType first. It picks the shape of data, and a write with data of another chart type is refused.`,

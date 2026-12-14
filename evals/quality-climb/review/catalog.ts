@@ -13,6 +13,9 @@ import { support } from "./cases/support"
 import { details } from "./cases/details"
 import { branches } from "./cases/branches"
 import { reading } from "./cases/reading"
+import { notes } from "./cases/notes"
+import { navigation } from "./cases/navigation"
+import { examples } from "./cases/examples"
 
 const groups: [string, string, Comparison[]][] = [
   ["systems", "Workflows and system structure", systems],
@@ -26,6 +29,9 @@ const groups: [string, string, Comparison[]][] = [
   ["details", "Warnings, results and examples", details],
   ["branches", "Decisions and optional steps", branches],
   ["reading", "Reading charts, roles and measurements", reading],
+  ["notes", "Warnings and notes", notes],
+  ["navigation", "Finding a section", navigation],
+  ["examples", "Code and expected results", examples],
 ]
 
 function page(id: string, parts: Fragment[]) {

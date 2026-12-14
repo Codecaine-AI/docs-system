@@ -15,6 +15,11 @@ function page(children: DocBlock[], title = "Print Desk"): DocDocument {
     blocks: Object.fromEntries([root, ...children].reverse().map(b => [b.id, b])) }
 }
 
+function scoreBlock(id: string, item: DocBlock) {
+  const index = packets.findIndex(packet => packet.id === id)
+  return scorePage(id, { sourceHash: packets[index].sourceHash, doc: page([item], sources[index].title) }).results[0]
+}
+
 const table = (labels: string[]) => block("table", "structured-table", "", {
   columns: ["Field", "Meaning"], rows: labels.map(label => [[{ insert: label, attributes: { bold: true } }], "Meaning"]),
 })
@@ -73,14 +78,43 @@ describe("evidence is local to the relevant blocks", () => {
     expect(result().passed).toBe(false)
   })
 
-  test("both facts must be direct bullet children of the same callout", () => {
+  test("the callout can contain or immediately precede both facts", () => {
     const note = block("note", "callout", "Before reset", { tone: "warning" })
     const erase = block("erase", "list-item", "Originals are erased.")
     const cancel = block("cancel", "list-item", "Copies in progress stop.")
     const doc = page([note, erase, cancel])
     const result = () => evaluate("resetting-a-field-recorder", doc)[0]
+    expect(result().blocks).toEqual(["note", "erase", "cancel"])
+    const gap = block("gap", "heading", "Next step")
+    doc.blocks.gap = gap
+    for (const children of [["note", "gap", "erase", "cancel"], ["note", "erase", "gap", "cancel"],
+      ["erase", "cancel", "note", "gap"]]) {
+      doc.blocks.root.children = children
+      expect(result().passed).toBe(false)
+    }
+    gap.type = "paragraph"
+    doc.blocks.root.children = ["note", "gap", "erase", "cancel"]
     expect(result().passed).toBe(false)
+    doc.blocks.root.children = ["note", "cancel"]
+    note.children = ["erase"]
+    expect(result().passed).toBe(false)
+    note.children = []
+    doc.blocks.root.children = ["note", "erase", "cancel"]
+    erase.props.checked = false
+    expect(result().passed).toBe(false)
+    erase.props = {}
+    cancel.props.ordered = true
+    expect(result().passed).toBe(false)
+    cancel.props = {}
+    erase.text = [{ insert: " " }]
+    expect(result().passed).toBe(false)
+    erase.text = [{ insert: "Originals are erased." }]
     doc.blocks.root.children = ["note"]
+    gap.type = "heading"
+    note.children = ["gap", "erase", "cancel"]
+    expect(result().passed).toBe(false)
+    note.children = ["erase", "gap", "cancel"]
+    expect(result().passed).toBe(false)
     note.children = ["erase", "cancel"]
     expect(result().blocks).toEqual(["note", "erase", "cancel"])
     cancel.props.ordered = true
@@ -116,6 +150,73 @@ describe("evidence is local to the relevant blocks", () => {
     expect(passes([1, 152, 80, 37])).toBe(false)
     expect(passes([0, 152, 80, 37], "vertical")).toBe(false)
     expect(evaluate("book-returns", page([table(["Central", "East", "North", "West"])]))[0].passed).toBe(false)
+  })
+
+  test("role and control labels determine each permission in either orientation", () => {
+    const rows = [["Steward", "No", "Yes", "No"], ["Coach", "No", "Yes", "Yes"], ["Referee", "Yes", "No", "Yes"]]
+    const t = block("access", "structured-table", "", { columns: ["Role", "Buzzer", "Lights", "Clock"], rows })
+    const result = () => evaluate("rink-controls", page([t]))[0]
+    expect(scoreBlock("rink-controls", t).blocks).toEqual(["access"])
+    t.props.rows = [rows[0], ["Coach", "Yes", "Yes", "No"], rows[2]]
+    expect(result().passed).toBe(false)
+    t.props.rows = [...rows, rows[0]]
+    expect(result().passed).toBe(false)
+    t.props.rows = rows.slice(1)
+    expect(result().passed).toBe(false)
+    t.props.columns = ["Control", "Referee", "Coach", "Steward"]
+    t.props.rows = [["Clock", "Yes", "Yes", "No"], ["Lights", "No", "Yes", "Yes"], ["Buzzer", "Yes", "No", "No"]]
+    expect(result().passed).toBe(true)
+    t.props.columns = ["Control", "Referee", "Steward", "Coach"]
+    expect(result().passed).toBe(false)
+  })
+
+  test("shared units belong to the measurement headers and values to the correct spool", () => {
+    const mass = [{ insert: "Mass", attributes: { bold: true } }, { insert: " (g)" }]
+    const columns = ["Spool", mass, "Width (mm)"]
+    const rows = [["M7", "215", "90"], ["S4", "255", "80"], ["K2", "230", "85"]]
+    const t = block("spools", "structured-table", "", { columns, rows })
+    const result = () => evaluate("loom-spools", page([t]))[0]
+    expect(scoreBlock("loom-spools", t).blocks).toEqual(["spools"])
+    for (const headers of [["Spool", "Mass", "Width"], ["Spool", "Mass (mm)", "Width (g)"],
+      ["Spool", "Width (mm)", "Mass (g)"], [...columns, "Mass (g)"]]) {
+      t.props.columns = headers
+      expect(result().passed).toBe(false)
+    }
+    t.props.columns = columns
+    t.props.rows = rows.map(([id, g, mm]) => [id, g + " g", mm + " mm"])
+    expect(result().passed).toBe(false)
+    t.props.rows = [["M7", "255", "90"], ["S4", "215", "80"], rows[2]]
+    expect(result().passed).toBe(false)
+  })
+
+  test("the scatter label, focal ID and coordinates must identify the same flight", () => {
+    const flight = { id: "star", x: 90, y: 95, label: "A5 (90 cm, 95 cm)" }
+    const others = [[100, 265], [70, 190], [50, 140], [80, 215], [60, 165]]
+      .map(([x, y], i) => ({ id: "p" + i, x, y }))
+    const chart = block("flights", "chart", "", {
+      chartType: "scatter", title: "Distances", summary: "A5 flew 95 cm.", focal: "star",
+      x: { label: "Release height" }, y: { label: "Distance" }, data: { points: [...others, flight] },
+    })
+    const result = () => evaluate("glider-trials", page([chart]))[0]
+    expect(scoreBlock("glider-trials", chart).blocks).toEqual(["flights"])
+    chart.props.focal = "p1"
+    expect(result().passed).toBe(false)
+    chart.props.focal = "star"
+    chart.props.data = { points: [...others, { ...flight, label: "90 cm, 95 cm" }] }
+    expect(result().passed).toBe(true)
+    chart.props.summary = "One flight fell short."
+    expect(result().passed).toBe(false)
+    chart.props.summary = "A5 flew 95 cm."
+    for (const points of [
+      ...["", "A5", "A4 (90 cm, 95 cm)", "A5 90 cm", "90, 95", "95 cm, 90 cm", "190 cm, 95 cm"]
+        .map(label => [...others, { ...flight, label }]),
+      [...others, { ...flight, x: 95, y: 90 }], [...others.slice(1), flight],
+      [{ ...flight, x: 100, y: 265 }, ...others.slice(1), { id: "p0", x: 90, y: 95 }],
+      [{ ...others[0], label: "A5" }, ...others.slice(1), flight],
+    ]) {
+      chart.props.data = { points }
+      expect(result().passed).toBe(false)
+    }
   })
 
   test("the first command can be inline or a code block", () => {

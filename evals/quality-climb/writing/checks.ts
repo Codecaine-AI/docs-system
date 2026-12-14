@@ -9,6 +9,8 @@ type Rule =
   | { kind: "expression"; code: string; button?: string }
   | { kind: "recovery" | "fields" | "actions"; labels: string[] }
   | { kind: "confirmation" | "nested-details" | "callout-bullets" }
+  | { kind: "matrix"; columns: string[]; rows: Record<string, string[]>; allowTranspose: boolean }
+  | { kind: "scatter"; points: Record<string, [number, number]>; target: string }
   | { kind: "counts"; values: Record<string, number> }
 
 export const checks: Record<string, Record<string, Rule>> = {
@@ -62,6 +64,24 @@ export const checks: Record<string, Record<string, Rule>> = {
   "resetting-a-field-recorder": { warning: { kind: "callout-bullets" } },
   // Readers check both paths and where they meet.
   "framing-counter": {},
+  "rink-controls": {
+    permissions: {
+      kind: "matrix", allowTranspose: true, columns: ["Lights", "Clock", "Buzzer"],
+      rows: { Coach: ["Yes", "Yes", "No"], Referee: ["No", "Yes", "Yes"], Steward: ["Yes", "No", "No"] },
+    },
+  },
+  "loom-spools": {
+    measurements: {
+      kind: "matrix", allowTranspose: false, columns: ["Width (mm)", "Mass (g)"],
+      rows: { S4: ["80", "255"], K2: ["85", "230"], M7: ["90", "215"] },
+    },
+  },
+  "glider-trials": {
+    outlier: {
+      kind: "scatter", target: "A5",
+      points: { A1: [50, 140], A2: [60, 165], A3: [70, 190], A4: [80, 215], A5: [90, 95], A6: [100, 265] },
+    },
+  },
 }
 
 const text = (block: DocBlock) => block.text?.map(span => span.insert).join("") ?? ""
@@ -78,6 +98,20 @@ function labeledRows(table: DocBlock, labels: string[], recovery: boolean) {
   })
 }
 
+function matchesMatrix(table: DocBlock, rule: Extract<Rule, { kind: "matrix" }>) {
+  const headers = readTableColumns(table).map(tableCellToPlainText)
+  const rows = readTableRows(table).map(row => row.map(tableCellToPlainText))
+  function cell(label: string, column: string) {
+    const index = headers.indexOf(column)
+    const matches = rows.filter(row => row[0] === label)
+    if (index < 1 || headers.lastIndexOf(column) !== index || matches.length !== 1) return
+    return matches[0][index]
+  }
+  const matches = (transpose: boolean) => Object.entries(rule.rows).every(([label, values]) =>
+    rule.columns.every((column, i) => (transpose ? cell(column, label) : cell(label, column)) === values[i]))
+  return matches(false) || (rule.allowTranspose && matches(true))
+}
+
 function bullet(block: DocBlock) {
   return block.type === "list-item" && !block.props.ordered && block.props.checked === undefined && text(block).trim() !== ""
 }
@@ -88,10 +122,14 @@ function startsBold(block: DocBlock) {
   return spans?.[0]?.attributes?.bold === true && spans.some(span => !span.attributes?.bold)
 }
 
-function bulletPair(parent: DocBlock, doc: DocDocument) {
-  const children = parent.children.map(id => doc.blocks[id])
-  const second = children.findIndex((child, i) => i > 0 && bullet(children[i - 1]) && bullet(child))
-  return second < 0 ? undefined : children.slice(second - 1, second + 1)
+function bulletPair(parent: DocBlock, doc: DocDocument, stopAtHeading = false) {
+  let previous: DocBlock | undefined
+  for (const id of parent.children) {
+    const child = doc.blocks[id]
+    if (stopAtHeading && child.type === "heading") break
+    if (previous && bullet(previous) && bullet(child)) return [previous, child]
+    previous = child
+  }
 }
 
 // A witness records adjacent siblings and any required direct children. Readers
@@ -109,8 +147,35 @@ function witness(rule: Rule, blocks: DocBlock[], doc: DocDocument): DocBlock[] |
       }
       case "callout-bullets": {
         if (block.type !== "callout") break
-        const facts = bulletPair(block, doc)
+        const facts = bulletPair(block, doc, true)
         if (facts) return [block, ...facts]
+        const next = blocks.slice(i + 1, i + 3)
+        if (next.length === 2 && next.every(bullet)) return [block, ...next]
+        break
+      }
+      case "matrix":
+        if (block.type === "structured-table" && matchesMatrix(block, rule)) return [block]
+        break
+      case "scatter": {
+        if (block.type !== "chart") break
+        const chart = readChartSpec(block.props)
+        if (!chart.ok || chart.spec.chartType !== "scatter") break
+        const { focal, data: { points } } = chart.spec
+        const expected = Object.values(rule.points)
+        if (points.length !== expected.length || !expected.every(([x, y]) =>
+          points.some(point => point.x === x && point.y === y))) break
+        const [x, y] = rule.points[rule.target]
+        const selected = points.filter(point => point.id === focal)
+        if (selected.length !== 1 || selected[0].x !== x || selected[0].y !== y) break
+        // Flight codes can appear in the summary. Both measurements must be on the point.
+        const codes = (s = ""): string[] => s.match(/\bA\d+\b/g) ?? []
+        const label = selected[0].label ?? ""
+        const names = codes(label)
+        if (names.length > 1 || (names.length === 1 && names[0] !== rule.target)) break
+        if (!names.length && !codes(chart.spec.summary).includes(rule.target)) break
+        if (points.some(point => point.id !== focal && codes(point.label).includes(rule.target))) break
+        const values = Array.from(label.matchAll(/(?<![\w.+-])(\d+(?:\.\d+)?)\s*cm\b/g), match => Number(match[1]))
+        if (values.length === 2 && values[0] === x && values[1] === y) return [block]
         break
       }
       case "counts": {

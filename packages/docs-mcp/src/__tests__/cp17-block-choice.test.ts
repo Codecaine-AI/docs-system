@@ -88,6 +88,7 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
       for (const text of [guide, catalog, COMPONENT_MICRO_CARDS.chart]) {
         expect(text).toContain("compare categories and look up exact counts, use horizontal bars with one series");
         expect(text.toLowerCase()).toContain("lookup alone");
+        expect(text).toContain("label it with both values and units");
       }
       const visuals = guide.match(/<visuals_first>([\s\S]*?)<\/visuals_first>/)?.[1];
       expect(visuals).toContain("Open with a short paragraph");
@@ -111,7 +112,7 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
         expect(text).toMatch(/total or main result first.*outcome a bullet.*Nest its details under that bullet/);
       }
       for (const text of [visuals, callout]) {
-        expect(text).toContain("warning and its precaution together as two list-item children of one callout");
+        expect(text).toContain("related bullets inside the callout or immediately below it");
       }
       for (const text of [visuals, catalog, canvas]) {
         expect(text).toMatch(/optional step branches off.*two paths rejoin/);
@@ -122,6 +123,7 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
       expect(catalog.match(/lookup and a decision path/g)).toHaveLength(1);
       for (const text of [visuals, tableEntry, table]) {
         expect(text).toContain("Put shared units in column headers");
+        expect(text).toContain("table of roles and actions. Mark only what the source confirms");
         expect(text).toMatch(/If a setting affects only new items.*before-and-after table.*which setting applies by creation time/);
         expect(text).toMatch(/worked example that spans rows once below the table/);
         expect(text).toMatch(/similar fields on one screen.*one table row per field.*exact label and meaning/);
