@@ -1,0 +1,93 @@
+// Run against the built hub file. Playwright intercepts every request, including
+// submissions, so this test cannot change a published review.
+import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
+import { chromium } from "playwright"
+
+const html = readFileSync(process.argv[2], "utf8")
+assert.match(html, /data-sync="hub"/)
+const url = "https://review.invalid/"
+const browser = await chromium.launch()
+try {
+  const page = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 1140, height: 800 } })
+  const errors = []
+  const receipts = []
+  let submissions = 0
+  page.on("pageerror", error => errors.push(error.message))
+  await page.route("**/*", route => {
+    const request = route.request()
+    if (request.url() === url) return route.fulfill({ body: html, contentType: "text/html" })
+    if (request.url() !== url + "api/reviews") {
+      errors.push(request.url())
+      return route.abort()
+    }
+    if (request.method() === "GET") return route.fulfill({ json: { ok: true, receipts } })
+    if (++submissions === 1) return route.fulfill({ status: 503, json: { ok: false } })
+    receipts.push(request.postDataJSON())
+    return route.fulfill({ json: { ok: true } })
+  })
+  const button = name => page.getByRole("button", { name, exact: true })
+  const click = name => button(name).click()
+  const note = page.getByRole("textbox", { name: "Optional note" })
+
+  await page.goto(url)
+  await click("Start batch")
+  await click("B only")
+  assert.equal(await page.locator(".pane:visible").count(), 1)
+  await click("Both")
+  await note.fill("Example note")
+  await click("Prefer B")
+  await page.reload()
+  await click("Resume batch")
+  assert.match(await page.locator(".prompt").innerText(), /2 of 5/)
+  await click("Review 1/5")
+  assert.ok(await button("Submit 5 choices").isDisabled())
+  await page.locator(".task").first().click()
+  assert.equal(await note.inputValue(), "Example note")
+  for (const vote of ["Prefer A", "Tie", "Neither", "Prefer B", "Prefer A"]) await click(vote)
+  assert.equal(submissions, 0)
+  await click("Submit 5 choices")
+  await click("Retry")
+  await button("Back to queue").waitFor()
+  assert.equal(receipts.length, 1)
+  assert.deepEqual(receipts[0].pairs.map(p => p.preference), ["A", "Tie", "Neither", "B", "A"])
+  assert.equal(receipts[0].pairs[0].comment, "Example note")
+  await page.reload()
+  await page.locator(".group").first().click()
+  await click("View results")
+  await page.locator(".task").first().click()
+  assert.equal(await page.locator(".votes").count(), 0)
+  await click("Queue")
+
+  const groups = page.locator(".group")
+  const size = await groups.count()
+  assert.ok(size > 0)
+  for (const width of [1140, 390]) {
+    await page.setViewportSize({ width, height: 800 })
+    for (let batch = 0; batch < size; batch++) {
+      await groups.nth(batch).click()
+      await page.locator(".detail .task").first().click()
+      for (let pair = 0; pair < 5; pair++) {
+        await page.locator(".steps button").nth(pair).click()
+        await page.evaluate(async () => {
+          await document.fonts.ready
+          await Promise.all(Array.from(document.images, image => image.decode()))
+        })
+        const issues = await page.evaluate(() => {
+          const targets = document.querySelectorAll(".panes, .pane, .controls, .question, .reviewbar")
+          return [
+            ...Array.from(targets).filter(el => el.scrollWidth > el.clientWidth + 2).map(el => el.className),
+            ...Array.from(document.querySelectorAll('[role="alert"]'), el => el.textContent),
+          ]
+        })
+        assert.deepEqual(issues, [], JSON.stringify({ width, batch, pair, issues }))
+        assert.equal(await page.locator(".pane:visible:has([data-block-id])").count(), 2)
+      }
+      await click("Queue")
+    }
+  }
+  assert.deepEqual(errors, [])
+  console.log("Verified %d comparisons at two widths, draft recovery, retry and completed reviews.", size * 5)
+} finally {
+  await browser.close()
+}

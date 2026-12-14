@@ -1,5 +1,8 @@
 # Compare Docs writers
 
+Use the [five-question review queue](../review/README.md) to identify
+writing preferences. Test those preferences here on full pages.
+
 ## Subject under test
 
 A writer turns a source into a full Docs page for a named reader. The writer
