@@ -92,7 +92,7 @@ export function componentGuidance(manifests = AUTHORING_COMPONENT_MANIFESTS): Co
 export function renderComponentCatalog(components = componentGuidance()): string {
   const blockChoiceSection = [
     "## Block Choice Map",
-    "Scan the categories below to pick the closed typed block for each shape. First use of any block pushes its focused XML card automatically, and docs_guidance(component) opens its full chapter.",
+    "Scan the categories below to pick the closed typed block for each shape. First use shows its XML card. Open the chapter with docs_guidance(component).",
     renderBlockChoiceBullets(),
     "### Alternatives to a Table",
     TABLE_ALTERNATIVES.map(alternative => `- ${alternative}`).join("\n"),

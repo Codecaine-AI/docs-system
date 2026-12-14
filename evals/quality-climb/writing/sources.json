@@ -286,5 +286,41 @@
       "The program prints 2.",
       "The fifth rider needs a seat in another van."
     ]
+  },
+  {
+    "id": "aquarium-readings",
+    "title": "Aquarium Readings",
+    "reader": "a developer checking a water temperature display against a sample log",
+    "source": "The aquarium service is read-only. Each request returns the water temperature in degrees Celsius without the tank name. The developer needs the exact request and response lines from this sample log.\n\nGET /tanks/kelp\n{\"celsius\":16}\n\nGET /tanks/reef\n{\"celsius\":26}\n\nGET /tanks/brook\n{\"celsius\":12}",
+    "question": "Which request gets the reef reading and what does it return? Which tank gave the lowest reading and what was it? What did the kelp tank report?",
+    "answers": [
+      "GET /tanks/reef returns {\"celsius\":26}.",
+      "Brook was coldest at 12 °C.",
+      "Kelp reported 16 °C."
+    ]
+  },
+  {
+    "id": "lemonade-dispenser",
+    "title": "Filling the Lemonade Dispenser",
+    "reader": "a volunteer setting up a lemonade stand",
+    "source": "The dispenser holds at most 24 L of lemonade. If you add more, lemonade spills through the vent when you fit the lid. Keep any excess in a covered jug in the cooler. Use it to refill the dispenser as space becomes available.",
+    "question": "You have 29 L of lemonade. How much can you put in the empty dispenser? What happens if you pour it all in? How much is left at maximum fill and where do you keep it?",
+    "answers": [
+      "Fill the dispenser with up to 24 L.",
+      "Lemonade spills through the vent when you fit the lid to an overfilled dispenser.",
+      "Keep the remaining 5 L in a covered jug in the cooler."
+    ]
+  },
+  {
+    "id": "instrument-loans",
+    "title": "Instrument Loan Periods",
+    "reader": "a music school clerk who sets return dates for students",
+    "source": "The school lends violins for 28 days, flutes for 14 days, cellos for 21 days and trumpets for 10 days. Only the cello loan period changes for summer students. They must return a cello after 7 days.",
+    "question": "How long can a regular student keep a cello? How long can a summer student keep a cello? How long can the same summer student keep a flute?",
+    "answers": [
+      "A regular student can keep a cello for 21 days.",
+      "A summer student can keep a cello for 7 days.",
+      "The flute loan stays at 14 days for a summer student."
+    ]
   }
 ]

@@ -55,14 +55,14 @@ export const NARROW_FLOW_RULE = "In narrow flows, stack one check per step in de
 export const LOOKUP_FLOW_RULE = "When readers need both lookup and a decision path, put exact values, conditions and fallbacks in a structured-table first. Follow it with a compact canvas flow using short labels.";
 export const REFERENCE_EXAMPLE_RULE = "For a common task, state any limits on where it works, then show a working example before lookup tables.";
 export const NAVIGATION_RULE = "Group instructions by task. Use action headings. Define terms at first use. Give the rule before the example.";
-export const CODE_NOTE_RULE = "For a small edit, show a focused diff. Give complete runnable examples with inline comments. Annotate output without changing it.";
+export const CODE_NOTE_RULE = "For a small edit, show a focused diff. Give complete runnable examples with inline comments. Annotate output without changing it. For several short API examples, group requests first, then responses in the same order. If replies omit IDs, explain the order.";
 export const PREPARATION_RULE = "Give one-time preparation its own heading before the steps readers repeat.";
 export const TASK_ROLE_RULE = "On a page for several roles, keep the task heading about the action. If the source restricts the task to one role, say so in the first bullet under the heading. Never infer exclusivity. Bold the whole rule with attributes.bold.";
 export const CONFIRMATION_RULE = "If a confirmation proves only part of the result, add an info callout immediately after the steps. Say what it confirms and what it cannot prove. If the source gives a way to check the active setting, give that check its own heading after the callout.";
-export const TABLE_COMPARISON_RULE = "To compare permissions, use a table of roles and actions. Mark only what the source confirms. If a setting affects only new items, use a before-and-after table. Show which setting applies by creation time. Explain a worked example that spans rows once below the table. For similar fields on one screen, use one table row per field with its exact label and meaning. If comparing fields determines the next action, use bullets below the table. Bold each condition, then give the action.";
+export const TABLE_COMPARISON_RULE = "Keep a short exception in the cell it affects. To compare permissions, use a table of roles and actions. Mark only what the source confirms. If a setting affects only new items, use a before-and-after table. Show which setting applies by creation time. Explain a worked example that spans rows once below the table. For similar fields on one screen, use one table row per field with its exact label and meaning. If comparing fields determines the next action, use bullets below the table. Bold each condition, then give the action.";
 export const CONFIG_EXAMPLE_RULE = "If saved settings take effect later, say when they take effect before the first setup step. For short configuration examples, give each supported case a label and a complete code block readers can copy as is. Apply any omissions in the example itself.";
 export const OUTCOME_LIST_RULE = "For a breakdown, state the total or main result first. Give each outcome a bullet. Nest its details under that bullet.";
-export const CALLOUT_LIST_RULE = "Name the preventive action in a warning title. Put one or two short bullets inside a titled callout. Keep longer procedures below.";
+export const CALLOUT_LIST_RULE = "Name the preventive action in a warning title. For a capacity limit, put the exact amount and unit in the title. Put one or two short bullets inside a titled callout. Keep longer procedures below.";
 export const OPTIONAL_PATH_RULE = "Show where an optional step branches off and where the two paths rejoin.";
 export const TABLE_RULE = "Use a table for a lookup across the same fields. Put shared units in column headers. Prefer a list or dedicated block when it suffices.";
 
@@ -133,7 +133,7 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
       {
         block: "chart",
         shape: "Numbers drawn as a bar, line, scatter, heatmap, timeline, Gantt or quadrant chart",
-        useWhen: "Show a takeaway in numbers or dates, and set chartType to the chart that fits the data.",
+        useWhen: "Set chartType to show one takeaway in numbers or dates.",
         notFor: "Lookup alone (use structured-table) or boxes and wires (use canvas).",
         subtypeField: "chartType",
         subtypes: [
@@ -205,7 +205,7 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
   {
     id: "structured_reference",
     title: "Structured Reference and Comparison",
-    summary: "Put repeated fields, schemas, and API contracts into closed typed blocks instead of prose.",
+    summary: "Use typed blocks for records and APIs.",
     entries: [
       {
         block: "state-shape",
@@ -230,7 +230,7 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
   {
     id: "code_flows_and_trees",
     title: "Code, Flows, and Trees",
-    summary: "Match source evidence, algorithms, execution paths, and file hierarchies to their dedicated blocks.",
+    summary: "Show code, paths or structure.",
     entries: [
       {
         block: "code",
@@ -241,7 +241,7 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
       {
         block: "pseudocode",
         shape: "Algorithm or logic diff in plain words",
-        useWhen: "Explain branching logic, invariants, or before/after behavior without source-language boilerplate.",
+        useWhen: "Show branches, invariants or changes without language syntax.",
         notFor: "Verbatim source code (use code) or high-level phases (use process-outline).",
       },
       {
@@ -285,7 +285,7 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
   {
     id: "media_and_embeds",
     title: "Media and Live Embeds",
-    summary: "Use dedicated media blocks for screenshots, visual comparisons, clips, and live apps.",
+    summary: "Show images, clips or live apps.",
     entries: [
       {
         block: "image",
@@ -343,7 +343,7 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
       {
         block: "divider",
         shape: "Major horizontal break between unrelated sections",
-        useWhen: "Separate distinct page zones sparingly when headings alone are not enough.",
+        useWhen: "Separate sections only if headings do not suffice.",
       },
     ],
   },

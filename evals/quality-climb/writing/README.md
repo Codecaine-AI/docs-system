@@ -27,14 +27,16 @@ right check. The runner uses no tool traces, prose judge or model API.
 
 ## Cases
 
-[sources.json](sources.json) holds 24 fictional tasks. Each has a unique
+[sources.json](sources.json) holds 27 fictional tasks. Each has a unique
 `id`, a `title`, a `reader`, a `source`, a `question` and three reference
 `answers`. Eleven come from earlier writing trials. Book Returns adds a
 comparison that also requires exact counts. Trail Survey Results and
 Resetting a Field Recorder test how writers group facts. Receiving Prints
 for Framing tests an optional step. Ice Rink Controls, Loom Spools and
 Paper Glider Trials test comparisons. Six more tasks cover navigation,
-alerts, machine output, instructions, a setting change and a program. All are development cases.
+alerts, machine output, instructions, a setting change and a program.
+Three tasks test paired examples, a capacity warning and a lookup exception.
+All are development cases.
 
 Give writers only their own `input` from `packets`. The source hash covers
 that exact UTF-8 string, including its title and audience. Give readers
@@ -83,6 +85,21 @@ The program check accepts `//` and single-line `/* ... */` comments.
 It compares statement text and ignores outer whitespace and blank lines.
 A blank line separates a comment from the next statement.
 The evaluator never executes writer code. Readers judge comment accuracy and usefulness.
+
+### Paired examples, a capacity warning and a lookup exception
+
+| Case | Structural check | Human review |
+| --- | --- | --- |
+| Aquarium Readings | Two nonempty headings under one parent separate the requests from the responses. Each request matches the response at the same position. | Do the headings identify each group? Can the reader match each tank to its temperature and unit? |
+| Filling the Lemonade Dispenser | A warning callout has the exact number 24 and unit L together in its title. | Does the title make the maximum clear? Can the reader find the spill risk and where to keep the excess? |
+| Instrument Loan Periods | Reader only. | Ask the reader to point to both cello periods. Does the writer keep the summer exception with the usual value? Can the reader tell which instruments it affects? |
+
+The aquarium check counts each of the six exact payload lines once across
+all code blocks. Each group can use one multiline block or one block per
+line. Blank lines do not count. Both groups can use the same new order.
+The check ignores heading wording and code blocks with no payload lines.
+The capacity check accepts optional space between the number and unit.
+Readers check the meaning of the title and any conflicting claims.
 
 ### Comparison checks
 

@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { block, bullet, group as nest, p, type Comparison } from "./case"
 import { catalog } from "./catalog"
 import { exchanges } from "./cases/exchanges"
+import { lists } from "./cases/lists"
 import { notes } from "./cases/notes"
 import { titles } from "./cases/titles"
 import { tones } from "./cases/tones"
@@ -61,6 +62,9 @@ test("published batches keep their order and revision when the queue grows", () 
     tones: "34912d2d76fde2a56d3c647b60684c9c2b9efee08761013d682b9787ff223ae2",
     lookups: "c2f2309f3d3f5dedfd9ad09ee30dddc0a424768f4795cb7b3593d1ab6e14a5ee",
     exchanges: "ad692a22d1a2b80050bbd14758302bc4272bfd15807e2779b866a7bb6c69b376",
+    lists: "ec01f5b8587b8eb5f4568a4c304197dabb662fac770f804b43f4600b96e2c711",
+    files: "6284e2c3f8c5e6f29014389a99ea2041ed212f0275186824929d3b3e5c42d374",
+    phrasing: "4a179c8553ad674f5bf3ad655297866ab098710998bc9425baf6ce5895842aa0",
   }
   expect(batches.slice(0, Object.keys(revisions).length).map(b => [b.id, b.revision])).toEqual(Object.entries(revisions))
 })
@@ -146,7 +150,18 @@ test("regrouping requests and responses preserves each request and its matching 
   }
 })
 
-test.each([8, 11, 14, 17])("after %i submitted batches the queue opens the first new batch", (completed) => {
+test("list layouts preserve task order, results and completed work", () => {
+  const items = (parts: Comparison["A"]) => parts.filter(part => part.type === "list-item")
+  const content = (parts: Comparison["A"]) => items(parts).map(item =>
+    [item.text, ...items(item.children ?? []).map(child => child.text)].join(" "))
+  const completed = (parts: Comparison["A"]) => items(parts).filter(item => item.props.checked === true).map(item => item.text)
+  for (const { A, B } of lists) {
+    expect(content(A)).toEqual(content(B))
+    expect(completed(A)).toEqual(completed(B))
+  }
+})
+
+test.each([8, 11, 14, 17, 20])("after %i submitted batches the queue opens the first new batch", (completed) => {
   const receipts = batches.slice(0, completed).map(b => ({
     batch: b.id, revision: b.revision, pairs: b.pairs.map(({ id }) => ({ id, preference: "Tie" as const, comment: "" })),
   }))

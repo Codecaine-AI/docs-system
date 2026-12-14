@@ -84,6 +84,12 @@ Batch 20 groups requests and responses by direction or by case. The cases
 vary the number of requests and whether a response repeats its identifier.
 Keep the payloads identical when testing another grouping.
 
+Batch 21 compares steps, bullets and checklists. The checkboxes show
+task status. Batch 22 compares file paths, file trees and file notes.
+Batch 23 revisits the five wording choices in batch 16 on new subjects.
+It reverses the sides and changes the order to help check for a preference
+for one side.
+
 Use the pair ID, revision and note to describe when a preference applies.
 Check it on a second subject. Add a case to the [writer evaluation](../writing/README.md)
 with a source, question and expected answer. Give a deterministic lint

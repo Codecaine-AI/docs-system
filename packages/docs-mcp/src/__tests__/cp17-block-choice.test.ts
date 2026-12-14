@@ -118,6 +118,7 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
       }
       for (const text of [visuals, callout]) {
         expect(text).toContain("Name the preventive action in a warning title");
+        expect(text).toMatch(/capacity limit.*exact amount and unit in the title/);
         expect(text).toContain("one or two short bullets inside a titled callout");
       }
       for (const text of [visuals, catalog, canvas]) {
@@ -128,6 +129,7 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
       expect(catalog.match(/worked example that spans rows/g)).toHaveLength(1);
       expect(catalog.match(/lookup and a decision path/g)).toHaveLength(1);
       for (const text of [visuals, tableEntry, table]) {
+        expect(text).toContain("Keep a short exception in the cell it affects");
         expect(text).toContain("Put shared units in column headers");
         expect(text).toContain("table of roles and actions. Mark only what the source confirms");
         expect(text).toMatch(/If a setting affects only new items.*before-and-after table.*which setting applies by creation time/);
@@ -172,6 +174,7 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
         expect(text).toContain("complete code block readers can copy as is");
         expect(text).toContain("Apply any omissions in the example itself");
         expect(text).toMatch(/small edit.*focused diff.*complete runnable examples.*inline comments.*Annotate output without changing it/);
+        expect(text).toMatch(/several short API examples.*group requests first.*responses in the same order.*replies omit IDs.*explain the order/);
         expect(text).toMatch(/limits on where it works.*working example before lookup tables/);
       }
       expect(visuals).toMatch(/number or identifier.*full example first.*one part per bullet in reading order.*exact characters/);

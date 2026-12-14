@@ -12,6 +12,8 @@ type Rule =
   | { kind: "annotated-output"; code: string; line: string }
   | { kind: "ini-diff"; section: string; before: string; after: string }
   | { kind: "commented-program"; code: string; steps: number[] }
+  | { kind: "exchanges"; pairs: Record<string, string> }
+  | { kind: "capacity"; liters: number }
   | { kind: "matrix"; columns: string[]; rows: Record<string, string[]>; allowTranspose: boolean }
   | { kind: "scatter"; points: Record<string, [number, number]>; target: string }
   | { kind: "counts"; values: Record<string, number> }
@@ -101,6 +103,18 @@ export const checks: Record<string, Record<string, Rule>> = {
       code: "const scans = [21, 34, 21, 56, 72, 85];\nconst riders = new Set(scans).size;\nconst vans = Math.ceil(riders / 4);\nconsole.log(vans);",
     },
   },
+  "aquarium-readings": {
+    examples: {
+      kind: "exchanges",
+      pairs: {
+        "GET /tanks/kelp": '{"celsius":16}',
+        "GET /tanks/reef": '{"celsius":26}',
+        "GET /tanks/brook": '{"celsius":12}',
+      },
+    },
+  },
+  "lemonade-dispenser": { limit: { kind: "capacity", liters: 24 } },
+  "instrument-loans": {},
 }
 
 const text = (block: DocBlock) => block.text?.map(span => span.insert).join("") ?? ""
@@ -190,12 +204,51 @@ function commentedProgram(value: string, rule: Extract<Rule, { kind: "commented-
   return next === statements.length && attached
 }
 
+// Check uniqueness across the page, but never join sections from different parents.
+function exchanges(groups: DocBlock[][], pairs: Record<string, string>) {
+  const payloads = new Set([...Object.keys(pairs), ...Object.values(pairs)])
+  const seen = new Set<string>()
+  const sections: { parent: DocBlock[]; title: DocBlock; code: DocBlock[]; lines: string[] }[] = []
+  for (const parent of groups) {
+    let title: DocBlock | undefined
+    for (const block of parent) {
+      if (block.type === "heading") title = block
+      if (block.type !== "code") continue
+      const lines = text(block).split(/\r?\n/).filter(line => line.trim())
+      if (!lines.some(line => payloads.has(line))) continue
+      if (!title || !heading(title)) return
+      for (const line of lines) {
+        if (!payloads.has(line) || seen.has(line)) return
+        seen.add(line)
+      }
+      if (sections.at(-1)?.title !== title) sections.push({ parent, title, code: [], lines: [] })
+      const section = sections[sections.length - 1]
+      section.code.push(block)
+      section.lines.push(...lines)
+    }
+  }
+  if (sections.length !== 2 || seen.size !== payloads.size) return
+  const [requests, responses] = sections
+  if (requests.parent !== responses.parent) return
+  const size = Object.keys(pairs).length
+  if (!sections.every(s => s.lines.length === size && (s.code.length === 1 || s.code.length === size))) return
+  if (requests.lines.every((line, i) => pairs[line] === responses.lines[i])) {
+    return sections.flatMap(s => [s.title, ...s.code])
+  }
+}
+
 // A witness records adjacent siblings and any required direct children. Readers
 // verify that their meanings correspond and that the instructions are correct.
 function witness(rule: Rule, blocks: DocBlock[], doc: DocDocument): DocBlock[] | undefined {
   for (const [i, block] of blocks.entries()) {
     const previous = blocks[i - 1]
     switch (rule.kind) {
+      case "capacity": {
+        if (block.type !== "callout" || block.props.tone !== "warning" || typeof block.props.title !== "string") break
+        const amounts = block.props.title.matchAll(/(?<![\p{L}\p{N}\p{Pd}_.,+−/])(\d+)\s*L(?![\p{L}\p{N}_/])/gu)
+        if (Array.from(amounts).some(match => match[1] === String(rule.liters))) return [block]
+        break
+      }
       case "nested-details": {
         if (!previous || !bullet(previous) || !bullet(block)) break
         const left = bulletPair(previous, doc)
@@ -305,7 +358,8 @@ export function evaluate(id: string, doc: DocDocument) {
   const groups = Object.values(doc.blocks).filter(b => b.children.length)
     .map(parent => parent.children.map(key => doc.blocks[key]))
   return Object.entries(checks[id]).map(([name, rule]) => {
-    const evidence = groups.map(blocks => witness(rule, blocks, doc)).find(Boolean)
+    const evidence = rule.kind === "exchanges" ? exchanges(groups, rule.pairs)
+      : groups.map(blocks => witness(rule, blocks, doc)).find(Boolean)
     return { id: id + "/" + name, rule, passed: !!evidence, blocks: evidence?.map(block => block.id) ?? [] }
   })
 }

@@ -15,9 +15,9 @@ function page(children: DocBlock[], title = "Print Desk"): DocDocument {
     blocks: Object.fromEntries([root, ...children].reverse().map(b => [b.id, b])) }
 }
 
-function scoreBlock(id: string, item: DocBlock) {
+function scoreBlock(id: string, ...items: DocBlock[]) {
   const index = packets.findIndex(packet => packet.id === id)
-  return scorePage(id, { sourceHash: packets[index].sourceHash, doc: page([item], sources[index].title) }).results[0]
+  return scorePage(id, { sourceHash: packets[index].sourceHash, doc: page(items, sources[index].title) }).results[0]
 }
 
 const table = (labels: string[]) => block("table", "structured-table", "", {
@@ -37,6 +37,14 @@ test("every source has a unique writer packet with no answer key or reader quest
     for (const answer of sources[i].answers) expect(answer.trim()).not.toBe("")
     for (const rule of Object.values(checks[packet.id])) {
       if ("code" in rule) expect(sources[i].source).toContain(rule.code)
+      if (rule.kind === "exchanges") {
+        expect(Object.keys(rule.pairs)).toHaveLength(3)
+        expect(new Set(Object.values(rule.pairs)).size).toBe(3)
+        for (const [request, response] of Object.entries(rule.pairs)) {
+          expect(sources[i].source.split("\n\n")).toContain(request + "\n" + response)
+        }
+      }
+      if (rule.kind === "capacity") expect(sources[i].source).toContain(rule.liters + " L")
       if (rule.kind === "ini-diff") {
         expect(sources[i].source).toContain(rule.section + "\n" + rule.before)
         expect(sources[i].source).toContain(rule.after)
@@ -48,6 +56,57 @@ test("every source has a unique writer packet with no answer key or reader quest
 })
 
 describe("evidence is local to the relevant blocks", () => {
+  test("two headed groups preserve each exchange once in a shared order", () => {
+    const a = block("a", "heading", "A", { level: 2 })
+    const b = block("b", "heading", "B", { level: 2 })
+    const requests = ["GET /tanks/kelp", "GET /tanks/reef", "GET /tanks/brook"]
+    const replies = ['{"celsius":16}', '{"celsius":26}', '{"celsius":12}']
+    const q = requests.map((line, i) => block("q" + i, "code", line))
+    const r = replies.map((line, i) => block("r" + i, "code", line))
+    const allQ = block("allQ", "code", requests.join("\n"))
+    const allR = block("allR", "code", replies.join("\n"))
+    const score = (...blocks: DocBlock[]) => scoreBlock("aquarium-readings", ...blocks)
+    expect(score(a, allQ, b, allR).blocks).toEqual(["a", "allQ", "b", "allR"])
+    expect(score(a, q[2], q[0], q[1], b, r[2], r[0], r[1]).blocks)
+      .toEqual(["a", "q2", "q0", "q1", "b", "r2", "r0", "r1"])
+    expect(score(a, ...q, b, allR).passed).toBe(true)
+    for (const blocks of [
+      [a, allQ, b, r[1], r[0], r[2]], [a, allQ, b, r[0], r[1]],
+      [a, q[0], q[1], b, allR], [a, allQ, b, allR, r[0]], [q[0], a, allQ, b, allR],
+      [a, allQ, b, block("dup", "code", [replies[0], replies[0], replies[2]].join("\n"))],
+      [a, allQ, b, block("partial", "code", replies.join("\n").slice(0, -1))],
+      [a, q[0], r[0], q[1], b, r[1], q[2], r[2]],
+      [a, allQ, allR], [allQ, b, allR], [a, allQ, block("gap", "paragraph", "B"), allR],
+    ]) expect(score(...blocks).passed).toBe(false)
+    const item = block("item", "list-item", "Other")
+    const doc = page([a, allQ, item, b, allR])
+    doc.blocks.root.children = ["a", "allQ", "item"]
+    item.children = ["b", "allR"]
+    expect(evaluate("aquarium-readings", doc)[0].passed).toBe(false)
+    doc.blocks.root.children = ["a", "allQ", "b", "allR", "item"]
+    doc.blocks.q0 = q[0]
+    item.children = ["q0"]
+    expect(evaluate("aquarium-readings", doc)[0].passed).toBe(false)
+  })
+
+  test("only the exact liter capacity in a warning title counts", () => {
+    const score = (title: string, tone = "warning") => scoreBlock("lemonade-dispenser",
+      block("limit", "callout", "Maximum 24 L", { title, tone }))
+    expect(score("Fill to 24 L.").blocks).toEqual(["limit"])
+    expect(score("24\u00a0L maximum").passed).toBe(true)
+    expect(score("24 L", "info").passed).toBe(false)
+    for (const title of ["Limit", "24", "24 kg", "24 Liters", "24 L/min", "124 L", "024 L", "240 L",
+      "1.24 L", "0,24 L", "24.5 L", "-24 L", "−24 L", "1/24 L", "A24 L"]) {
+      expect(score(title).passed).toBe(false)
+    }
+  })
+
+  test("readers judge whether the cello exception stays with the usual loan period", () => {
+    for (const value of ["Cello, 21 days (7 for summer students).", "Cello, 21 days."]) {
+      expect(scoreBlock("instrument-loans", block("loan", "paragraph", value))).toBeUndefined()
+    }
+  })
+
   test("each adjacent outcome owns its own pair of nonempty bullets", () => {
     const [open, closed, pine, boards, water, rail] = ["open", "closed", "pine", "boards", "water", "rail"]
       .map(id => block(id, "list-item", id))

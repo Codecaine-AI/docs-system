@@ -117,6 +117,12 @@ try {
             assert.equal(await header.locator("[data-callout-title]").innerText(), callout.props.title)
           }
           for (const head of heads) assert.deepEqual(head, { label: standard, icon: standard, separator: standard, title: true })
+          const tasks = Object.values(option.doc.blocks).filter(b => b.type === "list-item" && typeof b.props.checked === "boolean")
+          if (tasks.length) {
+            const states = await pane.getByRole("checkbox").evaluateAll(nodes =>
+              nodes.map(node => [node.getAttribute("aria-checked"), node.getAttribute("aria-disabled")]))
+            assert.deepEqual(states, tasks.map(b => [String(b.props.checked), "true"]))
+          }
           for (const block of Object.values(option.doc.blocks)) {
             if (block.type !== "code") continue
             for (const { note } of block.props.annotations ?? []) {
