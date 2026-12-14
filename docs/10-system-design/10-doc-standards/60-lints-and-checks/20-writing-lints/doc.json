@@ -216,6 +216,18 @@
           [
             [
               {
+                "insert": "writing.mixed-condition-bold",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Inconsistent bold text in If conditions below a table (Advisory)",
+            "Bold each condition and put its action beside it"
+          ],
+          [
+            [
+              {
                 "attributes": {
                   "code": true
                 },
@@ -283,7 +295,7 @@
               }
             ],
             "Opening paragraph over 4 sentences (Gate)",
-            "Trim the opening to 2 to 4 sentences"
+            "Keep the opening to 1 to 4 sentences"
           ],
           [
             [

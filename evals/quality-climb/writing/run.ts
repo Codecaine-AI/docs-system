@@ -1,0 +1,112 @@
+import { createHash } from "node:crypto"
+import { readFile } from "node:fs/promises"
+import { join } from "node:path"
+import { Console, Effect, Schema } from "effect"
+import { checkStateProps, validateDocDocument } from "@codecaine-ai/docs-model"
+import { attempt, io, runScript, ScriptFailure } from "../../../scripts/lib/script-failure"
+import { checks, evaluate } from "./checks"
+import sources from "./sources.json"
+
+const sha = (input: string) => createHash("sha256").update(input).digest("hex")
+const digest = Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}$/))
+const manifest = Schema.Struct({
+  label: Schema.NonEmptyString,
+  model: Schema.NonEmptyString,
+  effort: Schema.NonEmptyString,
+  revision: Schema.NonEmptyString,
+  guide: digest,
+  instructions: digest,
+  settings: Schema.NonEmptyString,
+})
+
+export const packets = sources.map(({ id, title, reader, source }) => {
+  const input = "Title: " + title + "\nAudience: " + reader + "\n\nSource:\n" + source
+  return { id, input, sourceHash: sha(input) }
+})
+
+export const questions = sources.map(({ id, question }) => ({ id, question }))
+
+const page = Schema.Struct({ sourceHash: digest, doc: Schema.Unknown })
+const parsePage = Schema.decodeUnknownSync(page)
+
+export function scorePage(id: string, raw: unknown) {
+  const packet = packets.find(item => item.id === id)
+  const data = parsePage(raw)
+  if (!packet || data.sourceHash !== packet.sourceHash) throw new Error(id + ": source mismatch")
+  const checked = validateDocDocument(data.doc)
+  if (!checked.ok) throw new Error(id + ": invalid document " + JSON.stringify(checked.issues))
+  const doc = checked.document
+  if (!doc.blocks[doc.root].children.length || doc.title !== sources.find(source => source.id === id)?.title) {
+    throw new Error(id + ": empty or mismatched page")
+  }
+  for (const block of Object.values(doc.blocks)) {
+    const problems = checkStateProps(block.type, block.props)
+    if (problems.length) throw new Error(id + "/" + block.id + ": " + JSON.stringify(problems))
+  }
+  return { id, sourceHash: data.sourceHash, documentHash: sha(JSON.stringify(data.doc)), results: evaluate(id, doc) }
+}
+
+type Run = typeof manifest.Type
+type Page = ReturnType<typeof scorePage>
+export function compare(a: Run, b: Run, before: Page[], after: Page[]) {
+  for (const key of ["settings", "instructions", "effort"] as const) {
+    if (a[key] !== b[key]) throw new Error("Different " + key)
+  }
+  const modelChanged = a.model !== b.model
+  const guideChanged = a.guide !== b.guide
+  const revisionChanged = a.revision !== b.revision
+  if (modelChanged && (guideChanged || revisionChanged)) throw new Error("Model and guide or revision both changed")
+  if (before.length !== after.length || before.some((p, i) =>
+    p.id !== after[i].id || p.sourceHash !== after[i].sourceHash)) throw new Error("Different sources")
+  const axis = modelChanged ? "model" : guideChanged && revisionChanged ? "guide and revision"
+    : guideChanged ? "guide" : revisionChanged ? "revision" : "repeat"
+  const earlier = new Map(before.flatMap(p => p.results.map(r => [r.id, r.passed] as const)))
+  const changes = { newlyPassing: [] as string[], newlyFailing: [] as string[], stillPassing: [] as string[], stillFailing: [] as string[] }
+  for (const result of after.flatMap(p => p.results)) {
+    const was = earlier.get(result.id)
+    if (was === undefined) throw new Error("Different checks")
+    earlier.delete(result.id)
+    const key = result.passed ? (was ? "stillPassing" : "newlyPassing") : (was ? "newlyFailing" : "stillFailing")
+    changes[key].push(result.id)
+  }
+  if (earlier.size) throw new Error("Different checks")
+  return { axis, revisionChanged, ...changes }
+}
+
+const readJson = (file: string) => io(() => readFile(file, "utf8")).pipe(
+  Effect.flatMap(text => attempt(() => JSON.parse(text) as unknown)),
+)
+
+const load = Effect.fn("load")(function* (folder: string, ids: string[]) {
+  const raw = yield* readJson(join(folder, "run.json"))
+  const run = yield* attempt(() => Schema.decodeUnknownSync(manifest)(raw))
+  const pages = yield* Effect.forEach(ids, id => Effect.gen(function* () {
+    const exported = yield* readJson(join(folder, id + ".json"))
+    return yield* attempt(() => scorePage(id, exported))
+  }))
+  const results = pages.flatMap(p => p.results)
+  return { run, passed: results.filter(r => r.passed).length, total: results.length, pages }
+})
+
+const main = Effect.gen(function* () {
+  const [command, ...args] = Bun.argv.slice(2)
+  const usage = new ScriptFailure({ message: "Use packets | questions | review | score DIR | compare BEFORE AFTER, optionally followed by --only id,id" })
+  const selection = args.indexOf("--only")
+  if (selection >= 0 && selection !== args.length - 2) return yield* usage
+  const ids = selection < 0 ? packets.map(p => p.id) : args.splice(selection)[1].split(",")
+  if (new Set(ids).size !== ids.length || ids.some(id => !packets.some(p => p.id === id))) return yield* usage
+  if (command === "packets" && !args.length) return packets.filter(p => ids.includes(p.id))
+  if (command === "questions" && !args.length) return questions.filter(p => ids.includes(p.id))
+  if (command === "review" && !args.length) return sources.filter(s => ids.includes(s.id))
+  if (!((command === "score" && args.length === 1) || (command === "compare" && args.length === 2))) return yield* usage
+  // Always rescore both sets under the same evaluator. Missing pages are errors, never silent skips.
+  const code = yield* Effect.forEach(["checks.ts", "run.ts"], path => io(() => readFile(join(import.meta.dir, path), "utf8")))
+  const suite = sha(JSON.stringify({ sources, checks, ids, code }))
+  const before = yield* load(args[0], ids)
+  if (command === "score") return { suite, ...before }
+  const after = yield* load(args[1], ids)
+  const delta = yield* attempt(() => compare(before.run, after.run, before.pages, after.pages))
+  return { suite, ...delta, before, after }
+})
+
+if (import.meta.main) await runScript(main.pipe(Effect.flatMap(result => Console.log(JSON.stringify(result, null, 2)))))

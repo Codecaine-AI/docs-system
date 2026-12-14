@@ -48,6 +48,7 @@ export interface BlockChoiceGroup {
 }
 
 // Keep the block map, catalog and first-use cards consistent for batch and single edits.
+export const BAR_LOOKUP_RULE = "To compare categories and look up exact counts, use horizontal bars with one series.";
 export const ROLE_MAP_RULE = "On system maps, use short roles. Pair each role with its exact name or value in a two-column table just below. Explain duties in one bullet per role after the table. Use the same role labels in the same order throughout.";
 export const NARROW_FLOW_RULE = "In narrow flows, stack one check per step in dependency order. Use the available width and add height before shrinking labels.";
 export const LOOKUP_FLOW_RULE = "When readers need both lookup and a decision path, put exact values, conditions and fallbacks in a structured-table first. Follow it with a compact canvas flow using short labels.";
@@ -127,13 +128,13 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
         block: "chart",
         shape: "Numbers drawn as a bar, line, scatter, heatmap, timeline, Gantt or quadrant chart",
         useWhen: "Show a takeaway in numbers or dates, and set chartType to the chart that fits the data.",
-        notFor: "Exact values a reader looks up (use structured-table) or boxes and wires (use canvas).",
+        notFor: "Lookup alone (use structured-table) or boxes and wires (use canvas).",
         subtypeField: "chartType",
         subtypes: [
           {
             id: "bar",
             shape: "One value per category",
-            useWhen: "Compare up to 8 categories in 1 or 2 series.",
+            useWhen: `Compare up to 8 categories in 1 or 2 series. ${BAR_LOOKUP_RULE}`,
             notFor: "A trend over time (use chartType line).",
             guideTopic: "chart-bar",
           },

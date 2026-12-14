@@ -179,7 +179,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Select a bar chart when the categories have no continuous scale."
+          "insert": "Use bars to compare categories. To show exact counts as well, use horizontal bars with one series."
         }
       ],
       "children": []
@@ -245,7 +245,7 @@
           }
         },
         {
-          "insert": ". Exact values a reader looks up belong in "
+          "insert": ". For lookup alone, use a "
         },
         {
           "insert": "Structured table",
@@ -809,7 +809,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Focal bars show formatted value labels. On a vertical chart where focal labels collide, only the largest absolute focal bar keeps its label."
+          "insert": "Horizontal bars with one series show every value, including zero. Other bar charts label focal bars, keeping only the largest absolute focal value if vertical labels overlap."
         }
       ],
       "children": []

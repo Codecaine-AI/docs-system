@@ -1,0 +1,146 @@
+[
+  {
+    "id": "print-desk",
+    "title": "Print Desk",
+    "reader": "a library volunteer checking a public print station",
+    "source": "Each branch has a print desk. Multiple kiosks send their documents at the same time. Documents enter a line in the order that their transfers finish. The branch owns a single printer. It prints one document at a time. Other kiosks can still send documents while the printer runs.\n\nThree programs share the work. A kiosk runs branch-pick, which takes the visitor's selection and transfers it to the desk. The desk runs branch-spool, which stores each document until the printer is free. The controller next to the printer runs branch-press, which feeds one document to the printer and records the result.\n\nAt opening, sign in to the desk with the volunteer badge. Run desk check and look for READY. Print the one-page test card with desk sample. Leave the card in the logbook.\n\nA kiosk might say Sent while the visitor's document does not appear in the line. Run desk inbox first for that symptom. A row marked PARTIAL means the kiosk is still transferring data. Leave that kiosk open. A row marked COMPLETE should appear in the line. If a complete file does not appear there, call the shift lead with its receipt number. Do not resend it.\n\nIf the line is moving but the paper comes out blank, run desk supply first. EMPTY means to replace the cartridge. For OK with blank pages, call the shift lead. The supply check cannot tell you whether a document reached the desk.\n\nAt closing, wait for the printer to finish and sign out. The shift lead collects the logbook.",
+    "question": "A kiosk says Sent but the job is missing. Which command comes first? Who holds a complete job and how many can print at once?",
+    "answers": [
+      "Run desk inbox first.",
+      "branch-spool holds a complete job at the desk.",
+      "The printer prints one document at a time."
+    ]
+  },
+  {
+    "id": "seed-library-reservations",
+    "title": "Seed Library Reservations",
+    "reader": "a librarian configuring seed packet collection",
+    "source": "A visitor can reserve one packet for collection at the counter. The counter clerk scans the reservation card. The desk software shows the packet number and the visitor chooses whether to collect today, postpone or give up the reservation. A clerk can configure the following rules by pasting an expression into the rule editor for each action. The field accepts just the expression.\n\nThe handover action uses choice == 'take'. It records the collection and closes the reservation. Give the packet to the visitor after the screen shows Collected.\n\nA visitor who gives up a reservation selects Release. This does not free the packet immediately. The desk puts it on hold for inspection. Only the evening inventory check makes an inspected packet available again. A damaged packet stays off the shelf. The action is called inspect and its expression is choice == 'release'.\n\nTo postpone, the extend action uses choice == 'later'. The reservation lasts one more opening day and the system records no collection. The clerk keeps it in the counter drawer. The software permits only one extension per reservation.\n\nSave each rule with Apply. Use Training mode with a sample card to try all three choices. Training mode never changes the count on the shelf. Select Live before serving the next visitor.",
+    "question": "Can a second visitor take a released packet immediately? Which action and condition handle it? What happens next?",
+    "answers": [
+      "Release holds the packet for inspection. Another visitor cannot take it immediately.",
+      "The inspect action uses choice == 'release'.",
+      "The evening check can return an inspected packet to the shelf. Damaged packets stay off the shelf."
+    ]
+  },
+  {
+    "id": "reading-a-quilt-label",
+    "title": "Reading a Quilt Label",
+    "reader": "a museum visitor looking at a quilt label",
+    "source": "The year by the maker's name tells you when the quilt was made. On a quilt passed down through a family, the newest fabric can be decades younger. This does not change the year on the label.\n\nThe collection number beneath the year tells you when the museum accepted the quilt. The first four digits give that year. The last two digits tell you the order in which the museum accepted the quilts that year. For example, number 1998.04 belongs to the fourth quilt accepted in 1998.\n\nA label sometimes shows a second name beneath the maker. That person donated the quilt. A blank donor line means the museum has no donor name to display. The word Unknown in the maker field means the museum has not identified the maker.\n\nA paper star beside the collection number indicates that a recorded interview is available at the listening desk. Give the desk the full collection number. The star says nothing about the age of the quilt.",
+    "question": "Which year marks the quilt's age? What does 1998.04 mean, and what does a star allow you to do?",
+    "answers": [
+      "The year beside the maker gives the year the quilt was made.",
+      "1998.04 identifies the fourth quilt the museum accepted in 1998.",
+      "The star means visitors can give the full collection number at the listening desk to hear an interview."
+    ]
+  },
+  {
+    "id": "theater-ticket-desk",
+    "title": "Theater Ticket Desk",
+    "reader": "a box office clerk setting up ticket collection and handling printer faults",
+    "source": "The box office sells tickets in advance. A reservation covers one paid seat. Ask the customer for the reservation number and enter it in the desk terminal. Check that the name and performance match before selecting a collection option. The desk handles one reservation at a time.\n\nThe setup screen lets the shift lead assign a condition to each action. Enter the expression by itself, then select Save. In practice mode the printer uses blank stock and the terminal does not change any reservation. Switch back to Live before serving customers.\n\nCustomers who choose Print receive a paper ticket at the desk. The issueSlip action takes the condition method == 'paper'. When the printer accepts the job, it lights the green lamp. That lamp means the terminal has marked the seat as issued. The paper ticket can take several more seconds to emerge.\n\nIf the customer chooses Hold, the seat remains reserved for pickup later that day. The keepSeat action uses method == 'later'. Hold does not refund the purchase. Unclaimed tickets go to the manager at closing.\n\nThe desk terminal has its own battery. A printer power cut before the green lamp lights leaves the seat reserved. Restore power and select Print again. A power cut after the lamp lights leaves the seat issued, even if no ticket emerged. Do not select Print again. Restore power and ask the manager for a reprint using the reservation number. A reprint uses the same seat. If you did not see the lamp, read the terminal status before acting. Reserved means the job was not accepted. Issued means it was accepted.",
+    "question": "The printer lost power after the green lamp lit but before paper came out. Can the clerk choose Print again? What should happen next? Which action and condition keep a seat for later?",
+    "answers": [
+      "The seat is issued. Do not select Print again.",
+      "Restore power and ask the manager for a reprint using the reservation number.",
+      "Hold uses keepSeat with method == 'later'."
+    ]
+  },
+  {
+    "id": "repair-shop-pickup",
+    "title": "Repair Shop Pickup",
+    "reader": "a repair shop supervisor who sets up collection rules and helps staff after a scanner outage",
+    "source": "The repair shop keeps a repaired item until the owner collects it or asks the shop to send it by courier. Check the claim number and match the name on the receipt before handing over an item. A shop card covers one item. Staff must keep the card until the owner or the courier has signed for the item.\n\nOnly a supervisor can configure the collection rules. In Settings, open Collection and paste the expression alone into the field for its action. Select Apply after entering all three rules. New rules apply to new repairs only. Existing repairs keep their original rules.\n\nFor a customer who wants the item delivered, the screen offers Send. The bookVan action uses pickup == 'ship'. This reserves space on the next van. It does not mark the item as collected. For an owner who wants to collect the item at the shop, the screen offers Visit. The keepLocal action uses pickup == 'desk'. Staff put the item on the pickup shelf. The first scan of the courier manifest starts the openBatch action automatically. Its condition is event == 'manifest_first_scan'. The customer has no control over that scan.\n\nAt the shop counter, scan the card, watch for the blue tick and then ask the owner to sign. The scanner can lose its connection. The desk display uses a separate connection and always shows the current status. If the connection drops before the server records the scan, the display says Waiting. Reconnect and scan the card once. When the server records the scan, the display changes to Recorded and the scanner normally flashes the blue tick. A drop after the server records the scan can hide the tick. In that case do not scan again. Ask the owner to sign and return the item. A signature changes the display to Collected. If the connection drops after signing, file the signed card. Never request a second signature.",
+    "question": "The scanner disconnected without a blue tick. The desk says Recorded. What should staff do now? How do you configure home delivery and what automatically opens a batch?",
+    "answers": [
+      "For Recorded, skip the second scan. Ask the owner to sign and hand over the item.",
+      "A supervisor sets bookVan to pickup == 'ship' for Send in Settings under Collection. Apply after all three entries.",
+      "The first courier manifest scan starts openBatch automatically with event == 'manifest_first_scan'."
+    ]
+  },
+  {
+    "id": "garden-center-orders",
+    "title": "Garden Center Orders",
+    "reader": "a supervisor setting up customer notices and helping staff when a handheld goes offline",
+    "source": "A garden center sends a notice when a customer’s order is ready. The customer can use the Text me button to receive a text message or the Call me button to request a phone call from a clerk. A phone call goes on the clerk’s list. It does not guarantee immediate contact. Neither choice changes when the order will be ready. Only offer text messages if the customer has agreed to receive them.\n\nA supervisor sets up the notices once per branch. Open Notifications. The queueCall action takes contact == 'phone'. The sendText action takes contact == 'sms'. The system also archives each completed pickup at midnight using the storeReceipt action with event == 'day_close'. Customers do not select this action. Paste each condition alone in the matching field. Select Save once after all three entries. New settings apply on the next opening day.\n\nStaff use a handheld device to confirm collection. Check the order number against the customer’s receipt. Scan the order tag. Once the pickup appears on the store computer, give the order to the customer. The handheld can go offline at any time. The store computer stays connected and displays the order status.\n\nA scan reaches the store computer only when it accepts the pickup. Before acceptance, the computer shows Ready. If the handheld goes offline at this point, reconnect it and scan once. After acceptance the computer shows Picked up, even if the handheld never received confirmation. If the handheld goes offline then, do not scan again. Hand over the order if the customer has not already received it. No second notice goes out. For any other status, leave the order at the desk and ask the supervisor to check the record.",
+    "question": "The customer wants a call. Which rule should the supervisor use, and when will it take effect? The handheld went offline without confirmation. The store computer says Picked up. What should staff do?",
+    "answers": [
+      "Call me uses queueCall with contact == 'phone'.",
+      "The setting takes effect on the next opening day.",
+      "For Picked up, do not scan again. Hand over the order if the customer has yet to receive it."
+    ]
+  },
+  {
+    "id": "community-radio-announcements",
+    "title": "Community Radio Announcements",
+    "reader": "station staff who schedule announcements and help volunteers after an outage",
+    "source": "The community radio station uses Studio Board to schedule local announcements. Volunteers work in the recording booth. Only a coordinator can change how long announcements stay on the schedule. Each studio has its own settings.\n\nTo change the length, open Schedule, then select Duration. Choose 3 days or 7 days and select Save. Check the confirmation line for the studio name and the new duration. A saved change takes effect at the next Monday broadcast at 08:00 local time. Announcements already on the schedule keep their original end dates. The confirmation line shows the saved duration immediately. It does not show whether the change has taken effect.\n\nTo add an announcement, open the recording in the booth, check the speaker’s name and select Submit once. Wait for a reference number on the wall display. Write that number in the studio log. The booth screen can lose its connection before it receives a reference number. The wall display uses a separate connection. Use the title and speaker’s name to find the announcement on the wall display.\n\nIf the booth disconnects, follow the wall display. For any status other than Draft or Scheduled, leave the recording in the booth, note the displayed status and contact the coordinator. Scheduled means the station has accepted the recording, even if the booth screen is blank. Write the reference number from the wall display in the studio log. Do not submit the recording again. Draft means the station has not accepted the recording. Reconnect the booth and select Submit once.",
+    "question": "Who can change the duration, when does it apply and what happens to existing announcements? The booth disconnects. What should you do if the wall display says Scheduled? What if it says Pending?",
+    "answers": [
+      "Only the coordinator can change the duration. It takes effect at the next Monday broadcast at 08:00 local time. Existing end dates stay the same.",
+      "For Scheduled, log the reference number from the wall display and do not submit again.",
+      "For Pending, leave the recording in the booth, record the status and contact the coordinator."
+    ]
+  },
+  {
+    "id": "ceramics-studio-bookings",
+    "title": "Ceramics Studio Bookings",
+    "reader": "members and staff who check classes and update the booking calendar",
+    "source": "At the ceramics studio, members and instructors use the same booking calendar. Members can see how many seats are left. Open Classes, pick a date and choose the class. The number beside Open seats excludes every confirmed booking. It does not include people on the waiting list as bookings.\n\nThe front desk team usually updates the class description. Open the class and select Edit description. Enter the description and select Publish. Members see the new description immediately. Anyone on the studio staff can publish a description.\n\nA different rule applies to the number of seats. Each room has its own limit. Select Rooms, choose the room and open Seat limit. Enter a whole number from 4 to 16, then select Save. Check the room name and seat count on the green receipt. The receipt confirms that the studio has stored the new limit. It cannot tell you whether the calendar has started using it. Only a studio manager can change a room’s seat limit.\n\nThe calendar starts using the saved limit at the next daily refresh at 06:00 local time. It applies only to classes created after that refresh. Classes that already exist keep the limit they had when they were created. To see the limit currently in use for new classes, open Rooms and read Current limit for the room. Checking the limit does not create a class or change any bookings.",
+    "question": "Can an instructor who works at the studio publish a description and change a room’s seat limit? A green receipt shows 12 seats. What can staff conclude now, how can they check the current limit and which classes will use 12 seats?",
+    "answers": [
+      "Studio staff can publish descriptions. Only a studio manager can change a seat limit.",
+      "The green receipt confirms that the studio saved 12 seats. Check Current limit in Rooms to find the active limit.",
+      "Only classes created after the next daily refresh at 06:00 local time use the saved limit."
+    ]
+  },
+  {
+    "id": "tool-library-loans",
+    "title": "Tool Library Loans",
+    "reader": "desk staff and managers who look up or change loan periods",
+    "source": "At a tool library, members borrow tools from a branch. The due date is set when a loan begins. The length of a standard loan can differ by branch. Staff can view the due date of a loan by scanning the loan card and reading Due on the loan screen. Scanning the card does not renew the loan.\n\nAll desk staff can look up a branch’s loan period. In Branches, select a branch and open Loan policy. The number beside In use is the number of days for a loan started now. The number beside Saved is the most recent choice. If the numbers differ before the overnight update, leave the saved value alone.\n\nTo change the loan period, open Branches, select a branch and open Loan policy. Select 7, 14 or 21 days, then select Save. Check the branch name and the number of days in the confirmation banner. Only the branch manager can change this setting. The banner shows the choice on file. It cannot tell you whether new loans already use that choice.\n\nThe branch applies the saved period at its next successful overnight update. The update normally runs at 02:00 local time. If the update fails, the current period stays in use. After a failed update, contact the library office and give the branch name. Do not save the setting again. A failed update appears as Failed beside Last update on the Loan policy screen.\n\nEvery loan started before the successful update keeps its original due date, even if the member borrowed the tool after the manager selected Save. Loans started after the successful update use the new period. For example, the current period is 7 days and the manager saves 14 days on Tuesday afternoon. A loan started on Tuesday evening still lasts 7 days. If the update succeeds on Wednesday morning, a new loan that afternoon lasts 14 days.",
+    "question": "The manager saves 14 days on Tuesday while 7 days is in use. Does a loan started Tuesday evening change after a successful Wednesday update? What if the update fails? What proves which period is in effect, who can change it and what should staff do if the update fails?",
+    "answers": [
+      "The Tuesday loan keeps its seven-day period. Only loans started after a successful update use 14 days.",
+      "Only a branch manager can change the period. In use on the branch’s Loan policy screen shows the active period.",
+      "After failure, seven days stays active. Give the library office the branch name and do not save again."
+    ]
+  },
+  {
+    "id": "packing-bakery-orders",
+    "title": "Packing Bakery Orders",
+    "reader": "bakery staff who pack orders and the manager who sets the standard box size",
+    "source": "A bakery sells rolls in standard boxes. An order fixes the number of rolls per box when the bakery accepts it. Collecting the order later does not change how many rolls go in a box.\n\nBefore packing, scan the order card to open Packing. The same screen has two counts. Boxes ordered is the total number of boxes the customer requested. Boxes packed counts the boxes staff have finished and scanned so far. Neither number counts individual rolls. When Boxes packed is smaller, subtract it from Boxes ordered to find the number of boxes still to pack. If the counts match, move the order to the pickup shelf. If Boxes packed is larger, leave the order at the packing bench and ask the shift lead to check the scans. Do not remove a scan yourself.\n\nFor example, the manager changes the standard box from six rolls to eight rolls. The bakery accepts two orders for three boxes each. The first order is accepted ten minutes before the new size takes effect and the second ten minutes after. Both customers collect their orders that afternoon. The first customer gets 18 rolls, and the second gets 24.\n\nOnly the bakery manager can change the standard box size. Open Products, select Standard box, choose 6 or 8 rolls and select Save. The change takes effect when the next production shift starts. Orders already accepted keep their original box size. Orders accepted after that shift starts use the new size. The message confirms that the bakery saved the change. It cannot tell you which size is in effect yet.\n\nFor a new order, staff can open Products and read Active size under Standard box. For an accepted order, use Rolls per box on its Packing screen, even if Active size has changed. Count that many rolls into each box, close it and scan its label once. Each scan adds one to Boxes packed.",
+    "question": "Both customers collect their three boxes after the shift changes. How many rolls does each get and which field settles this for an accepted order? If Boxes ordered is 3 and Boxes packed is 2, how much work remains? What should staff do if Boxes packed reads 4 instead?",
+    "answers": [
+      "The first customer gets 18 rolls and the second gets 24. Read Rolls per box on the accepted order’s Packing screen.",
+      "Two packed out of three leaves one box to pack.",
+      "With four packed, leave the order at the bench. Ask the shift lead to check the scans and do not remove a scan."
+    ]
+  },
+  {
+    "id": "timing-a-relay",
+    "title": "Timing a Relay",
+    "reader": "swim coaches using a timing pad at a meet",
+    "source": "At a community pool, a swim coach checks each lane before a relay. Several relays can use the same lane during a meet. A coach can use a practice relay to learn the timing pad. Practice records no official results. After practice, select Meet mode once before the first scoring relay. The pad stays in that mode for the rest of the meet.\n\nFor each scoring relay, select the event number, then select the lane. Check that the team on the pad matches the lane card. If it does not match, call the marshal before starting the relay. Otherwise press Start when the horn sounds. The pad adds a touch each time a swimmer finishes a length. Wait until the last swimmer finishes before checking the result.\n\nThe Results screen displays two numbers. Touches expected comes from the event plan. Touches recorded is the number of touches counted by the pad. If the recorded count is lower than the expected count, leave the result open and ask the timekeeper to check the backup sheet. If the counts match, select Confirm to send the result to the scoreboard. If the recorded count is higher, select Review and tell the marshal the lane number. Do not delete a touch yourself. The scoreboard only shows confirmed results.",
+    "question": "After practice, what must a coach do once, and what must they repeat for each relay? If Touches expected is 8 and Touches recorded is 9, what should the coach do? What changes if it reads 7 or 8?",
+    "answers": [
+      "After practice select Meet mode once. For each relay, select the event and lane, verify the team, then start at the horn if it matches.",
+      "For nine touches, select Review and tell the marshal the lane number. Do not delete a touch.",
+      "For seven, leave the result open and ask the timekeeper to check the backup sheet. For eight, select Confirm."
+    ]
+  },
+  {
+    "id": "book-returns",
+    "title": "Book Returns",
+    "reader": "library staff who compare the volume of returns across branches and copy each exact count into the weekly report",
+    "source": "The library counts returned books at the branch that received them. It counts each book once, even if staff send it back to another branch. Renewals do not count as returns.\n\nLast week North received 37 books. Staff at Central received 152 books. West was open and received no books. East received 80 books. Include branches with zero returns in the weekly report. A blank entry means the branch has yet to report.\n\nOpen Weekly returns and enter the count beside each branch name. Compare all four entries with the branch records before selecting Submit. If a count differs, leave the report open and ask that branch to check its record.",
+    "question": "Which branch received the most books? What number goes beside each branch? Can staff leave West blank? What should they do if an entry differs from a branch record?",
+    "answers": [
+      "Central received the most books. The counts are Central 152, East 80, North 37 and West 0.",
+      "Enter zero for West. A blank means the branch has yet to report.",
+      "If a count differs, leave the report open and ask that branch to check its record."
+    ]
+  }
+]

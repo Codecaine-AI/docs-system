@@ -142,6 +142,7 @@ Seven rules in `writing/rules.ts` check punctuation, code marks, paragraph densi
 | writing.sentence-length | Flags prose sentences over 30 words and reports word counts | Warning | Advisory |
 | writing.literal-backticks | Rejects backtick pairs in plain text spans of paragraphs, headings, list items, and callouts | Error | Complete phase |
 | writing.mixed-literal-marks | Flags sentences mixing an inline code span with a quoted literal of three words or fewer | Warning | `docs_check` |
+| writing.mixed-condition-bold | Flags a mix of bold and plain conditions in bullets below a table | Warning | Advisory |
 
 ### Cross-Block Asset Rules and Block Vocabulary Lints
 

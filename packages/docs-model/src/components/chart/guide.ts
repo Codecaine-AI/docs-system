@@ -31,7 +31,7 @@ const SOURCES: Record<ChartType, GuideSource> = {
     fields: [
       "`categories`: string[], one name per bar group, each unique.",
       "`series`: { name, values }[], 1 or 2 series, one number per category.",
-      "`orientation`: optional, `vertical` (default) or `horizontal` for long category names.",
+      "`orientation`: optional, `vertical` (default) or `horizontal` for long names. With one series, horizontal bars display every value.",
       "`focal`: a category with 1 series, or a series name with 2 series. Leave `y.min` unset: bars start at 0.",
     ],
     example: {

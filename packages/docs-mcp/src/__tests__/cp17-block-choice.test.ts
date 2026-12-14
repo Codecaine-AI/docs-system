@@ -85,6 +85,10 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
         expect(text).toContain("position, proportion or visible changes");
         expect(text).toContain("Open a page in 1 to 4 sentences");
       }
+      for (const text of [guide, catalog, COMPONENT_MICRO_CARDS.chart]) {
+        expect(text).toContain("compare categories and look up exact counts, use horizontal bars with one series");
+        expect(text.toLowerCase()).toContain("lookup alone");
+      }
       const visuals = guide.match(/<visuals_first>([\s\S]*?)<\/visuals_first>/)?.[1];
       expect(visuals).toContain("Open with a short paragraph");
       const { canvas, code, "structured-table": table } = COMPONENT_MICRO_CARDS;

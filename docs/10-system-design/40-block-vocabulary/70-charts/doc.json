@@ -530,7 +530,7 @@
       },
       "text": [
         {
-          "insert": "{\n  block: \"chart\",\n  shape: \"Numbers drawn as a bar, line, scatter, heatmap, timeline, Gantt or quadrant chart\",\n  useWhen: \"Show a takeaway in numbers or dates, and set chartType to the chart that fits the data.\",\n  notFor: \"Exact values a reader looks up (use structured-table) or boxes and wires (use canvas).\",\n  subtypeField: \"chartType\",\n  subtypes: [\n    {\n      id: \"bar\",\n      shape: \"One value per category\",\n      useWhen: \"Compare up to 8 categories in 1 or 2 series.\",\n      notFor: \"A trend over time (use chartType line).\",\n      guideTopic: \"chart-bar\",\n    },\n    // line, scatter, heatmap, timeline, gantt and quadrant follow in the same form\n  ],\n}"
+          "insert": "{\n  block: \"chart\",\n  shape: \"Numbers drawn as a bar, line, scatter, heatmap, timeline, Gantt or quadrant chart\",\n  useWhen: \"Show a takeaway in numbers or dates, and set chartType to the chart that fits the data.\",\n  notFor: \"Lookup alone (use structured-table) or boxes and wires (use canvas).\",\n  subtypeField: \"chartType\",\n  subtypes: [\n    {\n      id: \"bar\",\n      shape: \"One value per category\",\n      useWhen: \"Compare up to 8 categories in 1 or 2 series. \" +\n        \"To compare categories and look up exact counts, use horizontal bars with one series.\",\n      notFor: \"A trend over time (use chartType line).\",\n      guideTopic: \"chart-bar\",\n    },\n    // line, scatter, heatmap, timeline, gantt and quadrant follow in the same form\n  ],\n}"
         }
       ],
       "children": []

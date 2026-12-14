@@ -42,13 +42,14 @@ The chart block is one entry in the Diagrams and Visuals group of `block-choice.
   block: "chart",
   shape: "Numbers drawn as a bar, line, scatter, heatmap, timeline, Gantt or quadrant chart",
   useWhen: "Show a takeaway in numbers or dates, and set chartType to the chart that fits the data.",
-  notFor: "Exact values a reader looks up (use structured-table) or boxes and wires (use canvas).",
+  notFor: "Lookup alone (use structured-table) or boxes and wires (use canvas).",
   subtypeField: "chartType",
   subtypes: [
     {
       id: "bar",
       shape: "One value per category",
-      useWhen: "Compare up to 8 categories in 1 or 2 series.",
+      useWhen: "Compare up to 8 categories in 1 or 2 series. " +
+        "To compare categories and look up exact counts, use horizontal bars with one series.",
       notFor: "A trend over time (use chartType line).",
       guideTopic: "chart-bar",
     },

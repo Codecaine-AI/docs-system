@@ -1,0 +1,136 @@
+# Compare Docs writers
+
+## Subject under test
+
+A writer turns a source into a full Docs page for a named reader. The writer
+chooses the blocks. Change one thing at a time, such as the model or guide.
+
+[run.ts](run.ts) exports the prompts and reads final pages.
+[checks.ts](checks.ts) tests the structure of those pages offline.
+A reader answers a practical question about each rendered page.
+A reviewer checks the answer against the source. Keep those results separate.
+
+## Evidence
+
+Use the final `doc` from `docs_read`. The evaluator follows `children` in
+order within each parent. It reads block types, rich text spans and typed
+props. It checks exact source literals, such as commands and button names.
+It also checks positions, emphasis, table rows and category counts.
+A missing pattern fails that check. A malformed export stops the run.
+
+Each pass records the matching block IDs. A heading after a note proves
+their order. Only a reader can tell whether that heading explains the
+right check. The runner uses no tool traces, prose judge or model API.
+
+## Cases
+
+[sources.json](sources.json) holds 12 fictional tasks. Each has a unique
+`id`, a `title`, a `reader`, a `source`, a `question` and three reference
+`answers`. Eleven come from earlier writing trials. Book Returns adds a
+comparison that also requires exact counts. All are development cases.
+
+Give writers only their own `input` from `packets`. The source hash covers
+that exact UTF-8 string, including its title and audience. Give readers
+only the rendered page and its entry from `questions`. Reserve `review`
+for grading after each reader records an answer.
+
+## Baselines
+
+| Measure | Evidence | Pass condition |
+| --- | --- | --- |
+| Complete run | Selected exports | Each selected ID has a valid, nonempty page with its original title and input hash. |
+| Structure | Saved Docs blocks | Each named check finds its full pattern within one group of siblings. |
+| Task success | Blind reader response | Score each of the three answers separately. Allow equivalent wording. Require all facts in that answer and no contradiction. |
+
+Keep the accepted version as the control. Record unsupported claims,
+missing facts and any exposure of private information separately.
+The quilt task has reader questions only. Counting bullets cannot prove
+that the page explains the digits correctly.
+
+## Running
+
+From the repository root, run `make link` in a Core worktree. Use an
+external scratch directory for each run. The commands below use
+`$CONTROL` and `$CANDIDATE` for those directories.
+
+```sh
+runner=evals/quality-climb/writing/run.ts
+bun "$runner" packets
+bun "$runner" questions
+bun "$runner" review --only book-returns
+bun "$runner" score "$CONTROL"
+bun "$runner" compare "$CONTROL" "$CANDIDATE"
+bun "$runner" compare "$CONTROL" "$CANDIDATE" --only print-desk,book-returns
+bun test ./evals/quality-climb/writing/run.test.ts
+```
+
+1. Run each writer in a fresh context with an empty scratch page. Give
+   both writers the same tools, startup instructions and repair budget.
+   Ask for the complete page, preserving facts and exceptions.
+2. Use the real Docs tools. Run `docs_check` after writing. Permit up to
+   two fixes and stop on a clean check. Record failures and advisories.
+3. Save each final export as `<id>.json` with keys `sourceHash` from
+   the packet and `doc` from the tool. Keep the rendered page and assets
+   for blind review. Save the run metadata in `run.json`.
+4. Rescore both folders together. Use the same explicit `--only` selection
+   when replaying older cases. Omitting it requires every case.
+5. Randomize which version appears first. Hide writer identity and scores.
+   Collect answers before revealing the source or asking for a preference.
+
+All metadata fields are required. Use lowercase SHA-256 hex digests
+for the full guide and the common writer instructions. Record the Docs
+commit in `revision`. Keep provider settings, concurrency, time limits
+and repair policy explicit in `settings`. For example, a manifest can use
+these fields with the actual hashes for the run.
+
+```json
+{
+  "label": "control repeat 1",
+  "model": "writer-version",
+  "effort": "high",
+  "revision": "docs-commit",
+  "guide": "<sha256 of startup and authoring guide>",
+  "instructions": "<sha256 of writer instructions without case data>",
+  "settings": "one writer at a time, 15 minutes per page, two fixes"
+}
+```
+
+The offline commands print JSON and stop on error. Cancel with Ctrl+C.
+The caller owns writer execution and supplies the metadata. The evaluator
+cannot verify which model actually wrote a page.
+
+## Results
+
+Save standard output in the run folder. A completed run can contain failed
+checks. Compare the check IDs in `newlyPassing` and `newlyFailing` even
+when totals match. Inspect the page, rule and matching blocks in each run.
+The suite hash covers the sources, selected IDs, rules and runner code.
+Record the evaluator commit too, since it pins the Docs schema.
+
+Comparisons reject changes to effort, instructions or settings. A model
+comparison also requires a fixed guide and revision. A change to both guide
+and revision measures the combined change. Only claim a model advantage
+after repeated runs and blind evaluation on fresh tasks.
+
+## Private
+
+Keep exports, renderings, notes, response keys for private cases and
+individual votes outside Git. A page must contain only the requested
+material. Flag invented facts, tool instructions, writer identity and
+private data. Give each writer access only to its own task.
+
+## Reports
+
+Keep a scratch folder per experiment and repeat, named by date, change and
+repeat number. Save the paired report, both manifests and exports, reader
+answers, supporting passages and verdicts there. Record completion failures
+and skips. Report task success and structural changes separately. Show
+differences across at least three runs per version before drawing conclusions.
+
+## Known deviations
+
+Authors have seen these development cases. Freeze new tasks separately
+before comparing a new model. Keep them out of guide tuning until the
+comparison ends. Add a regression case when a review changes the guide.
+Promote only measurable patterns to a lint after testing both compliant
+and noncompliant pages.
