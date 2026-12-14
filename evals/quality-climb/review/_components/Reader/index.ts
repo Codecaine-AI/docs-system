@@ -18,6 +18,7 @@ import "./styles.css";
 const Page = Schema.Struct({
   doc: DocBlockRendererProps.fields.document,
   assets: Schema.Record(Schema.String, Schema.Unknown),
+  calloutHeading: Schema.optional(Schema.Literal("title")),
 });
 
 // Keep the opaque src as the lookup key. Passing src to either Workbench embed
@@ -79,8 +80,8 @@ const Reader = Html.component({
   init: () => null,
   update: $ => $.model,
   view: h => {
-    const { doc, assets } = h.props.page;
-    return h.article.class("review-reader").onMount(PrepareReader()).children(
+    const { doc, assets, calloutHeading } = h.props.page;
+    return h.article.class(calloutHeading === "title" ? "review-reader title-only" : "review-reader").onMount(PrepareReader()).children(
       h.div.class(DOC_SURFACE_TYPOGRAPHY_CLASSES).children(
         DocBlockRenderer(h, { key: doc.id, props: { document: doc, host: readerHost(assets) } }),
       ),

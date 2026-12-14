@@ -91,6 +91,33 @@ try {
         const rendered = await page.locator(".pane").evaluateAll(panes =>
           panes.map(pane => Array.from(pane.querySelectorAll("aside [data-block-id]"), el => el.dataset.blockId)))
         assert.deepEqual(rendered, expected)
+        // A title-only comparison still announces the tone to screen readers.
+        for (const [i, option] of [A, B].entries()) {
+          const pane = page.locator(".pane").nth(i)
+          const heads = await pane.locator('[data-callout-titled="true"] > [data-callout-head]').evaluateAll(nodes =>
+            nodes.map(head => {
+              const label = head.querySelector("[data-callout-label]")
+              const title = head.querySelector("[data-callout-title]")
+              return {
+                label: label.getBoundingClientRect().width > 1,
+                icon: head.querySelector("[data-callout-icon]").getBoundingClientRect().width > 0,
+                separator: getComputedStyle(title, "::before").display !== "none",
+                title: title.getBoundingClientRect().width > 1 && Number(getComputedStyle(title).fontWeight) >= 600,
+              }
+            }))
+          const standard = option.calloutHeading !== "title"
+          if (!standard) {
+            assert.equal(heads.length, 1)
+            assert.match(await pane.ariaSnapshot(), /Warning/)
+          }
+          for (const head of heads) assert.deepEqual(head, { label: standard, icon: standard, separator: standard, title: true })
+          for (const block of Object.values(option.doc.blocks)) {
+            if (block.type !== "code") continue
+            for (const { note } of block.props.annotations ?? []) {
+              assert.ok(await pane.locator("[data-annotation-note]:visible").filter({ hasText: note }).count())
+            }
+          }
+        }
       }
       await click("Queue")
     }

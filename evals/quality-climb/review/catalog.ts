@@ -16,8 +16,12 @@ import { reading } from "./cases/reading"
 import { notes } from "./cases/notes"
 import { navigation } from "./cases/navigation"
 import { examples } from "./cases/examples"
+import { titles } from "./cases/titles"
+import { voice } from "./cases/voice"
+import { annotations } from "./cases/annotations"
 
-const groups: [string, string, Comparison[]][] = [
+type CalloutHeading = "title"
+const groups: [string, string, Comparison[], CalloutHeading?][] = [
   ["systems", "Workflows and system structure", systems],
   ["reference", "Files, data and interfaces", reference],
   ["processes", "Steps and handoffs", processes],
@@ -32,9 +36,12 @@ const groups: [string, string, Comparison[]][] = [
   ["notes", "Warnings and notes", notes],
   ["navigation", "Finding a section", navigation],
   ["examples", "Code and expected results", examples],
+  ["titles", "Warning titles", titles, "title"],
+  ["voice", "Writing instructions", voice],
+  ["annotations", "Code notes and edits", annotations],
 ]
 
-function page(id: string, parts: Fragment[]) {
+function page(id: string, parts: Fragment[], calloutHeading?: CalloutHeading) {
   const root: DocBlock = { id: "root", type: "paragraph", children: [], props: {} }
   const blocks: Record<string, DocBlock> = { root }
   const assets: Record<string, unknown> = Object.create(null)
@@ -54,7 +61,8 @@ function page(id: string, parts: Fragment[]) {
   parts.forEach((part, index) => add(root, id + "-" + index, part))
   const checked = validateDocDocument({ schemaVersion: 1, id, title: id, root: "root", blocks })
   if (!checked.ok) throw Error(JSON.stringify(checked.issues))
-  return { doc: checked.document, assets }
+  // Include presentation in the revision without changing earlier pages.
+  return { doc: checked.document, assets, ...(calloutHeading ? { calloutHeading } : {}) }
 }
 
 export function catalog(input = groups) {
@@ -63,13 +71,13 @@ export function catalog(input = groups) {
     if (!/^[a-z0-9-]+$/.test(id) || seen.has(id)) throw Error("Invalid or repeated ID " + id)
     seen.add(id)
   }
-  return input.map(([id, title, comparisons]) => {
+  return input.map(([id, title, comparisons, calloutHeading]) => {
     claim(id)
     if (comparisons.length !== 5) throw Error("Expected five comparisons in " + id)
     const pairs = comparisons.map(({ id, title, question, A, B }) => {
       claim(id)
       if (!title.trim() || !question.trim() || JSON.stringify(A) === JSON.stringify(B)) throw Error("Invalid pair " + id)
-      return { id, title, question, A: page(id + "-a", A), B: page(id + "-b", B) }
+      return { id, title, question, A: page(id + "-a", A, calloutHeading), B: page(id + "-b", B, calloutHeading) }
     })
     // Adding a batch does not change the identity of any existing ballot.
     const revision = createHash("sha256").update(JSON.stringify(pairs)).digest("hex")

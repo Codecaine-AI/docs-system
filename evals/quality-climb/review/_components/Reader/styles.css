@@ -48,3 +48,15 @@
 .review-reader .docs-sequence-preview-button > svg.sequence-diagram {
   max-height: none;
 }
+
+/* Compare titles alone. Keep the tone in the accessibility tree. */
+.review-reader.title-only [data-callout-titled="true"] > [data-callout-head] {
+  & [data-callout-icon],
+  & [data-callout-title]::before {
+    display: none;
+  }
+
+  & [data-callout-label] {
+    @apply sr-only;
+  }
+}

@@ -54,13 +54,15 @@ export const ROLE_MAP_RULE = "On system maps, use short roles. Pair each role wi
 export const NARROW_FLOW_RULE = "In narrow flows, stack one check per step in dependency order. Use the available width and add height before shrinking labels.";
 export const LOOKUP_FLOW_RULE = "When readers need both lookup and a decision path, put exact values, conditions and fallbacks in a structured-table first. Follow it with a compact canvas flow using short labels.";
 export const REFERENCE_EXAMPLE_RULE = "For a common task, state any limits on where it works, then show a working example before lookup tables.";
+export const NAVIGATION_RULE = "Group instructions by task. Use action headings. Define terms at first use. Give the rule before the example.";
+export const CODE_NOTE_RULE = "For a small edit, show a focused diff. Use runnable examples with inline comments. Annotate output without changing it.";
 export const PREPARATION_RULE = "Give one-time preparation its own heading before the steps readers repeat.";
 export const TASK_ROLE_RULE = "On a page for several roles, keep the task heading about the action. If the source restricts the task to one role, say so in the first bullet under the heading. Never infer exclusivity. Bold the whole rule with attributes.bold.";
 export const CONFIRMATION_RULE = "If a confirmation proves only part of the result, add an info callout immediately after the steps. Say what it confirms and what it cannot prove. If the source gives a way to check the active setting, give that check its own heading after the callout.";
 export const TABLE_COMPARISON_RULE = "To compare permissions, use a table of roles and actions. Mark only what the source confirms. If a setting affects only new items, use a before-and-after table. Show which setting applies by creation time. Explain a worked example that spans rows once below the table. For similar fields on one screen, use one table row per field with its exact label and meaning. If comparing fields determines the next action, use bullets below the table. Bold each condition, then give the action.";
 export const CONFIG_EXAMPLE_RULE = "If saved settings take effect later, say when they take effect before the first setup step. For short configuration examples, give each supported case a label and a complete code block readers can copy as is. Apply any omissions in the example itself.";
 export const OUTCOME_LIST_RULE = "For a breakdown, state the total or main result first. Give each outcome a bullet. Nest its details under that bullet.";
-export const CALLOUT_LIST_RULE = "Keep related bullets inside the callout or immediately below it.";
+export const CALLOUT_LIST_RULE = "Put one or two short bullets inside a titled callout. Keep longer procedures below it.";
 export const OPTIONAL_PATH_RULE = "Show where an optional step branches off and where the two paths rejoin.";
 export const TABLE_RULE = "Use a table for a lookup across the same fields. Put shared units in column headers. Prefer a list or dedicated block when it suffices.";
 
@@ -233,7 +235,7 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
       {
         block: "code",
         shape: "Verbatim source snippet with line annotations",
-        useWhen: `Show source code with its language tag. ${CONFIG_EXAMPLE_RULE} ${REFERENCE_EXAMPLE_RULE}`,
+        useWhen: `Tag the language. ${CODE_NOTE_RULE} ${CONFIG_EXAMPLE_RULE} ${REFERENCE_EXAMPLE_RULE}`,
         notFor: "Condensed logic without syntax noise (use pseudocode).",
       },
       {
@@ -325,7 +327,7 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
       {
         block: "heading",
         shape: "Ordered section boundaries (H2, H3)",
-        useWhen: `Use Title Case. Do not skip levels or repeat the page title. ${PREPARATION_RULE}`,
+        useWhen: `Use Title Case. Do not skip levels or repeat the page title. ${NAVIGATION_RULE} ${PREPARATION_RULE}`,
       },
       {
         block: "list-item",

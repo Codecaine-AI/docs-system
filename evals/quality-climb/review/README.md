@@ -72,6 +72,12 @@ Batches 12 to 14 test callout boundaries, section navigation and technical
 examples. In batch 12, only the parent of the bullets changes. Both versions
 use the same callout, wording and reading order.
 
+Batches 15 to 17 compare warning titles, instruction wording and code
+annotations. Batch 15 shows only the bold title in the header. Screen
+readers still announce the warning. Both versions keep identical bullets.
+The optional presentation setting participates in the batch revision.
+Earlier batches retain their original headers.
+
 Use the pair ID, revision and note to describe when a preference applies.
 Check it on a second subject. Add a case to the [writer evaluation](../writing/README.md)
 with a source, question and expected answer. Give a deterministic lint

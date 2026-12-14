@@ -137,6 +137,61 @@ describe("evidence is local to the relevant blocks", () => {
     }
   })
 
+  test("only readers judge how the honey counter page presents the rule", () => {
+    const task = block("task", "heading", "Calculate the sale weight")
+    const rule = block("rule", "paragraph", "Subtract the tare (empty jar weight without the lid) from the filled weight.")
+    const example = block("example", "paragraph", "For example, 620 g minus 180 g gives 440 g.")
+    expect(evaluate("honey-counter", page([task, rule, example]))).toEqual([])
+    expect(evaluate("honey-counter", page([example, rule]))).toEqual([])
+  })
+
+  test("a compact alert owns exactly one unordered bullet under its title", () => {
+    const alert = block("alert", "callout", "", { title: "Keep butterflies inside", tone: "warning" })
+    const rule = block("rule", "list-item", "Wait for the inner door to close before opening the outer door.")
+    const doc = page([alert, rule])
+    const result = () => evaluate("butterfly-house", doc)[0]
+    expect(result().passed).toBe(false)
+    doc.blocks.root.children = ["alert"]
+    alert.children = ["rule"]
+    expect(result().blocks).toEqual(["alert", "rule"])
+    alert.props.title = " "
+    expect(result().passed).toBe(false)
+    alert.props.title = "Keep butterflies inside"
+    alert.text = [{ insert: "An extra paragraph." }]
+    expect(result().passed).toBe(false)
+    alert.text = []
+    for (const props of [{ ordered: true }, { checked: false }]) {
+      rule.props = props
+      expect(result().passed).toBe(false)
+    }
+    rule.props = {}
+    doc.blocks.extra = block("extra", "list-item", "More details.")
+    alert.children.push("extra")
+    expect(result().passed).toBe(false)
+    alert.children = ["rule"]
+    rule.children = ["extra"]
+    expect(result().passed).toBe(false)
+    rule.children = []
+    rule.text = [{ insert: " " }]
+    expect(result().passed).toBe(false)
+  })
+
+  test("the rain note belongs on the second line of the intact display", () => {
+    const display = "station=R07\nrain_mm=--\ntime=06:30"
+    const note = "No measurement arrived."
+    const output = block("display", "code", display, { language: "text", annotations: [{ lines: "2", note }] })
+    expect(scoreBlock("rain-gauge", output).blocks).toEqual(["display"])
+    for (const value of ["station=R7\nrain_mm=--\ntime=06:30", "station=R07\nrain_mm=0.0\ntime=06:30",
+      "station=R07\nrain_mm=--", "time=06:30\nrain_mm=--\nstation=R07", display + "\n" + note]) {
+      expect(scoreBlock("rain-gauge", block("changed", "code", value, output.props)).passed).toBe(false)
+    }
+    for (const annotations of [[], [{ lines: "1", note }], [{ lines: "1-3", note }], [{ lines: "2", note: " " }]]) {
+      const plain = block("plain", "code", display, { annotations })
+      const other = block("other", "code", "a\nb", output.props)
+      expect(evaluate("rain-gauge", page([plain, block("note", "paragraph", note), other]))[0].passed).toBe(false)
+    }
+  })
+
   test("bars preserve each exact count, including zero, in any order", () => {
     const passes = (values: number[], orientation = "horizontal") => {
       const chart = block("counts", "chart", "", {

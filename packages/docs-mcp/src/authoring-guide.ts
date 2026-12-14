@@ -9,7 +9,7 @@
  * and no label-colon bullet openers. Enforced by cp4-text-and-guidance.test.ts.
  */
 
-import { BAR_LOOKUP_RULE, CALLOUT_LIST_RULE, CONFIG_EXAMPLE_RULE, CONFIRMATION_RULE, LOOKUP_FLOW_RULE, NARROW_FLOW_RULE, OPTIONAL_PATH_RULE, OUTCOME_LIST_RULE, PREPARATION_RULE, REFERENCE_EXAMPLE_RULE, ROLE_MAP_RULE, SCATTER_LOOKUP_RULE, TABLE_COMPARISON_RULE, TABLE_RULE, TASK_ROLE_RULE, formatTypedBlockList, renderBlockSelectionXml } from "@codecaine-ai/docs-model/block-choice";
+import { BAR_LOOKUP_RULE, CALLOUT_LIST_RULE, CODE_NOTE_RULE, CONFIG_EXAMPLE_RULE, CONFIRMATION_RULE, LOOKUP_FLOW_RULE, NARROW_FLOW_RULE, NAVIGATION_RULE, OPTIONAL_PATH_RULE, OUTCOME_LIST_RULE, PREPARATION_RULE, REFERENCE_EXAMPLE_RULE, ROLE_MAP_RULE, SCATTER_LOOKUP_RULE, TABLE_COMPARISON_RULE, TABLE_RULE, TASK_ROLE_RULE, formatTypedBlockList, renderBlockSelectionXml } from "@codecaine-ai/docs-model/block-choice";
 
 export type GuidanceCardTarget =
   | "core"
@@ -1373,7 +1373,7 @@ export function renderCoreAuthoringGuideXml(): string {
     `      - ${CAPACITY_RULE}`,
     `      - Give each section one job. Name who acts and what changes. Put the condition and result together so readers can follow a path without looking back.`,
     `      - ${OUTCOME_LIST_RULE} ${CALLOUT_LIST_RULE}`,
-    `      - ${TASK_ROLE_RULE}`,
+    `      - ${NAVIGATION_RULE} ${TASK_ROLE_RULE}`,
     `      - ${TABLE_COMPARISON_RULE}`,
     `      - ${CONFIRMATION_RULE}`,
     `      - Find source diagrams, including sketches inside code blocks. Rebuild useful relationships in a typed visual. Preserve branches, return paths and joins even when the prose names every step.`,
@@ -1388,7 +1388,7 @@ export function renderCoreAuthoringGuideXml(): string {
     `      - ${DECISION_RULE} ${CONDITION_RULE}`,
     `      - ${LOOKUP_FLOW_RULE}`,
     `      - ${NARROW_FLOW_RULE} Put outcomes beside their checks. In docs_component_create, set document.size.width and document.size.height to fit the flow. Check branch labels at page width.`,
-    `      - ${REFERENCE_EXAMPLE_RULE}`,
+    `      - ${REFERENCE_EXAMPLE_RULE} ${CODE_NOTE_RULE}`,
     `      - When a number or identifier encodes several facts, show the full example first. Explain one part per bullet in reading order. Quote the exact characters each bullet explains.`,
     `      - Remove an outline that repeats a diagram. Use custom HTML when position, scale or a change inside an object explains the answer better than a standard block.`,
     `      - Keep essential defaults, limits and exceptions visible without expanding a block. ${TABLE_RULE} Leave secondary detail behind controls.`,
@@ -1592,7 +1592,7 @@ export const COMPONENT_MICRO_CARDS: Readonly<Record<Exclude<GuidanceCardTarget, 
     `    - ${COMMAND_RULE} ${TROUBLESHOOTING_RULE}`,
     `    - ${CONDITION_RULE}`,
     `    - ${CONFIG_EXAMPLE_RULE}`,
-    `    - ${REFERENCE_EXAMPLE_RULE}`,
+    `    - ${REFERENCE_EXAMPLE_RULE} ${CODE_NOTE_RULE}`,
     `    - Use file-tree for directory layouts, pseudocode for plain-word algorithms, and state-shape for persisted JSON schemas.`,
     `    - Explain why a branch rejects or transforms input and what the caller must do. Name the affected field so the note still makes sense after reformatting.`,
     `  </when_to_use>`,

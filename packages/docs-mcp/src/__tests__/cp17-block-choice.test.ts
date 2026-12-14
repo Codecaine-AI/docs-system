@@ -97,6 +97,7 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
       const catalogLines = catalog.split("\n");
       const heading = catalogLines.find((line) => line.includes("`heading` for "));
       for (const text of [visuals, heading]) {
+        expect(text).toMatch(/Group instructions by task.*action headings.*Define terms at first use.*rule before the example/);
         expect(text).toMatch(/one-time preparation.*own heading before the steps readers repeat/);
       }
       const listItem = catalogLines.find((line) => line.includes("`list-item` for "));
@@ -112,7 +113,7 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
         expect(text).toMatch(/total or main result first.*outcome a bullet.*Nest its details under that bullet/);
       }
       for (const text of [visuals, callout]) {
-        expect(text).toContain("related bullets inside the callout or immediately below it");
+        expect(text).toContain("one or two short bullets inside a titled callout");
       }
       for (const text of [visuals, catalog, canvas]) {
         expect(text).toMatch(/optional step branches off.*two paths rejoin/);
@@ -165,6 +166,7 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
         expect(text).toMatch(/If saved settings take effect later.*when they take effect before the first setup step/);
         expect(text).toContain("complete code block readers can copy as is");
         expect(text).toContain("Apply any omissions in the example itself");
+        expect(text).toMatch(/small edit.*focused diff.*inline comments.*Annotate output without changing it/);
         expect(text).toMatch(/limits on where it works.*working example before lookup tables/);
       }
       expect(visuals).toMatch(/number or identifier.*full example first.*one part per bullet in reading order.*exact characters/);

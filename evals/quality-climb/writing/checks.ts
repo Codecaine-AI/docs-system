@@ -1,5 +1,5 @@
 import {
-  readChartSpec, readTableColumns, readTableRows, tableCellToPlainText, type DocBlock, type DocDocument,
+  readChartSpec, readCodeAnnotations, readTableColumns, readTableRows, tableCellToPlainText, type DocBlock, type DocDocument,
 } from "@codecaine-ai/docs-model"
 
 // Exact values below are literals supplied by the fictional source. Never match
@@ -8,7 +8,8 @@ type Rule =
   | { kind: "command"; code: string }
   | { kind: "expression"; code: string; button?: string }
   | { kind: "recovery" | "fields" | "actions"; labels: string[] }
-  | { kind: "confirmation" | "nested-details" | "callout-bullets" }
+  | { kind: "confirmation" | "nested-details" | "callout-bullets" | "single-rule" }
+  | { kind: "annotated-output"; code: string; line: string }
   | { kind: "matrix"; columns: string[]; rows: Record<string, string[]>; allowTranspose: boolean }
   | { kind: "scatter"; points: Record<string, [number, number]>; target: string }
   | { kind: "counts"; values: Record<string, number> }
@@ -82,6 +83,12 @@ export const checks: Record<string, Record<string, Rule>> = {
       points: { A1: [50, 140], A2: [60, 165], A3: [70, 190], A4: [80, 215], A5: [90, 95], A6: [100, 265] },
     },
   },
+  // Readers locate the task, definition and rule in the rendered page.
+  "honey-counter": {},
+  "butterfly-house": { alert: { kind: "single-rule" } },
+  "rain-gauge": {
+    reading: { kind: "annotated-output", code: "station=R07\nrain_mm=--\ntime=06:30", line: "2" },
+  },
 }
 
 const text = (block: DocBlock) => block.text?.map(span => span.insert).join("") ?? ""
@@ -153,6 +160,17 @@ function witness(rule: Rule, blocks: DocBlock[], doc: DocDocument): DocBlock[] |
         if (next.length === 2 && next.every(bullet)) return [block, ...next]
         break
       }
+      case "single-rule": {
+        if (block.type !== "callout" || typeof block.props.title !== "string" || !block.props.title.trim()
+          || text(block).trim() || block.children.length !== 1) break
+        const detail = doc.blocks[block.children[0]]
+        if (bullet(detail) && !detail.children.length) return [block, detail]
+        break
+      }
+      case "annotated-output":
+        if (block.type === "code" && text(block) === rule.code && readCodeAnnotations(block)
+          .some(({ lines, note }) => lines.trim() === rule.line && note.trim())) return [block]
+        break
       case "matrix":
         if (block.type === "structured-table" && matchesMatrix(block, rule)) return [block]
         break

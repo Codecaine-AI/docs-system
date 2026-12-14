@@ -1,9 +1,11 @@
 import { expect, test } from "bun:test"
 import { ALL_COMPONENTS } from "@codecaine-ai/docs-model"
+import { lintDocument } from "@codecaine-ai/docs-model/lint"
 import { Schema } from "effect"
 import { block, bullet, group as nest, p, type Comparison } from "./case"
 import { catalog } from "./catalog"
 import { notes } from "./cases/notes"
+import { titles } from "./cases/titles"
 import { count, firstUnanswered, nextBatch, Receipt, Results, restore } from "./progress"
 
 const batches = catalog()
@@ -51,6 +53,9 @@ test("published batches keep their order and revision when the queue grows", () 
     notes: "d36da8cc295e1bf176a0d241c1902d998e01d757e0945194f6a8053a8e535fce",
     navigation: "8b652f8e5aefd8038db633c627d871a4f0c91bd28466038dcd4525ab72b39e22",
     examples: "34db9617df52e69f96ac16cabcbdf9e3f32195e2710037ddde26e0b14deb1b18",
+    titles: "6488886c2c72ca48466ff938bbf1c5e245e575272fafd05e896a243d6e732ee5",
+    voice: "529fd8dfd7176027b6e395c6a9dd3fbeb12362bf23a3e978e12832f56ed08342",
+    annotations: "787923dc3f42b7f504ac1ecfdc42637f52086deb9b36a7360d804279bc52cce1",
   }
   expect(batches.slice(0, Object.keys(revisions).length).map(b => [b.id, b.revision])).toEqual(Object.entries(revisions))
 })
@@ -102,7 +107,24 @@ test("callout comparisons change only the parent of the bullets", () => {
   }
 })
 
-test.each([8, 11])("after %i submitted batches the queue opens the first new batch", (completed) => {
+test("title comparisons keep the tone and bullets fixed and include the presentation in the revision", () => {
+  const [standard] = catalog([group(titles)])
+  const batch = batches.find(batch => batch.id === "titles")!
+  expect(batch.revision).not.toBe(standard.revision)
+  for (const { A, B } of titles) {
+    expect(A[0].props.title).not.toBe(B[0].props.title)
+    expect(B).toEqual([{ ...A[0], props: { ...A[0].props, title: B[0].props.title } }])
+  }
+  for (const { A, B } of batch.pairs) {
+    for (const { doc, calloutHeading } of [A, B]) {
+      expect(calloutHeading).toBe("title")
+      const { findings } = lintDocument(doc, { phase: "complete" })
+      expect(findings.filter(f => f.ruleId === "structure.callout-focus")).toEqual([])
+    }
+  }
+})
+
+test.each([8, 11, 14])("after %i submitted batches the queue opens the first new batch", (completed) => {
   const receipts = batches.slice(0, completed).map(b => ({
     batch: b.id, revision: b.revision, pairs: b.pairs.map(({ id }) => ({ id, preference: "Tie" as const, comment: "" })),
   }))

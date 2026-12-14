@@ -214,5 +214,41 @@
       "Repeat A5 at 90 cm. It flew 95 cm.",
       "The cause is unknown."
     ]
+  },
+  {
+    "id": "honey-counter",
+    "title": "Honey Refill Counter",
+    "reader": "a new volunteer who checks jars, calculates the sale weight and issues receipts",
+    "source": "Yesterday a jar weighed 620 g after filling. Its tare was 180 g, so the volunteer entered 440 g in the register. The receipt shows the honey variety and the sale weight. Give it to the customer with the sealed jar.\n\nCustomers bring empty jars. Check the rim for chips and accept only clean, dry jars with intact rims. Weigh the empty jar without its lid and write the reading on a removable tag. This weight is called the tare. Use the same scale to weigh the filled jar without its lid. The sale weight is the filled weight minus the tare. Enter the sale weight in grams and select the honey variety before printing the receipt.",
+    "question": "Find the rule for calculating sale weight. For a filled jar that weighs 875 g without its lid and has a tare of 225 g, what does tare mean, which calculation applies and what do you enter?",
+    "answers": [
+      "Subtract the tare from the filled weight without the lid.",
+      "The tare is the weight of the empty jar without its lid.",
+      "Enter 650 g."
+    ]
+  },
+  {
+    "id": "butterfly-house",
+    "title": "Butterfly House Exit",
+    "reader": "a visitor leaving the butterfly house",
+    "source": "The exit has two doors with a small room between them. Walk into the room through the inner door. Wait until the inner door has closed completely before opening the outer door. If both doors are open at once, butterflies can escape into the garden.",
+    "question": "You are in the exit room and the inner door is still swinging shut. Which door must you leave closed, until when, and why?",
+    "answers": [
+      "Keep the outer door closed.",
+      "Wait until the inner door is completely shut.",
+      "Butterflies can escape if both doors are open at once."
+    ]
+  },
+  {
+    "id": "rain-gauge",
+    "title": "Rain Gauge Report",
+    "reader": "a weather club volunteer matching a display to the station log",
+    "source": "The station log must include the gauge display exactly as it appeared. This morning it read:\n\nstation=R07\nrain_mm=--\ntime=06:30\n\nThe volunteer needs to understand the rain reading. Two dashes mean the gauge sent no measurement. A dry interval would read rain_mm=0.0. Mark the interval as missing in the daily record.",
+    "question": "Which station and time identify this report, what does the rain reading mean, and how should you record the interval?",
+    "answers": [
+      "Station R07 at 06:30.",
+      "The gauge sent no measurement. The dashes do not mean zero rain.",
+      "Mark the interval as missing."
+    ]
   }
 ]

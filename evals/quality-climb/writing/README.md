@@ -27,13 +27,14 @@ right check. The runner uses no tool traces, prose judge or model API.
 
 ## Cases
 
-[sources.json](sources.json) holds 18 fictional tasks. Each has a unique
+[sources.json](sources.json) holds 21 fictional tasks. Each has a unique
 `id`, a `title`, a `reader`, a `source`, a `question` and three reference
 `answers`. Eleven come from earlier writing trials. Book Returns adds a
 comparison that also requires exact counts. Trail Survey Results and
 Resetting a Field Recorder test how writers group facts. Receiving Prints
 for Framing tests an optional step. Ice Rink Controls, Loom Spools and
-Paper Glider Trials test comparisons. All are development cases.
+Paper Glider Trials test comparisons. The last three tasks cover navigation,
+alerts and machine output. All are development cases.
 
 Give writers only their own `input` from `packets`. The source hash covers
 that exact UTF-8 string, including its title and audience. Give readers
@@ -58,6 +59,17 @@ bullet. Readers check which details support each outcome and whether
 the warning explains both consequences. The quilt and framing tasks have
 reader questions only. For framing, check what the clerk does on each
 path and where both paths resume the same work.
+
+### Navigation, alerts and machine output
+
+These preferences apply only to their own cases. Record reader observations
+separately from the three reference answers.
+
+| Case | Structural check | Human review |
+| --- | --- | --- |
+| Honey Refill Counter | Reader only. | Ask the reader to point to the calculation. Do headings lead there by task? Does the rule precede the worked example? Does the page define tare near its first use? |
+| Butterfly House Exit | A callout has a nonempty title, no body text and exactly one child. That child is a nonempty unordered bullet with no children. | Does the title identify the risk or action? Does the bullet give the full rule for leaving? |
+| Rain Gauge Report | One code block preserves all three lines exactly. An entry in its `props.annotations` has `lines` set to `"2"` and a nonblank `note`. | Does the note explain why the dashes mean a missing reading? |
 
 ### Comparison checks
 
