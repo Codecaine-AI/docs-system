@@ -78,6 +78,12 @@ readers still announce the warning. Both versions keep identical bullets.
 The optional presentation setting participates in the batch revision.
 Earlier batches retain their original headers.
 
+Batch 18 uses the same title-only header for all five callout tones.
+The two versions differ only in the title. Batch 19 compares table layouts.
+Batch 20 groups requests and responses by direction or by case. The cases
+vary the number of requests and whether a response repeats its identifier.
+Keep the payloads identical when testing another grouping.
+
 Use the pair ID, revision and note to describe when a preference applies.
 Check it on a second subject. Add a case to the [writer evaluation](../writing/README.md)
 with a source, question and expected answer. Give a deterministic lint

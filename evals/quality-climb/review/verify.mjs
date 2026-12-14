@@ -108,7 +108,13 @@ try {
           const standard = option.calloutHeading !== "title"
           if (!standard) {
             assert.equal(heads.length, 1)
-            assert.match(await pane.ariaSnapshot(), /Warning/)
+            const callout = Object.values(option.doc.blocks).find(block => block.type === "callout")
+            const tone = callout.props.tone
+            const label = tone[0].toUpperCase() + tone.slice(1)
+            const header = pane.locator("[data-callout-head]")
+            assert.equal(await header.locator("[data-callout-label]").textContent(), label)
+            assert.ok((await header.ariaSnapshot()).includes(label))
+            assert.equal(await header.locator("[data-callout-title]").innerText(), callout.props.title)
           }
           for (const head of heads) assert.deepEqual(head, { label: standard, icon: standard, separator: standard, title: true })
           for (const block of Object.values(option.doc.blocks)) {

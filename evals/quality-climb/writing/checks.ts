@@ -10,6 +10,8 @@ type Rule =
   | { kind: "recovery" | "fields" | "actions"; labels: string[] }
   | { kind: "confirmation" | "nested-details" | "callout-bullets" | "single-rule" }
   | { kind: "annotated-output"; code: string; line: string }
+  | { kind: "ini-diff"; section: string; before: string; after: string }
+  | { kind: "commented-program"; code: string; steps: number[] }
   | { kind: "matrix"; columns: string[]; rows: Record<string, string[]>; allowTranspose: boolean }
   | { kind: "scatter"; points: Record<string, [number, number]>; target: string }
   | { kind: "counts"; values: Record<string, number> }
@@ -89,6 +91,16 @@ export const checks: Record<string, Record<string, Rule>> = {
   "rain-gauge": {
     reading: { kind: "annotated-output", code: "station=R07\nrain_mm=--\ntime=06:30", line: "2" },
   },
+  "photo-kiosk": {},
+  "gallery-slides": {
+    timing: { kind: "ini-diff", section: "[lobby]", before: "seconds=8", after: "seconds=12" },
+  },
+  "shuttle-count": {
+    program: {
+      kind: "commented-program", steps: [2, 3],
+      code: "const scans = [21, 34, 21, 56, 72, 85];\nconst riders = new Set(scans).size;\nconst vans = Math.ceil(riders / 4);\nconsole.log(vans);",
+    },
+  },
 }
 
 const text = (block: DocBlock) => block.text?.map(span => span.insert).join("") ?? ""
@@ -139,6 +151,45 @@ function bulletPair(parent: DocBlock, doc: DocDocument, stopAtHeading = false) {
   }
 }
 
+function focusedEdit(value: string, rule: Extract<Rule, { kind: "ini-diff" }>) {
+  const lines = value.trim().split(/\r?\n/)
+  if (lines[0].startsWith("--- ") && lines[1]?.startsWith("+++ ")) lines.splice(0, 2)
+  if (/^@@ -\d+(?:,\d+)? \+\d+(?:,\d+)? @@/.test(lines[0])) lines.shift()
+  return lines.length === 3 && lines[0].trim() === rule.section
+    && lines[1].trimEnd() === "-" + rule.before && lines[2].trimEnd() === "+" + rule.after
+}
+
+// Match the known statements before looking for a trailing comment. Never run the program.
+function commentedProgram(value: string, rule: Extract<Rule, { kind: "commented-program" }>) {
+  const statements = rule.code.split("\n")
+  let next = 0
+  let preceding = false
+  let attached = false
+  for (const raw of value.split("\n")) {
+    const line = raw.trim()
+    if (!line) {
+      preceding = false
+      continue
+    }
+    const statement = statements[next]
+    const code = statement !== undefined && line.startsWith(statement)
+    const suffix = code ? line.slice(statement.length).trim() : line
+    let comment = ""
+    if (suffix.startsWith("//")) comment = suffix.slice(2)
+    else if (suffix.startsWith("/*") && suffix.indexOf("*/", 2) === suffix.length - 2) comment = suffix.slice(2, -2)
+    else if (suffix) return false
+    const nonempty = comment.trim() !== ""
+    if (!code) {
+      preceding ||= nonempty
+      continue
+    }
+    next++
+    if (rule.steps.includes(next) && (preceding || nonempty)) attached = true
+    preceding = false
+  }
+  return next === statements.length && attached
+}
+
 // A witness records adjacent siblings and any required direct children. Readers
 // verify that their meanings correspond and that the instructions are correct.
 function witness(rule: Rule, blocks: DocBlock[], doc: DocDocument): DocBlock[] | undefined {
@@ -170,6 +221,12 @@ function witness(rule: Rule, blocks: DocBlock[], doc: DocDocument): DocBlock[] |
       case "annotated-output":
         if (block.type === "code" && text(block) === rule.code && readCodeAnnotations(block)
           .some(({ lines, note }) => lines.trim() === rule.line && note.trim())) return [block]
+        break
+      case "ini-diff":
+        if (block.type === "code" && focusedEdit(text(block), rule)) return [block]
+        break
+      case "commented-program":
+        if (block.type === "code" && commentedProgram(text(block), rule)) return [block]
         break
       case "matrix":
         if (block.type === "structured-table" && matchesMatrix(block, rule)) return [block]

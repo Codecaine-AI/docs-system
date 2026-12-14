@@ -27,14 +27,14 @@ right check. The runner uses no tool traces, prose judge or model API.
 
 ## Cases
 
-[sources.json](sources.json) holds 21 fictional tasks. Each has a unique
+[sources.json](sources.json) holds 24 fictional tasks. Each has a unique
 `id`, a `title`, a `reader`, a `source`, a `question` and three reference
 `answers`. Eleven come from earlier writing trials. Book Returns adds a
 comparison that also requires exact counts. Trail Survey Results and
 Resetting a Field Recorder test how writers group facts. Receiving Prints
 for Framing tests an optional step. Ice Rink Controls, Loom Spools and
-Paper Glider Trials test comparisons. The last three tasks cover navigation,
-alerts and machine output. All are development cases.
+Paper Glider Trials test comparisons. Six more tasks cover navigation,
+alerts, machine output, instructions, a setting change and a program. All are development cases.
 
 Give writers only their own `input` from `packets`. The source hash covers
 that exact UTF-8 string, including its title and audience. Give readers
@@ -70,6 +70,19 @@ separately from the three reference answers.
 | Honey Refill Counter | Reader only. | Ask the reader to point to the calculation. Do headings lead there by task? Does the rule precede the worked example? Does the page define tare near its first use? |
 | Butterfly House Exit | A callout has a nonempty title, no body text and exactly one child. That child is a nonempty unordered bullet with no children. | Does the title identify the risk or action? Does the bullet give the full rule for leaving? |
 | Rain Gauge Report | One code block preserves all three lines exactly. An entry in its `props.annotations` has `lines` set to `"2"` and a nonblank `note`. | Does the note explain why the dashes mean a missing reading? |
+
+### Instructions, a setting change and a program
+
+| Case | Structural check | Human review |
+| --- | --- | --- |
+| Printing a Passport Photo | Reader only. | Does the writer give direct commands, use the exact button label and state both conditions before the action? Does a short definition in parentheses explain crop frame at first use? |
+| Gallery Slide Timing | One code block shows the unchanged `[lobby]` header and only the removal of `seconds=8` and addition of `seconds=12`, in order. File and hunk headers are optional. | Can the volunteer find the right file and leave the cafe timing alone? Check for conflicting instructions elsewhere. |
+| Counting Shuttle Vans | One code block keeps all four statements in order. A nonempty comment must follow the Set or Math.ceil statement on its line or appear directly above it. | Does the comment explain why the step matters? Can the reader explain both calculations and predict the result? |
+
+The program check accepts `//` and single-line `/* ... */` comments.
+It compares statement text and ignores outer whitespace and blank lines.
+A blank line separates a comment from the next statement.
+The evaluator never executes writer code. Readers judge comment accuracy and usefulness.
 
 ### Comparison checks
 

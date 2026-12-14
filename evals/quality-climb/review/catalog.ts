@@ -19,6 +19,9 @@ import { examples } from "./cases/examples"
 import { titles } from "./cases/titles"
 import { voice } from "./cases/voice"
 import { annotations } from "./cases/annotations"
+import { tones } from "./cases/tones"
+import { lookups } from "./cases/lookups"
+import { exchanges } from "./cases/exchanges"
 
 type CalloutHeading = "title"
 const groups: [string, string, Comparison[], CalloutHeading?][] = [
@@ -39,6 +42,9 @@ const groups: [string, string, Comparison[], CalloutHeading?][] = [
   ["titles", "Warning titles", titles, "title"],
   ["voice", "Writing instructions", voice],
   ["annotations", "Code notes and edits", annotations],
+  ["tones", "Callout titles", tones, "title"],
+  ["lookups", "Finding values in tables", lookups],
+  ["exchanges", "Requests and responses", exchanges],
 ]
 
 function page(id: string, parts: Fragment[], calloutHeading?: CalloutHeading) {

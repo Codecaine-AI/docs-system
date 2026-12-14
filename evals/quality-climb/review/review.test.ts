@@ -4,8 +4,10 @@ import { lintDocument } from "@codecaine-ai/docs-model/lint"
 import { Schema } from "effect"
 import { block, bullet, group as nest, p, type Comparison } from "./case"
 import { catalog } from "./catalog"
+import { exchanges } from "./cases/exchanges"
 import { notes } from "./cases/notes"
 import { titles } from "./cases/titles"
+import { tones } from "./cases/tones"
 import { count, firstUnanswered, nextBatch, Receipt, Results, restore } from "./progress"
 
 const batches = catalog()
@@ -56,6 +58,9 @@ test("published batches keep their order and revision when the queue grows", () 
     titles: "6488886c2c72ca48466ff938bbf1c5e245e575272fafd05e896a243d6e732ee5",
     voice: "529fd8dfd7176027b6e395c6a9dd3fbeb12362bf23a3e978e12832f56ed08342",
     annotations: "787923dc3f42b7f504ac1ecfdc42637f52086deb9b36a7360d804279bc52cce1",
+    tones: "34912d2d76fde2a56d3c647b60684c9c2b9efee08761013d682b9787ff223ae2",
+    lookups: "c2f2309f3d3f5dedfd9ad09ee30dddc0a424768f4795cb7b3593d1ab6e14a5ee",
+    exchanges: "ad692a22d1a2b80050bbd14758302bc4272bfd15807e2779b866a7bb6c69b376",
   }
   expect(batches.slice(0, Object.keys(revisions).length).map(b => [b.id, b.revision])).toEqual(Object.entries(revisions))
 })
@@ -107,11 +112,12 @@ test("callout comparisons change only the parent of the bullets", () => {
   }
 })
 
-test("title comparisons keep the tone and bullets fixed and include the presentation in the revision", () => {
-  const [standard] = catalog([group(titles)])
-  const batch = batches.find(batch => batch.id === "titles")!
+test.each(["titles", "tones"])("%s pairs vary only the title and include the presentation in the revision", (id) => {
+  const pairs = id === "titles" ? titles : tones
+  const [standard] = catalog([group(pairs)])
+  const batch = batches.find(batch => batch.id === id)!
   expect(batch.revision).not.toBe(standard.revision)
-  for (const { A, B } of titles) {
+  for (const { A, B } of pairs) {
     expect(A[0].props.title).not.toBe(B[0].props.title)
     expect(B).toEqual([{ ...A[0], props: { ...A[0].props, title: B[0].props.title } }])
   }
@@ -124,7 +130,23 @@ test("title comparisons keep the tone and bullets fixed and include the presenta
   }
 })
 
-test.each([8, 11, 14])("after %i submitted batches the queue opens the first new batch", (completed) => {
+test("the callout batch includes each tone once", () => {
+  expect(tones.map(({ A }) => A[0].props.tone).sort()).toEqual(["decision", "info", "risk", "success", "warning"])
+})
+
+test("regrouping requests and responses preserves each request and its matching response", () => {
+  for (const { A, B } of exchanges) {
+    const [grouped, paired] = A[1].text === "Requests" ? [A, B] : [B, A]
+    const split = grouped.findIndex(block => block.type === "heading" && block.text === "Responses")
+    const requests = grouped.slice(2, split)
+    const responses = grouped.slice(split + 1)
+    expect([2, 3]).toContain(requests.length)
+    expect(responses).toHaveLength(requests.length)
+    expect(paired.filter(block => block.type === "code")).toEqual(requests.flatMap((request, i) => [request, responses[i]]))
+  }
+})
+
+test.each([8, 11, 14, 17])("after %i submitted batches the queue opens the first new batch", (completed) => {
   const receipts = batches.slice(0, completed).map(b => ({
     batch: b.id, revision: b.revision, pairs: b.pairs.map(({ id }) => ({ id, preference: "Tie" as const, comment: "" })),
   }))

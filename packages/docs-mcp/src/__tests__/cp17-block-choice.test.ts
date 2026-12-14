@@ -91,6 +91,10 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
         expect(text).toContain("label it with both values and units");
       }
       const visuals = guide.match(/<visuals_first>([\s\S]*?)<\/visuals_first>/)?.[1];
+      const voice = guide.match(/<ste_rules>([\s\S]*?)<\/ste_rules>/)?.[1];
+      expect(voice).toMatch(/addresses one role.*use "you".*Name each role at a handoff/);
+      expect(voice).toContain("give its exact label first, then its effect");
+      expect(voice).toContain("At first use, put a short definition in parentheses");
       expect(visuals).toContain("Open with a short paragraph");
       const { canvas, code, "structured-table": table } = COMPONENT_MICRO_CARDS;
       // A writer looking up a single block must find the rule on that block's own line.
@@ -113,6 +117,7 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
         expect(text).toMatch(/total or main result first.*outcome a bullet.*Nest its details under that bullet/);
       }
       for (const text of [visuals, callout]) {
+        expect(text).toContain("Name the preventive action in a warning title");
         expect(text).toContain("one or two short bullets inside a titled callout");
       }
       for (const text of [visuals, catalog, canvas]) {
@@ -166,7 +171,7 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
         expect(text).toMatch(/If saved settings take effect later.*when they take effect before the first setup step/);
         expect(text).toContain("complete code block readers can copy as is");
         expect(text).toContain("Apply any omissions in the example itself");
-        expect(text).toMatch(/small edit.*focused diff.*inline comments.*Annotate output without changing it/);
+        expect(text).toMatch(/small edit.*focused diff.*complete runnable examples.*inline comments.*Annotate output without changing it/);
         expect(text).toMatch(/limits on where it works.*working example before lookup tables/);
       }
       expect(visuals).toMatch(/number or identifier.*full example first.*one part per bullet in reading order.*exact characters/);

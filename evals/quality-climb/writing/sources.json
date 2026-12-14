@@ -250,5 +250,41 @@
       "The gauge sent no measurement. The dashes do not mean zero rain.",
       "Mark the interval as missing."
     ]
+  },
+  {
+    "id": "photo-kiosk",
+    "title": "Printing a Passport Photo",
+    "reader": "a first-time user of a photo kiosk",
+    "source": "The kiosk shows a crop frame. This rectangle marks the part of the photo that will print. The customer moves the photo until the entire head fits inside the frame. The status must also read Ready. Only then can the customer press the button labeled Print photo. If the head fits but the status still reads Processing, the customer must wait.",
+    "question": "What does the crop frame show? What do you do if the top of your head is outside it? Once your head fits, what do you do during Processing and when Ready appears?",
+    "answers": [
+      "The rectangle shows the part of the photo that will print.",
+      "Move the photo until your whole head fits inside the frame.",
+      "Wait during Processing. Press Print photo when the status reads Ready and your whole head fits."
+    ]
+  },
+  {
+    "id": "gallery-slides",
+    "title": "Gallery Slide Timing",
+    "reader": "a gallery volunteer updating the lobby screen",
+    "source": "The gallery uses screens.ini to set the time each slide stays on screen. These are the current contents.\n\n[lobby]\nseconds=8\n\n[cafe]\nseconds=8\n\nThe lobby needs more reading time for the new captions. Change only the lobby setting to seconds=12. The cafe must keep its current timing.",
+    "question": "Which file and section do you edit? Which line do you replace and with what? How long will each cafe slide stay on screen?",
+    "answers": [
+      "Edit [lobby] in screens.ini.",
+      "Replace seconds=8 with seconds=12.",
+      "The cafe keeps its eight-second interval."
+    ]
+  },
+  {
+    "id": "shuttle-count",
+    "title": "Counting Shuttle Vans",
+    "reader": "a trip organizer learning JavaScript who knows variables and console.log but has never used Set or Math.ceil",
+    "source": "The organizer needs the complete JavaScript program below to copy and use. Each badge number identifies one rider. Repeat scans of the same badge count once. A Set keeps unique badge numbers and its size gives the rider count. Each van seats four riders. Math.ceil rounds up because even a single remaining rider needs a van.\n\nconst scans = [21, 34, 21, 56, 72, 85];\nconst riders = new Set(scans).size;\nconst vans = Math.ceil(riders / 4);\nconsole.log(vans);",
+    "question": "How many riders do the scans represent and why? What number does the program print? Why round up when dividing by four?",
+    "answers": [
+      "Five riders. The Set counts badge 21 only once.",
+      "The program prints 2.",
+      "The fifth rider needs a seat in another van."
+    ]
   }
 ]

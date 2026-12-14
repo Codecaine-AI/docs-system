@@ -37,6 +37,10 @@ test("every source has a unique writer packet with no answer key or reader quest
     for (const answer of sources[i].answers) expect(answer.trim()).not.toBe("")
     for (const rule of Object.values(checks[packet.id])) {
       if ("code" in rule) expect(sources[i].source).toContain(rule.code)
+      if (rule.kind === "ini-diff") {
+        expect(sources[i].source).toContain(rule.section + "\n" + rule.before)
+        expect(sources[i].source).toContain(rule.after)
+      }
       if ("button" in rule && rule.button) expect(sources[i].source).toContain(rule.button)
       if ("labels" in rule) for (const label of rule.labels) expect(sources[i].source).toContain(label)
     }
@@ -189,6 +193,46 @@ describe("evidence is local to the relevant blocks", () => {
       const plain = block("plain", "code", display, { annotations })
       const other = block("other", "code", "a\nb", output.props)
       expect(evaluate("rain-gauge", page([plain, block("note", "paragraph", note), other]))[0].passed).toBe(false)
+    }
+  })
+
+  test("only readers judge the kiosk instructions and definition", () => {
+    for (const value of ["Move the photo inside the crop frame (the area that prints).", "Printing is possible."]) {
+      expect(evaluate("photo-kiosk", page([block("step", "paragraph", value)]))).toEqual([])
+    }
+  })
+
+  test("one diff changes only the lobby interval", () => {
+    const edit = " [lobby]\n-seconds=8\n+seconds=12"
+    const score = (value: string) => scoreBlock("gallery-slides", block("edit", "code", value, { language: "diff" }))
+    expect(score(edit).blocks).toEqual(["edit"])
+    expect(score("--- a/screens.ini\n+++ b/screens.ini\n@@ -1,2 +1,2 @@\n" + edit + "\n").passed).toBe(true)
+    for (const value of [edit.replace("lobby", "cafe"), edit.replace("[lobby]", "[lobby]\n [cafe]"),
+      edit.slice(edit.indexOf("-")), edit.replace("8", "9"), edit.replace("12", "10"),
+      "[lobby]\nseconds=12", "[lobby]\n+seconds=12\n-seconds=8", edit + "\n-speed=1\n+speed=2",
+      edit + "\n [cafe]\n-seconds=8\n+seconds=12"]) {
+      expect(score(value).passed).toBe(false)
+    }
+    expect(evaluate("gallery-slides", page([block("copy", "paragraph", edit)]))[0].passed).toBe(false)
+  })
+
+  test("a comment belongs to a calculation in the complete shuttle program", () => {
+    const scans = "const scans = [21, 34, 21, 56, 72, 85];"
+    const count = "const riders = new Set(scans).size;"
+    const vans = "const vans = Math.ceil(riders / 4);"
+    const print = "console.log(vans);"
+    const note = "// Count each badge once."
+    const score = (...lines: string[]) => scoreBlock("shuttle-count",
+      block("script", "code", lines.join("\n"), { language: "javascript" }))
+    expect(score(scans, note, count, vans, print).blocks).toEqual(["script"])
+    expect(score(scans, count, vans + " // A partial load needs another van.", print).passed).toBe(true)
+    expect(score(scans, count + " /* Count each badge once. */", vans, print).passed).toBe(true)
+    for (const lines of [[scans, count, vans, print], [note, scans, count, vans, print],
+      [scans, note, "", count, vans, print], [scans, count, vans, note, print],
+      [scans, count + " //  ", vans, print], [scans, note, vans, count, print],
+      [scans, note, count, vans], [scans, note, count, vans.replace("4", "5"), print],
+      [scans, note, count, vans, print, "extra();"], [scans, note, count + " /* ok */ extra(); /* */", vans, print]]) {
+      expect(score(...lines).passed).toBe(false)
     }
   })
 
