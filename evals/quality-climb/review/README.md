@@ -50,11 +50,23 @@ Add five pairs with new IDs to [cases](cases) and append a batch to
 writing or layout choice. Check every alternative at both widths. Keep
 published batches intact. The hash covers each question, both documents,
 their assets and their order. Editing those inputs starts a new revision.
+Record each new batch ID and revision in the published list in
+[review.test.ts](review.test.ts). A new batch must leave the previous
+IDs, revisions and order intact.
+
+Use `group(parent, ...children)` to put details under a bullet or inside
+a callout. Each child goes through the same validation as a top-level block.
+Compare the rendered versions to check that the grouping is visible.
 
 The initial eight batches include all 16 registered component families.
 They use 22 block types. Live HTML, video and app embeds are excluded.
 These are examples for discovering preferences. A vote alone cannot show
 whether a reader got the right answer.
+
+The next three batches cover warnings and examples, decisions and optional
+steps, and reading charts, roles and measurements. Keep follow-ups under
+new IDs so a reviewer can return to the original comparison. Record a
+rejection of both versions separately from a tie.
 
 Use the pair ID, revision and note to describe when a preference applies.
 Check it on a second subject. Add a case to the [writer evaluation](../writing/README.md)

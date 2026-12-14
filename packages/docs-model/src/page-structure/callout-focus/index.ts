@@ -49,7 +49,7 @@ export const calloutFocusRule: LintRule = {
   enforcement: [],
   exclusions: ["A title that names a fact the body does not state", "A callout of one or two sentences"],
   applicability: "Callout blocks",
-  suggestion: "Delete a title that repeats the label or the body, or make it name a fact the body does not state. Keep the body to one or two sentences and move reasons, examples and lists into the prose after the callout.",
+  suggestion: "Delete a title that repeats the label or the body, or make it name a fact the body does not state. Keep one message in one or two sentences. A warning and its precaution can be two bullets inside the callout. Move extra detail below it.",
   check: ({ document, blocks }) => {
     const matches: ReturnType<LintRule["check"]> = [];
     for (const block of blocks) {

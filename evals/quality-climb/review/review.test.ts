@@ -1,21 +1,20 @@
 import { expect, test } from "bun:test"
 import { ALL_COMPONENTS } from "@codecaine-ai/docs-model"
 import { Schema } from "effect"
-import { block, p, type Comparison } from "./case"
+import { block, bullet, group as nest, p, type Comparison } from "./case"
 import { catalog } from "./catalog"
 import { count, firstUnanswered, nextBatch, Receipt, Results, restore } from "./progress"
 
 const batches = catalog()
 
-test("eight batches of five cover every registered family and bundle each image", () => {
-  expect(batches).toHaveLength(8)
+test("batches of five cover every registered family and bundle each image", () => {
   const types = new Set<string>()
   for (const batch of batches) {
     expect(batch.pairs).toHaveLength(5)
     for (const { A, B } of batch.pairs) {
       for (const { doc, assets } of [A, B]) {
-        for (const id of doc.blocks[doc.root].children) {
-          const { type, props } = doc.blocks[id]
+        for (const { id, type, props } of Object.values(doc.blocks)) {
+          if (id === doc.root) continue
           types.add(type)
           if (type === "image") expect(assets[String(props.src)]).toMatch(/^data:image\/.+/)
           if (type === "image-grid") {
@@ -32,6 +31,24 @@ test("eight batches of five cover every registered family and bundle each image"
   for (const { manifest } of ALL_COMPONENTS) {
     expect(manifest.ownedTypes.some(type => types.has(type)), manifest.ownedTypes.join(", ")).toBe(true)
   }
+})
+
+test("published batches keep their order and revision when the queue grows", () => {
+  // Changing a published revision would hide completed reviews on the next load.
+  const revisions = {
+    systems: "f59099514a10c7c668e666b64b7a503a6e94f78e9611c0b1699f82e3467f2f89",
+    reference: "42e1e0c0805f80721ac78b046facadf6b3b2c449d9c057f21fb6dc92821762b3",
+    processes: "7cbc3d42cc5ec0b7980bbf54937ab36eacef0e4b0a82774b5aef7a839fb69758",
+    charts: "29a96a1f7762d38bd8d42e16210082db3263be6cc2cc6aef686f827128ded079",
+    writing: "ae48dddabeae672a35c32f82f1518608e404b987299a914b8ec397a2dd7c3479",
+    media: "40eadb8aee32e2bdcc2131e8c9a7d98da5aac533ff81cb6542e4182914c0c447",
+    support: "3a7436df44af5bb4fa4e41f66be5629352ec7b676f684d24ee24b7a62913026a",
+    handoff: "6b46724af515c1ea90e65f7be702f1bb6150d0bebe3742f39f39fa581e29ef27",
+    details: "6d0206fd67cbf8bad25a0036743121e6c2864331300ac147c2ff40fa2e1e5a60",
+    branches: "f99c5d7e4c1a6515c69712691872fd618299aedee2e1a6bc2acfe7c8f2286847",
+    reading: "6c022e0bef5de6de76b0275d10bd4fdbb519115bd860d9185d49c432a9f8d35c",
+  }
+  expect(batches.slice(0, Object.keys(revisions).length).map(b => [b.id, b.revision])).toEqual(Object.entries(revisions))
 })
 
 const cases: Comparison[] = Array.from({ length: 5 }, (_, i) => ({
@@ -54,6 +71,29 @@ test("appending a batch preserves the revision but editing an option changes it"
   const [after] = catalog([group(), ["two", "Two", cases.map(c => ({ ...c, id: "new-" + c.id }))]])
   expect(after.revision).toBe(original.revision)
   expect(catalog([edit({ B: [p("Three")] })])[0].revision).not.toBe(original.revision)
+})
+
+test("preserves real nested blocks and checks their contents when building a page", () => {
+  const warning = block("callout", { tone: "warning" })
+  const nested = nest(warning, bullet("Export first."), nest(bullet("Reset deletes all takes."), bullet("Even locked takes.")))
+  const [batch] = catalog([edit({ A: [nested] })])
+  const { doc } = batch.pairs[0].A
+  const [parent] = doc.blocks[doc.root].children
+  const [first, second] = doc.blocks[parent].children
+  expect(doc.blocks[first].type).toBe("list-item")
+  expect(doc.blocks[second].children.map(id => doc.blocks[id].text)).toEqual([[{ insert: "Even locked takes." }]])
+  expect(() => catalog([edit({ A: [nest(warning, block("html", {}))] })])).toThrow()
+  expect(catalog([edit({ A: [nest(warning, bullet("Export first."))] })])[0].revision).not.toBe(batch.revision)
+})
+
+test("after eight submitted batches the queue opens the first new batch", () => {
+  const receipts = batches.slice(0, 8).map(b => ({
+    batch: b.id, revision: b.revision, pairs: b.pairs.map(({ id }) => ({ id, preference: "Tie" as const, comment: "" })),
+  }))
+  const progress = batches.map(b => restore(b, receipts, null))
+  expect(nextBatch(progress)).toBe(8)
+  expect(progress.filter(p => p.finished)).toHaveLength(8)
+  expect(progress.reduce((sum, p) => sum + count(p.draft), 0)).toBe(40)
 })
 
 const [batch, other] = batches

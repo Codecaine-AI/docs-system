@@ -9,7 +9,7 @@
  * and no label-colon bullet openers. Enforced by cp4-text-and-guidance.test.ts.
  */
 
-import { BAR_LOOKUP_RULE, CONFIG_EXAMPLE_RULE, CONFIRMATION_RULE, LOOKUP_FLOW_RULE, NARROW_FLOW_RULE, PREPARATION_RULE, REFERENCE_EXAMPLE_RULE, ROLE_MAP_RULE, TABLE_COMPARISON_RULE, TASK_ROLE_RULE, formatTypedBlockList, renderBlockSelectionXml } from "@codecaine-ai/docs-model/block-choice";
+import { BAR_LOOKUP_RULE, CALLOUT_LIST_RULE, CONFIG_EXAMPLE_RULE, CONFIRMATION_RULE, LOOKUP_FLOW_RULE, NARROW_FLOW_RULE, OPTIONAL_PATH_RULE, OUTCOME_LIST_RULE, PREPARATION_RULE, REFERENCE_EXAMPLE_RULE, ROLE_MAP_RULE, TABLE_COMPARISON_RULE, TABLE_RULE, TASK_ROLE_RULE, formatTypedBlockList, renderBlockSelectionXml } from "@codecaine-ai/docs-model/block-choice";
 
 export type GuidanceCardTarget =
   | "core"
@@ -1318,7 +1318,7 @@ const TROUBLESHOOTING_RULE =
 const INTERRUPTION_RULE =
   "When the same interruption has different effects by stage, explain those effects only in a troubleshooting table. Give each stage a row. Start with the status readers can see, or the stage if no status appears. Use a separate column for what happened and a third for the recovery step. Name the event that separates the cases. If the source gives one instruction for all other statuses, put it in the last row.";
 const DECISION_RULE =
-  "To compare outcomes, use a structured-table with one row per choice and two columns for choice and result. Keep the immediate effect and its consequence in that row. Use attributes.bold on the unexpected action. For delayed effects, say what has not happened yet and describe what the later step does. Say what a skipped path leaves undone.";
+  "When readers look up the result of each choice, use a structured-table with one row per choice and two columns for choice and result. Keep the immediate effect and its consequence in that row. Use attributes.bold on the unexpected action. For delayed effects, say what has not happened yet and describe what the later step does. Say what a skipped path leaves undone.";
 const CONDITION_RULE =
   "For conditions readers must copy, use plain language in the choice table. Give the action name only beside its condition. Below the table, repeat the exact button label as a heading when the source gives one. Under it, introduce each condition with one sentence naming the action and its trigger. For a person’s choice, describe what they want to do. For an automatic trigger, state the event. Follow with the exact expression in its own code block.";
 const CAPACITY_RULE =
@@ -1372,16 +1372,17 @@ export function renderCoreAuthoringGuideXml(): string {
     `      - For setup, use two opening sentences to describe the purpose and a practical capability or limit. If several parts work together, show a compact canvas system-map before the steps. ${ROLE_MAP_RULE}`,
     `      - ${CAPACITY_RULE}`,
     `      - Give each section one job. Name who acts and what changes. Put the condition and result together so readers can follow a path without looking back.`,
+    `      - ${OUTCOME_LIST_RULE} ${CALLOUT_LIST_RULE}`,
     `      - ${TASK_ROLE_RULE}`,
     `      - ${TABLE_COMPARISON_RULE}`,
     `      - ${CONFIRMATION_RULE}`,
     `      - Find source diagrams, including sketches inside code blocks. Rebuild useful relationships in a typed visual. Preserve branches, return paths and joins even when the prose names every step.`,
-    `      - When a reader must trace a choice, retry loop or fallback, draw a canvas flow. Label exits with the condition and result. Put the exact flag and value on the branch that sets it. Show where paths meet.`,
+    `      - When a reader must trace a choice, retry loop or fallback, draw a canvas flow. Label exits with the condition and result. Put the exact flag and value on the branch that sets it. ${OPTIONAL_PATH_RULE}`,
     `      - Even for a short priority rule, pair a compact diagram with one short takeaway that says which setting wins. Let the diagram show the fallback order.`,
     `      - Put a short note immediately beside a retry loop when an error stops the run. Say what can retry and what stops immediately.`,
     `      - Check the retry diagram at page width. If labels are hard to read, draw just the decision and its exits in larger type. Keep the exact labels, retry target and join. Show the surrounding stages in a short process-outline.`,
     `      - For ownership across processes, draw a canvas system-map. For calls, replies and waits, use sequence.`,
-    `      - Use process-outline for stages in order. Keep a local retry under its step if it changes no other stage. Number steps the reader performs. ${PREPARATION_RULE} Put the purpose beside each command. Keep plain facts in text.`,
+    `      - Use process-outline for stages in order. Keep a local retry under its step if it changes no other stage. Number steps the reader performs. ${PREPARATION_RULE} Put the purpose beside each command. Group consecutive steps by role when work changes hands.`,
     `      - ${COMMAND_RULE} ${TROUBLESHOOTING_RULE}`,
     `      - ${INTERRUPTION_RULE}`,
     `      - ${DECISION_RULE} ${CONDITION_RULE}`,
@@ -1390,7 +1391,7 @@ export function renderCoreAuthoringGuideXml(): string {
     `      - ${REFERENCE_EXAMPLE_RULE}`,
     `      - When a number or identifier encodes several facts, show the full example first. Explain one part per bullet in reading order. Quote the exact characters each bullet explains.`,
     `      - Remove an outline that repeats a diagram. Use custom HTML when position, scale or a change inside an object explains the answer better than a standard block.`,
-    `      - Keep essential defaults, limits and exceptions visible without expanding a block. Use a table for exact lookups across the same fields. Leave secondary detail behind controls.`,
+    `      - Keep essential defaults, limits and exceptions visible without expanding a block. ${TABLE_RULE} Leave secondary detail behind controls.`,
     `      - Cut prose that reads back labels or rows. Preserve literal examples. ${CONFIG_EXAMPLE_RULE}`,
     `      - Name the field in a code note and check where the note lands after formatting. Keep essential instructions outside line notes.`,
     `      - Verify each arrow, label, limit and exception against the source. Show conditions that change the answer in the visual. Keep examples distinct from requirements.`,
@@ -1398,7 +1399,7 @@ export function renderCoreAuthoringGuideXml(): string {
     `    </visuals_first>`,
     `    <skim_path>`,
     ...shapeRules.map((r) => `      - ${r.promptRule}`),
-    `      - Lead every bullet list with a sentence stating the claim each bullet supports (avoid hollow leads like "These rules apply:").`,
+    `      - Introduce a bullet list with the claim it supports. In a callout, the title can supply that claim.`,
     `      - Use a checklist (list-item with checked boolean) only for open and done work items, never for plain facts.`,
     `    </skim_path>`,
     `  </page_shape>`,
@@ -1480,7 +1481,7 @@ export const COMPONENT_MICRO_CARDS: Readonly<Record<Exclude<GuidanceCardTarget, 
     `<canvas_card>`,
     `  <when_to_use>`,
     `    - Use for a board of boxes and wires: a system map, a flow, a hierarchy, a state machine, or a data model.`,
-    `    - Draw what crosses an ownership boundary or where paths split and rejoin. Trace each path to its outcome. Pair a priority diagram with one takeaway. Keep a short note on fatal errors next to a retry loop.`,
+    `    - Draw what crosses an ownership boundary or where paths split and rejoin. ${OPTIONAL_PATH_RULE} Trace each path to its outcome. Pair a priority diagram with one takeaway. Keep a short note on fatal errors next to a retry loop.`,
     `    - ${ROLE_MAP_RULE} On a flow, keep each flag and its exact value on the branch that sets it.`,
     `    - ${CAPACITY_RULE}`,
     `    - ${LOOKUP_FLOW_RULE} ${NARROW_FLOW_RULE}`,
@@ -1557,7 +1558,7 @@ export const COMPONENT_MICRO_CARDS: Readonly<Record<Exclude<GuidanceCardTarget, 
   "structured-table": [
     `<structured_table_card>`,
     `  <when_to_use>`,
-    `    - Use for a side-by-side comparison, index, or mapping where every row shares the same properties.`,
+    `    - ${TABLE_RULE}`,
     `    - ${TABLE_COMPARISON_RULE}`,
     `    - ${ROLE_MAP_RULE}`,
     `    - ${DECISION_RULE} ${CONDITION_RULE}`,
@@ -1759,7 +1760,7 @@ export const COMPONENT_MICRO_CARDS: Readonly<Record<Exclude<GuidanceCardTarget, 
     `<process_outline_card>`,
     `  <when_to_use>`,
     `    - Use for an expected execution workflow with nested phases and actor-action steps that can be compared against a trace.`,
-    `    - Name the actor at each step. Keep a local retry under its step. Use a canvas flow for loops across stages, fallback routes or paths that rejoin. An outline beside a loop can show the surrounding stages without repeating the branches.`,
+    `    - Group consecutive steps by role when work changes hands. Keep a local retry under its step. Use a canvas flow for loops across stages, fallback routes or paths that rejoin. An outline beside a loop can show the surrounding stages without repeating the branches.`,
     `    - Use call-stack for exact function-to-function code calls, and use component-tree for UI render trees.`,
     `    - Use workflow-tree when the work forks into parallel lanes and merges back.`,
     `  </when_to_use>`,

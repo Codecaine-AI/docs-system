@@ -8,7 +8,7 @@ type Rule =
   | { kind: "command"; code: string }
   | { kind: "expression"; code: string; button?: string }
   | { kind: "recovery" | "fields" | "actions"; labels: string[] }
-  | { kind: "confirmation" }
+  | { kind: "confirmation" | "nested-details" | "callout-bullets" }
   | { kind: "counts"; values: Record<string, number> }
 
 export const checks: Record<string, Record<string, Rule>> = {
@@ -58,6 +58,10 @@ export const checks: Record<string, Record<string, Rule>> = {
   "book-returns": {
     counts: { kind: "counts", values: { Central: 152, East: 80, North: 37, West: 0 } },
   },
+  "trail-survey": { outcomes: { kind: "nested-details" } },
+  "resetting-a-field-recorder": { warning: { kind: "callout-bullets" } },
+  // Readers check both paths and where they meet.
+  "framing-counter": {},
 }
 
 const text = (block: DocBlock) => block.text?.map(span => span.insert).join("") ?? ""
@@ -74,18 +78,41 @@ function labeledRows(table: DocBlock, labels: string[], recovery: boolean) {
   })
 }
 
+function bullet(block: DocBlock) {
+  return block.type === "list-item" && !block.props.ordered && block.props.checked === undefined && text(block).trim() !== ""
+}
+
 function startsBold(block: DocBlock) {
-  if (block.type !== "list-item" || block.props.ordered || block.props.checked !== undefined) return false
+  if (!bullet(block)) return false
   const spans = block.text?.filter(span => span.insert.trim())
   return spans?.[0]?.attributes?.bold === true && spans.some(span => !span.attributes?.bold)
 }
 
-// A witness is a set of adjacent, visible siblings. A reader still has to
+function bulletPair(parent: DocBlock, doc: DocDocument) {
+  const children = parent.children.map(id => doc.blocks[id])
+  const second = children.findIndex((child, i) => i > 0 && bullet(children[i - 1]) && bullet(child))
+  return second < 0 ? undefined : children.slice(second - 1, second + 1)
+}
+
+// A witness records adjacent siblings and any required direct children. Readers
 // verify that their meanings correspond and that the instructions are correct.
-function witness(rule: Rule, blocks: DocBlock[]): DocBlock[] | undefined {
+function witness(rule: Rule, blocks: DocBlock[], doc: DocDocument): DocBlock[] | undefined {
   for (const [i, block] of blocks.entries()) {
     const previous = blocks[i - 1]
     switch (rule.kind) {
+      case "nested-details": {
+        if (!previous || !bullet(previous) || !bullet(block)) break
+        const left = bulletPair(previous, doc)
+        const right = bulletPair(block, doc)
+        if (left && right) return [previous, ...left, block, ...right]
+        break
+      }
+      case "callout-bullets": {
+        if (block.type !== "callout") break
+        const facts = bulletPair(block, doc)
+        if (facts) return [block, ...facts]
+        break
+      }
       case "counts": {
         if (block.type !== "chart") break
         const chart = readChartSpec(block.props)
@@ -138,7 +165,7 @@ export function evaluate(id: string, doc: DocDocument) {
   const groups = Object.values(doc.blocks).filter(b => b.children.length)
     .map(parent => parent.children.map(key => doc.blocks[key]))
   return Object.entries(checks[id]).map(([name, rule]) => {
-    const evidence = groups.map(blocks => witness(rule, blocks)).find(Boolean)
+    const evidence = groups.map(blocks => witness(rule, blocks, doc)).find(Boolean)
     return { id: id + "/" + name, rule, passed: !!evidence, blocks: evidence?.map(block => block.id) ?? [] }
   })
 }

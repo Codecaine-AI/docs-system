@@ -1,6 +1,6 @@
 # Compare Docs writers
 
-Use the [five-question review queue](../review/README.md) to identify
+Use the [review queue](../review/README.md) to identify
 writing preferences. Test those preferences here on full pages.
 
 ## Subject under test
@@ -27,10 +27,12 @@ right check. The runner uses no tool traces, prose judge or model API.
 
 ## Cases
 
-[sources.json](sources.json) holds 12 fictional tasks. Each has a unique
+[sources.json](sources.json) holds 15 fictional tasks. Each has a unique
 `id`, a `title`, a `reader`, a `source`, a `question` and three reference
 `answers`. Eleven come from earlier writing trials. Book Returns adds a
-comparison that also requires exact counts. All are development cases.
+comparison that also requires exact counts. Trail Survey Results and
+Resetting a Field Recorder test how writers group facts. Receiving Prints
+for Framing tests an optional step. All are development cases.
 
 Give writers only their own `input` from `packets`. The source hash covers
 that exact UTF-8 string, including its title and audience. Give readers
@@ -42,13 +44,17 @@ for grading after each reader records an answer.
 | Measure | Evidence | Pass condition |
 | --- | --- | --- |
 | Complete run | Selected exports | Each selected ID has a valid, nonempty page with its original title and input hash. |
-| Structure | Saved Docs blocks | Each named check finds its full pattern within one group of siblings. |
+| Structure | Saved Docs blocks | Each named check finds its full pattern within one group of siblings and their direct children. |
 | Task success | Blind reader response | Score each of the three answers separately. Allow equivalent wording. Require all facts in that answer and no contradiction. |
 
 Keep the accepted version as the control. Record unsupported claims,
 missing facts and any exposure of private information separately.
-The quilt task has reader questions only. Counting bullets cannot prove
-that the page explains the digits correctly.
+The trail check looks for two adjacent bullets with two direct bullet
+children each. The recorder check looks for two adjacent bullets inside
+one callout. Readers check which details support each outcome and whether
+the warning explains both consequences. The quilt and framing tasks have
+reader questions only. For framing, check what the clerk does on each
+path and where both paths resume the same work.
 
 ## Running
 

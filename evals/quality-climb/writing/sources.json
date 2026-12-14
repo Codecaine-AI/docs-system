@@ -142,5 +142,41 @@
       "Enter zero for West. A blank means the branch has yet to report.",
       "If a count differs, leave the report open and ask that branch to check its record."
     ]
+  },
+  {
+    "id": "trail-survey",
+    "title": "Trail Survey Results",
+    "reader": "a park host advising walkers after the morning inspection",
+    "source": "The crew inspected both trails after last night's rain. The ridge trail reopened this morning. The crew cleared the fallen pine at marker 3 and replaced the missing boards on the footbridge. The marsh trail remains closed. Water still covers the south end of the boardwalk and the handrail is loose at the north entrance. Both entrances lead to the same boardwalk.",
+    "question": "Which trail can I recommend today and what two repairs made it usable? Can walkers enter the other trail from the north to avoid the water? What did the crew find at each end?",
+    "answers": [
+      "Recommend the ridge trail. The crew cleared the pine at marker 3 and replaced the missing footbridge boards.",
+      "The marsh trail is closed, including the north entrance.",
+      "The north entrance has a loose handrail and water covers the south end of the boardwalk."
+    ]
+  },
+  {
+    "id": "resetting-a-field-recorder",
+    "title": "Resetting a Field Recorder",
+    "reader": "a sound technician preparing a shared recorder for the next crew",
+    "source": "After a recording session, dock the recorder and select Copy session. The dock lists each take as it arrives. Wait for Copy complete before you select Reset for next crew. Reset permanently erases every take on the recorder. It also cancels any copy still in progress, even if the dock already lists the take. The dock keeps finished copies. After the reset, check that the recorder shows New session before handing it over.",
+    "question": "The dock lists the last take but still says Copying. When can I reset the recorder? If I reset now, what happens to the original takes and to the copies on the dock?",
+    "answers": [
+      "Wait for Copy complete. Seeing the last take on the list is insufficient.",
+      "Reset permanently erases all original takes on the recorder.",
+      "Reset cancels the copy in progress. The dock keeps completed copies."
+    ]
+  },
+  {
+    "id": "framing-counter",
+    "title": "Receiving Prints for Framing",
+    "reader": "a framing clerk taking a print into the workshop",
+    "source": "Open a work order and record the print dimensions. Ask whether the customer wants a mat. If they do, show the mat samples and enter the chosen color on the work order. Leave the color field blank for a print without a mat. Every order needs a frame. Once the mat choice is settled, choose a frame with the customer and enter its stock number. Read back the order and get the customer's signature before moving the print to the workshop.",
+    "question": "One customer wants a mat and another declines. What do I show and record for the first customer? What do I skip or leave blank for the second? What do I do next for both orders before taking the prints to the workshop?",
+    "answers": [
+      "For a mat, show the samples and enter the chosen color.",
+      "Without a mat, skip the samples and leave the color field blank.",
+      "For both orders, choose a frame with the customer, enter its stock number, read back the order and get a signature before moving the print."
+    ]
   }
 ]

@@ -5,6 +5,7 @@ export interface Fragment {
   props: DocBlock["props"]
   text?: string
   asset?: unknown
+  children?: Fragment[]
 }
 
 export interface Comparison {
@@ -20,5 +21,6 @@ export const block = (type: Fragment["type"], props: Fragment["props"], text?: s
 export const p = (text: string) => block("paragraph", {}, text)
 export const h = (text: string) => block("heading", { level: 2 }, text)
 export const bullet = (text: string) => block("list-item", { ordered: false }, text)
+export const group = (parent: Fragment, ...children: Fragment[]): Fragment => ({ ...parent, children })
 export const table = (columns: string[], rows: string[][]) => block("structured-table", { columns, rows })
 export const code = (text: string, language = "text") => block("code", { language }, text)

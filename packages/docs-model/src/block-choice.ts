@@ -58,7 +58,10 @@ export const TASK_ROLE_RULE = "On a page for several roles, keep the task headin
 export const CONFIRMATION_RULE = "If a confirmation proves only part of the result, add an info callout immediately after the steps. Say what it confirms and what it cannot prove. If the source gives a way to check the active setting, give that check its own heading after the callout.";
 export const TABLE_COMPARISON_RULE = "If a setting affects only new items, use a before-and-after table. Show which setting applies by creation time. Explain a worked example that spans rows once below the table. For similar fields on one screen, use one table row per field with its exact label and meaning. If comparing fields determines the next action, use bullets below the table. Bold each condition, then give the action.";
 export const CONFIG_EXAMPLE_RULE = "If saved settings take effect later, say when they take effect before the first setup step. For short configuration examples, give each supported case a label and a complete code block readers can copy as is. Apply any omissions in the example itself.";
-export const TABLE_RULE = "Use a table for a lookup across the same fields. Prefer a list or dedicated block when it suffices.";
+export const OUTCOME_LIST_RULE = "For a breakdown, state the total or main result first. Give each outcome a bullet. Nest its details under that bullet.";
+export const CALLOUT_LIST_RULE = "Keep a warning and its precaution together as two list-item children of one callout.";
+export const OPTIONAL_PATH_RULE = "Show where an optional step branches off and where the two paths rejoin.";
+export const TABLE_RULE = "Use a table for a lookup across the same fields. Put shared units in column headers. Prefer a list or dedicated block when it suffices.";
 
 /** Better shapes for content that a writer often puts in a table, in the words of the Block Choice Map. */
 export const TABLE_ALTERNATIVES: readonly string[] = [
@@ -91,7 +94,7 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
           {
             id: "flow",
             shape: "Ordered steps, decisions, and branches",
-            useWhen: `Show paths that split, rejoin or loop. Label each exit with its condition and any exact flag value it sets. Pair a fallback order with one short takeaway. Put a note on fatal errors next to a retry loop. If labels need zoom, enlarge the decision and outline the surrounding stages. ${NARROW_FLOW_RULE}`,
+            useWhen: `Show paths that split, rejoin or loop. ${OPTIONAL_PATH_RULE} Label each exit with its condition and any exact flag value it sets. Pair a fallback order with one short takeaway. Put a note on fatal errors next to a retry loop. If labels need zoom, enlarge the decision and outline the surrounding stages. ${NARROW_FLOW_RULE}`,
             notFor: "Calls and returns between participants over time (use sequence).",
             guideTopic: "flow",
           },
@@ -241,7 +244,7 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
       {
         block: "process-outline",
         shape: "Expected execution workflow with phases and actor-action steps",
-        useWhen: "Name the actor at each stage in order. Keep local retries and exceptions under the step they affect. Draw loops across stages and paths that rejoin with canvas instead.",
+        useWhen: "Group consecutive steps by role when work changes hands. Keep local retries and exceptions under the step they affect. Draw loops across stages and paths that rejoin with canvas instead.",
         notFor: "User-followed procedures (use numbered list-item) or exact function calls (use call-stack).",
       },
       {
@@ -326,13 +329,13 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
       {
         block: "list-item",
         shape: "Short fact bullets, numbered reader steps, or task checklists",
-        useWhen: `List up to 5 related facts, number sequential human steps, or track open/done checklist tasks. ${TASK_ROLE_RULE}`,
+        useWhen: `List up to 5 related facts, number sequential human steps, or track open/done checklist tasks. ${OUTCOME_LIST_RULE} ${TASK_ROLE_RULE}`,
         notFor: "Multi-column comparisons (use structured-table) or system execution traces (use process-outline).",
       },
       {
         block: "callout",
         shape: "One high-signal takeaway, warning, or constraint",
-        useWhen: `Highlight one critical fact in 1 or 2 sentences. ${CONFIRMATION_RULE}`,
+        useWhen: `Highlight one message in 1 or 2 sentences. ${CALLOUT_LIST_RULE} ${CONFIRMATION_RULE}`,
       },
       {
         block: "divider",

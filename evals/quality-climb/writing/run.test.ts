@@ -39,6 +39,70 @@ test("every source has a unique writer packet with no answer key or reader quest
 })
 
 describe("evidence is local to the relevant blocks", () => {
+  test("each adjacent outcome owns its own pair of nonempty bullets", () => {
+    const [open, closed, pine, boards, water, rail] = ["open", "closed", "pine", "boards", "water", "rail"]
+      .map(id => block(id, "list-item", id))
+    const doc = page([open, closed, pine, boards, water, rail])
+    doc.blocks.root.children = ["open", "closed"]
+    open.children = ["pine", "boards"]
+    closed.children = ["water", "rail"]
+    const result = () => evaluate("trail-survey", doc)[0]
+    expect(result().blocks).toEqual(["open", "pine", "boards", "closed", "water", "rail"])
+    const other = block("other", "callout", "Other section")
+    doc.blocks.other = other
+    doc.blocks.root.children = ["open", "other"]
+    other.children = ["closed"]
+    expect(result().passed).toBe(false)
+    other.children = []
+    doc.blocks.root.children = ["open", "closed", "other"]
+    open.props.ordered = true
+    expect(result().passed).toBe(false)
+    open.props = {}
+    rail.props.checked = false
+    expect(result().passed).toBe(false)
+    rail.props = {}
+    pine.text = [{ insert: " " }]
+    expect(result().passed).toBe(false)
+    pine.text = [{ insert: "pine" }]
+    open.children.push("water")
+    closed.children = ["rail"]
+    expect(result().passed).toBe(false)
+    doc.blocks.root.children = ["open", "pine", "boards", "closed", "water", "rail", "other"]
+    open.children = []
+    closed.children = []
+    expect(result().passed).toBe(false)
+  })
+
+  test("both facts must be direct bullet children of the same callout", () => {
+    const note = block("note", "callout", "Before reset", { tone: "warning" })
+    const erase = block("erase", "list-item", "Originals are erased.")
+    const cancel = block("cancel", "list-item", "Copies in progress stop.")
+    const doc = page([note, erase, cancel])
+    const result = () => evaluate("resetting-a-field-recorder", doc)[0]
+    expect(result().passed).toBe(false)
+    doc.blocks.root.children = ["note"]
+    note.children = ["erase", "cancel"]
+    expect(result().blocks).toEqual(["note", "erase", "cancel"])
+    cancel.props.ordered = true
+    expect(result().passed).toBe(false)
+    cancel.props = {}
+    cancel.text = [{ insert: " " }]
+    expect(result().passed).toBe(false)
+    cancel.text = [{ insert: "• Copies in progress stop." }]
+    cancel.type = "paragraph"
+    expect(result().passed).toBe(false)
+    cancel.type = "list-item"
+    note.children = ["erase"]
+    erase.children = ["cancel"]
+    expect(result().passed).toBe(false)
+  })
+
+  test("readers alone distinguish a shared framing step from a missed rejoin", () => {
+    for (const value of ["Choose a frame for every order.", "Choose a frame only for orders with mats."]) {
+      expect(evaluate("framing-counter", page([block("step", "paragraph", value)]))).toEqual([])
+    }
+  })
+
   test("bars preserve each exact count, including zero, in any order", () => {
     const passes = (values: number[], orientation = "horizontal") => {
       const chart = block("counts", "chart", "", {

@@ -61,6 +61,8 @@ try {
 
   const groups = page.locator(".group")
   const size = await groups.count()
+  const catalog = JSON.parse(await page.locator("#catalog").textContent())
+  assert.equal(size, catalog.length)
   assert.ok(size > 0)
   for (const width of [1140, 390]) {
     await page.setViewportSize({ width, height: 800 })
@@ -82,6 +84,13 @@ try {
         })
         assert.deepEqual(issues, [], JSON.stringify({ width, batch, pair, issues }))
         assert.equal(await page.locator(".pane:visible:has([data-block-id])").count(), 2)
+        // A child list drawn below the callout would make these alternatives identical.
+        const { A, B } = catalog[batch].pairs[pair]
+        const expected = [A, B].map(({ doc }) => Object.values(doc.blocks)
+          .filter(block => block.type === "callout").flatMap(block => block.children))
+        const rendered = await page.locator(".pane").evaluateAll(panes =>
+          panes.map(pane => Array.from(pane.querySelectorAll("aside [data-block-id]"), el => el.dataset.blockId)))
+        assert.deepEqual(rendered, expected)
       }
       await click("Queue")
     }

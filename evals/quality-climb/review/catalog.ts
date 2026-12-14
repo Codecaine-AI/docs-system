@@ -10,6 +10,9 @@ import { charts } from "./cases/charts"
 import { media } from "./cases/media"
 import { handoff, writing } from "./cases/writing"
 import { support } from "./cases/support"
+import { details } from "./cases/details"
+import { branches } from "./cases/branches"
+import { reading } from "./cases/reading"
 
 const groups: [string, string, Comparison[]][] = [
   ["systems", "Workflows and system structure", systems],
@@ -20,6 +23,9 @@ const groups: [string, string, Comparison[]][] = [
   ["media", "Screenshots and captions", media],
   ["support", "Setup and troubleshooting", support],
   ["handoff", "Editing and publishing", handoff],
+  ["details", "Warnings, results and examples", details],
+  ["branches", "Decisions and optional steps", branches],
+  ["reading", "Reading charts, roles and measurements", reading],
 ]
 
 function page(id: string, parts: Fragment[]) {
@@ -27,8 +33,7 @@ function page(id: string, parts: Fragment[]) {
   const blocks: Record<string, DocBlock> = { root }
   const assets: Record<string, unknown> = Object.create(null)
   if (!parts.length) throw Error("Empty option " + id)
-  for (const [index, { type, props, text, asset }] of parts.entries()) {
-    const key = id + "-" + index
+  function add(parent: DocBlock, key: string, { type, props, text, asset, children }: Fragment) {
     const problems = checkStateProps(type, props)
     if (problems.length) throw Error(key + ": " + JSON.stringify(problems))
     if (type === "html" || type === "app-embed" || type === "video") throw Error("Unsupported embed " + key)
@@ -37,8 +42,10 @@ function page(id: string, parts: Fragment[]) {
     if (type === "image-grid") Object.assign(assets, asset)
     else if (asset !== undefined) assets[String(props.src)] = asset
     blocks[key] = { id: key, type, props, children: [], ...(text === undefined ? {} : { text: [{ insert: text }] }) }
-    root.children.push(key)
+    parent.children.push(key)
+    children?.forEach((child, index) => add(blocks[key], key + "-" + index, child))
   }
+  parts.forEach((part, index) => add(root, id + "-" + index, part))
   const checked = validateDocDocument({ schemaVersion: 1, id, title: id, root: "root", blocks })
   if (!checked.ok) throw Error(JSON.stringify(checked.issues))
   return { doc: checked.document, assets }

@@ -107,11 +107,21 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
         expect(text).toMatch(/confirmation proves only part.*info callout immediately after the steps.*what it confirms and what it cannot prove/);
         expect(text).toMatch(/If the source gives a way to check the active setting.*own heading after the callout/);
       }
+      for (const text of [visuals, listItem]) {
+        expect(text).toMatch(/total or main result first.*outcome a bullet.*Nest its details under that bullet/);
+      }
+      for (const text of [visuals, callout]) {
+        expect(text).toContain("warning and its precaution together as two list-item children of one callout");
+      }
+      for (const text of [visuals, catalog, canvas]) {
+        expect(text).toMatch(/optional step branches off.*two paths rejoin/);
+      }
       const tableEntry = catalogLines.find((line) => line.includes("`structured-table` for "));
       // Repeating the full table guidance in the component summary can exceed the client display limit.
       expect(catalog.match(/worked example that spans rows/g)).toHaveLength(1);
       expect(catalog.match(/lookup and a decision path/g)).toHaveLength(1);
       for (const text of [visuals, tableEntry, table]) {
+        expect(text).toContain("Put shared units in column headers");
         expect(text).toMatch(/If a setting affects only new items.*before-and-after table.*which setting applies by creation time/);
         expect(text).toMatch(/worked example that spans rows once below the table/);
         expect(text).toMatch(/similar fields on one screen.*one table row per field.*exact label and meaning/);
