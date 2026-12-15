@@ -179,7 +179,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Use bars to compare categories. To show exact counts as well, use horizontal bars with one series."
+          "insert": "Use bars to compare categories. Select the orientation that keeps the names readable. Horizontal bars with one series show every value."
         }
       ],
       "children": []

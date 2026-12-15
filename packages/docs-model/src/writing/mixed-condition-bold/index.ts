@@ -27,7 +27,7 @@ export const mixedConditionBoldRule: LintRule = {
   enforcement: [],
   applicability: "Simple bullets below a structured table, with an optional lead paragraph and at least one fully bold If condition",
   exclusions: ["Ordered lists, checklists and nested items", "Conditions with code, references or links"],
-  suggestion: "Bold each condition and keep its action beside it.",
+  suggestion: "Use the same emphasis for each condition. Keep its action beside it.",
   check: ({ document, blocks }) => {
     const matches: RuleMatch[] = [];
     for (const parent of [document.blocks[document.root], ...blocks]) {

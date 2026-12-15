@@ -17,7 +17,7 @@ The remote cache cut each package build by more than half.
 
 ## When to Use
 
-Use bars to compare categories. To show exact counts as well, use horizontal bars with one series.
+Use bars to compare categories. Select the orientation that keeps the names readable. Horizontal bars with one series show every value.
 
 - **Best For**
 

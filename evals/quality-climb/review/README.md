@@ -135,6 +135,10 @@ and four chart examples in batch 31 use illustrations.
 
 ## Use the results
 
+The [audit](audit.ts) records the guidance and checks at the time each
+comparison was planned. Use the [writer evaluation](../writing/README.md)
+for the current checks. Keep the published cases and their revisions stable.
+
 A preference tells you which page someone chose. To check what they understood,
 ask them to do the task before you ask which version they prefer.
 

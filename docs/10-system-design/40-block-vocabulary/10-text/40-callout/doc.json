@@ -762,7 +762,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Keep the body to one or two sentences, the labeled fact itself."
+          "insert": "Keep the callout about one message. Use at most two sentences in the body, including bullets."
         }
       ],
       "children": [
@@ -776,16 +776,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Mechanics, rationale, history, and examples go in a section after the callout, under a "
-        },
-        {
-          "insert": "heading",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " of level 2 or 3."
+          "insert": "Keep one or two short bullets inside a titled callout when they support its message."
         }
       ],
       "children": []
@@ -796,7 +787,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A callout that scrolls is a section wearing a border."
+          "insert": "Put longer instructions and other topics outside the callout."
         }
       ],
       "children": []
