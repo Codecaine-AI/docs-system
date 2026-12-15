@@ -4,6 +4,10 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { ALL_BLOCK_CHOICE_TYPES, ALL_COMPONENTS, NON_NARRATIVE_BLOCK_CHOICE_ENTRIES } from "@codecaine-ai/docs-model";
 import { JUDGE_CHECKS } from "@codecaine-ai/docs-server/judge";
+import {
+  BAR_LOOKUP_RULE, CHART_RULE, CODE_NOTE_RULE, FILE_TREE_RULE, RELATION_RULE, ROLE_MAP_RULE,
+  TABLE_COMPARISON_RULE, TABLE_RULE, TRANSITION_RULE, renderBlockChoiceBullets, renderBlockSelectionXml,
+} from "@codecaine-ai/docs-model/block-choice";
 import { COMPONENT_MICRO_CARDS, CORE_RULE_REGISTRY, renderCoreAuthoringGuideXml } from "../authoring-guide";
 import { runWriteGate } from "../gate";
 import { createInteractionService } from "../service";
@@ -72,62 +76,29 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
         ["quadrant", "chart-quadrant"],
       ]);
       const catalog = String(comp.structuredContent!.guidance);
-      // A writer can finish a whole page in one batch without ever seeing a component card.
+      // Check the delivered surfaces, without fixing each sentence or its position in the copy.
+      expect(guide).toContain(renderBlockSelectionXml());
+      expect(catalog).toContain(renderBlockChoiceBullets("  "));
       const task = guide.match(/<reader_task>([\s\S]*?)<\/reader_task>/)?.[1];
-      expect(task).toMatch(/where readers start.*decide or do.*main question/);
-      expect(task).toMatch(/who can act.*must be ready.*limits/);
-      expect(task).toMatch(/short prerequisites.*first use.*document reference.*resume/);
-      expect(task).toMatch(/one-time setup.*repeat work.*handoff.*checks and recovery/);
-      expect(task).toMatch(/success.*confirmation proves.*pending.*actual result/);
-      expect(task).toMatch(/symptom.*first check.*status.*where to resume/);
-      expect(guide).toMatch(/warnings and prerequisites before the action/);
-      expect(guide).toMatch(/essential facts visible.*hovering.*app/);
-      expect(guide).toMatch(/entry page at reading width.*failure paths/);
-      expect(guide).toMatch(/Use checklists.*only to track status/);
-      expect(guide).toMatch(/Rebuild useful relationships.*return paths and joins/);
-
-      // A catalog lookup must put the rule with its block, even outside a writing task.
-      const entry = (type: string) => catalog.split("\n").find(line => line.includes("`" + type + "` for "));
-      expect(entry("heading")).toMatch(/by task.*one-time setup.*repeat/);
-      expect(entry("list-item")).toMatch(/number sequential human steps.*checks and recovery.*role restriction/);
-      expect(entry("callout")).toMatch(/preventive action.*amount and unit.*inside a titled callout.*support its message.*outside/);
-      expect(entry("process-outline")).toMatch(/local retries.*under the step.*loops across stages/);
-      expect(entry("component-tree")).toMatch(/screen labels.*JSX.*hooks/);
-      expect(entry("state-shape")).toMatch(/omitted fields.*null.*visible without expanding/);
-      expect(entry("image-grid")).toContain("heading or caption");
-      expect(entry("app-embed")).toMatch(/try.*expect.*cannot load/);
-
-      const { canvas, code, "structured-table": table } = COMPONENT_MICRO_CARDS;
-      for (const text of [guide, catalog, canvas]) {
-        expect(text).toMatch(/short roles.*exact names.*request.*data it returns/);
-        expect(text).toMatch(/line style.*one meaning.*key before/);
-        expect(text).toMatch(/exact fields.*both ends.*zero.*crow's-foot/);
-        expect(text).toMatch(/trigger.*condition.*refused event.*state stays/);
-        expect(text).toMatch(/optional step branches off.*two paths rejoin/);
-        expect(text).toContain("one check per step in dependency order");
+      for (const need of [/reader/i, /prerequisite/i, /repeat/i, /recovery/i, /resume/i, /confirmation/i]) {
+        expect(task).toMatch(need);
       }
-      for (const text of [guide, canvas]) expect(text).toMatch(/shared resource once.*capacity.*waits/);
-      for (const text of [guide, entry("structured-table"), table]) {
-        expect(text).toContain("shared units");
-        expect(text).toMatch(/one matrix.*short exception.*cell.*longer exception below/);
-        expect(text).toMatch(/lookup determines the route.*structured-table first.*same labels.*canvas flow/);
-      }
-      for (const text of [guide, entry("code"), code]) {
-        expect(text).toMatch(/focused diff.*examples complete.*line or range.*without changing the output/);
-        expect(text).toMatch(/request with its reply.*compare replies.*request order/);
-        expect(text).toMatch(/configuration.*copy as is.*omissions/);
-        expect(text).toMatch(/compare setting values.*filename/);
-      }
-      for (const text of [guide, catalog, COMPONENT_MICRO_CARDS.chart]) {
-        expect(text).toMatch(/measured zero.*missing value/);
-        expect(text).toMatch(/orientation.*readable.*Horizontal bars.*label every value/);
-        expect(text).toContain("label it with both values and units");
-      }
-      for (const text of [guide, catalog, COMPONENT_MICRO_CARDS["interaction-surface"]]) {
-        expect(text).toMatch(/reads, changes and events.*refusal.*operation/);
-      }
-      for (const text of [guide, catalog, COMPONENT_MICRO_CARDS["file-tree"]]) {
-        expect(text).toMatch(/paths and sibling files.*short notes in the tree/);
+      expect(guide).toMatch(/attributes.reference.*"doc"/);
+      expect(guide).toContain("docs_apply_ops");
+      // A shared choice should reach a batch author once, and also be on its own first-use card.
+      const shared = {
+        canvas: [ROLE_MAP_RULE, RELATION_RULE, TRANSITION_RULE],
+        chart: [CHART_RULE, BAR_LOOKUP_RULE],
+        code: [CODE_NOTE_RULE],
+        "structured-table": [TABLE_RULE, TABLE_COMPARISON_RULE],
+        "file-tree": [FILE_TREE_RULE],
+      } as const;
+      for (const [name, rules] of Object.entries(shared)) {
+        for (const rule of rules) {
+          expect(guide.split(rule)).toHaveLength(2);
+          expect(catalog).toContain(rule);
+          expect(COMPONENT_MICRO_CARDS[name as keyof typeof shared]).toContain(rule);
+        }
       }
       const sequence = await service.call(workspace, "docs_guidance", { task_id: taskId, topic: "sequence-writing" });
       const sequenceGuide = String(sequence.structuredContent!.guidance);

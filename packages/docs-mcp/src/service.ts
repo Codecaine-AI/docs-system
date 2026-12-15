@@ -456,7 +456,8 @@ export function createInteractionService(options: { env?: Env; managed?: boolean
     if(typeof args.component==='string'){
      const component=snapshot.components.find((c:any)=>c.name===args.component||c.ownedTypes?.includes(args.component));
      if(!component)return yield* refuse(`Unknown component ${args.component}`);
-     return reply({ok:true,snapshot_id:snapshot.snapshotId,component,reference:servedText(snapshot.componentReferences[component.name]!)});
+     const reference=reply({ok:true,snapshot_id:snapshot.snapshotId,component,reference:servedText(snapshot.componentReferences[component.name]!)});
+     return withMicroCard(reference,task,args.component);
     }
     const topics=guidanceTopics(snapshot);
     if(args.topic===undefined)return reply({ok:true,snapshot_id:snapshot.snapshotId,topics:topicIndex(topics),next:GUIDANCE_INDEX_NEXT});
@@ -488,6 +489,15 @@ export function createInteractionService(options: { env?: Env; managed?: boolean
     }
     if(unread)return yield* refuse(GATE_REFUSALS[unread]??SEQUENCE_WRITING_REFUSAL);
     const executed=yield* attempt(()=>tool.execute(toolArgs,{taskId}));
+    // The batch tool is the preferred full-page write. Deliver each new block's
+    // card once in insertion order, after the envelope and any inline renders.
+    if(name==='docs_apply_ops'&&Array.isArray(toolArgs.ops)){
+     let result=executed;
+     for(const op of toolArgs.ops){
+      if(op?.type==='insertBlock'&&typeof op.blockType==='string')result=withMicroCard(result,task,op.blockType);
+     }
+     return result;
+    }
     const cardName=name==='docs_insert'&&typeof toolArgs.type==='string'?toolArgs.type
       :name==='docs_component_create'&&typeof toolArgs.component==='string'?toolArgs.component
       :undefined;

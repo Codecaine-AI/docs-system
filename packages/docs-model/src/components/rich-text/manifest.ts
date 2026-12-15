@@ -9,7 +9,7 @@ export const manifest: ComponentManifest = {
   authoring: {
     whenToUse: [
       "Explain in paragraphs. Use headings for sections, numbers for steps and bullets for parallel facts.",
-      "Nest details, code and callouts under their item. Keep each callout to one message in one or two sentences. Title it only if the title adds a fact.",
+      "Nest details, code and callouts under their item. Keep each callout to one message. Its limit of two sentences includes the bullets. Omit a title that repeats the label or body.",
       "Set checked only for tasks readers mark open or done. Use docs_list_item_set_checked to change it.",
       "Use image for a single screenshot or illustration. Use video to show motion. Keep essential instructions beside the media in visible text.",
       "Compare angles, stages or before and after side by side in one image-grid. Give each image a heading or caption. Keep the explanation next to the grid.",

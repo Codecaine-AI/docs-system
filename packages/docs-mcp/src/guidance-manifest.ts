@@ -237,7 +237,7 @@ const DOCS_UNITS: readonly UnitSpec[] = [
       "### Shape-to-Block Lookup Table",
       "Keep plain orientation prose, short fact lists, and reader procedures in rich-text blocks",
       "Open a page in 1 to 4 sentences or orient a reader before a typed block",
-      "List up to 5 related facts, number sequential human steps, or track open/done checklist tasks",
+      "Use bullets for related facts, numbers for steps and checklists for status",
     ],
   },
   {

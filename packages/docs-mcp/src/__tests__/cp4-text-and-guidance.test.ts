@@ -179,6 +179,35 @@ describe("cp4 · Text, Page Checks, and 4-Layer XML Guidance", () => {
         task_id: taskId,
       });
       expect(secondCode.content.some((c) => c.type === "text" && c.text.includes("<code_card>"))).toBe(false);
+
+      // A fresh writing task can start with a multi-block batch. A stale
+      // attempt must not consume any cards before the successful write.
+      const batchId = (await service.call(workspace, "docs_begin", {})).structuredContent!.task_id;
+      const batch = (expected_hash: string) => service.call(workspace, "docs_apply_ops", {
+        project: projectId, task_id: batchId, path: "10-sample", expected_hash,
+        ops: ["code", "structured-table", "code"].map((blockType, index) => ({
+          type: "insertBlock", blockId: "added-" + index, blockType, parentId: "root", index: index + 2,
+          ...(blockType === "code"
+            ? { props: { language: "text" }, text: [{ insert: "state=" + index }] }
+            : { props: { columns: ["Name", "Count"], rows: [["North", "7"], ["South", "2"]] } }),
+        })),
+      });
+      const stale = await batch(hash);
+      expect(stale.isError).toBe(true);
+      const saved = await batch(String(secondCode.structuredContent!.hash));
+      expect(saved.isError).toBeUndefined();
+      expect(isAgentMutationEnvelope(saved.structuredContent)).toBe(true);
+      expect(saved.content.slice(-2)).toEqual([
+        { type: "text", text: COMPONENT_MICRO_CARDS.code },
+        { type: "text", text: COMPONENT_MICRO_CARDS["structured-table"] },
+      ]);
+      expect(saved.content.filter(c => c.type === "text" && c.text === COMPONENT_MICRO_CARDS.code)).toHaveLength(1);
+      const lookup = (component: string) => service.call(workspace, "docs_guidance", { task_id: batchId, component });
+      expect((await lookup("code")).content).toHaveLength(1);
+      // A writer can also request the card before any write, including for a rich-text subtype.
+      const picture = await lookup("image");
+      expect(picture.content.at(-1)).toEqual({ type: "text", text: COMPONENT_MICRO_CARDS.image });
+      expect((await lookup("image")).content).toHaveLength(1);
     } finally {
       await service.close();
       rmSync(workspace, { recursive: true, force: true });
