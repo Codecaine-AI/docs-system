@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { isAgentMutationEnvelope, type DocDocument } from "@codecaine-ai/docs-model";
+import { applyOps, isAgentMutationEnvelope, isDocBlockType, type DocDocument, type DocOp } from "@codecaine-ai/docs-model";
 import {
   COMPONENT_MICRO_CARDS,
   CORE_RULE_REGISTRY,
@@ -54,6 +54,28 @@ describe("cp4 · Text, Page Checks, and 4-Layer XML Guidance", () => {
     expect(INSTRUCTIONS).toMatch(/reader’s main question.*prerequisites.*checks and recovery/);
     expect(INSTRUCTIONS.split("\n").length).toBeLessThanOrEqual(12);
     expect(Buffer.byteLength(INSTRUCTIONS, "utf8")).toBeLessThanOrEqual(800);
+  });
+
+  test("a writer can use the startup examples as insertBlock props in one batch", () => {
+    const examples = renderCoreAuthoringGuideXml().matchAll(/<props blockType="([^"]+)" use="([^"]+)">(.+?)<\/props>/g);
+    const ops = Array.from(examples, ([, blockType, use, json], index): DocOp => {
+      if (!isDocBlockType(blockType)) throw new Error(`Unknown example block ${blockType}`);
+      return {
+        type: "insertBlock", blockType, blockId: use.replaceAll(" ", "-"), props: JSON.parse(json),
+        parentId: "root", index, text: [{ insert: blockType === "code" ? "a\nb\nc\nd" : "Example" }],
+      };
+    });
+    const result = applyOps({
+      schemaVersion: 1, id: "examples", root: "root",
+      blocks: { root: { id: "root", type: "paragraph", props: {}, children: [] } },
+    }, ops);
+    if (!result.ok) throw new Error(JSON.stringify(result.issues));
+    const { blocks } = result.doc;
+    expect(blocks.bullet.props).toEqual({});
+    expect(blocks.step.props.ordered).toBe(true);
+    expect(blocks["open-task"].props.checked).toBe(false);
+    expect(blocks.warning.props.tone).toBe("warning");
+    expect(blocks["line-note"].props.annotations).toHaveLength(1);
   });
 
   test("gate runs STE rules + page density rules with one owner per rule", async () => {
