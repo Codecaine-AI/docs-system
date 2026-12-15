@@ -1,8 +1,12 @@
 import { describe, expect, test } from "bun:test"
+import { mkdtemp, rm, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import type { DocBlock, DocDocument } from "@codecaine-ai/docs-model"
-import { checks, evaluate } from "./checks"
-import { compare, packets, questions, scorePage } from "./run"
-import sources from "./sources.json"
+import { checks, evaluate, exchanges } from "./checks"
+import { compare, gradeReaders, packets, questions, scorePage, sources } from "./run"
+import development from "./sources.json"
+import transfer from "./reader-sources.json"
 
 function block(id: string, type: DocBlock["type"], value = "", props: DocBlock["props"] = {}): DocBlock {
   return { id, type, props, text: [{ insert: value }], children: [] }
@@ -38,14 +42,13 @@ test("every source has a unique writer packet with no answer key or reader quest
     for (const rule of Object.values(checks[packet.id])) {
       if ("code" in rule) expect(sources[i].source).toContain(rule.code)
       if (rule.kind === "exchanges") {
-        expect(Object.keys(rule.pairs)).toHaveLength(3)
-        expect(new Set(Object.values(rule.pairs)).size).toBe(3)
-        for (const [request, response] of Object.entries(rule.pairs)) {
-          expect(sources[i].source.split("\n\n")).toContain(request + "\n" + response)
-        }
+        // Each exchange is one paragraph of the source log. The rule keeps the log order.
+        const log = rule.pairs.map(({ request, response }) => request + "\n" + response)
+        expect(sources[i].source.split("\n\n").filter(part => log.includes(part))).toEqual(log)
       }
+      if (rule.kind === "field-label") expect(sources[i].source).toContain(rule.label)
       if (rule.kind === "file-tree") for (const path of rule.paths) expect(sources[i].source).toContain(path)
-      if (rule.kind === "capacity") expect(sources[i].source).toContain(rule.liters + " L")
+      if (rule.kind === "quantity") expect(sources[i].source).toContain(rule.value + " " + rule.unit)
       if (rule.kind === "ini-diff") {
         expect(sources[i].source).toContain(rule.section + "\n" + rule.before)
         expect(sources[i].source).toContain(rule.after)
@@ -65,46 +68,136 @@ test("every source has a unique writer packet with no answer key or reader quest
   }
 })
 
+test("routine runs keep transfer subjects separate and leave those results to readers", () => {
+  const input = (...args: string[]) => {
+    const result = Bun.spawnSync([process.execPath, join(import.meta.dir, "run.ts"), "packets", ...args])
+    expect(result.exitCode).toBe(0)
+    return JSON.parse(result.stdout.toString()).map(({ id }: { id: string }) => id)
+  }
+  expect(input()).toEqual(development.map(s => s.id))
+  expect(input("--transfer")).toEqual(transfer.map(s => s.id))
+  for (const { id } of transfer) expect(checks[id]).toEqual({})
+})
+
 describe("evidence is local to the relevant blocks", () => {
-  test("two headed groups preserve each exchange once in a shared order", () => {
-    const a = block("a", "heading", "A", { level: 2 })
-    const b = block("b", "heading", "B", { level: 2 })
+  test("each request keeps its exact reply, grouped by tank or by direction", () => {
+    const [a, b, c] = ["a", "b", "c"].map(id => block(id, "heading", id.toUpperCase(), { level: 2 }))
     const requests = ["GET /tanks/kelp", "GET /tanks/reef", "GET /tanks/brook"]
     const replies = ['{"celsius":16}', '{"celsius":26}', '{"celsius":12}']
     const q = requests.map((line, i) => block("q" + i, "code", line))
     const r = replies.map((line, i) => block("r" + i, "code", line))
     const allQ = block("allQ", "code", requests.join("\n"))
     const allR = block("allR", "code", replies.join("\n"))
+    const log = block("log", "code", requests.map((line, i) => line + "\n" + replies[i]).join("\n\n") + "\n")
     const score = (...blocks: DocBlock[]) => scoreBlock("aquarium-readings", ...blocks)
-    expect(score(a, allQ, b, allR).blocks).toEqual(["a", "allQ", "b", "allR"])
-    expect(score(a, q[2], q[0], q[1], b, r[2], r[0], r[1]).blocks)
-      .toEqual(["a", "q2", "q0", "q1", "b", "r2", "r0", "r1"])
-    expect(score(a, ...q, b, allR).passed).toBe(true)
+    // The same three facts in each layout: kelp 16, reef 26 and brook 12.
+    expect(score(a, allQ, b, allR).blocks).toEqual(["allQ", "allR"])
+    expect(score(a, q[2], q[0], q[1], b, r[2], r[0], r[1]).blocks).toEqual(["q2", "q0", "q1", "r2", "r0", "r1"])
+    expect(score(a, q[0], r[0], b, q[1], r[1], c, q[2], r[2]).blocks).toEqual(["q0", "r0", "q1", "r1", "q2", "r2"])
     for (const blocks of [
-      [a, allQ, b, r[1], r[0], r[2]], [a, allQ, b, r[0], r[1]],
-      [a, q[0], q[1], b, allR], [a, allQ, b, allR, r[0]], [q[0], a, allQ, b, allR],
+      [a, ...q, b, allR], [allQ, allR], [allQ, block("gap", "paragraph", "Replies, in request order."), allR],
+      [q[1], r[1], q[0], r[0], q[2], r[2]], [log], [a, q[1], r[1], b, q[0], q[2], c, r[0], r[2]],
+      // A code block with no line of the log is another example.
+      [block("setup", "code", "export TANK=kelp"), allQ, allR],
+    ]) expect(score(...blocks).passed).toBe(true)
+    for (const blocks of [
+      // A reply sits with the wrong request.
+      [a, allQ, b, r[1], r[0], r[2]], [q[0], r[1], q[1], r[0], q[2], r[2]],
+      // A reply, a request or a whole exchange is missing.
+      [a, allQ, b, r[0], r[1]], [a, q[0], q[1], b, allR], [q[0], r[0], q[1], r[1]],
+      // A reply, a request or a whole exchange appears twice.
+      [a, allQ, b, allR, r[0]], [q[0], a, allQ, b, allR], [log, q[0], r[0]],
       [a, allQ, b, block("dup", "code", [replies[0], replies[0], replies[2]].join("\n"))],
+      // One request has two different replies.
+      [log, q[0], r[1]],
+      // A reply loses a character, or its block gains a line that the log never had.
       [a, allQ, b, block("partial", "code", replies.join("\n").slice(0, -1))],
-      [a, q[0], r[0], q[1], b, r[1], q[2], r[2]],
-      [a, allQ, allR], [allQ, b, allR], [a, allQ, block("gap", "paragraph", "B"), allR],
+      [a, allQ, b, block("noted", "code", replies.join("\n") + "\n# coldest last")],
+      // A reply comes before its request, or a heading separates the two.
+      [r[0], q[0], q[1], r[1], q[2], r[2]], [a, q[0], r[0], q[1], b, r[1], q[2], r[2]],
     ]) expect(score(...blocks).passed).toBe(false)
+    // A request and its reply connect only under one parent.
     const item = block("item", "list-item", "Other")
-    const doc = page([a, allQ, item, b, allR])
-    doc.blocks.root.children = ["a", "allQ", "item"]
-    item.children = ["b", "allR"]
-    expect(evaluate("aquarium-readings", doc)[0].passed).toBe(false)
-    doc.blocks.root.children = ["a", "allQ", "b", "allR", "item"]
-    doc.blocks.q0 = q[0]
-    item.children = ["q0"]
-    expect(evaluate("aquarium-readings", doc)[0].passed).toBe(false)
+    const doc = page([a, b, allQ, allR, item, ...q, ...r])
+    const nest = (root: string[], children: string[]) => {
+      doc.blocks.root.children = root
+      item.children = children
+      return evaluate("aquarium-readings", doc)[0].passed
+    }
+    expect(nest(["item", "q1", "r1", "q2", "r2"], ["q0", "r0"])).toBe(true)
+    expect(nest(["a", "allQ", "item"], ["b", "allR"])).toBe(false)
+    expect(nest(["a", "allQ", "b", "allR", "item"], ["q0"])).toBe(false)
   })
 
-  test("only the exact liter capacity in a warning title counts", () => {
+  test("a retried request keeps the refusal before the reply to the second try", () => {
+    const lift = (bridge: string) => "POST /bridges/" + bridge + "/lifts"
+    const opened = "201 Created\nlift C-31 opens 09:10"
+    const refused = '409 Conflict\n{\n  "error": "span_closing",\n  "retry_after_s": 40\n}'
+    const retried = "201 Created\nlift P-12 opens 09:14"
+    const sent = [
+      { request: lift("curlew"), response: opened },
+      { request: lift("plover"), response: refused },
+      { request: lift("plover"), response: retried },
+    ]
+    const code = (id: string, ...parts: string[]) => block(id, "code", parts.join("\n\n"))
+    const h = (id: string) => block(id, "heading", id, { level: 2 })
+    const [curlew, plover, again] = [code("curlew", lift("curlew")), code("plover", lift("plover")), code("again", lift("plover"))]
+    const [ok, no, yes] = [code("ok", opened), code("no", refused), code("yes", retried)]
+    const asked = code("asked", lift("curlew"), lift("plover"), lift("plover"))
+    const shows = (...blocks: DocBlock[]) => exchanges(page(blocks), sent)?.map(found => found.id)
+    expect(shows(h("first"), curlew, ok, h("refused"), plover, no, h("second"), again, yes))
+      .toEqual(["curlew", "ok", "plover", "no", "again", "yes"])
+    expect(shows(h("requests"), asked, h("replies"), code("answered", opened, refused, retried))).toEqual(["asked", "answered"])
+    expect(shows(code("log", ...sent.map(entry => entry.request + "\n" + entry.response)))).toEqual(["log"])
+    // The page shows the repeated request once, with both replies in order below it.
+    expect(shows(curlew, ok, plover, no, yes)).toEqual(["curlew", "ok", "plover", "no", "yes"])
+    // A bare status line never claims the first line of a longer reply.
+    const twice = [{ request: lift("plover"), response: "409 Conflict" }, { request: lift("plover"), response: refused }]
+    expect(exchanges(page([plover, code("both", "409 Conflict", refused)]), twice)?.map(found => found.id)).toEqual(["plover", "both"])
+    for (const blocks of [
+      // The second try appears to fail: the two replies to one request exchange places.
+      [curlew, ok, plover, yes, again, no], [asked, ok, yes, no], [curlew, ok, plover, yes, no],
+      // The refusal sits with the bridge that opened.
+      [asked, no, ok, yes], [curlew, no, plover, ok, again, yes],
+      // The retry, or the refusal that caused it, is missing.
+      [curlew, ok, plover, no], [curlew, ok, plover, yes],
+      // The refusal has another wait, or the same data on one line.
+      [curlew, ok, plover, code("wait", refused.replace("40", "45")), again, yes],
+      [curlew, ok, plover, code("flat", '409 Conflict\n{"error":"span_closing","retry_after_s":40}'), again, yes],
+      // Two requests cannot share three replies, and a heading cuts the second reply from its request.
+      [code("once", lift("curlew"), lift("plover")), ok, no, yes], [curlew, ok, plover, no, h("later"), yes],
+    ]) expect(shows(...blocks)).toBeUndefined()
+    // Each try sits in its own step. The steps keep the order of the log.
+    const steps = ["one", "two"].map(id => block(id, "list-item", id, { ordered: true }))
+    const doc = page([curlew, ok, ...steps, plover, no, again, yes])
+    doc.blocks.root.children = ["curlew", "ok", "one", "two"]
+    steps[0].children = ["plover", "no"]
+    steps[1].children = ["again", "yes"]
+    expect(exchanges(doc, sent)?.map(found => found.id)).toEqual(["curlew", "ok", "plover", "no", "again", "yes"])
+    steps[0].children = ["again", "yes"]
+    steps[1].children = ["plover", "no"]
+    expect(exchanges(doc, sent)).toBeUndefined()
+  })
+
+  test("the bridge log keeps the refusal with the correct bridge and before its retry", () => {
+    const id = "bridge-lifts"
+    const [, opened, refused, retried] = sources.find(task => task.id === id)!.source.split("\n\n")
+    const score = (...parts: string[]) => scoreBlock(id, block("log", "code", parts.join("\n\n"), { language: "text" }))
+    expect(score(opened, refused, retried)).toMatchObject({ measure: "source", passed: true, blocks: ["log"] })
+    expect(score(opened, retried, refused).passed).toBe(false)
+    expect(score(opened, refused.replace("plover", "curlew"), retried).passed).toBe(false)
+    expect(score(opened, refused.replace("40", "45"), retried).passed).toBe(false)
+  })
+
+  test("an exact quantity can appear in a title, body, step or table cell", () => {
     const score = (title: string, tone = "warning") => scoreBlock("lemonade-dispenser",
-      block("limit", "callout", "Maximum 24 L", { title, tone }))
+      block("limit", "callout", "Keep the excess in the cooler.", { title, tone }))
     expect(score("Fill to 24 L.").blocks).toEqual(["limit"])
     expect(score("24\u00a0L maximum").passed).toBe(true)
-    expect(score("24 L", "info").passed).toBe(false)
+    expect(score("24 L", "info").passed).toBe(true)
+    expect(scoreBlock("lemonade-dispenser", block("body", "callout", "Maximum 24 L")).passed).toBe(true)
+    expect(scoreBlock("lemonade-dispenser", block("step", "list-item", "Use at most 24 L.")).passed).toBe(true)
+    expect(scoreBlock("lemonade-dispenser", table(["24 L"])).passed).toBe(true)
     for (const title of ["Limit", "24", "24 kg", "24 Liters", "24 L/min", "124 L", "024 L", "240 L",
       "1.24 L", "0,24 L", "24.5 L", "-24 L", "−24 L", "1/24 L", "A24 L"]) {
       expect(score(title).passed).toBe(false)
@@ -255,14 +348,20 @@ describe("evidence is local to the relevant blocks", () => {
     expect(evaluate("honey-counter", page([example, rule]))).toEqual([])
   })
 
-  test("a compact alert owns exactly one unordered bullet under its title", () => {
+  test("a compact alert keeps the rule in the body or a single child", () => {
     const alert = block("alert", "callout", "", { title: "Keep butterflies inside", tone: "warning" })
     const rule = block("rule", "list-item", "Wait for the inner door to close before opening the outer door.")
     const doc = page([alert, rule])
     const result = () => evaluate("butterfly-house", doc)[0]
     expect(result().passed).toBe(false)
     doc.blocks.root.children = ["alert"]
+    alert.text = rule.text
+    expect(result().blocks).toEqual(["alert"])
+    alert.text = []
     alert.children = ["rule"]
+    rule.type = "paragraph"
+    expect(result().blocks).toEqual(["alert", "rule"])
+    rule.type = "list-item"
     expect(result().blocks).toEqual(["alert", "rule"])
     alert.props.title = " "
     expect(result().passed).toBe(false)
@@ -284,6 +383,24 @@ describe("evidence is local to the relevant blocks", () => {
     rule.children = []
     rule.text = [{ insert: " " }]
     expect(result().passed).toBe(false)
+  })
+
+  test("output fidelity and the note on the affected range are separate observations", () => {
+    const id = "archive-intake"
+    const { sourceHash } = packets.find(p => p.id === id)!
+    const { title, source } = sources.find(s => s.id === id)!
+    const receipt = source.split("\n\n")[1]
+    const score = (lines: string[], value = receipt) => {
+      const annotations = lines.map(lines => ({ lines, note: "One inspection." }))
+      const doc = page([block("log", "code", value, { language: "text", annotations })], title)
+      return scorePage(id, { sourceHash, doc }).results.map(result => result.passed)
+    }
+    for (const span of ["3-5", "3,4,5", "3 – 5"]) expect(score([span])).toEqual([true, true])
+    for (const spans of [[], ["3-4"], ["2-5"], ["3,5"], ["3-5,7"], ["4", "3-5"]]) {
+      expect(score(spans)).toEqual([false, true])
+    }
+    expect(score(["3-5"], receipt.replace("bin=3 seal-open", "bin=3 ok"))).toEqual([false, false])
+    expect(score(["3-5"], receipt + "\n# hold")).toEqual([false, false])
   })
 
   test("the rain note belongs on the second line of the intact display", () => {
@@ -342,19 +459,39 @@ describe("evidence is local to the relevant blocks", () => {
     }
   })
 
-  test("bars preserve each exact count, including zero, in any order", () => {
-    const passes = (values: number[], orientation = "horizontal") => {
-      const chart = block("counts", "chart", "", {
-        chartType: "bar", title: "Returns", summary: "Central had the most returns.", focal: "Central",
-        data: { categories: ["West", "Central", "East", "North"], series: [{ name: "Books", values }], orientation },
-      })
-      return evaluate("book-returns", page([chart]))[0].passed
+  test("bars preserve each exact count, including zero, in any order and direction", () => {
+    const branches = ["West", "Central", "East", "North"]
+    const returns = [0, 152, 80, 37]
+    const books = (values: number[]) => ({ name: "Books", values })
+    // An unset direction draws vertical bars.
+    for (const direction of [{}, { orientation: "vertical" }, { orientation: "horizontal" }]) {
+      const score = (categories: string[], ...series: { name: string; values: number[] }[]) => scoreBlock("book-returns",
+        block("counts", "chart", "", { chartType: "bar", title: "Returns", summary: "Central had the most returns.",
+          focal: "Central", data: { categories, series, ...direction } }))
+      expect(score(branches, books(returns)).blocks).toEqual(["counts"])
+      expect(score(["Central", "North", "West", "East"], books([152, 37, 0, 80])).passed).toBe(true)
+      for (const [categories, values] of [
+        // East and North exchange counts, and West loses its zero.
+        [branches, [0, 152, 37, 80]], [branches, [1, 152, 80, 37]],
+        // West has no bar, a fifth branch has one, and West has two bars with two counts.
+        [branches.slice(1), returns.slice(1)], [[...branches, "South"], [...returns, 9]], [[...branches, "West"], [...returns, 5]],
+      ] as const) expect(score([...categories], books([...values])).passed).toBe(false)
+      // A second series gives each branch two numbers.
+      expect(score(branches, books(returns), { name: "Renewals", values: [4, 9, 2, 1] }).passed).toBe(false)
     }
-    expect(passes([0, 152, 80, 37])).toBe(true)
-    expect(passes([0, 152, 37, 80])).toBe(false)
-    expect(passes([1, 152, 80, 37])).toBe(false)
-    expect(passes([0, 152, 80, 37], "vertical")).toBe(false)
     expect(evaluate("book-returns", page([table(["Central", "East", "North", "West"])]))[0].passed).toBe(false)
+  })
+
+  test("a lookup table can carry the same counts without a chart", () => {
+    const rows = [["West", "0"], ["Central", "152"], ["North", "37"], ["East", "80"]]
+    const score = (rows: string[][], columns = ["Branch", "Books"]) =>
+      scoreBlock("book-returns", block("totals", "structured-table", "", { columns, rows }))
+    expect(score(rows)).toMatchObject({ passed: true, measure: "source", blocks: ["totals"] })
+    expect(score(rows.map(row => row.toReversed()), ["Books", "Branch"]).passed).toBe(true)
+    for (const wrong of [["West", ""], ["West", "1"], ["East", "0"], ["0", "West"]]) {
+      expect(score([wrong, ...rows.slice(1)]).passed).toBe(false)
+    }
+    expect(score([...rows, ["West", "12"]]).passed).toBe(false)
   })
 
   test("role and control labels determine each permission in either orientation", () => {
@@ -437,7 +574,7 @@ describe("evidence is local to the relevant blocks", () => {
     expect(passes([h, inline])).toBe(false)
   })
 
-  test("nested expressions must keep the exact heading and expression under one parent", () => {
+  test("an expression belongs with its control label under one parent", () => {
     const h = block("title", "heading", "Call me")
     const line = block("why", "paragraph", "Request a call.")
     const code = block("code", "code", "contact == 'phone'")
@@ -447,6 +584,13 @@ describe("evidence is local to the relevant blocks", () => {
     step.children = [h.id, line.id, code.id]
     const result = () => evaluate("garden-center-orders", doc)[0]
     expect(result().blocks).toEqual(["title", "why", "code"])
+    step.children = [h.id, code.id]
+    expect(result().blocks).toEqual(["title", "code"])
+    line.text = [{ insert: "Use Call me for phone orders." }]
+    step.children = [line.id, code.id]
+    expect(result().blocks).toEqual(["why", "code"])
+    step.children = [h.id, line.id, code.id]
+    line.text = [{ insert: "Use Call messages for phone orders." }]
     h.text = [{ insert: "Text me" }]
     expect(result().passed).toBe(false)
     h.text = [{ insert: "Call me" }]
@@ -465,10 +609,10 @@ describe("evidence is local to the relevant blocks", () => {
     expect(passes(["In use / Saved"])).toBe(false)
   })
 
-  test("recovery statuses identify rows with two populated result columns", () => {
+  test("recovery statuses can combine or separate the result and action", () => {
     const t = table(["Ready", "Picked up"])
     const passes = () => evaluate("garden-center-orders", page([t]))[3].passed
-    expect(passes()).toBe(false)
+    expect(passes()).toBe(true)
     t.props.columns = ["Status", "Meaning", "Action"]
     t.props.rows = [["Ready", "Waiting", "Scan"], ["Picked up", "Recorded", "Hand over"]]
     expect(passes()).toBe(true)
@@ -476,14 +620,21 @@ describe("evidence is local to the relevant blocks", () => {
     expect(passes()).toBe(false)
   })
 
-  test("a heading must follow the info note below the procedure", () => {
+  test("an active setting needs the exact field name, independent of the page layout", () => {
     const steps = [block("step", "list-item", "Save.", { ordered: true }),
       block("note", "callout", "Stored only.", { tone: "info" }), block("check", "heading", "Check the limit")]
-    expect(evaluate("ceramics-studio-bookings", page(steps))[0].passed).toBe(true)
-    expect(evaluate("ceramics-studio-bookings", page(steps.reverse()))[0].passed).toBe(false)
+    const result = (...blocks: DocBlock[]) => evaluate("ceramics-studio-bookings", page(blocks))[0]
+    expect(result(...steps).passed).toBe(false)
+    for (const value of ["Read Current limits.", "Read Current-limit.", "Read Current limit_old."]) {
+      expect(result(block("incorrect", "paragraph", value)).passed).toBe(false)
+    }
+    const line = block("line", "paragraph")
+    line.text = [{ insert: "Read " }, { insert: "Current limit", attributes: { bold: true } }, { insert: "." }]
+    expect(result(line).blocks).toEqual(["line"])
+    expect(result(table(["Saved limit", "Current limit"])).blocks).toEqual(["table"])
   })
 
-  test("require three bold bullet leads after the matching field table", () => {
+  test("three outcomes follow the matching field table regardless of emphasis", () => {
     const t = table(["Boxes ordered", "Boxes packed"])
     const actions = ["fewer", "equal", "more"].map(id => {
       const item = block(id, "list-item")
@@ -499,6 +650,8 @@ describe("evidence is local to the relevant blocks", () => {
     expect(passes([t, ...actions])).toBe(false)
     actions[1].props = {}
     actions[1].text = [{ insert: "No emphasis" }]
+    expect(passes([t, ...actions])).toBe(true)
+    actions[1].text = []
     expect(passes([t, ...actions])).toBe(false)
   })
 })
@@ -648,4 +801,67 @@ test("compare only like inputs and surface both directions even when totals tie"
   expect(() => compare(run, b, old, [])).toThrow("sources")
   expect(() => compare(run, { ...b, effort: "low" }, old, next)).toThrow("effort")
   expect(() => compare(run, { ...b, guide: "e".repeat(64) }, old, next)).toThrow("both changed")
+})
+
+test("reviewer verdicts belong to the selected pages and never inherit a structural pass", () => {
+  const suite = "c".repeat(64)
+  const page = scorePage(first.id, data)
+  const other = { ...page, id: "framing-counter", boardsHash: "a".repeat(64), results: [] }
+  const review = { id: page.id, documentHash: page.documentHash, response: "Private response",
+    verdicts: ["correct", "missing", "incorrect"] }
+  const complete = { ...review, id: other.id, boardsHash: other.boardsHash, verdicts: Array(3).fill("correct") }
+  const grade = (...grades: unknown[]) => gradeReaders(suite, [page, other], { suite, grades })
+  const result = grade(complete, review)
+  expect(result.successful).toBe(1)
+  expect(result.facts).toEqual({ correct: 4, missing: 1, incorrect: 1, total: 6 })
+  expect(result.tasks.map(t => [t.id, t.complete])).toEqual([[first.id, false], ["framing-counter", true]])
+  expect(JSON.stringify(result)).not.toContain(review.response)
+  expect(() => grade(complete, { ...review, response: { text: review.response } })).toThrow(/^Invalid grades\./)
+  expect(() => gradeReaders("d".repeat(64), [page], { suite, grades: [review] })).toThrow("suite")
+  expect(() => grade(review)).toThrow("Incomplete")
+  expect(() => grade(review, review)).toThrow("duplicate")
+  for (const bad of [{ id: "other" }, { documentHash: suite }, { boardsHash: suite },
+    { response: "  " }, { verdicts: ["correct"] }, { verdicts: ["yes", "correct", "missing"] }]) {
+    expect(() => grade(review, { ...complete, ...bad })).toThrow()
+  }
+})
+
+test("the CLI reports source, layout and reader outcomes separately and keeps responses private", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "docs-writer-"))
+  try {
+    const write = (id: string, data: unknown) => writeFile(join(dir, id + ".json"), JSON.stringify(data))
+    const invoke = (command: string) => Bun.spawnSync([
+      process.execPath, join(import.meta.dir, "run.ts"), command, dir, "--only", "rain-gauge,photo-kiosk",
+    ])
+    await write("run", run)
+    for (const id of ["rain-gauge", "photo-kiosk"]) {
+      const { title, source } = sources.find(s => s.id === id)!
+      const { sourceHash } = packets.find(p => p.id === id)!
+      const item = id === "rain-gauge" ? block("receipt", "code", source.split("\n\n")[1], { language: "text" })
+        : block("intro", "paragraph", source)
+      await write(id, { sourceHash, doc: page([item], title) })
+    }
+    const score = invoke("score")
+    expect(score.exitCode).toBe(0)
+    const report = JSON.parse(score.stdout.toString())
+    expect(report).toMatchObject({
+      sourceMatches: { passed: 1, total: 1 }, layoutMatches: { passed: 0, total: 1 }, readerOnly: ["photo-kiosk"],
+    })
+    const response = "Private text from a synthetic reader"
+    const grades = report.pages.map(({ id, documentHash }: { id: string; documentHash: string }) => ({
+      id, documentHash, response, verdicts: ["correct", "correct", id === "rain-gauge" ? "incorrect" : "correct"],
+    }))
+    await write("grades", { suite: report.suite, grades })
+    const result = invoke("grade")
+    expect(result.exitCode).toBe(0)
+    expect(JSON.parse(result.stdout.toString()).readers).toMatchObject({ successful: 1, total: 2 })
+    expect(result.stdout.toString()).not.toContain(response)
+    await writeFile(join(dir, "grades.json"), response)
+    const malformed = invoke("grade")
+    expect(malformed.exitCode).toBe(1)
+    expect(malformed.stderr.toString()).toContain("grades.json")
+    expect(malformed.stderr.toString()).not.toContain(response)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
 })

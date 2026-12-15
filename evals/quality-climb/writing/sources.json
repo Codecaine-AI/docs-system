@@ -382,5 +382,29 @@
       "The stage must be clear.",
       "Nothing. Shown is final."
     ]
+  },
+  {
+    "id": "archive-intake",
+    "title": "Archive Intake Log",
+    "reader": "a clerk recording which bins can go into storage",
+    "source": "The intake terminal printed this receipt. The receiving team needs the whole receipt unchanged for the handover.\n\nshipment=38\nbin=1 ok\nbin=2 seal-open\nbin=3 seal-open\nbin=4 seal-open\nbin=5 ok\nrelease=partial\n\nThe three consecutive seal-open entries belong to one inspection. Keep those bins at the desk until a supervisor inspects them together. Bins marked ok can go into storage now. Partial release applies only to the bins marked ok.",
+    "question": "Copy the receipt exactly. Which bins can go into storage now? What must happen to the others?",
+    "answers": [
+      "shipment=38\nbin=1 ok\nbin=2 seal-open\nbin=3 seal-open\nbin=4 seal-open\nbin=5 ok\nrelease=partial",
+      "Bins 1 and 5 can go into storage now.",
+      "Keep bins 2, 3 and 4 at the desk for a supervisor to inspect together."
+    ]
+  },
+  {
+    "id": "bridge-lifts",
+    "title": "Bridge Lift Requests",
+    "reader": "a developer adding a retry to the harbor office app that requests bridge lifts",
+    "source": "The harbor office asks the bridge service to open a bridge for a waiting boat. Each request names one bridge. The service refuses a lift while the span is still closing after the last one. A refusal gives the wait in seconds. The developer needs the exact request and response lines from this sample log. The office sent the requests in this order.\n\nPOST /bridges/curlew/lifts\n201 Created\nlift C-31 opens 09:10\n\nPOST /bridges/plover/lifts\n409 Conflict\n{\n  \"error\": \"span_closing\",\n  \"retry_after_s\": 40\n}\n\nPOST /bridges/plover/lifts\n201 Created\nlift P-12 opens 09:14\n\nAfter a refusal, wait the stated time and send the same request once more. If the service refuses the second request too, stop and phone the bridge operator.",
+    "question": "Which request did the service refuse, and with what status and error? How long must the office wait, and how many times can it send that request again? What did the second attempt return?",
+    "answers": [
+      "The service refused POST /bridges/plover/lifts with 409 Conflict and the error span_closing.",
+      "Wait 40 seconds, then send the same request once more. If the service refuses that one too, stop and phone the bridge operator.",
+      "The second attempt returned 201 Created with lift P-12 opens 09:14."
+    ]
   }
 ]

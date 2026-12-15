@@ -19,7 +19,9 @@ A reviewer checks the answer against the source. Keep those results separate.
 Use the final `doc` from `docs_read`. The evaluator follows `children` in
 order within each parent. It reads block types, rich text spans and typed
 props. It checks exact source literals, such as commands and button names.
-It also checks positions, emphasis, table rows and category counts.
+It reports two kinds of observations. A source match checks supplied values
+or relationships in a supported block. A layout match checks an arrangement,
+such as a note attached to a line. Each match records the block IDs.
 A missing pattern fails that check. A malformed export stops the run.
 
 A canvas block holds only a link to its board. The board is a separate
@@ -27,24 +29,23 @@ file, the Canvas sidecar. A Canvas check reads the sidecar from `boards`
 in the export. A canvas block with no sidecar in the export fails its
 checks. An invalid sidecar, or one filed under another block, stops the run.
 
-Each pass records the matching block IDs. A heading after a note proves
-their order. Only a reader can tell whether that heading explains the
-right check. The runner uses no tool traces, prose judge or model API.
+A matching label cannot establish that the writer explained its meaning.
+For example, readers must distinguish a saved value from the active one.
+The runner checks the exact active field label in visible text or table cells.
+A generic heading after a confirmation cannot pass this check.
 
 ## Cases
 
-[sources.json](sources.json) holds 32 fictional tasks. Each has a unique
+[sources.json](sources.json) holds fictional development tasks. Each has a unique
 `id`, a `title`, a `reader`, a `source`, a `question` and three reference
-`answers`. Eleven come from earlier writing trials. Book Returns adds a
-comparison that also requires exact counts. Trail Survey Results and
-Resetting a Field Recorder test how writers group facts. Receiving Prints
-for Framing tests an optional step. Ice Rink Controls, Loom Spools and
-Paper Glider Trials test comparisons. Six more tasks cover navigation,
-alerts, machine output, instructions, a setting change and a program.
-Three tasks test paired examples, a capacity warning and a lookup exception.
-Two more test an ordered procedure and a file lookup.
-The last three use Canvas boards to test related records, a join record
-and a set of states. All are development cases.
+`answers`. Writers receive the reader’s job and the source. Keep the layout
+open unless it is a real constraint of that job.
+
+The [transfer tasks](reader-sources.json) test the same needs on new
+subjects. Keep them out of routine tuning. Use `--transfer` to select them
+as a separate set. All five require a reader for every judgment. Follow the
+[reader protocol](reader-review.md) to prepare the linked destination, viewport
+and access conditions before the run. Run both versions under the same conditions.
 
 Give writers only their own `input` from `packets`. Never give a writer
 [checks.ts](checks.ts), the `review` output or a score. They hold the
@@ -58,7 +59,8 @@ for grading after each reader records an answer.
 | Measure | Evidence | Pass condition |
 | --- | --- | --- |
 | Complete run | Selected exports | Each selected ID has a valid, nonempty page with its original title and input hash. |
-| Structure | Saved Docs blocks | Each named check finds its full pattern within one group of siblings and their direct children. |
+| Source match | Saved blocks and boards | The supported representation preserves the checked values or relationships. |
+| Layout match | Saved blocks | A block and its neighbors have the structure under test. |
 | Task success | Blind reader response | Score each of the three answers separately. Allow equivalent wording. Require all facts in that answer and no contradiction. |
 
 Keep the accepted version as the control. Record unsupported claims,
@@ -68,7 +70,7 @@ children each. The recorder check accepts two adjacent, nonempty, unordered
 bullets inside one callout before any heading. They can also be the first
 two siblings immediately after the callout. A checkbox cannot count as a
 bullet. Readers check which details support each outcome and whether
-the warning explains both consequences. The quilt and framing tasks have
+the warning explains both consequences. The quilt and framing tasks also have
 reader questions only. For framing, check what the clerk does on each
 path and where both paths resume the same work.
 
@@ -80,8 +82,13 @@ separately from the three reference answers.
 | Case | Structural check | Human review |
 | --- | --- | --- |
 | Honey Refill Counter | Reader only. | Ask the reader to point to the calculation. Do headings lead there by task? Does the rule precede the worked example? Does the page define tare near its first use? |
-| Butterfly House Exit | A callout has a nonempty title, no body text and exactly one child. That child is a nonempty unordered bullet with no children. | Does the title identify the risk or action? Does the bullet give the full rule for leaving? |
-| Rain Gauge Report | One code block preserves all three lines exactly. An entry in its `props.annotations` has `lines` set to `"2"` and a nonblank `note`. | Does the note explain why the dashes mean a missing reading? |
+| Butterfly House Exit | A titled callout holds the rule in its body or in one child paragraph or bullet. | Does the title identify the risk or action? Does the bullet give the full rule for leaving? |
+| Rain Gauge Report | The original display stays intact. A note marks line 2. | Does the note explain why the dashes mean a missing reading? |
+| Archive Intake Log | The original receipt stays intact. One note covers exactly lines 3 to 5. | Can the reader copy the receipt and separate the bins to hold from the bins to release? |
+
+The output and its annotation earn separate results. The viewer resolves
+equivalent ranges such as `3-5` and `3,4,5`. An earlier note that owns part
+of that range prevents the later note from covering the whole group.
 
 ### Instructions, a setting change and a program
 
@@ -100,16 +107,18 @@ The evaluator never executes writer code. Readers judge comment accuracy and use
 
 | Case | Structural check | Human review |
 | --- | --- | --- |
-| Aquarium Readings | Two nonempty headings under one parent separate the requests from the responses. Each request matches the response at the same position. | Do the headings identify each group? Can the reader match each tank to its temperature and unit? |
-| Filling the Lemonade Dispenser | A warning callout has the exact number 24 and unit L together in its title. | Does the title make the maximum clear? Can the reader find the spill risk and where to keep the excess? |
+| Aquarium Readings | Keep requests and replies in matching order, or pair them by case. | Do the headings identify each group? Can the reader match each tank to its temperature and unit? |
+| Bridge Lift Requests | Preserve both replies to the repeated request, including the refusal and wait time. | Can the developer identify the failed request, wait, retry once and stop if it fails again? |
+| Filling the Lemonade Dispenser | The number 24 and unit L appear together in visible text or a table cell. | Does the page make the maximum clear? Can the reader find the spill risk and where to keep the excess? |
 | Instrument Loan Periods | Reader only. | Ask the reader to point to both cello periods. Does the writer keep the summer exception with the usual value? Can the reader tell which instruments it affects? |
 
-The aquarium check counts each of the six exact payload lines once across
-all code blocks. Each group can use one multiline block or one block per
-line. Blank lines do not count. Both groups can use the same new order.
-The check ignores heading wording and code blocks with no payload lines.
-The capacity check accepts optional space between the number and unit.
-Readers check the meaning of the title and any conflicting claims.
+Each request must have exactly its source replies, in order. Keep pairs
+together or use matching order across two groups. A repeated request can
+appear once with both replies. A group can use one block or several.
+Blank lines can separate examples. Keep the lines inside an example intact.
+The check ignores heading wording and code blocks with no matching example.
+The amount check allows a space between the number and unit.
+Readers check the meaning and any conflicting claims.
 
 ### Ordered steps and file lookup
 
@@ -176,7 +185,12 @@ key badges, object positions or the text of notes.
 
 ### Comparison checks
 
-Each table check uses the first cell in a row as its key. It matches the
+For Book Returns, compare the label and count of each branch, including
+the branch with zero returns. Accept a single bar series in either
+orientation or a two-column lookup table. The reader must still be able
+to find each value and distinguish zero from an unreported count.
+
+Each matrix check below uses the first cell in a row as its key. It matches the
 other cells by column name. Rows and data columns can appear in any order.
 Required keys and headers must be unique. Formatting can vary.
 
@@ -202,8 +216,13 @@ bun "$runner" packets
 bun "$runner" questions
 bun "$runner" review --only book-returns
 bun "$runner" score "$CONTROL"
+bun "$runner" grade "$CONTROL"
 bun "$runner" compare "$CONTROL" "$CANDIDATE"
 bun "$runner" compare "$CONTROL" "$CANDIDATE" --only print-desk,book-returns
+bun "$runner" packets --transfer
+bun "$runner" questions --transfer
+bun "$runner" score "$CANDIDATE" --transfer
+bun "$runner" grade "$CANDIDATE" --transfer
 bun test ./evals/quality-climb/writing/run.test.ts
 ```
 
@@ -217,8 +236,9 @@ bun test ./evals/quality-climb/writing/run.test.ts
    canvas block, as described in [Export format](#export-format). Keep
    the rendered page and assets for blind review. Save the run metadata
    in `run.json`.
-4. Rescore both folders together. Use the same explicit `--only` selection
-   when replaying older cases. Omitting it requires every case.
+4. Rescore both folders together. The default selects all development
+   cases. Use the same `--only` selection when replaying older cases.
+   Use separate run folders for the transfer set.
 5. Randomize which version appears first. Hide writer identity and scores.
    Collect answers before revealing the source or asking for a preference.
 
@@ -249,9 +269,7 @@ To fill `boards`, do these steps after the writer stops.
 }
 ```
 
-An export with no `boards` key scores as before. Its result has the same
-fields and hashes. A result for an export with `boards` also has
-`boardsHash`. Supply every board on the page, also for an older case.
+A result for an export with `boards` also has `boardsHash`. Supply every board on the page, also for an older case.
 Never write a sidecar by hand, and never fill `boards` from the checks.
 
 All metadata fields are required. Use lowercase SHA-256 hex digests
@@ -276,12 +294,45 @@ The offline commands print JSON and stop on error. Cancel with Ctrl+C.
 The caller owns writer execution and supplies the metadata. The evaluator
 cannot verify which model actually wrote a page.
 
+## Grade a reader
+
+Keep one private `grades.json` in the run folder for each reader run.
+Collect the response first. A reviewer then compares it with the three
+reference answers in order. Allow equivalent wording. Mark a missing fact
+`missing` and a contradiction `incorrect`. A task succeeds only if all three
+answers are correct. Record the evidence for each verdict alongside the run.
+
+Copy the suite, document and optional board hashes from `score`. For example,
+this file covers a selection of one page with no boards.
+
+```json
+{
+  "suite": "<suite hash>",
+  "grades": [{
+    "id": "book-returns",
+    "documentHash": "<document hash>",
+    "response": "<the reader’s response>",
+    "verdicts": ["correct", "missing", "incorrect"]
+  }]
+}
+```
+
+Run `grade` with the same selection. Supply `boardsHash` if the page had one.
+The command rejects missing, repeated or mismatched grades. It counts the
+reviewer’s verdicts and omits the private response from its report.
+It cannot judge the prose or verify that a reviewer used the right render.
+Keep the actual render, linked pages and media with the response.
+
 ## Results
 
-Save standard output in the run folder. A completed run can contain failed
+Save standard output in the run folder. Report `sourceMatches` and
+`layoutMatches` separately. The combined count describes automated checks,
+never reader success. Pages in `readerOnly` have no automated checks.
+Include them in the blind reading run. A completed run can contain failed
 checks. Compare the check IDs in `newlyPassing` and `newlyFailing` even
 when totals match. Inspect the page, rule and matching blocks in each run.
 The suite hash covers the sources, selected IDs, rules and runner code.
+It also covers the reader protocol when you select a transfer task.
 Record the evaluator commit too, since it pins the Docs schema.
 
 Comparisons reject changes to effort, instructions or settings. A model
@@ -309,5 +360,6 @@ differences across at least three runs per version before drawing conclusions.
 Authors have seen these development cases. Freeze new tasks separately
 before comparing a new model. Keep them out of guide tuning until the
 comparison ends. Add a regression case when a review changes the guide.
-Promote only measurable patterns to a lint after testing both compliant
-and noncompliant pages.
+Test an alternate valid layout and a page with a wrong fact before promoting
+a rule. Reserve lints for requirements that the program can verify.
+See [how to use comparison results](../review/README.md#use-the-results).
