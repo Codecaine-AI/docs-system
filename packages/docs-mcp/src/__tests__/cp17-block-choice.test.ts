@@ -92,9 +92,15 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
       }
       const visuals = guide.match(/<visuals_first>([\s\S]*?)<\/visuals_first>/)?.[1];
       const voice = guide.match(/<ste_rules>([\s\S]*?)<\/ste_rules>/)?.[1];
-      expect(voice).toMatch(/addresses one role.*use "you".*Name each role at a handoff/);
-      expect(voice).toContain("give its exact label first, then its effect");
-      expect(voice).toContain("At first use, put a short definition in parentheses");
+      expect(voice).toMatch(/Use "you" or name the role.*Name each role at a handoff/);
+      expect(voice).toMatch(/Put warnings first.*ordinary sentences.*either condition or action can come first/);
+      expect(voice).toContain("At first use, define a term in parentheses or a separate sentence");
+      for (const text of [guide, catalog, COMPONENT_MICRO_CARDS["file-tree"]]) {
+        expect(text).toMatch(/paths and sibling files.*short notes in the tree/);
+      }
+      for (const text of [guide, catalog, COMPONENT_MICRO_CARDS.code]) {
+        expect(text).toMatch(/compare setting values.*prefer code blocks headed by filename/);
+      }
       expect(visuals).toContain("Open with a short paragraph");
       const { canvas, code, "structured-table": table } = COMPONENT_MICRO_CARDS;
       // A writer looking up a single block must find the rule on that block's own line.
@@ -105,6 +111,13 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
         expect(text).toMatch(/one-time preparation.*own heading before the steps readers repeat/);
       }
       const listItem = catalogLines.find((line) => line.includes("`list-item` for "));
+      for (const text of [voice, listItem]) {
+        expect(text).toContain("Use direct commands");
+        expect(text).toContain("Give the exact control label before its effect");
+      }
+      expect(guide).toContain("Number steps the reader performs");
+      expect(guide).toMatch(/Use checklists.*only to track status/);
+      expect(listItem).toMatch(/number sequential human steps.*track open.*done checklist tasks.*can nest observations under their step/);
       const callout = catalogLines.find((line) => line.includes("`callout` for "));
       for (const text of [visuals, listItem]) {
         expect(text).toMatch(/several roles.*heading about the action.*source restricts the task to one role.*first bullet under the heading.*whole rule with attributes\.bold/);

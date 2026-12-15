@@ -5,6 +5,7 @@ import { build } from "vite"
 import tailwindcss from "@tailwindcss/vite"
 import { Effect } from "effect"
 import { attempt, io, runScript, ScriptFailure } from "../../../scripts/lib/script-failure"
+import sources from "../writing/sources.json"
 import { catalog } from "./catalog"
 
 const here = import.meta.dir
@@ -15,11 +16,13 @@ const program = Effect.gen(function* () {
   }
   const output = resolve(out)
   const data = yield* attempt(() => JSON.stringify(catalog()).replaceAll("<", "\\u003c"))
+  // The audit links to reader questions only. Never bundle grading keys or writer inputs.
+  const questions = Object.fromEntries(sources.map(s => [s.id, s.question]))
   const result = yield* io(() => build({
     resolve: { alias: { "@sinclair/typebox/compiler": join(here, "static-checks.ts") } },
     configFile: false, root: here, cacheDir: join(here, "..", "..", "..", "node_modules", ".vite-review"), publicDir: false, envFile: false,
     plugins: [tailwindcss()], logLevel: "error",
-    define: { __DOCS_STATIC__: "true", __CANVAS_STUDIO_URL__: '""', __SEQUENCE_STUDIO_URL__: '""' },
+    define: { __WRITER_QUESTIONS__: JSON.stringify(questions), __DOCS_STATIC__: "true", __CANVAS_STUDIO_URL__: '""', __SEQUENCE_STUDIO_URL__: '""' },
     build: {
       target: "es2022", write: false, cssCodeSplit: false, modulePreload: false,
       assetsInlineLimit: Number.MAX_SAFE_INTEGER,

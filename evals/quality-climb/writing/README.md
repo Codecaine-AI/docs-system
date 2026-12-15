@@ -27,7 +27,7 @@ right check. The runner uses no tool traces, prose judge or model API.
 
 ## Cases
 
-[sources.json](sources.json) holds 27 fictional tasks. Each has a unique
+[sources.json](sources.json) holds 29 fictional tasks. Each has a unique
 `id`, a `title`, a `reader`, a `source`, a `question` and three reference
 `answers`. Eleven come from earlier writing trials. Book Returns adds a
 comparison that also requires exact counts. Trail Survey Results and
@@ -36,6 +36,7 @@ for Framing tests an optional step. Ice Rink Controls, Loom Spools and
 Paper Glider Trials test comparisons. Six more tasks cover navigation,
 alerts, machine output, instructions, a setting change and a program.
 Three tasks test paired examples, a capacity warning and a lookup exception.
+Two more test an ordered procedure and a file lookup.
 All are development cases.
 
 Give writers only their own `input` from `packets`. The source hash covers
@@ -77,7 +78,7 @@ separately from the three reference answers.
 
 | Case | Structural check | Human review |
 | --- | --- | --- |
-| Printing a Passport Photo | Reader only. | Does the writer give direct commands, use the exact button label and state both conditions before the action? Does a short definition in parentheses explain crop frame at first use? |
+| Printing a Passport Photo | Reader only. | Can the reader explain what the crop frame shows, adjust the photo and identify both conditions for pressing Print photo? |
 | Gallery Slide Timing | One code block shows the unchanged `[lobby]` header and only the removal of `seconds=8` and addition of `seconds=12`, in order. File and hunk headers are optional. | Can the volunteer find the right file and leave the cafe timing alone? Check for conflicting instructions elsewhere. |
 | Counting Shuttle Vans | One code block keeps all four statements in order. A nonempty comment must follow the Set or Math.ceil statement on its line or appear directly above it. | Does the comment explain why the step matters? Can the reader explain both calculations and predict the result? |
 
@@ -100,6 +101,13 @@ line. Blank lines do not count. Both groups can use the same new order.
 The check ignores heading wording and code blocks with no payload lines.
 The capacity check accepts optional space between the number and unit.
 Readers check the meaning of the title and any conflicting claims.
+
+### Ordered steps and file lookup
+
+| Case | Structural check | Human review |
+| --- | --- | --- |
+| Starting the Cider Press Simulator | Three adjacent nonempty ordered list items share a parent. Checkboxes do not count. | Can the guide follow the controls in order and verify each result? Does each result sit under the step that produced it? |
+| Parade Route Files | One native file tree contains all three exact relative paths in any order. | Does each file have a brief, accurate description? Can the marshal distinguish the two turn lists? |
 
 ### Comparison checks
 

@@ -134,6 +134,36 @@ try {
       await click("Queue")
     }
   }
+  // Restore the checkpoint out of order. An earlier gap still needs a submission.
+  const fake = ({ id, revision, pairs }) => ({
+    batch: id, revision, pairs: pairs.map(({ id }) => ({ id, preference: "Tie", comment: "" })),
+  })
+  await page.evaluate(() => localStorage.clear())
+  receipts.splice(0, receipts.length, ...catalog.slice(1, 23).map(fake))
+  await page.reload()
+  await button("Start batch").waitFor()
+  assert.match(await page.locator(".total").innerText(), /110 of 160 complete · 50 left/)
+  receipts.unshift(fake(catalog[0]))
+  const posts = submissions
+  for (const width of [1140, 390]) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.reload()
+    const total = page.locator(".total")
+    assert.match(await total.innerText(), /115 of 160 complete · 45 left/)
+    assert.equal(await page.locator(".topic").count(), 9)
+    assert.equal(await page.locator(".decision").count(), 45)
+    await page.locator(".topic > summary").first().click()
+    await page.locator(".decision summary").first().click()
+    assert.match(await page.locator(".decision").first().innerText(), /orchard-crates/)
+    await click("Implementation")
+    assert.match(await page.locator(".inventory").innerText(), /zero comparisons/)
+    assert.match(await total.innerText(), /115 of 160 complete · 45 left/)
+    assert.equal(await button("Start batch").count(), 0)
+    await click("Batches")
+    assert.equal(await page.locator(".batch-progress", { hasText: "5 of 5 done" }).count(), 23)
+    assert.equal(await page.locator(".group").count(), 23)
+  }
+  assert.equal(posts, submissions)
   assert.deepEqual(errors, [])
   console.log("Verified %d comparisons at two widths, draft recovery, retry and completed reviews.", size * 5)
 } finally {

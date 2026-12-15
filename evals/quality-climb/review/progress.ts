@@ -1,3 +1,4 @@
+import type { Topic } from "./audit"
 import { Schema } from "effect"
 import type { Batch } from "./catalog"
 
@@ -48,4 +49,15 @@ export function restore(batch: Batch, receipts: readonly Receipt[], stored: stri
 export function nextBatch(progress: readonly Progress[]) {
   const started = progress.findIndex(p => !p.finished && p.draft.pairs.some(row => row.preference || row.comment))
   return started < 0 ? progress.findIndex(p => !p.finished) : started
+}
+
+// Published batches and future topics share an ID only when a topic ships.
+// A local draft is resumable, but cannot satisfy any part of the checkpoint.
+export function totals(progress: readonly Progress[], topics: readonly Topic[]) {
+  const published = new Set(progress.map(p => p.draft.batch))
+  const planned = topics.filter(t => !published.has(t.id))
+  const pending = planned.reduce((n, topic) => n + topic.decisions.length, 0)
+  const completed = progress.reduce((n, p) => n + (p.finished ? p.draft.pairs.length : 0), 0)
+  const available = progress.reduce((n, p) => n + (p.finished ? 0 : p.draft.pairs.length), 0)
+  return { planned, pending, completed, available, remaining: available + pending, total: completed + available + pending }
 }

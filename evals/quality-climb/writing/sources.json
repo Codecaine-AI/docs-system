@@ -322,5 +322,29 @@
       "A summer student can keep a cello for 7 days.",
       "The flute loan stays at 14 days for a summer student."
     ]
+  },
+  {
+    "id": "press-startup",
+    "title": "Starting the Cider Press Simulator",
+    "reader": "a new orchard guide preparing a virtual cider press for a school visit",
+    "source": "The orchard exhibit simulates one batch of cider. The guide uses the control panel while the class watches the wall screen. Each control becomes available only after the previous stage finishes.\n\nFirst select New batch. The wall screen shows an empty basket and the juice meter reads 0 L. Next select Load apples. The basket fills and the panel displays 20 kg. Only then select Start press. The basket sinks and the juice meter rises. The demonstration ends when the meter reaches 12 L and the panel reads Complete.",
+    "question": "Which controls do you select in order? What should you see after each selection, and how can you tell the demonstration has finished?",
+    "answers": [
+      "Select New batch first. Check for an empty basket and 0 L.",
+      "Select Load apples next. The basket fills and the panel shows 20 kg.",
+      "Select Start press last. The basket sinks and the meter rises. Look for 12 L and Complete at the end."
+    ]
+  },
+  {
+    "id": "route-files",
+    "title": "Parade Route Files",
+    "reader": "a parade marshal finding the right files in the shared event folder",
+    "source": "The parade has a daytime route and a shorter evening route. The shared event folder contains two folders side by side. Both have a file named turns.csv. The daytime turn list is in day/turns.csv. The evening turn list is in night/turns.csv. The list of streetlights to check before the evening parade is in night/lamps.csv. Marshals need the exact relative paths and a brief description of each file.",
+    "question": "Starting in the shared event folder, which path gives you the evening turns? Where do you find the streetlight checks? Which path gives you the daytime turns?",
+    "answers": [
+      "Use night/turns.csv for the evening turns.",
+      "Use night/lamps.csv for the streetlight checks.",
+      "Use day/turns.csv for the daytime turns."
+    ]
   }
 ]

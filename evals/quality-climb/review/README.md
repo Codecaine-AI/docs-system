@@ -1,8 +1,24 @@
 # Review five Docs comparisons
 
-Pick a batch on the dashboard. The count shows unanswered questions,
-including progress in drafts. The second count shows submitted batches.
-Open any question, or start with the first unanswered one.
+The dashboard counts submitted comparisons. Each batch holds five.
+A draft stays available to resume. Its five comparisons count as complete
+only after submission. Reopen a submitted batch to see the original results.
+
+- **Backlog** lists the planned topics. Expand a decision for its scope,
+  supporting examples, consistency across subjects, lint limits and related
+  writing evaluation. These topics have no voting controls.
+- **Batches** contains the published comparisons. A missing submission
+  stays available even when all later batches have been submitted.
+- **Implementation** groups work on the guide, checks, fixtures and reader
+  tests. None of that work adds to the comparison count.
+
+The checkpoint covers 115 comparisons in 23 batches. The audit adds nine
+planned topics of five for a total of 160. The original examples map once
+each to decisions in [audit.ts](audit.ts). Several examples can test one
+decision. Decisions from earlier full-page trials can have no pair ID.
+Writer evals test transfer on other subjects. A related case can cover
+only part of a decision. A missing case or subjective check needs reader
+evidence before adding a lint.
 
 Each pair uses the Docs viewer to show two versions of the same fictional
 task. Enter an optional note before choosing A, B, Tie or Neither. Each
@@ -43,7 +59,13 @@ and disable caching. Draft choices and notes stay in the current browser.
 - Store each receipt once. Return HTTP 200 and `{ "ok": true }` for a new
   receipt or an identical retry. Return HTTP 409 for a conflicting receipt.
 
-## Extend the queue
+## Publish a planned topic
+
+Use the topic ID from the plan. Keep the five decisions in order. Publishing
+a topic moves its five comparisons from planned to available. Submitting
+them changes the completed count. Neither action increases the total.
+Keep the three live embed types disabled. Use local stills to compare how
+the guide explains them. Change the scope only after another audit.
 
 Add five pairs with new IDs to [cases](cases) and append a batch to
 [catalog.ts](catalog.ts). Keep the same facts on both sides. Change one

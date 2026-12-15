@@ -9,7 +9,7 @@
  * and no label-colon bullet openers. Enforced by cp4-text-and-guidance.test.ts.
  */
 
-import { BAR_LOOKUP_RULE, CALLOUT_LIST_RULE, CODE_NOTE_RULE, CONFIG_EXAMPLE_RULE, CONFIRMATION_RULE, LOOKUP_FLOW_RULE, NARROW_FLOW_RULE, NAVIGATION_RULE, OPTIONAL_PATH_RULE, OUTCOME_LIST_RULE, PREPARATION_RULE, REFERENCE_EXAMPLE_RULE, ROLE_MAP_RULE, SCATTER_LOOKUP_RULE, TABLE_COMPARISON_RULE, TABLE_RULE, TASK_ROLE_RULE, formatTypedBlockList, renderBlockSelectionXml } from "@codecaine-ai/docs-model/block-choice";
+import { BAR_LOOKUP_RULE, CALLOUT_LIST_RULE, CODE_NOTE_RULE, CONFIG_EXAMPLE_RULE, CONFIRMATION_RULE, FILE_TREE_RULE, LOOKUP_FLOW_RULE, NARROW_FLOW_RULE, NAVIGATION_RULE, OPTIONAL_PATH_RULE, OUTCOME_LIST_RULE, PREPARATION_RULE, REFERENCE_EXAMPLE_RULE, ROLE_MAP_RULE, SCATTER_LOOKUP_RULE, SETTING_VALUES_RULE, TABLE_COMPARISON_RULE, TABLE_RULE, TASK_ROLE_RULE, formatTypedBlockList, renderBlockSelectionXml } from "@codecaine-ai/docs-model/block-choice";
 
 export type GuidanceCardTarget =
   | "core"
@@ -1359,11 +1359,11 @@ export function renderCoreAuthoringGuideXml(): string {
     `    <ste_rules>`,
     `      - Follow our Simplified Technical English (ASD-STE100) profile by applying the rules below.`,
     ...voiceRules.map((r) => `      - ${r.promptRule}`),
-    `      - Write instructions as direct imperative commands in present tense.`,
-    `      - Put the condition or warning first ("If the hash is stale, read the page again.").`,
-    `      - If the page addresses one role, use "you" in explanations. Name each role at a handoff.`,
-    `      - When explaining a control, give its exact label first, then its effect.`,
-    `      - At first use, put a short definition in parentheses after the term.`,
+    `      - Use direct commands in the present tense.`,
+    `      - Put warnings first. In ordinary sentences, either condition or action can come first.`,
+    `      - Use "you" or name the role. Name each role at a handoff.`,
+    `      - Give the exact control label before its effect.`,
+    `      - At first use, define a term in parentheses or a separate sentence.`,
     `      - Keep modifiers next to the words they change ("fails only on growth", not "only fails on growth").`,
     `    </ste_rules>`,
     `  </voice>`,
@@ -1403,7 +1403,7 @@ export function renderCoreAuthoringGuideXml(): string {
     `    <skim_path>`,
     ...shapeRules.map((r) => `      - ${r.promptRule}`),
     `      - Introduce a bullet list with the claim it supports. In a callout, the title can supply that claim.`,
-    `      - Use a checklist (list-item with checked boolean) only for open and done work items, never for plain facts.`,
+    `      - Use checklists (list-item with checked boolean) only to track status.`,
     `    </skim_path>`,
     `  </page_shape>`,
     ``,
@@ -1567,7 +1567,7 @@ export const COMPONENT_MICRO_CARDS: Readonly<Record<Exclude<GuidanceCardTarget, 
     `    - ${DECISION_RULE} ${CONDITION_RULE}`,
     `    - ${INTERRUPTION_RULE}`,
     `    - ${LOOKUP_FLOW_RULE} ${NARROW_FLOW_RULE}`,
-    `    - Use state-shape for nested typed fields or JSON schemas, file-tree for directory listings, and process-outline for sequential steps.`,
+    `    - Use state-shape for nested fields or JSON schemas, file-tree for paths, process-outline for stages and numbered lists for reader steps.`,
     `  </when_to_use>`,
     `  <gated_rules>`,
     `    - Include at least one data row (structured-table.empty-rows).`,
@@ -1594,7 +1594,7 @@ export const COMPONENT_MICRO_CARDS: Readonly<Record<Exclude<GuidanceCardTarget, 
     `    - Use for verbatim source listings, shell commands, or real wire payloads.`,
     `    - ${COMMAND_RULE} ${TROUBLESHOOTING_RULE}`,
     `    - ${CONDITION_RULE}`,
-    `    - ${CONFIG_EXAMPLE_RULE}`,
+    `    - ${SETTING_VALUES_RULE} ${CONFIG_EXAMPLE_RULE}`,
     `    - ${REFERENCE_EXAMPLE_RULE} ${CODE_NOTE_RULE}`,
     `    - Use file-tree for directory layouts, pseudocode for plain-word algorithms, and state-shape for persisted JSON schemas.`,
     `    - Explain why a branch rejects or transforms input and what the caller must do. Name the affected field so the note still makes sense after reformatting.`,
@@ -1680,7 +1680,7 @@ export const COMPONENT_MICRO_CARDS: Readonly<Record<Exclude<GuidanceCardTarget, 
   "file-tree": [
     `<file_tree_card>`,
     `  <when_to_use>`,
-    `    - Use to show where files live and what each directory or file owns.`,
+    `    - ${FILE_TREE_RULE}`,
     `    - Use file-explorer instead when showing a git diff or touched-files sidebar with change glyphs.`,
     `  </when_to_use>`,
     `  <authoring_rules>`,

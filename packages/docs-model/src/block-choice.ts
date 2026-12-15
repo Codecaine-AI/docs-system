@@ -60,6 +60,8 @@ export const PREPARATION_RULE = "Give one-time preparation its own heading befor
 export const TASK_ROLE_RULE = "On a page for several roles, keep the task heading about the action. If the source restricts the task to one role, say so in the first bullet under the heading. Never infer exclusivity. Bold the whole rule with attributes.bold.";
 export const CONFIRMATION_RULE = "If a confirmation proves only part of the result, add an info callout immediately after the steps. Say what it confirms and what it cannot prove. If the source gives a way to check the active setting, give that check its own heading after the callout.";
 export const TABLE_COMPARISON_RULE = "Keep a short exception in the cell it affects. To compare permissions, use a table of roles and actions. Mark only what the source confirms. If a setting affects only new items, use a before-and-after table. Show which setting applies by creation time. Explain a worked example that spans rows once below the table. For similar fields on one screen, use one table row per field with its exact label and meaning. If comparing fields determines the next action, use bullets below the table. Bold each condition, then give the action.";
+export const FILE_TREE_RULE = "Show paths and sibling files. Add short notes in the tree about what each file does.";
+export const SETTING_VALUES_RULE = "To compare setting values, prefer code blocks headed by filename.";
 export const CONFIG_EXAMPLE_RULE = "If saved settings take effect later, say when they take effect before the first setup step. For short configuration examples, give each supported case a label and a complete code block readers can copy as is. Apply any omissions in the example itself.";
 export const OUTCOME_LIST_RULE = "For a breakdown, state the total or main result first. Give each outcome a bullet. Nest its details under that bullet.";
 export const CALLOUT_LIST_RULE = "Name the preventive action in a warning title. For a capacity limit, put the exact amount and unit in the title. Put one or two short bullets inside a titled callout. Keep longer procedures below.";
@@ -235,7 +237,7 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
       {
         block: "code",
         shape: "Verbatim source snippet with line annotations",
-        useWhen: `Tag the language. ${CODE_NOTE_RULE} ${CONFIG_EXAMPLE_RULE} ${REFERENCE_EXAMPLE_RULE}`,
+        useWhen: `Tag the language. ${SETTING_VALUES_RULE} ${CODE_NOTE_RULE} ${CONFIG_EXAMPLE_RULE} ${REFERENCE_EXAMPLE_RULE}`,
         notFor: "Condensed logic without syntax noise (use pseudocode).",
       },
       {
@@ -271,8 +273,8 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
       {
         block: "file-tree",
         shape: "Static directory and file layout",
-        useWhen: "Show a folder hierarchy and explain what each path owns.",
-        notFor: "Git diff or changed-files sidebar with gutter glyphs (use file-explorer).",
+        useWhen: FILE_TREE_RULE,
+        notFor: "Git diff sidebar (file-explorer).",
       },
       {
         block: "file-explorer",
@@ -331,9 +333,9 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
       },
       {
         block: "list-item",
-        shape: "Short fact bullets, numbered reader steps, or task checklists",
-        useWhen: `List up to 5 related facts, number sequential human steps, or track open/done checklist tasks. ${OUTCOME_LIST_RULE} ${TASK_ROLE_RULE}`,
-        notFor: "Multi-column comparisons (use structured-table) or system execution traces (use process-outline).",
+        shape: "Facts, steps or tasks",
+        useWhen: `List up to 5 related facts, number sequential human steps, or track open/done checklist tasks. Use direct commands. Give the exact control label before its effect. You can nest observations under their step. ${OUTCOME_LIST_RULE} ${TASK_ROLE_RULE}`,
+        notFor: "Comparisons (structured-table) or traces (process-outline).",
       },
       {
         block: "callout",

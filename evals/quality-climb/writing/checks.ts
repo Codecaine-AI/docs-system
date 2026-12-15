@@ -1,5 +1,5 @@
 import {
-  readChartSpec, readCodeAnnotations, readTableColumns, readTableRows, tableCellToPlainText, type DocBlock, type DocDocument,
+  readChartSpec, readCodeAnnotations, readFileTreeEntries, readTableColumns, readTableRows, tableCellToPlainText, type DocBlock, type DocDocument,
 } from "@codecaine-ai/docs-model"
 
 // Exact values below are literals supplied by the fictional source. Never match
@@ -13,6 +13,8 @@ type Rule =
   | { kind: "ini-diff"; section: string; before: string; after: string }
   | { kind: "commented-program"; code: string; steps: number[] }
   | { kind: "exchanges"; pairs: Record<string, string> }
+  | { kind: "ordered-steps"; count: number }
+  | { kind: "file-tree"; paths: string[] }
   | { kind: "capacity"; liters: number }
   | { kind: "matrix"; columns: string[]; rows: Record<string, string[]>; allowTranspose: boolean }
   | { kind: "scatter"; points: Record<string, [number, number]>; target: string }
@@ -115,6 +117,8 @@ export const checks: Record<string, Record<string, Rule>> = {
   },
   "lemonade-dispenser": { limit: { kind: "capacity", liters: 24 } },
   "instrument-loans": {},
+  "press-startup": { steps: { kind: "ordered-steps", count: 3 } },
+  "route-files": { files: { kind: "file-tree", paths: ["day/turns.csv", "night/turns.csv", "night/lamps.csv"] } },
 }
 
 const text = (block: DocBlock) => block.text?.map(span => span.insert).join("") ?? ""
@@ -243,6 +247,18 @@ function witness(rule: Rule, blocks: DocBlock[], doc: DocDocument): DocBlock[] |
   for (const [i, block] of blocks.entries()) {
     const previous = blocks[i - 1]
     switch (rule.kind) {
+      case "ordered-steps": {
+        const steps = blocks.slice(i, i + rule.count)
+        if (steps.length === rule.count && steps.every(step => step.type === "list-item"
+          && step.props.ordered === true && step.props.checked === undefined && text(step).trim())) return steps
+        break
+      }
+      case "file-tree": {
+        if (block.type !== "file-tree") break
+        const paths = new Set(readFileTreeEntries(block).map(entry => entry.path))
+        if (rule.paths.every(path => paths.has(path))) return [block]
+        break
+      }
       case "capacity": {
         if (block.type !== "callout" || block.props.tone !== "warning" || typeof block.props.title !== "string") break
         const amounts = block.props.title.matchAll(/(?<![\p{L}\p{N}\p{Pd}_.,+−/])(\d+)\s*L(?![\p{L}\p{N}_/])/gu)

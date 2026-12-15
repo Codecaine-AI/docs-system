@@ -4,12 +4,14 @@ import { lintDocument } from "@codecaine-ai/docs-model/lint"
 import { Schema } from "effect"
 import { block, bullet, group as nest, p, type Comparison } from "./case"
 import { catalog } from "./catalog"
+import { implementation, plan } from "./audit"
+import sources from "../writing/sources.json"
 import { exchanges } from "./cases/exchanges"
 import { lists } from "./cases/lists"
 import { notes } from "./cases/notes"
 import { titles } from "./cases/titles"
 import { tones } from "./cases/tones"
-import { count, firstUnanswered, nextBatch, Receipt, Results, restore } from "./progress"
+import { count, firstUnanswered, nextBatch, Receipt, Results, restore, totals } from "./progress"
 
 const batches = catalog()
 
@@ -232,4 +234,38 @@ test("results require complete votes and comments of at most 2000 characters", (
   expect(valid(result({ preference: "C" }))).toBe(false)
   expect(valid({ ok: true, receipts: [partial] })).toBe(false)
   expect(valid({ ok: false, receipts: [receipt] })).toBe(false)
+})
+
+test("the audit assigns each historical example once and references real writer tasks", () => {
+  const topics = [...plan, ...implementation]
+  const decisions = topics.flatMap(t => t.decisions)
+  expect(new Set(topics.map(t => t.id)).size).toBe(topics.length)
+  expect(new Set(decisions.map(d => d.title)).size).toBe(decisions.length)
+  const evidence = decisions.flatMap(d => d.examples)
+  expect(evidence.sort()).toEqual(batches.slice(0, 23).flatMap(b => b.pairs.map(p => p.id)).sort())
+  for (const row of decisions) {
+    expect(row.title && row.consistency && row.guidance).toBeTruthy()
+    if (row.evaluation) expect(sources.some(s => s.id === row.evaluation)).toBe(true)
+  }
+  for (const topic of plan) expect(topic.decisions).toHaveLength(5)
+  expect(batches.slice(23).every(b => plan.some(t => t.id === b.id))).toBe(true)
+})
+
+test("only submitted batches advance progress and publishing a topic never increases the total", () => {
+  const history = batches.slice(0, 23)
+  const receipts = history.map(b => ({ batch: b.id, revision: b.revision,
+    pairs: b.pairs.map(({ id }) => ({ id, preference: "Tie" as const, comment: "" })) }))
+  const progress = history.map(b => restore(b, receipts, null))
+  const complete = totals(progress, plan)
+  expect(complete).toMatchObject({ completed: 115, pending: 45, remaining: 45, available: 0, total: 160 })
+  expect(complete.planned).toHaveLength(9)
+  expect(nextBatch(progress)).toBe(-1)
+  const missing = history.map((b, i) => restore(b, receipts.slice(1), JSON.stringify(receipts[i])))
+  expect(nextBatch(missing)).toBe(0)
+  expect(totals(missing, plan)).toMatchObject({ completed: 110, available: 5, remaining: 50, total: 160 })
+  const future = catalog([[plan[0].id, plan[0].title, cases]])[0]
+  const opened = restore(future, [], null)
+  expect(totals([...progress, opened], plan)).toMatchObject({ pending: 40, available: 5, total: 160 })
+  expect(totals([...progress, { ...opened, finished: true }], plan))
+    .toMatchObject({ completed: 120, remaining: 40, available: 0, total: 160 })
 })

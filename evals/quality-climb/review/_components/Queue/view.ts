@@ -4,7 +4,8 @@ import {
   ImageIcon, ListChecksIcon, ListOrderedIcon, PanelsTopLeftIcon, PencilIcon, TypeIcon,
 } from "../../../../../packages/docs-viewer/src/effect-ui/icons"
 import type { Batch } from "../../catalog"
-import { count, nextBatch, Preference } from "../../progress"
+import { count, Preference } from "../../progress"
+import { overview } from "./backlog"
 import Reader from "../Reader"
 import { detail, focus, Message as M, type State } from "./model"
 
@@ -19,40 +20,21 @@ function dashboard(h: H, state: State, batches: Batch[]) {
   const { draft, finished } = progress[active]
   const ready = count(draft)
   const started = ready > 0 || draft.pairs.some(p => p.comment)
-  const submitted = progress.filter(p => p.finished).length
-  const done = progress.reduce((sum, p) => sum + count(p.draft), 0)
-  const total = batches.reduce((sum, b) => sum + b.pairs.length, 0)
-  const left = total - done
-  const next = nextBatch(progress)
   return h.main.class("dashboard screen").children(
-    h.div.class("overview").children(
-      h.div.children(
-        h.h1.children("Writing review"),
-        h.p.children(next < 0 ? "All batches complete." : "Choose the version that helps you answer each question. Review five at a time."),
-      ),
-      h.div.class("total").children(
-        h.strong.children(left === 1 ? "1 comparison left" : left + " comparisons left"),
-        h.div.class("meter").attrs({ role: "progressbar", "aria-label": "Choices made",
-          "aria-valuenow": String(done), "aria-valuemax": String(total) }).children(
-          progress.map((p,i) => h.div.key(batches[i].id).children(
-            h.span.class(p.finished ? "complete" : "").attr("style", "width:" + count(p.draft) * 100 / p.draft.pairs.length + "%"),
-          )),
-        ),
-        h.p.children(done + " of " + total + " answered · " + submitted + " of " + batches.length + " batches finished"),
-      ),
-    ),
-    h.div.class("worklist").children(
+    overview(h, state, batches),
+    state.panel !== "Batches" ? null : h.div.class("worklist").children(
       h.nav.class("groups").attr("aria-label", "Review batches").children(
-        h.h2.children("All batches"),
+        h.h2.children("Published batches · " + batches.length),
         batches.map((b, i) => {
           const row = progress[i]
           const n = count(row.draft)
           const Icon = icons[i] ?? FileTextIcon
           return h.button.key(b.id).class("group").attr("aria-pressed", i === active ? "true" : "false")
             .on("click", M.Select({ active: i })).children(
-              Icon(h), h.span.children(b.title),
+              Icon(h), h.span.children(b.title, h.span.class("muted batch-progress").children(
+                row.finished ? "5 of 5 done · 0 left" : "0 of 5 done · 5 left")),
               row.finished ? CircleCheckIcon(h, { class: "success", "aria-label": "Finished" })
-                : h.span.class("counter").children(n === b.pairs.length ? "Review" : b.pairs.length - n + " left"),
+                : h.span.class("counter").children(n === b.pairs.length ? "Review" : n ? n + " drafted" : "Ready"),
               ChevronRightIcon(h, { class: "chevron" }),
             )
         }),

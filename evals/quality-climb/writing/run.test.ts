@@ -44,6 +44,7 @@ test("every source has a unique writer packet with no answer key or reader quest
           expect(sources[i].source.split("\n\n")).toContain(request + "\n" + response)
         }
       }
+      if (rule.kind === "file-tree") for (const path of rule.paths) expect(sources[i].source).toContain(path)
       if (rule.kind === "capacity") expect(sources[i].source).toContain(rule.liters + " L")
       if (rule.kind === "ini-diff") {
         expect(sources[i].source).toContain(rule.section + "\n" + rule.before)
@@ -105,6 +106,43 @@ describe("evidence is local to the relevant blocks", () => {
     for (const value of ["Cello, 21 days (7 for summer students).", "Cello, 21 days."]) {
       expect(scoreBlock("instrument-loans", block("loan", "paragraph", value))).toBeUndefined()
     }
+  })
+
+  test("three adjacent ordered steps share a parent, with results left to the reader", () => {
+    const [start, load, press] = ["New batch", "Load apples", "Start press"]
+      .map((label, i) => block("step" + i, "list-item", label, { ordered: true }))
+    const score = (...items: DocBlock[]) => scoreBlock("press-startup", ...items)
+    expect(score(start, load, press).blocks).toEqual(["step0", "step1", "step2"])
+    expect(score(start, press).passed).toBe(false)
+    const result = block("result", "paragraph", "The panel shows 20 kg.")
+    expect(score(start, load, result, press).passed).toBe(false)
+    const doc = page([start, load, press, result])
+    doc.blocks.root.children = [start.id, load.id, press.id]
+    load.children = [result.id]
+    expect(evaluate("press-startup", doc)[0].passed).toBe(true)
+    doc.blocks.root.children = [start.id, load.id]
+    load.children = [result.id, press.id]
+    expect(evaluate("press-startup", doc)[0].passed).toBe(false)
+    load.children = []
+    for (const props of [{}, { ordered: false }, { ordered: true, checked: false }]) {
+      load.props = props
+      expect(evaluate("press-startup", page([start, load, press]))[0].passed).toBe(false)
+    }
+    expect(score(start, block("blank", "list-item", " ", { ordered: true }), press).passed).toBe(false)
+  })
+
+  test("one native tree preserves both turn lists and the streetlight path", () => {
+    const tree = (id: string, ...paths: string[]) => block(id, "file-tree", "", { entries: paths.map(path => ({ path })) })
+    const day = "day/turns.csv"
+    const night = "night/turns.csv"
+    const lamps = "night/lamps.csv"
+    const score = (...items: DocBlock[]) => scoreBlock("route-files", ...items)
+    expect(score(tree("files", lamps, night, day)).blocks).toEqual(["files"])
+    expect(score(tree("day", day), tree("night", night, lamps)).passed).toBe(false)
+    for (const paths of [[day, night], [day, day, lamps], [day, night, "day/lamps.csv"], ["turns.csv", night, lamps]]) {
+      expect(score(tree("files", ...paths)).passed).toBe(false)
+    }
+    expect(score(block("paths", "code", [day, night, lamps].join("\n"))).passed).toBe(false)
   })
 
   test("each adjacent outcome owns its own pair of nonempty bullets", () => {

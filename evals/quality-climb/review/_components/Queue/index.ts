@@ -21,7 +21,8 @@ export function initial(receipts: readonly Receipt[], hosted: boolean): State {
     } catch { saved = false }
     return restore(batch, local ? [Schema.decodeUnknownSync(Receipt)(JSON.parse(local))] : receipts, stored)
   })
-  return { progress, hosted, screen: "queue", active: Math.max(0, nextBatch(progress)), index: 0,
+  const next = nextBatch(progress)
+  return { progress, hosted, screen: "queue", panel: next < 0 ? "Backlog" : "Batches", active: Math.max(0, next), index: 0,
     busy: false, saved, view: "Both", error: "" }
 }
 
@@ -88,7 +89,9 @@ const QueueView = Html.component({
 }).make({
   init: $ => $.props,
   update: {
-    Home: $ => $.model.busy ? $.model : $.evolve({ screen: "queue", error: "", active:
+    ChosePanel: ($, { panel }) => $.evolve({ panel }),
+    Home: $ => $.model.busy ? $.model : $.evolve({ screen: "queue", error: "",
+      panel: $.model.screen === "sent" && nextBatch($.model.progress) < 0 ? "Backlog" : "Batches", active:
       $.model.screen === "sent" ? Math.max(0, nextBatch($.model.progress)) : $.model.active }).run(move),
     Select: ($, { active }) => $.evolve({ active }).run(showBatch),
     Open: $ => {
