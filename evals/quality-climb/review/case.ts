@@ -4,11 +4,13 @@ export interface Fragment {
   type: DocBlock["type"]
   props: DocBlock["props"]
   text?: string
+  spans?: NonNullable<DocBlock["text"]>
   asset?: unknown
   children?: Fragment[]
   anchor?: string
   newPage?: boolean
   to?: string
+  pageRef?: string
 }
 
 export interface Comparison {
@@ -32,3 +34,5 @@ export const code = (text: string, language = "text") => block("code", { languag
 export const section = (anchor: string, title: string, newPage = false): Fragment =>
   ({ ...h(title), anchor, newPage })
 export const jump = (label: string, to: string): Fragment => ({ ...p(label), to })
+// A reference to another document within this version of the guide.
+export const pageLink = (label: string, pageRef: string): Fragment => ({ ...p(label), pageRef })

@@ -61,7 +61,8 @@
   }
 }
 
-.review-reader a[data-jump] {
+.review-reader a[data-jump],
+.review-reader [data-ref-kind="doc"] {
   cursor: pointer;
   color: var(--ds-color-link);
   text-decoration: underline;
@@ -74,3 +75,6 @@
   outline: var(--ds-border-width-hairline) solid var(--ds-color-link);
   outline-offset: var(--ds-space-1);
 }
+
+/* The private fixtures run in place. The reader strips all external links. */
+.review-reader [data-app-embed-state] a { display: none; }

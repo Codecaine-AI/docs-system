@@ -1,8 +1,9 @@
 # Review Docs comparisons
 
-All 160 comparisons are available in 32 batches of five. The checkpoint
-covers the first 115 comparisons in batches 1–23. Batches 24–32 cover
-all nine topics from the [audit](audit.ts).
+The queue has 245 comparisons in 49 batches of five. Batches 1–32 keep
+their original 160 comparisons. The [audit](audit.ts) lists 17 follow-up
+topics in batches 33–49. A reviewer who submitted the first 32 batches
+can start with batch 33. Submission of batch 49 ends a complete queue.
 
 - **Batches** lists unfinished batches first. The queue selects the first
   draft, then the first unfinished batch if there is no draft. **Resume batch**
@@ -14,8 +15,10 @@ all nine topics from the [audit](audit.ts).
   tests. This work does not count toward review progress.
 
 Each pair shows two versions of the same fictional task. A chapter link
-in A changes only A. A link in B changes only B. Media comparisons use
-local still images. Live HTML, video and app embeds are disabled.
+in A changes only A. A link in B changes only B. In batch 42, follow a
+page link and press Escape to return to the link. Batch 32 uses stills.
+Batch 49 includes a playable clip, a filter, a local app and an unavailable
+app. These examples work without external services.
 
 Add an optional note, then choose A, B, Tie or Neither. Each choice opens
 the next unanswered question. After five answers, select a summary row
@@ -72,7 +75,13 @@ Compare the rendered versions to check that the grouping is visible.
 
 Use `section(anchor, title, true)` to begin a related page. The same helper
 without the last argument marks a heading on the current page. Use
-`jump(label, anchor)` to reach either one from inside the same alternative.
+`pageLink(label, anchor)` for a typed reference to another page in that
+version. Use `jump(label, anchor)` to reach a heading on the current page.
+Earlier comparisons keep their original chapter jumps.
+
+The media allowlist in [live-media.ts](cases/live-media.ts) matches the
+block type, properties and exact asset. Keep examples self-contained.
+Check interactive controls in the hosted build with requests intercepted.
 
 ## What each batch tests
 
@@ -111,7 +120,18 @@ for one side.
 Batches 24 to 27 cover wording, links between pages, troubleshooting
 and dense tables. Batches 28 to 32 cover technical examples, technical
 views, diagrams, charts and media. The audit lists each topic's five
-decisions in comparison order. A change of scope needs a new audit.
+decisions in comparison order. The state and record examples in batch 30
+and four chart examples in batch 31 use illustrations.
+
+| Batches | Follow-up decisions |
+| --- | --- |
+| 33–34 | Read both ends of a data relationship, follow joins and check fields. |
+| 35–37 | Trace state changes, ownership, system boundaries, routes and retries on Canvas. |
+| 38–41 | Read sequences, workflow dependencies, records, operations, code changes, files and API replies. |
+| 42–43 | Follow a guide across pages, resume after a detour and recover during a long task. |
+| 44–45 | Find precise values and missing readings in native charts and apply table exceptions. |
+| 46–47 | Compare all five callout tones with their labels visible, then read definitions, roles and changes. |
+| 48–49 | Read screen details, play a clip, try controls and recover when an app is offline. |
 
 ## Use the results
 

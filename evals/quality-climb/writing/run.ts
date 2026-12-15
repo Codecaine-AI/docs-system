@@ -2,6 +2,7 @@ import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { Console, Effect, Schema } from "effect"
+import { validateInteractiveCanvasDocument, type InteractiveCanvasDocument } from "@codecaine-ai/canvas/schema"
 import { checkStateProps, validateDocDocument } from "@codecaine-ai/docs-model"
 import { attempt, io, runScript, ScriptFailure } from "../../../scripts/lib/script-failure"
 import { checks, evaluate } from "./checks"
@@ -26,7 +27,13 @@ export const packets = sources.map(({ id, title, reader, source }) => {
 
 export const questions = sources.map(({ id, question }) => ({ id, question }))
 
-const page = Schema.Struct({ sourceHash: digest, doc: Schema.Unknown })
+// `boards` is optional. It maps a canvas block ID to the `canvas` value that
+// `docs_component_read` returns for that block.
+const page = Schema.Struct({
+  sourceHash: digest,
+  doc: Schema.Unknown,
+  boards: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
+})
 const parsePage = Schema.decodeUnknownSync(page)
 
 export function scorePage(id: string, raw: unknown) {
@@ -43,7 +50,18 @@ export function scorePage(id: string, raw: unknown) {
     const problems = checkStateProps(block.type, block.props)
     if (problems.length) throw new Error(id + "/" + block.id + ": " + JSON.stringify(problems))
   }
-  return { id, sourceHash: data.sourceHash, documentHash: sha(JSON.stringify(data.doc)), results: evaluate(id, doc) }
+  const boards = new Map<string, InteractiveCanvasDocument>()
+  for (const [blockId, raw] of Object.entries(data.boards ?? {})) {
+    if (!Object.hasOwn(doc.blocks, blockId) || doc.blocks[blockId].type !== "canvas") {
+      throw new Error(id + "/" + blockId + ": each key in boards must be the ID of a canvas block on the page")
+    }
+    const board = validateInteractiveCanvasDocument(raw)
+    if (!board.ok) throw new Error(id + "/" + blockId + ": invalid board " + JSON.stringify(board.issues))
+    boards.set(blockId, board.document)
+  }
+  // An export with no boards keeps the fields and hashes it had before boards existed.
+  const boardsHash = data.boards ? { boardsHash: sha(JSON.stringify(data.boards)) } : {}
+  return { id, sourceHash: data.sourceHash, documentHash: sha(JSON.stringify(data.doc)), ...boardsHash, results: evaluate(id, doc, boards) }
 }
 
 type Run = typeof manifest.Type
@@ -100,7 +118,7 @@ const main = Effect.gen(function* () {
   if (command === "review" && !args.length) return sources.filter(s => ids.includes(s.id))
   if (!((command === "score" && args.length === 1) || (command === "compare" && args.length === 2))) return yield* usage
   // Always rescore both sets under the same evaluator. Missing pages are errors, never silent skips.
-  const code = yield* Effect.forEach(["checks.ts", "run.ts"], path => io(() => readFile(join(import.meta.dir, path), "utf8")))
+  const code = yield* Effect.forEach(["boards.ts", "checks.ts", "run.ts"], path => io(() => readFile(join(import.meta.dir, path), "utf8")))
   const suite = sha(JSON.stringify({ sources, checks, ids, code }))
   const before = yield* load(args[0], ids)
   if (command === "score") return { suite, ...before }

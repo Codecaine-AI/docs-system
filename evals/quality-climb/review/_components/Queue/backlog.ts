@@ -26,12 +26,14 @@ function entry(h: H, row: Decision, examples: Map<string, string>) {
 function inventory(h: H, batches: Batch[], state: State, topics: Topic[], work: boolean) {
   const examples = new Map(batches.flatMap((batch, i) =>
     batch.pairs.map(pair => [pair.id, "Batch " + (i + 1) + " · " + pair.title] as const)))
+  const finishedTopic = (topic: Topic) => state.progress.find(p => p.draft.batch === topic.id)?.finished ?? false
+  const ordered = work ? topics : [...topics].sort((a, b) => Number(finishedTopic(a)) - Number(finishedTopic(b)))
   return h.section.class("inventory").children(
     h.h2.children(work ? "Implementation work" : "Review topics"),
     h.p.class("muted").children(work
       ? "These tasks need no vote. They add zero comparisons to your total."
       : "Open a topic to review its five comparisons or see the evidence behind each question."),
-    topics.map((topic, i) => {
+    ordered.map((topic, i) => {
       const active = batches.findIndex(batch => batch.id === topic.id)
       const finished = state.progress[active]?.finished
       return h.details.class("topic").key(topic.id).children(

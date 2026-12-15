@@ -30,6 +30,12 @@ const Page = Schema.Struct({
 function readerHost(assets: typeof Page.Type.assets): DocBlockRendererHost {
   return {
     ...staticRendererHost(""),
+    appEmbeds: {
+      resolve({ app }) {
+        const src = assets[app];
+        return typeof src === "string" && src.startsWith("data:text/html;charset=utf-8,") ? { src } : null;
+      },
+    },
     resolveAssetSrc(src) {
       const asset = assets[src];
       return typeof asset === "string" && asset.startsWith("data:") ? asset : "data:,";
@@ -55,15 +61,27 @@ function readerHost(assets: typeof Page.Type.assets): DocBlockRendererHost {
 
 // Keep guide jumps in this option. Even a modified click must never open
 // another tab, change the queue URL or navigate the neighboring reader.
-function follow(article: HTMLElement, event: Event) {
+function follow(article: HTMLElement, event: Event, history: HTMLElement[]) {
+  const back = event instanceof KeyboardEvent && event.key === "Escape" && history.length;
+  if (back) {
+    const previous = history.pop()!;
+    for (const page of article.querySelectorAll<HTMLElement>("[data-chapter]")) page.hidden = !page.contains(previous);
+    previous.focus();
+    event.preventDefault();
+    return;
+  }
   if (event instanceof KeyboardEvent && event.key !== "Enter") return;
-  const link = event.target instanceof Element && event.target.closest<HTMLElement>("[data-jump]");
-  if (!link || !link.dataset.jump) return;
-  const target = Array.from(article.querySelectorAll<HTMLElement>("[data-block-id]"))
-    .find(el => el.dataset.blockId?.endsWith("-at-" + link.dataset.jump));
+  const link = event.target instanceof Element && event.target.closest<HTMLElement>('[data-jump],[data-ref-kind="doc"]');
+  if (!link) return;
+  const target = link.dataset.refPath
+    ? Array.from(article.querySelectorAll<HTMLElement>("[data-chapter]"))
+      .find(el => el.dataset.chapter === link.dataset.refPath)?.querySelector<HTMLElement>("[data-block-id]")
+    : Array.from(article.querySelectorAll<HTMLElement>("[data-block-id]"))
+      .find(el => el.dataset.blockId?.endsWith("-at-" + link.dataset.jump));
   const chapter = target?.closest("[data-chapter]");
   if (!target || !chapter) return;
   event.preventDefault();
+  if (link.dataset.refPath) history.push(link);
   for (const page of article.querySelectorAll<HTMLElement>("[data-chapter]")) page.hidden = page !== chapter;
   target.tabIndex = -1;
   target.focus({ preventScroll: true });
@@ -74,7 +92,13 @@ const PrepareReader = Mount.make("PrepareReader", {}, (article: HTMLElement) =>
   Effect.acquireRelease(
     Effect.sync(() => {
       void loadDocsFonts();
+      const history: HTMLElement[] = [];
       const disableLinks = () => {
+        for (const link of article.querySelectorAll<HTMLElement>('[data-ref-kind="doc"]')) {
+          link.setAttribute("role", "link");
+          link.tabIndex = 0;
+          link.title = "Open page · Esc to return";
+        }
         for (const link of article.querySelectorAll("a[href]")) {
           const jump = /^#review-([a-z0-9-]+)$/.exec(link.getAttribute("href") ?? "");
           if (jump) {
@@ -90,7 +114,7 @@ const PrepareReader = Mount.make("PrepareReader", {}, (article: HTMLElement) =>
       disableLinks();
       const observer = new MutationObserver(disableLinks);
       observer.observe(article, { subtree: true, childList: true, attributeFilter: ["href"] });
-      const activate = (event: Event) => follow(article, event);
+      const activate = (event: Event) => follow(article, event, history);
       article.addEventListener("click", activate);
       article.addEventListener("keydown", activate);
       return () => {

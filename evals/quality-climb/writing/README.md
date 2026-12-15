@@ -10,6 +10,7 @@ chooses the blocks. Change one thing at a time, such as the model or guide.
 
 [run.ts](run.ts) exports the prompts and reads final pages.
 [checks.ts](checks.ts) tests the structure of those pages offline.
+[boards.ts](boards.ts) tests the Canvas board behind a canvas block.
 A reader answers a practical question about each rendered page.
 A reviewer checks the answer against the source. Keep those results separate.
 
@@ -21,13 +22,18 @@ props. It checks exact source literals, such as commands and button names.
 It also checks positions, emphasis, table rows and category counts.
 A missing pattern fails that check. A malformed export stops the run.
 
+A canvas block holds only a link to its board. The board is a separate
+file, the Canvas sidecar. A Canvas check reads the sidecar from `boards`
+in the export. A canvas block with no sidecar in the export fails its
+checks. An invalid sidecar, or one filed under another block, stops the run.
+
 Each pass records the matching block IDs. A heading after a note proves
 their order. Only a reader can tell whether that heading explains the
 right check. The runner uses no tool traces, prose judge or model API.
 
 ## Cases
 
-[sources.json](sources.json) holds 29 fictional tasks. Each has a unique
+[sources.json](sources.json) holds 32 fictional tasks. Each has a unique
 `id`, a `title`, a `reader`, a `source`, a `question` and three reference
 `answers`. Eleven come from earlier writing trials. Book Returns adds a
 comparison that also requires exact counts. Trail Survey Results and
@@ -37,9 +43,12 @@ Paper Glider Trials test comparisons. Six more tasks cover navigation,
 alerts, machine output, instructions, a setting change and a program.
 Three tasks test paired examples, a capacity warning and a lookup exception.
 Two more test an ordered procedure and a file lookup.
-All are development cases.
+The last three use Canvas boards to test related records, a join record
+and a set of states. All are development cases.
 
-Give writers only their own `input` from `packets`. The source hash covers
+Give writers only their own `input` from `packets`. Never give a writer
+[checks.ts](checks.ts), the `review` output or a score. They hold the
+expected board, the reference answers and the reader question. The source hash covers
 that exact UTF-8 string, including its title and audience. Give readers
 only the rendered page and its entry from `questions`. Reserve `review`
 for grading after each reader records an answer.
@@ -109,6 +118,62 @@ Readers check the meaning of the title and any conflicting claims.
 | Starting the Cider Press Simulator | Three adjacent nonempty ordered list items share a parent. Checkboxes do not count. | Can the guide follow the controls in order and verify each result? Does each result sit under the step that produced it? |
 | Parade Route Files | One native file tree contains all three exact relative paths in any order. | Does each file have a brief, accurate description? Can the marshal distinguish the two turn lists? |
 
+### Canvas boards
+
+Each check reads one board sidecar. It finds records and states by their
+exact source names, never by the IDs the writer chose. Exactly one object
+on the board can carry a name. The board must declare the family in the
+table. Readers check the layout, the labels and the page around the board.
+
+| Case | Board family | Structural checks | Human review |
+| --- | --- | --- | --- |
+| Lighthouse Logbook Records | `data-model` | The checks cover `keeper-logbooks`, `logbook-entries` and `trainer`. The `trainer` wire starts and ends on the Keeper card. | Can the reader tell which counts are optional and which field holds the trainer? |
+| Marsh Bird Count Records | `data-model` | Two relations, `observer-link` and `species-link`. For `join-record`, Sighting connects to both Observer and Species, and no wire joins those two directly. | Can the reader explain how one sighting links an observer to a species? |
+| Stage Light Cue | `state-machine` | `guard`, `recovery`, `terminal` and `no-shortcut`, as described below. | Does each label name the action that causes the change? Can the reader follow an abort back to a countdown? |
+
+A relation passes when all of these are true.
+
+- Each record is one entity card with the exact record name.
+- Exactly one wire joins the two cards. For `trainer`, both ends are on
+  the same card.
+- Each end attaches to the exact field row through its `rowId`. An end on
+  the card edge fails. A collapsed card fails, because it draws no rows.
+- Each end has the expected count of `1`, `0..1`, `0..*` or `1..*`.
+
+The count at an end tells how many records of that end take part. A
+keeper can have many logbooks or none, so the Logbook end has `0..*`.
+Every logbook has one keeper, so the Keeper end has `1`. A wire can start
+from either card. The check fails when the two counts change places.
+
+| Relation | Row and count at one end | Row and count at the other end |
+| --- | --- | --- |
+| `keeper-logbooks` | `Logbook.keeper_id`, `0..*` | `Keeper.id`, `1` |
+| `logbook-entries` | `Entry.logbook_id`, `1..*` | `Logbook.id`, `1` |
+| `trainer` | `Keeper.trainer_id`, `0..*` | `Keeper.id`, `0..1` |
+| `observer-link` | `Sighting.observer_id`, `1..*` | `Observer.id`, `1` |
+| `species-link` | `Sighting.species_id`, `0..*` | `Species.id`, `1` |
+
+A state is any shape with the exact state name. Frames, notes and entity
+cards never count as states. A transition is one wire with one arrowhead
+that points from the first state to the second. A wire with no arrowhead,
+or with two, never proves a transition. It counts as a route in both
+directions, so it can break `terminal` and `no-shortcut`.
+
+| Check | What passes |
+| --- | --- |
+| `guard` | One transition goes from Ready to Countdown. Its label has `stage clear` in square brackets, such as `Start [stage clear]`. No other wire has that guard. |
+| `recovery` | One transition goes from Countdown to Hold, and one goes from Hold to Ready. |
+| `terminal` | One transition goes from Countdown to Shown. No route leaves Shown. |
+| `no-shortcut` | The transitions from Hold to Ready and from Ready to Countdown exist. Every route from Hold to Countdown passes through Ready, even if the writer adds a state. |
+
+The lighting panel has four checks. Each one names a different drawing
+error, so a failed run shows which error occurred. The guard check reads
+only the bracketed text. Readers judge the action name beside it.
+
+These checks compare typed sidecar data. They cannot credit a correct
+relation drawn in an HTML block, an image or prose. They do not read row
+key badges, object positions or the text of notes.
+
 ### Comparison checks
 
 Each table check uses the first cell in a row as its key. It matches the
@@ -148,12 +213,46 @@ bun test ./evals/quality-climb/writing/run.test.ts
 2. Use the real Docs tools. Run `docs_check` after writing. Permit up to
    two fixes and stop on a clean check. Record failures and advisories.
 3. Save each final export as `<id>.json` with keys `sourceHash` from
-   the packet and `doc` from the tool. Keep the rendered page and assets
-   for blind review. Save the run metadata in `run.json`.
+   the packet and `doc` from the tool. Add `boards` when the page has a
+   canvas block, as described in [Export format](#export-format). Keep
+   the rendered page and assets for blind review. Save the run metadata
+   in `run.json`.
 4. Rescore both folders together. Use the same explicit `--only` selection
    when replaying older cases. Omitting it requires every case.
 5. Randomize which version appears first. Hide writer identity and scores.
    Collect answers before revealing the source or asking for a preference.
+
+### Export format
+
+Each `<id>.json` file has two required keys and one optional key.
+
+| Key | Required | Value |
+| --- | --- | --- |
+| `sourceHash` | Yes | The `sourceHash` of the packet that the writer received. |
+| `doc` | Yes | The final `doc` from `docs_read`. |
+| `boards` | Only for a page with a canvas block | An object. Each key is the block ID of a canvas block in `doc`. Each value is the `canvas` value that `docs_component_read` returns for that block. |
+
+To fill `boards`, do these steps after the writer stops.
+
+1. Find each block in `doc` with `type` set to `canvas`.
+2. Call `docs_component_read` with the page path and that block ID.
+3. Copy the `canvas` object from the result, unchanged, to `boards`
+   under the block ID.
+
+```json
+{
+  "sourceHash": "<sourceHash from the packet>",
+  "doc": { "id": "...", "root": "...", "blocks": { "b7": { "type": "canvas", "props": { "src": "./assets/canvases/panel.canvas.json" }, "children": [] } } },
+  "boards": {
+    "b7": { "schemaVersion": 1, "id": "panel", "mode": "diagram", "family": "state-machine", "objects": [], "connections": [] }
+  }
+}
+```
+
+An export with no `boards` key scores as before. Its result has the same
+fields and hashes. A result for an export with `boards` also has
+`boardsHash`. Supply every board on the page, also for an older case.
+Never write a sidecar by hand, and never fill `boards` from the checks.
 
 All metadata fields are required. Use lowercase SHA-256 hex digests
 for the full guide and the common writer instructions. Record the Docs

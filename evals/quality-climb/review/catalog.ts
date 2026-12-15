@@ -3,6 +3,7 @@ import { validateInteractiveCanvasDocument } from "@codecaine-ai/canvas/schema"
 import { validateSequenceDocument } from "@codecaine-ai/sequence/schema"
 import { checkStateProps, validateDocDocument, type DocBlock } from "@codecaine-ai/docs-model"
 import type { Comparison, Fragment } from "./case"
+import { isReviewEmbed, liveMedia } from "./cases/live-media"
 import { systems } from "./cases/systems"
 import { reference } from "./cases/reference"
 import { processes } from "./cases/processes"
@@ -36,6 +37,22 @@ import { technicalViews } from "./cases/technical-views"
 import { diagramReading } from "./cases/diagram-reading"
 import { chartReading } from "./cases/chart-reading"
 import { embeddedMedia } from "./cases/embedded-media"
+import { modelMarks } from "./cases/model-marks"
+import { modelJoins } from "./cases/model-joins"
+import { stateChanges } from "./cases/state-changes"
+import { ownershipMaps } from "./cases/ownership-maps"
+import { routeTracing } from "./cases/route-tracing"
+import { processDetail } from "./cases/process-detail"
+import { recordActions } from "./cases/record-actions"
+import { codeTraces } from "./cases/code-traces"
+import { changeExamples } from "./cases/change-examples"
+import { linkedGuides } from "./cases/linked-guides"
+import { longTasks } from "./cases/long-tasks"
+import { chartValues } from "./cases/chart-values"
+import { tableActions } from "./cases/table-actions"
+import { calloutContext } from "./cases/callout-context"
+import { sourceWriting } from "./cases/source-writing"
+import { imageAccess } from "./cases/image-access"
 
 type CalloutHeading = "title"
 type Group = [string, string, Comparison[], CalloutHeading?]
@@ -49,6 +66,23 @@ const released: Record<string, Comparison[]> = {
   "diagram-reading": diagramReading,
   "chart-reading": chartReading,
   "embedded-media": embeddedMedia,
+  "model-marks": modelMarks,
+  "model-joins": modelJoins,
+  "state-changes": stateChanges,
+  "ownership-maps": ownershipMaps,
+  "route-tracing": routeTracing,
+  "process-detail": processDetail,
+  "record-actions": recordActions,
+  "code-traces": codeTraces,
+  "change-examples": changeExamples,
+  "linked-guides": linkedGuides,
+  "long-tasks": longTasks,
+  "chart-values": chartValues,
+  "table-actions": tableActions,
+  "callout-context": calloutContext,
+  "source-writing": sourceWriting,
+  "image-access": imageAccess,
+  "live-media": liveMedia,
 }
 
 const groups: Group[] = [
@@ -78,12 +112,12 @@ const groups: Group[] = [
   ...plan.map(({ id, title }): Group => [id, title, released[id]]),
 ]
 
-function documentPart(id: string, parts: Fragment[]) {
+function documentPart(id: string, parts: Fragment[], paths: Map<string, string>) {
   const root: DocBlock = { id: "root", type: "paragraph", children: [], props: {} }
   const blocks: Record<string, DocBlock> = { root }
   const assets: Record<string, unknown> = Object.create(null)
   if (!parts.length) throw Error("Empty option " + id)
-  function add(parent: DocBlock, key: string, { type, props, text, asset, children, to, anchor }: Fragment) {
+  function add(parent: DocBlock, key: string, { type, props, text, spans, asset, children, to, pageRef, anchor }: Fragment) {
     if (anchor) {
       if (!/^[a-z0-9-]+$/.test(anchor)) throw Error("Invalid review anchor " + anchor)
       key = id + "-at-" + anchor
@@ -91,12 +125,20 @@ function documentPart(id: string, parts: Fragment[]) {
     if (blocks[key]) throw Error("Repeated block " + key)
     const problems = checkStateProps(type, props)
     if (problems.length) throw Error(key + ": " + JSON.stringify(problems))
-    if (type === "html" || type === "app-embed" || type === "video") throw Error("Unsupported embed " + key)
+    if (type === "html" || type === "app-embed" || type === "video") {
+      if (!isReviewEmbed(type, props, asset)) throw Error("Unsupported embed " + key)
+    }
     if (type === "canvas" && !validateInteractiveCanvasDocument(asset).ok) throw Error("Invalid canvas " + key)
     if (type === "sequence" && !validateSequenceDocument(asset).ok) throw Error("Invalid sequence " + key)
     if (type === "image-grid") Object.assign(assets, asset)
-    else if (asset !== undefined) assets[String(props.src)] = asset
-    blocks[key] = { id: key, type, props, children: [], ...(text === undefined ? {} : { text: [{ insert: text, ...(to ? { attributes: { link: "#review-" + to } } : {}) }] }) }
+    else if (asset !== undefined) assets[String(type === "app-embed" ? props.app : props.src)] = asset
+    const path = pageRef && paths.get(pageRef)
+    if (pageRef && (!path || path === id || !text?.trim() || to || spans)) throw Error("Invalid guide reference " + pageRef)
+    if (spans && (text || to || spans.some(s => s.attributes?.link || s.attributes?.reference))) throw Error("Use a local guide link " + key)
+    const content: DocBlock["text"] = spans ?? (text === undefined ? undefined
+      : path ? [{ insert: text, attributes: { reference: { kind: "doc", path, label: text } } }]
+      : [{ insert: text, ...(to ? { attributes: { link: "#review-" + to } } : {}) }])
+    blocks[key] = { id: key, type, props, children: [], ...(content ? { text: content } : {}) }
     parent.children.push(key)
     children?.forEach((child, index) => add(blocks[key], key + "-" + index, child))
   }
@@ -120,7 +162,13 @@ function page(id: string, parts: Fragment[], calloutHeading?: CalloutHeading) {
   for (const part of parts) {
     if (part.to && !anchors.has(part.to)) throw Error("Missing destination " + part.to)
   }
-  const [first, ...rest] = chapters.map((items, i) => documentPart(i ? id + "-page-" + i : id, items))
+  const paths = new Map<string, string>()
+  const documents = chapters.map((items, i) => {
+    const path = i ? id + "-page-" + i : id
+    if (items[0]?.anchor) paths.set(items[0].anchor, path)
+    return { path, items }
+  })
+  const [first, ...rest] = documents.map(({ path, items }) => documentPart(path, items, paths))
   // Hash the extra documents only when present, preserving earlier receipts.
   return { ...first, ...(calloutHeading ? { calloutHeading } : {}), ...(rest.length ? { related: rest } : {}) }
 }

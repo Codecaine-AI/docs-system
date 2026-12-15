@@ -6,6 +6,7 @@ import tailwindcss from "@tailwindcss/vite"
 import { Effect } from "effect"
 import { attempt, io, runScript, ScriptFailure } from "../../../scripts/lib/script-failure"
 import sources from "../writing/sources.json"
+import { HTML_FRAME_BRIDGE_HASH } from "../../../packages/docs-viewer/src/components/rich-text/html-frame"
 import { catalog } from "./catalog"
 
 const here = import.meta.dir
@@ -43,7 +44,7 @@ const program = Effect.gen(function* () {
   const hash = createHash("sha256").update(js).digest("base64")
   const html = `<!doctype html>
 <html lang="en" data-theme="light"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${hash}'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src ${mode ? "'self'" : "'none'"}; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${hash}' 'sha256-${HTML_FRAME_BRIDGE_HASH}'; frame-src data:; media-src data:; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src ${mode ? "'self'" : "'none'"}; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>Writing review · Docs System</title>
 <style>${css}</style></head><body>
 <div id="root" data-sync="${mode ? "hub" : "local"}">Opening review queue…</div>

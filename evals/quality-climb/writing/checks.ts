@@ -1,6 +1,8 @@
 import {
   readChartSpec, readCodeAnnotations, readFileTreeEntries, readTableColumns, readTableRows, tableCellToPlainText, type DocBlock, type DocDocument,
 } from "@codecaine-ai/docs-model"
+import type { CanvasCardinality, InteractiveCanvasDocument } from "@codecaine-ai/canvas/schema"
+import { matchesBoard, type BoardRule } from "./boards"
 
 // Exact values below are literals supplied by the fictional source. Never match
 // prose, writer-chosen block IDs or the order of keys in the block dictionary.
@@ -19,6 +21,9 @@ type Rule =
   | { kind: "matrix"; columns: string[]; rows: Record<string, string[]>; allowTranspose: boolean }
   | { kind: "scatter"; points: Record<string, [number, number]>; target: string }
   | { kind: "counts"; values: Record<string, number> }
+  | BoardRule
+
+const row = (record: string, field: string, count: CanvasCardinality) => ({ record, field, count })
 
 export const checks: Record<string, Record<string, Rule>> = {
   "print-desk": {
@@ -119,6 +124,29 @@ export const checks: Record<string, Record<string, Rule>> = {
   "instrument-loans": {},
   "press-startup": { steps: { kind: "ordered-steps", count: 3 } },
   "route-files": { files: { kind: "file-tree", paths: ["day/turns.csv", "night/turns.csv", "night/lamps.csv"] } },
+  // Canvas cases read the board sidecar. Each count belongs to the end it is listed with.
+  "lighthouse-logbooks": {
+    "keeper-logbooks": { kind: "board", family: "data-model", expect: "relation",
+      ends: [row("Logbook", "keeper_id", "0..*"), row("Keeper", "id", "1")] },
+    "logbook-entries": { kind: "board", family: "data-model", expect: "relation",
+      ends: [row("Entry", "logbook_id", "1..*"), row("Logbook", "id", "1")] },
+    trainer: { kind: "board", family: "data-model", expect: "relation",
+      ends: [row("Keeper", "trainer_id", "0..*"), row("Keeper", "id", "0..1")] },
+  },
+  "bird-count-sightings": {
+    "observer-link": { kind: "board", family: "data-model", expect: "relation",
+      ends: [row("Sighting", "observer_id", "1..*"), row("Observer", "id", "1")] },
+    "species-link": { kind: "board", family: "data-model", expect: "relation",
+      ends: [row("Sighting", "species_id", "0..*"), row("Species", "id", "1")] },
+    "join-record": { kind: "board", family: "data-model", expect: "join", via: "Sighting", outer: ["Observer", "Species"] },
+  },
+  // Four checks, one per way the lighting panel can be drawn wrongly.
+  "stage-light-cue": {
+    guard: { kind: "board", family: "state-machine", expect: "guard", from: "Ready", to: "Countdown", guard: "stage clear" },
+    recovery: { kind: "board", family: "state-machine", expect: "route", states: ["Countdown", "Hold", "Ready"] },
+    terminal: { kind: "board", family: "state-machine", expect: "terminal", state: "Shown", from: "Countdown" },
+    "no-shortcut": { kind: "board", family: "state-machine", expect: "forbidden-path", from: "Hold", to: "Countdown", via: "Ready" },
+  },
 }
 
 const text = (block: DocBlock) => block.text?.map(span => span.insert).join("") ?? ""
@@ -368,14 +396,20 @@ function witness(rule: Rule, blocks: DocBlock[], doc: DocDocument): DocBlock[] |
   }
 }
 
-export function evaluate(id: string, doc: DocDocument) {
+// `boards` maps a canvas block ID to its sidecar. A canvas block with no
+// sidecar in the export proves nothing, so a board check on it fails.
+export function evaluate(id: string, doc: DocDocument, boards: ReadonlyMap<string, InteractiveCanvasDocument> = new Map()) {
   // A step may own headings and copy blocks. Preserve parent boundaries so
   // the tail of one list item cannot satisfy a check for the next item.
   const groups = Object.values(doc.blocks).filter(b => b.children.length)
     .map(parent => parent.children.map(key => doc.blocks[key]))
   return Object.entries(checks[id]).map(([name, rule]) => {
     const evidence = rule.kind === "exchanges" ? exchanges(groups, rule.pairs)
+      : rule.kind === "board" ? groups.flat().filter(block => {
+        const board = block.type === "canvas" ? boards.get(block.id) : undefined
+        return board !== undefined && matchesBoard(rule, board)
+      }).slice(0, 1)
       : groups.map(blocks => witness(rule, blocks, doc)).find(Boolean)
-    return { id: id + "/" + name, rule, passed: !!evidence, blocks: evidence?.map(block => block.id) ?? [] }
+    return { id: id + "/" + name, rule, passed: !!evidence?.length, blocks: evidence?.map(block => block.id) ?? [] }
   })
 }

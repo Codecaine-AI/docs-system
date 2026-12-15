@@ -79,7 +79,8 @@ function compare(h: H, state: State, batch: Batch) {
   return h.main.class("compare").children(
     h.div.class("question").children(
       h.div.class("prompt").attr("aria-live", "polite").children(
-        h.p.children((index + 1) + " of 5 · " + pair.title),
+        h.p.children((index + 1) + " of 5 · " + pair.title,
+          batch.id === "linked-guides" ? " · Esc returns from a linked page" : null),
         h.h1.children(pair.question),
       ),
       h.div.class("views").attrs({ role: "group", "aria-label": "Show versions" }).children(

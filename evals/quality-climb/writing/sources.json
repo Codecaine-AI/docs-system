@@ -346,5 +346,41 @@
       "Use night/lamps.csv for the streetlight checks.",
       "Use day/turns.csv for the daytime turns."
     ]
+  },
+  {
+    "id": "lighthouse-logbooks",
+    "title": "Lighthouse Logbook Records",
+    "reader": "a volunteer developer adding a report to the lighthouse museum database",
+    "source": "The museum database has three records: Keeper, Logbook and Entry. Keep these exact record and field names.\n\nKeeper has id, name and trainer_id. Logbook has id, keeper_id and year. Entry has id, logbook_id and note. In each record, id is the primary key.\n\nLogbook.keeper_id refers to Keeper.id. Every logbook belongs to exactly one keeper. A keeper can have many logbooks or none. Entry.logbook_id refers to Logbook.id. Every entry belongs to exactly one logbook. The museum catalogs a logbook only when it has at least one entry. Keeper.trainer_id refers to Keeper.id, because a trainer is another keeper. The field is empty for a keeper who had no trainer. A keeper has at most one trainer. A keeper can train any number of other keepers, including none.",
+    "question": "Can the database hold a logbook with no entries? Can a keeper have no logbooks? Which field records a keeper's trainer, and which record does it refer to?",
+    "answers": [
+      "No. Every logbook has at least one entry.",
+      "Yes. A keeper can have no logbooks.",
+      "Keeper.trainer_id records the trainer. It refers to Keeper.id, another keeper, and it can be empty."
+    ]
+  },
+  {
+    "id": "bird-count-sightings",
+    "title": "Marsh Bird Count Records",
+    "reader": "a volunteer building the sightings page for a marsh bird count",
+    "source": "The bird count database has three records: Observer, Species and Sighting. Keep these exact record and field names.\n\nObserver has id and name. Species has id and common_name. Sighting has id, observer_id, species_id and tally. In each record, id is the primary key.\n\nOne observer can see many species, and many observers can see the same species. The database never links Observer to Species directly. Each Sighting links one observer to one species. Sighting.observer_id refers to Observer.id. Sighting.species_id refers to Species.id. Every sighting has exactly one observer and exactly one species. The roster lists an observer only after a first sighting, so every observer has at least one sighting. The checklist includes species that nobody has seen yet.",
+    "question": "How does the database record that one observer saw one species? Can a species have no sightings? Can the roster list an observer who has no sightings?",
+    "answers": [
+      "A Sighting links them. Sighting.observer_id refers to Observer.id and Sighting.species_id refers to Species.id.",
+      "Yes. The checklist includes species that nobody has seen.",
+      "No. Every observer on the roster has at least one sighting."
+    ]
+  },
+  {
+    "id": "stage-light-cue",
+    "title": "Stage Light Cue",
+    "reader": "a new operator learning the theater lighting panel",
+    "source": "The lighting panel is always in one of five states: Idle, Ready, Countdown, Hold and Shown. Keep these exact state names. The panel starts in Idle.\n\nSelecting a cue moves the panel from Idle to Ready. Clearing the cue moves it from Ready back to Idle. Pressing Start moves the panel from Ready to Countdown, but only on the condition stage clear. Keep the exact wording of that condition. When the timer ends, the panel moves from Countdown to Shown. Shown is final. Nothing moves the panel out of it.\n\nPressing Abort during Countdown moves the panel to Hold. From Hold, pressing Reset moves the panel to Ready. That is the only way out of Hold. The panel can never go from Hold straight to Countdown. The operator must return to Ready and press Start again.",
+    "question": "The operator pressed Abort during the countdown. Which state is the panel in, and how does the operator start a new countdown? What must be true before Start works? What can the operator do after the panel shows Shown?",
+    "answers": [
+      "The panel is in Hold. Press Reset to return to Ready, then press Start.",
+      "The stage must be clear.",
+      "Nothing. Shown is final."
+    ]
   }
 ]

@@ -2,7 +2,7 @@ import { expect, test } from "bun:test"
 import { ALL_COMPONENTS } from "@codecaine-ai/docs-model"
 import { lintDocument } from "@codecaine-ai/docs-model/lint"
 import { Schema } from "effect"
-import { block, bullet, group as nest, jump, p, section, type Comparison } from "./case"
+import { block, bullet, group as nest, jump, pageLink, p, section, type Comparison } from "./case"
 import { catalog } from "./catalog"
 import { implementation, plan } from "./audit"
 import sources from "../writing/sources.json"
@@ -37,7 +37,7 @@ test("batches of five cover every registered family and bundle each image", () =
   expect(types.has("image") && types.has("image-grid")).toBe(true)
   expect(ALL_COMPONENTS).toHaveLength(16)
   for (const { manifest } of ALL_COMPONENTS) {
-    expect(manifest.ownedTypes.some(type => types.has(type)), manifest.ownedTypes.join(", ")).toBe(true)
+    for (const type of manifest.ownedTypes) expect(types.has(type), type).toBe(true)
   }
 })
 
@@ -76,6 +76,23 @@ test("published batches keep their order and revision when the queue grows", () 
     "diagram-reading": "2026892bf5fb3474eed3fb91cf485c7fb0f856c798f42e9a75c2083ae9c32a30",
     "chart-reading": "5f44af9cfed85543e60e89aa34aca5496275b1516510c8bdcc1ce8c8b491ab60",
     "embedded-media": "e2f5952155c1f14fa5c9997b1975f7285e310fa804f8f47d70242f00d86b5caa",
+    "model-marks": "56ea405cacb95e4db873abc9fc7f415f9669cd3339a69591051f4f3bc9d5c7e5",
+    "model-joins": "b2f3feffe4539de01fcb97004419b8a7cc95fdacfb51cd623d0ff888d914afc9",
+    "state-changes": "c0ac6cde1258e5926f034948a38f959ab1a166ea1ba71fa15e5ee50c9a33015b",
+    "ownership-maps": "83ee5fc8719851ac7c405d18bb48aa20602f34d2ad4f58a3f98ae1de239f2746",
+    "route-tracing": "a1d26bca356774522c27a1c72aaf41e669e0717eaf6a04bf983c394b39151d8a",
+    "process-detail": "dc3605753b390d8521eeeed10387826d0c72d774a87ddf4698e9ff0cdf28c36c",
+    "record-actions": "5e1b0cd7547c5007382bcbfa2dd0d846b78536089be39335e8d0e1cc0617265e",
+    "code-traces": "e2d57356e2ce2d075e2915a9b2c20cf74d0e0bba14541ef30efa712ce0d6c8ca",
+    "change-examples": "d4da6dc81ff57d4b87f069800ed30f7c31d371f0d0e3412a262d9d611fdd781e",
+    "linked-guides": "f60bd32971d89050ed0f4b79e9d5cedab4253c482ccccad05c889f2d4d65e962",
+    "long-tasks": "a2453c6ceb7433b133d79b41bf6dfc4eb9718f967504162c7ed660c3700c5172",
+    "chart-values": "9238fa725f756c056cb5520cd06332338b8369d099b55b5f7120bcb976193ba0",
+    "table-actions": "3469f51aece86b6f0b7de22ba87155426861bc344e079717110dc8e75b6fcf0c",
+    "callout-context": "57df908e301c4e8c120bce7e42eddb8a2fd4f1ba8f035ea29cef8011c285802d",
+    "source-writing": "0b7b1063bc63a2460f3dfa699f5db975e2a5e40d47f61d6119e8e93a1e377160",
+    "image-access": "f613ff609dfc65317315a555514b26d56927b78b9b7efb57323b4ef249f67afb",
+    "live-media": "c617badf2fe2d399ffcd54fef5957fc5e06803b8508664e8d369c8e27bbd1ed0",
   }
   expect(batches.map(b => [b.id, b.revision])).toEqual(Object.entries(revisions))
 })
@@ -250,9 +267,12 @@ test("the audit assigns each historical example once and references real writer 
   const decisions = topics.flatMap(t => t.decisions)
   expect(new Set(topics.map(t => t.id)).size).toBe(topics.length)
   expect(new Set(decisions.map(d => d.title)).size).toBe(decisions.length)
-  const evidence = decisions.flatMap(d => d.examples)
+  const original = [...plan.slice(0, 9), ...implementation]
+  const evidence = original.flatMap(t => t.decisions.flatMap(d => d.examples))
   expect(evidence.sort()).toEqual(batches.slice(0, 23).flatMap(b => b.pairs.map(p => p.id)).sort())
+  const audited = new Set(batches.slice(0, 32).flatMap(b => b.pairs.map(p => p.id)))
   for (const row of decisions) {
+    for (const example of row.examples) expect(audited.has(example), example).toBe(true)
     expect(row.title && row.consistency && row.guidance).toBeTruthy()
     if (row.evaluation) expect(sources.some(s => s.id === row.evaluation)).toBe(true)
   }
@@ -261,32 +281,34 @@ test("the audit assigns each historical example once and references real writer 
 })
 
 test("only submitted batches advance progress and publishing a topic never increases the total", () => {
-  const history = batches.slice(0, 23)
+  const history = batches.slice(0, 32)
+  const unpublished = plan.slice(9)
   const receipts = history.map(b => ({ batch: b.id, revision: b.revision,
     pairs: b.pairs.map(({ id }) => ({ id, preference: "Tie" as const, comment: "" })) }))
   const progress = history.map(b => restore(b, receipts, null))
-  const complete = totals(progress, plan)
-  expect(complete).toMatchObject({ completed: 115, pending: 45, remaining: 45, available: 0, total: 160 })
-  expect(complete.planned).toHaveLength(9)
+  const complete = totals(progress, unpublished)
+  expect(complete).toMatchObject({ completed: 160, pending: 85, remaining: 85, available: 0, total: 245 })
+  expect(complete.planned).toHaveLength(17)
   expect(nextBatch(progress)).toBe(-1)
   const missing = history.map((b, i) => restore(b, receipts.slice(1), JSON.stringify(receipts[i])))
   expect(nextBatch(missing)).toBe(0)
-  expect(totals(missing, plan)).toMatchObject({ completed: 110, available: 5, remaining: 50, total: 160 })
-  const future = catalog([[plan[0].id, plan[0].title, cases]])[0]
+  expect(totals(missing, unpublished)).toMatchObject({ completed: 155, available: 5, remaining: 90, total: 245 })
+  const future = catalog([[unpublished[0].id, unpublished[0].title, cases]])[0]
   const opened = restore(future, [], null)
-  expect(totals([...progress, opened], plan)).toMatchObject({ pending: 40, available: 5, total: 160 })
-  expect(totals([...progress, { ...opened, finished: true }], plan))
-    .toMatchObject({ completed: 120, remaining: 40, available: 0, total: 160 })
+  expect(totals([...progress, opened], unpublished)).toMatchObject({ pending: 80, available: 5, total: 245 })
+  expect(totals([...progress, { ...opened, finished: true }], unpublished))
+    .toMatchObject({ completed: 165, remaining: 80, available: 0, total: 245 })
 })
 
-test("the 23 existing receipts open batch 24 and submitting the last nine ends the queue", () => {
+test("the original receipts open batch 33 and submitting the remaining batches ends the queue", () => {
   const all = batches.map(b => ({ batch: b.id, revision: b.revision,
     pairs: b.pairs.map(({ id }) => ({ id, preference: "Tie" as const, comment: "" })) }))
-  for (let i = 23; i <= 32; i++) {
+  expect(batches).toHaveLength(49)
+  for (let i = 23; i <= batches.length; i++) {
     const progress = batches.map(b => restore(b, all.slice(0, i), null))
-    expect(nextBatch(progress)).toBe(i === 32 ? -1 : i)
+    expect(nextBatch(progress)).toBe(i === batches.length ? -1 : i)
     expect(totals(progress, plan)).toMatchObject({
-      completed: i * 5, available: 160 - i * 5, remaining: 160 - i * 5, pending: 0, total: 160,
+      completed: i * 5, available: 245 - i * 5, remaining: 245 - i * 5, pending: 0, total: 245,
     })
   }
 })
@@ -299,4 +321,59 @@ test("a guide link must resolve inside its own version and the destination affec
   const guide = (size: string) => catalog([edit({ A: [link, target, p(size)] })])[0]
   expect(guide("Small").pairs[0].A.related).toHaveLength(1)
   expect(guide("Small").revision).not.toBe(guide("Large").revision)
+})
+
+test("typed guide links resolve within one alternative and reject an invalid or self target", () => {
+  const start = section("index", "Start Here")
+  const child = section("child", "Procedure", true)
+  const open = pageLink("Procedure", "child")
+  const goBack = pageLink("Start Here", "index")
+  const [batch] = catalog([edit({ A: [start, open, child, goBack] })])
+  const page = batch.pairs[0].A
+  const target = (doc: typeof page.doc) => doc.blocks[doc.blocks.root.children[1]].text?.[0].attributes?.reference
+  expect(target(page.doc)).toMatchObject({ kind: "doc", path: page.related![0].doc.id })
+  expect(target(page.related![0].doc)?.path).toBe(page.doc.id)
+  expect(() => catalog([edit({ A: [start, open] })])).toThrow("Invalid guide reference")
+  expect(() => catalog([edit({ A: [start, goBack] })])).toThrow("Invalid guide reference")
+})
+
+test("the reader admits only its packaged examples for video, HTML and apps", () => {
+  for (const fragment of [
+    block("html", { title: "Test", html: "<p>Other</p>" }),
+    block("app-embed", { app: "external" }),
+    block("video", { url: "https://example.invalid/movie" }),
+    block("video", { src: "./assets/videos/print-run.mp4", title: "Label run" }, undefined, "data:video/mp4;base64,XX"),
+  ]) {
+    expect(() => catalog([edit({ A: [nest(bullet("Fixture"), fragment)] })])).toThrow("Unsupported embed")
+  }
+})
+
+test("all five native Canvas families, typed page links and live media appear in the follow-ups", () => {
+  const families = new Set<string>()
+  const types = new Set<string>()
+  const combined = new Set<string>()
+  let references = 0
+  for (const batch of batches.slice(32)) for (const pair of batch.pairs) {
+    for (const option of [pair.A, pair.B]) for (const { doc, assets } of [option, ...option.related ?? []]) {
+      const local = new Set<string>()
+      for (const b of Object.values(doc.blocks)) {
+        if (b.id === doc.root) continue
+        types.add(b.type)
+        local.add(b.type)
+        if (b.type === "canvas") {
+          const board = assets[String(b.props.src)] as { family: string }
+          families.add(board.family)
+        }
+        references += b.text?.filter(t => t.attributes?.reference?.kind === "doc").length ?? 0
+      }
+      for (const [x, y] of [["canvas", "structured-table"], ["canvas", "sequence"], ["canvas", "state-shape"],
+        ["structured-table", "list-item"], ["state-shape", "interaction-surface"]]) {
+        if (local.has(x) && local.has(y)) combined.add(x + "/" + y)
+      }
+    }
+  }
+  expect(Array.from(families).sort()).toEqual(["data-model", "flow", "hierarchy", "state-machine", "system-map"])
+  expect(combined.size).toBe(5)
+  expect(references).toBeGreaterThan(0)
+  for (const type of ["app-embed", "html", "video"]) expect(types.has(type)).toBe(true)
 })

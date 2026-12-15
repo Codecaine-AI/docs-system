@@ -51,6 +51,15 @@ test("every source has a unique writer packet with no answer key or reader quest
         expect(sources[i].source).toContain(rule.after)
       }
       if ("button" in rule && rule.button) expect(sources[i].source).toContain(rule.button)
+      if (rule.kind === "board") {
+        const names = rule.expect === "relation" ? rule.ends.flatMap(end => [end.record + "." + end.field])
+          : rule.expect === "join" ? [rule.via, ...rule.outer] : rule.expect === "route" ? rule.states
+          : rule.expect === "terminal" ? [rule.from, rule.state]
+          : rule.expect === "guard" ? [rule.from, rule.to, rule.guard] : [rule.from, rule.to, rule.via]
+        for (const name of names) expect(sources[i].source).toContain(name)
+        // The count marks are the answer. The writer gets the facts in words only.
+        expect(packet.input).not.toMatch(/\d\.\.[\d*]/)
+      }
       if ("labels" in rule) for (const label of rule.labels) expect(sources[i].source).toContain(label)
     }
   }
@@ -498,6 +507,126 @@ const run = { label: "trial", model: "model-a", effort: "high", guide: "a".repea
   instructions: "b".repeat(64), revision: "123", settings: "two repairs" }
 const first = packets[0]
 const data = { sourceHash: first.sourceHash, doc: page([block("h", "heading", "A symptom")]) }
+
+describe("a canvas case scores the board sidecar of its canvas block", () => {
+  const box = { x: 0, y: 0, width: 200, height: 120 }
+  const card = (id: string, text: string, ...fields: string[]) => ({
+    id, type: "entity", text, geometry: box, rows: fields.map(name => ({ id: name, name })),
+  })
+  const shape = (text: string, type = "process") => ({ id: text.toLowerCase(), type, text, geometry: box })
+  // An end is "object" or "object.row", as in the saved sidecar.
+  const end = (ref: string) => {
+    const [objectId, rowId] = ref.split(".")
+    return rowId ? { objectId, rowId } : { objectId }
+  }
+  const wire = (id: string, from: string, to: string, extra: Record<string, unknown> = {}) => ({ id, from: end(from), to: end(to), ...extra })
+  const counts = (from: string, to: string) => ({ cardinality: { from, to } })
+  const board = (family: string, objects: unknown[], connections: unknown[]) => ({
+    schemaVersion: 1, id: "board", mode: "diagram", family, objects, connections,
+  })
+  function score(id: string, sidecar?: unknown) {
+    const index = packets.findIndex(packet => packet.id === id)
+    const doc = page([block("diagram", "canvas", "", { src: "./assets/canvases/board.canvas.json" })], sources[index].title)
+    return scorePage(id, { sourceHash: packets[index].sourceHash, doc, ...(sidecar ? { boards: { diagram: sidecar } } : {}) })
+  }
+  const failed = (id: string, sidecar?: unknown) => score(id, sidecar).results.filter(result => !result.passed)
+    .map(result => result.id.slice(id.length + 1))
+
+  test("each count stays on its own row, in either drawing direction and on a self-reference", () => {
+    const records = [card("keeper", "Keeper", "id", "name", "trainer_id"),
+      card("logbook", "Logbook", "id", "keeper_id", "year"), card("entry", "Entry", "id", "logbook_id", "note")]
+    const owns = wire("owns", "logbook.keeper_id", "keeper.id", counts("0..*", "1"))
+    const holds = wire("holds", "entry.logbook_id", "logbook.id", counts("1..*", "1"))
+    const trains = wire("trains", "keeper.trainer_id", "keeper.id", counts("0..*", "0..1"))
+    const draw = (wires: unknown[], objects: unknown[] = records, family = "data-model") =>
+      failed("lighthouse-logbooks", board(family, objects, wires))
+    expect(score("lighthouse-logbooks", board("data-model", records, [owns, holds, trains])).results.map(r => r.blocks))
+      .toEqual([["diagram"], ["diagram"], ["diagram"]])
+    expect(draw([wire("owns", "keeper.id", "logbook.keeper_id", counts("1", "0..*")), holds, trains])).toEqual([])
+    const all = ["keeper-logbooks", "logbook-entries", "trainer"]
+    for (const [wires, broken] of [
+      // Counts on the wrong ends, the wrong row, and the card edge in place of a row.
+      [[wire("owns", "logbook.keeper_id", "keeper.id", counts("1", "0..*")), holds, trains], ["keeper-logbooks"]],
+      [[wire("owns", "logbook.year", "keeper.id", counts("0..*", "1")), holds, trains], ["keeper-logbooks"]],
+      [[wire("owns", "logbook", "keeper", counts("0..*", "1")), holds, trains], ["keeper-logbooks"]],
+      [[owns, { ...owns, id: "again" }, holds, trains], ["keeper-logbooks"]],
+      [[owns, holds, wire("trains", "keeper.id", "keeper.trainer_id", counts("0..*", "0..1"))], ["trainer"]],
+      [[owns, holds, wire("trains", "keeper.trainer_id", "keeper.id", counts("0..*", "many"))], ["trainer"]],
+      [[owns, holds, wire("trains", "keeper.trainer_id", "entry.id", counts("0..*", "0..1"))], ["trainer"]],
+      [[owns, holds], ["trainer"]],
+    ] as const) expect(draw([...wires])).toEqual([...broken])
+    expect(draw([owns, holds, trains], [{ ...records[0], collapsed: true }, ...records.slice(1)])).toEqual(["keeper-logbooks", "trainer"])
+    expect(draw([owns, holds, trains], [...records, card("other", "Keeper", "id")])).toEqual(["keeper-logbooks", "trainer"])
+    expect(draw([owns, holds, trains], records, "system-map")).toEqual(all)
+    expect(failed("lighthouse-logbooks")).toEqual(all)
+  })
+
+  test("a join record carries both links and the two outer records never connect directly", () => {
+    const records = [card("observer", "Observer", "id", "name"), card("species", "Species", "id", "common_name"),
+      card("sighting", "Sighting", "id", "observer_id", "species_id", "tally")]
+    const by = wire("by", "sighting.observer_id", "observer.id", counts("1..*", "1"))
+    const of = wire("of", "sighting.species_id", "species.id", counts("0..*", "1"))
+    const direct = wire("direct", "observer.id", "species.id", counts("0..*", "0..*"))
+    const draw = (...wires: unknown[]) => failed("bird-count-sightings", board("data-model", records, wires))
+    expect(draw(by, of)).toEqual([])
+    expect(draw(by, of, direct)).toEqual(["join-record"])
+    expect(draw(direct)).toEqual(["observer-link", "species-link", "join-record"])
+    expect(draw(by)).toEqual(["species-link", "join-record"])
+    // Each link keeps its own count: observers need a sighting, species do not.
+    expect(draw({ ...by, ...counts("0..*", "1") }, { ...of, ...counts("1..*", "1") })).toEqual(["observer-link", "species-link"])
+    expect(draw(by, wire("of", "sighting.observer_id", "species.id", counts("0..*", "1")))).toEqual(["species-link"])
+  })
+
+  test("transitions keep their direction, the guard, the way out of Hold and the final state", () => {
+    const states = ["Idle", "Ready", "Countdown", "Hold", "Shown"].map(name => shape(name))
+    const arc = (from: string, to: string, label: string, arrow?: string) =>
+      wire(from + "-" + to, from, to, { label, ...(arrow ? { arrow } : {}) })
+    const start = arc("ready", "countdown", "Start [stage clear]")
+    const show = arc("countdown", "shown", "timer ends")
+    const abort = arc("countdown", "hold", "Abort")
+    const reset = arc("hold", "ready", "Reset")
+    const keys = [arc("idle", "ready", "select cue"), arc("ready", "idle", "clear cue")]
+    const draw = (wires: unknown[], objects: unknown[] = states, family = "state-machine") =>
+      failed("stage-light-cue", board(family, objects, wires))
+    expect(draw([...keys, start, show, abort, reset])).toEqual([])
+    expect(draw([...keys, start, show, abort, arc("ready", "hold", "Reset", "back")])).toEqual([])
+    expect(draw([...keys, start, show, abort, reset], [...states, { ...shape("Hold", "sticky"), id: "note" }])).toEqual([])
+    for (const [wires, broken] of [
+      [[start, show, abort, { ...reset, label: "Reset [stage clear]" }], ["guard"]],
+      [[{ ...start, label: "Start" }, show, abort, { ...reset, label: "Reset [stage clear]" }], ["guard"]],
+      [[{ ...start, label: "Start [stage is clear]" }, show, abort, reset], ["guard"]],
+      [[{ ...start, label: "Start if stage clear" }, show, abort, reset], ["guard"]],
+      [[arc("countdown", "ready", "Start [stage clear]"), show, abort, reset], ["guard", "no-shortcut"]],
+      [[start, show, abort, arc("ready", "hold", "Reset")], ["recovery", "no-shortcut"]],
+      [[start, show, { ...abort, arrow: "both" }, reset], ["recovery", "no-shortcut"]],
+      [[start, show, abort, reset, arc("hold", "countdown", "Start")], ["no-shortcut"]],
+      [[start, show, abort, reset, arc("hold", "idle", "clear cue"), arc("idle", "countdown", "Start")], ["no-shortcut"]],
+      [[start, show, abort, reset, arc("shown", "idle", "repeat")], ["terminal"]],
+      [[start, { ...show, arrow: "none" }, abort, reset], ["terminal"]],
+      [[start, arc("hold", "shown", "timer ends"), abort, reset], ["terminal"]],
+    ] as const) expect(draw([...keys, ...wires])).toEqual([...broken])
+    expect(draw([...keys, start, show, abort, reset], [...states, { ...shape("Hold", "ellipse"), id: "second" }]))
+      .toEqual(["recovery", "no-shortcut"])
+    expect(draw([...keys, start, show, abort, reset], states, "flow")).toEqual(["guard", "recovery", "terminal", "no-shortcut"])
+  })
+
+  test("a board counts only when the export supplies it under its canvas block ID", () => {
+    const sidecar = board("state-machine", [shape("Idle")], [])
+    const index = packets.findIndex(packet => packet.id === "stage-light-cue")
+    const doc = page([block("intro", "paragraph", "The panel."), block("diagram", "canvas", "", { src: "./assets/canvases/board.canvas.json" })],
+      sources[index].title)
+    const exported = (boards: Record<string, unknown>) => () => scorePage("stage-light-cue", { sourceHash: packets[index].sourceHash, doc, boards })
+    expect(score("stage-light-cue").results.map(result => result.blocks)).toEqual([[], [], [], []])
+    expect(exported({ intro: sidecar })).toThrow("canvas block")
+    expect(exported({ missing: sidecar })).toThrow("canvas block")
+    expect(exported({ diagram: { ...sidecar, objects: [{ id: "idle", type: "process", text: "Idle" }] } })).toThrow("invalid board")
+    expect(exported({ diagram: { ...sidecar, connections: [wire("w", "idle", "gone")] } })).toThrow("invalid board")
+    // An older export has no boards. Its result keeps every earlier field and value.
+    const plain = scorePage(first.id, data)
+    expect(plain).not.toHaveProperty("boardsHash")
+    expect(scorePage(first.id, { ...data, boards: {} })).toEqual({ ...plain, boardsHash: expect.any(String) })
+  })
+})
 
 test("incomplete or mismatched exports never count as a writing result", () => {
   expect(() => scorePage(first.id, { ...data, sourceHash: "0".repeat(64) })).toThrow("source mismatch")
