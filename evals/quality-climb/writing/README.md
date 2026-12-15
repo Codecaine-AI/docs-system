@@ -147,7 +147,7 @@ check the layout, the labels and the surrounding page.
 | Brackmoor Dig Team | `hierarchy` | The direct supervisor and the chain to the director follow the source. | Can the reader distinguish where a volunteer works from who gives instructions? |
 | Solar Garden Systems | `system-map` | One team owns the meter. Both one-way feeds point to the correct recipient. | Can the reader distinguish the requester from the service that sends the data back? |
 | Hardening a Chisel | `flow` | A retry passes through the required step. Two separate failure paths reach a stop. | Can the reader follow a retry, respect the limit and tell when to stop immediately? |
-| Stage Light Cue | `state-machine` | `guard`, `recovery`, `terminal` and `no-shortcut`, as described below. | Does each label name the action that causes the change? Can the reader follow an abort back to a countdown? |
+| Stage Light Cue | `state-machine` | Seven source checks and one layout observation, as described below. | Does each label name the action that causes the change? Can the reader follow an abort back to a countdown? |
 
 A relation passes when all of these are true.
 
@@ -171,22 +171,26 @@ from either card. The check fails when the two counts change places.
 | `observer-link` | `Sighting.observer_id`, `1..*` | `Observer.id`, `1` |
 | `species-link` | `Sighting.species_id`, `0..*` | `Species.id`, `1` |
 
-A state is any shape with the exact state name. Frames, notes and entity
-cards never count as states. A transition is one wire with one arrowhead
-that points from the first state to the second. A wire with no arrowhead,
-or with two, never proves a transition. It counts as a route in both
-directions, so it can break `terminal` and `no-shortcut`.
+A transition must have one directed path from one source state to the
+next. A decision can sit on that path. A line with no arrowhead or two
+arrowheads can create a forbidden route in either direction. It cannot
+prove a required transition.
 
-| Check | What passes |
+| Source check | What passes |
 | --- | --- |
-| `guard` | One transition goes from Ready to Countdown. Its label has `stage clear` in square brackets, such as `Start [stage clear]`. No other wire has that guard. |
-| `recovery` | One transition goes from Countdown to Hold, and one goes from Hold to Ready. |
-| `terminal` | One transition goes from Countdown to Shown. No route leaves Shown. |
-| `no-shortcut` | The transitions from Hold to Ready and from Ready to Countdown exist. Every route from Hold to Countdown passes through Ready, even if the writer adds a state. |
+| `exits` | Idle leads only to Ready. Ready leads to Idle or Countdown. Countdown leads to Hold or Shown. |
+| `guard` | The transition from Ready to Countdown requires `stage clear`. A bracketed condition on the arrow or a decision with a matching exit can express it. |
+| `triggers` | Start, Abort and Reset label the correct transitions. |
+| `recovery` | Countdown leads to Hold, then Hold leads to Ready. |
+| `hold-exits` | Ready is the only next state from Hold. |
+| `terminal` | Countdown leads to Shown. No other state follows Shown. |
+| `no-shortcut` | Every route from Hold to Countdown passes through Ready. The required route exists. |
 
-The lighting panel has four checks. Each one names a different drawing
-error, so a failed run shows which error occurred. The guard check reads
-only the bracketed text. Readers judge the action name beside it.
+The separate `guard-notation` layout match reports a bracketed label on a
+direct wire. A decision can preserve every source match without matching
+that convention. The scorer recognizes exact state names and a limited
+set of trigger and guard forms. Readers check the meaning of the labels,
+the denied path and any claims in the surrounding text.
 
 For a hierarchy, plain lines and consistently directed arrows can describe
 the same chain. A path to the root that bypasses a required parent fails.

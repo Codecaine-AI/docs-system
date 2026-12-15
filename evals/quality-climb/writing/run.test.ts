@@ -55,10 +55,9 @@ test("every source has a unique writer packet with no answer key or reader quest
       }
       if ("button" in rule && rule.button) expect(sources[i].source).toContain(rule.button)
       if (rule.kind === "board") {
+        // states.test.ts checks every other literal of a state rule against its machine and source.
         const names = rule.expect === "relation" ? rule.ends.flatMap(end => [end.record + "." + end.field])
-          : rule.expect === "join" ? [rule.via, ...rule.outer] : rule.expect === "route" ? rule.states
-          : rule.expect === "terminal" ? [rule.from, rule.state]
-          : rule.expect === "guard" ? [rule.from, rule.to, rule.guard] : [rule.from, rule.to, rule.via]
+          : rule.expect === "join" ? [rule.via, ...rule.outer] : rule.machine
         for (const name of names) expect(sources[i].source).toContain(name)
         // The count marks are the answer. The writer gets the facts in words only.
         expect(packet.input).not.toMatch(/\d\.\.[\d*]/)
@@ -730,46 +729,14 @@ describe("a canvas case scores the board sidecar of its canvas block", () => {
     expect(draw(by, wire("of", "sighting.observer_id", "species.id", counts("0..*", "1")))).toEqual(["species-link"])
   })
 
-  test("transitions keep their direction, the guard, the way out of Hold and the final state", () => {
-    const states = ["Idle", "Ready", "Countdown", "Hold", "Shown"].map(name => shape(name))
-    const arc = (from: string, to: string, label: string, arrow?: string) =>
-      wire(from + "-" + to, from, to, { label, ...(arrow ? { arrow } : {}) })
-    const start = arc("ready", "countdown", "Start [stage clear]")
-    const show = arc("countdown", "shown", "timer ends")
-    const abort = arc("countdown", "hold", "Abort")
-    const reset = arc("hold", "ready", "Reset")
-    const keys = [arc("idle", "ready", "select cue"), arc("ready", "idle", "clear cue")]
-    const draw = (wires: unknown[], objects: unknown[] = states, family = "state-machine") =>
-      failed("stage-light-cue", board(family, objects, wires))
-    expect(draw([...keys, start, show, abort, reset])).toEqual([])
-    expect(draw([...keys, start, show, abort, arc("ready", "hold", "Reset", "back")])).toEqual([])
-    expect(draw([...keys, start, show, abort, reset], [...states, { ...shape("Hold", "sticky"), id: "note" }])).toEqual([])
-    for (const [wires, broken] of [
-      [[start, show, abort, { ...reset, label: "Reset [stage clear]" }], ["guard"]],
-      [[{ ...start, label: "Start" }, show, abort, { ...reset, label: "Reset [stage clear]" }], ["guard"]],
-      [[{ ...start, label: "Start [stage is clear]" }, show, abort, reset], ["guard"]],
-      [[{ ...start, label: "Start if stage clear" }, show, abort, reset], ["guard"]],
-      [[arc("countdown", "ready", "Start [stage clear]"), show, abort, reset], ["guard", "no-shortcut"]],
-      [[start, show, abort, arc("ready", "hold", "Reset")], ["recovery", "no-shortcut"]],
-      [[start, show, { ...abort, arrow: "both" }, reset], ["recovery", "no-shortcut"]],
-      [[start, show, abort, reset, arc("hold", "countdown", "Start")], ["no-shortcut"]],
-      [[start, show, abort, reset, arc("hold", "idle", "clear cue"), arc("idle", "countdown", "Start")], ["no-shortcut"]],
-      [[start, show, abort, reset, arc("shown", "idle", "repeat")], ["terminal"]],
-      [[start, { ...show, arrow: "none" }, abort, reset], ["terminal"]],
-      [[start, arc("hold", "shown", "timer ends"), abort, reset], ["terminal"]],
-    ] as const) expect(draw([...keys, ...wires])).toEqual([...broken])
-    expect(draw([...keys, start, show, abort, reset], [...states, { ...shape("Hold", "ellipse"), id: "second" }]))
-      .toEqual(["recovery", "no-shortcut"])
-    expect(draw([...keys, start, show, abort, reset], states, "flow")).toEqual(["guard", "recovery", "terminal", "no-shortcut"])
-  })
-
+  // states.test.ts scores the drawings of the lighting panel.
   test("a board counts only when the export supplies it under its canvas block ID", () => {
     const sidecar = board("state-machine", [shape("Idle")], [])
     const index = packets.findIndex(packet => packet.id === "stage-light-cue")
     const doc = page([block("intro", "paragraph", "The panel."), block("diagram", "canvas", "", { src: "./assets/canvases/board.canvas.json" })],
       sources[index].title)
     const exported = (boards: Record<string, unknown>) => () => scorePage("stage-light-cue", { sourceHash: packets[index].sourceHash, doc, boards })
-    expect(score("stage-light-cue").results.map(result => result.blocks)).toEqual([[], [], [], []])
+    expect(score("stage-light-cue").results.filter(result => result.passed || result.blocks.length)).toEqual([])
     expect(exported({ intro: sidecar })).toThrow("canvas block")
     expect(exported({ missing: sidecar })).toThrow("canvas block")
     expect(exported({ diagram: { ...sidecar, objects: [{ id: "idle", type: "process", text: "Idle" }] } })).toThrow("invalid board")

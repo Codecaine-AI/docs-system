@@ -33,6 +33,8 @@ const rain = "station=R07\nrain_mm=--\ntime=06:30"
 const receipt = "shipment=38\nbin=1 ok\nbin=2 seal-open\nbin=3 seal-open\nbin=4 seal-open\nbin=5 ok\nrelease=partial"
 
 const row = (record: string, field: string, count: CanvasCardinality) => ({ record, field, count })
+// Every state rule of the lighting panel carries the five states of the source.
+const cue = { kind: "board", family: "state-machine", machine: ["Idle", "Ready", "Countdown", "Hold", "Shown"] } as const
 
 export const checks: Record<string, Record<string, Rule>> = {
   ...Object.fromEntries(transfer.map(({ id }) => [id, {}])),
@@ -166,12 +168,28 @@ export const checks: Record<string, Record<string, Rule>> = {
       ends: [row("Sighting", "species_id", "0..*"), row("Species", "id", "1")] },
     "join-record": { kind: "board", family: "data-model", expect: "join", via: "Sighting", outer: ["Observer", "Species"] },
   },
-  // Four checks, one per way the lighting panel can be drawn wrongly.
+  // One check per fact in the source, so a failed run names the drawing error.
+  // Each fact can be drawn on a direct wire or through a decision. Only
+  // guard-notation records which one the writer drew. It is a layout match.
   "stage-light-cue": {
-    guard: { kind: "board", family: "state-machine", expect: "guard", from: "Ready", to: "Countdown", guard: "stage clear" },
-    recovery: { kind: "board", family: "state-machine", expect: "route", states: ["Countdown", "Hold", "Ready"] },
-    terminal: { kind: "board", family: "state-machine", expect: "terminal", state: "Shown", from: "Countdown" },
-    "no-shortcut": { kind: "board", family: "state-machine", expect: "forbidden-path", from: "Hold", to: "Countdown", via: "Ready" },
+    guard: { ...cue, expect: "guard", from: "Ready", to: "Countdown", guard: "stage clear" },
+    // The three button names are exact literals. The source describes the other three causes in a phrase.
+    triggers: { ...cue, expect: "triggers", transitions: [
+      { from: "Ready", to: "Countdown", trigger: "Start" },
+      { from: "Countdown", to: "Hold", trigger: "Abort" },
+      { from: "Hold", to: "Ready", trigger: "Reset" },
+    ] },
+    recovery: { ...cue, expect: "route", states: ["Countdown", "Hold", "Ready"] },
+    // The source says that Reset is the only way out of Hold. It lists every move from the other states.
+    "hold-exits": { ...cue, expect: "exits", exits: [{ from: "Hold", to: ["Ready"] }] },
+    exits: { ...cue, expect: "exits", exits: [
+      { from: "Idle", to: ["Ready"] },
+      { from: "Ready", to: ["Idle", "Countdown"] },
+      { from: "Countdown", to: ["Hold", "Shown"] },
+    ] },
+    terminal: { ...cue, expect: "terminal", state: "Shown", from: "Countdown" },
+    "no-shortcut": { ...cue, expect: "forbidden-path", from: "Hold", to: "Countdown", via: "Ready" },
+    "guard-notation": { ...cue, expect: "direct-guard", from: "Ready", to: "Countdown", guard: "stage clear" },
   },
 }
 
@@ -527,6 +545,7 @@ function witness(rule: Rule, blocks: DocBlock[], doc: DocDocument): DocBlock[] |
 function measure(rule: Rule): "source" | "layout" {
   switch (rule.kind) {
     case "board":
+      return rule.expect === "direct-guard" ? "layout" : "source"
     case "path":
     case "exchanges":
     case "matrix":
