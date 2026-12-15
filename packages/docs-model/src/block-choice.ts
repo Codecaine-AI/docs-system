@@ -48,24 +48,29 @@ export interface BlockChoiceGroup {
 }
 
 // Keep the block map, catalog and first-use cards consistent for batch and single edits.
-export const BAR_LOOKUP_RULE = "To compare categories and look up exact counts, use horizontal bars with one series.";
+export const BAR_LOOKUP_RULE = "Choose the orientation that keeps category names readable. Horizontal bars with one series label every value. Supply exact counts if labels omit them.";
 export const SCATTER_LOOKUP_RULE = "If readers need exact values for a scatter point, label it with both values and units.";
-export const ROLE_MAP_RULE = "On system maps, use short roles. Pair each role with its exact name or value in a two-column table just below. Explain duties in one bullet per role after the table. Use the same role labels in the same order throughout.";
+export const ROLE_MAP_RULE = "Show who owns each part. Use exact names when they fit. Otherwise key short roles to exact names nearby. Label arrows so readers can distinguish a request from the data it returns.";
 export const NARROW_FLOW_RULE = "In narrow flows, stack one check per step in dependency order. Use the available width and add height before shrinking labels.";
-export const LOOKUP_FLOW_RULE = "When readers need both lookup and a decision path, put exact values, conditions and fallbacks in a structured-table first. Follow it with a compact canvas flow using short labels.";
+export const LOOKUP_FLOW_RULE = "When a lookup determines the route, give the values in a structured-table first. Use the same labels in the canvas flow.";
 export const REFERENCE_EXAMPLE_RULE = "For a common task, state any limits on where it works, then show a working example before lookup tables.";
 export const NAVIGATION_RULE = "Group instructions by task. Use action headings. Define terms at first use. Give the rule before the example.";
-export const CODE_NOTE_RULE = "For a small edit, show a focused diff. Give complete runnable examples with inline comments. Annotate output without changing it. For several short API examples, group requests first, then responses in the same order. If replies omit IDs, explain the order.";
-export const PREPARATION_RULE = "Give one-time preparation its own heading before the steps readers repeat.";
-export const TASK_ROLE_RULE = "On a page for several roles, keep the task heading about the action. If the source restricts the task to one role, say so in the first bullet under the heading. Never infer exclusivity. Bold the whole rule with attributes.bold.";
-export const CONFIRMATION_RULE = "If a confirmation proves only part of the result, add an info callout immediately after the steps. Say what it confirms and what it cannot prove. If the source gives a way to check the active setting, give that check its own heading after the callout.";
-export const TABLE_COMPARISON_RULE = "Keep a short exception in the cell it affects. To compare permissions, use a table of roles and actions. Mark only what the source confirms. If a setting affects only new items, use a before-and-after table. Show which setting applies by creation time. Explain a worked example that spans rows once below the table. For similar fields on one screen, use one table row per field with its exact label and meaning. If comparing fields determines the next action, use bullets below the table. Bold each condition, then give the action.";
+export const CODE_NOTE_RULE = "Show a focused diff for a change. Keep runnable examples complete. Annotate the exact line or range without changing the output. Pair each request with its reply to trace a case. To compare replies as a group, keep request order and make each match clear.";
+export const PREPARATION_RULE = "Separate one-time setup from the steps readers repeat.";
+export const TASK_ROLE_RULE = "State any role restriction before the first affected step. Never infer exclusive access.";
+export const CONFIRMATION_RULE = "Say what a confirmation proves, what remains pending and how to check the actual result.";
+export const TABLE_COMPARISON_RULE = "Put choices and their shared criteria in one matrix. Mark only what the source confirms. Keep a short exception in its cell. Point from the cell to a longer exception below. If a decision spans rows, explain the comparison and next action once below.";
 export const FILE_TREE_RULE = "Show paths and sibling files. Add short notes in the tree about what each file does.";
 export const SETTING_VALUES_RULE = "To compare setting values, prefer code blocks headed by filename.";
-export const CONFIG_EXAMPLE_RULE = "If saved settings take effect later, say when they take effect before the first setup step. For short configuration examples, give each supported case a label and a complete code block readers can copy as is. Apply any omissions in the example itself.";
+export const CONFIG_EXAMPLE_RULE = "Label each configuration by when it applies. Give a complete example readers can copy as is. Apply omissions in the example itself.";
 export const OUTCOME_LIST_RULE = "For a breakdown, state the total or main result first. Give each outcome a bullet. Nest its details under that bullet.";
-export const CALLOUT_LIST_RULE = "Name the preventive action in a warning title. For a capacity limit, put the exact amount and unit in the title. Put one or two short bullets inside a titled callout. Keep longer procedures below.";
+export const CALLOUT_LIST_RULE = "Name the preventive action in a warning title. For a capacity warning, include the amount and unit. Nest one or two short bullets inside a titled callout only if they support its message. Keep other facts and longer procedures outside.";
 export const OPTIONAL_PATH_RULE = "Show where an optional step branches off and where the two paths rejoin.";
+export const WIRE_RULE = "Use each line style for one meaning. Explain special marks on the link or in a key before the board.";
+export const RELATION_RULE = "Connect the exact fields on entity cards. Show counts at both ends, including whether zero is allowed. Prefer crow's-foot marks. Name the roles of otherwise ambiguous links.";
+export const TRANSITION_RULE = "Show the trigger and any condition for each transition. For a refused event, show that the state stays the same. Never draw a route the source forbids.";
+export const CHART_RULE = "Distinguish a measured zero from a missing value. Give exact values near the chart when the task requires a lookup.";
+export const OPERATION_RULE = "Group operations by purpose. Distinguish reads, changes and events. Put each limit or refusal with its operation.";
 export const TABLE_RULE = "Use a table for a lookup across the same fields. Put shared units in column headers. Prefer a list or dedicated block when it suffices.";
 
 /** Better shapes for content that a writer often puts in a table, in the words of the Block Choice Map. */
@@ -85,42 +90,42 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
       {
         block: "canvas",
         shape: "System map, flow, hierarchy, state machine, or data model on a board",
-        useWhen: "Draw connections, ownership boundaries or alternate paths. Set the board family.",
+        useWhen: `Draw connections, ownership boundaries or alternate paths. Set the board family. ${WIRE_RULE}`,
         notFor: "Calls over time (sequence), vertical layers (stack) or one record with an example (state-shape).",
         subtypeField: "family",
         subtypes: [
           {
             id: "system-map",
             shape: "Deployed systems, ownership zones, and dependencies",
-            useWhen: `Map dependencies and ownership. ${ROLE_MAP_RULE}`,
+            useWhen: ROLE_MAP_RULE,
             notFor: "Steps in an order (use family flow).",
             guideTopic: "system-map",
           },
           {
             id: "flow",
             shape: "Ordered steps, decisions, and branches",
-            useWhen: `Show paths that split, rejoin or loop. ${OPTIONAL_PATH_RULE} Label each exit with its condition and any exact flag value it sets. Pair a fallback order with one short takeaway. Put a note on fatal errors next to a retry loop. If labels need zoom, enlarge the decision and outline the surrounding stages. ${NARROW_FLOW_RULE}`,
+            useWhen: `Show paths that split, rejoin or loop. ${OPTIONAL_PATH_RULE} Label each exit with its condition and any exact flag value it sets. Say which fallback wins. Show the retry target, limit and stop condition at the loop. ${NARROW_FLOW_RULE}`,
             notFor: "Calls and returns between participants over time (use sequence).",
             guideTopic: "flow",
           },
           {
             id: "hierarchy",
             shape: "Single-parent tree, org chart, or containment",
-            useWhen: "Every node has one parent, as in a package tree or an inheritance tree.",
+            useWhen: "Show one root and exactly one parent for each other node.",
             notFor: "A node with two parents or a cross-link (use family system-map), or a folder layout (use file-tree).",
             guideTopic: "hierarchy",
           },
           {
             id: "state-machine",
             shape: "States, transitions, guards, and self-loops",
-            useWhen: "The nodes are conditions one thing is in, and each transition carries its trigger or guard.",
+            useWhen: `Trace one thing through its states. ${TRANSITION_RULE}`,
             notFor: "Steps that different actors do (use family flow).",
             guideTopic: "state-machine",
           },
           {
             id: "data-model",
             shape: "Two or more related records with fields and cardinality",
-            useWhen: "Two or more records link to each other. Draw each record as an entity card and put a cardinality on each wire end.",
+            useWhen: RELATION_RULE,
             notFor: "One record with its fields and an example (use state-shape).",
             guideTopic: "data-model",
           },
@@ -129,13 +134,13 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
       {
         block: "sequence",
         shape: "Time-ordered calls, returns, waits, retries, and branches",
-        useWhen: "Trace a bounded interaction across participants over time with sync, async, return, and failure paths.",
+        useWhen: "Trace calls and replies across participants. Put waits, retries and failures where they occur.",
         notFor: "Static architecture (use canvas) or single-process function traces (use call-stack).",
       },
       {
         block: "chart",
         shape: "Numbers drawn as a bar, line, scatter, heatmap, timeline, Gantt or quadrant chart",
-        useWhen: "Set chartType to show one takeaway in numbers or dates.",
+        useWhen: `Set chartType to show one takeaway in numbers or dates. ${CHART_RULE}`,
         notFor: "Lookup alone (use structured-table) or boxes and wires (use canvas).",
         subtypeField: "chartType",
         subtypes: [
@@ -212,13 +217,13 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
       {
         block: "state-shape",
         shape: "Persisted or in-memory data schema and example",
-        useWhen: "Show one record with its typed fields, nesting and an example. Keep key defaults visible without expanding descriptions.",
+        useWhen: "Show typed fields, nesting and an example. Distinguish omitted fields from null. Keep key defaults visible without expanding descriptions.",
         notFor: "Two or more related records with cardinality (use canvas with family data-model) or operations acting on state (use interaction-surface).",
       },
       {
         block: "interaction-surface",
         shape: "Actions, queries, commands, or events on a system",
-        useWhen: "Show typed calls and results. Keep essential constraints visible. Use a structured-table for a quick lookup across operations.",
+        useWhen: `Show typed calls and results. ${OPERATION_RULE}`,
         notFor: "Static data schemas (use state-shape) or plain comparison matrices (use structured-table).",
       },
       {
@@ -255,7 +260,7 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
       {
         block: "workflow-tree",
         shape: "Work that forks into parallel lanes and merges back",
-        useWhen: "Show agent variants, git branches or review rounds that fork, get picked or dropped, and merge, read top-down.",
+        useWhen: "Show what each lane depends on, what blocks a merge and which work was dropped.",
         notFor: "A straight sequence (use process-outline) or static layers (use stack).",
       },
       {
@@ -267,7 +272,7 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
       {
         block: "component-tree",
         shape: "React or UI component render hierarchy",
-        useWhen: "Show which UI component renders which with JSX rows, branches, and focused hook rows.",
+        useWhen: "Use screen labels for UI structure. Use JSX and source conditions to trace rendering. Show relevant hooks on their own rows.",
         notFor: "Plain function call paths (use call-stack).",
       },
       {
@@ -298,7 +303,7 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
       {
         block: "image-grid",
         shape: "Two or more related images side by side",
-        useWhen: "Compare stages, angles, or before/after views of one subject with a heading on each panel.",
+        useWhen: "Compare stages, angles or changes. Give each panel a heading or caption.",
         notFor: "One standalone illustration (use image).",
       },
       {
@@ -310,7 +315,7 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
       {
         block: "app-embed",
         shape: "Live interactive app view inside the page",
-        useWhen: "Mount a declared codebase app by ID with a title and a local fallback poster image.",
+        useWhen: "Mount a declared app by ID. State what to try and what to expect even if the app cannot load.",
         notFor: "Static UI mockups (use html or image).",
       },
     ],
@@ -334,13 +339,13 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
       {
         block: "list-item",
         shape: "Facts, steps or tasks",
-        useWhen: `List up to 5 related facts, number sequential human steps, or track open/done checklist tasks. Use direct commands. Give the exact control label before its effect. You can nest observations under their step. ${OUTCOME_LIST_RULE} ${TASK_ROLE_RULE}`,
+        useWhen: `List up to 5 related facts, number sequential human steps, or track open/done checklist tasks. Use direct commands. Give the exact control label before its effect. Nest checks and recovery under their step. ${OUTCOME_LIST_RULE} ${TASK_ROLE_RULE}`,
         notFor: "Comparisons (structured-table) or traces (process-outline).",
       },
       {
         block: "callout",
         shape: "One high-signal takeaway, warning, or constraint",
-        useWhen: `Highlight one message in 1 or 2 sentences. ${CALLOUT_LIST_RULE} ${CONFIRMATION_RULE}`,
+        useWhen: `Highlight one message in 1 or 2 sentences. ${CALLOUT_LIST_RULE}`,
       },
       {
         block: "divider",

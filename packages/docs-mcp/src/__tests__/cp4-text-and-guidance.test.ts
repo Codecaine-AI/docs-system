@@ -51,6 +51,7 @@ describe("cp4 · Text, Page Checks, and 4-Layer XML Guidance", () => {
       expect(name.length).toBeGreaterThan(0);
     }
     // Always-on prompt stays under 800 bytes and 12 lines (mcp.test.ts invariant)
+    expect(INSTRUCTIONS).toMatch(/reader’s main question.*prerequisites.*checks and recovery/);
     expect(INSTRUCTIONS.split("\n").length).toBeLessThanOrEqual(12);
     expect(Buffer.byteLength(INSTRUCTIONS, "utf8")).toBeLessThanOrEqual(800);
   });

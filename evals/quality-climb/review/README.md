@@ -135,9 +135,18 @@ and four chart examples in batch 31 use illustrations.
 
 ## Use the results
 
-A preference does not establish whether a reader found the right answer.
-Use the pair ID, revision and note to describe when a preference applies.
-Check it on a second subject. Add a case to the [writer evaluation](../writing/README.md)
-with a source, question and expected answer. Give a deterministic lint
-both a passing and a failing example. Keep subjective decisions in reader
-reviews. Keep private votes and unseen evaluation prompts out of this folder.
+A preference tells you which page someone chose. To check what they understood,
+ask them to do the task before you ask which version they prefer.
+
+1. Describe the reader’s goal, starting point and consequence of a mistake.
+   Keep the pair ID, revision and notes in the private record.
+2. Look for the same need on another subject. Reverse sides and look for a
+   counterexample. If the answer changes, describe when each option helps.
+3. Put general planning advice in the guide that `docs_begin` returns.
+   Put block choices in the shared map. Reserve card details for the block
+   that needs them. Test the actual messages a writer receives.
+4. Add an unrelated [writing task](../writing/README.md) without prescribing
+   the layout. Test an error and an alternative that keeps the facts intact.
+   Keep a convention separate from a check of source values.
+5. Ask a fresh reader to use the rendered page. Record each answer before
+   showing the key. Keep votes, notes and unseen prompts outside Git.

@@ -386,7 +386,7 @@ const SEQUENCE_UNITS: readonly UnitSpec[] = [
   {
     id: "sequence.workflow.style", kind: "step", file: "SKILL.md", lines: [53, 53], scenario: "draw-sequence", destination: sequenceWriting,
     text: "8. Set colors and spacing with `docs_sequence_set_style`. Style never goes in the program. `docs_sequence_set_title` changes only the title.",
-    anchors: ["Set colors and spacing with `docs_sequence_set_style`, never in the program", "Styling never appears in a program", "Change or clear the title with `docs_sequence_set_title`, which changes nothing else"],
+    anchors: ["Leave style empty to inherit the locked Docs theme", "Styling never appears in a program", "Change or clear the title with `docs_sequence_set_title`, which changes nothing else"],
     behavior: { tools: ["docs_sequence_set_style", "docs_sequence_set_title"] },
   },
   {
