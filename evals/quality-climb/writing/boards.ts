@@ -249,7 +249,7 @@ export function matchesBoard(rule: BoardRule, board: Board): boolean {
         const from = named(board, exit.from)
         const want = exit.to.map(name => named(board, name)?.id)
         const found = from ? after(board, rule.machine, from) : undefined
-        return !!found && found.length === want.length && want.every(id => id !== undefined && found.includes(id))
+        return !!found && found.every(id => want.includes(id)) && want.every(id => id !== undefined && found.includes(id))
       })
     case "terminal": {
       const state = named(board, rule.state)

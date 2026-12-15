@@ -176,7 +176,16 @@ explains two steps. The scorer checks the set of possible destinations
 separately from the action that takes a reader there. A line with no
 arrowhead or two arrowheads counts in both directions for that set.
 A required action needs one directed path between its states.
-A decision can sit on that path.
+The scorer matches state names first. It can follow a path through a
+shape with no name, a shape of type `decision` or a diamond. It treats
+any other named shape on that path as an extra state.
+
+On a direct wire, put the condition in square brackets. At a decision,
+the exit can name the condition or answer the question with Yes/No,
+Y/N or true/false. An unlabeled exit counts as Yes. Two exits that
+claim the same required condition fail the check. If the source names
+the opposite condition, a rule can set `opposite` to that wording.
+Then a No answer to the opposite question proves the required condition.
 
 | Source check | What passes |
 | --- | --- |

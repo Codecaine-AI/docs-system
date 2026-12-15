@@ -12,6 +12,7 @@ import { packets, scorePage, sources } from "./run"
 
 type Board = InteractiveCanvasDocument
 type Edit = CanvasAgentPatchOperation
+const machine = (...states: string[]) => ({ kind: "board", family: "state-machine", machine: states }) as const
 
 // The Docs server saves a writer's canvas edit through this validator and this patch fold.
 function valid(raw: unknown): Board {
@@ -167,6 +168,15 @@ describe("the lighting panel is scored by fact, whichever way the writer draws i
   describe("each drawing error fails the facts that it breaks", () => void test.each(wrong)("%s", fails))
   describe("a drawing that a reader can take two ways never proves a fact", () => void test.each(unclear)("%s", fails))
 
+  test("a repeated destination in the rule cannot hide an extra exit", () => {
+    const rule: BoardRule = {
+      ...machine("Idle", "Ready", "Countdown", "Hold", "Shown"),
+      expect: "exits", exits: [{ from: "Hold", to: ["Ready", "Ready"] }],
+    }
+    expect(matchesBoard(rule, panel)).toBe(true)
+    expect(matchesBoard(rule, draw(panel, wire("hold", "idle", "Skip reset")))).toBe(false)
+  })
+
   test("adding or removing any change of state fails a source check in both layouts", () => {
     // Toggle each directed pair once. A return to the same state can show a refusal.
     for (const { id: from } of panel.objects) for (const { id: to } of panel.objects) {
@@ -200,7 +210,6 @@ describe("the lighting panel is scored by fact, whichever way the writer draws i
 // The review queue drew these boards before the state rules existed. Each
 // rule below states facts of that subject, as a rule in checks.ts states the
 // facts of a source.
-const machine = (...states: string[]) => ({ kind: "board", family: "state-machine", machine: states }) as const
 const slot = machine("Pending", "Booked", "Waitlisted")
 const loan = machine("On loan", "Returned", "Overdue")
 const kiln = machine("Firing", "Paused", "Cooling")
