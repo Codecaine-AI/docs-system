@@ -26,31 +26,20 @@ failures occur.
 2. Use a separate folder for each transfer run and run all commands with
    `--transfer`. Each task has an empty automatic checklist. The score
    report lists all five in `readerOnly`.
-
-   ```sh
-   runner=evals/quality-climb/writing/run.ts
-   bun "$runner" packets --transfer
-   bun "$runner" questions --transfer
-   bun "$runner" score "$CANDIDATE" --transfer
-   bun "$runner" review --transfer
-   bun "$runner" grade "$CANDIDATE" --transfer
-   ```
-
-3. Run each writer as the [README](README.md#running) describes. Give the
-   writer only its packet.
-4. Before a `letter-sheets` writer starts, create the destination page in
-   its scratch docs root. Use the path, the title and the two sections from
-   the part of the source that starts at `Existing page`. Create it with
-   the Docs tools. Use the same page for every version. A missing
-   destination is a run error, never a writer failure.
+3. Before writing `letter-sheets`, use the Docs tools to create the
+   destination in the scratch docs root. Use the path, title and two
+   sections under `Existing page` in its source. Use the same page for
+   every version. A missing destination is a run error.
+4. Follow the [writing instructions](README.md#running). Give each writer
+   only its own input from `packets --transfer`. Save its final export.
 5. Serve the scratch root with the real app. Never serve real user docs.
 
    ```sh
    bun run docs serve --standalone --root <scratch docs root> --port <port>
    ```
 
-6. Set the condition for each task. Use one viewport for all versions of a
-   task and record it.
+Use the same starting point and viewport for all versions of a task.
+Record both in the run notes.
 
 | Task | The reader starts | Condition |
 | --- | --- | --- |
@@ -61,6 +50,18 @@ failures occur.
 | `compost-mix` | At the top of the page | No interactive block works. Leave the app undeclared. If the writer embeds `mix-checker`, check that the page shows “App not available here”. Keep the surrounding text visible. |
 
 ## Run a reader
+
+Use `questions --transfer` to collect responses. Run `score` to get the page
+hashes. Open `review` only after recording the responses. Save the verdicts
+before you run `grade`.
+
+```sh
+runner=evals/quality-climb/writing/run.ts
+bun "$runner" questions --transfer
+bun "$runner" score "$CANDIDATE" --transfer
+bun "$runner" review --transfer
+bun "$runner" grade "$CANDIDATE" --transfer
+```
 
 - A reader is a person, or a model in a new context. Give a model the
   rendered page, such as a browser view. Never give it the export.

@@ -487,7 +487,7 @@ describe("evidence is local to the relevant blocks", () => {
     const score = (rows: string[][], columns = ["Branch", "Books"]) =>
       scoreBlock("book-returns", block("totals", "structured-table", "", { columns, rows }))
     expect(score(rows)).toMatchObject({ passed: true, measure: "source", blocks: ["totals"] })
-    expect(score(rows.map(row => row.toReversed()), ["Books", "Branch"]).passed).toBe(true)
+    expect(score(rows.map(([label, value]) => [value, label]), ["Books", "Branch"]).passed).toBe(true)
     for (const wrong of [["West", ""], ["West", "1"], ["East", "0"], ["0", "West"]]) {
       expect(score([wrong, ...rows.slice(1)]).passed).toBe(false)
     }
