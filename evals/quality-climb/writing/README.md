@@ -55,6 +55,11 @@ that exact UTF-8 string, including its title and audience. Give readers
 only the rendered page and its entry from `questions`. Reserve `review`
 for grading after each reader records an answer.
 
+The [guidance test](guidance.test.ts) checks the instructions, opening guide,
+cards and references for a complete source, question or answer key.
+It catches copied material. To detect a rule that fits only one example,
+test the same reader need on another subject and change the layout.
+
 ## Baselines
 
 | Measure | Evidence | Pass condition |
