@@ -2,7 +2,7 @@ import { expect, test } from "bun:test"
 import { ALL_COMPONENTS } from "@codecaine-ai/docs-model"
 import { lintDocument } from "@codecaine-ai/docs-model/lint"
 import { Schema } from "effect"
-import { block, bullet, group as nest, p, type Comparison } from "./case"
+import { block, bullet, group as nest, jump, p, section, type Comparison } from "./case"
 import { catalog } from "./catalog"
 import { implementation, plan } from "./audit"
 import sources from "../writing/sources.json"
@@ -67,8 +67,17 @@ test("published batches keep their order and revision when the queue grows", () 
     lists: "ec01f5b8587b8eb5f4568a4c304197dabb662fac770f804b43f4600b96e2c711",
     files: "6284e2c3f8c5e6f29014389a99ea2041ed212f0275186824929d3b3e5c42d374",
     phrasing: "4a179c8553ad674f5bf3ad655297866ab098710998bc9425baf6ce5895842aa0",
+    "instruction-context": "8af6265fb9aad3fc1185ac3f0a680cde4c7b9a31d1539e9b25bb35399358d619",
+    "guide-routes": "fd215f02b3e37801ccd06d9da876467aab9936b4942ddec3d3942adba84540e3",
+    "recovery-paths": "216f66f3df71839f116773790e4e1243b3a1619d15ba42579a910d36951a413b",
+    "reference-density": "d1425a5001f7cb587b8edb34ca4ab67024d4d47fe1d39db66aed861182dd5918",
+    "example-context": "e73780aa3def81157ebf24647e30b362675d1071e834bd050a8c6c44e5edb742",
+    "technical-views": "a36927581dba88e7adfbf28932d7fd8c46a060c282f023000c6ea3247788b216",
+    "diagram-reading": "2026892bf5fb3474eed3fb91cf485c7fb0f856c798f42e9a75c2083ae9c32a30",
+    "chart-reading": "5f44af9cfed85543e60e89aa34aca5496275b1516510c8bdcc1ce8c8b491ab60",
+    "embedded-media": "e2f5952155c1f14fa5c9997b1975f7285e310fa804f8f47d70242f00d86b5caa",
   }
-  expect(batches.slice(0, Object.keys(revisions).length).map(b => [b.id, b.revision])).toEqual(Object.entries(revisions))
+  expect(batches.map(b => [b.id, b.revision])).toEqual(Object.entries(revisions))
 })
 
 const cases: Comparison[] = Array.from({ length: 5 }, (_, i) => ({
@@ -248,7 +257,7 @@ test("the audit assigns each historical example once and references real writer 
     if (row.evaluation) expect(sources.some(s => s.id === row.evaluation)).toBe(true)
   }
   for (const topic of plan) expect(topic.decisions).toHaveLength(5)
-  expect(batches.slice(23).every(b => plan.some(t => t.id === b.id))).toBe(true)
+  expect(batches.slice(23).map(b => b.id)).toEqual(plan.map(t => t.id))
 })
 
 test("only submitted batches advance progress and publishing a topic never increases the total", () => {
@@ -268,4 +277,26 @@ test("only submitted batches advance progress and publishing a topic never incre
   expect(totals([...progress, opened], plan)).toMatchObject({ pending: 40, available: 5, total: 160 })
   expect(totals([...progress, { ...opened, finished: true }], plan))
     .toMatchObject({ completed: 120, remaining: 40, available: 0, total: 160 })
+})
+
+test("the 23 existing receipts open batch 24 and submitting the last nine ends the queue", () => {
+  const all = batches.map(b => ({ batch: b.id, revision: b.revision,
+    pairs: b.pairs.map(({ id }) => ({ id, preference: "Tie" as const, comment: "" })) }))
+  for (let i = 23; i <= 32; i++) {
+    const progress = batches.map(b => restore(b, all.slice(0, i), null))
+    expect(nextBatch(progress)).toBe(i === 32 ? -1 : i)
+    expect(totals(progress, plan)).toMatchObject({
+      completed: i * 5, available: 160 - i * 5, remaining: 160 - i * 5, pending: 0, total: 160,
+    })
+  }
+})
+
+test("a guide link must resolve inside its own version and the destination affects the revision", () => {
+  const link = jump("Look up the size", "sizes")
+  const target = section("sizes", "Sizes", true)
+  expect(() => catalog([edit({ A: [link], B: [p("Size"), target] })])).toThrow("Missing destination")
+  expect(() => catalog([edit({ A: [link, target, target] })])).toThrow("Repeated destination")
+  const guide = (size: string) => catalog([edit({ A: [link, target, p(size)] })])[0]
+  expect(guide("Small").pairs[0].A.related).toHaveLength(1)
+  expect(guide("Small").revision).not.toBe(guide("Large").revision)
 })

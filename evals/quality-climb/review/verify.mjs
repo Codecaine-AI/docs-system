@@ -53,7 +53,8 @@ try {
   assert.deepEqual(receipts[0].pairs.map(p => p.preference), ["A", "Tie", "Neither", "B", "A"])
   assert.equal(receipts[0].pairs[0].comment, "Example note")
   await page.reload()
-  await page.locator(".group").first().click()
+  const group = id => page.locator('.group[data-batch="' + id + '"]')
+  await group("systems").click()
   await click("View results")
   await page.locator(".task").first().click()
   assert.equal(await page.locator(".votes").count(), 0)
@@ -63,11 +64,19 @@ try {
   const size = await groups.count()
   const catalog = JSON.parse(await page.locator("#catalog").textContent())
   assert.equal(size, catalog.length)
-  assert.ok(size > 0)
+  assert.equal(size, 32)
+  const routes = {
+    "gr-relay": [["register", "start", "runners", "start", "bibs", "start", "collect", "start"], []],
+    "gr-proof": [[], ["checks", "print"]],
+    "gr-pottery": [[], ["branches", "receipt", "timing", "shelves", "packing", "returns", "missing", "damaged"]],
+    "gr-labels": [["margins", "test"], ["margins", "task"]],
+    "gr-seeds": Array(2).fill(["sizes", "exchange", "symbols", "label"]),
+    "rd-returns": [[], ["wet"]],
+  }
   for (const width of [1140, 390]) {
     await page.setViewportSize({ width, height: 800 })
     for (let batch = 0; batch < size; batch++) {
-      await groups.nth(batch).click()
+      await group(catalog[batch].id).click()
       await page.locator(".detail .task").first().click()
       for (let pair = 0; pair < 5; pair++) {
         await page.locator(".steps button").nth(pair).click()
@@ -85,7 +94,7 @@ try {
         assert.deepEqual(issues, [], JSON.stringify({ width, batch, pair, issues }))
         assert.equal(await page.locator(".pane:visible:has([data-block-id])").count(), 2)
         // A child list drawn below the callout would make these alternatives identical.
-        const { A, B } = catalog[batch].pairs[pair]
+        const { id, A, B } = catalog[batch].pairs[pair]
         const expected = [A, B].map(({ doc }) => Object.values(doc.blocks)
           .filter(block => block.type === "callout").flatMap(block => block.children))
         const rendered = await page.locator(".pane").evaluateAll(panes =>
@@ -94,6 +103,20 @@ try {
         // A title-only comparison still announces the tone to screen readers.
         for (const [i, option] of [A, B].entries()) {
           const pane = page.locator(".pane").nth(i)
+          if (routes[id]) {
+            const neighbor = page.locator(".pane").nth(1 - i).locator("[data-chapter]:visible")
+            const original = await neighbor.getAttribute("data-chapter")
+            for (const target of routes[id][i]) {
+              const link = pane.locator('[data-jump="' + target + '"]:visible')
+              assert.equal(await link.count(), 1, id + " to " + target)
+              if (width === 390) await link.press("Enter")
+              else await link.click()
+              assert.ok(await pane.locator('[data-block-id$="-at-' + target + '"]:focus').isVisible(), target)
+              assert.equal(await pane.locator("[data-chapter]:visible").count(), 1)
+              assert.equal(await neighbor.getAttribute("data-chapter"), original)
+              assert.equal(page.url(), url)
+            }
+          }
           const heads = await pane.locator('[data-callout-titled="true"] > [data-callout-head]').evaluateAll(nodes =>
             nodes.map(head => {
               const label = head.querySelector("[data-callout-label]")
@@ -150,20 +173,46 @@ try {
     await page.reload()
     const total = page.locator(".total")
     assert.match(await total.innerText(), /115 of 160 complete · 45 left/)
+    assert.match(await total.innerText(), /23 of 32 batches done · 45 available/)
+    assert.equal(await groups.first().getAttribute("data-batch"), catalog[23].id)
+    await click("Backlog")
     assert.equal(await page.locator(".topic").count(), 9)
     assert.equal(await page.locator(".decision").count(), 45)
     await page.locator(".topic > summary").first().click()
     await page.locator(".decision summary").first().click()
     assert.match(await page.locator(".decision").first().innerText(), /orchard-crates/)
+    await click("Open batch 24")
+    assert.match(await page.locator(".detail").innerText(), /Batch 24 of 32/i)
+    assert.ok(await button("Start batch").isVisible())
     await click("Implementation")
     assert.match(await page.locator(".inventory").innerText(), /zero comparisons/)
     assert.match(await total.innerText(), /115 of 160 complete · 45 left/)
     assert.equal(await button("Start batch").count(), 0)
     await click("Batches")
     assert.equal(await page.locator(".batch-progress", { hasText: "5 of 5 done" }).count(), 23)
-    assert.equal(await page.locator(".group").count(), 23)
+    assert.equal(await groups.count(), 32)
   }
   assert.equal(posts, submissions)
+  for (const batch of catalog.slice(23)) {
+    assert.equal(await page.locator(".group[aria-pressed=true]").getAttribute("data-batch"), batch.id)
+    await click("Start batch")
+    for (const [i, pair] of batch.pairs.entries()) {
+      if (i === 2) {
+        await page.reload()
+        await click("Resume batch")
+      }
+      assert.equal(await page.locator(".prompt h1").textContent(), pair.question)
+      await click("Tie")
+    }
+    await click("Submit 5 choices")
+    await click("Back to queue")
+    assert.deepEqual(receipts.at(-1), fake(batch))
+  }
+  await page.reload()
+  assert.match(await page.locator(".total").innerText(), /160 of 160 complete · 0 left/)
+  assert.deepEqual(receipts, catalog.map(fake))
+  assert.equal(submissions, posts + 9)
+  assert.equal(await button("Start batch").count(), 0)
   assert.deepEqual(errors, [])
   console.log("Verified %d comparisons at two widths, draft recovery, retry and completed reviews.", size * 5)
 } finally {

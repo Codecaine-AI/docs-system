@@ -20,19 +20,21 @@ function dashboard(h: H, state: State, batches: Batch[]) {
   const { draft, finished } = progress[active]
   const ready = count(draft)
   const started = ready > 0 || draft.pairs.some(p => p.comment)
+  const ordered = batches.map((batch, i) => ({ batch, i }))
+    .sort((a, b) => Number(progress[a.i].finished) - Number(progress[b.i].finished))
   return h.main.class("dashboard screen").children(
     overview(h, state, batches),
     state.panel !== "Batches" ? null : h.div.class("worklist").children(
       h.nav.class("groups").attr("aria-label", "Review batches").children(
         h.h2.children("Published batches · " + batches.length),
-        batches.map((b, i) => {
+        ordered.map(({ batch: b, i }) => {
           const row = progress[i]
           const n = count(row.draft)
           const Icon = icons[i] ?? FileTextIcon
-          return h.button.key(b.id).class("group").attr("aria-pressed", i === active ? "true" : "false")
+          return h.button.key(b.id).class("group").attr("data-batch", b.id).attr("aria-pressed", i === active ? "true" : "false")
             .on("click", M.Select({ active: i })).children(
               Icon(h), h.span.children(b.title, h.span.class("muted batch-progress").children(
-                row.finished ? "5 of 5 done · 0 left" : "0 of 5 done · 5 left")),
+                "Batch " + (i + 1) + (row.finished ? " · 5 of 5 done · 0 left" : " · 0 of 5 done · 5 left"))),
               row.finished ? CircleCheckIcon(h, { class: "success", "aria-label": "Finished" })
                 : h.span.class("counter").children(n === b.pairs.length ? "Review" : n ? n + " drafted" : "Ready"),
               ChevronRightIcon(h, { class: "chevron" }),

@@ -26,8 +26,32 @@ import { lists } from "./cases/lists"
 import { files } from "./cases/files"
 import { phrasing } from "./cases/phrasing"
 
+import { plan } from "./audit"
+import { instructionContext } from "./cases/instruction-context"
+import { guideRoutes } from "./cases/guide-routes"
+import { recoveryPaths } from "./cases/recovery-paths"
+import { referenceDensity } from "./cases/reference-density"
+import { exampleContext } from "./cases/example-context"
+import { technicalViews } from "./cases/technical-views"
+import { diagramReading } from "./cases/diagram-reading"
+import { chartReading } from "./cases/chart-reading"
+import { embeddedMedia } from "./cases/embedded-media"
+
 type CalloutHeading = "title"
-const groups: [string, string, Comparison[], CalloutHeading?][] = [
+type Group = [string, string, Comparison[], CalloutHeading?]
+const released: Record<string, Comparison[]> = {
+  "instruction-context": instructionContext,
+  "guide-routes": guideRoutes,
+  "recovery-paths": recoveryPaths,
+  "reference-density": referenceDensity,
+  "example-context": exampleContext,
+  "technical-views": technicalViews,
+  "diagram-reading": diagramReading,
+  "chart-reading": chartReading,
+  "embedded-media": embeddedMedia,
+}
+
+const groups: Group[] = [
   ["systems", "Workflows and system structure", systems],
   ["reference", "Files, data and interfaces", reference],
   ["processes", "Steps and handoffs", processes],
@@ -51,14 +75,20 @@ const groups: [string, string, Comparison[], CalloutHeading?][] = [
   ["lists", "Steps and checklists", lists],
   ["files", "Finding files and settings", files],
   ["phrasing", "Explaining a task", phrasing],
+  ...plan.map(({ id, title }): Group => [id, title, released[id]]),
 ]
 
-function page(id: string, parts: Fragment[], calloutHeading?: CalloutHeading) {
+function documentPart(id: string, parts: Fragment[]) {
   const root: DocBlock = { id: "root", type: "paragraph", children: [], props: {} }
   const blocks: Record<string, DocBlock> = { root }
   const assets: Record<string, unknown> = Object.create(null)
   if (!parts.length) throw Error("Empty option " + id)
-  function add(parent: DocBlock, key: string, { type, props, text, asset, children }: Fragment) {
+  function add(parent: DocBlock, key: string, { type, props, text, asset, children, to, anchor }: Fragment) {
+    if (anchor) {
+      if (!/^[a-z0-9-]+$/.test(anchor)) throw Error("Invalid review anchor " + anchor)
+      key = id + "-at-" + anchor
+    }
+    if (blocks[key]) throw Error("Repeated block " + key)
     const problems = checkStateProps(type, props)
     if (problems.length) throw Error(key + ": " + JSON.stringify(problems))
     if (type === "html" || type === "app-embed" || type === "video") throw Error("Unsupported embed " + key)
@@ -66,15 +96,33 @@ function page(id: string, parts: Fragment[], calloutHeading?: CalloutHeading) {
     if (type === "sequence" && !validateSequenceDocument(asset).ok) throw Error("Invalid sequence " + key)
     if (type === "image-grid") Object.assign(assets, asset)
     else if (asset !== undefined) assets[String(props.src)] = asset
-    blocks[key] = { id: key, type, props, children: [], ...(text === undefined ? {} : { text: [{ insert: text }] }) }
+    blocks[key] = { id: key, type, props, children: [], ...(text === undefined ? {} : { text: [{ insert: text, ...(to ? { attributes: { link: "#review-" + to } } : {}) }] }) }
     parent.children.push(key)
     children?.forEach((child, index) => add(blocks[key], key + "-" + index, child))
   }
   parts.forEach((part, index) => add(root, id + "-" + index, part))
   const checked = validateDocDocument({ schemaVersion: 1, id, title: id, root: "root", blocks })
   if (!checked.ok) throw Error(JSON.stringify(checked.issues))
-  // Include presentation in the revision without changing earlier pages.
-  return { doc: checked.document, assets, ...(calloutHeading ? { calloutHeading } : {}) }
+  return { doc: checked.document, assets }
+}
+
+function page(id: string, parts: Fragment[], calloutHeading?: CalloutHeading) {
+  const chapters: Fragment[][] = [[]]
+  const anchors = new Set<string>()
+  for (const part of parts) {
+    if (part.anchor) {
+      if (anchors.has(part.anchor)) throw Error("Repeated destination " + part.anchor)
+      anchors.add(part.anchor)
+    }
+    if (part.newPage) chapters.push([])
+    chapters[chapters.length - 1].push(part)
+  }
+  for (const part of parts) {
+    if (part.to && !anchors.has(part.to)) throw Error("Missing destination " + part.to)
+  }
+  const [first, ...rest] = chapters.map((items, i) => documentPart(i ? id + "-page-" + i : id, items))
+  // Hash the extra documents only when present, preserving earlier receipts.
+  return { ...first, ...(calloutHeading ? { calloutHeading } : {}), ...(rest.length ? { related: rest } : {}) }
 }
 
 export function catalog(input = groups) {

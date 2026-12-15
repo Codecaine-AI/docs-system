@@ -6,6 +6,9 @@ export interface Fragment {
   text?: string
   asset?: unknown
   children?: Fragment[]
+  anchor?: string
+  newPage?: boolean
+  to?: string
 }
 
 export interface Comparison {
@@ -24,3 +27,8 @@ export const bullet = (text: string) => block("list-item", { ordered: false }, t
 export const group = (parent: Fragment, ...children: Fragment[]): Fragment => ({ ...parent, children })
 export const table = (columns: string[], rows: string[][]) => block("structured-table", { columns, rows })
 export const code = (text: string, language = "text") => block("code", { language }, text)
+
+// These links address a heading inside one option, never a network resource.
+export const section = (anchor: string, title: string, newPage = false): Fragment =>
+  ({ ...h(title), anchor, newPage })
+export const jump = (label: string, to: string): Fragment => ({ ...p(label), to })

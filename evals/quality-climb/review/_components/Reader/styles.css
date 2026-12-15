@@ -60,3 +60,17 @@
     @apply sr-only;
   }
 }
+
+.review-reader a[data-jump] {
+  cursor: pointer;
+  color: var(--ds-color-link);
+  text-decoration: underline;
+}
+
+.review-reader [data-chapter][hidden] { display: none; }
+.review-reader [data-block-id][tabindex="-1"]:focus {
+  scroll-margin-top: var(--ds-space-3);
+  background: var(--ds-color-fill-accent);
+  outline: var(--ds-border-width-hairline) solid var(--ds-color-link);
+  outline-offset: var(--ds-space-1);
+}

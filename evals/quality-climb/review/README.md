@@ -1,30 +1,26 @@
-# Review five Docs comparisons
+# Review Docs comparisons
 
-The dashboard counts submitted comparisons. Each batch holds five.
-A draft stays available to resume. Its five comparisons count as complete
-only after submission. Reopen a submitted batch to see the original results.
+All 160 comparisons are available in 32 batches of five. The checkpoint
+covers the first 115 comparisons in batches 1–23. Batches 24–32 cover
+all nine topics from the [audit](audit.ts).
 
-- **Backlog** lists the planned topics. Expand a decision for its scope,
-  supporting examples, consistency across subjects, lint limits and related
-  writing evaluation. These topics have no voting controls.
-- **Batches** contains the published comparisons. A missing submission
-  stays available even when all later batches have been submitted.
-- **Implementation** groups work on the guide, checks, fixtures and reader
-  tests. None of that work adds to the comparison count.
+- **Batches** lists unfinished batches first. The queue selects the first
+  draft, then the first unfinished batch if there is no draft. **Resume batch**
+  opens the first unanswered question. **Review choices** opens a full draft.
+  The dashboard counts all five comparisons only after submission.
+- **Backlog** shows the evidence and checks for each decision. Select
+  **Open batch** or **Revisit batch** to select that topic in **Batches**.
+- **Implementation** lists work on the guide, checks, fixtures and reader
+  tests. This work does not count toward review progress.
 
-The checkpoint covers 115 comparisons in 23 batches. The audit adds nine
-planned topics of five for a total of 160. The original examples map once
-each to decisions in [audit.ts](audit.ts). Several examples can test one
-decision. Decisions from earlier full-page trials can have no pair ID.
-Writer evals test transfer on other subjects. A related case can cover
-only part of a decision. A missing case or subjective check needs reader
-evidence before adding a lint.
+Each pair shows two versions of the same fictional task. A chapter link
+in A changes only A. A link in B changes only B. Media comparisons use
+local still images. Live HTML, video and app embeds are disabled.
 
-Each pair uses the Docs viewer to show two versions of the same fictional
-task. Enter an optional note before choosing A, B, Tie or Neither. Each
-choice opens the next unanswered question. The fifth opens a summary.
-Select a row to edit it. Submitting locks that batch. Return to the queue
-when ready for another five.
+Add an optional note, then choose A, B, Tie or Neither. Each choice opens
+the next unanswered question. After five answers, select a summary row
+to change your choice. Submission locks the batch. Use **View results**
+to read submitted choices.
 
 ## Run from the repository root
 
@@ -59,26 +55,26 @@ and disable caching. Draft choices and notes stay in the current browser.
 - Store each receipt once. Return HTTP 200 and `{ "ok": true }` for a new
   receipt or an identical retry. Return HTTP 409 for a conflicting receipt.
 
-## Publish a planned topic
+## Maintain the catalog
 
-Use the topic ID from the plan. Keep the five decisions in order. Publishing
-a topic moves its five comparisons from planned to available. Submitting
-them changes the completed count. Neither action increases the total.
-Keep the three live embed types disabled. Use local stills to compare how
-the guide explains them. Change the scope only after another audit.
+Keep published batches in order. For a follow-up, use a new batch ID and
+five new pair IDs. Change one writing or layout choice per pair. Keep the
+facts identical and check both options at both widths.
 
-Add five pairs with new IDs to [cases](cases) and append a batch to
-[catalog.ts](catalog.ts). Keep the same facts on both sides. Change one
-writing or layout choice. Check every alternative at both widths. Keep
-published batches intact. The hash covers each question, both documents,
-their assets and their order. Editing those inputs starts a new revision.
-Record each new batch ID and revision in the published list in
-[review.test.ts](review.test.ts). A new batch must leave the previous
-IDs, revisions and order intact.
+The [catalog](catalog.ts) hashes the ordered pairs, including their questions,
+chapters, assets and presentation settings. Changing these inputs starts a
+new revision. Record new batch IDs and revisions in [review.test.ts](review.test.ts).
+Verify that earlier IDs, revisions and order stay intact.
 
 Use `group(parent, ...children)` to put details under a bullet or inside
 a callout. Each child goes through the same validation as a top-level block.
 Compare the rendered versions to check that the grouping is visible.
+
+Use `section(anchor, title, true)` to begin a related page. The same helper
+without the last argument marks a heading on the current page. Use
+`jump(label, anchor)` to reach either one from inside the same alternative.
+
+## What each batch tests
 
 The initial eight batches include all 16 registered component families.
 They use 22 block types. Live HTML, video and app embeds are excluded.
@@ -112,6 +108,14 @@ Batch 23 revisits the five wording choices in batch 16 on new subjects.
 It reverses the sides and changes the order to help check for a preference
 for one side.
 
+Batches 24 to 27 cover wording, links between pages, troubleshooting
+and dense tables. Batches 28 to 32 cover technical examples, technical
+views, diagrams, charts and media. The audit lists each topic's five
+decisions in comparison order. A change of scope needs a new audit.
+
+## Use the results
+
+A preference does not establish whether a reader found the right answer.
 Use the pair ID, revision and note to describe when a preference applies.
 Check it on a second subject. Add a case to the [writer evaluation](../writing/README.md)
 with a source, question and expected answer. Give a deterministic lint

@@ -93,7 +93,7 @@ const QueueView = Html.component({
     Home: $ => $.model.busy ? $.model : $.evolve({ screen: "queue", error: "",
       panel: $.model.screen === "sent" && nextBatch($.model.progress) < 0 ? "Backlog" : "Batches", active:
       $.model.screen === "sent" ? Math.max(0, nextBatch($.model.progress)) : $.model.active }).run(move),
-    Select: ($, { active }) => $.evolve({ active }).run(showBatch),
+    Select: ($, { active }) => $.evolve({ active, panel: "Batches" }).run(showBatch),
     Open: $ => {
       const index = firstUnanswered($.model.progress[$.model.active].draft)
       return $.evolve({ screen: index === -1 ? "recap" : "read", index: Math.max(index, 0), view: "Both", error: "" }).run(move)

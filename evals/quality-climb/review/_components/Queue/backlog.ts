@@ -23,23 +23,29 @@ function entry(h: H, row: Decision, examples: Map<string, string>) {
   )
 }
 
-function inventory(h: H, batches: Batch[], topics: Topic[], work: boolean) {
+function inventory(h: H, batches: Batch[], state: State, topics: Topic[], work: boolean) {
   const examples = new Map(batches.flatMap((batch, i) =>
     batch.pairs.map(pair => [pair.id, "Batch " + (i + 1) + " · " + pair.title] as const)))
   return h.section.class("inventory").children(
-    h.h2.children(work ? "Implementation work" : "Planned reviews"),
+    h.h2.children(work ? "Implementation work" : "Review topics"),
     h.p.class("muted").children(work
       ? "These tasks need no vote. They add zero comparisons to your total."
-      : "Each topic has five questions. Expand a topic to see what the next comparisons will test."),
-    topics.map((topic, i) => h.details.class("topic").key(topic.id).children(
-      h.summary.children(
-        h.span.class("topic-number").children(String((work ? 0 : batches.length) + i + 1).padStart(2, "0")),
-        h.strong.children(topic.title),
-        h.span.class("muted").children(work ? topic.decisions.length + " decisions"
-          : "0 of " + topic.decisions.length + " done · " + topic.decisions.length + " left"),
-      ),
-      topic.decisions.map(row => entry(h, row, examples)),
-    )),
+      : "Open a topic to review its five comparisons or see the evidence behind each question."),
+    topics.map((topic, i) => {
+      const active = batches.findIndex(batch => batch.id === topic.id)
+      const finished = state.progress[active]?.finished
+      return h.details.class("topic").key(topic.id).children(
+        h.summary.children(
+          h.span.class("topic-number").children(String(work ? i + 1 : active + 1).padStart(2, "0")),
+          h.strong.children(topic.title),
+          h.span.class("muted").children(work ? topic.decisions.length + " decisions"
+            : finished ? "5 of 5 done · 0 left" : "0 of 5 done · 5 left"),
+        ),
+        !work && active >= 0 ? h.button.class("primary").on("click", M.Select({ active }))
+          .children((finished ? "Revisit batch " : "Open batch ") + (active + 1)) : null,
+        topic.decisions.map(row => entry(h, row, examples)),
+      )
+    }),
     h.p.class("muted").children("Open a decision to see its evidence, writing guidance and checks. A related writer eval can require a reader to judge the result."),
   )
 }
@@ -64,13 +70,13 @@ export function overview(h: H, state: State, batches: Batch[]) {
           planned.map(t => h.div.key(t.id).class("planned")),
         ),
         h.p.children(submitted + " of " + (progress.length + planned.length) + " batches done · " +
-          available + " available · " + pending + " planned"),
+          available + " available" + (pending ? " · " + pending + " planned" : "")),
       ),
     ),
     h.nav.class("panels").attr("aria-label", "Writing review sections").children(
       Panel.literals.map(name => h.button.key(name).attr("aria-pressed", panel === name ? "true" : "false")
         .on("click", M.ChosePanel({ panel: name })).children(name)),
     ),
-    panel === "Batches" ? null : inventory(h, batches, work ? implementation : planned, work),
+    panel === "Batches" ? null : inventory(h, batches, state, work ? implementation : plan, work),
   )
 }
