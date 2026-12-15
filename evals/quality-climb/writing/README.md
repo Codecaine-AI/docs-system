@@ -10,7 +10,8 @@ chooses the blocks. Change one thing at a time, such as the model or guide.
 
 [run.ts](run.ts) exports the prompts and reads final pages.
 [checks.ts](checks.ts) tests the structure of those pages offline.
-[boards.ts](boards.ts) tests the Canvas board behind a canvas block.
+[boards.ts](boards.ts) checks records and state changes on a Canvas board.
+[paths.ts](paths.ts) checks ownership, reporting lines and routes on a board.
 A reader answers a practical question about each rendered page.
 A reviewer checks the answer against the source. Keep those results separate.
 
@@ -129,15 +130,18 @@ Readers check the meaning and any conflicting claims.
 
 ### Canvas boards
 
-Each check reads one board sidecar. It finds records and states by their
-exact source names, never by the IDs the writer chose. Exactly one object
-on the board can carry a name. The board must declare the family in the
-table. Readers check the layout, the labels and the page around the board.
+Each check reads a board behind a Canvas block. It finds each required
+object by its source name. IDs can differ. Names must be unambiguous
+within the board. The board must declare the family in the table. Readers
+check the layout, the labels and the surrounding page.
 
 | Case | Board family | Structural checks | Human review |
 | --- | --- | --- | --- |
 | Lighthouse Logbook Records | `data-model` | The checks cover `keeper-logbooks`, `logbook-entries` and `trainer`. The `trainer` wire starts and ends on the Keeper card. | Can the reader tell which counts are optional and which field holds the trainer? |
 | Marsh Bird Count Records | `data-model` | Two relations, `observer-link` and `species-link`. For `join-record`, Sighting connects to both Observer and Species, and no wire joins those two directly. | Can the reader explain how one sighting links an observer to a species? |
+| Brackmoor Dig Team | `hierarchy` | The direct supervisor and the chain to the director follow the source. | Can the reader distinguish where a volunteer works from who gives instructions? |
+| Solar Garden Systems | `system-map` | One team owns the meter. Both one-way feeds point to the correct recipient. | Can the reader distinguish the requester from the service that sends the data back? |
+| Hardening a Chisel | `flow` | A retry passes through the required step. Two separate failure paths reach a stop. | Can the reader follow a retry, respect the limit and tell when to stop immediately? |
 | Stage Light Cue | `state-machine` | `guard`, `recovery`, `terminal` and `no-shortcut`, as described below. | Does each label name the action that causes the change? Can the reader follow an abort back to a countdown? |
 
 A relation passes when all of these are true.
@@ -179,9 +183,20 @@ The lighting panel has four checks. Each one names a different drawing
 error, so a failed run shows which error occurred. The guard check reads
 only the bracketed text. Readers judge the action name beside it.
 
-These checks compare typed sidecar data. They cannot credit a correct
-relation drawn in an HTML block, an image or prose. They do not read row
-key badges, object positions or the text of notes.
+For a hierarchy, plain lines and consistently directed arrows can describe
+the same chain. A path to the root that bypasses a required parent fails.
+The ownership check uses the Canvas overlap threshold for sections. A part
+inside two named owner sections fails. One-way feeds need one arrowhead
+in the stated direction. A request with a reply is a separate reader task.
+
+In a flow, a decision can sit between named steps. A path back to a
+required step must visit the specified intermediate step, even if the
+writer adds more decisions. A stop can lead to an end marker. It cannot
+lead back into the work. Readers verify the exit conditions and retry count.
+
+These checks cannot credit a correct relation drawn in HTML, an image or
+prose. They do not check row key badges or the meaning of notes. A match
+on one board cannot rule out a contradiction elsewhere on the page.
 
 ### Comparison checks
 

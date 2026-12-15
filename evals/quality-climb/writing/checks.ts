@@ -3,6 +3,7 @@ import {
 } from "@codecaine-ai/docs-model"
 import type { CanvasCardinality, InteractiveCanvasDocument } from "@codecaine-ai/canvas/schema"
 import { annotationLineRuns, expandLineRange, parseCodeAnnotations } from "../../../packages/docs-viewer/src/components/code/annotations"
+import { matchesPath, pathChecks, type PathRule } from "./paths"
 import { matchesBoard, type BoardRule } from "./boards"
 import transfer from "./reader-sources.json"
 
@@ -26,6 +27,7 @@ type Rule =
   | { kind: "scatter"; points: Record<string, [number, number]>; target: string }
   | { kind: "counts"; values: Record<string, number> }
   | BoardRule
+  | PathRule
 
 const rain = "station=R07\nrain_mm=--\ntime=06:30"
 const receipt = "shipment=38\nbin=1 ok\nbin=2 seal-open\nbin=3 seal-open\nbin=4 seal-open\nbin=5 ok\nrelease=partial"
@@ -147,6 +149,7 @@ export const checks: Record<string, Record<string, Rule>> = {
   "instrument-loans": {},
   "press-startup": { steps: { kind: "ordered-steps", count: 3 } },
   "route-files": { files: { kind: "file-tree", paths: ["day/turns.csv", "night/turns.csv", "night/lamps.csv"] } },
+  ...pathChecks,
   // Canvas cases read the board sidecar. Each count belongs to the end it is listed with.
   "lighthouse-logbooks": {
     "keeper-logbooks": { kind: "board", family: "data-model", expect: "relation",
@@ -524,6 +527,7 @@ function witness(rule: Rule, blocks: DocBlock[], doc: DocDocument): DocBlock[] |
 function measure(rule: Rule): "source" | "layout" {
   switch (rule.kind) {
     case "board":
+    case "path":
     case "exchanges":
     case "matrix":
     case "counts":
@@ -559,13 +563,23 @@ export function evaluate(id: string, doc: DocDocument, boards: ReadonlyMap<strin
   // the tail of one list item cannot satisfy a check for the next item.
   const groups = Object.values(doc.blocks).filter(b => b.children.length)
     .map(parent => parent.children.map(key => doc.blocks[key]))
+  function findEvidence(rule: Rule) {
+    if (rule.kind === "exchanges") return exchanges(doc, rule.pairs)
+    if (rule.kind === "board" || rule.kind === "path") {
+      for (const block of groups.flat()) {
+        if (block.type !== "canvas") continue
+        const board = boards.get(block.id)
+        if (board && (rule.kind === "path" ? matchesPath(rule, board) : matchesBoard(rule, board))) return [block]
+      }
+      return
+    }
+    for (const blocks of groups) {
+      const match = witness(rule, blocks, doc)
+      if (match) return match
+    }
+  }
   return Object.entries(checks[id]).map(([name, rule]) => {
-    const evidence = rule.kind === "exchanges" ? exchanges(doc, rule.pairs)
-      : rule.kind === "board" ? groups.flat().filter(block => {
-        const board = block.type === "canvas" ? boards.get(block.id) : undefined
-        return board !== undefined && matchesBoard(rule, board)
-      }).slice(0, 1)
-      : groups.map(blocks => witness(rule, blocks, doc)).find(Boolean)
+    const evidence = findEvidence(rule)
     return { id: id + "/" + name, rule, measure: measure(rule), passed: !!evidence?.length, blocks: evidence?.map(block => block.id) ?? [] }
   })
 }

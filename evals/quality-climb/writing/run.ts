@@ -169,7 +169,7 @@ const main = Effect.gen(function* () {
   if (command === "review" && !args.length) return sources.filter(s => ids.includes(s.id))
   if (!(((command === "score" || command === "grade") && args.length === 1) || (command === "compare" && args.length === 2))) return yield* usage
   // Always rescore both sets under the same evaluator. Missing pages are errors, never silent skips.
-  const files = ["boards.ts", "checks.ts", "run.ts", "../../../packages/docs-viewer/src/components/code/annotations.ts"]
+  const files = ["boards.ts", "paths.ts", "checks.ts", "run.ts", "../../../packages/docs-viewer/src/components/code/annotations.ts"]
   if (transfer.some(task => ids.includes(task.id))) files.push("reader-review.md")
   const code = yield* Effect.forEach(files, path => io(() => readFile(join(import.meta.dir, path), "utf8")))
   const suite = sha(JSON.stringify({ sources, checks, ids, code }))

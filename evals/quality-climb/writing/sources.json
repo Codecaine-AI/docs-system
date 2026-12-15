@@ -406,5 +406,41 @@
       "Wait 40 seconds, then send the same request once more. If the service refuses that one too, stop and phone the bridge operator.",
       "The second attempt returned 201 Created with lift P-12 opens 09:14."
     ]
+  },
+  {
+    "id": "dig-team",
+    "title": "Brackmoor Dig Team",
+    "reader": "a new volunteer who must know which role gives instructions to which on the excavation",
+    "source": "The Brackmoor excavation has eleven roles. Keep these exact role names. Every role except one takes instructions from exactly one other role. The Site Director takes instructions from no one.\n\nThe Trench Lead, the Finds Lead and the Camp Manager work directly under the Site Director. The Finds Lead manages the Finds Clerk and the Conservator. The Cook works for the Camp Manager.\n\nThe Square Supervisor answers to the Trench Lead. So does the Planner. The Digger takes instructions from the Square Supervisor and never straight from the Trench Lead.\n\nThe Sieve Hand works at the sieve beside the trench all day. The Sieve Hand still takes instructions from the Finds Clerk only. A question goes up one role at a time. Nobody skips a role.",
+    "question": "Who gives the Sieve Hand instructions? The Digger has a question for the Site Director. Which roles does it pass through, in order? Can the Trench Lead give the Digger an instruction directly?",
+    "answers": [
+      "The Finds Clerk gives the Sieve Hand instructions.",
+      "The question goes from the Digger to the Square Supervisor, then to the Trench Lead, then to the Site Director.",
+      "No. The Digger takes instructions from the Square Supervisor only."
+    ]
+  },
+  {
+    "id": "solar-garden",
+    "title": "Solar Garden Systems",
+    "reader": "a support volunteer who sends each fault report to the group that owns the faulty part",
+    "source": "Three groups own the five parts of the Sunfield solar garden. The groups are the Array Crew, the Members Desk and the Barn Trust. Keep these exact group and part names.\n\nThe Array Crew owns the Roof Meter and the Tally Service. The Roof Meter hangs in the plant room of the Barn Trust, but the Barn Trust does not own it. The Members Desk owns the Credit Book and the Member Portal. The Barn Trust owns the Lobby Screen.\n\nEvery 15 minutes the Roof Meter sends a reading to the Tally Service. The Tally Service never sends anything to the Roof Meter. At midnight the Tally Service sends the total for the day to the Credit Book. The Credit Book never sends anything to the Tally Service.\n\nThe other two parts ask for what they need. The Member Portal asks the Credit Book for the credits of a member, and the Credit Book returns them. The Lobby Screen asks the Tally Service for the output so far today, and the Tally Service returns it.",
+    "question": "The Roof Meter stops reporting. Which group must repair it? Which way does the total for the day move between the Tally Service and the Credit Book? What does the Lobby Screen ask for, and which part answers?",
+    "answers": [
+      "The Array Crew owns the Roof Meter and must repair it. The Barn Trust only houses it.",
+      "The Tally Service sends the total to the Credit Book. The Credit Book sends nothing back.",
+      "The Lobby Screen asks for the output so far today, and the Tally Service returns it."
+    ]
+  },
+  {
+    "id": "chisel-hardening",
+    "title": "Hardening a Chisel",
+    "reader": "a new smith who hardens a chisel alone at the forge",
+    "source": "The forge hardens a chisel in four steps: Heat, Quench, File test and Temper. A chisel that fails goes to Scrap. Keep these exact names.\n\nHeat the chisel until a magnet no longer sticks to it. Then Quench it in the oil. Look at the chisel as it leaves the oil. If you see a crack, move the chisel to Scrap at once and do not file it. If you see no crack, do the File test: draw a file across the cutting edge.\n\nIf the file slides off, the chisel is hard. Go on to Temper. Temper is the last step.\n\nIf the file bites, the chisel is still soft. Go back to Heat, then Quench it again. Never put a chisel back in the oil before you heat it again. A chisel gets three File tests at most. After the third failed File test, move the chisel to Scrap and do not heat it again.\n\nScrap is final. A chisel in Scrap never returns to the fire.",
+    "question": "The file bites on the second File test. What does the smith do next? The file bites on the third File test. What happens to the chisel? A crack shows after a Quench. Does the smith do the File test?",
+    "answers": [
+      "Go back to Heat, then Quench the chisel again.",
+      "The chisel goes to Scrap. Do not heat it again.",
+      "No. A cracked chisel goes to Scrap at once."
+    ]
   }
 ]
