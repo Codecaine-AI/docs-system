@@ -171,10 +171,12 @@ from either card. The check fails when the two counts change places.
 | `observer-link` | `Sighting.observer_id`, `1..*` | `Observer.id`, `1` |
 | `species-link` | `Sighting.species_id`, `0..*` | `Species.id`, `1` |
 
-A transition must have one directed path from one source state to the
-next. A decision can sit on that path. A line with no arrowhead or two
-arrowheads can create a forbidden route in either direction. It cannot
-prove a required transition.
+Connections to sticky notes never count as routes, even when one note
+explains two steps. The scorer checks the set of possible destinations
+separately from the action that takes a reader there. A line with no
+arrowhead or two arrowheads counts in both directions for that set.
+A required action needs one directed path between its states.
+A decision can sit on that path.
 
 | Source check | What passes |
 | --- | --- |
@@ -189,7 +191,8 @@ prove a required transition.
 The separate `guard-notation` layout match reports a bracketed label on a
 direct wire. A decision can preserve every source match without matching
 that convention. The scorer recognizes exact state names and a limited
-set of trigger and guard forms. Readers check the meaning of the labels,
+set of trigger and guard forms. Finding the action name alone cannot tell
+whether the sentence negates it. Readers check the meaning of the labels,
 the denied path and any claims in the surrounding text.
 
 For a hierarchy, plain lines and consistently directed arrows can describe

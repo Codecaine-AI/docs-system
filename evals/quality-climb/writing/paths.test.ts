@@ -15,8 +15,8 @@ const wire = (from: string, to: string, arrow?: Arrow) => ({
 type Wire = ReturnType<typeof wire>
 const swap = (wires: Wire[], [from, to]: [string, string], ...next: Wire[]) => [...wires.filter(w => w.id !== wire(from, to).id), ...next]
 
-// Score a saved board after the real Canvas validator reads it.
-function scoreBoard(id: string, family: string, objects: unknown[], connections: unknown[]) {
+// The names of the checks that fail on a board, after the real Canvas validator reads it.
+function failed(id: string, family: string, objects: unknown[], connections: unknown[]) {
   const { sourceHash } = packets.find(packet => packet.id === id)!
   const { title } = sources.find(source => source.id === id)!
   const doc = { schemaVersion: 1, id: "page", title, root: "root", blocks: {
@@ -24,43 +24,9 @@ function scoreBoard(id: string, family: string, objects: unknown[], connections:
     map: { id: "map", type: "canvas", props: { src: "./assets/canvases/map.canvas.json" }, children: [] },
   } }
   const map = { schemaVersion: 1, id: "board", mode: "diagram", family, objects, connections }
-  return scorePage(id, { sourceHash, doc, boards: { map } }).results
-}
-
-function failed(id: string, family: string, objects: unknown[], connections: unknown[]) {
-  const results = scoreBoard(id, family, objects, connections)
+  const { results } = scorePage(id, { sourceHash, doc, boards: { map } })
   return results.filter(result => !result.passed).map(result => result.id.slice(id.length + 1))
 }
-
-test("each missing or added change of state fails a source check with either guard layout", () => {
-  // List the source transitions independently of the scorer's expected exits.
-  const states = ["Idle", "Ready", "Countdown", "Hold", "Shown"]
-  const move = (from: string, to: string, label: string) => ({ ...wire(from, to), label })
-  const start = move("Ready", "Countdown", "Start [stage clear]")
-  const moves = [
-    move("Idle", "Ready", "Select cue"), move("Ready", "Idle", "Clear cue"), start,
-    move("Countdown", "Hold", "Abort"), move("Hold", "Ready", "Reset"), move("Countdown", "Shown", "Timer ends"),
-  ]
-  for (const decision of [false, true]) {
-    const objects = states.map(name => shape(name))
-    if (decision) objects.push(shape("Stage clear?", "decision"))
-    const allowed = (edges: typeof moves) => {
-      const drawing = edges.flatMap(edge => decision && edge === start ? [
-        move("Ready", "Stage clear?", "Start"), move("Stage clear?", "Countdown", "Yes"), move("Stage clear?", "Ready", "No"),
-      ] : [edge])
-      return scoreBoard("stage-light-cue", "state-machine", objects, drawing)
-        .every(result => result.measure !== "source" || result.passed)
-    }
-    expect(allowed(moves)).toBe(true)
-    for (const from of states) for (const to of states) {
-      if (from === to) continue
-      const change = move(from, to, "Other")
-      const rest = moves.filter(edge => edge.id !== change.id)
-      const altered = rest.length === moves.length ? [...rest, change] : rest
-      expect(allowed(altered), `${from} to ${to}`).toBe(false)
-    }
-  }
-})
 
 test("each source names every fact its checks read and tells the writer no block or board family", () => {
   const added = sources.filter(s => Object.hasOwn(pathChecks, s.id))
@@ -176,6 +142,11 @@ test("a failed test returns through Heat and both stop paths end at Scrap, with 
 
   expect(harden(direct)).toEqual([])
   expect(harden(asked, asks)).toEqual([])
+  // A shared note neither supplies a missing route nor creates a shortcut.
+  const note = shape("Read the log", "sticky")
+  expect(harden([...direct, wire("File test", note.text, "none"), wire("Quench", note.text, "none")], [note])).toEqual([])
+  expect(harden(swap(direct, ["File test", "Heat"], wire("File test", note.text), wire(note.text, "Heat")), [note]))
+    .toEqual(["retry"])
   expect(harden(asked.map(w => ({ ...w, from: w.to, to: w.from, arrow: "back" })), asks)).toEqual([])
   // Both outcomes can run on to one shared end shape.
   expect(harden([...asked, wire("Temper", "End"), wire("Scrap", "End")], [...asks, shape("End", "ellipse")])).toEqual([])

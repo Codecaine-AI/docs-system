@@ -1,5 +1,6 @@
 import { SECTION_CAPTURE_OVERLAP_THRESHOLD } from "@codecaine-ai/canvas/geometry"
 import { connectionArrow, type InteractiveCanvasDocument } from "@codecaine-ai/canvas/schema"
+import { routeWires } from "./boards"
 
 // Each rule reads one Canvas sidecar. Names are exact source literals. A rule
 // never reads a wire label, a line style, a color or an ID that the writer
@@ -55,7 +56,7 @@ function named(board: Board, name: string) {
 type Move = { wire: string; from: string; to: string; ahead: boolean; behind: boolean }
 
 function moves(board: Board): Move[] {
-  return board.connections.flatMap(wire => {
+  return routeWires(board).flatMap(wire => {
     const arrow = connectionArrow(wire)
     const [a, b] = [wire.from.objectId, wire.to.objectId]
     const [atB, atA] = [arrow === "forward" || arrow === "both", arrow === "back" || arrow === "both"]

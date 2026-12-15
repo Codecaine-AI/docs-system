@@ -69,10 +69,17 @@ function relation(board: Board, [x, y]: [RowEnd, RowEnd]) {
 
 type Step = { from: string; to: string; wire: Wire; oneWay: boolean }
 
+// A note can explain several parts of the same diagram. Its connectors
+// never carry a transition, a dependency or a reporting relationship.
+export function routeWires(board: Board) {
+  const notes = new Set(board.objects.filter(object => object.type === "sticky").map(object => object.id))
+  return board.connections.filter(wire => !notes.has(wire.from.objectId) && !notes.has(wire.to.objectId))
+}
+
 // A wire with no arrowhead, or with two, can be read in both directions. It
 // never proves a required transition and always counts as a route.
 function steps(board: Board): Step[] {
-  return board.connections.flatMap(wire => {
+  return routeWires(board).flatMap(wire => {
     const arrow = connectionArrow(wire)
     const oneWay = arrow === "forward" || arrow === "back"
     const forward = { from: wire.from.objectId, to: wire.to.objectId, wire, oneWay }
@@ -177,21 +184,22 @@ function guarded(board: Board, rule: Extract<BoardRule, { expect: "guard" }>) {
 }
 
 // What one step from a state can reach: each state, and each stray, that a
-// reader arrives at before any other. The step passes through points, frames
-// and notes. Every wire counts in each direction that a reader can follow.
+// reader arrives at before any other. The step passes through points and
+// frames. Every wire counts in each direction that a reader can follow.
 function after(board: Board, machine: readonly string[], from: Shape) {
   const { all, states, strays } = chart(board, machine)
-  const stops = (id: string) => states.has(id) || strays.has(id)
   const seen = new Set([from.id])
   const queue = [from.id]
+  const found: string[] = []
   for (const at of queue) {
     for (const step of all) {
       if (step.from !== at || seen.has(step.to)) continue
       seen.add(step.to)
-      if (!stops(step.to)) queue.push(step.to)
+      if (states.has(step.to) || strays.has(step.to)) found.push(step.to)
+      else queue.push(step.to)
     }
   }
-  return Array.from(seen).filter(id => id !== from.id && stops(id))
+  return found
 }
 
 function reaches(board: Board, start: string, goal: string, without: string) {

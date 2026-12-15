@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test"
 import { applyAgentPatchOperations, type CanvasAgentPatchOperation } from "@codecaine-ai/canvas/actions"
 import {
-  validateInteractiveCanvasDocument, type CanvasArrowDirection, type InteractiveCanvasDocument, type InteractiveCanvasObject,
+  connectionArrow, validateInteractiveCanvasDocument, type CanvasArrowDirection, type InteractiveCanvasDocument,
+  type InteractiveCanvasObject,
 } from "@codecaine-ai/canvas/schema"
 import type { DocDocument } from "@codecaine-ai/docs-model"
 import { stateChanges } from "../review/cases/state-changes"
@@ -70,15 +71,116 @@ const decided = draw(panel, ...ask(), wire("check", "countdown", "Yes"), wire("c
 type Row = [name: string, board: Board, broken: string[]]
 const every = ["guard", "triggers", "recovery", "hold-exits", "exits", "terminal", "no-shortcut", "guard-notation"]
 
+// The five boards of the scorer audit.
+const audited: Row[] = [
+  ["the condition in brackets on a direct wire", panel, []],
+  ["the same condition through a decision", decided, ["guard-notation"]],
+  ["Abort in place of Start", draw(panel, relabel("ready-countdown", "Abort [stage clear]")), ["triggers"]],
+  ["an exit from Hold to Idle", draw(panel, wire("hold", "idle", "Skip reset")), ["hold-exits"]],
+  ["a wire from Hold to Countdown", draw(panel, wire("hold", "countdown", "Skip reset")), ["hold-exits", "no-shortcut"]],
+]
+
+const varied: Row[] = [
+  ["letter case and spacing", draw(panel, relabel("ready-countdown", "start  [ Stage  Clear ]"), relabel("hold-ready", "RESET")), []],
+  ["words around the action", draw(panel, relabel("ready-countdown", "Operator presses Start [stage clear]"),
+    relabel("countdown-hold", "Abort pressed"), relabel("hold-ready", "Reset.")), []],
+  ["the condition before the action", draw(panel, relabel("ready-countdown", "[stage clear?] Start")), []],
+  ["a wire drawn from its target with the arrowhead at its start", draw(panel, cut("hold-ready"), wire("ready", "hold", "Reset", "back")), []],
+  ["one wire with two arrowheads for the two moves between Idle and Ready",
+    draw(panel, cut("idle-ready"), cut("ready-idle"), wire("idle", "ready", "Select or clear cue", "both")), []],
+  ["a start mark that carries a name", draw(panel, shape("begin", "Start", 6, { type: "ellipse" }), wire("begin", "idle")), []],
+  ["an end mark with no name after the final state", draw(panel, shape("end", "", 6, { type: "ellipse" }), wire("shown", "end")), []],
+  ["a loop for a refused Start", draw(panel, wire("ready", "ready", "Start [stage not clear]")), []],
+  ["a note that repeats a state name, joined to that state by a plain line",
+    draw(panel, shape("note", "Hold", 6, { type: "sticky" }), wire("note", "hold", undefined, "none")), []],
+  ["a frame around two states", draw(panel, shape("frame", "Recovery", 6, { type: "section" })), []],
+  ["lower case yes and no", draw(panel, ...ask(), wire("check", "countdown", "yes"), wire("check", "ready", "no")), ["guard-notation"]],
+  ["bracketed true and false", draw(panel, ...ask(), wire("check", "countdown", "[True]"), wire("check", "ready", "[False]")), ["guard-notation"]],
+  ["the condition itself on the exit", draw(panel, ...ask("Stage?"), wire("check", "countdown", "Stage clear"),
+    wire("check", "ready", "Stage blocked")), ["guard-notation"]],
+  ["one exit with no label and a No exit", draw(panel, ...ask(), wire("check", "countdown"), wire("check", "ready", "No")), ["guard-notation"]],
+  ["a decision with one exit", draw(panel, ...ask("STAGE CLEAR"), wire("check", "countdown", "Yes")), ["guard-notation"]],
+  ["a decision by type that Canvas draws as a box", draw(panel, ...ask("Stage clear?", { type: "decision" }),
+    wire("check", "countdown", "Yes"), wire("check", "ready", "No")), ["guard-notation"]],
+  ["a diamond of another type", draw(panel, ...ask("[stage clear]", { style: { shape: "diamond" } }),
+    wire("check", "countdown", "Yes"), wire("check", "ready", "No")), ["guard-notation"]],
+  ["the condition on the wire and in the decision", draw(panel, ...ask(), relabel("ready-check", "Start [stage clear]"),
+    wire("check", "countdown", "Yes")), ["guard-notation"]],
+  ["a note joined to the decision by a plain line", draw(decided, shape("note", "Ask the stage manager", 6, { type: "sticky" }),
+    wire("note", "check", undefined, "none")), ["guard-notation"]],
+]
+
+const wrong: Row[] = [
+  ["Reset and Abort on each other's wire", draw(panel, relabel("countdown-hold", "Reset"), relabel("hold-ready", "Abort")), ["triggers"]],
+  ["two actions on one wire", draw(panel, relabel("ready-countdown", "Start or Abort [stage clear]")), ["triggers"]],
+  ["a longer word that contains the action", draw(panel, relabel("ready-countdown", "Restart [stage clear]")), ["triggers"]],
+  ["a wire with no label", draw(panel, relabel("hold-ready", null)), ["triggers"]],
+  ["no condition", draw(panel, relabel("ready-countdown", "Start")), ["guard", "guard-notation"]],
+  ["other wording for the condition", draw(panel, relabel("ready-countdown", "Start [stage is clear]")), ["guard", "guard-notation"]],
+  ["the condition outside brackets", draw(panel, relabel("ready-countdown", "Start if stage clear")), ["guard", "guard-notation"]],
+  ["a second condition on the wire", draw(panel, relabel("ready-countdown", "Start [stage clear] [cue loaded]")), ["guard"]],
+  ["the condition on a second wire", draw(panel, relabel("hold-ready", "Reset [stage clear]")), ["guard"]],
+  ["the condition on the wrong wire only", draw(panel, relabel("ready-countdown", "Start"), relabel("hold-ready", "Reset [stage clear]")),
+    ["guard", "guard-notation"]],
+  ["a decision about another condition", draw(panel, ...ask("Cue loaded?"), wire("check", "countdown", "Yes"), wire("check", "ready", "No")),
+    ["guard", "guard-notation"]],
+  ["Yes and No on each other's exit", draw(panel, ...ask(), wire("check", "countdown", "No"), wire("check", "ready", "Yes")),
+    ["guard", "guard-notation"]],
+  ["the start wire reversed", draw(panel, cut("ready-countdown"), wire("countdown", "ready", "Start [stage clear]")),
+    ["guard", "triggers", "exits", "no-shortcut", "guard-notation"]],
+  ["an exit from Shown", draw(panel, wire("shown", "idle", "Repeat")), ["terminal"]],
+  ["Shown after Hold and never after Countdown", draw(panel, cut("countdown-shown"), wire("hold", "shown", "Timer ends")),
+    ["hold-exits", "exits", "terminal"]],
+  ["an exit from Idle to Countdown", draw(panel, wire("idle", "countdown", "Start")), ["exits"]],
+  ["no moves between Idle and Ready", draw(panel, cut("idle-ready"), cut("ready-idle")), ["exits"]],
+  ["a route from Hold to Countdown through Idle", draw(panel, wire("hold", "idle", "Clear cue"), wire("idle", "countdown", "Start")),
+    ["hold-exits", "exits", "no-shortcut"]],
+  ["a sixth state after Hold", draw(panel, shape("paused", "Paused", 6), wire("hold", "paused", "Pause")), ["hold-exits"]],
+  ["a board of another family", draw(panel, { type: "updateBoardMeta", meta: { family: "flow" } }), every],
+]
+
+const unclear: Row[] = [
+  ["no arrowhead on the abort wire", draw(panel, aim("countdown-hold", "none")), ["triggers", "recovery", "hold-exits", "no-shortcut"]],
+  ["no arrowhead on the reset wire", draw(panel, aim("hold-ready", "none")), ["triggers", "recovery", "exits", "no-shortcut"]],
+  ["no arrowhead on the wire into Shown", draw(panel, aim("countdown-shown", "none")), ["terminal"]],
+  ["two shapes with one state name", draw(panel, shape("second", "Hold", 6, { type: "ellipse" })),
+    ["triggers", "recovery", "hold-exits", "exits", "no-shortcut"]],
+  ["the question in a box that looks like a state", draw(panel, ...ask("Stage clear?", {}), wire("check", "countdown", "Yes"),
+    wire("check", "ready", "No")), ["guard", "triggers", "exits", "no-shortcut", "guard-notation"]],
+  ["a direct wire beside the decision", draw(decided, wire("ready", "countdown", "Start")), ["guard", "triggers", "no-shortcut", "guard-notation"]],
+  ["two Yes exits", draw(panel, ...ask(), wire("check", "countdown", "Yes"), wire("check", "ready", "Yes")), ["guard", "guard-notation"]],
+  ["two exits with no label", draw(panel, ...ask(), wire("check", "countdown"), wire("check", "ready")), ["guard", "guard-notation"]],
+  ["a second wire into the decision", draw(decided, wire("idle", "check", "Select cue")), ["guard", "exits", "guard-notation"]],
+]
+
+// The same drawing, saved in the reverse order with every wire drawn from its other end.
+const turned: Record<CanvasArrowDirection, CanvasArrowDirection> = { forward: "back", back: "forward", both: "both", none: "none" }
+const mirrored = (board: Board) => valid({
+  ...board, objects: [...board.objects].reverse(),
+  connections: [...board.connections].reverse().map(line => ({ ...line, from: line.to, to: line.from, arrow: turned[connectionArrow(line)] })),
+})
+
 describe("the lighting panel is scored by fact, whichever way the writer draws it", () => {
-  describe("the five boards of the scorer audit", () => {
-    test.each<Row>([
-      ["the condition in brackets on a direct wire", panel, []],
-      ["the same condition through a decision", decided, ["guard-notation"]],
-      ["Abort in place of Start", draw(panel, relabel("ready-countdown", "Abort [stage clear]")), ["triggers"]],
-      ["an exit from Hold to Idle", draw(panel, wire("hold", "idle", "Skip reset")), ["hold-exits"]],
-      ["a wire from Hold to Countdown", draw(panel, wire("hold", "countdown", "Skip reset")), ["hold-exits", "no-shortcut"]],
-    ])("%s", (_name, board, broken) => expect(failed(board)).toEqual(broken))
+  const fails = (_name: string, board: Board, broken: string[]) => expect(failed(board)).toEqual(broken)
+  describe("the five boards of the scorer audit", () => void test.each(audited)("%s", fails))
+  describe("a label or a mark can vary where the meaning stays the same", () => void test.each(varied)("%s", fails))
+  describe("each drawing error fails the facts that it breaks", () => void test.each(wrong)("%s", fails))
+  describe("a drawing that a reader can take two ways never proves a fact", () => void test.each(unclear)("%s", fails))
+
+  test("adding or removing any change of state fails a source check in both layouts", () => {
+    // Toggle each directed pair once. A return to the same state can show a refusal.
+    for (const { id: from } of panel.objects) for (const { id: to } of panel.objects) {
+      if (from === to) continue
+      const required = panel.connections.find(edge => edge.from.objectId === from && edge.to.objectId === to)
+      for (const board of [panel, decided]) {
+        // On the decision board, the Yes exit completes the guarded transition.
+        const change = required
+          ? cut(board === decided && required.id === "ready-countdown" ? "check-countdown" : required.id)
+          : wire(from, to, "Other")
+        const results = score(draw(board, change))
+        expect(results.some(r => r.measure === "source" && !r.passed), `${from} to ${to}`).toBe(true)
+      }
+    }
   })
 
   test("a decision keeps every source match and changes only the layout match", () => {
@@ -88,82 +190,10 @@ describe("the lighting panel is scored by fact, whichever way the writer draws i
     expect(score(panel).filter(result => result.measure === "layout").map(result => result.passed)).toEqual([true])
   })
 
-  describe("a label can vary where its meaning stays the same", () => {
-    test.each<Row>([
-      ["letter case and spacing", draw(panel, relabel("ready-countdown", "start  [ Stage  Clear ]"), relabel("hold-ready", "RESET")), []],
-      ["words around the action", draw(panel, relabel("ready-countdown", "Operator presses Start [stage clear]"),
-        relabel("countdown-hold", "Abort pressed"), relabel("hold-ready", "Reset.")), []],
-      ["the condition before the action", draw(panel, relabel("ready-countdown", "[stage clear?] Start")), []],
-      ["a wire drawn from its target with the arrowhead at its start",
-        draw(panel, cut("hold-ready"), wire("ready", "hold", "Reset", "back")), []],
-      ["one wire with two arrowheads for the two moves between Idle and Ready",
-        draw(panel, cut("idle-ready"), cut("ready-idle"), wire("idle", "ready", "Select or clear cue", "both")), []],
-      ["a start mark that carries a name", draw(panel, shape("begin", "Start", 6, { type: "ellipse" }), wire("begin", "idle")), []],
-      ["an end mark with no name after the final state", draw(panel, shape("end", "", 6, { type: "ellipse" }), wire("shown", "end")), []],
-      ["a loop for a refused Start", draw(panel, wire("ready", "ready", "Start [stage not clear]")), []],
-      ["a note that repeats a state name, joined to that state by a plain line",
-        draw(panel, shape("note", "Hold", 6, { type: "sticky" }), wire("note", "hold", undefined, "none")), []],
-      ["a frame around two states", draw(panel, shape("frame", "Recovery", 6, { type: "section" })), []],
-      ["lower case yes and no", draw(panel, ...ask(), wire("check", "countdown", "yes"), wire("check", "ready", "no")), ["guard-notation"]],
-      ["bracketed true and false", draw(panel, ...ask(), wire("check", "countdown", "[True]"), wire("check", "ready", "[False]")), ["guard-notation"]],
-      ["the condition itself on the exit", draw(panel, ...ask("Stage?"), wire("check", "countdown", "Stage clear"),
-        wire("check", "ready", "Stage blocked")), ["guard-notation"]],
-      ["one exit with no label and a No exit", draw(panel, ...ask(), wire("check", "countdown"), wire("check", "ready", "No")), ["guard-notation"]],
-      ["a decision with one exit", draw(panel, ...ask("STAGE CLEAR"), wire("check", "countdown", "Yes")), ["guard-notation"]],
-      ["a decision by type that Canvas draws as a box", draw(panel, ...ask("Stage clear?", { type: "decision" }),
-        wire("check", "countdown", "Yes"), wire("check", "ready", "No")), ["guard-notation"]],
-      ["a diamond of another type", draw(panel, ...ask("[stage clear]", { style: { shape: "diamond" } }),
-        wire("check", "countdown", "Yes"), wire("check", "ready", "No")), ["guard-notation"]],
-      ["the condition on the wire and in the decision", draw(panel, ...ask(), relabel("ready-check", "Start [stage clear]"),
-        wire("check", "countdown", "Yes")), ["guard-notation"]],
-    ])("%s", (_name, board, broken) => expect(failed(board)).toEqual(broken))
-  })
-
-  describe("each drawing error fails the facts that it breaks", () => {
-    test.each<Row>([
-      ["Reset and Abort on each other's wire", draw(panel, relabel("countdown-hold", "Reset"), relabel("hold-ready", "Abort")), ["triggers"]],
-      ["two actions on one wire", draw(panel, relabel("ready-countdown", "Start or Abort [stage clear]")), ["triggers"]],
-      ["a longer word that contains the action", draw(panel, relabel("ready-countdown", "Restart [stage clear]")), ["triggers"]],
-      ["a wire with no label", draw(panel, relabel("hold-ready", null)), ["triggers"]],
-      ["no condition", draw(panel, relabel("ready-countdown", "Start")), ["guard", "guard-notation"]],
-      ["other wording for the condition", draw(panel, relabel("ready-countdown", "Start [stage is clear]")), ["guard", "guard-notation"]],
-      ["the condition outside brackets", draw(panel, relabel("ready-countdown", "Start if stage clear")), ["guard", "guard-notation"]],
-      ["a second condition on the wire", draw(panel, relabel("ready-countdown", "Start [stage clear] [cue loaded]")), ["guard"]],
-      ["the condition on a second wire", draw(panel, relabel("hold-ready", "Reset [stage clear]")), ["guard"]],
-      ["the condition on the wrong wire only", draw(panel, relabel("ready-countdown", "Start"),
-        relabel("hold-ready", "Reset [stage clear]")), ["guard", "guard-notation"]],
-      ["a decision about another condition", draw(panel, ...ask("Cue loaded?"), wire("check", "countdown", "Yes"),
-        wire("check", "ready", "No")), ["guard", "guard-notation"]],
-      ["Yes and No on each other's exit", draw(panel, ...ask(), wire("check", "countdown", "No"), wire("check", "ready", "Yes")),
-        ["guard", "guard-notation"]],
-      ["the start wire reversed", draw(panel, cut("ready-countdown"), wire("countdown", "ready", "Start [stage clear]")),
-        ["guard", "triggers", "exits", "no-shortcut", "guard-notation"]],
-      ["an exit from Shown", draw(panel, wire("shown", "idle", "Repeat")), ["terminal"]],
-      ["Shown after Hold and never after Countdown", draw(panel, cut("countdown-shown"), wire("hold", "shown", "Timer ends")),
-        ["hold-exits", "exits", "terminal"]],
-      ["an exit from Idle to Countdown", draw(panel, wire("idle", "countdown", "Start")), ["exits"]],
-      ["no moves between Idle and Ready", draw(panel, cut("idle-ready"), cut("ready-idle")), ["exits"]],
-      ["a route from Hold to Countdown through Idle", draw(panel, wire("hold", "idle", "Clear cue"), wire("idle", "countdown", "Start")),
-        ["hold-exits", "exits", "no-shortcut"]],
-      ["a sixth state after Hold", draw(panel, shape("paused", "Paused", 6), wire("hold", "paused", "Pause")), ["hold-exits"]],
-      ["a board of another family", draw(panel, { type: "updateBoardMeta", meta: { family: "flow" } }), every],
-    ])("%s", (_name, board, broken) => expect(failed(board)).toEqual(broken))
-  })
-
-  describe("a drawing that a reader can take two ways never proves a fact", () => {
-    test.each<Row>([
-      ["no arrowhead on the abort wire", draw(panel, aim("countdown-hold", "none")), ["triggers", "recovery", "hold-exits", "no-shortcut"]],
-      ["no arrowhead on the wire into Shown", draw(panel, aim("countdown-shown", "none")), ["terminal"]],
-      ["two shapes with one state name", draw(panel, shape("second", "Hold", 6, { type: "ellipse" })),
-        ["triggers", "recovery", "hold-exits", "exits", "no-shortcut"]],
-      ["the question in a box that looks like a state", draw(panel, ...ask("Stage clear?", {}), wire("check", "countdown", "Yes"),
-        wire("check", "ready", "No")), ["guard", "triggers", "exits", "no-shortcut", "guard-notation"]],
-      ["a direct wire beside the decision", draw(decided, wire("ready", "countdown", "Start")),
-        ["guard", "triggers", "no-shortcut", "guard-notation"]],
-      ["two Yes exits", draw(panel, ...ask(), wire("check", "countdown", "Yes"), wire("check", "ready", "Yes")), ["guard", "guard-notation"]],
-      ["two exits with no label", draw(panel, ...ask(), wire("check", "countdown"), wire("check", "ready")), ["guard", "guard-notation"]],
-      ["a second wire into the decision", draw(decided, wire("idle", "check", "Select cue")), ["guard", "exits", "guard-notation"]],
-    ])("%s", (_name, board, broken) => expect(failed(board)).toEqual(broken))
+  test("the end a wire is drawn from and the saved order never change a result", () => {
+    for (const [name, board, broken] of [...audited, ...varied, ...wrong, ...unclear]) {
+      expect([name, failed(mirrored(board))]).toEqual([name, broken])
+    }
   })
 })
 
