@@ -400,7 +400,7 @@
     "title": "Bridge Lift Requests",
     "reader": "a developer adding a retry to the harbor office app that requests bridge lifts",
     "source": "The harbor office asks the bridge service to open a bridge for a waiting boat. Each request names one bridge. The service refuses a lift while the span is still closing after the last one. A refusal gives the wait in seconds. The developer needs the exact request and response lines from this sample log. The office sent the requests in this order.\n\nPOST /bridges/curlew/lifts\n201 Created\nlift C-31 opens 09:10\n\nPOST /bridges/plover/lifts\n409 Conflict\n{\n  \"error\": \"span_closing\",\n  \"retry_after_s\": 40\n}\n\nPOST /bridges/plover/lifts\n201 Created\nlift P-12 opens 09:14\n\nAfter a refusal, wait the stated time and send the same request once more. If the service refuses the second request too, stop and phone the bridge operator.",
-    "question": "Which request did the service refuse, and with what status and error? How long must the office wait, and how many times can it send that request again? What did the second attempt return?",
+    "question": "Which request did the service refuse, and with what status and error? How long must the office wait, how many retries can it make and what should it do if the retry fails? What did the second attempt return?",
     "answers": [
       "The service refused POST /bridges/plover/lifts with 409 Conflict and the error span_closing.",
       "Wait 40 seconds, then send the same request once more. If the service refuses that one too, stop and phone the bridge operator.",
@@ -424,9 +424,9 @@
     "title": "Solar Garden Systems",
     "reader": "a support volunteer who sends each fault report to the group that owns the faulty part",
     "source": "Three groups own the five parts of the Sunfield solar garden. The groups are the Array Crew, the Members Desk and the Barn Trust. Keep these exact group and part names.\n\nThe Array Crew owns the Roof Meter and the Tally Service. The Roof Meter hangs in the plant room of the Barn Trust, but the Barn Trust does not own it. The Members Desk owns the Credit Book and the Member Portal. The Barn Trust owns the Lobby Screen.\n\nEvery 15 minutes the Roof Meter sends a reading to the Tally Service. The Tally Service never sends anything to the Roof Meter. At midnight the Tally Service sends the total for the day to the Credit Book. The Credit Book never sends anything to the Tally Service.\n\nThe other two parts ask for what they need. The Member Portal asks the Credit Book for the credits of a member, and the Credit Book returns them. The Lobby Screen asks the Tally Service for the output so far today, and the Tally Service returns it.",
-    "question": "The Roof Meter stops reporting. Which group must repair it? Which way does the total for the day move between the Tally Service and the Credit Book? What does the Lobby Screen ask for, and which part answers?",
+    "question": "Which group owns the Roof Meter, and which group houses it? Which way does the total for the day move between the Tally Service and the Credit Book? What does the Lobby Screen ask for, and which part answers?",
     "answers": [
-      "The Array Crew owns the Roof Meter and must repair it. The Barn Trust only houses it.",
+      "The Array Crew owns the Roof Meter. The Barn Trust houses it.",
       "The Tally Service sends the total to the Credit Book. The Credit Book sends nothing back.",
       "The Lobby Screen asks for the output so far today, and the Tally Service returns it."
     ]
