@@ -3,6 +3,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { isAgentMutationEnvelope, isDocsCheckEnvelope } from "@codecaine-ai/docs-model";
+import { COMPONENT_MICRO_CARDS } from "../authoring-guide";
 import { createInteractionService } from "../service";
 
 describe("cp7 · Code Block Gate and Card", () => {
@@ -76,10 +77,10 @@ describe("cp7 · Code Block Gate and Card", () => {
       expect(checks).toContain("code.language");
       expect(checks).toContain("code.fenced-body");
       expect(checks).toContain("code.annotation-note");
-      // First touch delivers <code_card> out-of-band.
-      expect(
-        badInsert.content.some((c) => c.type === "text" && c.text.includes("<code_card>")),
-      ).toBe(true);
+      expect(badInsert.content.at(-1)).toEqual({
+        type: "text",
+        text: COMPONENT_MICRO_CARDS.code,
+      });
       hash = String(badInsert.structuredContent!.hash);
 
       // Fix the block with a 65-line valid TypeScript listing: write passes (ok: true), code.length is advisory only.

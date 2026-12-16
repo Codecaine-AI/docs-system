@@ -42,6 +42,21 @@ afterEach(async () => {
 });
 
 describe("style feedback on writes", () => {
+  test("mixed condition bolding passes the write and appears only in docs_check advisory", async () => {
+    const written = await call("docs_apply_ops", { path: "page", expected_hash: await hash(), ops: [
+      { type: "insertBlock", blockId: "fields", parentId: "root", index: 3, blockType: "structured-table",
+        props: { columns: ["Field", "Value"], rows: [["Name", "Lee"], ["City", "London"]] } },
+      { type: "insertBlock", blockId: "first", parentId: "root", index: 4, blockType: "list-item", props: {},
+        text: [{ insert: "If the name is missing", attributes: { bold: true } }, { insert: ", add it." }] },
+      { type: "insertBlock", blockId: "second", parentId: "root", index: 5, blockType: "list-item", props: {},
+        text: [{ insert: "If the city is wrong, change it." }] },
+    ] }, task);
+    expect(written.ok).toBe(true);
+    const checked = await call("docs_check", { path: "page" }, task);
+    expect(checked.ok).toBe(true);
+    expect(checked.advisory).toContainEqual(expect.objectContaining({ check: "writing.mixed-condition-bold", block: "second" }));
+  });
+
   test("a write reports blocking issues on the edited block and a clean write adds no issues", async () => {
     const tool = tools.find((entry) => entry.name === "docs_write_text")!;
     const rawFlagged = await tool.execute({ project: "a", path: "page", blockId: "body", expected_hash: await hash(), markdown: "We deploy on Tuesday — then we rest." }, task);

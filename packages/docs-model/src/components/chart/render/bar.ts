@@ -192,12 +192,15 @@ function renderHorizontal(spec: BarSpec, ctx: RenderContext): ChartBody {
 
   const maxLabel = narrow ? 110 : 180;
   const labelColumn = Math.min(maxLabel, Math.max(...spec.data.categories.map((category) => measureChartText(category))));
-  const focalWidth = (negative: boolean) =>
-    Math.max(0, ...all.filter((mark) => mark.focal && (mark.value < 0) === negative).map((mark) => measureChartText(formatValue(mark.value, spec.y), CHART_FONT_SIZE.label, 600) + 6));
-  // A negative focal bar puts its value label left of the bar, so the plot starts after that label's width.
+  // Each category has a full row in a single series. Show its count without
+  // a hover, while keeping the accent on the focal category alone.
+  const showValue = (mark: Mark) => seriesCount === 1 || mark.focal;
+  const labelWidth = (negative: boolean) =>
+    Math.max(0, ...all.filter((mark) => showValue(mark) && (mark.value < 0) === negative).map((mark) => measureChartText(formatValue(mark.value, spec.y), CHART_FONT_SIZE.label, 600) + 6));
+  // Leave space on both sides for the widest value of each sign.
   const labelEnd = Math.ceil(labelColumn) + 2;
-  const left = labelEnd + 8 + Math.ceil(focalWidth(true));
-  const right = Math.max(12, Math.ceil(focalWidth(false)) + 4);
+  const left = labelEnd + 8 + Math.ceil(labelWidth(true));
+  const right = Math.max(12, Math.ceil(labelWidth(false)) + 4);
   const top = 8 + (spec.x?.label ? AXIS_LABEL_ROW : 0);
   const step = (narrow ? 26 : 30) + (seriesCount > 1 ? 10 * (seriesCount - 1) : 0);
   const plotBottom = top + step * spec.data.categories.length;
@@ -243,11 +246,15 @@ function renderHorizontal(spec: BarSpec, ctx: RenderContext): ChartBody {
     const by = band(mark.categoryIndex)! + inner(mark.seriesIndex)!;
     const vx = x(mark.value);
     bars.push(barRect(spec, mark, { x: Math.min(vx, zero), y: by, width: Math.abs(vx - zero), height: inner.bandwidth() }));
-    if (mark.focal) {
+    if (showValue(mark)) {
       const before = mark.value < 0;
       valueLabels.push(
         text(
-          { x: r(before ? vx - 5 : vx + 5), y: r(by + inner.bandwidth() / 2), dy: "0.32em", "text-anchor": before ? "end" : "start", "data-id": mark.category, "data-series": spec.data.series[mark.seriesIndex]!.name },
+          {
+            x: r(before ? vx - 5 : vx + 5), y: r(by + inner.bandwidth() / 2), dy: "0.32em",
+            "text-anchor": before ? "end" : "start", fill: mark.focal ? undefined : chartColor("muted"),
+            "data-id": mark.category, "data-series": spec.data.series[mark.seriesIndex]!.name,
+          },
           formatValue(mark.value, spec.y),
         ),
       );

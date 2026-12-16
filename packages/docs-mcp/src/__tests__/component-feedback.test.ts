@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { serializeDocDocument, type DocDocument } from "@codecaine-ai/docs-model";
 import type { SequenceLinter } from "@codecaine-ai/docs-server/component-lints";
+import { COMPONENT_MICRO_CARDS } from "../authoring-guide";
 import { createDocsTools, type DocsTool, type DocsToolCallContext, type DocsToolContext } from "../tools";
 import { createInteractionService } from "../service";
 
@@ -104,6 +105,16 @@ describe("root bundle selectors", () => {
 });
 
 describe("component feedback", () => {
+  test("the Canvas card example saves a decision with a diamond shape", async () => {
+    const example = COMPONENT_MICRO_CARDS.canvas.match(/<decision>(.+?)<\/decision>/)?.[1];
+    if (!example) throw new Error("Missing decision example on the Canvas card");
+    const object = { id: "check", text: "Open?", geometry: GATEWAY.geometry, ...JSON.parse(example) };
+    const added = await call("docs_canvas_add_object", { ...await hashes("board"), params: { object } }, task);
+    expect(added.ok).toBe(true);
+    const read = await call("docs_component_read", { blockId: "board" });
+    expect(read.canvas.objects[0]).toMatchObject({ type: "decision", style: { shape: "diamond" } });
+  });
+
   test("a sequence program edit returns the compact envelope and saves the program", async () => {
     const saved = await call("docs_sequence_set_program", { ...await hashes("flow"), params: { program: PROGRAM } }, task);
     expect(saved.ok).toBe(true);

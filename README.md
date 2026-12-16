@@ -189,6 +189,10 @@ make spa                  # Rebuild the cached static SPA bundle
 make help                 # List all Makefile targets
 ```
 
+Use the [writing evaluations](evals/quality-climb/writing/README.md) to compare
+two models or guide revisions on the same sources. The offline runner checks
+page structure. Separate reader questions test whether the page supports the task.
+
 ---
 
 ## License

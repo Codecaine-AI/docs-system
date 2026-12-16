@@ -1,9 +1,12 @@
+import { createHash } from "node:crypto";
 import { afterEach, expect, test } from "bun:test";
 import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { WRITING_GUIDE } from "@codecaine-ai/sequence/language";
 import { SEQUENCE_WRITING_SOURCE, canvasFamilyGuidesSection, chartGuidesSection, loadGuidance, guidanceTopics, trimLintedSequenceWritingGuide } from "./guidance";
+import { COMPONENT_MICRO_CARDS, renderCoreAuthoringGuideXml } from "./authoring-guide";
+import { INSTRUCTIONS } from "./instructions";
 import { ALL_COMPONENTS } from "../../docs-model/src/components";
 import { AUTHORING_BUNDLES, STANDARDS_BUNDLES, STYLE_GUIDE_BUNDLES, WORKFLOW_BUNDLES, assembleAuthoringGuidance, componentGuidance } from "../../docs-model/src/authoring-guidance";
 
@@ -48,6 +51,11 @@ test("external guidance uses the shared renderer and covers every registered com
 test("the snapshot hashes only served sources", async () => {
   const { sources } = await loadGuidance();
   expect(sources.filter(source => source.path.includes("skills/"))).toEqual([]);
+  const digest = (content: string) => createHash("sha256").update(content).digest("hex");
+  const byPath = new Map(sources.map(source => [source.path, source.sha256]));
+  expect(byPath.get("@codecaine-ai/docs-mcp#instructions")).toBe(digest(INSTRUCTIONS));
+  expect(byPath.get("@codecaine-ai/docs-mcp#authoring_guide")).toBe(digest(renderCoreAuthoringGuideXml()));
+  expect(byPath.get("@codecaine-ai/docs-mcp#component_cards")).toBe(digest(JSON.stringify(COMPONENT_MICRO_CARDS)));
   expect([...new Set(sources.map(source => source.kind))].sort()).toEqual(["component-doc", "component-manifest", "renderer", "sequence-writing", "standard", "style", "workflow"]);
 });
 

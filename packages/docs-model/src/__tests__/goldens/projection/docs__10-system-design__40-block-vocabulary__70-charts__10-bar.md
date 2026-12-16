@@ -17,7 +17,7 @@ The remote cache cut each package build by more than half.
 
 ## When to Use
 
-Select a bar chart when the categories have no continuous scale.
+Use bars to compare categories. Select the orientation that keeps the names readable. Horizontal bars with one series show every value.
 
 - **Best For**
 
@@ -25,7 +25,7 @@ Select a bar chart when the categories have no continuous scale.
 
 - **Not For**
 
-  - A trend over time or an ordered x axis belongs in a Line Chart. Exact values a reader looks up belong in Structured table.
+  - A trend over time or an ordered x axis belongs in a Line Chart. For lookup alone, use a Structured table.
 
 ## Data Schema
 
@@ -106,7 +106,7 @@ A bar chart caps at 8 categories and 2 series, with no `chart.min` minimum. Five
 
   - A 1-series chart paints non-focal bars in `ink` and the focal category in `accent`. A 2-series chart uses `series-1` and `series-2` with the focal series in `accent`.
 
-  - Focal bars show formatted value labels. On a vertical chart where focal labels collide, only the largest absolute focal bar keeps its label.
+  - Horizontal bars with one series show every value, including zero. Other bar charts label focal bars, keeping only the largest absolute focal value if vertical labels overlap.
 
 - **Legend and Tooltips**
 

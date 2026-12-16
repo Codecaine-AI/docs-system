@@ -282,16 +282,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Copy each component row from its render site, such as "
-        },
-        {
-          "insert": "TreeHead(h, { icon, title })",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " in Effect UI or JSX tags in JSX repos."
+          "insert": "Use screen labels to show the interface. To trace rendering, copy the component call or JSX tag from the source."
         }
       ],
       "children": []

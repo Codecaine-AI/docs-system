@@ -232,12 +232,12 @@ const DOCS_UNITS: readonly UnitSpec[] = [
     anchors: [
       "## Block Choice Map",
       "Scan the categories below to pick the closed typed block for each shape",
-      "### Pick a Table Last",
-      "Use a table only when each row compares the same fields and no other typed block or short list fits.",
+      "### Alternatives to a Table",
+      "Use a table for a lookup across the same fields.",
       "### Shape-to-Block Lookup Table",
       "Keep plain orientation prose, short fact lists, and reader procedures in rich-text blocks",
-      "Open a page in 2 to 4 sentences or orient a reader before a typed block",
-      "List up to 5 related facts, number sequential human steps, or track open/done checklist tasks",
+      "Open a page in 1 to 4 sentences or orient a reader before a typed block",
+      "Use bullets for related facts, numbers for steps and checklists for status",
     ],
   },
   {
@@ -386,7 +386,7 @@ const SEQUENCE_UNITS: readonly UnitSpec[] = [
   {
     id: "sequence.workflow.style", kind: "step", file: "SKILL.md", lines: [53, 53], scenario: "draw-sequence", destination: sequenceWriting,
     text: "8. Set colors and spacing with `docs_sequence_set_style`. Style never goes in the program. `docs_sequence_set_title` changes only the title.",
-    anchors: ["Set colors and spacing with `docs_sequence_set_style`, never in the program", "Styling never appears in a program", "Change or clear the title with `docs_sequence_set_title`, which changes nothing else"],
+    anchors: ["Leave style empty to inherit the locked Docs theme", "Styling never appears in a program", "Change or clear the title with `docs_sequence_set_title`, which changes nothing else"],
     behavior: { tools: ["docs_sequence_set_style", "docs_sequence_set_title"] },
   },
   {

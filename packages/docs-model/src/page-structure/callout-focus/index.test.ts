@@ -36,3 +36,22 @@ test("flags a body of more than two sentences, counting nested paragraphs", () =
   expect(fields(doc)).toEqual(["c text"]);
   expect(check(document(callout("c", "Place a feature by who wants it. Rendering belongs to the viewer.")))).toEqual([]);
 });
+
+test("a warning and a precaution fit inside one callout as bullets", () => {
+  const warning = callout("c", "", { title: "You cannot undo a reset" });
+  const doc = document(warning);
+  for (const [id, body] of [["loss", "Reset clears every split."], ["save", "Export your times first."]] as const) {
+    warning.children.push(id);
+    doc.blocks[id] = { ...paragraph(id, body), type: "list-item", props: { ordered: false } };
+  }
+  expect(check(doc)).toEqual([]);
+  doc.blocks.c!.text = [{ insert: "You could lose your times." }];
+  expect(fields(doc)).toEqual(["c text"]);
+});
+
+test("bullets below a warning do not count toward its sentence limit", () => {
+  const warning = callout("c", "You cannot undo a reset.");
+  const details = ["Reset clears every split.", "Export your times first."].map((body, i): DocBlock =>
+    ({ ...paragraph("detail-" + i, body), type: "list-item", props: { ordered: false } }));
+  expect(check(document(warning, ...details))).toEqual([]);
+});

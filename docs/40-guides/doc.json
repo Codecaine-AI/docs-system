@@ -15,6 +15,7 @@
         "maintenance-1",
         "editor-workflow-guide",
         "central-service-guide",
+        "compare-docs-writers-guide",
         "guides-ops-h",
         "guides-ops-lead",
         "core-releases-guide",
@@ -138,6 +139,28 @@
         },
         {
           "insert": " covers opening projects, hot reload, service commands, and local recovery on port 4820."
+        }
+      ],
+      "children": []
+    },
+    "compare-docs-writers-guide": {
+      "id": "compare-docs-writers-guide",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Compare Docs Writers",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "40-guides/70-compare-docs-writers"
+            }
+          }
+        },
+        {
+          "insert": " covers how to compare two writer models on the same pages."
         }
       ],
       "children": []

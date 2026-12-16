@@ -6,6 +6,7 @@ import { semicolonRule } from "./semicolon";
 import { sentenceLengthRule } from "./sentence-length";
 import { literalBackticksRule } from "./literal-backticks";
 import { mixedLiteralMarksRule } from "./mixed-literal-marks";
+import { mixedConditionBoldRule } from "./mixed-condition-bold";
 export const writingRules: LintRule[] = [
   noEmDashRule,
   fillerRule,
@@ -14,4 +15,5 @@ export const writingRules: LintRule[] = [
   sentenceLengthRule,
   literalBackticksRule,
   mixedLiteralMarksRule,
+  mixedConditionBoldRule,
 ];

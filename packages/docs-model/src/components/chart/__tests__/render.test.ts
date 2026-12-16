@@ -27,6 +27,22 @@ function timeline(events: { id: string; date: string; label: string }[]): ChartS
 }
 
 describe("renderChartSvg", () => {
+  it.each(["narrow", "wide"] as const)("labels each horizontal bar in a single series, even without a focal category (%s)", (layout) => {
+    const spec = bar([0, 15, 12345]);
+    if (spec.chartType !== "bar") throw new Error("Expected bars");
+    spec.data.orientation = "horizontal";
+    for (const focal of [undefined, "C1"]) {
+      const chart = renderChartSvg({ ...spec, focal }, { layout });
+      const labels = nodes(chart).find(n => n.attrs.class === "docs-chart-value-labels")?.children as SvgNode[];
+      expect(labels?.map(node => [node.attrs["data-id"], node.children[0]])).toEqual([
+        ["C0", "0"], ["C1", "15"], ["C2", "12,345"],
+      ]);
+      const last = labels[2]!;
+      expect(num(last, "x") + measureChartText("12,345", 11, 600)).toBeLessThan(layout === "wide" ? 720 : 360);
+      expect(marks(chart).filter(node => node.attrs["data-focal"] === "true")).toHaveLength(focal ? 1 : 0);
+    }
+  });
+
   it("draws bar heights in proportion to values on one baseline, with only the focal bar in accent", () => {
     const values = [210, 240, 412, 0, 105];
     const rects = marks(renderChartSvg(bar(values, "C2"), { layout: "wide"}));
@@ -171,7 +187,7 @@ describe("renderChartSvg", () => {
     const svg = renderChartSvg(spec, { layout: "wide"});
     const textIn = (className: string) =>
       nodes(svg).find((node) => node.attrs.class === className)!.children.filter((child): child is SvgNode => typeof child !== "string");
-    const value = textIn("docs-chart-value-labels")[0]!;
+    const value = textIn("docs-chart-value-labels").find(label => label.attrs["data-id"] === "C1")!;
     const category = textIn("docs-chart-categories")[1]!;
     if (orientation === "vertical") {
       // Two 11-unit text rows on one x must sit a full row apart.

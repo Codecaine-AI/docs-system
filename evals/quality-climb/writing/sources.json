@@ -1,0 +1,446 @@
+[
+  {
+    "id": "print-desk",
+    "title": "Print Desk",
+    "reader": "a library volunteer checking a public print station",
+    "source": "Each branch has a print desk. Multiple kiosks send their documents at the same time. Documents enter a line in the order that their transfers finish. The branch owns a single printer. It prints one document at a time. Other kiosks can still send documents while the printer runs.\n\nThree programs share the work. A kiosk runs branch-pick, which takes the visitor's selection and transfers it to the desk. The desk runs branch-spool, which stores each document until the printer is free. The controller next to the printer runs branch-press, which feeds one document to the printer and records the result.\n\nAt opening, sign in to the desk with the volunteer badge. Run desk check and look for READY. Print the one-page test card with desk sample. Leave the card in the logbook.\n\nA kiosk might say Sent while the visitor's document does not appear in the line. Run desk inbox first for that symptom. A row marked PARTIAL means the kiosk is still transferring data. Leave that kiosk open. A row marked COMPLETE should appear in the line. If a complete file does not appear there, call the shift lead with its receipt number. Do not resend it.\n\nIf the line is moving but the paper comes out blank, run desk supply first. EMPTY means to replace the cartridge. For OK with blank pages, call the shift lead. The supply check cannot tell you whether a document reached the desk.\n\nAt closing, wait for the printer to finish and sign out. The shift lead collects the logbook.",
+    "question": "A kiosk says Sent but the job is missing. Which command comes first? Who holds a complete job and how many can print at once?",
+    "answers": [
+      "Run desk inbox first.",
+      "branch-spool holds a complete job at the desk.",
+      "The printer prints one document at a time."
+    ]
+  },
+  {
+    "id": "seed-library-reservations",
+    "title": "Seed Library Reservations",
+    "reader": "a librarian configuring seed packet collection",
+    "source": "A visitor can reserve one packet for collection at the counter. The counter clerk scans the reservation card. The desk software shows the packet number and the visitor chooses whether to collect today, postpone or give up the reservation. A clerk can configure the following rules by pasting an expression into the rule editor for each action. The field accepts just the expression.\n\nThe handover action uses choice == 'take'. It records the collection and closes the reservation. Give the packet to the visitor after the screen shows Collected.\n\nA visitor who gives up a reservation selects Release. This does not free the packet immediately. The desk puts it on hold for inspection. Only the evening inventory check makes an inspected packet available again. A damaged packet stays off the shelf. The action is called inspect and its expression is choice == 'release'.\n\nTo postpone, the extend action uses choice == 'later'. The reservation lasts one more opening day and the system records no collection. The clerk keeps it in the counter drawer. The software permits only one extension per reservation.\n\nSave each rule with Apply. Use Training mode with a sample card to try all three choices. Training mode never changes the count on the shelf. Select Live before serving the next visitor.",
+    "question": "Can a second visitor take a released packet immediately? Which action and condition handle it? What happens next?",
+    "answers": [
+      "Release holds the packet for inspection. Another visitor cannot take it immediately.",
+      "The inspect action uses choice == 'release'.",
+      "The evening check can return an inspected packet to the shelf. Damaged packets stay off the shelf."
+    ]
+  },
+  {
+    "id": "reading-a-quilt-label",
+    "title": "Reading a Quilt Label",
+    "reader": "a museum visitor looking at a quilt label",
+    "source": "The year by the maker's name tells you when the quilt was made. On a quilt passed down through a family, the newest fabric can be decades younger. This does not change the year on the label.\n\nThe collection number beneath the year tells you when the museum accepted the quilt. The first four digits give that year. The last two digits tell you the order in which the museum accepted the quilts that year. For example, number 1998.04 belongs to the fourth quilt accepted in 1998.\n\nA label sometimes shows a second name beneath the maker. That person donated the quilt. A blank donor line means the museum has no donor name to display. The word Unknown in the maker field means the museum has not identified the maker.\n\nA paper star beside the collection number indicates that a recorded interview is available at the listening desk. Give the desk the full collection number. The star says nothing about the age of the quilt.",
+    "question": "Which year marks the quilt's age? What does 1998.04 mean, and what does a star allow you to do?",
+    "answers": [
+      "The year beside the maker gives the year the quilt was made.",
+      "1998.04 identifies the fourth quilt the museum accepted in 1998.",
+      "The star means visitors can give the full collection number at the listening desk to hear an interview."
+    ]
+  },
+  {
+    "id": "theater-ticket-desk",
+    "title": "Theater Ticket Desk",
+    "reader": "a box office clerk setting up ticket collection and handling printer faults",
+    "source": "The box office sells tickets in advance. A reservation covers one paid seat. Ask the customer for the reservation number and enter it in the desk terminal. Check that the name and performance match before selecting a collection option. The desk handles one reservation at a time.\n\nThe setup screen lets the shift lead assign a condition to each action. Enter the expression by itself, then select Save. In practice mode the printer uses blank stock and the terminal does not change any reservation. Switch back to Live before serving customers.\n\nCustomers who choose Print receive a paper ticket at the desk. The issueSlip action takes the condition method == 'paper'. When the printer accepts the job, it lights the green lamp. That lamp means the terminal has marked the seat as issued. The paper ticket can take several more seconds to emerge.\n\nIf the customer chooses Hold, the seat remains reserved for pickup later that day. The keepSeat action uses method == 'later'. Hold does not refund the purchase. Unclaimed tickets go to the manager at closing.\n\nThe desk terminal has its own battery. A printer power cut before the green lamp lights leaves the seat reserved. Restore power and select Print again. A power cut after the lamp lights leaves the seat issued, even if no ticket emerged. Do not select Print again. Restore power and ask the manager for a reprint using the reservation number. A reprint uses the same seat. If you did not see the lamp, read the terminal status before acting. Reserved means the job was not accepted. Issued means it was accepted.",
+    "question": "The printer lost power after the green lamp lit but before paper came out. Can the clerk choose Print again? What should happen next? Which action and condition keep a seat for later?",
+    "answers": [
+      "The seat is issued. Do not select Print again.",
+      "Restore power and ask the manager for a reprint using the reservation number.",
+      "Hold uses keepSeat with method == 'later'."
+    ]
+  },
+  {
+    "id": "repair-shop-pickup",
+    "title": "Repair Shop Pickup",
+    "reader": "a repair shop supervisor who sets up collection rules and helps staff after a scanner outage",
+    "source": "The repair shop keeps a repaired item until the owner collects it or asks the shop to send it by courier. Check the claim number and match the name on the receipt before handing over an item. A shop card covers one item. Staff must keep the card until the owner or the courier has signed for the item.\n\nOnly a supervisor can configure the collection rules. In Settings, open Collection and paste the expression alone into the field for its action. Select Apply after entering all three rules. New rules apply to new repairs only. Existing repairs keep their original rules.\n\nFor a customer who wants the item delivered, the screen offers Send. The bookVan action uses pickup == 'ship'. This reserves space on the next van. It does not mark the item as collected. For an owner who wants to collect the item at the shop, the screen offers Visit. The keepLocal action uses pickup == 'desk'. Staff put the item on the pickup shelf. The first scan of the courier manifest starts the openBatch action automatically. Its condition is event == 'manifest_first_scan'. The customer has no control over that scan.\n\nAt the shop counter, scan the card, watch for the blue tick and then ask the owner to sign. The scanner can lose its connection. The desk display uses a separate connection and always shows the current status. If the connection drops before the server records the scan, the display says Waiting. Reconnect and scan the card once. When the server records the scan, the display changes to Recorded and the scanner normally flashes the blue tick. A drop after the server records the scan can hide the tick. In that case do not scan again. Ask the owner to sign and return the item. A signature changes the display to Collected. If the connection drops after signing, file the signed card. Never request a second signature.",
+    "question": "The scanner disconnected without a blue tick. The desk says Recorded. What should staff do now? How do you configure home delivery and what automatically opens a batch?",
+    "answers": [
+      "For Recorded, skip the second scan. Ask the owner to sign and hand over the item.",
+      "A supervisor sets bookVan to pickup == 'ship' for Send in Settings under Collection. Apply after all three entries.",
+      "The first courier manifest scan starts openBatch automatically with event == 'manifest_first_scan'."
+    ]
+  },
+  {
+    "id": "garden-center-orders",
+    "title": "Garden Center Orders",
+    "reader": "a supervisor setting up customer notices and helping staff when a handheld goes offline",
+    "source": "A garden center sends a notice when a customer’s order is ready. The customer can use the Text me button to receive a text message or the Call me button to request a phone call from a clerk. A phone call goes on the clerk’s list. It does not guarantee immediate contact. Neither choice changes when the order will be ready. Only offer text messages if the customer has agreed to receive them.\n\nA supervisor sets up the notices once per branch. Open Notifications. The queueCall action takes contact == 'phone'. The sendText action takes contact == 'sms'. The system also archives each completed pickup at midnight using the storeReceipt action with event == 'day_close'. Customers do not select this action. Paste each condition alone in the matching field. Select Save once after all three entries. New settings apply on the next opening day.\n\nStaff use a handheld device to confirm collection. Check the order number against the customer’s receipt. Scan the order tag. Once the pickup appears on the store computer, give the order to the customer. The handheld can go offline at any time. The store computer stays connected and displays the order status.\n\nA scan reaches the store computer only when it accepts the pickup. Before acceptance, the computer shows Ready. If the handheld goes offline at this point, reconnect it and scan once. After acceptance the computer shows Picked up, even if the handheld never received confirmation. If the handheld goes offline then, do not scan again. Hand over the order if the customer has not already received it. No second notice goes out. For any other status, leave the order at the desk and ask the supervisor to check the record.",
+    "question": "The customer wants a call. Which rule should the supervisor use, and when will it take effect? The handheld went offline without confirmation. The store computer says Picked up. What should staff do?",
+    "answers": [
+      "Call me uses queueCall with contact == 'phone'.",
+      "The setting takes effect on the next opening day.",
+      "For Picked up, do not scan again. Hand over the order if the customer has yet to receive it."
+    ]
+  },
+  {
+    "id": "community-radio-announcements",
+    "title": "Community Radio Announcements",
+    "reader": "station staff who schedule announcements and help volunteers after an outage",
+    "source": "The community radio station uses Studio Board to schedule local announcements. Volunteers work in the recording booth. Only a coordinator can change how long announcements stay on the schedule. Each studio has its own settings.\n\nTo change the length, open Schedule, then select Duration. Choose 3 days or 7 days and select Save. Check the confirmation line for the studio name and the new duration. A saved change takes effect at the next Monday broadcast at 08:00 local time. Announcements already on the schedule keep their original end dates. The confirmation line shows the saved duration immediately. It does not show whether the change has taken effect.\n\nTo add an announcement, open the recording in the booth, check the speaker’s name and select Submit once. Wait for a reference number on the wall display. Write that number in the studio log. The booth screen can lose its connection before it receives a reference number. The wall display uses a separate connection. Use the title and speaker’s name to find the announcement on the wall display.\n\nIf the booth disconnects, follow the wall display. For any status other than Draft or Scheduled, leave the recording in the booth, note the displayed status and contact the coordinator. Scheduled means the station has accepted the recording, even if the booth screen is blank. Write the reference number from the wall display in the studio log. Do not submit the recording again. Draft means the station has not accepted the recording. Reconnect the booth and select Submit once.",
+    "question": "Who can change the duration, when does it apply and what happens to existing announcements? The booth disconnects. What should you do if the wall display says Scheduled? What if it says Pending?",
+    "answers": [
+      "Only the coordinator can change the duration. It takes effect at the next Monday broadcast at 08:00 local time. Existing end dates stay the same.",
+      "For Scheduled, log the reference number from the wall display and do not submit again.",
+      "For Pending, leave the recording in the booth, record the status and contact the coordinator."
+    ]
+  },
+  {
+    "id": "ceramics-studio-bookings",
+    "title": "Ceramics Studio Bookings",
+    "reader": "members and staff who check classes and update the booking calendar",
+    "source": "At the ceramics studio, members and instructors use the same booking calendar. Members can see how many seats are left. Open Classes, pick a date and choose the class. The number beside Open seats excludes every confirmed booking. It does not include people on the waiting list as bookings.\n\nThe front desk team usually updates the class description. Open the class and select Edit description. Enter the description and select Publish. Members see the new description immediately. Anyone on the studio staff can publish a description.\n\nA different rule applies to the number of seats. Each room has its own limit. Select Rooms, choose the room and open Seat limit. Enter a whole number from 4 to 16, then select Save. Check the room name and seat count on the green receipt. The receipt confirms that the studio has stored the new limit. It cannot tell you whether the calendar has started using it. Only a studio manager can change a room’s seat limit.\n\nThe calendar starts using the saved limit at the next daily refresh at 06:00 local time. It applies only to classes created after that refresh. Classes that already exist keep the limit they had when they were created. To see the limit currently in use for new classes, open Rooms and read Current limit for the room. Checking the limit does not create a class or change any bookings.",
+    "question": "Can an instructor who works at the studio publish a description and change a room’s seat limit? A green receipt shows 12 seats. What can staff conclude now, how can they check the current limit and which classes will use 12 seats?",
+    "answers": [
+      "Studio staff can publish descriptions. Only a studio manager can change a seat limit.",
+      "The green receipt confirms that the studio saved 12 seats. Check Current limit in Rooms to find the active limit.",
+      "Only classes created after the next daily refresh at 06:00 local time use the saved limit."
+    ]
+  },
+  {
+    "id": "tool-library-loans",
+    "title": "Tool Library Loans",
+    "reader": "desk staff and managers who look up or change loan periods",
+    "source": "At a tool library, members borrow tools from a branch. The due date is set when a loan begins. The length of a standard loan can differ by branch. Staff can view the due date of a loan by scanning the loan card and reading Due on the loan screen. Scanning the card does not renew the loan.\n\nAll desk staff can look up a branch’s loan period. In Branches, select a branch and open Loan policy. The number beside In use is the number of days for a loan started now. The number beside Saved is the most recent choice. If the numbers differ before the overnight update, leave the saved value alone.\n\nTo change the loan period, open Branches, select a branch and open Loan policy. Select 7, 14 or 21 days, then select Save. Check the branch name and the number of days in the confirmation banner. Only the branch manager can change this setting. The banner shows the choice on file. It cannot tell you whether new loans already use that choice.\n\nThe branch applies the saved period at its next successful overnight update. The update normally runs at 02:00 local time. If the update fails, the current period stays in use. After a failed update, contact the library office and give the branch name. Do not save the setting again. A failed update appears as Failed beside Last update on the Loan policy screen.\n\nEvery loan started before the successful update keeps its original due date, even if the member borrowed the tool after the manager selected Save. Loans started after the successful update use the new period. For example, the current period is 7 days and the manager saves 14 days on Tuesday afternoon. A loan started on Tuesday evening still lasts 7 days. If the update succeeds on Wednesday morning, a new loan that afternoon lasts 14 days.",
+    "question": "The manager saves 14 days on Tuesday while 7 days is in use. Does a loan started Tuesday evening change after a successful Wednesday update? What if the update fails? What proves which period is in effect, who can change it and what should staff do if the update fails?",
+    "answers": [
+      "The Tuesday loan keeps its seven-day period. Only loans started after a successful update use 14 days.",
+      "Only a branch manager can change the period. In use on the branch’s Loan policy screen shows the active period.",
+      "After failure, seven days stays active. Give the library office the branch name and do not save again."
+    ]
+  },
+  {
+    "id": "packing-bakery-orders",
+    "title": "Packing Bakery Orders",
+    "reader": "bakery staff who pack orders and the manager who sets the standard box size",
+    "source": "A bakery sells rolls in standard boxes. An order fixes the number of rolls per box when the bakery accepts it. Collecting the order later does not change how many rolls go in a box.\n\nBefore packing, scan the order card to open Packing. The same screen has two counts. Boxes ordered is the total number of boxes the customer requested. Boxes packed counts the boxes staff have finished and scanned so far. Neither number counts individual rolls. When Boxes packed is smaller, subtract it from Boxes ordered to find the number of boxes still to pack. If the counts match, move the order to the pickup shelf. If Boxes packed is larger, leave the order at the packing bench and ask the shift lead to check the scans. Do not remove a scan yourself.\n\nFor example, the manager changes the standard box from six rolls to eight rolls. The bakery accepts two orders for three boxes each. The first order is accepted ten minutes before the new size takes effect and the second ten minutes after. Both customers collect their orders that afternoon. The first customer gets 18 rolls, and the second gets 24.\n\nOnly the bakery manager can change the standard box size. Open Products, select Standard box, choose 6 or 8 rolls and select Save. The change takes effect when the next production shift starts. Orders already accepted keep their original box size. Orders accepted after that shift starts use the new size. The message confirms that the bakery saved the change. It cannot tell you which size is in effect yet.\n\nFor a new order, staff can open Products and read Active size under Standard box. For an accepted order, use Rolls per box on its Packing screen, even if Active size has changed. Count that many rolls into each box, close it and scan its label once. Each scan adds one to Boxes packed.",
+    "question": "Both customers collect their three boxes after the shift changes. How many rolls does each get and which field settles this for an accepted order? If Boxes ordered is 3 and Boxes packed is 2, how much work remains? What should staff do if Boxes packed reads 4 instead?",
+    "answers": [
+      "The first customer gets 18 rolls and the second gets 24. Read Rolls per box on the accepted order’s Packing screen.",
+      "Two packed out of three leaves one box to pack.",
+      "With four packed, leave the order at the bench. Ask the shift lead to check the scans and do not remove a scan."
+    ]
+  },
+  {
+    "id": "timing-a-relay",
+    "title": "Timing a Relay",
+    "reader": "swim coaches using a timing pad at a meet",
+    "source": "At a community pool, a swim coach checks each lane before a relay. Several relays can use the same lane during a meet. A coach can use a practice relay to learn the timing pad. Practice records no official results. After practice, select Meet mode once before the first scoring relay. The pad stays in that mode for the rest of the meet.\n\nFor each scoring relay, select the event number, then select the lane. Check that the team on the pad matches the lane card. If it does not match, call the marshal before starting the relay. Otherwise press Start when the horn sounds. The pad adds a touch each time a swimmer finishes a length. Wait until the last swimmer finishes before checking the result.\n\nThe Results screen displays two numbers. Touches expected comes from the event plan. Touches recorded is the number of touches counted by the pad. If the recorded count is lower than the expected count, leave the result open and ask the timekeeper to check the backup sheet. If the counts match, select Confirm to send the result to the scoreboard. If the recorded count is higher, select Review and tell the marshal the lane number. Do not delete a touch yourself. The scoreboard only shows confirmed results.",
+    "question": "After practice, what must a coach do once, and what must they repeat for each relay? If Touches expected is 8 and Touches recorded is 9, what should the coach do? What changes if it reads 7 or 8?",
+    "answers": [
+      "After practice select Meet mode once. For each relay, select the event and lane, verify the team, then start at the horn if it matches.",
+      "For nine touches, select Review and tell the marshal the lane number. Do not delete a touch.",
+      "For seven, leave the result open and ask the timekeeper to check the backup sheet. For eight, select Confirm."
+    ]
+  },
+  {
+    "id": "book-returns",
+    "title": "Book Returns",
+    "reader": "library staff who compare the volume of returns across branches and copy each exact count into the weekly report",
+    "source": "The library counts returned books at the branch that received them. It counts each book once, even if staff send it back to another branch. Renewals do not count as returns.\n\nLast week North received 37 books. Staff at Central received 152 books. West was open and received no books. East received 80 books. Include branches with zero returns in the weekly report. A blank entry means the branch has yet to report.\n\nOpen Weekly returns and enter the count beside each branch name. Compare all four entries with the branch records before selecting Submit. If a count differs, leave the report open and ask that branch to check its record.",
+    "question": "Which branch received the most books? What number goes beside each branch? Can staff leave West blank? What should they do if an entry differs from a branch record?",
+    "answers": [
+      "Central received the most books. The counts are Central 152, East 80, North 37 and West 0.",
+      "Enter zero for West. A blank means the branch has yet to report.",
+      "If a count differs, leave the report open and ask that branch to check its record."
+    ]
+  },
+  {
+    "id": "trail-survey",
+    "title": "Trail Survey Results",
+    "reader": "a park host advising walkers after the morning inspection",
+    "source": "The crew inspected both trails after last night's rain. The ridge trail reopened this morning. The crew cleared the fallen pine at marker 3 and replaced the missing boards on the footbridge. The marsh trail remains closed. Water still covers the south end of the boardwalk and the handrail is loose at the north entrance. Both entrances lead to the same boardwalk.",
+    "question": "Which trail can I recommend today and what two repairs made it usable? Can walkers enter the other trail from the north to avoid the water? What did the crew find at each end?",
+    "answers": [
+      "Recommend the ridge trail. The crew cleared the pine at marker 3 and replaced the missing footbridge boards.",
+      "The marsh trail is closed, including the north entrance.",
+      "The north entrance has a loose handrail and water covers the south end of the boardwalk."
+    ]
+  },
+  {
+    "id": "resetting-a-field-recorder",
+    "title": "Resetting a Field Recorder",
+    "reader": "a sound technician preparing a shared recorder for the next crew",
+    "source": "After a recording session, dock the recorder and select Copy session. The dock lists each take as it arrives. Wait for Copy complete before you select Reset for next crew. Reset permanently erases every take on the recorder. It also cancels any copy still in progress, even if the dock already lists the take. The dock keeps finished copies. After the reset, check that the recorder shows New session before handing it over.",
+    "question": "The dock lists the last take but still says Copying. When can I reset the recorder? If I reset now, what happens to the original takes and to the copies on the dock?",
+    "answers": [
+      "Wait for Copy complete. Seeing the last take on the list is insufficient.",
+      "Reset permanently erases all original takes on the recorder.",
+      "Reset cancels the copy in progress. The dock keeps completed copies."
+    ]
+  },
+  {
+    "id": "framing-counter",
+    "title": "Receiving Prints for Framing",
+    "reader": "a framing clerk taking a print into the workshop",
+    "source": "Open a work order and record the print dimensions. Ask whether the customer wants a mat. If they do, show the mat samples and enter the chosen color on the work order. Leave the color field blank for a print without a mat. Every order needs a frame. Once the mat choice is settled, choose a frame with the customer and enter its stock number. Read back the order and get the customer's signature before moving the print to the workshop.",
+    "question": "One customer wants a mat and another declines. What do I show and record for the first customer? What do I skip or leave blank for the second? What do I do next for both orders before taking the prints to the workshop?",
+    "answers": [
+      "For a mat, show the samples and enter the chosen color.",
+      "Without a mat, skip the samples and leave the color field blank.",
+      "For both orders, choose a frame with the customer, enter its stock number, read back the order and get a signature before moving the print."
+    ]
+  },
+  {
+    "id": "rink-controls",
+    "title": "Ice Rink Controls",
+    "reader": "a shift lead assigning duties at Frostwick rink",
+    "source": "The rink console uses three role names: Coach, Referee and Steward. Its controls are Lights, Clock and Buzzer. The console uses Yes for access and No for no access. Keep these names and values exactly as shown. A Coach can use Lights and Clock only. A Referee can use Clock and Buzzer only. A Steward can use Lights only.",
+    "question": "Which roles can turn on the lights? Who can run both the clock and the buzzer? Can the steward take over the clock during a break?",
+    "answers": [
+      "A Coach or a Steward can turn on the lights.",
+      "Only a Referee can run both the clock and the buzzer.",
+      "No. A Steward can only use the lights."
+    ]
+  },
+  {
+    "id": "loom-spools",
+    "title": "Loom Spools",
+    "reader": "a weaver choosing a full spool for a portable loom",
+    "source": "The loom holds one spool up to 85 mm wide with a full mass of at most 240 g. The workshop records Width (mm) and Mass (g). Keep these exact measurement names and the spool codes. Spool S4 is 80 mm wide and weighs 255 g. Spool K2 weighs 230 g and is 85 mm wide. Spool M7 is 90 mm wide and weighs 215 g.",
+    "question": "Which full spool fits the loom? Give its width and mass. Which limit rules out each of the other two spools, and by how much?",
+    "answers": [
+      "K2 fits at 85 mm wide and 230 g.",
+      "S4 exceeds the mass limit by 15 g.",
+      "M7 exceeds the width limit by 5 mm."
+    ]
+  },
+  {
+    "id": "glider-trials",
+    "title": "Paper Glider Trials",
+    "reader": "a science club leader choosing a flight to repeat",
+    "source": "The club measured how far a paper glider flew at different release heights. Both measurements are in centimeters. The flight log gives release height first and horizontal distance second. Flights A1, A2 and A3 recorded (50, 140), (60, 165) and (70, 190). Flights A4, A5 and A6 recorded (80, 215), (90, 95) and (100, 265). Keep the exact flight codes. Repeat the flight that falls furthest below the general pattern at its original release height. The log gives no reason for the short flight.",
+    "question": "How does distance usually change with release height? Which flight should I repeat, at what height, and how far did it fly? What explains the short flight?",
+    "answers": [
+      "Distance generally increases with release height.",
+      "Repeat A5 at 90 cm. It flew 95 cm.",
+      "The cause is unknown."
+    ]
+  },
+  {
+    "id": "honey-counter",
+    "title": "Honey Refill Counter",
+    "reader": "a new volunteer who checks jars, calculates the sale weight and issues receipts",
+    "source": "Yesterday a jar weighed 620 g after filling. Its tare was 180 g, so the volunteer entered 440 g in the register. The receipt shows the honey variety and the sale weight. Give it to the customer with the sealed jar.\n\nCustomers bring empty jars. Check the rim for chips and accept only clean, dry jars with intact rims. Weigh the empty jar without its lid and write the reading on a removable tag. This weight is called the tare. Use the same scale to weigh the filled jar without its lid. The sale weight is the filled weight minus the tare. Enter the sale weight in grams and select the honey variety before printing the receipt.",
+    "question": "Find the rule for calculating sale weight. For a filled jar that weighs 875 g without its lid and has a tare of 225 g, what does tare mean, which calculation applies and what do you enter?",
+    "answers": [
+      "Subtract the tare from the filled weight without the lid.",
+      "The tare is the weight of the empty jar without its lid.",
+      "Enter 650 g."
+    ]
+  },
+  {
+    "id": "butterfly-house",
+    "title": "Butterfly House Exit",
+    "reader": "a visitor leaving the butterfly house",
+    "source": "The exit has two doors with a small room between them. Walk into the room through the inner door. Wait until the inner door has closed completely before opening the outer door. If both doors are open at once, butterflies can escape into the garden.",
+    "question": "You are in the exit room and the inner door is still swinging shut. Which door must you leave closed, until when, and why?",
+    "answers": [
+      "Keep the outer door closed.",
+      "Wait until the inner door is completely shut.",
+      "Butterflies can escape if both doors are open at once."
+    ]
+  },
+  {
+    "id": "rain-gauge",
+    "title": "Rain Gauge Report",
+    "reader": "a weather club volunteer matching a display to the station log",
+    "source": "The station log must include the gauge display exactly as it appeared. This morning it read:\n\nstation=R07\nrain_mm=--\ntime=06:30\n\nThe volunteer needs to understand the rain reading. Two dashes mean the gauge sent no measurement. A dry interval would read rain_mm=0.0. Mark the interval as missing in the daily record.",
+    "question": "Which station and time identify this report, what does the rain reading mean, and how should you record the interval?",
+    "answers": [
+      "Station R07 at 06:30.",
+      "The gauge sent no measurement. The dashes do not mean zero rain.",
+      "Mark the interval as missing."
+    ]
+  },
+  {
+    "id": "photo-kiosk",
+    "title": "Printing a Passport Photo",
+    "reader": "a first-time user of a photo kiosk",
+    "source": "The kiosk shows a crop frame. This rectangle marks the part of the photo that will print. The customer moves the photo until the entire head fits inside the frame. The status must also read Ready. Only then can the customer press the button labeled Print photo. If the head fits but the status still reads Processing, the customer must wait.",
+    "question": "What does the crop frame show? What do you do if the top of your head is outside it? Once your head fits, what do you do during Processing and when Ready appears?",
+    "answers": [
+      "The rectangle shows the part of the photo that will print.",
+      "Move the photo until your whole head fits inside the frame.",
+      "Wait during Processing. Press Print photo when the status reads Ready and your whole head fits."
+    ]
+  },
+  {
+    "id": "gallery-slides",
+    "title": "Gallery Slide Timing",
+    "reader": "a gallery volunteer updating the lobby screen",
+    "source": "The gallery uses screens.ini to set the time each slide stays on screen. These are the current contents.\n\n[lobby]\nseconds=8\n\n[cafe]\nseconds=8\n\nThe lobby needs more reading time for the new captions. Change only the lobby setting to seconds=12. The cafe must keep its current timing.",
+    "question": "Which file and section do you edit? Which line do you replace and with what? How long will each cafe slide stay on screen?",
+    "answers": [
+      "Edit [lobby] in screens.ini.",
+      "Replace seconds=8 with seconds=12.",
+      "The cafe keeps its eight-second interval."
+    ]
+  },
+  {
+    "id": "shuttle-count",
+    "title": "Counting Shuttle Vans",
+    "reader": "a trip organizer learning JavaScript who knows variables and console.log but has never used Set or Math.ceil",
+    "source": "The organizer needs the complete JavaScript program below to copy and use. Each badge number identifies one rider. Repeat scans of the same badge count once. A Set keeps unique badge numbers and its size gives the rider count. Each van seats four riders. Math.ceil rounds up because even a single remaining rider needs a van.\n\nconst scans = [21, 34, 21, 56, 72, 85];\nconst riders = new Set(scans).size;\nconst vans = Math.ceil(riders / 4);\nconsole.log(vans);",
+    "question": "How many riders do the scans represent and why? What number does the program print? Why round up when dividing by four?",
+    "answers": [
+      "Five riders. The Set counts badge 21 only once.",
+      "The program prints 2.",
+      "The fifth rider needs a seat in another van."
+    ]
+  },
+  {
+    "id": "aquarium-readings",
+    "title": "Aquarium Readings",
+    "reader": "a developer checking a water temperature display against a sample log",
+    "source": "The aquarium service is read-only. Each request returns the water temperature in degrees Celsius without the tank name. The developer needs the exact request and response lines from this sample log.\n\nGET /tanks/kelp\n{\"celsius\":16}\n\nGET /tanks/reef\n{\"celsius\":26}\n\nGET /tanks/brook\n{\"celsius\":12}",
+    "question": "Which request gets the reef reading and what does it return? Which tank gave the lowest reading and what was it? What did the kelp tank report?",
+    "answers": [
+      "GET /tanks/reef returns {\"celsius\":26}.",
+      "Brook was coldest at 12 °C.",
+      "Kelp reported 16 °C."
+    ]
+  },
+  {
+    "id": "lemonade-dispenser",
+    "title": "Filling the Lemonade Dispenser",
+    "reader": "a volunteer setting up a lemonade stand",
+    "source": "The dispenser holds at most 24 L of lemonade. If you add more, lemonade spills through the vent when you fit the lid. Keep any excess in a covered jug in the cooler. Use it to refill the dispenser as space becomes available.",
+    "question": "You have 29 L of lemonade. How much can you put in the empty dispenser? What happens if you pour it all in? How much is left at maximum fill and where do you keep it?",
+    "answers": [
+      "Fill the dispenser with up to 24 L.",
+      "Lemonade spills through the vent when you fit the lid to an overfilled dispenser.",
+      "Keep the remaining 5 L in a covered jug in the cooler."
+    ]
+  },
+  {
+    "id": "instrument-loans",
+    "title": "Instrument Loan Periods",
+    "reader": "a music school clerk who sets return dates for students",
+    "source": "The school lends violins for 28 days, flutes for 14 days, cellos for 21 days and trumpets for 10 days. Only the cello loan period changes for summer students. They must return a cello after 7 days.",
+    "question": "How long can a regular student keep a cello? How long can a summer student keep a cello? How long can the same summer student keep a flute?",
+    "answers": [
+      "A regular student can keep a cello for 21 days.",
+      "A summer student can keep a cello for 7 days.",
+      "The flute loan stays at 14 days for a summer student."
+    ]
+  },
+  {
+    "id": "press-startup",
+    "title": "Starting the Cider Press Simulator",
+    "reader": "a new orchard guide preparing a virtual cider press for a school visit",
+    "source": "The orchard exhibit simulates one batch of cider. The guide uses the control panel while the class watches the wall screen. Each control becomes available only after the previous stage finishes.\n\nFirst select New batch. The wall screen shows an empty basket and the juice meter reads 0 L. Next select Load apples. The basket fills and the panel displays 20 kg. Only then select Start press. The basket sinks and the juice meter rises. The demonstration ends when the meter reaches 12 L and the panel reads Complete.",
+    "question": "Which controls do you select in order? What should you see after each selection, and how can you tell the demonstration has finished?",
+    "answers": [
+      "Select New batch first. Check for an empty basket and 0 L.",
+      "Select Load apples next. The basket fills and the panel shows 20 kg.",
+      "Select Start press last. The basket sinks and the meter rises. Look for 12 L and Complete at the end."
+    ]
+  },
+  {
+    "id": "route-files",
+    "title": "Parade Route Files",
+    "reader": "a parade marshal finding the right files in the shared event folder",
+    "source": "The parade has a daytime route and a shorter evening route. The shared event folder contains two folders side by side. Both have a file named turns.csv. The daytime turn list is in day/turns.csv. The evening turn list is in night/turns.csv. The list of streetlights to check before the evening parade is in night/lamps.csv. Marshals need the exact relative paths and a brief description of each file.",
+    "question": "Starting in the shared event folder, which path gives you the evening turns? Where do you find the streetlight checks? Which path gives you the daytime turns?",
+    "answers": [
+      "Use night/turns.csv for the evening turns.",
+      "Use night/lamps.csv for the streetlight checks.",
+      "Use day/turns.csv for the daytime turns."
+    ]
+  },
+  {
+    "id": "lighthouse-logbooks",
+    "title": "Lighthouse Logbook Records",
+    "reader": "a volunteer developer adding a report to the lighthouse museum database",
+    "source": "The museum database has three records: Keeper, Logbook and Entry. Keep these exact record and field names.\n\nKeeper has id, name and trainer_id. Logbook has id, keeper_id and year. Entry has id, logbook_id and note. In each record, id is the primary key.\n\nLogbook.keeper_id refers to Keeper.id. Every logbook belongs to exactly one keeper. A keeper can have many logbooks or none. Entry.logbook_id refers to Logbook.id. Every entry belongs to exactly one logbook. The museum catalogs a logbook only when it has at least one entry. Keeper.trainer_id refers to Keeper.id, because a trainer is another keeper. The field is empty for a keeper who had no trainer. A keeper has at most one trainer. A keeper can train any number of other keepers, including none.",
+    "question": "Can the database hold a logbook with no entries? Can a keeper have no logbooks? Which field records a keeper's trainer, and which record does it refer to?",
+    "answers": [
+      "No. Every logbook has at least one entry.",
+      "Yes. A keeper can have no logbooks.",
+      "Keeper.trainer_id records the trainer. It refers to Keeper.id, another keeper, and it can be empty."
+    ]
+  },
+  {
+    "id": "bird-count-sightings",
+    "title": "Marsh Bird Count Records",
+    "reader": "a volunteer building the sightings page for a marsh bird count",
+    "source": "The bird count database has three records: Observer, Species and Sighting. Keep these exact record and field names.\n\nObserver has id and name. Species has id and common_name. Sighting has id, observer_id, species_id and tally. In each record, id is the primary key.\n\nOne observer can see many species, and many observers can see the same species. The database never links Observer to Species directly. Each Sighting links one observer to one species. Sighting.observer_id refers to Observer.id. Sighting.species_id refers to Species.id. Every sighting has exactly one observer and exactly one species. The roster lists an observer only after a first sighting, so every observer has at least one sighting. The checklist includes species that nobody has seen yet.",
+    "question": "How does the database record that one observer saw one species? Can a species have no sightings? Can the roster list an observer who has no sightings?",
+    "answers": [
+      "A Sighting links them. Sighting.observer_id refers to Observer.id and Sighting.species_id refers to Species.id.",
+      "Yes. The checklist includes species that nobody has seen.",
+      "No. Every observer on the roster has at least one sighting."
+    ]
+  },
+  {
+    "id": "stage-light-cue",
+    "title": "Stage Light Cue",
+    "reader": "a new operator learning the theater lighting panel",
+    "source": "The lighting panel is always in one of five states: Idle, Ready, Countdown, Hold and Shown. Keep these exact state names. The panel starts in Idle.\n\nSelecting a cue moves the panel from Idle to Ready. Clearing the cue moves it from Ready back to Idle. Pressing Start moves the panel from Ready to Countdown, but only on the condition stage clear. Keep the exact wording of that condition. When the timer ends, the panel moves from Countdown to Shown. Shown is final. Nothing moves the panel out of it.\n\nPressing Abort during Countdown moves the panel to Hold. From Hold, pressing Reset moves the panel to Ready. That is the only way out of Hold. The panel can never go from Hold straight to Countdown. The operator must return to Ready and press Start again.",
+    "question": "The operator pressed Abort during the countdown. Which state is the panel in, and how does the operator start a new countdown? What must be true before Start works? What can the operator do after the panel shows Shown?",
+    "answers": [
+      "The panel is in Hold. Press Reset to return to Ready, then press Start.",
+      "The stage must be clear.",
+      "Nothing. Shown is final."
+    ]
+  },
+  {
+    "id": "archive-intake",
+    "title": "Archive Intake Log",
+    "reader": "a clerk recording which bins can go into storage",
+    "source": "The intake terminal printed this receipt. The receiving team needs the whole receipt unchanged for the handover.\n\nshipment=38\nbin=1 ok\nbin=2 seal-open\nbin=3 seal-open\nbin=4 seal-open\nbin=5 ok\nrelease=partial\n\nThe three consecutive seal-open entries belong to one inspection. Keep those bins at the desk until a supervisor inspects them together. Bins marked ok can go into storage now. Partial release applies only to the bins marked ok.",
+    "question": "Copy the receipt exactly. Which bins can go into storage now? What must happen to the others?",
+    "answers": [
+      "shipment=38\nbin=1 ok\nbin=2 seal-open\nbin=3 seal-open\nbin=4 seal-open\nbin=5 ok\nrelease=partial",
+      "Bins 1 and 5 can go into storage now.",
+      "Keep bins 2, 3 and 4 at the desk for a supervisor to inspect together."
+    ]
+  },
+  {
+    "id": "bridge-lifts",
+    "title": "Bridge Lift Requests",
+    "reader": "a developer adding a retry to the harbor office app that requests bridge lifts",
+    "source": "The harbor office asks the bridge service to open a bridge for a waiting boat. Each request names one bridge. The service refuses a lift while the span is still closing after the last one. A refusal gives the wait in seconds. The developer needs the exact request and response lines from this sample log. The office sent the requests in this order.\n\nPOST /bridges/curlew/lifts\n201 Created\nlift C-31 opens 09:10\n\nPOST /bridges/plover/lifts\n409 Conflict\n{\n  \"error\": \"span_closing\",\n  \"retry_after_s\": 40\n}\n\nPOST /bridges/plover/lifts\n201 Created\nlift P-12 opens 09:14\n\nAfter a refusal, wait the stated time and send the same request once more. If the service refuses the second request too, stop and phone the bridge operator.",
+    "question": "Which request did the service refuse, and with what status and error? How long must the office wait, how many retries can it make and what should it do if the retry fails? What did the second attempt return?",
+    "answers": [
+      "The service refused POST /bridges/plover/lifts with 409 Conflict and the error span_closing.",
+      "Wait 40 seconds, then send the same request once more. If the service refuses that one too, stop and phone the bridge operator.",
+      "The second attempt returned 201 Created with lift P-12 opens 09:14."
+    ]
+  },
+  {
+    "id": "dig-team",
+    "title": "Brackmoor Dig Team",
+    "reader": "a new volunteer who must know which role gives instructions to which on the excavation",
+    "source": "The Brackmoor excavation has eleven roles. Keep these exact role names. Every role except one takes instructions from exactly one other role. The Site Director takes instructions from no one.\n\nThe Trench Lead, the Finds Lead and the Camp Manager work directly under the Site Director. The Finds Lead manages the Finds Clerk and the Conservator. The Cook works for the Camp Manager.\n\nThe Square Supervisor answers to the Trench Lead. So does the Planner. The Digger takes instructions from the Square Supervisor and never straight from the Trench Lead.\n\nThe Sieve Hand works at the sieve beside the trench all day. The Sieve Hand still takes instructions from the Finds Clerk only. A question goes up one role at a time. Nobody skips a role.",
+    "question": "Who gives the Sieve Hand instructions? The Digger has a question for the Site Director. Which roles does it pass through, in order? Can the Trench Lead give the Digger an instruction directly?",
+    "answers": [
+      "The Finds Clerk gives the Sieve Hand instructions.",
+      "The question goes from the Digger to the Square Supervisor, then to the Trench Lead, then to the Site Director.",
+      "No. The Digger takes instructions from the Square Supervisor only."
+    ]
+  },
+  {
+    "id": "solar-garden",
+    "title": "Solar Garden Systems",
+    "reader": "a support volunteer who sends each fault report to the group that owns the faulty part",
+    "source": "Three groups own the five parts of the Sunfield solar garden. The groups are the Array Crew, the Members Desk and the Barn Trust. Keep these exact group and part names.\n\nThe Array Crew owns the Roof Meter and the Tally Service. The Roof Meter hangs in the plant room of the Barn Trust, but the Barn Trust does not own it. The Members Desk owns the Credit Book and the Member Portal. The Barn Trust owns the Lobby Screen.\n\nEvery 15 minutes the Roof Meter sends a reading to the Tally Service. The Tally Service never sends anything to the Roof Meter. At midnight the Tally Service sends the total for the day to the Credit Book. The Credit Book never sends anything to the Tally Service.\n\nThe other two parts ask for what they need. The Member Portal asks the Credit Book for the credits of a member, and the Credit Book returns them. The Lobby Screen asks the Tally Service for the output so far today, and the Tally Service returns it.",
+    "question": "Which group owns the Roof Meter, and which group houses it? Which way does the total for the day move between the Tally Service and the Credit Book? What does the Lobby Screen ask for, and which part answers?",
+    "answers": [
+      "The Array Crew owns the Roof Meter. The Barn Trust houses it.",
+      "The Tally Service sends the total to the Credit Book. The Credit Book sends nothing back.",
+      "The Lobby Screen asks for the output so far today, and the Tally Service returns it."
+    ]
+  },
+  {
+    "id": "chisel-hardening",
+    "title": "Hardening a Chisel",
+    "reader": "a new smith who hardens a chisel alone at the forge",
+    "source": "The forge hardens a chisel in four steps: Heat, Quench, File test and Temper. A chisel that fails goes to Scrap. Keep these exact names.\n\nHeat the chisel until a magnet no longer sticks to it. Then Quench it in the oil. Look at the chisel as it leaves the oil. If you see a crack, move the chisel to Scrap at once and do not file it. If you see no crack, do the File test: draw a file across the cutting edge.\n\nIf the file slides off, the chisel is hard. Go on to Temper. Temper is the last step.\n\nIf the file bites, the chisel is still soft. Go back to Heat, then Quench it again. Never put a chisel back in the oil before you heat it again. A chisel gets three File tests at most. After the third failed File test, move the chisel to Scrap and do not heat it again.\n\nScrap is final. A chisel in Scrap never returns to the fire.",
+    "question": "The file bites on the second File test. What does the smith do next? The file bites on the third File test. What happens to the chisel? A crack shows after a Quench. Does the smith do the File test?",
+    "answers": [
+      "Go back to Heat, then Quench the chisel again.",
+      "The chisel goes to Scrap. Do not heat it again.",
+      "No. A cracked chisel goes to Scrap at once."
+    ]
+  }
+]

@@ -4,7 +4,11 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { ALL_BLOCK_CHOICE_TYPES, ALL_COMPONENTS, NON_NARRATIVE_BLOCK_CHOICE_ENTRIES } from "@codecaine-ai/docs-model";
 import { JUDGE_CHECKS } from "@codecaine-ai/docs-server/judge";
-import { CORE_RULE_REGISTRY, renderCoreAuthoringGuideXml } from "../authoring-guide";
+import {
+  BAR_LOOKUP_RULE, CHART_RULE, CODE_NOTE_RULE, FILE_TREE_RULE, RELATION_RULE, ROLE_MAP_RULE,
+  TABLE_COMPARISON_RULE, TABLE_RULE, TRANSITION_RULE, renderBlockChoiceBullets, renderBlockSelectionXml,
+} from "@codecaine-ai/docs-model/block-choice";
+import { COMPONENT_MICRO_CARDS, CORE_RULE_REGISTRY, renderCoreAuthoringGuideXml } from "../authoring-guide";
 import { runWriteGate } from "../gate";
 import { createInteractionService } from "../service";
 
@@ -72,6 +76,34 @@ describe("cp17 · Block Choice Map, Shape-in-Prose Judge, and Lessons Page", () 
         ["quadrant", "chart-quadrant"],
       ]);
       const catalog = String(comp.structuredContent!.guidance);
+      // Check the delivered surfaces, without fixing each sentence or its position in the copy.
+      expect(guide).toContain(renderBlockSelectionXml());
+      expect(catalog).toContain(renderBlockChoiceBullets("  "));
+      const task = guide.match(/<reader_task>([\s\S]*?)<\/reader_task>/)?.[1];
+      for (const need of [/reader/i, /prerequisite/i, /repeat/i, /recovery/i, /resume/i, /confirmation/i]) {
+        expect(task).toMatch(need);
+      }
+      expect(guide).toMatch(/attributes.reference.*"doc"/);
+      expect(guide).toContain("docs_apply_ops");
+      // A shared choice should reach a batch author once, and also be on its own first-use card.
+      const shared = {
+        canvas: [ROLE_MAP_RULE, RELATION_RULE, TRANSITION_RULE],
+        chart: [CHART_RULE, BAR_LOOKUP_RULE],
+        code: [CODE_NOTE_RULE],
+        "structured-table": [TABLE_RULE, TABLE_COMPARISON_RULE],
+        "file-tree": [FILE_TREE_RULE],
+      } as const;
+      for (const [name, rules] of Object.entries(shared)) {
+        for (const rule of rules) {
+          expect(guide.split(rule)).toHaveLength(2);
+          expect(catalog).toContain(rule);
+          expect(COMPONENT_MICRO_CARDS[name as keyof typeof shared]).toContain(rule);
+        }
+      }
+      const sequence = await service.call(workspace, "docs_guidance", { task_id: taskId, topic: "sequence-writing" });
+      const sequenceGuide = String(sequence.structuredContent!.guidance);
+      expect(sequenceGuide).toContain("locked Docs theme");
+      expect(sequenceGuide).not.toContain("Set colors and spacing with");
       for (const family of ["system-map", "flow", "hierarchy", "state-machine", "data-model"]) {
         expect(catalog).toContain(`\`family: "${family}"\``);
         expect(registeredTypes).not.toContain(family);

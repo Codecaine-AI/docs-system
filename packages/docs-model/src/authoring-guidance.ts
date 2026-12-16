@@ -2,7 +2,7 @@
 import { projectToMarkdown } from "./project-markdown";
 import { validateDocDocument } from "./doc-schema";
 import { visualComponentGuidance } from "./visual-component-guidance";
-import { renderBlockChoiceBullets, renderBlockChoiceTable, TABLE_ALTERNATIVES, TABLE_RULE } from "./block-choice";
+import { renderBlockChoiceBullets, renderBlockChoiceTable, TABLE_ALTERNATIVES } from "./block-choice";
 import type { ComponentManifest } from "./components/types";
 import { ALL_COMPONENTS } from "./components";
 import { Schema } from "effect"
@@ -92,10 +92,9 @@ export function componentGuidance(manifests = AUTHORING_COMPONENT_MANIFESTS): Co
 export function renderComponentCatalog(components = componentGuidance()): string {
   const blockChoiceSection = [
     "## Block Choice Map",
-    "Scan the categories below to pick the closed typed block for each shape. First use of any block pushes its focused XML card automatically, and docs_guidance(component) opens its full chapter.",
+    "Scan the categories below to pick the closed typed block for each shape. First use shows its XML card. Open the chapter with docs_guidance(component).",
     renderBlockChoiceBullets(),
-    "### Pick a Table Last",
-    `Rank \`structured-table\` last among the typed blocks. ${TABLE_RULE} Try a better shape first:`,
+    "### Alternatives to a Table",
     TABLE_ALTERNATIVES.map(alternative => `- ${alternative}`).join("\n"),
     "### Shape-to-Block Lookup Table",
     renderBlockChoiceTable(),

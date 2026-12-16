@@ -19,6 +19,8 @@ import {
 import { CHART_GUIDES } from "../../docs-model/src/components/chart/guide";
 import { validateDocDocument } from "../../docs-model/src/doc-schema";
 import { projectToMarkdown } from "../../docs-model/src/project-markdown";
+import { COMPONENT_MICRO_CARDS, renderCoreAuthoringGuideXml } from "./authoring-guide";
+import { INSTRUCTIONS } from "./instructions";
 import { readSetting } from "./codecaine-env";
 import { invariant } from "./lib/invariant";
 
@@ -102,7 +104,13 @@ function replaceRequired(text: string, target: string, replacement: string, labe
  * reader rule (including "Draw one arrow for each call"). Fails loud if upstream wording drifts.
  */
 export function trimLintedSequenceWritingGuide(guide: string): string {
-  let out = guide;
+  // The standalone sequence editor supports style overrides. Docs rejects them at the write gate.
+  let out = replaceRequired(
+    guide,
+    "  - Set colors and spacing with `docs_sequence_set_style`, never in the program.",
+    "  - Leave style empty to inherit the locked Docs theme. The Docs write gate rejects overrides from `docs_sequence_set_style`.",
+    "locked Docs theme",
+  );
   out = replaceRequired(
     out,
     "These rules keep a program readable and faithful to its brief. The lints of `docs_sequence_set_program` check four of them.",
@@ -219,6 +227,15 @@ export const loadGuidanceEffect = Effect.fn("guidance.load")(function* (options:
       if (current !== initial.hash) return yield* new GuidanceInvalid({ message: `Authoring runtime changed: ${initial.path}. Restart the Docs System service before beginning a new task.` });
     }
     sources.push({ path: initial.path, sha256: initial.hash, kind: initial.path.endsWith("manifest.ts") ? "component-manifest" : "renderer" });
+  }
+  // A writer can complete a task without requesting any topic. Fingerprint what
+  // the client receives at startup, on docs_begin and on first block use too.
+  for (const [name, content] of Object.entries({
+    instructions: INSTRUCTIONS,
+    authoring_guide: renderCoreAuthoringGuideXml(),
+    component_cards: JSON.stringify(COMPONENT_MICRO_CARDS),
+  })) {
+    sources.push({ path: `@codecaine-ai/docs-mcp#${name}`, sha256: hashGuidanceContent(content), kind: "renderer" });
   }
   const trimmedSequenceGuide = trimLintedSequenceWritingGuide(WRITING_GUIDE);
   sources.push({ path: SEQUENCE_WRITING_SOURCE, sha256: hashGuidanceContent(trimmedSequenceGuide), kind: "sequence-writing" });

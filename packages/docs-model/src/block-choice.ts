@@ -47,65 +47,73 @@ export interface BlockChoiceGroup {
   readonly entries: readonly BlockChoiceEntry[];
 }
 
-/**
- * The one table rule. The Block Choice Map, the structured-table entry and its component guidance all quote it,
- * so a writer reads the same words everywhere. A table ranks last among the typed blocks.
- */
-export const TABLE_RULE = "Use a table only when each row compares the same fields and no other typed block or short list fits.";
+// Route by what the reader needs to do. State a tool constraint or a repeated
+// preference here only if it changes that choice. Keep other details on the card.
+export const BAR_LOOKUP_RULE = "Choose the orientation that keeps names readable. Horizontal bars with one series print every value. Vertical bars label the focal values.";
+export const CHART_RULE = "Distinguish a measured zero from a missing value. Supply any exact values the reader needs that the chart omits.";
+export const ROLE_MAP_RULE = "Show who owns each part. Label the arrows to distinguish requests from the data they return.";
+export const WIRE_RULE = "Give each line style one meaning. Explain special marks on the board or in a nearby key.";
+export const RELATION_RULE = "Connect the exact fields on entity cards. Show counts at both ends, including whether zero is allowed. Prefer crow's-foot marks.";
+export const TRANSITION_RULE = "Show each trigger and condition. For a refusal, show whether the state changes. Never draw a route the source forbids.";
+export const CODE_NOTE_RULE = "Keep output intact. Annotate the line or range that matters. Keep each request traceable to its reply.";
+export const TABLE_RULE = "Use a table for a lookup across the same fields. Put shared units in column headers.";
+export const TABLE_COMPARISON_RULE = "Keep a short exception in its cell. Point from the cell to a longer exception below.";
+export const FILE_TREE_RULE = "Show paths and sibling files. Add short notes in the tree about what each file does.";
+export const CALLOUT_LIST_RULE = "Keep one or two short bullets inside a titled callout when they support its message. Put other topics and longer procedures outside.";
 
 /** Better shapes for content that a writer often puts in a table, in the words of the Block Choice Map. */
 export const TABLE_ALTERNATIVES: readonly string[] = [
   "A list of files or folders: use `file-tree`.",
-  "Steps in order: use `process-outline`, or a numbered list for steps a reader follows.",
+  "Stages in order: use `process-outline`. Draw branching routes with `canvas`. Number the steps a reader follows.",
   "The fields of one record: use `state-shape`.",
-  "Options side by side: use an `html` mockup or a `canvas` board.",
+  "Layouts side by side: use `html` when position or proportion explains the difference.",
 ];
 
 export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
   {
     id: "diagrams_and_visuals",
     title: "Diagrams and Visuals",
-    summary: "Pick the diagram whose structure matches the relationships you are explaining.",
+    summary: "Match the diagram to the relationships.",
     entries: [
       {
         block: "canvas",
         shape: "System map, flow, hierarchy, state machine, or data model on a board",
-        useWhen: "Draw boxes and the wires between them, and set the board's family to the kind of diagram it is.",
-        notFor: "Ordered time interactions (use sequence), strict vertical layers (use stack), or one record with its fields and an example (use state-shape).",
+        useWhen: "Draw connections, ownership boundaries or alternate paths. Set the board family.",
+        notFor: "Calls over time (sequence), vertical layers (stack) or one record with an example (state-shape).",
         subtypeField: "family",
         subtypes: [
           {
             id: "system-map",
             shape: "Deployed systems, ownership zones, and dependencies",
-            useWhen: "The nodes are things that exist, such as services, stores, and clients, and the wires are calls or dependencies.",
+            useWhen: ROLE_MAP_RULE,
             notFor: "Steps in an order (use family flow).",
             guideTopic: "system-map",
           },
           {
             id: "flow",
             shape: "Ordered steps, decisions, and branches",
-            useWhen: "The nodes are steps you do, and each decision exit carries its condition.",
+            useWhen: "Show where paths split, loop or rejoin. Label each exit with its condition and result.",
             notFor: "Calls and returns between participants over time (use sequence).",
             guideTopic: "flow",
           },
           {
             id: "hierarchy",
             shape: "Single-parent tree, org chart, or containment",
-            useWhen: "Every node has one parent, as in a package tree or an inheritance tree.",
+            useWhen: "Show one root and exactly one parent for each other node.",
             notFor: "A node with two parents or a cross-link (use family system-map), or a folder layout (use file-tree).",
             guideTopic: "hierarchy",
           },
           {
             id: "state-machine",
             shape: "States, transitions, guards, and self-loops",
-            useWhen: "The nodes are conditions one thing is in, and each transition carries its trigger or guard.",
+            useWhen: TRANSITION_RULE,
             notFor: "Steps that different actors do (use family flow).",
             guideTopic: "state-machine",
           },
           {
             id: "data-model",
             shape: "Two or more related records with fields and cardinality",
-            useWhen: "Two or more records link to each other. Draw each record as an entity card and put a cardinality on each wire end.",
+            useWhen: RELATION_RULE,
             notFor: "One record with its fields and an example (use state-shape).",
             guideTopic: "data-model",
           },
@@ -114,20 +122,20 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
       {
         block: "sequence",
         shape: "Time-ordered calls, returns, waits, retries, and branches",
-        useWhen: "Trace a bounded interaction across participants over time with sync, async, return, and failure paths.",
+        useWhen: "Trace calls and replies across participants. Put waits, retries and failures where they occur.",
         notFor: "Static architecture (use canvas) or single-process function traces (use call-stack).",
       },
       {
         block: "chart",
         shape: "Numbers drawn as a bar, line, scatter, heatmap, timeline, Gantt or quadrant chart",
-        useWhen: "Show a takeaway in numbers or dates, and set chartType to the chart that fits the data.",
-        notFor: "Exact values a reader looks up (use structured-table) or boxes and wires (use canvas).",
+        useWhen: `Set chartType to show one takeaway in numbers or dates. ${CHART_RULE}`,
+        notFor: "Lookup alone (use structured-table) or boxes and wires (use canvas).",
         subtypeField: "chartType",
         subtypes: [
           {
             id: "bar",
             shape: "One value per category",
-            useWhen: "Compare up to 8 categories in 1 or 2 series.",
+            useWhen: `Compare up to 8 categories in 1 or 2 series. ${BAR_LOOKUP_RULE}`,
             notFor: "A trend over time (use chartType line).",
             guideTopic: "chart-bar",
           },
@@ -141,8 +149,8 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
           {
             id: "scatter",
             shape: "How two continuous values relate",
-            useWhen: "Plot 5 to 30 items by two measures, and label at most 3 of them.",
-            notFor: "Fewer than 5 points (use a short list. Use structured-table only when each point compares the same fields and no short list or other typed block fits).",
+            useWhen: "Plot 5 to 30 items by two measures. Label at most 3. Include units with exact measurements.",
+            notFor: "Fewer than 5 points (use a short list or a structured-table for shared fields).",
             guideTopic: "chart-scatter",
           },
           {
@@ -184,7 +192,7 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
       {
         block: "html",
         shape: "UI mockup, wireframe, physical layout, or interactive model",
-        useWhen: "Render a self-contained HTML and CSS visual that no closed typed block can express honestly.",
+        useWhen: "Use self-contained HTML and CSS when a standard block would lose meaningful position, proportion or visible changes inside an object.",
         notFor: "Tables, trees, or standard diagrams that already have a typed block.",
       },
     ],
@@ -192,55 +200,55 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
   {
     id: "structured_reference",
     title: "Structured Reference and Comparison",
-    summary: "Put repeated fields, schemas, and API contracts into closed typed blocks instead of prose.",
+    summary: "Use typed blocks for records and APIs.",
     entries: [
       {
         block: "state-shape",
         shape: "Persisted or in-memory data schema and example",
-        useWhen: "Document one record: its named typed fields, optionality, nesting, and one real JSON example.",
+        useWhen: "Show typed fields, nesting and an example. Distinguish omitted fields from null. Keep key defaults visible without expanding descriptions.",
         notFor: "Two or more related records with cardinality (use canvas with family data-model) or operations acting on state (use interaction-surface).",
       },
       {
         block: "interaction-surface",
         shape: "Actions, queries, commands, or events on a system",
-        useWhen: "List operations with typed parameters, return shapes, and example payloads.",
+        useWhen: "Show typed calls and results. Group related operations and keep each limit or refusal with its operation.",
         notFor: "Static data schemas (use state-shape) or plain comparison matrices (use structured-table).",
       },
       {
         block: "structured-table",
-        shape: "Comparison grid where every row has the same fields",
-        useWhen: `${TABLE_RULE} Keep each cell short.`,
-        notFor: "A list of files (use file-tree), steps (use process-outline), the fields of one record (use state-shape), or options side by side (use html or canvas).",
+        shape: "Comparison across shared fields",
+        useWhen: `${TABLE_RULE} ${TABLE_COMPARISON_RULE}`,
+        notFor: "Files (file-tree), steps (process-outline), one record (state-shape), or position and scale (html).",
       },
     ],
   },
   {
     id: "code_flows_and_trees",
     title: "Code, Flows, and Trees",
-    summary: "Match source evidence, algorithms, execution paths, and file hierarchies to their dedicated blocks.",
+    summary: "Show code, paths or structure.",
     entries: [
       {
         block: "code",
         shape: "Verbatim source snippet with line annotations",
-        useWhen: "Show real implementation evidence from source files with an explicit language tag.",
+        useWhen: `Show text to copy or match exactly. ${CODE_NOTE_RULE}`,
         notFor: "Condensed logic without syntax noise (use pseudocode).",
       },
       {
         block: "pseudocode",
         shape: "Algorithm or logic diff in plain words",
-        useWhen: "Explain branching logic, invariants, or before/after behavior without source-language boilerplate.",
+        useWhen: "Show branches, invariants or changes without language syntax.",
         notFor: "Verbatim source code (use code) or high-level phases (use process-outline).",
       },
       {
         block: "process-outline",
         shape: "Expected execution workflow with phases and actor-action steps",
-        useWhen: "Show a phased system workflow that can be compared against a trace.",
+        useWhen: "Show expected stages and handoffs. Nest local retries under their step. Use a canvas flow for paths that rejoin.",
         notFor: "User-followed procedures (use numbered list-item) or exact function calls (use call-stack).",
       },
       {
         block: "workflow-tree",
         shape: "Work that forks into parallel lanes and merges back",
-        useWhen: "Show agent variants, git branches or review rounds that fork, get picked or dropped, and merge, read top-down.",
+        useWhen: "Follow parallel work to its merge or stop. Show what the merge depends on.",
         notFor: "A straight sequence (use process-outline) or static layers (use stack).",
       },
       {
@@ -252,14 +260,14 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
       {
         block: "component-tree",
         shape: "React or UI component render hierarchy",
-        useWhen: "Show which UI component renders which with JSX rows, branches, and focused hook rows.",
+        useWhen: "Show parent and child components, rendering conditions and relevant hooks.",
         notFor: "Plain function call paths (use call-stack).",
       },
       {
         block: "file-tree",
         shape: "Static directory and file layout",
-        useWhen: "Show a folder hierarchy and explain what each path owns.",
-        notFor: "Git diff or changed-files sidebar with gutter glyphs (use file-explorer).",
+        useWhen: FILE_TREE_RULE,
+        notFor: "Git diff sidebar (file-explorer).",
       },
       {
         block: "file-explorer",
@@ -272,7 +280,7 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
   {
     id: "media_and_embeds",
     title: "Media and Live Embeds",
-    summary: "Use dedicated media blocks for screenshots, visual comparisons, clips, and live apps.",
+    summary: "Show images, clips or live apps.",
     entries: [
       {
         block: "image",
@@ -283,7 +291,7 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
       {
         block: "image-grid",
         shape: "Two or more related images side by side",
-        useWhen: "Compare stages, angles, or before/after views of one subject with a heading on each panel.",
+        useWhen: "Compare stages, angles or changes. Give each panel a heading or caption.",
         notFor: "One standalone illustration (use image).",
       },
       {
@@ -295,7 +303,7 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
       {
         block: "app-embed",
         shape: "Live interactive app view inside the page",
-        useWhen: "Mount a declared codebase app by ID with a title and a local fallback poster image.",
+        useWhen: "Mount a declared app by ID. State what to try and what to expect even if the app cannot load.",
         notFor: "Static UI mockups (use html or image).",
       },
     ],
@@ -308,29 +316,29 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
       {
         block: "paragraph",
         shape: "Short orientation lead or plain prose",
-        useWhen: "Open a page in 2 to 4 sentences or orient a reader before a typed block.",
+        useWhen: "Open a page in 1 to 4 sentences or orient a reader before a typed block.",
         notFor: "3 or more stacked prose blocks or repeated structured fields.",
       },
       {
         block: "heading",
         shape: "Ordered section boundaries (H2, H3)",
-        useWhen: "Break a page into scannable screens in Title Case without skipping levels or repeating the page title.",
+        useWhen: "Name a task by its action and a reference section by its subject.",
       },
       {
         block: "list-item",
-        shape: "Short fact bullets, numbered reader steps, or task checklists",
-        useWhen: "List up to 5 related facts, number sequential human steps, or track open/done checklist tasks.",
-        notFor: "Multi-column comparisons (use structured-table) or system execution traces (use process-outline).",
+        shape: "Facts, steps or tasks",
+        useWhen: "Use bullets for related facts, numbers for steps and checklists for status. Nest supporting details under their item.",
+        notFor: "Comparisons (structured-table) or traces (process-outline).",
       },
       {
         block: "callout",
         shape: "One high-signal takeaway, warning, or constraint",
-        useWhen: "Highlight one critical fact in 1 or 2 sentences that must stand out from normal prose.",
+        useWhen: `Draw attention to one message. ${CALLOUT_LIST_RULE}`,
       },
       {
         block: "divider",
         shape: "Major horizontal break between unrelated sections",
-        useWhen: "Separate distinct page zones sparingly when headings alone are not enough.",
+        useWhen: "Separate sections only if headings do not suffice.",
       },
     ],
   },
@@ -449,8 +457,8 @@ export function renderBlockSelectionXml(groups: readonly BlockChoiceGroup[] = BL
     lines.push(`    </${group.id}>`);
   }
   lines.push(`    <dynamic_cards>`);
-  lines.push(`      - First use of a block (via docs_insert, docs_component_create, or docs_component_read) pushes that block's full XML card automatically once per task.`);
-  lines.push(`      - Call docs_guidance with component set to the block name anytime you want its deep corpus chapter.`);
+  lines.push(`      - The first insert of each supported type pushes its card once per task, including in docs_apply_ops batches.`);
+  lines.push(`      - For the card before writing, call docs_guidance with task_id and component. Use the card to check the block against its constraints.`);
   lines.push(`    </dynamic_cards>`);
   lines.push(`  </block_selection>`);
   return lines.join("\n");

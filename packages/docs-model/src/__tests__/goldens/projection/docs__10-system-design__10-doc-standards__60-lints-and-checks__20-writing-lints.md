@@ -17,19 +17,20 @@ The lint engine in `docs-model` and the STE rules in `docs-style` check every pa
 | `writing.sentence-length` | Prose sentence over 30 words (Advisory, STE gate) | Split at a second thought into shorter sentences |
 | `writing.literal-backticks` | Raw backticks in plain delta text (Error) | Use docs_write_text or code-attributed spans |
 | `writing.mixed-literal-marks` | Code span mixed with quoted literal (Gate) | Mark both literals as inline code |
+| `writing.mixed-condition-bold` | Inconsistent bold text in If conditions below a table (Advisory) | Use the same emphasis for each condition. Keep its action beside it. |
 | `structure.opening-paragraph` | Missing nonempty opening paragraph (Gate) | Open the body with a paragraph explaining the page |
 | `structure.title-heading` | Opening H1 repeating the page title (Error, auto-cleaned) | Remove the repeated opening H1 (saves clean it) |
 | `structure.heading-order` | Skipped heading level such as H2 to H4 (Gate) | Use the next heading level in order |
 | `structure.image-alt` | Image or image-grid item without alt text (Gate) | Add factual alt text describing the image |
 | `structure.deep-list` | Lists nested over 3 levels deep (Gate) | Flatten the list or move a branch to a section |
-| `structure.opening-length` | Opening paragraph over 4 sentences (Gate) | Trim the opening to 2 to 4 sentences |
+| `structure.opening-length` | Opening paragraph over 4 sentences (Gate) | Keep the opening to 1 to 4 sentences |
 | `structure.list-length` | Sibling list items or steps over 6 items (Gate) | Split into groups or rank to about 5 items |
 | `structure.list-item-sentences` | List item with 3 or more sentences (Gate) | Keep one sentence and nest details as sub-bullets |
 | `structure.heading-title-case` | Heading not in Title Case (Gate) | Capitalize major words and first and last words |
 | `structure.label-colon-opener` | Short label-and-colon opener or lead-in (Gate) | Write a full sentence or use bold-label parents |
 | `structure.lone-label-parent` | Single label parent or leadless label groups (Advisory) | Promote items directly or use H3 headings |
 | `structure.split-ordered-list` | Block interrupting a numbered list (Gate) | Nest the block inside the step above it |
-| `structure.callout-focus` | Callout over 2 sentences or redundant title (Gate) | Keep one message in 1 to 2 sentences |
+| `structure.callout-focus` | Callout over 2 sentences or redundant title (Gate) | Keep one message in 1 or 2 sentences, including bullets |
 | `structure.sequence-bullets` | Unordered bullets opening with order words (Gate) | Convert to a numbered list and drop order words |
 | `structure.split-bullet-list` | Code or callout interrupting a bullet list (Gate) | Nest the block inside the bullet above it |
 | `page.wall-of-text` | 3 or more consecutive prose paragraphs (Gate) | Break with a heading, list, table, or diagram |

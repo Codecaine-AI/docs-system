@@ -76,11 +76,11 @@ Every callout is one rail note: a 3px left rail in the tone color over the tone'
 
 ## Agent Notes
 
-- Keep the body to one or two sentences, the labeled fact itself.
+- Keep the callout about one message. Use at most two sentences in the body, including bullets.
 
-  - Mechanics, rationale, history, and examples go in a section after the callout, under a `heading` of level 2 or 3.
+  - Keep one or two short bullets inside a titled callout when they support its message.
 
-  - A callout that scrolls is a section wearing a border.
+  - Put longer instructions and other topics outside the callout.
 
 - Give a title only when it names a fact that the body does not state.
 

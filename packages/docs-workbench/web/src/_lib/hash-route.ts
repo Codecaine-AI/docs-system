@@ -64,7 +64,7 @@ export type StorageChange = { readonly key: string | null; readonly newValue: st
  * a shared cache).
  */
 export class ShellWindow extends Context.Service<ShellWindow, {
-  /** The route after each `hashchange`, with a legacy overview hash canonicalized first. */
+  /** The current route on subscription and after each `hashchange`, with legacy overview paths collapsed. */
   readonly hashPaths: Stream.Stream<string | null>;
   readonly storageChanges: Stream.Stream<StorageChange>;
 }>()("docs-workbench/ShellWindow") {
@@ -78,6 +78,8 @@ export class ShellWindow extends Context.Service<ShellWindow, {
             Queue.offerUnsafe(queue, path);
           };
           window.addEventListener("hashchange", onHashChange);
+          // The tree can select the first page between reading the boot props and subscribing.
+          onHashChange();
           return onHashChange;
         }),
         (onHashChange) => Effect.sync(() => window.removeEventListener("hashchange", onHashChange)),

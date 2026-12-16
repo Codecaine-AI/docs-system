@@ -178,13 +178,12 @@ describe("live smoke (real server, real docs copy)", () => {
     await waitFor(
       () => {
         expect(!!screen.getByText(`docs/${bundlePath}`)).toBe(true);
+        expect(document.querySelector('[data-docs-tree-path][aria-current="page"]')?.getAttribute("data-docs-tree-path")).toBe(bundlePath);
       },
       { timeout: 10000 },
     );
     expect(screen.queryByRole("complementary", { name: "AI workspace" })).toBeNull();
-    expect(!!screen.getByRole("button", { name: "Show AI panel" })).toBe(true);
-    // The sidebar rendered at least one bundle link from the real tree.
-    expect(document.querySelectorAll("nav a[href^='#/']").length).toBeGreaterThan(0);
+    expect(await screen.findByRole("button", { name: "Show AI panel" })).toBeTruthy();
   });
 
   smokeIt(
@@ -218,12 +217,6 @@ describe("live smoke (real server, real docs copy)", () => {
 
       let editor: Editor | null = null;
       await renderDocPage({ onEditorReady: (e) => (editor = e) });
-      await waitFor(
-        () => {
-          expect(!!screen.getByText(`docs/${bundlePath}`)).toBe(true);
-        },
-        { timeout: 10000 },
-      );
       const closeAi = screen.queryByRole("button", { name: "Hide AI panel" });
       if (closeAi) fireEvent.click(closeAi);
       await waitFor(
@@ -233,10 +226,8 @@ describe("live smoke (real server, real docs copy)", () => {
         { timeout: 10000 },
       );
       editor!.commands.insertContentAt(1, "SMOKEMARK ");
-      await waitFor(() => {
-        expect(!!screen.getByText("Unsaved changes")).toBe(true);
-      });
-      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      // Saved is visible before an edit too. Only the completed autosave enables undo.
+      await screen.findByRole("button", { name: "Undo last save" }, { timeout: 10000 });
       await waitFor(
         () => {
           expect(!!screen.getByText("Saved")).toBe(true);
@@ -279,13 +270,7 @@ describe("live smoke (real server, real docs copy)", () => {
     "an annotation creates against a real block and resolves",
     async () => {
       await renderDocPage();
-      await waitFor(
-        () => {
-          expect(!!screen.getByText(`docs/${bundlePath}`)).toBe(true);
-        },
-        { timeout: 10000 },
-      );
-      fireEvent.click(screen.getByRole("button", { name: "Show AI panel" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Show AI panel" }));
       await waitFor(() => {
         expect(!!document.querySelector(`[data-annotation-targeting="true"] [data-block-id="${firstBlockId}"]`)).toBe(true);
       });
@@ -308,6 +293,8 @@ describe("live smoke (real server, real docs copy)", () => {
       const composer = screen.getByPlaceholderText("What should change here?") as HTMLTextAreaElement;
       composer.value = "Live smoke annotation.";
       composer.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText" }));
+      const dismissButtons = () => screen.queryAllByRole("button", { name: /^Dismiss R/ });
+      const previous = new Set(dismissButtons().map(button => button.getAttribute("aria-label")));
       fireEvent.click(screen.getByRole("button", { name: "Queue" }));
       await waitFor(
         () => {
@@ -319,13 +306,15 @@ describe("live smoke (real server, real docs copy)", () => {
       const annotationsRaw = await readFile(join(smokeRoot, bundlePath, "annotations.json"), "utf8");
       expect(annotationsRaw).toContain("Live smoke annotation.");
 
-      fireEvent.click(screen.getByRole("button", { name: /Resolve/ }));
-      await waitFor(
-        () => {
-          expect(!!screen.getByText("Resolved")).toBe(true);
-        },
-        { timeout: 10000 },
-      );
+      // Dismiss resolves the request in the stored annotations.
+      const added = dismissButtons().filter(button => !previous.has(button.getAttribute("aria-label")));
+      expect(added).toHaveLength(1);
+      fireEvent.click(added[0]);
+      await waitFor(async () => {
+        const stored = JSON.parse(await readFile(join(smokeRoot, bundlePath, "annotations.json"), "utf8"));
+        const saved = stored.annotations.find((item: { body: string }) => item.body === "Live smoke annotation.");
+        expect(saved?.status).toBe("resolved");
+      });
     },
     30000,
   );

@@ -54,15 +54,10 @@ describe("cp17 block-choice catalog", () => {
 
   it("sends one record to state-shape and two or more related records to a data-model canvas, on every surface", () => {
     const xml = renderBlockSelectionXml();
-    expect(xml).toContain(
-      `<subtype id="data-model" shape="Two or more related records with fields and cardinality" guide="data-model">Two or more records link to each other. Draw each record as an entity card and put a cardinality on each wire end. Avoid for one record with its fields and an example (use state-shape).</subtype>`,
-    );
-    expect(xml).toContain(
-      "- Use state-shape for persisted or in-memory data schema and example. Document one record: its named typed fields, optionality, nesting, and one real JSON example. Avoid for two or more related records with cardinality (use canvas with family data-model)",
-    );
-    expect(renderBlockChoiceBullets()).toContain(
-      '    - `family: "data-model"` for two or more related records with fields and cardinality. Two or more records link to each other.',
-    );
+    for (const text of [xml, renderBlockChoiceBullets()]) {
+      expect(text).toMatch(/data-model.*[Tt]wo or more related records.*exact fields.*both ends.*one record.*state-shape/);
+      expect(text).toMatch(/state-shape.*[Kk]eep key defaults visible.*two or more related records.*canvas with family data-model/);
+    }
     expect(renderBlockChoiceTable()).toContain(
       '| Two or more related records with fields and cardinality | `canvas` with `family: "data-model"` | One record with its fields and an example (use state-shape). |',
     );

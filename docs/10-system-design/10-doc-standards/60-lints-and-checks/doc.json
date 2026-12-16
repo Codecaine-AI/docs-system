@@ -1361,6 +1361,12 @@
                 "insert": "docs_check"
               }
             ]
+          ],
+          [
+            "writing.mixed-condition-bold",
+            "Flags a mix of bold and plain conditions in bullets below a table",
+            "Warning",
+            "Advisory"
           ]
         ],
         "title": "Writing style lint rules"
