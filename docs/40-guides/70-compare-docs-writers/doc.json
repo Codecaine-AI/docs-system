@@ -657,7 +657,26 @@
                 }
               }
             ],
-            "Send that writer’s draft and findings back to that writer only."
+            [
+              {
+                "insert": "record",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " also returns "
+              },
+              {
+                "insert": "next",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ", the round number for the repair. Send that writer’s draft and findings back to that writer only."
+              }
+            ]
           ],
           [
             [
@@ -711,7 +730,7 @@
       },
       "text": [
         {
-          "insert": "For any finding, including an advisory, record all unfinished writers together in round "
+          "insert": "For any finding, including an advisory, record all unfinished writers together in the round that "
         },
         {
           "insert": "next",
@@ -720,7 +739,16 @@
           }
         },
         {
-          "insert": ". Stop after two repairs per writer, even with findings."
+          "insert": " names (for example, "
+        },
+        {
+          "insert": "bun scripts/arena/rounds.ts record \"$BASE\" 01 1",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "). Stop after two repairs per writer, even with findings."
         }
       ],
       "children": []
