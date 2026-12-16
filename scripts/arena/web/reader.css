@@ -1,0 +1,44 @@
+@import "../../../packages/docs-workbench/web/src/index.css";
+@source "../../../packages/docs-workbench/web/src/shared/_components/CanvasEmbed";
+@source "../../../packages/docs-workbench/web/src/shared/_components/SequenceEmbed";
+
+.arena-reader {
+  --style-content-width: 100%;
+  --style-code-width: 100%;
+  --style-wide-width: 100%;
+  min-width: 0;
+  padding: var(--ds-space-6) clamp(var(--ds-space-3), 3vw, var(--ds-space-10));
+  overflow-wrap: anywhere;
+}
+
+.arena-reader :is(a, [data-spectre-ref]) {
+  cursor: text;
+}
+
+/* A path can exceed the entire reading area on phones. Allow prose to
+   wrap it, even when the renderer puts inline nowrap on a path segment. */
+.arena-reader :is([data-doc-block="paragraph"], [data-doc-block="heading"], [role="listitem"], [data-callout-body]) {
+  & :is([data-chip-glue], code[data-chip-kind]) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  & [data-chip-piece][style] {
+    white-space: inherit !important;
+  }
+}
+
+.arena-reader [data-chart-plot] {
+  max-width: none;
+}
+
+.arena-reader .docs-image-block,
+.arena-reader .docs-image-expand-trigger,
+.arena-reader .docs-image-expand-trigger > img {
+  width: 100%;
+}
+
+.arena-reader .docs-image-expand-trigger > img,
+.arena-reader .docs-sequence-preview-button > svg.sequence-diagram {
+  max-height: none;
+}
