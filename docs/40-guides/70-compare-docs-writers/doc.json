@@ -1,0 +1,1457 @@
+{
+  "schemaVersion": 1,
+  "id": "doc-258ee4ed69f456a91197d51cf364fee8",
+  "title": "Compare Docs Writers",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": [
+        "intro",
+        "route",
+        "start",
+        "install",
+        "privacy",
+        "pin",
+        "setup",
+        "contract",
+        "manifest",
+        "pin-cmd",
+        "pin-ok",
+        "pairs",
+        "settings",
+        "parity",
+        "record-lead",
+        "record",
+        "decisions",
+        "repair",
+        "check",
+        "seal-lead",
+        "seal",
+        "seal-ok",
+        "vote",
+        "test-lead",
+        "test",
+        "ballot-tests",
+        "live-in",
+        "live",
+        "forward",
+        "tunnel",
+        "voting",
+        "lock",
+        "last",
+        "score",
+        "queue",
+        "backlog",
+        "catalog",
+        "build",
+        "queue-run",
+        "finish",
+        "test-guide",
+        "hypothesis",
+        "test-risk",
+        "packets",
+        "access",
+        "export",
+        "scoring",
+        "grade",
+        "grade-cmd",
+        "repeat",
+        "apply",
+        "rules",
+        "tests",
+        "confirm"
+      ]
+    },
+    "intro": {
+      "id": "intro",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Compare two writers when the writing rules change or a new model arrives. The blind ballot measures which rewrite a reader prefers. Full-page tests measure how often readers complete the task."
+        }
+      ],
+      "children": []
+    },
+    "route": {
+      "id": "route",
+      "type": "process-outline",
+      "props": {
+        "steps": [
+          {
+            "text": "From Rewrites to Writing Rules",
+            "steps": [
+              {
+                "text": "Blind Ballot",
+                "steps": [
+                  {
+                    "text": "The runner freezes 20 originals and collects 40 rewrites."
+                  },
+                  {
+                    "text": "The reader locks 20 votes to reveal the authors."
+                  }
+                ]
+              },
+              {
+                "text": "Review Queue",
+                "steps": [
+                  {
+                    "text": "The reviewer tests one open decision per comparison in batches of five."
+                  }
+                ]
+              },
+              {
+                "text": "Full Pages",
+                "steps": [
+                  {
+                    "text": "Writers apply a proposed rule to new subjects."
+                  },
+                  {
+                    "text": "Readers try the task before anyone adopts the rule."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "children": []
+    },
+    "start": {
+      "id": "start",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "To run",
+          "Start with",
+          "Stop after"
+        ],
+        "rows": [
+          [
+            "All stages",
+            "Step 1 with 20 pages",
+            "Step 7"
+          ],
+          [
+            "Only the ballot",
+            "Step 3 with a sealed dataset",
+            "Step 4 and the private export"
+          ],
+          [
+            "Only the queue",
+            "Step 5 with the catalog",
+            "Step 5 and the saved choices"
+          ]
+        ]
+      },
+      "children": []
+    },
+    "install": {
+      "id": "install",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Run commands from the repo root. For a standalone clone, follow "
+        },
+        {
+          "insert": "Install outside Codecaine Core",
+          "attributes": {
+            "link": "https://github.com/Codecaine-AI/docs-system/blob/main/README.md#install-outside-codecaine-core"
+          }
+        },
+        {
+          "insert": " through "
+        },
+        {
+          "insert": "bun install --frozen-lockfile",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". In a Core worktree, run "
+        },
+        {
+          "insert": "make link",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "privacy": {
+      "id": "privacy",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Pass the private data folder at runtime. Keep it outside Git. Store sources, rules, prompts, drafts, assets, lint reports, author assignments, votes, exports and reader answers there."
+        }
+      ],
+      "children": []
+    },
+    "pin": {
+      "id": "pin",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "1. Pin the Inputs"
+        }
+      ],
+      "children": []
+    },
+    "setup": {
+      "id": "setup",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Select 20 pages across projects and assign IDs "
+        },
+        {
+          "insert": "01",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " through "
+        },
+        {
+          "insert": "20",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Supply your own runner to prepare files and start writers. The arena scripts validate its outputs."
+        }
+      ],
+      "children": []
+    },
+    "contract": {
+      "id": "contract",
+      "type": "file-tree",
+      "props": {
+        "entries": [
+          {
+            "path": "scripts/arena/corpus.test.ts",
+            "note": "Follow sealFixture for the input layout and SHA-256 inventory."
+          },
+          {
+            "path": "scripts/arena/corpus.ts",
+            "note": "Check manifestSchema and the supported blocks in renderProps."
+          },
+          {
+            "path": "scripts/arena/rounds.ts",
+            "note": "Follow pins for inputs and snapshot for each writer’s job."
+          },
+          {
+            "path": "scripts/arena/check.ts",
+            "note": "Compare each draft with its original and report unreadable content."
+          }
+        ]
+      },
+      "children": []
+    },
+    "manifest": {
+      "id": "manifest",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Freeze the source text, original bundle with assets and shared rules. For each source, record "
+        },
+        {
+          "insert": "file",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "docId",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "title",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "sha256",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Include the project before "
+        },
+        {
+          "insert": "/docs/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "docId",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Hash every input, including the manifest, by relative path."
+        }
+      ],
+      "children": []
+    },
+    "pin-cmd": {
+      "id": "pin-cmd",
+      "type": "code",
+      "props": {
+        "language": "bash"
+      },
+      "text": [
+        {
+          "insert": "BASE='<private data folder>'\nbun scripts/arena/rounds.ts pin \"$BASE\""
+        }
+      ],
+      "children": []
+    },
+    "pin-ok": {
+      "id": "pin-ok",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Save the returned "
+        },
+        {
+          "insert": "pin",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". It covers the input hashes, checker sources and Bun version. Stop if any change during the run."
+        }
+      ],
+      "children": []
+    },
+    "pairs": {
+      "id": "pairs",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "2. Collect and Seal the Rewrites"
+        }
+      ],
+      "children": []
+    },
+    "settings": {
+      "id": "settings",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "scripts/arena/rounds.ts",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " accepts only "
+        },
+        {
+          "insert": "gpt-6.3-astra",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "gemini-4-neon",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " at "
+        },
+        {
+          "insert": "high",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " effort. For another model, update the arena’s model checks, labels and tests first."
+        }
+      ],
+      "children": []
+    },
+    "parity": {
+      "id": "parity",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Before recording",
+          "Check each job"
+        ],
+        "rows": [
+          [
+            "Inputs",
+            "Use separate folders with matching source, original, assets and rules."
+          ],
+          [
+            "Instructions",
+            "Match the prompts except for folder paths. Give both writers the same tools and time limit."
+          ],
+          [
+            "Rewrite",
+            "Collect one complete Docs page per writer with the original title and all assets."
+          ],
+          [
+            "Job record",
+            [
+              {
+                "insert": "Save "
+              },
+              {
+                "insert": "prompt",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "insert": "model",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "insert": "effort",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " and at least one entry in "
+              },
+              {
+                "insert": "attempts",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " with "
+              },
+              {
+                "insert": "taskId",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " and "
+              },
+              {
+                "insert": "status",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": "."
+              }
+            ]
+          ]
+        ]
+      },
+      "children": []
+    },
+    "record-lead": {
+      "id": "record-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Record both drafts together for round "
+        },
+        {
+          "insert": "0",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " of each page ID. Start with "
+        },
+        {
+          "insert": "01",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "record": {
+      "id": "record",
+      "type": "code",
+      "props": {
+        "language": "bash"
+      },
+      "text": [
+        {
+          "insert": "bun scripts/arena/rounds.ts record \"$BASE\" 01 0"
+        }
+      ],
+      "children": []
+    },
+    "decisions": {
+      "id": "decisions",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Record result",
+          "Next action"
+        ],
+        "rows": [
+          [
+            "final = false",
+            "Return only that writer’s draft and findings. Record the next round for all unfinished writers."
+          ],
+          [
+            "final = true, readable = true",
+            "Keep this version. Stop repairs for this writer."
+          ],
+          [
+            "final = true, readable = false",
+            "Stop the run. An unreadable final prevents sealing."
+          ]
+        ]
+      },
+      "children": []
+    },
+    "repair": {
+      "id": "repair",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Use "
+        },
+        {
+          "insert": "next",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " as the round number for that page. Any finding triggers repair, even an advisory. Stop after two repairs per writer, even with findings. To replay a check, inspect "
+        },
+        {
+          "insert": "readable",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "findings",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " even on exit code zero."
+        }
+      ],
+      "children": []
+    },
+    "check": {
+      "id": "check",
+      "type": "code",
+      "props": {
+        "language": "bash"
+      },
+      "text": [
+        {
+          "insert": "bun scripts/arena/check.ts '<original bundle folder>' '<candidate bundle folder>'"
+        }
+      ],
+      "children": []
+    },
+    "seal-lead": {
+      "id": "seal-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "After all 40 finals pass the readability check, seal the bundles and lint histories."
+        }
+      ],
+      "children": []
+    },
+    "seal": {
+      "id": "seal",
+      "type": "code",
+      "props": {
+        "language": "bash"
+      },
+      "text": [
+        {
+          "insert": "bun scripts/arena/rounds.ts seal \"$BASE\""
+        }
+      ],
+      "children": []
+    },
+    "seal-ok": {
+      "id": "seal-ok",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Check that "
+        },
+        {
+          "insert": "count",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " equals "
+        },
+        {
+          "insert": "40",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Save the returned "
+        },
+        {
+          "insert": "sha256",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in the separate summary that "
+        },
+        {
+          "insert": "loadCorpus",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " reads. The seal command prints the digest but leaves that step to your runner."
+        }
+      ],
+      "children": []
+    },
+    "vote": {
+      "id": "vote",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "3. Serve the Blind Ballot"
+        }
+      ],
+      "children": []
+    },
+    "test-lead": {
+      "id": "test-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Use the same private folder for both modes. The viewer checks the seal. Each mode stores its own assignments and votes in SQLite. Stop if any test fails."
+        }
+      ],
+      "children": []
+    },
+    "test": {
+      "id": "test",
+      "type": "code",
+      "props": {
+        "language": "bash"
+      },
+      "text": [
+        {
+          "insert": "BASE='<private data folder>'\nbun test ./scripts/arena/*.test.ts\nbunx vite build scripts/arena/web\nbun scripts/arena/serve.ts \"$BASE\" test 4808"
+        }
+      ],
+      "children": []
+    },
+    "ballot-tests": {
+      "id": "ballot-tests",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Test at http://127.0.0.1:4808",
+          "Continue only when"
+        ],
+        "rows": [
+          [
+            "Open A, B and Original for each pair",
+            "All 60 pages and their assets render."
+          ],
+          [
+            "Inspect responses before lock",
+            "No author names appear. Both /api/results and /api/export return 404."
+          ],
+          [
+            "Save a vote and restart the test server",
+            "The same pairs appear in order with the vote intact."
+          ]
+        ]
+      },
+      "children": []
+    },
+    "live-in": {
+      "id": "live-in",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Stop the test server. Start the live ballot on a private socket."
+        }
+      ],
+      "children": []
+    },
+    "live": {
+      "id": "live",
+      "type": "code",
+      "props": {
+        "language": "bash"
+      },
+      "text": [
+        {
+          "insert": "bun scripts/arena/serve.ts \"$BASE\" live 4808"
+        }
+      ],
+      "children": []
+    },
+    "forward": {
+      "id": "forward",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "On the reader’s computer, forward the same port to the socket path the server prints."
+        }
+      ],
+      "children": []
+    },
+    "tunnel": {
+      "id": "tunnel",
+      "type": "code",
+      "props": {
+        "language": "bash"
+      },
+      "text": [
+        {
+          "insert": "ssh -N -L '127.0.0.1:4808:<printed socket path>' '<SSH destination>'"
+        }
+      ],
+      "children": []
+    },
+    "voting": {
+      "id": "voting",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Open "
+        },
+        {
+          "insert": "http://127.0.0.1:4808",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". "
+        },
+        {
+          "insert": "scripts/arena/ballot.ts",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " privately assigns each writer to A ten times and balances each project within one pair. Compare "
+        },
+        {
+          "insert": "A",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "B",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " against "
+        },
+        {
+          "insert": "Original",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " before voting. If a save lacks confirmation, use "
+        },
+        {
+          "insert": "Retry vote",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "lock": {
+      "id": "lock",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "4. Lock the Ballot and Check the Reveal"
+        }
+      ],
+      "children": []
+    },
+    "last": {
+      "id": "last",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Select "
+        },
+        {
+          "insert": "A",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "B",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "Tie",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " or "
+        },
+        {
+          "insert": "Both poor",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " for each pair. Review saved votes before confirming the last vote, which locks all 20 choices permanently. Select "
+        },
+        {
+          "insert": "Export results",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " and keep the download private. Open a pair and expand "
+        },
+        {
+          "insert": "Lint by round",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " to check both authors and their lint histories."
+        }
+      ],
+      "children": []
+    },
+    "score": {
+      "id": "score",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Check that wins, ties and rejected pairs total 20. "
+        },
+        {
+          "insert": "scripts/arena/results.ts",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " awards 1 point per win and 0.5 each per tie. "
+        },
+        {
+          "insert": "Both poor",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " excludes a pair from scoring. Divide each writer’s points by scored pairs, leaving scores blank if the reader rejects every pair."
+        }
+      ],
+      "children": []
+    },
+    "queue": {
+      "id": "queue",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "5. Collect Choices in Batches of Five"
+        }
+      ],
+      "children": []
+    },
+    "backlog": {
+      "id": "backlog",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Start with the existing queue or turn unresolved questions from the reveal into fictional examples. Keep implementation work separate. Change one writing choice per pair and keep the facts the same."
+        }
+      ],
+      "children": []
+    },
+    "catalog": {
+      "id": "catalog",
+      "type": "file-tree",
+      "props": {
+        "entries": [
+          {
+            "path": "evals/quality-climb/review/audit.ts",
+            "note": "Add a topic with five open decisions."
+          },
+          {
+            "path": "evals/quality-climb/review/cases/",
+            "note": "Give each comparison a new ID."
+          },
+          {
+            "path": "evals/quality-climb/review/catalog.ts",
+            "note": "Register the five comparisons under a new batch ID."
+          },
+          {
+            "path": "evals/quality-climb/review/review.test.ts",
+            "note": "Pin the new revision. Preserve published IDs, order and revisions."
+          }
+        ]
+      },
+      "children": []
+    },
+    "build": {
+      "id": "build",
+      "type": "code",
+      "props": {
+        "language": "bash"
+      },
+      "text": [
+        {
+          "insert": "bun test ./evals/quality-climb/review/review.test.ts\nbun evals/quality-climb/review/build.ts /tmp/docs-comparisons.html"
+        }
+      ],
+      "children": []
+    },
+    "queue-run": {
+      "id": "queue-run",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "After the tests pass, open the HTML file with local storage enabled. Check both layouts at narrow and wide widths. Add any note before selecting "
+        },
+        {
+          "insert": "A",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "B",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "Tie",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " or "
+        },
+        {
+          "insert": "Neither",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "finish": {
+      "id": "finish",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Review all five choices before "
+        },
+        {
+          "insert": "Finish batch",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " locks them. Check the batch under "
+        },
+        {
+          "insert": "View results",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ". Select "
+        },
+        {
+          "insert": "Download choices",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " for a private copy. For private hosting and receipts, see the "
+        },
+        {
+          "insert": "review README",
+          "attributes": {
+            "link": "https://github.com/Codecaine-AI/docs-system/blob/main/evals/quality-climb/review/README.md"
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "test-guide": {
+      "id": "test-guide",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "6. Test a Proposed Rule on Full Pages"
+        }
+      ],
+      "children": []
+    },
+    "hypothesis": {
+      "id": "hypothesis",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Follow "
+        },
+        {
+          "insert": "Use the results",
+          "attributes": {
+            "link": "https://github.com/Codecaine-AI/docs-system/blob/main/evals/quality-climb/review/README.md#use-the-results"
+          }
+        },
+        {
+          "insert": ". Record the reader’s goal, risk, pair ID, revision and reason privately. Reverse sides on another subject. If the choice changes, describe when each version helps."
+        }
+      ],
+      "children": []
+    },
+    "test-risk": {
+      "id": "test-risk",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Draft guidance for the reader’s task. Test each proposed check against an incorrect fact and a valid alternative layout. Keep effort, instructions and settings fixed. For a model comparison, also keep the guide and revision fixed."
+        }
+      ],
+      "children": []
+    },
+    "packets": {
+      "id": "packets",
+      "type": "code",
+      "props": {
+        "language": "bash"
+      },
+      "text": [
+        {
+          "insert": "runner=evals/quality-climb/writing/run.ts\nCONTROL='<private control folder>'\nCANDIDATE='<private candidate folder>'\nbun \"$runner\" packets\nbun \"$runner\" questions"
+        }
+      ],
+      "children": []
+    },
+    "access": {
+      "id": "access",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Who",
+          "Give them",
+          "Collect"
+        ],
+        "rows": [
+          [
+            "Writer",
+            "Only the packet’s input and an empty scratch page",
+            "A full page after a clean docs_check or two repairs"
+          ],
+          [
+            "Reader",
+            "One anonymous rendered version per task and the matching question",
+            "A response and supporting passage before any preference vote"
+          ],
+          [
+            "Reviewer",
+            "Saved responses, then the answer key from review",
+            "Three verdicts per task"
+          ]
+        ]
+      },
+      "children": []
+    },
+    "export": {
+      "id": "export",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Use Docs tools for each rewrite. Follow the "
+        },
+        {
+          "insert": "writing README",
+          "attributes": {
+            "link": "https://github.com/Codecaine-AI/docs-system/blob/main/evals/quality-climb/writing/README.md"
+          }
+        },
+        {
+          "insert": " for run metadata and exports. Include "
+        },
+        {
+          "insert": "sourceHash",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", the "
+        },
+        {
+          "insert": "doc",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " from "
+        },
+        {
+          "insert": "docs_read",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and any Canvas boards. Save reader answers before running "
+        },
+        {
+          "insert": "review",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "scoring": {
+      "id": "scoring",
+      "type": "code",
+      "props": {
+        "language": "bash"
+      },
+      "text": [
+        {
+          "insert": "bun \"$runner\" score \"$CONTROL\"\nbun \"$runner\" score \"$CANDIDATE\"\nbun \"$runner\" compare \"$CONTROL\" \"$CANDIDATE\"\nbun \"$runner\" review"
+        }
+      ],
+      "children": []
+    },
+    "grade": {
+      "id": "grade",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Check "
+        },
+        {
+          "insert": "newlyPassing",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "newlyFailing",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Keep source matches and layout matches separate from reader success. Save three verdicts per response with the suite, page and applicable board hashes from "
+        },
+        {
+          "insert": "score",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "grade-cmd": {
+      "id": "grade-cmd",
+      "type": "code",
+      "props": {
+        "language": "bash"
+      },
+      "text": [
+        {
+          "insert": "bun \"$runner\" grade \"$CONTROL\"\nbun \"$runner\" grade \"$CANDIDATE\""
+        }
+      ],
+      "children": []
+    },
+    "repeat": {
+      "id": "repeat",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Count success only for three correct answers. Repeat each version at least three times. For new subjects, follow the "
+        },
+        {
+          "insert": "reader protocol",
+          "attributes": {
+            "link": "https://github.com/Codecaine-AI/docs-system/blob/main/evals/quality-climb/writing/reader-review.md"
+          }
+        },
+        {
+          "insert": " with separate folders and "
+        },
+        {
+          "insert": "--transfer",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " on every command. Use fresh private tasks before claiming a model advantage."
+        }
+      ],
+      "children": []
+    },
+    "apply": {
+      "id": "apply",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "7. Update the Guide and Checks"
+        }
+      ],
+      "children": []
+    },
+    "rules": {
+      "id": "rules",
+      "type": "file-tree",
+      "props": {
+        "entries": [
+          {
+            "path": "packages/docs-mcp/src/authoring-guide.ts",
+            "note": "Put planning advice in the guide and block details in first-use cards."
+          },
+          {
+            "path": "packages/docs-model/src/block-choice.ts",
+            "note": "Update the shared rules for selecting blocks."
+          },
+          {
+            "path": "packages/docs-model/src/lint/index.ts",
+            "note": "Register checks for verifiable requirements."
+          },
+          {
+            "path": "packages/docs-style/src/rules/",
+            "note": "Keep prose rules here."
+          },
+          {
+            "path": "packages/docs-mcp/src/gate.ts",
+            "note": "Check which findings block completion."
+          }
+        ]
+      },
+      "children": []
+    },
+    "tests": {
+      "id": "tests",
+      "type": "code",
+      "props": {
+        "language": "bash"
+      },
+      "text": [
+        {
+          "insert": "bun test ./evals/quality-climb/writing/guidance.test.ts ./evals/quality-climb/writing/run.test.ts\nmake test-docs-mcp"
+        }
+      ],
+      "children": []
+    },
+    "confirm": {
+      "id": "confirm",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Start a fresh "
+        },
+        {
+          "insert": "docs_begin",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " task. Check the guide and the card that appears on first use of each changed block. Run "
+        },
+        {
+          "insert": "docs_check",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " on a valid page and one with a known error. Agent configuration outside this repo sets the writer model."
+        }
+      ],
+      "children": []
+    }
+  }
+}

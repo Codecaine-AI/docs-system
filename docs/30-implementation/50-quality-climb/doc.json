@@ -54,7 +54,11 @@
         "rl-g1",
         "rl-g2",
         "res-combined",
-        "res-lanes-pr"
+        "res-lanes-pr",
+        "blind-title",
+        "blind-intro",
+        "blind-scoring",
+        "blind-score"
       ]
     },
     "intro": {
@@ -1444,6 +1448,92 @@
           "insert": "docs-system PR #29",
           "attributes": {
             "link": "https://github.com/Codecaine-AI/docs-system/pull/29"
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "blind-title": {
+      "id": "blind-title",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Blind Rewrite Test"
+        }
+      ],
+      "children": []
+    },
+    "blind-intro": {
+      "id": "blind-intro",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Two writers rewrite the same 20 pages. A reader compares A and B against the original without seeing the authors. The last vote locks the ballot and reveals who wrote each version."
+        }
+      ],
+      "children": []
+    },
+    "blind-scoring": {
+      "id": "blind-scoring",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Vote",
+          "Points for A",
+          "Points for B",
+          "Scored pair"
+        ],
+        "rows": [
+          [
+            "A",
+            "1",
+            "0",
+            "Yes"
+          ],
+          [
+            "B",
+            "0",
+            "1",
+            "Yes"
+          ],
+          [
+            "Tie",
+            "0.5",
+            "0.5",
+            "Yes"
+          ],
+          [
+            "Both poor",
+            "0",
+            "0",
+            "No"
+          ]
+        ]
+      },
+      "children": []
+    },
+    "blind-score": {
+      "id": "blind-score",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Each writer’s score equals their points divided by the number of scored pairs. If the reader rejects every pair, both scores stay blank. To run the test, see "
+        },
+        {
+          "insert": "Compare Docs Writers",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "40-guides/70-compare-docs-writers"
+            }
           }
         },
         {
