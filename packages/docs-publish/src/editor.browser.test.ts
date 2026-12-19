@@ -181,3 +181,51 @@ test('with peekContainer the panel opens in the host element and goes with the e
   expect(await eventually(() => call<Counts>('counts'), (counts) => counts.timers === base.timers)).toEqual(base);
   expect(check.errors).toEqual([]);
 }, 60_000);
+
+test('a locked editor refuses typing and its checkbox, still follows a reference chip, and setLocked switches it in place', async () => {
+  const { page, call } = check;
+  await call('mount', { path: 'locked', locked: true, peek: true });
+  const editor = page.locator('#root .ProseMirror');
+  const checkbox = page.locator('#root [role="checkbox"]');
+  await hasCount(editor, 1);
+  expect(await editor.getAttribute('contenteditable')).toBe('false');
+  const saves = await call<number>('saves');
+
+  await page.getByText('Locked doc').click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' typed');
+  await page.keyboard.press('ControlOrMeta+Z');
+  // The test page has no styles, so the marker has no size: send the press to it directly.
+  for (const type of ['mousedown', 'mouseup', 'click']) await checkbox.dispatchEvent(type, { button: 0 });
+  expect(await call<string | null>('text')).toBe('Locked doc TargetOpen task');
+  expect(await checkbox.getAttribute('aria-checked')).toBe('false');
+  // A reference chip still opens the side peek.
+  await page.locator('#root [data-doc-reference][data-ref-kind="doc"]').click();
+  const panel = page.locator('#root aside[aria-label="Doc preview"][data-doc-peek-panel]');
+  await eventually(() => panel.textContent(), (text) => (text ?? '').includes('Hello from the target'));
+  await page.keyboard.press('Escape');
+  await hasCount(panel, 0);
+  await call('flush');
+  expect(await call<number>('saves')).toBe(saves);
+
+  // Unlocked in place: the same editor takes typing and saves it.
+  await call('setLocked', false);
+  await eventually(() => editor.getAttribute('contenteditable'), (value) => value === 'true');
+  await page.getByText('Locked doc').click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' typed');
+  await eventually(() => call<string | null>('text'), (text) => (text ?? '').includes(' typed'));
+  await call('flush');
+  expect(await call<number>('saves')).toBe(saves + 1);
+
+  // An edit pending when the lock comes still saves. Later typing does not change the doc.
+  await page.keyboard.type(' pending');
+  await call('setLocked', true);
+  await eventually(() => call<number>('saves'), (count) => count === saves + 2);
+  await page.keyboard.type(' later');
+  expect(await call<string | null>('text')).not.toContain('later');
+  await call('flush');
+  expect(await call<number>('saves')).toBe(saves + 2);
+  await call('destroy');
+  expect(check.errors).toEqual([]);
+}, 60_000);

@@ -20,7 +20,16 @@ const doc = (id: string, body: string, ref?: typeof reference) => ({
     },
   },
 });
-const bundles: Record<string, unknown> = { proof: doc('proof', 'Main doc', reference), 'guides/target': doc('target', 'Hello from the target') };
+// A doc with a task item, for the lock: its checkbox is a node-view control that changes the doc.
+const lockedDoc = {
+  ...doc('locked', 'Locked doc', reference),
+  blocks: {
+    ...doc('locked', 'Locked doc', reference).blocks,
+    root: { id: 'root', type: 'paragraph', props: {}, children: ['p1', 't1'] },
+    t1: { id: 't1', type: 'list-item', props: { checked: false }, text: [{ insert: 'Open task' }], children: [] },
+  },
+};
+const bundles: Record<string, unknown> = { proof: doc('proof', 'Main doc', reference), locked: lockedDoc, 'guides/target': doc('target', 'Hello from the target') };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 const saved: Array<unknown> = [];
 const realFetch = window.fetch.bind(window);
@@ -32,8 +41,10 @@ window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     return found ? json({ doc: found, doc_hash: 'h1' }) : json({ detail: 'not found' }, 404);
   }
   if (route === 'ops') {
-    saved.push(JSON.parse(String(init?.body)).ops);
-    return json({ doc: bundles.proof, hash: `h${saved.length + 1}`, patch_id: 'p' });
+    const sent = JSON.parse(String(init?.body)) as { ops: unknown; path?: string };
+    saved.push(sent.ops);
+    const path = sent.path ?? 'proof';
+    return json({ doc: bundles[path] ?? bundles.proof, hash: `h${saved.length + 1}`, patch_id: 'p' });
   }
   if (route.startsWith('draft-lock/')) return json({ ok: true, lock: { sessionId: 's', acquiredAt: '', expiresAt: '' } });
   return json({ detail: 'not found' }, 404);
@@ -46,12 +57,13 @@ let statuses: Array<DraftEditorStatus> = [];
 let navigations: Array<string> = [];
 
 const api = {
-  mount: async (options: { api?: string; peek?: boolean; slot?: boolean } = {}) => {
+  mount: async (options: { api?: string; peek?: boolean; slot?: boolean; path?: string; locked?: boolean } = {}) => {
     statuses = [];
     navigations = [];
     handle = await mountDraftEditor(container, {
       api: options.api ?? '/api',
-      path: 'proof',
+      path: options.path ?? 'proof',
+      ...(options.locked === undefined ? {} : { locked: options.locked }),
       onStatus: (status) => void statuses.push(status),
       onNavigate: (ref) => void navigations.push(ref.path),
       ...(options.peek ? { peek: true } : {}),
@@ -59,6 +71,7 @@ const api = {
     });
   },
   reload: () => handle?.reload(),
+  setLocked: (locked: boolean) => handle?.setLocked(locked),
   flush: () => handle?.flush(),
   destroy: async () => {
     await handle?.destroy();

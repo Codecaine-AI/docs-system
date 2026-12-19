@@ -31,6 +31,8 @@ export const DraftEditorHostProps = Schema.Struct({
    * (DraftPeekColumn): the editor keeps the column classes only.
    */
   peek: Schema.NullOr(DocPeekPanelProps),
+  /** Locked: the editor refuses every change to the doc (mountDraftEditor's `locked`). */
+  locked: Schema.Boolean,
 });
 export type DraftEditorHostProps = typeof DraftEditorHostProps.Type;
 
@@ -65,7 +67,7 @@ export const DraftEditorHost = Html.component({
   init: () => null,
   update: ($, event) => $.emit(event),
   view: (h) => {
-    const { document, projectId, path, client, host, context, peek } = h.props;
+    const { document, projectId, path, client, host, context, peek, locked } = h.props;
     const editor = h.div.key('editor').class(peek ? 'docs-markdown min-w-0 flex-1' : 'docs-markdown').children(
       DocEditor(h, {
         props: {
@@ -79,6 +81,7 @@ export const DraftEditorHost = Html.component({
           client,
           host,
           canReload: true,
+          locked,
         },
         onEmit: {
           SaveStateChanged: ({ state }) => DraftEditorHostEvents.SaveStateChanged({ state }),

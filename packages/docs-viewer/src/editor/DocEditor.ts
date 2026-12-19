@@ -100,6 +100,11 @@ const SessionFields = {
   client: Schema.NullOr(DocsClientData),
   /** The save route and the optional seams (doc-editor-session.ts `DocEditorHost`). Keep its identity stable. */
   host: DocEditorHostData,
+  /**
+   * Locked: the editor is not editable and refuses every change to the doc, while links, embeds,
+   * selection and copy work. It switches in place, with no remount. Absent: unlocked.
+   */
+  locked: Schema.optionalKey(Schema.Boolean),
 };
 
 export const DocEditorProps = Schema.Struct({
@@ -533,7 +538,7 @@ export const DocEditorContentNoDeps = DocEditorContentDef.make({
               .class("mb-2 flex flex-wrap items-center gap-2 rounded-[var(--radius)] border border-status-warning-border bg-status-warning-fill p-2 text-[length:var(--ds-font-size-ui-xs)]")
               .children(
                 h.span.children("This is the newest version of the page. Your draft is kept and not saved."),
-                h.button.attr("type", "button").class(DRAFT_BUTTON).on("click", DocEditorMessage.ClickedUseDraft()).children("Use my draft"),
+                h.button.attr("type", "button").disabled(props.locked === true).class(DRAFT_BUTTON).on("click", DocEditorMessage.ClickedUseDraft()).children("Use my draft"),
                 h.button.attr("type", "button").class(DRAFT_BUTTON).on("click", DocEditorMessage.ClickedDiscardDraft()).children("Discard draft"),
               )
             : null,
@@ -548,6 +553,7 @@ export const DocEditorContentNoDeps = DocEditorContentDef.make({
             context: props.context,
             client: props.client,
             host: props.host,
+            ...(props.locked === undefined ? {} : { locked: props.locked }),
           })),
           attached && model.slash.open
             ? SlashMenuPopover(h, { key: "slash-menu", props: { session, menu: model.slash } })

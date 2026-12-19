@@ -17,6 +17,7 @@ import type { RegisteredEditor } from "./editor-registry";
 import { DocBlockPaste } from "./input/block-paste";
 import { DocAtomTyping } from "./input/atom-typing";
 import { buildDocInputRules } from "./input/input-rules";
+import { DOC_LOCK_HOST_CHANGE, DocLock } from "./input/doc-lock";
 import { DocKeymap } from "./input/keymap";
 import { VideoDropHandler, type UploadVideoAsset } from "./input/video-embed";
 import { CLOSED_LINK_EDITOR, LinkEditor, linkEditorData, sameLinkEditor, type LinkEditorData } from "./menus/link-editor";
@@ -93,6 +94,11 @@ export interface DocEditorSessionInput {
   readonly context: DocEditorNodeViewContextValue;
   readonly client: DocsClient | null;
   readonly host: DocEditorHost;
+  /**
+   * Locked: the editor is not editable and refuses every change to the doc (input/doc-lock.ts).
+   * Links, embeds, selection and copy still work. A host reseed still applies. Default false.
+   */
+  readonly locked?: boolean | undefined;
 }
 
 export interface SaveError {
@@ -179,7 +185,10 @@ const docEditorExtensions = (
   context: DocEditorNodeViewContextValue,
   nodeViewLayer: Layer.Layer<never>,
   getUploadAsset: () => UploadVideoAsset | undefined,
+  isLocked: () => boolean,
 ) => [
+  // The write fence of a locked editor: it refuses every change to the doc while locked.
+  DocLock.configure({ isLocked }),
   // StarterKit supplies the top-level `doc`/`text` nodes (its
   // `Document`/`Text`) plus the bold/italic/strike/code marks + link +
   // undo/redo — every NODE type it would otherwise register (paragraph,
@@ -350,6 +359,11 @@ export class DocEditorSession implements RegisteredEditor {
   // bound. Null whenever nothing is pending.
   private firstPendingEditAt: number | null = null;
 
+  // Locked: not editable, and DocLock refuses every change to the doc.
+  private locked: boolean;
+  // True while setEditable runs: its update event is no edit.
+  private switchingEditable = false;
+
   private menus: MenuSnapshot = { slash: CLOSED_SLASH_MENU, link: CLOSED_LINK_EDITOR, mention: CLOSED_REFERENCE_MENTION };
   private destroyed = false;
 
@@ -366,10 +380,12 @@ export class DocEditorSession implements RegisteredEditor {
     this.baseDoc = input.document;
     this.lastSeededDoc = input.document;
     this.saved = this.snapshot();
+    this.locked = input.locked === true;
     this.editor = new Editor({
       element,
-      extensions: docEditorExtensions(input.context, nodeViewLayer, () => this.input.host.uploadAsset),
+      extensions: docEditorExtensions(input.context, nodeViewLayer, () => this.input.host.uploadAsset, () => this.locked),
       content: docContent(input.document),
+      editable: !this.locked,
       editorProps: { attributes: EDITOR_ATTRIBUTES },
       onUpdate: ({ editor }) => this.onUpdate(editor),
       onTransaction: ({ editor }) => this.onTransaction(editor),
@@ -402,6 +418,7 @@ export class DocEditorSession implements RegisteredEditor {
     }
     if (next.host.onEditorReady !== prev.host.onEditorReady) next.host.onEditorReady?.(this.editor);
     if (next.document !== prev.document) this.reseed(next.document);
+    if ((next.locked === true) !== this.locked) this.setLocked(next.locked === true);
     if (next.projectId !== prev.projectId || next.documentPath !== prev.documentPath || next.client !== prev.client) {
       this.acquireToken++;
       this.syncLock();
@@ -435,7 +452,7 @@ export class DocEditorSession implements RegisteredEditor {
     this.baseDoc = document;
     this.cancelPendingAutoSave();
     this.firstPendingEditAt = null;
-    this.editor.commands.setContent(docContent(document), { emitUpdate: false });
+    this.hostSetContent(docContent(document));
     this.pmDoc = this.editor.state.doc;
     this.setDirty(false);
     // Clearing the error also UNPAUSES auto-save after a 409: the host's
@@ -481,7 +498,30 @@ export class DocEditorSession implements RegisteredEditor {
     if (!this.destroyed) this.report({ _tag: "Menus", menus: this.menus });
   }
 
+  /** Replaces the content as the host: a reseed or the save's normalization. The lock lets it through, and it is no edit. */
+  private hostSetContent(content: Record<string, unknown>): void {
+    this.editor.chain().setMeta(DOC_LOCK_HOST_CHANGE, true).setContent(content, { emitUpdate: false }).run();
+  }
+
+  /**
+   * Locks or unlocks the editor in place: no remount, and the doc, caret and scroll stay. Locking
+   * saves what is pending first (an edit made before the lock still lands), then refuses every
+   * change to the doc until unlocked.
+   */
+  private setLocked(locked: boolean): void {
+    this.locked = locked;
+    // setEditable emits an update so the node views follow it. That update changes no content.
+    this.switchingEditable = true;
+    try {
+      this.editor.setEditable(!locked);
+    } finally {
+      this.switchingEditable = false;
+    }
+    if (locked && this.dirty) void this.flush().catch(() => {});
+  }
+
   private onUpdate(editor: Editor): void {
+    if (this.switchingEditable) return;
     this.updateSeq += 1;
     this.pmDoc = editor.state.doc;
     this.setDirty(true);
@@ -679,7 +719,7 @@ export class DocEditorSession implements RegisteredEditor {
             const normalized = applyOps(liveDoc, liveFixes);
             if (normalized.ok && liveFixes.length) {
               const selection = editor.state.selection;
-              editor.commands.setContent(docContent(normalized.doc), { emitUpdate: false });
+              this.hostSetContent(docContent(normalized.doc));
               const limit = editor.state.doc.content.size;
               editor.commands.setTextSelection({ from: Math.min(selection.from, limit), to: Math.min(selection.to, limit) });
             }
@@ -767,7 +807,8 @@ export class DocEditorSession implements RegisteredEditor {
   /** A user action: the set-aside draft replaces the page, and saves with the fresh hash. */
   useKeptDraft(): void {
     const draft = this.keptDraft;
-    if (draft === null) return;
+    // A locked editor refuses the change: keep the draft until the lock ends.
+    if (draft === null || this.locked) return;
     this.keptDraft = null;
     this.changed();
     this.editor.commands.setContent(draft);
