@@ -100,6 +100,11 @@ const SessionFields = {
   client: Schema.NullOr(DocsClientData),
   /** The save route and the optional seams (doc-editor-session.ts `DocEditorHost`). Keep its identity stable. */
   host: DocEditorHostData,
+  /**
+   * Locked: the editor is not editable and refuses every change to the doc, while links, embeds,
+   * selection and copy work. It switches in place, with no remount. Absent: unlocked.
+   */
+  locked: Schema.optionalKey(Schema.Boolean),
 };
 
 export const DocEditorProps = Schema.Struct({
@@ -548,6 +553,7 @@ export const DocEditorContentNoDeps = DocEditorContentDef.make({
             context: props.context,
             client: props.client,
             host: props.host,
+            ...(props.locked === undefined ? {} : { locked: props.locked }),
           })),
           attached && model.slash.open
             ? SlashMenuPopover(h, { key: "slash-menu", props: { session, menu: model.slash } })

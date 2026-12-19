@@ -62,6 +62,13 @@ export type DraftEditorOptions = {
    * sibling with a header bar.
    */
   peekContainer?: HTMLElement;
+  /**
+   * Mounts the editor locked: it is not editable and refuses every change to the doc, typing,
+   * paste, drops, undo and node-view controls alike. Links, reference chips, app-embed Start and
+   * Stop, html frames, video, scrolling, selection and copy still work. A reseed from the server
+   * still applies. Switch it later with the handle's `setLocked`. Default false.
+   */
+  locked?: boolean;
 };
 /**
  * `flush()` saves pending edits now and resolves once every save and lock
@@ -70,7 +77,16 @@ export type DraftEditorOptions = {
  * draft-lock release have settled. Neither ever rejects: a failure is logged
  * with its reason, and callers may ignore the promise.
  */
-export type DraftEditorHandle = { reload(): Promise<void>; flush(): Promise<void>; destroy(): Promise<void> };
+export type DraftEditorHandle = {
+  reload(): Promise<void>;
+  flush(): Promise<void>;
+  destroy(): Promise<void>;
+  /**
+   * Locks or unlocks the mounted editor in place, with no remount: the doc, caret and scroll stay.
+   * Locking lets a pending edit save first, then refuses every later change until unlocked.
+   */
+  setLocked(locked: boolean): void;
+};
 
 const isAbsoluteUrl = (src: string) => /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(src);
 const reason = (error: unknown) => error instanceof Error ? error.message : String(error);
@@ -158,8 +174,10 @@ export async function mountDraftEditor(container: HTMLElement, options: DraftEdi
   };
 
   let root: { readonly setProps: (props: DraftEditorHostProps) => void } | undefined;
+  // The editor's lock (options.locked, then setLocked): it refuses every change to the doc.
+  let locked = options.locked === true;
   const render = () => {
-    if (!destroyed) root?.setProps({ ...props, document: doc });
+    if (!destroyed) root?.setProps({ ...props, document: doc, locked });
   };
 
   const applyOps = (ops: DocOp[]): Promise<DocBlockSaveResult> => Effect.runPromise(api.ops(path, ops, hash).pipe(
@@ -199,7 +217,10 @@ export async function mountDraftEditor(container: HTMLElement, options: DraftEdi
 
   const host: DocEditorHost = {
     applyOps: (ops) => track(applyOps(ops), 'save', result => result.ok ? null : result.message),
-    uploadAsset: (file) => Effect.runPromise(api.uploadVideo(path, file)).then(({ src }) => ({ src })),
+    // A locked editor refuses the change the upload is for, so it sends no upload either.
+    uploadAsset: (file) => locked
+      ? Promise.reject(new Error('The document is locked.'))
+      : Effect.runPromise(api.uploadVideo(path, file)).then(({ src }) => ({ src })),
     flushRef,
   };
   const context: DocEditorNodeViewContextValue = {
@@ -237,7 +258,7 @@ export async function mountDraftEditor(container: HTMLElement, options: DraftEdi
       ...(options.hostOwnsEscape !== undefined ? { hostOwnsEscape: options.hostOwnsEscape } : {}),
     }
     : null;
-  const props: DraftEditorHostProps = { document: doc, projectId, path, client, host, context, peek };
+  const props: DraftEditorHostProps = { document: doc, projectId, path, client, host, context, peek, locked };
 
   const onEmit = (event: DraftEditorHostEvents) => {
     switch (event._tag) {
@@ -277,6 +298,11 @@ export async function mountDraftEditor(container: HTMLElement, options: DraftEdi
         console.warn(`[docs-publish] flush for ${path} failed: ${reason(error)}`);
       }
       await settle();
+    },
+    setLocked(next) {
+      if (destroyed || next === locked) return;
+      locked = next;
+      render();
     },
     destroy() {
       if (destroying) return destroying;
