@@ -27,6 +27,7 @@ export type EditorOptions = {
   onSaveStateChange?: (state: DocEditorSaveState) => void;
   onEditorReady?: (editor: Editor) => void;
   flushRef?: { current: (() => Promise<void>) | null };
+  locked?: boolean;
 };
 
 export interface MountedEditor {
@@ -67,6 +68,7 @@ export async function mountEditor(initial: EditorOptions): Promise<MountedEditor
     client: current.client ?? null,
     host,
     canReload: current.onReloadDoc !== undefined,
+    ...(current.locked === undefined ? {} : { locked: current.locked }),
   });
   const container = document.createElement("div");
   document.body.append(container);

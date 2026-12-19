@@ -807,7 +807,8 @@ export class DocEditorSession implements RegisteredEditor {
   /** A user action: the set-aside draft replaces the page, and saves with the fresh hash. */
   useKeptDraft(): void {
     const draft = this.keptDraft;
-    if (draft === null) return;
+    // A locked editor refuses the change: keep the draft until the lock ends.
+    if (draft === null || this.locked) return;
     this.keptDraft = null;
     this.changed();
     this.editor.commands.setContent(draft);

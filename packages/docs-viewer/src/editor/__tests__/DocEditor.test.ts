@@ -602,6 +602,12 @@ describe("DocEditor save boundary", () => {
     window.dispatchEvent(leave);
     expect(leave.defaultPrevented).toBe(true);
 
+    // While locked, the draft waits: the press does nothing and the draft stays kept.
+    await view.rerender({ locked: true });
+    fireEvent.click(screen.getByRole("button", { name: "Use my draft" }));
+    expect(screen.queryByText("My precious draft")).toBeNull();
+    expect(screen.getByText(/Your draft is kept/)).toBeTruthy();
+    await view.rerender({ locked: false });
     fireEvent.click(screen.getByRole("button", { name: "Use my draft" }));
     await waitFor(() => expect(screen.getByText("My precious draft")).toBeTruthy());
     await waitFor(() => expect(screen.getByText("Unsaved changes")).toBeTruthy());

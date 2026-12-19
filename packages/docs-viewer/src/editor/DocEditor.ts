@@ -538,7 +538,7 @@ export const DocEditorContentNoDeps = DocEditorContentDef.make({
               .class("mb-2 flex flex-wrap items-center gap-2 rounded-[var(--radius)] border border-status-warning-border bg-status-warning-fill p-2 text-[length:var(--ds-font-size-ui-xs)]")
               .children(
                 h.span.children("This is the newest version of the page. Your draft is kept and not saved."),
-                h.button.attr("type", "button").class(DRAFT_BUTTON).on("click", DocEditorMessage.ClickedUseDraft()).children("Use my draft"),
+                h.button.attrs({ type: "button", disabled: props.locked === true ? true : undefined }).class(DRAFT_BUTTON).on("click", DocEditorMessage.ClickedUseDraft()).children("Use my draft"),
                 h.button.attr("type", "button").class(DRAFT_BUTTON).on("click", DocEditorMessage.ClickedDiscardDraft()).children("Discard draft"),
               )
             : null,
