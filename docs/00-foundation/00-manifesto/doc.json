@@ -40,6 +40,14 @@
         "m-trust-1",
         "m-trust-2",
         "m-trust-3",
+        "one-spoken-correction",
+        "m-bandwidth",
+        "m-forecast",
+        "m-balance-chart",
+        "m-gesture",
+        "m-decision",
+        "m-confirm",
+        "m-figures",
         "m-div",
         "m-conv-h",
         "m-conv-p1",
@@ -976,6 +984,165 @@
       "text": [
         {
           "insert": "The fix is a sharper shared handshake at the top, not a stricter reviewer at the end."
+        }
+      ],
+      "children": []
+    },
+    "one-spoken-correction": {
+      "id": "one-spoken-correction",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "One Spoken Correction"
+        }
+      ],
+      "children": []
+    },
+    "m-bandwidth": {
+      "id": "m-bandwidth",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "We build Docs to increase the bandwidth between people and AI agents.",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " That means more shared understanding per minute of your attention and per token the agent uses."
+        }
+      ],
+      "children": []
+    },
+    "m-forecast": {
+      "id": "m-forecast",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "You have $600 and want to keep at least $100 in the account. A $900 bill is due Friday. The agent expects the bank to take the money that day, so it proposes a $400 transfer by Thursday."
+        }
+      ],
+      "children": []
+    },
+    "m-balance-chart": {
+      "id": "m-balance-chart",
+      "type": "chart",
+      "props": {
+        "chartType": "line",
+        "data": {
+          "xType": "category",
+          "x": [
+            "Thursday",
+            "Friday",
+            "Monday",
+            "Tuesday"
+          ],
+          "series": [
+            {
+              "name": "Taken Friday",
+              "values": [
+                600,
+                -300,
+                700,
+                700
+              ]
+            },
+            {
+              "name": "Taken Tuesday",
+              "values": [
+                600,
+                600,
+                1600,
+                700
+              ]
+            }
+          ]
+        },
+        "focal": "Taken Tuesday",
+        "summary": "Both forecasts end at $700, but only a Friday withdrawal takes the balance below zero.",
+        "title": "Account balance without a transfer",
+        "y": {
+          "label": "Balance",
+          "unit": "USD"
+        }
+      },
+      "children": []
+    },
+    "m-gesture": {
+      "id": "m-gesture",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "You point to the dip and say, "
+        },
+        {
+          "insert": "“That comes out next Tuesday.”",
+          "attributes": {
+            "italic": true
+          }
+        },
+        {
+          "insert": " The gesture identifies the bill. Your words move the withdrawal past Monday’s $1,000 paycheck."
+        }
+      ],
+      "children": []
+    },
+    "m-decision": {
+      "id": "m-decision",
+      "type": "callout",
+      "props": {
+        "tone": "info"
+      },
+      "text": [
+        {
+          "insert": "You can skip the transfer.",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " The bill is still due Friday, so check if a late fee applies."
+        }
+      ],
+      "children": []
+    },
+    "m-confirm": {
+      "id": "m-confirm",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "You can also dictate the correction in the main thread. The agent replies there with the revised forecast and the open question about the fee. It waits for your confirmation before changing that part of the plan. Confirming one date leaves the rest of the plan open for review."
+        }
+      ],
+      "children": []
+    },
+    "m-figures": {
+      "id": "m-figures",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "See "
+        },
+        {
+          "insert": "Forecast Figures",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/20-translation-layer",
+              "section": "forecast-figures"
+            }
+          }
+        },
+        {
+          "insert": " in Translation Layer for the dated amounts behind each point on the chart."
         }
       ],
       "children": []

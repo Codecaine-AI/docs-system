@@ -20,6 +20,33 @@ Every page lives in a `doc.json` bundle whose normalized block tree follows the 
 
   - Prose checks report draft findings and enforce gates by write path and phase, as defined in Lints and Checks.
 
+## Forecast Figures
+
+In the Manifesto, the chart under One Spoken Correction shows why the withdrawal date changes the decision. Both forecasts exclude the transfer and any late fee.
+
+**Account balances before any late fee**
+
+| Day | Event | Friday withdrawal | Tuesday withdrawal |
+| --- | --- | --- | --- |
+| Thursday | Opening balance | $600 | $600 |
+| Friday | $900 bill due | −$300 | $600 |
+| Monday | $1,000 paycheck | $700 | $1,600 |
+| Tuesday | Revised $900 withdrawal | $700 | $700 |
+
+The revised forecast keeps at least $100 in the account. The agent can stop comparing transfer options and check if the biller charges a late fee after Friday.
+
+## What Each Reader Needs
+
+Put the decision, the visual that explains it and the open risk together on the top page. Keep exact figures and sources one level in. Introduce each detail page in one sentence and link to it. Link each detail page back to the figure it supports.
+
+For the decision alone, the agent can stop at the top page. To check a calculation, the agent reads the dated amounts from the source revision behind the chart. If the text omits a fact, open the full record or flag the gap.
+
+> **INFO** — Use the figures to check the balance. Inspect the image to check if the screen cuts off the fee warning.
+
+Give the agent the goal, the example, the source revision, the open risk and the next check. Mark the result as proposed, failed or verified. Keep the current facts in one place and earlier revisions available on demand.
+
+Compare the agent’s answer with the full record. Count all input tokens across the task, including images and follow-up reads.
+
 ## Live Cross-Surface Round Trip
 
 Both surfaces share one revision chain through the server write authority. Step through the interactive figure below to see a human edit, an agent write with SSE live reload, and a 409 or 423 refusal on the same paragraph block.

@@ -15,6 +15,16 @@
         "pm-mrpg8ecz-2-cir0id",
         "b-isurf-arch-grp-state",
         "b-isurf-arch-grp-auth",
+        "forecast-figures",
+        "tl-figure-link",
+        "tl-figures",
+        "tl-check-forecast",
+        "tl-reading",
+        "tl-depth",
+        "tl-record",
+        "tl-visual-check",
+        "tl-proof",
+        "tl-cost",
         "tl-roundtrip-h",
         "tl-roundtrip-lead",
         "tl-roundtrip-html",
@@ -248,6 +258,164 @@
         },
         {
           "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "forecast-figures": {
+      "id": "forecast-figures",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Forecast Figures"
+        }
+      ],
+      "children": []
+    },
+    "tl-figure-link": {
+      "id": "tl-figure-link",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "In the Manifesto, the chart under "
+        },
+        {
+          "insert": "One Spoken Correction",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "00-foundation/00-manifesto",
+              "section": "one-spoken-correction"
+            }
+          }
+        },
+        {
+          "insert": " shows why the withdrawal date changes the decision. Both forecasts exclude the transfer and any late fee."
+        }
+      ],
+      "children": []
+    },
+    "tl-figures": {
+      "id": "tl-figures",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Day",
+          "Event",
+          "Friday withdrawal",
+          "Tuesday withdrawal"
+        ],
+        "rows": [
+          [
+            "Thursday",
+            "Opening balance",
+            "$600",
+            "$600"
+          ],
+          [
+            "Friday",
+            "$900 bill due",
+            "−$300",
+            "$600"
+          ],
+          [
+            "Monday",
+            "$1,000 paycheck",
+            "$700",
+            "$1,600"
+          ],
+          [
+            "Tuesday",
+            "Revised $900 withdrawal",
+            "$700",
+            "$700"
+          ]
+        ],
+        "title": "Account balances before any late fee"
+      },
+      "children": []
+    },
+    "tl-check-forecast": {
+      "id": "tl-check-forecast",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The revised forecast keeps at least $100 in the account. The agent can stop comparing transfer options and check if the biller charges a late fee after Friday."
+        }
+      ],
+      "children": []
+    },
+    "tl-reading": {
+      "id": "tl-reading",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "What Each Reader Needs"
+        }
+      ],
+      "children": []
+    },
+    "tl-depth": {
+      "id": "tl-depth",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Put the decision, the visual that explains it and the open risk together on the top page. Keep exact figures and sources one level in. Introduce each detail page in one sentence and link to it. Link each detail page back to the figure it supports."
+        }
+      ],
+      "children": []
+    },
+    "tl-record": {
+      "id": "tl-record",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "For the decision alone, the agent can stop at the top page. To check a calculation, the agent reads the dated amounts from the source revision behind the chart. If the text omits a fact, open the full record or flag the gap."
+        }
+      ],
+      "children": []
+    },
+    "tl-visual-check": {
+      "id": "tl-visual-check",
+      "type": "callout",
+      "props": {
+        "tone": "info"
+      },
+      "text": [
+        {
+          "insert": "Use the figures to check the balance. Inspect the image to check if the screen cuts off the fee warning."
+        }
+      ],
+      "children": []
+    },
+    "tl-proof": {
+      "id": "tl-proof",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Give the agent the goal, the example, the source revision, the open risk and the next check. Mark the result as proposed, failed or verified. Keep the current facts in one place and earlier revisions available on demand."
+        }
+      ],
+      "children": []
+    },
+    "tl-cost": {
+      "id": "tl-cost",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Compare the agent’s answer with the full record. Count all input tokens across the task, including images and follow-up reads."
         }
       ],
       "children": []

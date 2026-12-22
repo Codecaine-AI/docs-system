@@ -162,7 +162,9 @@ const mirrored = (board: Board) => valid({
 })
 
 describe("the lighting panel is scored by fact, whichever way the writer draws it", () => {
-  const fails = (_name: string, board: Board, broken: string[]) => expect(failed(board)).toEqual(broken)
+  const fails = (_name: string, board: Board, broken: string[]) => {
+    expect(failed(board)).toEqual(broken)
+  }
   describe("the five boards of the scorer audit", () => void test.each(audited)("%s", fails))
   describe("a label or a mark can vary where the meaning stays the same", () => void test.each(varied)("%s", fails))
   describe("each drawing error fails the facts that it breaks", () => void test.each(wrong)("%s", fails))
@@ -278,7 +280,9 @@ describe("the same rules score boards of other subjects", () => {
   test.each<[string, Side]>([
     ["sc-darkroom-slot", "A"], ["sc-darkroom-slot", "B"], ["sc-seed-loan-renewal", "A"], ["sc-seed-loan-renewal", "B"],
     ["sc-kiln-fault", "A"], ["sc-kiln-fault", "B"], ["sc-help-request-end", "A"], ["sc-help-request-end", "B"], ["sc-pump-lockout", "A"],
-  ])("%s, version %s, shows every fact of its subject", (subject, side) => expect(broken(subject, reviewed(subject, side))).toEqual([]))
+  ])("%s, version %s, shows every fact of its subject", (subject, side) => {
+    expect(broken(subject, reviewed(subject, side))).toEqual([])
+  })
 
   test("the bracket convention holds for the direct wire and never for the decision", () => {
     const convention: BoardRule = { ...slot, expect: "direct-guard", from: "Pending", to: "Booked", guard: "day free" }
@@ -293,7 +297,9 @@ describe("the same rules score boards of other subjects", () => {
     ["a wire out of the final state", "sc-kiln-fault", "B", [wire("cooling", "firing", "Relight")], ["terminal"]],
     ["a renewal that leaves Overdue", "sc-seed-loan-renewal", "B", [cut("renew"), wire("late", "out", "Renew")], ["exits"]],
     ["a wire past the required state", "sc-pump-lockout", "A", [wire("locked", "standby", "Skip priming")], ["no-shortcut", "exits"]],
-  ])("%s", (_name, subject, side, edits, facts) => expect(broken(subject, draw(reviewed(subject, side), ...edits))).toEqual(facts))
+  ])("%s", (_name, subject, side, edits, facts) => {
+    expect(broken(subject, draw(reviewed(subject, side), ...edits))).toEqual(facts)
+  })
 })
 
 type StateRule = Extract<BoardRule, { family: "state-machine" }>
