@@ -265,6 +265,7 @@ export type GuidanceTopic = { topic: string; title: string; covers: string; text
 const standardsTopic = (bundle: string): string => `standards-${bundle.slice(bundle.lastIndexOf("/") + 1).replace(/^\d+-/, "")}`;
 /** Cover lines for standards that need more than the default "<title> standard." line. */
 const STANDARDS_COVERS: Readonly<Record<string, string>> = {
+  "10-system-design/10-doc-standards/10-structure": "Page structure and depth. See which facts to keep beside a decision and when to link to a child page for details.",
   "10-system-design/10-doc-standards/40-layout-patterns": "Layout patterns standard. Read when starting or reorganizing a corpus.",
   "10-system-design/10-doc-standards/50-code-mapping": "Optional code mapping standard. Read when linking docs directly to repo-relative source files, symbols, or lines.",
 };

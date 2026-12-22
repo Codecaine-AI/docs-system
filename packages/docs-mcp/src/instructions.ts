@@ -5,11 +5,12 @@
  * Pi loads this file under Node, so it imports nothing.
  */
 export const INSTRUCTIONS = [
-  "Use the Docs tools to read and edit a Docs System corpus. Never write doc.json or sidecars directly.",
-  "Call docs_capabilities first for project ids. Call docs_begin to start editing; it returns task_id and your compact XML authoring guide.",
-  "Answer the reader’s main question first. State prerequisites before action. Keep checks and recovery with each step. Draw routes with canvas and exchanges with sequence.",
-  "Choose a typed block from docs_begin. For its card before writing, call docs_guidance with task_id and component.",
-  "Edit through typed tools with task_id and the docs_read hash. Fix issues when ok is false.",
-  "Run docs_check with task_id on each changed page before you report.",
-  "After context compaction, call docs_begin again to refresh the authoring guide.",
+  "Use Docs tools for Docs System pages. Never edit doc.json or sidecars directly.",
+  "Call docs_capabilities first for project IDs. Call docs_begin to edit. It returns task_id and the XML authoring guide.",
+  "Answer the reader’s main question first. State prerequisites before action. Keep checks and recovery with each step.",
+  "Keep the decision, useful visuals and any risk together. Link to child pages when supporting data obscures the answer.",
+  "Choose a typed block from docs_begin. Draw routes with canvas and exchanges with sequence. Get cards via docs_guidance with task_id and component.",
+  "Use typed tools with task_id and the docs_read hash. Fix issues when ok is false.",
+  "Run docs_check with task_id on each changed page before reporting.",
+  "After compaction, call docs_begin again to refresh the guide.",
 ].join("\n");

@@ -17,6 +17,11 @@
         "b-sub-ladder-lead-5",
         "b-struct-ladder-stack",
         "b-struct-profile-pointer",
+        "b-struct-reader-task",
+        "b-struct-reader-questions",
+        "b-struct-reader-decision",
+        "b-struct-forecast",
+        "b-struct-reader-links",
         "b-struct-folders-heading-12",
         "b-struct-rule-lead",
         "b-struct-bundle-13",
@@ -250,6 +255,90 @@
         },
         {
           "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "b-struct-reader-task": {
+      "id": "b-struct-reader-task",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "What Belongs on the Top Page"
+        }
+      ],
+      "children": []
+    },
+    "b-struct-reader-questions": {
+      "id": "b-struct-reader-questions",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "What must someone reading this document or plan understand, decide or do? What else must an agent know to reproduce or audit the result? If one short page answers both questions, keep it whole."
+        }
+      ],
+      "children": []
+    },
+    "b-struct-reader-decision": {
+      "id": "b-struct-reader-decision",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Keep the decision, the visual that explains it and any open risk together on the top page. Include the numbers that change the decision. When agents use detailed tables, exact inputs and sources mainly for verification, group them by topic on linked child pages."
+        }
+      ],
+      "children": []
+    },
+    "b-struct-forecast": {
+      "id": "b-struct-forecast",
+      "type": "file-tree",
+      "props": {
+        "entries": [
+          {
+            "path": "10-forecast/",
+            "note": "Skip the $400 transfer. Check for a late fee."
+          },
+          {
+            "path": "10-forecast/doc.json",
+            "note": "Chart how a Tuesday withdrawal keeps at least $100 on hand."
+          },
+          {
+            "path": "10-forecast/10-balances/",
+            "note": "Reproduce the chart from the daily balance table."
+          },
+          {
+            "path": "10-forecast/20-bill/",
+            "note": "Check the source for the $900 withdrawal on Tuesday."
+          }
+        ]
+      },
+      "children": []
+    },
+    "b-struct-reader-links": {
+      "id": "b-struct-reader-links",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Explain the purpose of each child page in one sentence as you link to it. Link each child back to the specific figure or decision it supports. See "
+        },
+        {
+          "insert": "What Each Reader Needs",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/20-translation-layer",
+              "section": "what-each-reader-needs"
+            }
+          }
+        },
+        {
+          "insert": " for how an agent checks the forecast."
         }
       ],
       "children": []

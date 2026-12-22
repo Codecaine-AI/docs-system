@@ -52,6 +52,7 @@ describe("cp4 · Text, Page Checks, and 4-Layer XML Guidance", () => {
     }
     // Always-on prompt stays under 800 bytes and 12 lines (mcp.test.ts invariant)
     expect(INSTRUCTIONS).toMatch(/reader’s main question.*prerequisites.*checks and recovery/);
+    expect(INSTRUCTIONS).toMatch(/decision.*visual.*risk.*child pages/i);
     expect(INSTRUCTIONS.split("\n").length).toBeLessThanOrEqual(12);
     expect(Buffer.byteLength(INSTRUCTIONS, "utf8")).toBeLessThanOrEqual(800);
   });
@@ -158,7 +159,13 @@ describe("cp4 · Text, Page Checks, and 4-Layer XML Guidance", () => {
       const begin = await service.call(workspace, "docs_begin", {});
       expect(begin.isError).toBeUndefined();
       const taskId = String(begin.structuredContent!.task_id);
-      expect(String(begin.structuredContent!.authoring_guide)).toContain("<docs_authoring_guide>");
+      const guide = String(begin.structuredContent!.authoring_guide);
+      expect(guide).toContain("<docs_authoring_guide>");
+      // Writers get the judgment call before they open any optional reference or create a page.
+      expect(guide).toMatch(/top page.*visual.*risk/i);
+      expect(guide).toMatch(/keep.*values.*decision/i);
+      expect(guide).toMatch(/child pages.*link back/i);
+      expect(guide).toContain("standards-structure");
 
       // Create and insert a code block WITHOUT calling docs_guidance(style) first
       const created = await service.call(workspace, "docs_create", {
