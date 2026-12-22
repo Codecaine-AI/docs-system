@@ -40,6 +40,21 @@ L4 Leaf [max] — Maximum-depth leaf bundle under a split L3 sub-bundle
 
 Each corpus declares one L1 organizing axis under Layout Patterns, and code-bound corpora link owning pages directly to source files under optional Code Mapping.
 
+## What Belongs on the Top Page
+
+What must someone reading this document or plan understand, decide or do? What else must an agent know to reproduce or audit the result? If one short page answers both questions, keep it whole.
+
+Keep the decision, the visual that explains it and any open risk together on the top page. Include the numbers that change the decision. When agents use detailed tables, exact inputs and sources mainly for verification, group them by topic on linked child pages.
+
+```
+10-forecast/  # Skip the $400 transfer. Check for a late fee.
+├── 10-balances/  # Reproduce the chart from the daily balance table.
+├── 20-bill/  # Check the source for the $900 withdrawal on Tuesday.
+└── doc.json  # Chart how a Tuesday withdrawal keeps at least $100 on hand.
+```
+
+Explain the purpose of each child page in one sentence as you link to it. Link each child back to the specific figure or decision it supports. See What Each Reader Needs for how an agent checks the forecast.
+
 ## The Rule
 
 Five rules govern how bundles form, split, and stay valid across every corpus.
