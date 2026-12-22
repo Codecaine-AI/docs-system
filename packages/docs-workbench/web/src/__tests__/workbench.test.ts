@@ -147,7 +147,9 @@ describe("workbench shell", () => {
       expect(docPage()).toBe("10-guide");
     });
     window.location.hash = "#/20-other";
-    await waitFor(() => expect(docPage()).toBe("20-other"));
+    await waitFor(() => {
+      expect(docPage()).toBe("20-other");
+    });
   });
 
   it("opens the route selected after boot but before the hash listener starts", async () => {
@@ -158,7 +160,9 @@ describe("workbench shell", () => {
     window.location.hash = "#/20-other";
     await changed;
     await renderApp(boot);
-    await waitFor(() => expect(docPage()).toBe("20-other"));
+    await waitFor(() => {
+      expect(docPage()).toBe("20-other");
+    });
   });
 
   it("renders a legacy overview route and replaces its hash with the section route", async () => {
