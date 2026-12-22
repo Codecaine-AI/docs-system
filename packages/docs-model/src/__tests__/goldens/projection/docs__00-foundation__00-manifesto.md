@@ -128,6 +128,31 @@ Working with AI every day depends on a two-way handshake of understanding. Trust
 
   - The fix is a sharper shared handshake at the top, not a stricter reviewer at the end.
 
+## One Spoken Correction
+
+**We build Docs to increase the bandwidth between people and AI agents.** That means more shared understanding per minute of your attention and per token the agent uses.
+
+You have $600 and want to keep at least $100 in the account. A $900 bill is due Friday. The agent expects the bank to take the money that day, so it proposes a $400 transfer by Thursday.
+
+**Chart: Account balance without a transfer** (line, focal Taken Tuesday)
+
+Both forecasts end at $700, but only a Friday withdrawal takes the balance below zero.
+
+| x | Taken Friday | Taken Tuesday |
+| --- | --- | --- |
+| Thursday | 600 | 600 |
+| Friday | -300 | 600 |
+| Monday | 700 | 1600 |
+| Tuesday | 700 | 700 |
+
+You point to the dip and say, *“That comes out next Tuesday.”* The gesture identifies the bill. Your words move the withdrawal past Monday’s $1,000 paycheck.
+
+> **INFO** — **You can skip the transfer.** The bill is still due Friday, so check if a late fee applies.
+
+You can also dictate the correction in the main thread. The agent replies there with the revised forecast and the open question about the fee. It waits for your confirmation before changing that part of the plan. Confirming one date leaves the rest of the plan open for review.
+
+See Forecast Figures in Translation Layer for the dated amounts behind each point on the chart.
+
 ---
 
 ## The Conviction
