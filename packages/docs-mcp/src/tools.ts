@@ -11,6 +11,7 @@ import {
   ACTION_REGISTRY, ALL_COMPONENTS, DOC_BLOCK_TYPES, docsCheckOutputSchema, emptyStateFor, mutationEnvelopeSchema, stateFor, valueErrorMessage,
   type DocDocument, type DocOp, type ComponentAction, type Issue,
 } from "@codecaine-ai/docs-model";
+import { applyOps } from "@codecaine-ai/docs-model/doc-ops";
 import { inlineToDelta } from "@codecaine-ai/docs-model/markdown-to-delta";
 import { lintDocument } from "@codecaine-ai/docs-model/lint";
 import { judgedStyleGate, styleGate, touchedBlockIds, type JudgmentEngine } from "./lint-feedback";
@@ -45,6 +46,7 @@ import {
   JUDGE_CHECKS, JudgeClient, PendingBlockTracker, buildJudgeBlockInput, type JudgeCheck,
 } from "@codecaine-ai/docs-server/judge";
 import { LazyChromiumRenderer } from "./chromium-renderer";
+import { actionToolName, missingPageHint, unknownActionHint } from "./next-call";
 
 export type DocsToolContent = { type: "text"; text: string } | { type: "image"; data: string; mimeType: string };
 export interface DocsToolResult {
@@ -188,6 +190,21 @@ const confine = (root: string, absolutePath: string): Effect.Effect<void, ToolRe
   const checked = checkDocsPath(root, absolutePath, "read");
   return checked.ok ? Effect.void : Effect.fail(new ToolRefused({ message: checked.detail, status: 400 }));
 };
+/** The doc.json of the page at `path`. Refused when a tool may not open the page or one of its sidecars. */
+const confineBundle = Effect.fn("docs.tools.confineBundle")(function* (root: string, path: string) {
+  const file = resolveDocBundleJsonPath(root, path);
+  if (!file) return yield* new ToolRefused({ message: "Invalid docs bundle path.", status: 400 });
+  yield* confine(root, file);
+  yield* confine(root, resolve(dirname(file), "annotations.json"));
+  yield* confine(root, resolve(dirname(file), "proposals.json"));
+  return file;
+});
+/** True when docs_read would open a page at `path`: the page exists and no path rule refuses it. */
+const isReadablePage = (root: string, path: string): Promise<boolean> =>
+  Effect.runPromise(confineBundle(root, path).pipe(
+    Effect.flatMap((file) => Effect.promise(() => docsFs(root).exists(file))),
+    Effect.catchTag("ToolRefused", () => Effect.succeed(false)),
+  ));
 /** Promise facade of confine for the tool runs. It rejects with ToolRefused. */
 const confined = (root: string, absolutePath: string): Promise<void> => Effect.runPromise(confine(root, absolutePath));
 
@@ -351,11 +368,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
       return store;
     }
     if (typeof args.path === "string") {
-      const path = resolveDocBundleJsonPath(root, args.path);
-      if (!path) return yield* new ToolRefused({ message: "Invalid docs bundle path.", status: 400 });
-      yield* confine(root, path);
-      yield* confine(root, resolve(dirname(path), "annotations.json"));
-      yield* confine(root, resolve(dirname(path), "proposals.json"));
+      yield* confineBundle(root, args.path);
     }
     return store;
   });
@@ -527,6 +540,18 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
   function taskBaselineOf(write: DocWrite, path: string): DocDocument | null | undefined {
     return write.ctx.taskId ? context.taskBaselines?.get(write.ctx.taskId, baselineKey(write.project, path)) : undefined;
   }
+  /** Adds the actions of the target block to an "Unknown component action" refusal. Any other result passes through. */
+  function nameKnownActions(result: Record<string, any>, prior: DocDocument | null | undefined, ops: DocOp[]): Record<string, any> {
+    if (result.ok || !prior || result.issues?.[0]?.path !== "$.op.action") return result;
+    const index = ops.findIndex((op) => op.type === "componentAction" && !ACTION_REGISTRY.has(op.action));
+    const op = ops[index];
+    if (op?.type !== "componentAction") return result;
+    // An earlier op of the same batch can insert the target block.
+    const reached = applyOps(prior, ops.slice(0, index), () => randomUUID());
+    if (!reached.ok) return result;
+    const [issue, ...rest] = result.issues;
+    return { ...result, issues: [{ ...issue, message: `${issue.message} ${unknownActionHint(op.blockId, reached.doc.blocks[op.blockId], op.action)}` }, ...rest] };
+  }
   async function apply(
     store: DocsStore,
     args: Record<string, any>,
@@ -539,7 +564,8 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
       return failure("Sidecar actions require their typed component tool and expected_component_hash; they cannot be mixed into a document batch.");
     }
     const prior = before ?? await priorDoc(store, args.path);
-    return applied(store, args.path, await store.applyDocOps(args.path, ops, args.expected_hash), { ctx, project: args.project, before: prior, ops }, { tokens });
+    const result = nameKnownActions(await store.applyDocOps(args.path, ops, args.expected_hash), prior, ops);
+    return applied(store, args.path, result, { ctx, project: args.project, before: prior, ops }, { tokens });
   }
   async function component(store: DocsStore, args: Record<string, any>) {
     const doc = await store.docGet(args.path);
@@ -622,7 +648,9 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
     }),
     tool("docs_read", "Read the document, rendered markdown, stable block IDs, revision hash, and current writing findings. Use its hash as expected_hash on every edit.", obj(target), async (args, store) => {
       const result = await store.docGet(args.path);
-      return result.ok ? { ...result, expected_hash: result.hash, lint: lintDocument(result.doc, { phase: "complete" }) } : result;
+      if (result.ok) return { ...result, expected_hash: result.hash, lint: lintDocument(result.doc, { phase: "complete" }) };
+      if (result.status !== 404) return result;
+      return { ...result, detail: `${result.detail}. ${await missingPageHint(store.docsRoot, args.path, (path) => isReadablePage(store.docsRoot, path))}` };
     }, { rootBundleSelector: true }),
     tool("docs_check", "Run final document validation and writing checks. Returns the same base envelope (ok, hash, issues) plus advisory for non-blocking issues. Include task_id to gate on issues this task introduced.", obj(target), async (args, store, ctx) => {
       const result = await store.docGet(args.path);
@@ -1062,7 +1090,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
   for (const bundle of ALL_COMPONENTS) for (const action of bundle.actions as readonly ComponentAction[]) {
     const forwarded = "forward" in action;
     if (forwarded && action.forward.authority !== "canvas" && action.forward.authority !== "sequence") continue;
-    const name = `docs_${action.action.replaceAll("-", "_").replace(".", "_").replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`)}`;
+    const name = actionToolName(action.action);
     tools.push(tool(name, `${action.description} Applies immediately to ${action.blockType}. ${forwarded ? "Read docs_component_read first for both revision hashes." : "Use the current docs_read hash."}`,
       // Linked development packages may resolve separate TypeBox declarations;
       // their runtime schemas use the same Symbol.for markers.
