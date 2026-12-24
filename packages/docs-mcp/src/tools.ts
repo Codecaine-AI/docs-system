@@ -547,7 +547,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
     const op = ops[index];
     if (op?.type !== "componentAction") return result;
     // An earlier op of the same batch can insert the target block.
-    const reached = applyOps(prior, ops.slice(0, index));
+    const reached = applyOps(prior, ops.slice(0, index), () => randomUUID());
     if (!reached.ok) return result;
     const [issue, ...rest] = result.issues;
     return { ...result, issues: [{ ...issue, message: `${issue.message} ${unknownActionHint(op.blockId, reached.doc.blocks[op.blockId], op.action)}` }, ...rest] };

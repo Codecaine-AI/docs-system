@@ -75,6 +75,9 @@ describe("direct Docs MCP tools", () => {
       }
       await mkdir(join(roots.a, "guide/04-setup-notes"), { recursive: true });
       await symlink(join(roots.b, "page"), join(roots.a, "guide/05-setup-link"));
+      await mkdir(join(roots.a, ".drafts/plan"), { recursive: true });
+      await writeFile(join(roots.a, ".drafts/plan/doc.json"), serializeDocDocument(fixture));
+      await symlink(join(roots.a, ".drafts"), join(roots.a, "alias"));
       await writeFile(join(roots.a, "codecaine.docs.json"), JSON.stringify({ name: "a", docsRoot: ".", exclude: ["guide/03-private-setup/**"] }));
     });
     const none = "No page has a close path. Find it with docs_tree or docs_search.";
@@ -89,6 +92,7 @@ describe("direct Docs MCP tools", () => {
       ["with a misspelled name", "guide/refrence", 'Closest pages: "guide/10-reference".'],
       ["with no close name", "guide/zzz", none],
       ["inside a folder the tree never lists", ".changesets/setup", none],
+      ["inside a link to a folder the tree never lists", "alias/plans", none],
     ])("%s", async (_, path, hint) => {
       const missing = await read("a", path);
       expect(missing).toMatchObject({ ok: false, status: 404, detail: `Doc bundle not found: ${path}. ${hint}` });
@@ -111,6 +115,14 @@ describe("direct Docs MCP tools", () => {
     expect(refused).toMatchObject({ ok: false, status: 400, issues: [{ path: "$.op.action" }] });
     expect(refused.issues[0].message).toStartWith(`Unknown component action: "${action}". ${hint}`);
     expect((await read()).hash).toBe(before.hash);
+  });
+
+  test("an unknown component action names the actions of the block after a split in the same batch", async () => {
+    const refused = await call("docs_apply_ops", { path: "page", expected_hash: (await read()).hash, ops: [
+      { type: "splitBlock", blockId: "p", offset: 3 },
+      { type: "componentAction", blockId: "table", action: "update_cell", params: {} },
+    ] });
+    expect(refused.issues[0].message).toStartWith('Unknown component action: "update_cell". Closest actions for "structured-table": "structured-table.updateCell", ');
   });
 
   test("rejects a stale hash and admits only one concurrent writer", async () => {

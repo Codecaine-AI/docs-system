@@ -51,7 +51,10 @@ async function nearbyPages(docsRoot: string, path: string, isPage: (path: string
 
   const walk = fs.listingWalk();
   const childPages = async (folder: string, wanted: string | undefined) => {
-    const names = (await walk.list(folder)).entries.filter((entry) => entry.isDirectory() && !isUnlisted(entry.name)).map((entry) => entry.name);
+    const listed = await walk.list(folder);
+    // A folder reached through a link is not in the docs tree, and the link can lead to a hidden folder.
+    if (listed.rel !== listed.canonicalRel) return { pages: [], same: undefined };
+    const names = listed.entries.filter((entry) => entry.isDirectory() && !isUnlisted(entry.name)).map((entry) => entry.name);
     const ranked = names
       .map((name) => ({ name, path: folder ? `${folder}/${name}` : name, score: wanted === undefined ? 1 : closeness(wanted, name) }))
       .filter((child) => child.score >= CLOSE_ENOUGH)
