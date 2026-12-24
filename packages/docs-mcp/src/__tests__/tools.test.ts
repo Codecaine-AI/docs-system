@@ -65,6 +65,54 @@ describe("direct Docs MCP tools", () => {
     expect(await readFile(join(roots.a, "page/doc.json"), "utf8")).toBe(before);
   });
 
+  describe("a missing page names the readable pages near it", () => {
+    beforeEach(async () => {
+      const pages = ["guide/01-intro", "guide/02-setup", "guide/02-setup/01-install", "guide/03-private-setup", "guide/10-reference",
+        "bare/02-second", "bare/10-tenth", "bare/01-group/only", "many/1", "many/2", "many/3", "many/4", "many/5", "many/6"];
+      for (const page of pages) {
+        await mkdir(join(roots.a, page), { recursive: true });
+        await writeFile(join(roots.a, page, "doc.json"), serializeDocDocument(fixture));
+      }
+      await mkdir(join(roots.a, "guide/04-setup-notes"), { recursive: true });
+      await symlink(join(roots.b, "page"), join(roots.a, "guide/05-setup-link"));
+      await writeFile(join(roots.a, "codecaine.docs.json"), JSON.stringify({ name: "a", docsRoot: ".", exclude: ["guide/03-private-setup/**"] }));
+    });
+    const none = "No page has a close path. Find it with docs_tree or docs_search.";
+    test.each([
+      // Not named: an excluded page, a folder without a page, a link out of the docs root.
+      ["without its number prefix", "guide/setup", 'Closest pages: "guide/02-setup".'],
+      ["as a doc.json path", "guide/setup/doc.json", 'Closest pages: "guide/02-setup".'],
+      ["below a folder without its number prefix", "guide/setup/install", 'Closest pages: "guide/02-setup/01-install", "guide/02-setup".'],
+      ["as a folder that has only child pages", "bare", 'Closest pages: "bare/02-second", "bare/10-tenth".'],
+      ["as such a folder without its number prefix", "bare/group", 'Closest pages: "bare/01-group/only".'],
+      ["as a folder of more than 5 pages", "many", 'Closest pages: "many/1", "many/2", "many/3", "many/4", "many/5".'],
+      ["with a misspelled name", "guide/refrence", 'Closest pages: "guide/10-reference".'],
+      ["with no close name", "guide/zzz", none],
+      ["inside a folder the tree never lists", ".changesets/setup", none],
+    ])("%s", async (_, path, hint) => {
+      const missing = await read("a", path);
+      expect(missing).toMatchObject({ ok: false, status: 404, detail: `Doc bundle not found: ${path}. ${hint}` });
+    });
+  });
+
+  test.each([
+    ["the closest actions of the block, best first", "table", "update_cell", 'Closest actions for "structured-table": "structured-table.updateCell", '],
+    ["the actions of a block the same batch inserted", "tree", "addRow", 'Closest actions for "file-tree": "file-tree.addEntry", '],
+    ["the typed tools of a sidecar block", "board", "updateObject", '"board" is a "canvas", edited through its own tools: "docs_canvas_update_object", '],
+    ["that the block has no actions", "p", "updateCell", '"p" is a "paragraph", which has no component actions.'],
+    ["that the block does not exist", "ghost", "updateCell", 'componentAction target "ghost" does not exist.'],
+  ])("an unknown component action names %s, and writes nothing", async (_, blockId, action, hint) => {
+    const before = await read();
+    const refused = await call("docs_apply_ops", { path: "page", expected_hash: before.hash, ops: [
+      { type: "insertBlock", blockId: "tree", parentId: "root", index: 2, blockType: "file-tree", props: { entries: [{ path: "a.ts" }] } },
+      { type: "insertBlock", blockId: "board", parentId: "root", index: 3, blockType: "canvas", props: { src: "board.canvas.json" } },
+      { type: "componentAction", blockId, action, params: {} },
+    ] });
+    expect(refused).toMatchObject({ ok: false, status: 400, issues: [{ path: "$.op.action" }] });
+    expect(refused.issues[0].message).toStartWith(`Unknown component action: "${action}". ${hint}`);
+    expect((await read()).hash).toBe(before.hash);
+  });
+
   test("rejects a stale hash and admits only one concurrent writer", async () => {
     const before = await read();
     const results = await Promise.all(["First edit.", "Second edit."].map((markdown) => call("docs_write_text", { path: "page", blockId: "p", expected_hash: before.hash, markdown })));
