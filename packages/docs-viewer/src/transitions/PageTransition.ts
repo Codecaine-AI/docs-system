@@ -78,7 +78,8 @@ export const RunPageTransition = Mount.makeStream(
             state.cancelOut?.();
             state.cancelOut = null;
             if (pageKey === displayedKey) {
-              if (!first && (phase === "out" || phase === "wait")) send(PageTransitionMessage.ReturnedToPage());
+              // `phase` can lag a StartedFadeOut still in the queue, so the update decides if there is a fade to end.
+              if (!first) send(PageTransitionMessage.ReturnedToPage());
             } else {
               send(PageTransitionMessage.StartedFadeOut());
               state.cancelOut = runPageFade(node, "out", () => send(PageTransitionMessage.FinishedFadeOut()));
