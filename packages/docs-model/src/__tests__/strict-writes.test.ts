@@ -284,6 +284,14 @@ describe("strict component-state writes", () => {
     expect(undone.doc).toEqual(original);
   });
 
+  it("removes a prop set to null, and undo restores a stored legacy null", () => {
+    const original = docWith("heading", { level: 2, legacy: null });
+    const updated = applyOps(original, [{ type: "updateBlock", blockId: "target", props: { level: null, legacy: null } }]);
+    expect(updated.ok && updated.doc.blocks.target!.props).toEqual({});
+    const undone = updated.ok && applyOps(updated.doc, updated.inverse, undefined, { validateProps: false });
+    expect(undone && undone.ok && undone.doc).toEqual(original);
+  });
+
   describe("legacy props during inverse replay", () => {
     function expectUndoOnlyExemption(
       original: DocDocument,

@@ -501,9 +501,8 @@ export function pmToDoc(pmDoc: PMNode, baseDoc: DocDocument, idFactory: DocIdFac
   // real TipTap Editor drops docToPM's root-only blockProps/rootType attrs
   // when it materializes its schema. The root is invisible container state,
   // not an editor surface: preserve its metadata from the baseline whenever
-  // those attrs are absent. Otherwise diffToOps emits an undefined-valued
-  // cleanup patch; JSON transport erases that sentinel into `props: {}` and
-  // strict writes reject every ordinary keystroke against legacy root props.
+  // those attrs are absent. Otherwise diffToOps emits a patch that removes
+  // every root prop on any ordinary keystroke.
   const rootProps = isRecord(rootAttrs.blockProps)
     ? joinPropsFromNode(rootType, rootAttrs)
     : { ...baseRoot.props };
@@ -872,7 +871,7 @@ export function diffToOps(
   return ops;
 }
 
-/** Builds an `updateBlock`-style shallow-merge props patch: keys removed in `next` become `undefined` (doc-ops.ts's delete-key convention). */
+/** Builds an `updateBlock`-style shallow-merge props patch: keys removed in `next` become `null`, doc-ops.ts's delete-key marker that JSON keeps. */
 function mergePatch(
   prev: Record<string, unknown>,
   next: Record<string, unknown>,
@@ -882,7 +881,7 @@ function mergePatch(
     if (!deepEqual(prev[key], next[key])) patch[key] = next[key];
   }
   for (const key of Object.keys(prev)) {
-    if (!(key in next)) patch[key] = undefined;
+    if (!(key in next)) patch[key] = null;
   }
   return patch;
 }

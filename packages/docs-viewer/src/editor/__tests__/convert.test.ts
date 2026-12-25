@@ -597,6 +597,19 @@ describe("convert: corrupted clipboard payloads never reach the doc", () => {
   });
 });
 
+it("a removed prop stays removed after the batch crosses the JSON wire", () => {
+  const doc = loadFixture();
+  doc.blocks["li-b"] = { ...doc.blocks["li-b"]!, props: { checked: true } };
+  const edited = structuredClone(doc);
+  edited.blocks["li-b"]!.props = { ordered: false };
+  delete edited.blocks["code-1"]!.props.language;
+
+  const applied = applyOps(doc, JSON.parse(JSON.stringify(diffToOps(doc, edited))));
+  expect(applied.ok && applied.doc.blocks).toEqual(edited.blocks);
+  const undone = applied.ok && applyOps(applied.doc, applied.inverse, undefined, { validateProps: false });
+  expect(undone && undone.ok && undone.doc.blocks).toEqual(doc.blocks);
+});
+
 describe("diffToOps batches apply in order", () => {
   type Tree = { [id: string]: Tree };
 

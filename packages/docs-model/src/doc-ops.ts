@@ -49,8 +49,9 @@ export type DocOp =
       type: "updateBlock";
       blockId: string;
       /**
-       * Shallow-merge patch. A key explicitly set to `undefined` removes that
-       * prop. The block id is never touched.
+       * Shallow-merge patch. A key explicitly set to `null` or `undefined`
+       * removes that prop. JSON drops an `undefined` key, so an op that is
+       * sent must use `null`. The block id is never touched.
        */
       props?: Record<string, unknown>;
       /** Replaces block text when provided; `null` clears it. */
@@ -293,7 +294,9 @@ export function applyOp(
         for (const [key, patchValue] of Object.entries(op.props)) {
           touchedProps = true;
           inversePatch[key] = key in block.props ? block.props[key] : undefined;
-          if (patchValue === undefined) {
+          // No block state has a top-level null prop, so null is a removal.
+          // An undo replay still puts back a null that an old page stored.
+          if (patchValue === undefined || (patchValue === null && options?.validateProps !== false)) {
             delete next.props[key];
           } else {
             next.props[key] = patchValue;
