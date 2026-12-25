@@ -128,6 +128,11 @@ export function flushCellEdit(table: Element | null): FlushedCellEdit | null {
   return table === null ? null : TABLES.get(table)?.flush() ?? null;
 }
 
+/** The edits of this table's cells that its data does not have yet. No cell loses its focus. */
+export function takePendingCellEdits(table: Element | null): FlushedCellEdit[] {
+  return table === null ? [] : TABLES.get(table)?.takePending() ?? [];
+}
+
 /** Run `callback` when the main thread is idle; returns a cancel function. */
 function scheduleIdle(callback: () => void): () => void {
   const requestIdle = globalThis.requestIdleCallback;
@@ -333,6 +338,8 @@ export interface CellEditors {
    */
   readonly sync: (data: TableData, afterHistory?: boolean) => void;
   readonly flush: () => FlushedCellEdit | null;
+  /** Every edit the grid's data does not have yet, typed or committed. The cells keep their focus. */
+  readonly takePending: () => FlushedCellEdit[];
   readonly destroy: () => void;
 }
 
@@ -408,6 +415,12 @@ class Cell {
     if (tableCellEquals(next, this.value)) return null;
     this.value = next;
     return next;
+  }
+
+  /** The committed value when the grid has not given it back yet, with the live editor's content taken in. */
+  takeUndrawn(): TableCell | null {
+    this.takePending();
+    return tableCellEquals(this.value, this.given) ? null : this.value;
   }
 
   commit() {
@@ -755,6 +768,11 @@ export function attachCellEditors(
       active.blur();
       return value === null ? null : { row: cell.row, col: cell.col, value };
     },
+    takePending: () =>
+      [...byElement.values()].flatMap((cell) => {
+        const value = cell.takeUndrawn();
+        return value === null ? [] : [{ row: cell.row, col: cell.col, value }];
+      }),
     destroy: () => {
       table.removeEventListener("pointerover", onPointerOver);
       table.removeEventListener("pointerout", onPointerOut);

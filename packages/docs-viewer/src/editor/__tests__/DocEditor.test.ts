@@ -1369,6 +1369,36 @@ describe("text a cell or an outline line has not written to the doc yet", () => 
       expect(saves.at(-1)).toMatchObject([{ type: "updateBlock", props: block.propsOf("First", "Two") }]);
       expect(undone).toBe("Two");
     });
+
+    for (const exit of ["an unmount", "a blur and an unmount"]) {
+      it(`${block.name}: ${exit} right after typing saves the text and asks for no draft lock`, async () => {
+        const { container, saves, unmount } = await open(block.document, { client: fakeClient, projectId: "p", documentPath: "d" });
+        const target = await block.type(container, 1, "typed");
+        if (exit !== "an unmount") target.blur();
+        await unmount();
+        expect(saves).toMatchObject([[{ type: "updateBlock", props: block.propsOf("One", "typed") }]]);
+        expect(acquireCalls).toEqual([]);
+      });
+    }
+
+    it(`${block.name}: flushRef right after typing saves the text once and keeps the focus`, async () => {
+      const flushRef: { current: (() => Promise<void>) | null } = { current: null };
+      const { container, saves } = await open(block.document, { flushRef });
+      const target = await block.type(container, 1, "typed");
+      await flushRef.current!();
+      expect(saves).toMatchObject([[{ type: "updateBlock", props: block.propsOf("One", "typed") }]]);
+      await pause(450);
+      expect(saves).toHaveLength(1);
+      expect(document.activeElement).toBe(target);
+    });
+
+    it(`${block.name}: a lock right after typing saves the text first`, async () => {
+      const { container, saves, rerender } = await open(block.document);
+      await block.type(container, 1, "typed");
+      await rerender({ locked: true });
+      expect(saves).toMatchObject([[{ type: "updateBlock", props: block.propsOf("One", "typed") }]]);
+      expect(container.textContent).toContain("typed");
+    });
   }
 
   it("typed cell text never overwrites a row that an outside edit put in its place", async () => {

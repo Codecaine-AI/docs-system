@@ -1,10 +1,10 @@
 import { Mount, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import type { ProcessOutlineNode, ProcessOutlineStep } from "@codecaine-ai/docs-model";
-import { Effect, Queue, Schema, Stream } from "effect";
+import { Effect, Option, Queue, Schema, Stream } from "effect";
 import { isRecord } from "../../editor/core/node-helpers";
 import { AtomNodeViewEvents, AtomNodeViewProps } from "../../editor/views/atom-node-view";
-import { NodeViewWrapper } from "../../editor/views/effect-ui-node-view";
+import { EditorBridge, NodeViewWrapper } from "../../editor/views/effect-ui-node-view";
 // The process outline swaps in this editable view INSTEAD of the shared
 // AtomBlockView, so it has to claim its page lane itself — the same wide-data
 // lane its registry descriptor declares for the read surface (block-layout.ts).
@@ -66,6 +66,7 @@ const EditOutline = Mount.makeStream(
   "EditOutline",
   {
     args: {
+      view: Schema.Number,
       blockProps: BlockProps,
       focusedPath: Schema.NullOr(StepPath),
       range: Schema.NullOr(LineRange),
@@ -91,6 +92,13 @@ const EditOutline = Mount.makeStream(
           ),
           (editing) => Effect.sync(editing.detach),
         );
+        // A test can mount the component with no editor around it.
+        const bridge = Option.getOrUndefined(yield* Effect.serviceOption(EditorBridge));
+        const registered = bridge?.views.get(args.view);
+        if (registered) {
+          registered.takePending = editing.takePending;
+          yield* Effect.addFinalizer(() => Effect.sync(() => void (registered.takePending = undefined)));
+        }
         yield* Effect.forkScoped(Stream.runForEach(changes, (state) => Effect.sync(() => editing.rendered(state))));
       })
     ),
@@ -241,7 +249,7 @@ export const ProcessOutlineNodeView = Html.component({
       .class(docBlockLayoutClasses(WIDE_LEFT_BLOCK_LAYOUT));
 
     return (editable
-      ? wrapper.onMount(EditOutline({ blockProps, focusedPath: model.focusedPath, range: model.range, historyRevision: model.historyRevision ?? 0 }))
+      ? wrapper.onMount(EditOutline({ view: h.props.view, blockProps, focusedPath: model.focusedPath, range: model.range, historyRevision: model.historyRevision ?? 0 }))
       : wrapper).children(
         // Same wrapper attrs the registry descriptor emits, so anything that
         // LOCATES blocks by id works over the editor's DOM too.

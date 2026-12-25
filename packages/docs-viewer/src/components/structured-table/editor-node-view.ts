@@ -24,7 +24,7 @@ import {
 } from "./editor/BirthFlash";
 import { DragPreview } from "./editor/DragPreview";
 import { DragRegionOverlay, DropIndicator } from "./editor/DropIndicator";
-import type { FlushedCellEdit } from "./editor/EditableCell";
+import { takePendingCellEdits, type FlushedCellEdit } from "./editor/EditableCell";
 import { FocusNotches } from "./editor/FocusNotches";
 import {
   AddDragState,
@@ -235,6 +235,7 @@ const TrackTableFurniture = Mount.makeStream(
   "TrackTableFurniture",
   {
     args: {
+      view: Schema.Number,
       furniture: Schema.Boolean,
       blockProps: BlockPropsRef,
       data: TableDataValue,
@@ -252,7 +253,7 @@ const TrackTableFurniture = Mount.makeStream(
   (surface: HTMLElement, initial, changes) =>
     Stream.callback<StructuredTableNodeViewMessage, never, EditorBridge>((queue) =>
       Effect.gen(function*() {
-        const { editor } = yield* EditorBridge;
+        const { editor, views } = yield* EditorBridge;
         const send = (message: StructuredTableNodeViewMessage) => void Queue.offerUnsafe(queue, message);
         const furniture = yield* Effect.acquireRelease(
           Effect.sync(() =>
@@ -280,10 +281,28 @@ const TrackTableFurniture = Mount.makeStream(
           ),
           (furniture) => Effect.sync(() => furniture.stop()),
         );
+        let drawn = initial.blockProps;
+        const registered = views.get(initial.view);
+        if (registered) {
+          registered.takePending = (blockProps) => {
+            // Attrs that are not drawn yet can hold other rows: the cells' positions are not theirs.
+            const parsed = drawn !== null && blockProps === drawn ? parseTableProps(drawn) : null;
+            const edits = parsed ? takePendingCellEdits(surface.querySelector("table")) : [];
+            if (!parsed || edits.length === 0) return null;
+            const { columns, rows } = edits.reduce(applyFlushed, parsed.data);
+            return { ...drawn, columns, rows };
+          };
+          yield* Effect.addFinalizer(() => Effect.sync(() => void (registered.takePending = undefined)));
+        }
         // `changes` starts with the args the furniture started with.
         yield* changes.pipe(
           Stream.drop(1),
-          Stream.runForEach((args) => Effect.sync(() => furniture.update(args))),
+          Stream.runForEach((args) =>
+            Effect.sync(() => {
+              drawn = args.blockProps;
+              furniture.update(args);
+            })
+          ),
           Effect.forkScoped,
         );
       })
@@ -780,6 +799,7 @@ export const StructuredTableNodeView = StructuredTableNodeViewDef.make({
             })
             .onMount(
               TrackTableFurniture({
+                view: h.props.view,
                 furniture: showFurniture,
                 blockProps: attrs.blockProps,
                 data,

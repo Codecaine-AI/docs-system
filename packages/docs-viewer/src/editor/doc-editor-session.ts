@@ -32,7 +32,7 @@ import {
 import { CLOSED_SLASH_MENU, SlashMenu, sameSlashMenu, slashMenuData, type SlashMenuData } from "./menus/SlashMenu";
 import { DocDragHandle } from "./views/drag-handle";
 import { DocDragSelect } from "./views/drag-select";
-import { EffectUiRuntime, setNodeViewContext } from "./views/effect-ui-node-view";
+import { EffectUiRuntime, commitPendingText, setNodeViewContext } from "./views/effect-ui-node-view";
 import type { DocEditorNodeViewContextValue } from "./views/node-view-context";
 import { ATOM_BLOCK_NODES_WITH_VIEWS, DocCodeBlockWithView } from "./views/node-views";
 
@@ -417,6 +417,8 @@ export class DocEditorSession implements RegisteredEditor {
       if (next.host.flushRef) next.host.flushRef.current = this.flush;
     }
     if (next.host.onEditorReady !== prev.host.onEditorReady) next.host.onEditorReady?.(this.editor);
+    // Before the reseed: the pending text belongs to the doc it was typed in, and the lock refuses it.
+    if (next.locked === true && !this.locked) commitPendingText(this.editor);
     if (next.document !== prev.document) this.reseed(next.document);
     if ((next.locked === true) !== this.locked) this.setLocked(next.locked === true);
     if (next.projectId !== prev.projectId || next.documentPath !== prev.documentPath || next.client !== prev.client) {
@@ -782,6 +784,7 @@ export class DocEditorSession implements RegisteredEditor {
    * is still pending. A paused save (409 / lock conflict) is not retried.
    */
   readonly flush = async (): Promise<void> => {
+    if (!this.destroyed) commitPendingText(this.editor);
     if (this.inFlightSave) await this.inFlightSave;
     if (this.paused()) return;
     await this.save();
@@ -794,7 +797,9 @@ export class DocEditorSession implements RegisteredEditor {
    * tab switch.
    */
   flushOnFocusLoss(): void {
-    if (!this.input.autoSave || this.paused()) return;
+    if (!this.input.autoSave) return;
+    commitPendingText(this.editor);
+    if (this.paused()) return;
     void this.save();
   }
 
@@ -847,6 +852,11 @@ export class DocEditorSession implements RegisteredEditor {
    */
   destroy(): void {
     if (this.destroyed) return;
+    if (this.input.autoSave) {
+      // The session ends here: a first edit must not ask for a draft lock now.
+      this.hasAcquired = true;
+      commitPendingText(this.editor);
+    }
     this.cancelPendingAutoSave();
     if (this.inFlightSave) void this.inFlightSave.then(() => this.flushAtEnd());
     else this.flushAtEnd();

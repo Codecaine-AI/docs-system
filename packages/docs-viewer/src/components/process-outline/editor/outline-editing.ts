@@ -131,7 +131,12 @@ export function attachOutlineEditing(
   root: HTMLElement,
   initial: OutlineEditingState,
   report: OutlineEditingReports,
-): { readonly rendered: (state: OutlineEditingState) => void; readonly detach: () => void } {
+): {
+  readonly rendered: (state: OutlineEditingState) => void;
+  /** The freshest props, pending text folded in, when the doc (`current`) does not have them yet. */
+  readonly takePending: (current: unknown) => Record<string, unknown> | null;
+  readonly detach: () => void;
+} {
   const doc = root.ownerDocument;
   const view = doc.defaultView;
 
@@ -675,6 +680,18 @@ export function attachOutlineEditing(
       // A range aimed at steps that no longer exist (an undo, an agent edit)
       // is gone, not stale.
       if (state.range && rangePaths(readStepsFromProps(state.blockProps), state.range).length === 0) clearRange();
+    },
+    takePending: (current) => {
+      // An outside edit that is not drawn yet: `rendered` is about to drop the pending text.
+      if (current !== attrProps && !inFlight.some((own) => own === current)) return null;
+      const plan = pendingText && planSetText(steps(), pendingText.path, pendingText.text);
+      clearPending();
+      const result = plan ? runOutlineActions(props, plan.actions) : null;
+      if (result?.ok) {
+        props = result.props;
+        inFlight.push(props);
+      }
+      return props === current ? null : props;
     },
     detach: () => {
       clearPending();
