@@ -7,7 +7,7 @@ import { setDocsRootExclude } from "@codecaine-ai/docs-index/paths";
 import { realDocsRootPath } from "@codecaine-ai/docs-index/safe-path";
 
 import { publishDocsChangeEvent, type DocsChangeEvent } from "./docs-events";
-import { walkDocsDir, type DocsTreeNode } from "./docs-tree";
+import { walkDocsDir, walkScopedDocsDir, type DocsTreeNode } from "./docs-tree";
 import { createDocsStore } from "./store";
 import { treeEtag } from "./tree-etag";
 import { createTreeIndex, treeIndex, treeRevision, type TreeIndex } from "./tree-index";
@@ -497,5 +497,75 @@ describe("tree index", () => {
     expect(walk.state.walks).toBe(1);
     expect(warm.tree).toEqual(cold.tree);
     expect(warm.revision).toBe(cold.revision);
+  });
+
+  describe("page checks", () => {
+    let pages: string[];
+    let checked: TreeIndex;
+    beforeEach(async () => {
+      pages = [];
+      checked = createTreeIndex({
+        walk: walk.walk,
+        walkScoped: (r, prefix, docsOnly) => {
+          pages.push(prefix);
+          return walkScopedDocsDir(r, prefix, { docsOnly });
+        },
+        now: clock.now,
+        setTimer: clock.setTimer,
+        clearTimer: clock.clearTimer,
+      });
+      clock.afterFire = () => settled(checked, dir);
+      unwatch = checked.watch(dir);
+    });
+
+    test("a text edit keeps the snapshot after a walk of that page only, and a full walk confirms it within 5 minutes", async () => {
+      const first = await checked.snapshot(dir);
+      for (let edit = 0; edit < 3; edit += 1) {
+        await writeFile(join(dir, "alpha", "doc.json"), doc("alpha").replace('"title":"alpha"', `"title":"edit ${edit}"`));
+        publishDocsChangeEvent(channel, change("alpha"));
+        await clock.advance(200);
+      }
+      expect(await checked.snapshot(dir)).toBe(first);
+      expect(walk.state.walks).toBe(1);
+      expect(pages).toEqual(["alpha", "alpha", "alpha"]);
+
+      // A change whose event the watcher dropped shows once the full walk runs.
+      await addBundle(dir, "gamma");
+      await clock.advance(5 * 60_000);
+      expect(walk.state.walks).toBe(2);
+      expect(names((await checked.snapshot(dir)).tree)).toEqual(["alpha", "beta", "gamma"]);
+      expect(clock.pending()).toEqual([]);
+    });
+
+    test("a change that the tree shows still publishes a new tree", async () => {
+      const steps: Array<[string, () => Promise<unknown>, string]> = [
+        ["a new id", () => writeFile(join(dir, "alpha", "doc.json"), doc("renamed")), "alpha"],
+        ["a page inside a page", () => addBundle(dir, "alpha/child"), "alpha/child"],
+        ["a plain file inside a page", () => writeFile(join(dir, "alpha", "notes.md"), "# n\n"), "alpha"],
+        ["a page that is a folder now", () => rm(join(dir, "alpha", "doc.json")), "alpha"],
+        ["a plain file at the root", () => writeFile(join(dir, "loose.md"), "# l\n"), "loose.md"],
+        ["a page that hides its markdown twin", () => addBundle(dir, "loose"), "loose"],
+        ["a deleted page", () => rm(join(dir, "beta"), { recursive: true }), "beta"],
+        ["an event with no path", () => addBundle(dir, "delta"), ""],
+      ];
+      let before = await checked.snapshot(dir);
+      for (const [step, act, path] of steps) {
+        await act();
+        publishDocsChangeEvent(channel, change(path));
+        await clock.advance(200);
+        const after = await checked.snapshot(dir);
+        expect([step, after.revision]).not.toEqual([step, before.revision]);
+        expect([step, after.tree]).toEqual([step, await walkDocsDir(channel)]);
+        before = after;
+      }
+    });
+
+    test("an excluded page leaves the tree even when the only event names another page", async () => {
+      await checked.snapshot(dir);
+      setDocsRootExclude(dir, ["beta/**", "beta"]);
+      publishDocsChangeEvent(channel, change("alpha"));
+      await clock.advance(200);
+      expect(names((await checked.snapshot(dir)).tree)).toEqual(["alpha"]);
+    });
   });
 });
