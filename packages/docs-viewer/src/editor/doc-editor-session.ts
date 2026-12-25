@@ -689,6 +689,9 @@ export class DocEditorSession implements RegisteredEditor {
           .catch(() => {});
       }
       this.lockConflict = null;
+      // Nothing is left to save, so a failed save is moot. A stale error
+      // stays: the page did change elsewhere and still needs a reload.
+      if (!this.saveError?.stale) this.saveError = null;
       this.changed();
       return;
     }

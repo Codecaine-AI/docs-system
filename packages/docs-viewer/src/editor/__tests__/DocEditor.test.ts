@@ -857,6 +857,25 @@ it.each([
   expect(stored.blocks[saved!]!.props).toEqual({});
 });
 
+it("a failed save that undo makes moot ends as saved", async () => {
+  const states: DocEditorSaveState[] = [];
+  const view = await mountEditor({
+    document: loadFixture(),
+    autoSave: true,
+    autoSaveDelayMs: 600_000,
+    onApplyOps: async () => ({ ok: false, stale: false, message: "boom" }),
+    onSaveStateChange: (state) => states.push(state),
+  });
+  view.editor()!.commands.insertContentAt(2, "x");
+  fireEvent.blur(window);
+  await waitFor(() => expect(states.at(-1)).toBe("error"));
+
+  view.editor()!.commands.undo();
+  fireEvent.blur(window);
+  await waitFor(() => expect(states.at(-1)).toBe("saved"));
+  expect(screen.queryByText(/boom/)).toBeNull();
+});
+
 /**
  * Auto-save (Notion-style hosts): the debounce loop, the Save-row removal,
  * save-state reporting, the seq-counter reschedule for edits typed during an
