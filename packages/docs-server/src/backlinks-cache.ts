@@ -7,6 +7,7 @@ import {
   extractCanvasRefs,
   extractDocRefs,
   openBacklinksDb,
+  rescanSources,
   upsertForSource,
 } from "@codecaine-ai/docs-index/backlinks";
 import { isExcludedOnDiskUnderDocsRoot } from "@codecaine-ai/docs-index/paths";
@@ -90,5 +91,15 @@ export async function indexCanvasSourceBestEffort(
     upsertForSource(database, sourcePath, extractCanvasRefs(canvas as InteractiveCanvasDocument));
   } catch (error) {
     console.error(`[backlinks] failed to index canvas source ${sourcePath}:`, error);
+  }
+}
+
+// Stays async: best-effort and never fails, like the indexers above.
+/** Best-effort: reads the `changed` sources from disk again and drops the rows of the `removed` ones. */
+export async function reindexSourcesBestEffort(docsRoot: string, changed: string[], removed: string[]): Promise<void> {
+  try {
+    await rescanSources(docsRoot, await getBacklinksDb(docsRoot), changed, removed);
+  } catch (error) {
+    console.error(`[backlinks] failed to reindex ${[...changed, ...removed].join(", ")}:`, error);
   }
 }

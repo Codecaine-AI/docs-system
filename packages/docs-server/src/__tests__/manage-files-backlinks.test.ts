@@ -157,3 +157,26 @@ test("moveDoc keeps the backlinks of child pages and canvases that link to other
   expect(await store.moveDoc("bystander", "landed")).toMatchObject({ ok: true, failures: [] });
   expect(await linkTo("moved/deep/doc.json", "to")).toBe("landed");
 });
+
+test("a change-set delete removes the page's backlinks and its undo brings them back", async () => {
+  await write("gone/doc.json", page("gone", { to: link("late") }));
+  await rescanAll(root, db);
+  const store = createDocsStore(root);
+  const sources = async () => (await store.backlinks("late")).map((row) => row.sourcePath);
+  const staged = await store.changesetStage({ summary: "delete", entries: [], treeOps: [{ kind: "delete-doc", docPath: "gone", position: 0 }] });
+  if (!staged.ok) throw new Error(staged.detail);
+  expect((await store.changesetAccept(staged.changeset.id)).ok).toBe(true);
+  expect(await sources()).toEqual([]);
+  expect((await store.changesetUndo(staged.changeset.id)).ok).toBe(true);
+  expect(await sources()).toEqual(["gone/doc.json"]);
+});
+
+test("a deleted canvas has no backlinks", async () => {
+  await write("own.md", "# Own\n");
+  await write("assets/canvases/own.canvas.json", canvas("late"));
+  await rescanAll(root, db);
+  const store = createDocsStore(root);
+  expect(await store.backlinks("late")).toHaveLength(1);
+  expect(await store.deleteCanvasSidecar({ docPath: "own.md", src: "./assets/canvases/own.canvas.json" })).toMatchObject({ ok: true });
+  expect(await store.backlinks("late")).toEqual([]);
+});

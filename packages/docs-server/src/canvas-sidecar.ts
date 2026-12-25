@@ -18,7 +18,7 @@ import { isDocHistoryWriteError, recordDocFileVersion } from "./doc-history";
 import { withPathLock } from "./path-mutex";
 import { createContentHash } from "./content-hash";
 import { draftLockStore, type DraftLockInfo } from "./draft-locks";
-import { indexCanvasSourceBestEffort } from "./backlinks-cache";
+import { indexCanvasSourceBestEffort, reindexSourcesBestEffort } from "./backlinks-cache";
 import { pageHashRequired } from "./doc-ops";
 import { Effect, Schema } from "effect"
 import { runFsPromise, tryFs } from "./fs-effect";
@@ -948,6 +948,7 @@ export async function deleteCanvasSidecar(
     mdxContentHash = createContentHash(nextContent);
   }
   await fs.unlink(loaded.canvasAbs);
+  await reindexSourcesBestEffort(docsRoot, [], [loaded.canvasRelPath]);
   return {
     ok: true,
     response: {
