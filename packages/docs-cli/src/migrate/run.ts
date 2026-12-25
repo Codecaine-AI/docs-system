@@ -37,7 +37,9 @@ export const RunOptions = Schema.Struct({
   /** Migrate docs/.drafts too. Default false (exempt, §8.5). */
   includeDrafts: Schema.mutableKey(Schema.optionalKey(Schema.Boolean)),
   /** Print progress to stdout. Default true. */
-  verbose: Schema.mutableKey(Schema.optionalKey(Schema.Boolean))
+  verbose: Schema.mutableKey(Schema.optionalKey(Schema.Boolean)),
+  /** Report what would be migrated and write nothing. Default false. */
+  dryRun: Schema.mutableKey(Schema.optionalKey(Schema.Boolean))
 })
 export type RunOptions = typeof RunOptions.Type
 
@@ -154,9 +156,10 @@ function bundleDirFor(sourceAbsPath: string): string {
  * `src='./assets/...'` attribute so future asset-bearing blocks are covered
  * for free) and copies each referenced file from the source doc's directory
  * into the bundle directory, preserving its relative path under assets/.
- * Returns the list of repo-relative destination paths copied.
+ * Returns the list of repo-relative destination paths copied. A dry run
+ * returns the same list and copies nothing.
  */
-function copyLocalAssets(sourceAbsPath: string, bundleDir: string, repoRoot: string): string[] {
+function copyLocalAssets(sourceAbsPath: string, bundleDir: string, repoRoot: string, dryRun: boolean): string[] {
   const sourceDir = dirname(sourceAbsPath);
   const content = readFileSync(sourceAbsPath, "utf8");
   const assetRefRe = /src=["'](\.\/assets\/[^"']+)["']/g;
@@ -171,8 +174,10 @@ function copyLocalAssets(sourceAbsPath: string, bundleDir: string, repoRoot: str
     const sourceAssetPath = join(sourceDir, relPath);
     if (!existsSync(sourceAssetPath)) continue; // dangling ref — leave to the report's warnings via mdxToDoc, nothing to copy
     const destAssetPath = join(bundleDir, relPath);
-    mkdirSync(dirname(destAssetPath), { recursive: true });
-    copyFileSync(sourceAssetPath, destAssetPath);
+    if (!dryRun) {
+      mkdirSync(dirname(destAssetPath), { recursive: true });
+      copyFileSync(sourceAssetPath, destAssetPath);
+    }
     copied.push(relative(repoRoot, destAssetPath));
   }
   return copied;
@@ -183,6 +188,7 @@ export function runMigration(options: RunOptions): MigrationReport {
   const docsDir = options.docsDir ?? join(repoRoot, "docs");
   const verbose = options.verbose ?? true;
   const includeDrafts = options.includeDrafts ?? false;
+  const dryRun = options.dryRun ?? false;
 
   const { sources: allFiles, twinsSkipped } = walkSourceFiles(docsDir);
   const migrated: MigratedFileReport[] = [];
@@ -228,11 +234,13 @@ export function runMigration(options: RunOptions): MigrationReport {
       }
 
       const bundleDir = bundleDirFor(sourceAbsPath);
-      mkdirSync(bundleDir, { recursive: true });
       const docJsonPath = join(bundleDir, "doc.json");
-      writeFileSync(docJsonPath, serializeDocDocument(validation.document));
+      if (!dryRun) {
+        mkdirSync(bundleDir, { recursive: true });
+        writeFileSync(docJsonPath, serializeDocDocument(validation.document));
+      }
 
-      const assetsCopied = copyLocalAssets(sourceAbsPath, bundleDir, repoRoot);
+      const assetsCopied = copyLocalAssets(sourceAbsPath, bundleDir, repoRoot, dryRun);
 
       for (const message of docWarnings) {
         warnings.push({ sourcePath: repoRelSource, message });
