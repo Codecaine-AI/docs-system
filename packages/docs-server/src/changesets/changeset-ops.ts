@@ -5,7 +5,7 @@ import { dirname, join, relative, resolve, sep } from "node:path";
 import { resolveDocBundleJsonPath } from "@codecaine-ai/docs-index/paths";
 import type { DocOp } from "@codecaine-ai/docs-model/doc-ops";
 
-import { undo_patch } from "../agent-tools";
+import { undo_patch, type UndoPatchResult } from "../agent-tools";
 import { canonicalPathKey, checkDocsPath, docsFs, isDocsPathRefusal } from "@codecaine-ai/docs-index/safe-path";
 import { attachAgentRunToAnnotation, resolveBundleAnnotation } from "../doc-ops";
 import type { DocsChangeEvent } from "../docs-events";
@@ -1382,6 +1382,19 @@ export async function undoChangeSet(
   _options: { sessionId?: string } = {},
 ): Promise<UndoChangeSetResult> {
   return runFacade(undoChangeSetEffect(docsRoot, id));
+}
+
+/** Undoes any patch. The patch of an applied change-set goes through undoChangeSet, so its record and proposals reopen too. */
+export async function undoAppliedPatch(docsRoot: string, patchId: string, sessionId?: string): Promise<UndoPatchResult> {
+  if (getStoredPatch(patchId, docsRoot)?.kind === "compound") {
+    const listed = await listChangeSetRecords(docsRoot);
+    const owner = listed.ok ? listed.changesets.find((item) => item.status === "applied" && item.compoundPatchId === patchId) : undefined;
+    if (owner) {
+      const undone = await undoChangeSet(docsRoot, owner.id);
+      return undone.ok ? { ok: true, kind: "compound", undonePatchIds: undone.undonePatchIds } : undone;
+    }
+  }
+  return undo_patch(docsRoot, patchId, sessionId);
 }
 
 // Preserve the sidecar failure in the public type graph for consumers that

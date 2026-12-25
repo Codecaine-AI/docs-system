@@ -793,6 +793,21 @@ describe("multi-document change-set operations", () => {
     expect(await status()).toBe("rejected");
   });
 
+  test("POST /api/undo of a change-set's patch reopens the change-set and its proposals", async () => {
+    const before = await writeDoc("10-a");
+    const a = await stage("10-a", 2);
+    const { changeset } = await createChangeSet("Undo by patch", [{ path: "10-a", proposal_id: a.proposal.id }]);
+    const accepted = await (await postJson(`/api/changesets/${changeset.id}/accept`, {})).json() as any;
+
+    const undo = await postJson("/api/undo", { patch_id: accepted.patch_id });
+    expect({ status: undo.status, body: await undo.json() }).toMatchObject({ status: 200, body: { ok: true, undone_patch_ids: [expect.any(String)] } });
+    expect(await readFile(join(docsRoot, "10-a", "doc.json"), "utf8")).toBe(before);
+    const record = await readChangeSetRecord(docsRoot, changeset.id);
+    expect(record.ok && record.changeset.status).toBe("open");
+    const view = await (await get("/api/changesets")).json() as any;
+    expect(view.changesets[0].entries[0].status).toBe("staged");
+  });
+
   test("the existing undo_patch tool batches a compound id newest-first", async () => {
     const aBefore = await writeDoc("10-a");
     const bBefore = await writeDoc("20-b");

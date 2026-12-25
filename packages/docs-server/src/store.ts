@@ -104,7 +104,6 @@ import {
   doc_get,
   sequence_apply_patch,
   sequence_get,
-  undo_patch,
   type AnnotationListResult,
   type AnnotationResolveResult,
   type CanvasApplyPatchResult,
@@ -139,6 +138,7 @@ import {
   getChangeSet,
   listChangeSets,
   rejectChangeSet,
+  undoAppliedPatch,
   undoChangeSet,
 } from "./changesets/changeset-ops";
 import { ensureChangeSetRecovery } from "./changesets/changeset-journal";
@@ -806,7 +806,7 @@ export function createDocsStore(docsRoot: string, options: { exclude?: readonly 
     applySequencePatch: (src, operations, expectedHash, actor) =>
       sequence_apply_patch(root, src, operations, expectedHash, actor),
     undoPatch: async (patchId, sessionId) => {
-      const result = await undo_patch(root, patchId, sessionId);
+      const result = await undoAppliedPatch(root, patchId, sessionId);
       // A tree patch moves a bundle back; a compound patch may hold one; a failed compound undo may have undone some members.
       const touchedTree = result.ok
         ? result.kind === "tree" || result.kind === "compound"
