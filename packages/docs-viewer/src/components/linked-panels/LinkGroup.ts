@@ -34,6 +34,7 @@ import { pinClears } from "./pin-clears";
 
 const LinkGroupModel = Schema.Struct({
   hoverKey: Schema.NullOr(Schema.String),
+  focusKey: Schema.NullOr(Schema.String),
   pinnedKey: Schema.NullOr(Schema.String),
 });
 
@@ -60,13 +61,14 @@ const LinkGroupDef = Html.component({
 });
 
 export const LinkGroup = LinkGroupDef.make({
-  init: () => ({ hoverKey: null, pinnedKey: null }),
+  init: () => ({ hoverKey: null, focusKey: null, pinnedKey: null }),
   update: {
     EnteredTarget: ($, { key }) => $.evolve({ hoverKey: key }),
     LeftTarget: ($) => $.evolve({ hoverKey: null }),
-    FocusedTarget: ($, { key }) => $.evolve({ hoverKey: key }),
-    BlurredTarget: ($) => $.evolve({ hoverKey: null }),
-    ClickedTarget: ($, { key }) => $.evolve(togglePin($.model.pinnedKey, key)),
+    FocusedTarget: ($, { key }) => $.evolve({ focusKey: key }),
+    BlurredTarget: ($) => $.evolve({ focusKey: null }),
+    // A press also focuses the target. The pin takes over from that focus, so an unpinned target goes dark on hover-out.
+    ClickedTarget: ($, { key }) => $.evolve({ ...togglePin($.model.pinnedKey, key), focusKey: null }),
     PressedTargetKey: ($, { key }) => $.evolve(togglePin($.model.pinnedKey, key)),
     PressedEscape: ($) => ($.model.pinnedKey === null ? $.model : $.evolve({ pinnedKey: null })),
     PressedOutsideTargets: ($) => ($.model.pinnedKey === null ? $.model : $.evolve({ pinnedKey: null })),
@@ -87,7 +89,7 @@ export const LinkGroup = LinkGroupDef.make({
   parts: (p, model) => {
     const pinnedIn = (keys: ReadonlyArray<string>) => model.pinnedKey !== null && keys.includes(model.pinnedKey);
     const litIn = (keys: ReadonlyArray<string>) =>
-      pinnedIn(keys) || (model.hoverKey !== null && keys.includes(model.hoverKey));
+      [model.hoverKey, model.focusKey, model.pinnedKey].some((key) => key !== null && keys.includes(key));
     return {
       /** True while one of `keys` is hovered, focused or pinned. */
       lit: litIn,
