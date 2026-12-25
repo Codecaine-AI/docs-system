@@ -615,15 +615,15 @@ describe("page title edit", () => {
   ] as const)("saves a title that waited for the body when %s", async (_when, path, leave) => {
     let editor: Editor | null = null;
     const view = await renderDocPage(path, { onEditorReady: (e) => (editor = e), autoSaveDelayMs: NEVER_AUTOSAVE_MS });
-    await makeEditorDirty(() => editor, "BODYMARK ");
+    await makeEditorDirty(() => editor, "EDITMARK ");
     commitTitle("Waited Title");
     await settle();
     expect((await readDoc(path)).title).not.toBe("Waited Title");
     leave(view);
 
-    await waitFor(async () => expect(JSON.stringify(await readDoc(path))).toContain("BODYMARK"));
+    await waitFor(async () => expect(JSON.stringify(await readDoc(path))).toContain("EDITMARK"));
     await waitFor(async () => expect((await readDoc(path)).title).toBe("Waited Title"));
-    expect(JSON.stringify(await readDoc(path))).toContain("BODYMARK");
+    expect(JSON.stringify(await readDoc(path))).toContain("EDITMARK");
     expect(!!screen.queryByText(/Title change failed/)).toBe(false);
   });
 
