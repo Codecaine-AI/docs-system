@@ -272,6 +272,14 @@ describe("inlineToDelta", () => {
     ]);
   });
 
+  it.each([
+    ["(see [Foo](https://e.org/Foo_(bar)))", "https://e.org/Foo_(bar)", ")"],
+    ["(see [Foo](https://e.org/a))", "https://e.org/a", ")"],
+    ["(see [Foo](https://e.org/a(b) and (c)", "https://e.org/a(b", " and (c)"],
+  ])("ends the link URL at its balancing parenthesis: %s", (markdown, link, rest) => {
+    expect(inlineToDelta(markdown).spans).toEqual([{ insert: "(see " }, { insert: "Foo", attributes: { link } }, { insert: rest }]);
+  });
+
   it("warns for ambiguous extensionless relative paths and keeps them plain", () => {
     const result = inlineToDelta("[folder](../some-folder)", { docPath, repoRoot });
 

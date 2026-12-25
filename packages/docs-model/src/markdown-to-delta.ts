@@ -278,6 +278,23 @@ const Token = Schema.Union([Schema.Struct({ kind: Schema.mutableKey(Schema.Liter
 type Token = typeof Token.Type
 
 /**
+ * Index of the ")" that ends a link URL opened before `start`, or -1. A URL
+ * may hold balanced parentheses. When they do not balance before the first
+ * whitespace, the first ")" ends it.
+ */
+function linkUrlEnd(md: string, start: number): number {
+  let depth = 0;
+  for (let i = start; i < md.length && !/\s/.test(md.charAt(i)); i += 1) {
+    if (md[i] === "(") depth += 1;
+    else if (md[i] === ")") {
+      if (depth === 0) return i;
+      depth -= 1;
+    }
+  }
+  return md.indexOf(")", start);
+}
+
+/**
  * Tokenizes inline markdown into a flat token stream. Uses a scanning
  * approach: code spans are highest precedence (no nested marks inside),
  * then links, then emphasis markers which are paired greedily via a stack
@@ -317,7 +334,7 @@ function tokenize(md: string): Token[] {
     if (ch === "[") {
       const closeBracket = md.indexOf("]", i + 1);
       if (closeBracket !== -1 && md[closeBracket + 1] === "(") {
-        const closeParen = md.indexOf(")", closeBracket + 2);
+        const closeParen = linkUrlEnd(md, closeBracket + 2);
         if (closeParen !== -1) {
           const linkText = md.slice(i + 1, closeBracket);
           const href = md.slice(closeBracket + 2, closeParen);
