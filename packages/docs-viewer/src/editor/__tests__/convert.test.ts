@@ -596,3 +596,65 @@ describe("convert: corrupted clipboard payloads never reach the doc", () => {
     expect(validateDocDocument(back).ok).toBe(true);
   });
 });
+
+describe("diffToOps batches apply in order", () => {
+  type Tree = { [id: string]: Tree };
+
+  function treeDoc(tree: Tree): DocDocument {
+    const doc: DocDocument = {
+      schemaVersion: 1,
+      id: "tree",
+      root: "root",
+      blocks: { root: { id: "root", type: "paragraph", props: {}, children: Object.keys(tree) } },
+    };
+    const add = (nodes: Tree) => {
+      for (const [id, kids] of Object.entries(nodes)) {
+        doc.blocks[id] = { id, type: "list-item", props: {}, text: [{ insert: id }], children: Object.keys(kids) };
+        add(kids);
+      }
+    };
+    add(tree);
+    return doc;
+  }
+
+  /** The tree by block text: a block that left a deleted parent keeps its text and gets a new id. */
+  function outline(doc: DocDocument, id = doc.root): unknown[] {
+    return doc.blocks[id]!.children.map((child) => [doc.blocks[child]!.text?.[0]?.insert, outline(doc, child)]);
+  }
+
+  function expectReaches(base: DocDocument, edited: DocDocument) {
+    const applied = applyOps(base, diffToOps(base, edited, makeIdFactory("new")));
+    expect(applied.ok ? outline(applied.doc) : applied.issues).toEqual(outline(edited));
+  }
+
+  it.each<[string, Tree, Tree]>([
+    ["Tab, then Enter: a new item follows a block that moves", { A: {}, B: {} }, { A: { B: {}, Y: {} } }],
+    ["a nested item dragged above its parent", { A: { B: {} } }, { B: {}, A: {} }],
+    ["a parent moved into its own child", { A: { B: {} } }, { B: { A: {} } }],
+  ])("%s", (_title, base, edited) => expectReaches(treeDoc(base), treeDoc(edited)));
+
+  it("reaches the edited tree from any base tree (seeded)", () => {
+    let seed = 7;
+    const below = (n: number) => {
+      seed = (Math.imul(seed, 1103515245) + 12345) >>> 0;
+      return (seed >>> 8) % n;
+    };
+    /** A tree over a random pick of `ids`, each block at a random place. */
+    const randomDoc = (ids: string[], keep: number): DocDocument => {
+      const doc = treeDoc({});
+      const left = ids.filter(() => below(100) < keep);
+      while (left.length > 0) {
+        const [id] = left.splice(below(left.length), 1) as [string];
+        const parents = Object.values(doc.blocks);
+        const { children } = parents[below(parents.length)]!;
+        children.splice(below(children.length + 1), 0, id);
+        doc.blocks[id] = { id, type: "list-item", props: {}, text: [{ insert: id }], children: [] };
+      }
+      return doc;
+    };
+    for (let run = 0; run < 300; run += 1) {
+      // Even runs delete nothing, so every shared block must move.
+      expectReaches(randomDoc(["a", "b", "c", "d", "e", "f"], 100), randomDoc(["a", "b", "c", "d", "e", "f", "x", "y"], run % 2 ? 75 : 100));
+    }
+  });
+});
