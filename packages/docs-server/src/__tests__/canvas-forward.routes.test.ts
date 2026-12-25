@@ -472,6 +472,19 @@ describe("POST /api/ops forwarded canvas actions", () => {
     expect(await readFile(join(docsRoot, CANVAS_REL_PATH), "utf8")).toBe(initialCanvasBytes);
   });
 
+  test("DELETE /api/canvas is refused under a foreign draft lock and allowed for its holder", async () => {
+    await postJson("/api/draft-lock/acquire", { path: CANVAS_REL_PATH, kind: "canvas", sessionId: "editor-session" });
+    const url = `http://localhost/api/canvas?path=${encodeURIComponent("guide/doc.json")}&src=${encodeURIComponent(CANVAS_SRC)}`;
+
+    const blocked = await app.handle(new Request(url, { method: "DELETE" }));
+    expect(await readFile(join(docsRoot, CANVAS_REL_PATH), "utf8")).toBe(initialCanvasBytes);
+    expect(blocked.status).toBe(423);
+    expect(((await blocked.json()) as { held_by?: { sessionId: string } }).held_by?.sessionId).toBe("editor-session");
+
+    const allowed = await app.handle(new Request(`${url}&session_id=editor-session`, { method: "DELETE" }));
+    expect(allowed.status).toBe(200);
+  });
+
   test("action-derived canvas operation type overrides a stray params type", async () => {
     const response = await postJson("/api/ops", {
       path: BUNDLE_PATH,

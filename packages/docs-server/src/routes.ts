@@ -187,10 +187,10 @@ function toSnakeCaseWire(value: unknown): unknown {
  *                                              Canvas Studio saves after GET /api/canvases; response
  *                                              carries path/document_path as explicit nulls)
  *   POST /api/canvas                        -> 201 create sidecar (+ optional MDX insert) | 409/423
- *   DELETE /api/canvas?path=&src=           -> { path, canvas_path, mdx_content_hash?, deleted }
+ *   DELETE /api/canvas?path=&src=           -> { path, canvas_path, mdx_content_hash?, deleted } | 423
  *   PUT  /api/sequence                      -> save existing doc-relative sequence sidecar | 409/423
  *   POST /api/sequence                      -> 201 create sequence sidecar | 409/423
- *   DELETE /api/sequence?path=&src=         -> { path, sequence_path, deleted }
+ *   DELETE /api/sequence?path=&src=         -> { path, sequence_path, deleted } | 423
  *   GET  /api/events                        -> SSE change-event stream
  *
  * `options.themeLocked` marks this host a theme CONSUMER (`docs-cli serve
@@ -1543,6 +1543,7 @@ export function createDocsRoutes(
           removeReference: query.remove_reference === "true",
           ...(query.canvas_id !== undefined ? { canvasId: query.canvas_id } : {}),
           ...(query.original_hash !== undefined ? { originalHash: query.original_hash } : {}),
+          ...(query.session_id !== undefined ? { sessionId: query.session_id } : {}),
         });
         if (!result.ok) {
           set.status = result.status;
@@ -1550,6 +1551,7 @@ export function createDocsRoutes(
             detail: result.detail,
             current_hash: result.current_hash,
             original_hash: result.original_hash,
+            held_by: result.held_by,
           };
         }
         return result.response;
@@ -1561,6 +1563,7 @@ export function createDocsRoutes(
           remove_reference: t.Optional(t.String()),
           canvas_id: t.Optional(t.String()),
           original_hash: t.Optional(t.String()),
+          session_id: t.Optional(t.String()),
         }),
       },
     )
@@ -1635,10 +1638,11 @@ export function createDocsRoutes(
         const result = await store.deleteSequenceSidecar({
           docPath: query.path,
           src: query.src,
+          ...(query.session_id !== undefined ? { sessionId: query.session_id } : {}),
         });
         if (!result.ok) {
           set.status = result.status;
-          return { detail: result.detail };
+          return { detail: result.detail, held_by: result.held_by };
         }
         return result.response;
       },
@@ -1646,6 +1650,7 @@ export function createDocsRoutes(
         query: t.Object({
           path: t.String({ minLength: 1 }),
           src: t.String({ minLength: 1 }),
+          session_id: t.Optional(t.String()),
         }),
       },
     )

@@ -12,7 +12,7 @@ import {
 import { hashRequiredRefusal, loadDocsSourceFile } from "./canvas-sidecar";
 import { withPathLock } from "./path-mutex";
 import { createContentHash } from "./content-hash";
-import { draftLockStore, type DraftLockInfo } from "./draft-locks";
+import { draftLockStore, DraftLockInfo } from "./draft-locks";
 import { Schema } from "effect"
 
 /**
@@ -383,11 +383,12 @@ export async function createSequenceSidecar(
 
 export const DeleteSequenceSidecarInput = Schema.Struct({
   docPath: Schema.mutableKey(Schema.String),
-  src: Schema.mutableKey(Schema.String)
+  src: Schema.mutableKey(Schema.String),
+  sessionId: Schema.mutableKey(Schema.optionalKey(Schema.String))
 })
 export type DeleteSequenceSidecarInput = typeof DeleteSequenceSidecarInput.Type
 
-export const DeleteSequenceSidecarResult = Schema.Union([Schema.Struct({ ok: Schema.mutableKey(Schema.Literal(true)), response: Schema.mutableKey(Schema.Struct({ path: Schema.mutableKey(Schema.String), sequence_path: Schema.mutableKey(Schema.String), deleted: Schema.mutableKey(Schema.Literal(true)) })) }), Schema.Struct({ ok: Schema.mutableKey(Schema.Literal(false)), status: Schema.mutableKey(Schema.Number), detail: Schema.mutableKey(Schema.String) })])
+export const DeleteSequenceSidecarResult = Schema.Union([Schema.Struct({ ok: Schema.mutableKey(Schema.Literal(true)), response: Schema.mutableKey(Schema.Struct({ path: Schema.mutableKey(Schema.String), sequence_path: Schema.mutableKey(Schema.String), deleted: Schema.mutableKey(Schema.Literal(true)) })) }), Schema.Struct({ ok: Schema.mutableKey(Schema.Literal(false)), status: Schema.mutableKey(Schema.Number), detail: Schema.mutableKey(Schema.String), held_by: Schema.mutableKey(Schema.optionalKey(DraftLockInfo)) })])
 export type DeleteSequenceSidecarResult = typeof DeleteSequenceSidecarResult.Type
 
 /** Deletes a doc-relative sequence sidecar. */
@@ -399,6 +400,18 @@ export async function deleteSequenceSidecar(
   const loaded = await loadSequenceSidecarByDocPath(docsRoot, input.docPath, input.src);
   if ("error" in loaded) {
     return { ok: false, status: loaded.error.status, detail: loaded.error.detail };
+  }
+  const lockCheck = draftLockStore.forRoot(docsRoot).checkForMutation(
+    { kind: "sequence", path: loaded.sequenceRelPath },
+    input.sessionId,
+  );
+  if (lockCheck.blocked) {
+    return {
+      ok: false,
+      status: 423,
+      detail: "Draft in progress — another session is editing this file.",
+      held_by: lockCheck.heldBy,
+    };
   }
   const fs = docsFs(docsRoot);
   const preflight = fs.preflight([{ path: loaded.sequenceAbs, intent: "remove" }]);
