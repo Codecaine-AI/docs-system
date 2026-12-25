@@ -509,7 +509,7 @@ export function createDocsRoutes(
           detail: "Theme is locked on this serve: edit the theme in the primary docs-system app.",
         };
       }
-      const payload = body as { id?: unknown; manifest?: unknown; components?: unknown };
+      const payload = (body ?? {}) as { id?: unknown; manifest?: unknown; components?: unknown };
       if (typeof payload.id !== "string" || !isValidThemeId(payload.id)) {
         set.status = 400;
         return { detail: "Theme id must be a lowercase slug ([a-z0-9-], max 64 chars)." };

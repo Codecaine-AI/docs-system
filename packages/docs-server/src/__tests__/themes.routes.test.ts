@@ -225,6 +225,15 @@ describe("theme folder routes", () => {
     expect(await brokenComponent.json()).toEqual({ detail: 'Theme "t" has a file that cannot be read: components/callout.json.' });
   });
 
+  test.each([
+    ["no body", {}],
+    ["a null body", { headers: { "content-type": "application/json" }, body: "null" }],
+  ])("a theme write with %s is a 400", async (_title, init) => {
+    const response = await app.handle(new Request("http://localhost/api/themes", { method: "POST", ...init }));
+    expect(existsSync(themesRootFor(docsRoot))).toBe(false);
+    expect(response.status).toBe(400);
+  });
+
   test("GET of an unknown theme is a 404", async () => {
     const missing = await app.handle(new Request("http://localhost/api/themes/nope"));
     expect(missing.status).toBe(404);
