@@ -181,7 +181,7 @@ export const AppMessage = UiSchema.TaggedEnum({
     writable: Schema.Boolean,
   },
   CompletedInheritTheme: ThemeLoadFields,
-  CompletedSelectTheme: { ...ThemeLoadFields, writable: Schema.NullOr(Schema.Boolean) },
+  CompletedSelectTheme: { ...ThemeLoadFields, writable: Schema.Boolean },
   CompletedWaitBeforeBootTimeout: {},
   CompletedBootPaint: {},
   FocusedWindow: {},
@@ -517,7 +517,7 @@ export const AppNoDeps = AppDef.make({
         look({
           ...model,
           activeTheme: load.theme,
-          themeWritable: load.writable ?? model.themeWritable,
+          themeWritable: load.writable,
           styleSettings: load.settings,
           dark: load.dark,
           themeId: load.themeId,

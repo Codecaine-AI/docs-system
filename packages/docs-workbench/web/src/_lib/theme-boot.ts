@@ -25,8 +25,10 @@ const readFetchedTheme = (id: string, theme: unknown) =>
  * compiled-in catalogue, anything else fetched from the repo's themes/
  * folder via the server. Base chains resolve against BUILT-INS only (a repo
  * theme basing on another repo theme is a documented v1 limitation).
+ * `writable` follows resolveGlobalTheme: only a read theme or a 404 (the first
+ * change creates the folder) may be written.
  */
-function resolveThemeById(id: string): Promise<ThemeDefinition | null> {
+function resolveThemeById(id: string): Promise<{ theme: ThemeDefinition | null; writable: boolean }> {
   // Repo folder FIRST: the active theme folder is the durable rail authority
   // and overrides the compiled-in fallback of the same id.
   // Static exports generate data/theme.json behind this same helper. Do not
@@ -37,9 +39,12 @@ function resolveThemeById(id: string): Promise<ThemeDefinition | null> {
       Effect.flatMap(({ theme }) =>
         Effect.try({ try: () => readThemeDefinition(theme.id, theme, "repo"), catch: (cause) => new ThemeReadError({ cause }) }),
       ),
-      Effect.orElseSucceed(() => null),
-      Effect.map((definition) => definition ?? BUILTIN_THEMES.find((theme) => theme.id === id) ?? null),
-      Effect.map((definition) => (definition ? flattenTheme(definition) : null)),
+      Effect.map((definition) => ({ definition, writable: definition !== null })),
+      Effect.catch((error) => Effect.succeed({ definition: null, writable: error instanceof ApiError && error.status === 404 })),
+      Effect.map(({ definition, writable }) => {
+        const theme = definition ?? BUILTIN_THEMES.find((builtin) => builtin.id === id) ?? null;
+        return { theme: theme ? flattenTheme(theme) : null, writable };
+      }),
     ),
   );
 }
@@ -194,7 +199,7 @@ export async function bootTheme(isStatic: boolean): Promise<ThemeBoot> {
   const cachedDark = themeStorage.getItem(THEME_STORAGE_KEY) === "dark";
   const { theme: resolved, writable } = useGlobal
     ? await resolveGlobalTheme()
-    : { theme: await resolveThemeById(requestedThemeId), writable: true };
+    : await resolveThemeById(requestedThemeId);
   applyThemeCss(resolved);
   const themeId = resolved?.id ?? requestedThemeId;
   const baseline = setStyleRailBaseline(resolved?.manifest.railDefaults);
@@ -230,7 +235,7 @@ export async function bootTheme(isStatic: boolean): Promise<ThemeBoot> {
  */
 export async function inheritTheme(globalTheme: boolean, dark: boolean): Promise<ThemeLoad> {
   const themeId = globalTheme ? GLOBAL_THEME_ID : "default";
-  const resolved = globalTheme ? (await resolveGlobalTheme()).theme : await resolveThemeById("default");
+  const { theme: resolved } = globalTheme ? await resolveGlobalTheme() : await resolveThemeById("default");
   applyThemeCss(resolved);
   const settings = setStyleRailBaseline(resolved?.manifest.railDefaults);
   const nextDark = resolved?.manifest.dark ?? dark;
@@ -249,14 +254,8 @@ export async function inheritTheme(globalTheme: boolean, dark: boolean): Promise
  * button and the override dots follow the selection. Null when the theme does
  * not resolve (nothing changes then).
  */
-export async function selectTheme(id: string, dark: boolean): Promise<(ThemeLoad & { writable: boolean | null }) | null> {
-  let writable: boolean | null = null;
-  const resolved = id === GLOBAL_THEME_ID
-    ? await resolveGlobalTheme().then((result) => {
-      writable = result.writable;
-      return result.theme;
-    })
-    : await resolveThemeById(id);
+export async function selectTheme(id: string, dark: boolean): Promise<(ThemeLoad & { writable: boolean }) | null> {
+  const { theme: resolved, writable } = id === GLOBAL_THEME_ID ? await resolveGlobalTheme() : await resolveThemeById(id);
   if (!resolved) return null;
   applyThemeCss(resolved);
   const settings = setStyleRailBaseline(resolved.manifest.railDefaults);
