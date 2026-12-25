@@ -829,7 +829,7 @@ export async function createCanvasSidecar(
     const insertCanvasId = input.insertMdx
       ? typeof input.canvasId === "string" && input.canvasId.trim()
         ? input.canvasId.trim()
-        : (input.canvas as Record<string, unknown>).id
+        : (input.canvas as Record<string, unknown> | null)?.id
       : null;
     if (input.insertMdx) {
       if (typeof insertCanvasId !== "string" || !isSafeCanvasMdxId(insertCanvasId)) {
