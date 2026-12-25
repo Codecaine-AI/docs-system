@@ -96,14 +96,22 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
+function isAbsent(error: unknown): boolean {
+  const code = (error as NodeJS.ErrnoException).code;
+  return code === "ENOENT" || code === "ENOTDIR";
+}
+
 // Stays async: it never fails; an unreadable or invalid file is null.
-async function readJsonFile(path: string): Promise<Record<string, unknown> | null> {
+/** `onUnreadable` runs when the file is there but holds no readable JSON object. */
+async function readJsonFile(path: string, onUnreadable?: () => void): Promise<Record<string, unknown> | null> {
   try {
     const parsed: unknown = JSON.parse(await readFile(path, "utf8"));
-    return isRecord(parsed) ? parsed : null;
-  } catch {
-    return null;
+    if (isRecord(parsed)) return parsed;
+  } catch (error) {
+    if (isAbsent(error)) return null;
   }
+  onUnreadable?.();
+  return null;
 }
 
 // Stays async: it never fails; a missing folder or file is left out of the list.
@@ -148,24 +156,39 @@ export async function readRepoTheme(
   themesRoot: string,
   id: string,
 ): Promise<ThemeFilePayload | null> {
-  if (!isValidThemeId(id)) return null;
+  return (await readThemeFolder(themesRoot, id)).theme;
+}
+
+// Stays async: it never fails; a file that cannot be read is named in `unreadable`.
+/**
+ * readRepoTheme plus the files that exist but cannot be read. A client that
+ * will write the theme back needs them: a missing file is safe to create, an
+ * unreadable one would be replaced.
+ */
+export async function readThemeFolder(
+  themesRoot: string,
+  id: string,
+): Promise<{ theme: ThemeFilePayload | null; unreadable: string[] }> {
+  const unreadable: string[] = [];
+  if (!isValidThemeId(id)) return { theme: null, unreadable };
   const dir = join(themesRoot, id);
-  const manifest = await readJsonFile(join(dir, "theme.json"));
-  if (!manifest) return null;
+  const manifest = await readJsonFile(join(dir, "theme.json"), () => unreadable.push("theme.json"));
+  if (!manifest) return { theme: null, unreadable };
   const components: ThemeFilePayload["components"] = {};
   let files: string[] = [];
   try {
     files = (await readdir(join(dir, "components"))).filter((file) => file.endsWith(".json"));
-  } catch {
+  } catch (error) {
     // no components/ directory — a manifest-only theme is valid
+    if (!isAbsent(error)) unreadable.push("components/");
   }
   for (const file of files.sort()) {
     const componentName = file.slice(0, -".json".length);
     if (!isValidThemeId(componentName)) continue;
-    const tokens = await readJsonFile(join(dir, "components", file));
+    const tokens = await readJsonFile(join(dir, "components", file), () => unreadable.push(`components/${file}`));
     if (tokens) components[componentName] = tokens as Record<string, unknown>;
   }
-  return { id, manifest, components };
+  return { theme: { id, manifest, components }, unreadable };
 }
 
 /** writeRepoTheme refuses a theme id that is not a strict slug. */

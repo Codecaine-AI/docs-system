@@ -208,6 +208,23 @@ describe("theme folder routes", () => {
     expect(statuses).toEqual([400, 400, 400]);
   });
 
+  test("GET of a theme with a file that cannot be parsed is a 500 that names the file", async () => {
+    const dir = join(themesRootFor(docsRoot), "t");
+    await mkdir(join(dir, "components"), { recursive: true });
+    const read = () => app.handle(new Request("http://localhost/api/themes/t"));
+
+    await writeFile(join(dir, "theme.json"), '{"name":"T",}');
+    const brokenManifest = await read();
+    await writeFile(join(dir, "theme.json"), '{"name":"T"}');
+    await writeFile(join(dir, "components", "callout.json"), '{"fill":"#123456",}');
+    const brokenComponent = await read();
+
+    expect(brokenManifest.status).toBe(500);
+    expect(await brokenManifest.json()).toEqual({ detail: 'Theme "t" has a file that cannot be read: theme.json.' });
+    expect(brokenComponent.status).toBe(500);
+    expect(await brokenComponent.json()).toEqual({ detail: 'Theme "t" has a file that cannot be read: components/callout.json.' });
+  });
+
   test("GET of an unknown theme is a 404", async () => {
     const missing = await app.handle(new Request("http://localhost/api/themes/nope"));
     expect(missing.status).toBe(404);

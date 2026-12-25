@@ -28,6 +28,7 @@ import {
   isValidThemeId,
   listThemes,
   readRepoTheme,
+  readThemeFolder,
   themesRootFor,
   themesRootForId,
   writeRepoTheme,
@@ -485,7 +486,14 @@ export function createDocsRoutes(
     })
     .get("/api/themes/:themeId", async ({ params, set }) => {
       const root = themesRootForId(params.themeId, themesRoot, globalThemesRoot);
-      const theme = root ? await readRepoTheme(root, params.themeId) : null;
+      const { theme, unreadable } = root ? await readThemeFolder(root, params.themeId) : { theme: null, unreadable: [] };
+      if (unreadable.length > 0) {
+        // Not a 404: clients read that as "not created yet" and write a new theme over the file.
+        set.status = 500;
+        return {
+          detail: `Theme ${JSON.stringify(params.themeId)} has a file that cannot be read: ${unreadable.join(", ")}.`,
+        };
+      }
       if (!theme) {
         set.status = 404;
         return { detail: `No theme named ${JSON.stringify(params.themeId)}.` };
