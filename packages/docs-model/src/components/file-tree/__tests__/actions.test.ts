@@ -232,3 +232,14 @@ describe("file-tree.updateEntry", () => {
     );
   });
 });
+
+describe("file-tree actions on a tree with an empty-path entry", () => {
+  const blank = { path: "", note: "keep" };
+  const block = (): DocBlock => ({ ...fileTreeBlock(), props: { entries: [blank, { path: "a.ts" }] } });
+
+  it("keeps the entry on add, update and remove", () => {
+    expect(mustOk(run(addEntry, block(), { path: "b.ts" })).entries).toEqual([blank, { path: "a.ts" }, { path: "b.ts" }]);
+    expect(mustOk(run(updateEntry, block(), { path: "a.ts", newPath: "c.ts" })).entries).toEqual([blank, { path: "c.ts" }]);
+    expect(mustOk(run(removeEntry, block(), { path: "a.ts" })).entries).toEqual([blank]);
+  });
+});

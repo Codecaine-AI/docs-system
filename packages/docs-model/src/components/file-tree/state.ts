@@ -66,11 +66,16 @@ function isFileTreeChange(value: unknown): value is FileTreeChange {
 
 /** Tolerant read: skips malformed entries, always returns fresh objects. */
 export function readFileTreeEntries(block: DocBlock): FileTreeEntry[] {
+  return storedFileTreeEntries(block).filter((entry) => entry.path.length > 0);
+}
+
+/** The list an action writes back: the tolerant read plus the empty-path entries, which the write schema accepts. */
+export function storedFileTreeEntries(block: DocBlock): FileTreeEntry[] {
   const raw = block.props.entries;
   if (!Array.isArray(raw)) return [];
   const entries: FileTreeEntry[] = [];
   for (const item of raw) {
-    if (!isRecord(item) || typeof item.path !== "string" || item.path.length === 0) continue;
+    if (!isRecord(item) || typeof item.path !== "string") continue;
     const entry: FileTreeEntry = { path: item.path };
     if (typeof item.note === "string" && item.note.length > 0) entry.note = item.note;
     if (isFileTreeChange(item.change)) entry.change = item.change;

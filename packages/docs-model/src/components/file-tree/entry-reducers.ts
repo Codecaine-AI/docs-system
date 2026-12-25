@@ -3,7 +3,7 @@
 import type { DocBlock, DocValidationIssue } from "../../doc-schema";
 import type { ComponentActionResult } from "../types";
 import { validateTreePath } from "./lib";
-import { readFileTreeEntries, type FileTreeEntry } from "./state";
+import { storedFileTreeEntries, type FileTreeEntry } from "./state";
 import { Schema } from "effect"
 import { invariant } from "../../lib/invariant";
 
@@ -28,7 +28,7 @@ export function addFileEntry(
   validateTreePath(path, "path", issues);
   if (issues.length > 0) return { ok: false, issues };
 
-  const entries = readFileTreeEntries(block);
+  const entries = storedFileTreeEntries(block);
   if (entries.some((entry) => entry.path === path)) {
     return {
       ok: false,
@@ -48,7 +48,7 @@ export function removeFileEntry(
   label: EntryLabel,
 ): ComponentActionResult {
   const { path } = params;
-  const entries = readFileTreeEntries(block);
+  const entries = storedFileTreeEntries(block);
   const index = entries.findIndex((entry) => entry.path === path);
   if (index === -1) {
     return {
@@ -69,7 +69,7 @@ export function updateFileEntry(
   if (newPath !== undefined) validateTreePath(newPath, "newPath", issues);
   if (issues.length > 0) return { ok: false, issues };
 
-  const entries = readFileTreeEntries(block);
+  const entries = storedFileTreeEntries(block);
   const index = entries.findIndex((entry) => entry.path === path);
   if (index === -1) {
     return {
