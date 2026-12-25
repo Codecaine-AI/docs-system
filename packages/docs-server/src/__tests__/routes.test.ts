@@ -285,6 +285,28 @@ describe("createDocsRoutes (write contracts)", () => {
     expect(existsSync(join(docsRoot, "moved", "child", "doc.json"))).toBe(true);
   });
 
+  test("saves of a root, ./ and flat page list only real files as backlink sources", async () => {
+    await writeFile(join(docsRoot, "doc.json"), JSON.stringify(SAMPLE_DOC), "utf8");
+    await writeFile(join(docsRoot, "flat.doc.json"), JSON.stringify(SAMPLE_DOC), "utf8");
+    // guide is saved last: once its row shows, the earlier index writes are done.
+    for (const path of ["flat.doc.json", "doc.json", "./guide"]) {
+      const res = await postJson("/api/ops", {
+        path,
+        ops: [{ type: "updateBlock", blockId: "h1", text: [{ insert: "x", attributes: { reference: { kind: "doc", path: "target" } } }] }],
+        expected_hash: await pageHash(docsRoot, path),
+      });
+      expect(res.status).toBe(200);
+    }
+    let sources: string[] = [];
+    for (let attempt = 0; attempt < 100 && !sources.some((source) => source.endsWith("guide/doc.json")); attempt += 1) {
+      const body = (await (await get("/api/backlinks?target=target")).json()) as { backlinks: Array<{ sourcePath: string }> };
+      sources = body.backlinks.map((row) => row.sourcePath).sort();
+      await Bun.sleep(5);
+    }
+    // A rescan leaves flat pages out of the index, so a save does too.
+    expect(sources).toEqual(["doc.json", "guide/doc.json"]);
+  });
+
   test("annotations add (201) then resolve, with shapes intact", async () => {
     const addRes = await postJson("/api/annotations", {
       path: "guide",

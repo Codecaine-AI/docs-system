@@ -1,5 +1,6 @@
 import { canonicalDocsRoot } from "./draft-locks";
 import type { Database } from "bun:sqlite";
+import { posix } from "node:path";
 
 import type { DocDocument } from "@codecaine-ai/docs-model/doc-schema";
 import type { InteractiveCanvasDocument } from "@codecaine-ai/canvas/schema";
@@ -74,17 +75,20 @@ export function primeBacklinksDb(docsRoot: string, db: Promise<Database>): void 
 
 // Stays async: best-effort and never fails; save paths fire it without waiting.
 /**
- * Best-effort backlinks upsert for a doc bundle save. `sourcePath` is the
+ * Best-effort backlinks upsert for a doc bundle save. `docPath` is the
  * bundle's doc.json file path relative to docsRoot (e.g.
- * "00-foundation/10-purpose/doc.json"), matching rescanAll's convention.
+ * "00-foundation/10-purpose/doc.json"), matching rescanAll's convention: a
+ * flat "<name>.doc.json" page is not indexed.
  * Never throws — index failures are logged and swallowed so a broken/locked
  * index can never fail a document save.
  */
 export async function indexDocSourceBestEffort(
   docsRoot: string,
-  sourcePath: string,
+  docPath: string,
   doc: DocDocument,
 ): Promise<void> {
+  if (posix.basename(docPath).toLowerCase() !== "doc.json") return;
+  const sourcePath = posix.join(posix.dirname(docPath), "doc.json");
   try {
     // An excluded source (lexically or at its canonical location) is not part of
     // the corpus and never enters the index.

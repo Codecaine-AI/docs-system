@@ -1,4 +1,4 @@
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 
 import { resolveDocBundleJsonPath } from "@codecaine-ai/docs-index/paths";
 import { canonicalPathKey, docsFs } from "@codecaine-ai/docs-index/safe-path";
@@ -191,7 +191,7 @@ const restorePageLocked = Effect.fn("restorePage")(function* (
   yield* attempt(() => fs.atomicWrite(jsonAbs, before));
   // The backlinks index read the applied page: it gets the put-back page before recovery reports done.
   const validated = validDocument(before);
-  if (validated?.ok) yield* attempt(() => indexDocSourceBestEffort(docsRoot, `${pagePath}/doc.json`, validated.document));
+  if (validated?.ok) yield* attempt(() => indexDocSourceBestEffort(docsRoot, relative(docsRoot, jsonAbs).split(sep).join("/"), validated.document));
   return undefined;
 });
 

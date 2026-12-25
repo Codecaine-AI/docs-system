@@ -1,3 +1,5 @@
+import { relative, sep } from "node:path";
+
 import { serializeDocDocument, validateDocDocument } from "@codecaine-ai/docs-model/doc-schema";
 import { resolveDocBundleJsonPath } from "@codecaine-ai/docs-index/paths";
 import { docsFs, isDocsPathRefusal } from "@codecaine-ai/docs-index/safe-path";
@@ -104,7 +106,7 @@ const restoreDocVersionLocked = Effect.fn("restoreDocVersion")(function* (
         : Effect.fail(error)),
   );
   if (written) return written satisfies RestoreDocVersionResult;
-  yield* Effect.sync(() => void indexDocSourceBestEffort(docsRoot, `${loaded.bundlePath}/doc.json`, validated.document));
+  yield* Effect.sync(() => void indexDocSourceBestEffort(docsRoot, relative(docsRoot, loaded.jsonAbs).split(sep).join("/"), validated.document));
   return {
     ok: true,
     path: loaded.bundlePath,
