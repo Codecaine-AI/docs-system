@@ -165,6 +165,21 @@ describe("workbench shell", () => {
     });
   });
 
+  it("skips to the content without leaving the open doc", async () => {
+    window.location.hash = "#/10-guide";
+    await renderApp();
+    await waitFor(() => {
+      expect(docPage()).toBe("10-guide");
+    });
+    document.querySelector<HTMLElement>(".ds-skip-link")!.click();
+    expect(window.location.hash).toBe("#/10-guide");
+    await waitFor(() => {
+      expect(document.activeElement?.id).toBe("ds-main");
+    });
+    expect(model().path).toBe("10-guide");
+    expect(docPage()).toBe("10-guide");
+  });
+
   it("renders a legacy overview route and replaces its hash with the section route", async () => {
     window.location.hash = "#/10-guide/00-overview";
     const historyLength = window.history.length;

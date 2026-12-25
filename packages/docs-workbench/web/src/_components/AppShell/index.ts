@@ -1,5 +1,5 @@
 import { Mount, type View } from "@effect/ui";
-import type { Html } from "@effect/ui/html";
+import { Html } from "@effect/ui/html";
 import { Effect, Schema, Stream } from "effect";
 
 /**
@@ -87,6 +87,8 @@ export type AppShellOptions<M> = {
   readonly lane?: Lane | undefined;
   readonly collapsed: boolean;
   readonly onToggleSidebar: M;
+  /** Sent by the skip link. The host focuses `MainContent`: the hash is the route, so the link must not change it. */
+  readonly onSkipToContent: M;
   /** Toggle shortcut for the tooltip: ⌘\ or Ctrl+\. */
   readonly shortcut: string;
   /** Content of `.ds-sidebar-body`. */
@@ -95,6 +97,9 @@ export type AppShellOptions<M> = {
   readonly inspector: AppShellInspector<M> | null;
   readonly children: View.Input<M>;
 };
+
+/** The main column: the skip link moves focus to it. */
+export const MainContent = Html.ref("MainContent", "main");
 
 const SIDEBAR_ID = "ds-sidebar";
 const INSPECTOR_ID = "ds-inspector";
@@ -108,7 +113,10 @@ export const AppShell = <M>(h: Html.H<M>, options: AppShellOptions<M>) => {
       "data-inspector": inspector?.open ? "open" : "closed",
     })
     .children(
-      h.a.attrs({ class: "ds-skip-link", href: "#ds-main" }).children("Skip to content"),
+      h.a
+        .attrs({ class: "ds-skip-link", href: "#ds-main" })
+        .on("click", options.onSkipToContent, { preventDefault: true })
+        .children("Skip to content"),
       h.aside.attrs({ class: "ds-sidebar", id: SIDEBAR_ID, "aria-label": "Sidebar" }).children(
         h.div.class("ds-sidebar-header").children(
           h.span.class("ds-sidebar-title").children(options.appName),
@@ -133,6 +141,7 @@ export const AppShell = <M>(h: Html.H<M>, options: AppShellOptions<M>) => {
           h.div.class("ds-topbar-actions").children(options.actions),
         ),
         h.main
+          .ref(MainContent)
           .attrs({ class: "ds-main", id: "ds-main", tabindex: "-1", "data-lane": options.lane })
           .children(options.children),
       ),
