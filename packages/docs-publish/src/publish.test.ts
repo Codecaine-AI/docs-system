@@ -16,6 +16,11 @@ test('real renderer emits article HTML and only public search entries',()=>{
  fixture(); const r=publishCollection({root,posts:[post,{...post,path:'absent',slug:'draft',draft:true}],basePath:'/project/docs/'});
  expect(r.posts[0]!.html).toContain('The snake loads after the logo.</p>');expect(r.posts[0]!.url).toBe('/project/docs/post/');expect(r.searchIndex).toHaveLength(1);expect(r.searchIndex[0]!.text).not.toContain('secret');
 });
+test.each(['quote','decision'])('a retired %s block publishes with its text',(type)=>{
+ fixture({id:'body',type,props:{},text:[{insert:'Kept words.'}],children:[]});
+ const {html}=publishCollection({root,posts:[post]}).posts[0]!;
+ expect(html).toContain('Kept words.');expect(html).not.toContain('Unknown block type');
+});
 test('bad dates, duplicate slugs, bad tags and invalid base paths fail',()=>{
  for (const bad of [{date:'2026-02-30'},{slug:'../escape'},{tags:['Bad Tag']}]) expect(()=>publishCollection({root,posts:[{...post,...bad}]})).toThrow();
  expect(()=>publishCollection({root,posts:[post,post]})).toThrow('Duplicate');expect(()=>publishCollection({root,posts:[],basePath:'//evil/'})).toThrow();
