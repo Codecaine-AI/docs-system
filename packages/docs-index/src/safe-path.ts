@@ -197,6 +197,22 @@ export function canonicalPathKey(absPath: string): string {
 class Unresolvable extends Data.TaggedError("Unresolvable")<{ readonly message: string }> {}
 
 /**
+ * Where the unreadable file `abs` is on disk, or null when that is not certain. Bun's realpath opens
+ * its target for reading on macOS, so there it fails on a file the server may not read. The canonical
+ * parent and the stored name give the same path without opening it. A symbolic link gives null.
+ */
+function unreadableFileLocation(abs: string): string | null {
+  try {
+    const entry = lstatSync(abs);
+    const parent = canonicalize(dirname(abs), true);
+    if (!entry.isFile() || typeof parent !== "string") return null;
+    return join(parent, storedEntryName(parent, basename(abs), entry));
+  } catch {
+    return null;
+  }
+}
+
+/**
  * The name the folder `parentCanonical` stores for its entry `name`, whose
  * lstat is `entry`: `name` itself when an entry is spelled exactly so, else
  * the one listed entry a case-insensitive, normalization-insensitive volume
@@ -353,6 +369,12 @@ export function checkDocsPath(docsRoot: string, target: string, intent: DocsPath
     }
     const canonical = canonicalize(abs, FOLLOWING_INTENTS.has(intent));
     if (typeof canonical !== "string") {
+      // Still refused. An allowed file in the root that cannot be read is a server error, as it is on Linux.
+      const location = intent === "read" && canonical.message === "EACCES" ? unreadableFileLocation(abs) : null;
+      const locationRel = location === null ? null : relInside(rootReal, location);
+      if (locationRel !== null && !excludedByPolicy(docsRoot, locationRel)) {
+        return refusal(500, "unresolvable", rel, `File cannot be read (${canonical.message}): ${shownRel}`);
+      }
       return refusal(403, "unresolvable", rel, `Path cannot be resolved safely (${canonical.message}): ${shownRel}`);
     }
     const canonicalRel = relInside(rootReal, canonical);
