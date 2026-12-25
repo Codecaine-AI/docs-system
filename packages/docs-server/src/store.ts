@@ -130,6 +130,7 @@ import {
   type DocsChangeEvent,
 } from "./docs-events";
 import { getBacklinksDb } from "./backlinks-cache";
+import { normalizeDocRefPath } from "@codecaine-ai/docs-index/ref-match";
 import { moveDocWithRewrites } from "./move-doc-with-rewrites";
 import {
   acceptChangeSet,
@@ -295,7 +296,7 @@ export interface DocsStore {
   assets(path?: string): Promise<Record<string, any>>;
   restoreManagedFiles(id: string, preview?: boolean, expectedTreeHash?: string): Promise<Record<string, any>>;
   manageFiles(input: ManageFilesInput): Promise<Record<string, any>>;
-  moveDoc(fromPath: string, toPath: string): Promise<MoveDocResult>;
+  moveDoc(fromPath: string, toPath: string, sessionId?: string): Promise<MoveDocResult & { held_by?: DraftLockInfo }>;
 
   // -- change events ---------------------------------------------------------
   publishChange(event: DocsChangeEvent): void;
@@ -832,7 +833,17 @@ export function createDocsStore(docsRoot: string, options: { exclude?: readonly 
       }
       return result;
     },
-    moveDoc: async (fromPath, toPath) => {
+    moveDoc: async (fromPath, toPath, sessionId) => {
+      // Checked here and not in moveDocWithRewrites, which rollback and recovery also call.
+      const heldBy = draftLockStore.forRoot(root).foreignLockIn(normalizeDocRefPath(fromPath), sessionId);
+      if (heldBy) {
+        return {
+          ok: false,
+          status: 423,
+          detail: "Draft in progress — another session is editing this page or a file in its folder.",
+          held_by: heldBy,
+        };
+      }
       const result = await moveDocWithRewrites(root, fromPath, toPath);
       // Every refused move returns before the rename; an accepted one has moved the bundle folder.
       if (result.ok) treeIndex.invalidate(root);

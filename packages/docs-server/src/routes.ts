@@ -177,7 +177,7 @@ function toSnakeCaseWire(value: unknown): unknown {
  *   POST /api/draft-lock/release            -> { ok: true }
  *   POST /api/assets (multipart)            -> 201 { src, path, document_path, content_type, size, filename }
  *   POST /api/assets/video (multipart)      -> 201 same shape; strict video allowlist, 64MB cap, assets/videos/
- *   POST /api/move                          -> { moved, rewrittenSources, failures }
+ *   POST /api/move                          -> { moved, rewrittenSources, failures } | 423
  *   POST /api/title                         -> { ok } | 409 body { path, title, expected_hash }: sets doc.json's title
  *   POST /api/undo                          -> { ok, doc|canvas|sequence, hash } | 404/409/423
  *   PUT  /api/canvas                        -> save existing sidecar | 409/423. Two body forms:
@@ -1357,10 +1357,10 @@ export function createDocsRoutes(
     .post(
       "/api/move",
       async ({ body, set }) => {
-        const result = await store.moveDoc(body.fromPath, body.toPath);
+        const result = await store.moveDoc(body.fromPath, body.toPath, body.session_id);
         if (!result.ok) {
           set.status = result.status;
-          return { detail: result.detail };
+          return { detail: result.detail, held_by: result.held_by };
         }
         return {
           moved: result.moved,
@@ -1372,6 +1372,7 @@ export function createDocsRoutes(
         body: t.Object({
           fromPath: t.String({ minLength: 1 }),
           toPath: t.String({ minLength: 1 }),
+          session_id: t.Optional(t.String()),
         }),
       },
     )

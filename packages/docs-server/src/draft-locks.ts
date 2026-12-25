@@ -138,6 +138,17 @@ export class DraftLockStore {
     return { blocked: true, heldBy: existing };
   }
 
+  /** The first live lock another session holds on a page or sidecar in `folder`, the folder's own page included. */
+  foreignLockIn(folder: string, requestingSessionId?: string, now = new Date()): DraftLockInfo | undefined {
+    const base = canonicalDraftLockPath(folder);
+    for (const [key, lock] of this.locks) {
+      const [root, , path] = JSON.parse(key) as [string, string, string];
+      if (root !== this.root || (path !== base && !path.startsWith(`${base}/`))) continue;
+      if (lock.sessionId !== requestingSessionId && !this.isExpired(lock, now)) return lock;
+    }
+    return undefined;
+  }
+
   private createLock(sessionId: string, now: Date): DraftLockInfo {
     return {
       sessionId,

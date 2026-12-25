@@ -264,6 +264,27 @@ describe("createDocsRoutes (write contracts)", () => {
     expect(blockedRes.status).toBe(423);
   });
 
+  test.each([
+    ["the page", "guide"],
+    ["a page inside its folder", "guide/child"],
+  ])("a foreign draft lock on %s blocks POST /api/move, and its holder can move", async (_title, locked) => {
+    await mkdir(join(docsRoot, "guide", "child"), { recursive: true });
+    await writeFile(join(docsRoot, "guide", "child", "doc.json"), JSON.stringify(SAMPLE_DOC), "utf8");
+    // A lock on a sibling whose name starts the same way must not count.
+    await postJson("/api/draft-lock/acquire", { path: "guide-two", kind: "doc", sessionId: "session-c" });
+    await postJson("/api/draft-lock/acquire", { path: locked, kind: "doc", sessionId: "session-a" });
+
+    const blockedRes = await postJson("/api/move", { fromPath: "guide", toPath: "moved" });
+    expect(existsSync(join(docsRoot, "guide", "doc.json"))).toBe(true);
+    expect(existsSync(join(docsRoot, "moved"))).toBe(false);
+    expect(blockedRes.status).toBe(423);
+    expect(((await blockedRes.json()) as { held_by?: { sessionId: string } }).held_by?.sessionId).toBe("session-a");
+
+    const allowedRes = await postJson("/api/move", { fromPath: "guide", toPath: "moved", session_id: "session-a" });
+    expect(allowedRes.status).toBe(200);
+    expect(existsSync(join(docsRoot, "moved", "child", "doc.json"))).toBe(true);
+  });
+
   test("annotations add (201) then resolve, with shapes intact", async () => {
     const addRes = await postJson("/api/annotations", {
       path: "guide",

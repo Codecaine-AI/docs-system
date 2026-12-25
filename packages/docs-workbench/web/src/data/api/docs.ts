@@ -191,7 +191,7 @@ async function moveDoc(
   toPath: string,
 ): Promise<{ moved: string[]; rewrittenSources: string[]; failures: string[] }> {
   assertWritable("Move");
-  return postJson(`api/move`, { fromPath, toPath });
+  return postJson(`api/move`, { fromPath, toPath, session_id: getSessionId() });
 }
 
 /** An ApiError from the undo route becomes a result; a static export still fails with ApiError 405. */
