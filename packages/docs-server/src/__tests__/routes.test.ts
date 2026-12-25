@@ -454,6 +454,21 @@ describe("createDocsRoutes (write contracts)", () => {
     expect(doubleBody.detail).toContain("No undoable patch");
   });
 
+  test("the draft-lock holder can undo its own page patch, and another session cannot", async () => {
+    await postJson("/api/draft-lock/acquire", { path: "guide", kind: "doc", sessionId: "session-a" });
+    const opsRes = await postJson("/api/ops", {
+      path: "guide",
+      ops: [{ type: "updateBlock", blockId: "h1", props: { level: 4 } }],
+      expected_hash: await pageHash(docsRoot, "guide"),
+      session_id: "session-a",
+    });
+    const { patch_id } = (await opsRes.json()) as { patch_id: string };
+
+    expect((await postJson("/api/undo", { patch_id, session_id: "session-b" })).status).toBe(423);
+    expect((await postJson("/api/undo", { patch_id, session_id: "session-a" })).status).toBe(200);
+    expect(JSON.parse(await readFile(join(docsRoot, "guide", "doc.json"), "utf8")).blocks.h1.props.level).toBe(1);
+  });
+
   test.each([
     ["DOC.JSON", "doc.json"],
     ["guide/Doc.Json", "guide/doc.json"],

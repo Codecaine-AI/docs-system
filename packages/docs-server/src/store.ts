@@ -291,7 +291,7 @@ export interface DocsStore {
     expectedHash?: string,
     actor?: string,
   ): Promise<SequenceApplyPatchResult>;
-  undoPatch(patchId: string): Promise<UndoPatchResult>;
+  undoPatch(patchId: string, sessionId?: string): Promise<UndoPatchResult>;
   assets(path?: string): Promise<Record<string, any>>;
   restoreManagedFiles(id: string, preview?: boolean, expectedTreeHash?: string): Promise<Record<string, any>>;
   manageFiles(input: ManageFilesInput): Promise<Record<string, any>>;
@@ -804,8 +804,8 @@ export function createDocsStore(docsRoot: string, options: { exclude?: readonly 
       canvas_apply_patch(root, src, operations, expectedHash, actor),
     applySequencePatch: (src, operations, expectedHash, actor) =>
       sequence_apply_patch(root, src, operations, expectedHash, actor),
-    undoPatch: async (patchId) => {
-      const result = await undo_patch(root, patchId);
+    undoPatch: async (patchId, sessionId) => {
+      const result = await undo_patch(root, patchId, sessionId);
       // A tree patch moves a bundle back; a compound patch may hold one; a failed compound undo may have undone some members.
       const touchedTree = result.ok
         ? result.kind === "tree" || result.kind === "compound"

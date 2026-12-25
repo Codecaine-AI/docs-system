@@ -485,6 +485,21 @@ describe("POST /api/ops forwarded canvas actions", () => {
     expect(allowed.status).toBe(200);
   });
 
+  test("undo of a canvas patch is refused under a foreign draft lock and allowed for its holder", async () => {
+    const { patch_id } = (await (await forward()).json()) as { patch_id: string };
+    const edited = await readFile(join(docsRoot, CANVAS_REL_PATH), "utf8");
+    await postJson("/api/draft-lock/acquire", { path: CANVAS_REL_PATH, kind: "canvas", sessionId: "editor-session" });
+
+    const blocked = await postJson("/api/undo", { patch_id });
+    expect(await readFile(join(docsRoot, CANVAS_REL_PATH), "utf8")).toBe(edited);
+    expect(blocked.status).toBe(423);
+    expect(((await blocked.json()) as { held_by?: { sessionId: string } }).held_by?.sessionId).toBe("editor-session");
+
+    const allowed = await postJson("/api/undo", { patch_id, session_id: "editor-session" });
+    expect(allowed.status).toBe(200);
+    expect(await readFile(join(docsRoot, CANVAS_REL_PATH), "utf8")).toBe(initialCanvasBytes);
+  });
+
   test("action-derived canvas operation type overrides a stray params type", async () => {
     const response = await postJson("/api/ops", {
       path: BUNDLE_PATH,

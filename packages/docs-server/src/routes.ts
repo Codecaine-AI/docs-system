@@ -179,7 +179,7 @@ function toSnakeCaseWire(value: unknown): unknown {
  *   POST /api/assets/video (multipart)      -> 201 same shape; strict video allowlist, 64MB cap, assets/videos/
  *   POST /api/move                          -> { moved, rewrittenSources, failures }
  *   POST /api/title                         -> { ok } | 409 body { path, title, expected_hash }: sets doc.json's title
- *   POST /api/undo                          -> { ok, doc|canvas|sequence, hash } | 404/409
+ *   POST /api/undo                          -> { ok, doc|canvas|sequence, hash } | 404/409/423
  *   PUT  /api/canvas                        -> save existing sidecar | 409/423. Two body forms:
  *                                              {path, src, ...} = doc-relative (src resolved against
  *                                              the referencing doc's directory); {src, ...} with no
@@ -1406,13 +1406,14 @@ export function createDocsRoutes(
     .post(
       "/api/undo",
       async ({ body, set }) => {
-        const result = await store.undoPatch(body.patch_id);
+        const result = await store.undoPatch(body.patch_id, body.session_id);
         if (!result.ok) {
           set.status = result.status;
           return {
             ok: false,
             detail: result.detail,
             current_hash: result.current_hash,
+            held_by: result.held_by,
             failed_patch_id: result.failedPatchId,
             undone_patch_ids: result.undonePatchIds,
           };
@@ -1440,6 +1441,7 @@ export function createDocsRoutes(
       {
         body: t.Object({
           patch_id: t.String({ minLength: 1 }),
+          session_id: t.Optional(t.String()),
         }),
       },
     )

@@ -396,6 +396,21 @@ describe("sequence sidecar routes + forwarded sequence actions", () => {
     expect(await readFile(join(docsRoot, SEQUENCE_REL_PATH), "utf8")).toBe(initialSequenceBytes);
   });
 
+  test("undo of a sequence patch is refused under a foreign draft lock and allowed for its holder", async () => {
+    const { patch_id } = (await (await forward()).json()) as { patch_id: string };
+    const edited = await readFile(join(docsRoot, SEQUENCE_REL_PATH), "utf8");
+    await postJson("/api/draft-lock/acquire", { path: SEQUENCE_REL_PATH, kind: "sequence", sessionId: "editor-session" });
+
+    const blocked = await postJson("/api/undo", { patch_id });
+    expect(await readFile(join(docsRoot, SEQUENCE_REL_PATH), "utf8")).toBe(edited);
+    expect(blocked.status).toBe(423);
+    expect(((await blocked.json()) as { held_by?: { sessionId: string } }).held_by?.sessionId).toBe("editor-session");
+
+    const allowed = await postJson("/api/undo", { patch_id, session_id: "editor-session" });
+    expect(allowed.status).toBe(200);
+    expect(await readFile(join(docsRoot, SEQUENCE_REL_PATH), "utf8")).toBe(initialSequenceBytes);
+  });
+
   test("returns 409 for a stale expected_sequence_hash without writing", async () => {
     const response = await forward({ expected_sequence_hash: "stale-sequence-hash" });
     expect(response.status).toBe(409);
