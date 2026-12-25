@@ -281,6 +281,25 @@ describe("tree index", () => {
     expect(walk.state.walks).toBe(2);
   });
 
+  test("a read during a build that picked up a policy change waits for that build", async () => {
+    unwatch = index.watch(dir);
+    await index.snapshot(dir);
+    publishDocsChangeEvent(channel, change(""));
+    setDocsRootExclude(dir, ["beta/**", "beta"]);
+    clock.afterFire = async () => { await Bun.sleep(0); };
+    let release: () => void = () => undefined;
+    walk.state.gate = new Promise<void>((resolve) => { release = resolve; });
+    await clock.advance(200);
+    expect(index.state(dir)?.building).toBe(true);
+
+    const read = index.tree(dir);
+    await Bun.sleep(0);
+    release();
+    expect(names(await read)).toEqual(["alpha"]);
+    expect(walk.state.walks).toBe(2);
+    expect(index.state(dir)).toMatchObject({ dirty: false, building: false, waiting: false });
+  });
+
   test("a read right after invalidate() shows the change, with the watcher's event late or never", async () => {
     unwatch = index.watch(dir);
     const first = await index.snapshot(dir);
@@ -637,6 +656,14 @@ describe("tree index", () => {
       publishDocsChangeEvent(channel, change("alpha"));
       await clock.advance(200);
       expect(names((await checked.snapshot(dir)).tree)).toEqual(["alpha"]);
+    });
+
+    test("a read right after a policy change and an event for another page leaves out the excluded page", async () => {
+      await checked.snapshot(dir);
+      setDocsRootExclude(dir, ["beta/**", "beta"]);
+      publishDocsChangeEvent(channel, change("alpha"));
+      expect(names((await checked.snapshot(dir)).tree)).toEqual(["alpha"]);
+      expect(walk.state.walks).toBe(2);
     });
   });
 });

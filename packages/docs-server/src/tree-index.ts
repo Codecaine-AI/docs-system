@@ -20,7 +20,7 @@ import { treeEtag } from "./tree-etag";
  *
  * The index is dirty after any change event on the root's channel (the one
  * `createDocsStore` publishes on), after the effective exclude policy
- * changes (checked on every `tree()` call and on every event, so a
+ * changes (checked on every `tree()` call and at each build start, so a
  * `setDocsRootExclude` with the same globs changes nothing), and after a
  * failed build. One builder runs at a time, after 200 ms without another
  * change; a change that lands during a build starts one more build when it
@@ -83,7 +83,7 @@ export type TreeIndexOptions = {
 type TreeIndexState = Readonly<{
   dirty: boolean;
   building: boolean;
-  /** A read waits for the build an `invalidate` started. */
+  /** A read waits for the build an `invalidate` or a policy change started. */
   waiting: boolean;
   builds: number;
   failures: number;
@@ -143,7 +143,7 @@ type Entry = {
   /** Live watch registrations on this root. The entry goes when the last one releases. */
   registrations: number;
   snapshot?: TreeSnapshot;
-  /** The last fingerprint seen on a call, an event or a build start. */
+  /** The last fingerprint seen on a call or a build start. An event leaves a policy change for the next read to see. */
   lastFingerprint?: string;
   dirty: boolean;
   /** The paths changed since the last build started, or "all" when only a full walk can answer. */
@@ -152,7 +152,7 @@ type Entry = {
   snapshotFingerprint?: string;
   closed: boolean;
   inflight?: Promise<TreeSnapshot> | undefined;
-  /** Set by `invalidate`: settles once a build that started after it ends, either way. */
+  /** Set by `invalidate` and by a build under a changed policy: settles once that build ends, either way. */
   awaited?: Promise<void> | undefined;
   quietTimer?: unknown;
   retryTimer?: unknown;
@@ -230,6 +230,18 @@ export function createTreeIndex(options: TreeIndexOptions = {}): TreeIndex {
     return true;
   };
 
+  /** Holds the reads that follow until `started` ends, either way. */
+  const holdReads = (entry: Entry, started: Promise<unknown>): void => {
+    const awaited: Promise<void> = started.then(
+      () => undefined,
+      () => undefined,
+    );
+    entry.awaited = awaited;
+    void awaited.then(() => {
+      if (entry.awaited === awaited) entry.awaited = undefined;
+    });
+  };
+
   /** One build at a time. The build captures the fingerprint first, then walks, then publishes. */
   const build = (entry: Entry): Promise<TreeSnapshot> => {
     if (entry.inflight) return entry.inflight;
@@ -284,6 +296,8 @@ export function createTreeIndex(options: TreeIndexOptions = {}): TreeIndex {
       return snapshot;
     });
     entry.inflight = settled;
+    // The snapshot was walked under another policy, so it may still list a path this one excludes.
+    if (entry.snapshot && entry.snapshotFingerprint !== entry.lastFingerprint) holdReads(entry, settled);
     return settled;
   };
 
@@ -314,7 +328,7 @@ export function createTreeIndex(options: TreeIndexOptions = {}): TreeIndex {
     if (path === "") entry.changed = "all";
     else if (entry.changed !== "all") entry.changed.add(path);
     try {
-      entry.lastFingerprint = fingerprint(entry.key);
+      fingerprint(entry.key);
     } catch {
       // The build reads the policy again, fails, and retries. The watcher may have dropped other events meanwhile.
       entry.changed = "all";
@@ -334,14 +348,7 @@ export function createTreeIndex(options: TreeIndexOptions = {}): TreeIndex {
     const next = (): Promise<unknown> => (entry.closed ? Promise.resolve() : build(entry));
     // When the running build ends, its own handler has started the follow-up build (the entry is dirty); `build` joins it.
     const started = entry.inflight ? entry.inflight.then(next, next) : build(entry);
-    const awaited: Promise<void> = started.then(
-      () => undefined,
-      () => undefined,
-    );
-    entry.awaited = awaited;
-    void awaited.then(() => {
-      if (entry.awaited === awaited) entry.awaited = undefined;
-    });
+    holdReads(entry, started);
   };
 
   // Stays async: it joins the Promise single-flight build; no failure of its own.
