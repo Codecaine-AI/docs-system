@@ -1,7 +1,7 @@
 import { Command, UiSchema } from "@effect/ui";
-import { Html, HtmlSubscription } from "@effect/ui/html";
+import { Html, HtmlCommand, HtmlSubscription } from "@effect/ui/html";
 import { Effect, Schema } from "effect";
-import { AppShell } from "../AppShell";
+import { AppShell, MainContent } from "../AppShell";
 import { writeCollapsed } from "../AppShell/sidebar-state";
 import { isToggleShortcut } from "../AppShell/utils";
 import { SectionRail } from "./_components/SectionRail";
@@ -48,6 +48,7 @@ export type RouterShellModel = typeof RouterShellModel.Type;
 
 export const RouterShellMessage = UiSchema.TaggedEnum({
   ClickedSidebarToggle: {},
+  ClickedSkipLink: {},
   PressedSidebarShortcut: { repeat: Schema.Boolean },
   ClickedCloseInspector: {},
 });
@@ -87,6 +88,7 @@ export const RouterShell = RouterShellDef.make({
       const next = $.evolve({ collapsed });
       return store ? next.run(Command.asNoop(store)) : next;
     },
+    ClickedSkipLink: ($) => $.run(Command.asNoop(HtmlCommand.focus(MainContent, () => null))),
     PressedSidebarShortcut: ($, { repeat }) => {
       if (repeat) return $.model;
       const { collapsed, store } = toggled($);
@@ -122,6 +124,7 @@ export const RouterShell = RouterShellDef.make({
       lane: "full",
       collapsed,
       onToggleSidebar: RouterShellMessage.ClickedSidebarToggle(),
+      onSkipToContent: RouterShellMessage.ClickedSkipLink(),
       shortcut: h.props.shortcut,
       sidebarBody,
       inspector: inspector

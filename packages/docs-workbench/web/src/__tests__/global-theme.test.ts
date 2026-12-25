@@ -27,6 +27,8 @@ type FakeHost = {
   themes: Record<string, Record<string, unknown>>;
   /** Status for GET api/themes/global when no global theme is stored (default 404). */
   globalReadStatus?: number;
+  /** Status that every GET of a repo theme answers in place of the stored theme. */
+  repoReadStatus?: number;
 };
 
 const PROJECT_PREFIX = "docs-project:p1:";
@@ -78,6 +80,7 @@ function installFakeHost(host: FakeHost) {
     const themeMatch = path.match(/^api\/themes\/([^/]+)$/);
     if (themeMatch && method === "GET") {
       const id = decodeURIComponent(themeMatch[1]!);
+      if (id !== "global" && host.repoReadStatus) return json({ detail: "Read failed." }, host.repoReadStatus);
       const stored = host.themes[id];
       if (stored) return json({ theme: { id, ...stored } });
       const status = id === "global" ? host.globalReadStatus ?? 404 : 404;
@@ -347,6 +350,28 @@ describe("shared global theme", () => {
     changeAiPanelWidth("600");
     await new Promise((resolve) => setTimeout(resolve, 1700));
     expect(themeWrites()).toEqual([]);
+  });
+
+  it("never writes a repo theme after a failed read, until a theme reads again", async () => {
+    localStorage.setItem(`${PROJECT_PREFIX}docs-theme-folder-id`, "product-theme");
+    const productTheme = { manifest: { name: "Product Theme", base: "default", railDefaults: {} }, components: {} };
+    const host: FakeHost = {
+      serveConfig: { themeLocked: false },
+      themes: { "product-theme": productTheme },
+      repoReadStatus: 500,
+    };
+    installFakeHost(host);
+
+    await renderApp();
+    await waitForRail();
+    changeAiPanelWidth("600");
+    await new Promise((resolve) => setTimeout(resolve, 1700));
+    expect(themeWrites()).toEqual([]);
+    expect(saveLabel()).toBeNull();
+
+    delete host.repoReadStatus;
+    root!.send(AppMessage.PickedStyleTheme({ id: "product-theme" }));
+    await waitFor(() => expect(saveLabel()).toBe("Save style to repo"));
   });
 
   it("keeps the per-project repo theme when the host does not offer global", async () => {

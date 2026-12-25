@@ -147,6 +147,14 @@ describe("CODECAINE_DOCS_REQUIRE_HASH on legacy page rewrites and sidecar saves"
     });
   }
 
+  test("POST /api/canvas with insert_mdx and a null canvas is a 400 and writes nothing", async () => {
+    delete process.env.CODECAINE_DOCS_REQUIRE_HASH;
+    const res = await send("POST", "/api/canvas", { path: MDX_PATH, src: NEW_CANVAS_SRC, canvas: null, insert_mdx: true });
+    expect(await text(MDX_PATH)).toBe(MDX_TEXT);
+    expect(await exists(NEW_CANVAS_FILE)).toBe(false);
+    expect(res.status).toBe(400);
+  });
+
   test("with the setting on, a new sidecar that does not rewrite the page needs no hash", async () => {
     process.env.CODECAINE_DOCS_REQUIRE_HASH = "1";
     const res = await send("POST", "/api/canvas", { path: MDX_PATH, src: NEW_CANVAS_SRC, canvas: canvas("fresh", "New") });

@@ -3,7 +3,7 @@
 import { Type } from "@sinclair/typebox";
 import { defineComponentAction } from "../../define";
 import { operationsPatch } from "../lib";
-import { readInteractionSurfaceOperations } from "../state";
+import { storedInteractionSurfaceOperations } from "../state";
 
 export const removeOperation = defineComponentAction({
   action: "interaction-surface.removeOperation",
@@ -16,7 +16,7 @@ export const removeOperation = defineComponentAction({
     }),
   }),
   apply(block, params) {
-    const operations = readInteractionSurfaceOperations(block);
+    const operations = storedInteractionSurfaceOperations(block);
     if (!operations.some((operation) => operation.name === params.name)) {
       return {
         ok: false,

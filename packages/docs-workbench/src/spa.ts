@@ -60,7 +60,7 @@ function newestMtimeMs(dir: string): number {
 /**
  * Everything the SPA build can pull in from this workspace: the web app
  * itself plus the workspace packages its imports reach (docs-viewer and,
- * through it, docs-model; the canvas embeds). Server-only packages
+ * through it, docs-model; the embed packages). Server-only packages
  * (docs-server, docs-index, docs-cli) are not bundled and don't gate a
  * rebuild. Coarse on purpose — an occasional unnecessary rebuild is cheap;
  * a silently stale UI is not.
@@ -75,6 +75,7 @@ function spaSourceRoots(): string[] {
     join(packagesDir, "docs-model", "src"),
     join(repoRoot, "external", "canvas", "packages"),
     ...designSystemRoots(),
+    ...embedRoots(),
   ];
 }
 
@@ -93,6 +94,22 @@ function designSystemRoots(): string[] {
     return [];
   }
   return ["dist", "css", "fonts"].map((name) => join(packageDir, name));
+}
+
+/**
+ * The canvas, text-measure, sequence and annotations packages, where the build
+ * resolves them: a sibling checkout or external/. Their exports list no
+ * package.json, so the folder comes from the main entry, `<package>/src/index.ts`.
+ */
+function embedRoots(): string[] {
+  const { resolve } = createRequire(import.meta.url);
+  return ["canvas", "text-measure", "sequence", "annotations"].flatMap((name) => {
+    try {
+      return [join(dirname(resolve(`@codecaine-ai/${name}`)), "..")];
+    } catch {
+      return [];
+    }
+  });
 }
 
 export interface EnsureSpaBuiltOptions {

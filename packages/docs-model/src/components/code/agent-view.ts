@@ -2,7 +2,7 @@
 
 import { deltaToPlainTextInline } from "../../delta-markdown";
 import type { DocBlock } from "../../doc-schema";
-import { stringProp } from "../projection-utils";
+import { fencedBlock, stringProp } from "../projection-utils";
 import type { ComponentBundle } from "../types";
 import type { CodeAnnotation } from "./state";
 
@@ -28,7 +28,7 @@ export const codeAgentView: ComponentBundle["agentView"] = (block) => {
   switch (block.type) {
     case "code": {
       const language = stringProp(block, "language") ?? "";
-      const fence = "```" + language + "\n" + deltaToPlainTextInline(block.text) + "\n```";
+      const fence = fencedBlock(language, deltaToPlainTextInline(block.text));
       const annotations = codeAnnotations(block);
       if (annotations.length === 0) return fence;
       const annotationLines = annotations.map(

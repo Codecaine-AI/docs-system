@@ -71,6 +71,31 @@ describe("LinkGroup linking engine", () => {
     expect(byTestId("a1").hasAttribute("data-lit")).toBe(false);
   });
 
+  it("a focused target stays lit while the pointer passes over another; blur leaves a hovered one lit", async () => {
+    const { byTestId, fire } = await mount(Fixture);
+    await fire(() => byTestId("a1").focus());
+    await fire(() => fireEvent.pointerEnter(byTestId("b1")));
+    await fire(() => fireEvent.pointerLeave(byTestId("b1")));
+    expect(document.activeElement).toBe(byTestId("a1"));
+    expect(byTestId("a1").getAttribute("data-lit")).toBe("true");
+    expect(byTestId("a2").getAttribute("data-lit")).toBe("true");
+    expect(byTestId("b1").hasAttribute("data-lit")).toBe(false);
+    await fire(() => fireEvent.pointerEnter(byTestId("b1")));
+    await fire(() => byTestId("a1").blur());
+    expect(byTestId("a1").hasAttribute("data-lit")).toBe(false);
+    expect(byTestId("b1").getAttribute("data-lit")).toBe("true");
+  });
+
+  it("a target focused by a click goes dark once it is unpinned and the pointer leaves", async () => {
+    const { byTestId, fire } = await mount(Fixture);
+    await fire(() => fireEvent.pointerEnter(byTestId("a1")));
+    await fire(() => byTestId("a1").focus());
+    await fire(() => fireEvent.click(byTestId("a1")));
+    await fire(() => fireEvent.click(byTestId("a1")));
+    await fire(() => fireEvent.pointerLeave(byTestId("a1")));
+    expect(byTestId("a1").hasAttribute("data-lit")).toBe(false);
+  });
+
   it("click pins: the pin survives hover-out; a second click unpins", async () => {
     const { byTestId, fire } = await mount(Fixture);
     await fire(() => fireEvent.pointerEnter(byTestId("a1")));

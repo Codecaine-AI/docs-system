@@ -24,9 +24,11 @@ import type { DocsChangeEvent } from "./docs-events";
 import { hasActiveSiblingProposal } from "./proposal-ops";
 import {
   GLOBAL_THEME_ID,
+  isRecord,
   isValidThemeId,
   listThemes,
   readRepoTheme,
+  readThemeFolder,
   themesRootFor,
   themesRootForId,
   writeRepoTheme,
@@ -484,7 +486,14 @@ export function createDocsRoutes(
     })
     .get("/api/themes/:themeId", async ({ params, set }) => {
       const root = themesRootForId(params.themeId, themesRoot, globalThemesRoot);
-      const theme = root ? await readRepoTheme(root, params.themeId) : null;
+      const { theme, unreadable } = root ? await readThemeFolder(root, params.themeId) : { theme: null, unreadable: [] };
+      if (unreadable.length > 0) {
+        // Not a 404: clients read that as "not created yet" and write a new theme over the file.
+        set.status = 500;
+        return {
+          detail: `Theme ${JSON.stringify(params.themeId)} has a file that cannot be read: ${unreadable.join(", ")}.`,
+        };
+      }
       if (!theme) {
         set.status = 404;
         return { detail: `No theme named ${JSON.stringify(params.themeId)}.` };
@@ -500,14 +509,19 @@ export function createDocsRoutes(
           detail: "Theme is locked on this serve: edit the theme in the primary docs-system app.",
         };
       }
-      const payload = body as { id?: unknown; manifest?: unknown; components?: unknown };
+      const payload = (body ?? {}) as { id?: unknown; manifest?: unknown; components?: unknown };
       if (typeof payload.id !== "string" || !isValidThemeId(payload.id)) {
         set.status = 400;
         return { detail: "Theme id must be a lowercase slug ([a-z0-9-], max 64 chars)." };
       }
-      if (typeof payload.manifest !== "object" || payload.manifest === null) {
+      if (!isRecord(payload.manifest)) {
         set.status = 400;
         return { detail: "Theme manifest must be an object." };
+      }
+      const components = payload.components ?? {};
+      if (!isRecord(components) || !Object.values(components).every(isRecord)) {
+        set.status = 400;
+        return { detail: "Theme components must be an object with one token object per component." };
       }
       const root = themesRootForId(payload.id, themesRoot, globalThemesRoot);
       if (!root) {
@@ -518,8 +532,8 @@ export function createDocsRoutes(
       }
       await writeRepoTheme(root, {
         id: payload.id,
-        manifest: payload.manifest as Record<string, unknown>,
-        components: (payload.components ?? {}) as Record<string, Record<string, unknown>>,
+        manifest: payload.manifest,
+        components: components as Record<string, Record<string, unknown>>,
       });
       set.status = 201;
       return { theme: await readRepoTheme(root, payload.id) };

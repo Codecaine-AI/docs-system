@@ -117,9 +117,10 @@ const publish = Effect.fnUntraced(function* ({root, posts, basePath = '/blog/'}:
     slugs.add(post.slug);
     if (post.draft) continue;
     const file = yield* orFail(confine(root, `${post.path}/doc.json`));
-    const doc = JSON.parse(readFileSync(file, 'utf8'));
-    const validation = validateDocDocument(doc);
+    const validation = validateDocDocument(JSON.parse(readFileSync(file, 'utf8')));
     if (!validation.ok) return yield* invalid(`Invalid document ${post.path}: ${JSON.stringify(validation)}`);
+    // The validated document, not the raw file: validation converts retired block types.
+    const doc = validation.document;
     if (!doc.title?.trim()) return yield* invalid(`Missing title: ${post.path}`);
     const {html, diagrams} = yield* renderPost(root, post, doc, basePath, files);
     const text = projectToMarkdown(doc).replace(/<!--[^]*?-->/g, ' ').replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1');

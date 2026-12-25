@@ -366,3 +366,20 @@ describe("docs cli links check (TG7.2)", () => {
     expect(stale.some((link) => link.targetPath === "docs/resolvable.md")).toBe(false);
   });
 });
+
+describe("docs-cli migrate", () => {
+  test("--dry-run reports the migration and leaves the repo as it was", async () => {
+    const repo = path.join(tempDir, "repo");
+    await mkdir(path.join(repo, "docs", "assets"), { recursive: true });
+    await writeFile(path.join(repo, "docs", "assets", "a.canvas.json"), "{}");
+    await writeFile(path.join(repo, "docs", "a.md"), '# A\n\n<Canvas src="./assets/a.canvas.json" />\n');
+    const before = await snapshotTree(repo);
+
+    const result = await spawnCli(["migrate", repo, "--dry-run"]);
+
+    expect(await snapshotTree(repo)).toBe(before);
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toContain("files migrated: 1");
+    expect(result.stdout).toContain("DRY RUN");
+  });
+});

@@ -185,6 +185,55 @@ describe("theme folder routes", () => {
     expect([400, 404]).toContain(traversal.status);
   });
 
+  test("POST refuses a manifest or component that is not an object and keeps the stored theme", async () => {
+    const post = (body: unknown) =>
+      app.handle(
+        new Request("http://localhost/api/themes", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        }),
+      );
+    const stored = { id: "t", manifest: { name: "T" }, components: { callout: { fill: "#123456" } } };
+    expect((await post(stored)).status).toBe(201);
+
+    const statuses = [
+      (await post({ id: "t", manifest: [] })).status,
+      (await post({ id: "t", manifest: { name: "T" }, components: { callout: [] } })).status,
+      (await post({ id: "t", manifest: { name: "T" }, components: [{}] })).status,
+    ];
+
+    const read = await app.handle(new Request("http://localhost/api/themes/t"));
+    expect(await read.json()).toEqual({ theme: stored });
+    expect(statuses).toEqual([400, 400, 400]);
+  });
+
+  test("GET of a theme with a file that cannot be parsed is a 500 that names the file", async () => {
+    const dir = join(themesRootFor(docsRoot), "t");
+    await mkdir(join(dir, "components"), { recursive: true });
+    const read = () => app.handle(new Request("http://localhost/api/themes/t"));
+
+    await writeFile(join(dir, "theme.json"), '{"name":"T",}');
+    const brokenManifest = await read();
+    await writeFile(join(dir, "theme.json"), '{"name":"T"}');
+    await writeFile(join(dir, "components", "callout.json"), '{"fill":"#123456",}');
+    const brokenComponent = await read();
+
+    expect(brokenManifest.status).toBe(500);
+    expect(await brokenManifest.json()).toEqual({ detail: 'Theme "t" has a file that cannot be read: theme.json.' });
+    expect(brokenComponent.status).toBe(500);
+    expect(await brokenComponent.json()).toEqual({ detail: 'Theme "t" has a file that cannot be read: components/callout.json.' });
+  });
+
+  test.each([
+    ["no body", {}],
+    ["a null body", { headers: { "content-type": "application/json" }, body: "null" }],
+  ])("a theme write with %s is a 400", async (_title, init) => {
+    const response = await app.handle(new Request("http://localhost/api/themes", { method: "POST", ...init }));
+    expect(existsSync(themesRootFor(docsRoot))).toBe(false);
+    expect(response.status).toBe(400);
+  });
+
   test("GET of an unknown theme is a 404", async () => {
     const missing = await app.handle(new Request("http://localhost/api/themes/nope"));
     expect(missing.status).toBe(404);

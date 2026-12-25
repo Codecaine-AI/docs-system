@@ -7,7 +7,7 @@ import type { Field } from "../../shared/field";
 import { operationsPatch } from "../lib";
 import {
   InteractionSurfaceReturnShapeSchema,
-  readInteractionSurfaceOperations,
+  storedInteractionSurfaceOperations,
   type InteractionSurfaceParam,
   type InteractionSurfaceOperation,
 } from "../state";
@@ -58,7 +58,7 @@ export const updateOperation = defineComponentAction({
     const returns = patch.returns;
     const kind = patch.kind;
 
-    const operations = readInteractionSurfaceOperations(block);
+    const operations = storedInteractionSurfaceOperations(block);
     const index = operations.findIndex((operation) => operation.name === name);
     if (index === -1) {
       return {

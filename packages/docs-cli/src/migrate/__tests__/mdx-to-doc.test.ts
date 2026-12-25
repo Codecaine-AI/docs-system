@@ -225,6 +225,13 @@ describe("mdxToDoc — documents without frontmatter", () => {
   });
 });
 
+it("imports an indented blockquote as a paragraph", () => {
+  const { doc } = mdxToDoc("# T\n\n  > note\n  > more\n\nend\n", "docs/quote.md");
+  const texts = doc.blocks[doc.root]!.children.map((id) => doc.blocks[id]!.text?.map((span) => span.insert).join(""));
+  expect(texts).toContain("note\nmore");
+  expect(texts).toContain("end");
+});
+
 it("preserves historical block IDs for repeated labels, sanitized labels, and nested nodes", () => {
   const source = readFileSync(new URL("../__fixtures__/migration-ids.mdx", import.meta.url), "utf8");
   const { doc } = mdxToDoc(source, "docs/07-Migration-IDs.mdx");

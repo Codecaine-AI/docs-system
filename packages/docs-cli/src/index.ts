@@ -495,10 +495,10 @@ const migrateCommand = Effect.fn("docs-cli.migrate")(function* (args: string[]) 
     return undefined;
   }
 
-  const report = yield* attemptSync(() => runMigration({ repoRoot, includeDrafts, verbose: true }));
+  const report = yield* attemptSync(() => runMigration({ repoRoot, includeDrafts, verbose: true, dryRun }));
 
   const reportPath = path.join(repoRoot, "docs-migrate-report.json");
-  yield* attemptSync(() => writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`));
+  if (!dryRun) yield* attemptSync(() => writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`));
 
   yield* Console.log("\n[docs-migrate] Summary");
   yield* Console.log(`  files found:    ${report.totals.filesFound}`);
@@ -507,7 +507,9 @@ const migrateCommand = Effect.fn("docs-cli.migrate")(function* (args: string[]) 
   yield* Console.log(`  files failed:   ${report.totals.filesFailed}`);
   yield* Console.log(`  blocks created: ${report.totals.blocksCreated}`);
   yield* Console.log(`  warnings:       ${report.totals.warnings}`);
-  yield* Console.log(`  report written: ${path.relative(repoRoot, reportPath)}`);
+  yield* Console.log(
+    dryRun ? "[docs-migrate] DRY RUN — no file was written." : `  report written: ${path.relative(repoRoot, reportPath)}`,
+  );
 
   if (report.totals.filesFailed > 0) {
     yield* Console.log("\n[docs-migrate] FAILURES:");

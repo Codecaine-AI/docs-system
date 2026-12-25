@@ -93,6 +93,18 @@ it("cancels stale navigation and recovers when returning to the outgoing page", 
   expect(text()).toBe("Page A");
 });
 
+it("recovers when the page changes and changes back before the fade starts", async () => {
+  const view = await render({ pageKey: "a", text: "Page A" });
+  void view.setProps({ pageKey: "b", text: "Page B" });
+  await Promise.resolve();
+  await view.setProps({ pageKey: "a", text: "Page A" });
+  await view.settle();
+  await view.settle();
+  expect(root().getAttribute("data-docs-page-transition")).toBe("idle");
+  expect(root().hasAttribute("inert")).toBe(false);
+  expect(text()).toBe("Page A");
+});
+
 it.each([
   ["skips animations for reduced motion", async () => {
     window.matchMedia = (() => ({ matches: true })) as unknown as typeof window.matchMedia;

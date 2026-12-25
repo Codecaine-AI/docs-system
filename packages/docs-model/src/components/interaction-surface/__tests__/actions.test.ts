@@ -210,3 +210,17 @@ describe("interaction-surface.removeOperation component action", () => {
     mustFail(run(removeOperation, surfaceBlock(), { name: "nope" }), "$.params.name");
   });
 });
+
+describe("interaction-surface actions on a surface with an unnamed operation", () => {
+  it.each([
+    ["add", addOperation, { name: "b" }, ["", "a", "b"]],
+    ["update", updateOperation, { name: "a", patch: { name: "c" } }, ["", "c"]],
+    ["remove", removeOperation, { name: "a" }, [""]],
+  ] as [string, ComponentAction, Record<string, unknown>, string[]][])("%s keeps it", (_title, action, params, names) => {
+    const block = surfaceBlock();
+    block.props.operations = [{ name: "", description: "keep" }, { name: "a" }];
+    const props = mustOk(run(action, block, params));
+    expect(opNames(props)).toEqual(names);
+    expect((props.operations as unknown[])[0]).toEqual({ name: "", description: "keep" });
+  });
+});

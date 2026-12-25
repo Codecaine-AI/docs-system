@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, readFile, readdir, realpath, rm, symlink, writeFile } from "node:fs/promises";
+import * as nodeFs from "node:fs";
+import { chmod, mkdir, mkdtemp, readFile, readdir, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 
 import { isExcludedOnDiskUnderDocsRoot, resolveDocBundleJsonPath } from "../paths";
 import { checkDocsPath, docsFs, isDocsPathRefusal, preflightDocsPaths, type DocsListedDir, type DocsPathIntent } from "../safe-path";
@@ -112,6 +113,35 @@ describe("checkDocsPath", () => {
     await symlink(join(kb, "sessions/s1/outputs/inputs/p2"), join(kb, "notes/dangling"), "dir");
     for (const intent of INTENTS) {
       expect(checkDocsPath(kb, "notes/dangling/new/doc.json", intent)).toMatchObject({ ok: false, status: 403 });
+    }
+  });
+
+  test.skipIf(process.getuid?.() === 0)("an unreadable file is a read error on macOS too, where realpath opens the file; one outside the root or excluded stays a 403", async () => {
+    await write("notes/locked.json", "{}");
+    await symlink(join(temp, "outside/o.txt"), join(kb, "notes/out.txt"));
+    const locked = [join(kb, "notes/locked.json"), join(kb, FROZEN, "assets/images/existing.png"), join(temp, "outside/o.txt")];
+    for (const file of locked) await chmod(file, 0o000);
+    const linux = { ...nodeFs };
+    // Bun's realpath on macOS opens the target for reading. On Linux it needs no permission on it.
+    const realpathSync = ((path: string) => {
+      linux.closeSync(linux.openSync(path, "r"));
+      return linux.realpathSync(path);
+    }) as typeof nodeFs.realpathSync;
+    mock.module("node:fs", () => ({ ...linux, realpathSync }));
+    try {
+      const answer = (path: string, intent: DocsPathIntent = "read") => {
+        const checked = checkDocsPath(kb, path, intent);
+        return checked.ok ? "ok" : checked.status;
+      };
+      expect({
+        locked: answer("notes/locked.json"),
+        write: answer("notes/locked.json", "write"),
+        excluded: answer("notes/twin/assets/images/existing.png"),
+        outsideFolder: answer("notes/out/o.txt"),
+        outsideFile: answer("notes/out.txt"),
+      }).toEqual({ locked: 500, write: 403, excluded: 403, outsideFolder: 403, outsideFile: 403 });
+    } finally {
+      mock.module("node:fs", () => linux);
     }
   });
 

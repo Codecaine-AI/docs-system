@@ -90,11 +90,16 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 /** Tolerant read: skips malformed entries, always returns fresh objects. */
 export function readInteractionSurfaceOperations(block: DocBlock): InteractionSurfaceOperation[] {
+  return storedInteractionSurfaceOperations(block).filter((operation) => operation.name.length > 0);
+}
+
+/** The list an action writes back: the tolerant read plus the unnamed operations, which the write schema accepts. */
+export function storedInteractionSurfaceOperations(block: DocBlock): InteractionSurfaceOperation[] {
   const raw = block.props.operations;
   if (!Array.isArray(raw)) return [];
   const operations: InteractionSurfaceOperation[] = [];
   for (const item of raw) {
-    if (!isRecord(item) || typeof item.name !== "string" || item.name.length === 0) continue;
+    if (!isRecord(item) || typeof item.name !== "string") continue;
     const operation: InteractionSurfaceOperation = { name: item.name };
     if (typeof item.description === "string" && item.description.length > 0) {
       operation.description = item.description;
