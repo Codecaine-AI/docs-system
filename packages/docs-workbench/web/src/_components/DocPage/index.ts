@@ -1256,7 +1256,7 @@ export const DocPageNoDeps = DocPageDef.make({
       reject: (alias, transactionId) => Msg.RequestedRejectProposal({ alias, transactionId }),
       rejectWithFeedback: (alias, note, transactionId) => Msg.RequestedRejectProposalWithFeedback({ alias, note, transactionId }),
       reply: (alias, body) => Msg.RequestedReply({ alias, body }),
-      rejectStale: (alias) => Msg.RequestedRejectProposal({ alias, transactionId: null }),
+      rejectStale: (alias, proposalId) => Msg.RequestedRejectProposal({ alias, transactionId: proposalId }),
     };
 
     const body = (page: DocDocument) => {

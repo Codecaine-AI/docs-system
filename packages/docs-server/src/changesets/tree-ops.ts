@@ -14,6 +14,7 @@ import { guardWholeFolderOperation } from "@codecaine-ai/docs-index/subtree-guar
 import type { DocDocument } from "@codecaine-ai/docs-model/doc-schema";
 import { serializeDocDocument } from "@codecaine-ai/docs-model/doc-schema";
 
+import { reindexSourcesBestEffort } from "../backlinks-cache";
 import { moveDocWithRewrites } from "../move-doc-with-rewrites";
 import { recordDocFileVersion } from "../doc-history";
 import { invariant } from "../lib/invariant";
@@ -476,6 +477,9 @@ const snapshotBundle = Effect.fn("snapshotBundle")(function* (fs: DocsFs, bundle
   return { directories, files, nestedBundlePath };
 });
 
+/** A bundle's captured files as the docs-root-relative paths the backlinks index uses. */
+const sourcePaths = (docPath: string, files: DeletedBundleFile[]) => files.map((file) => `${docPath}/${file.relativePath}`);
+
 /** Deletes a bundle after capturing byte-identical contents for rollback. */
 const deleteDocBundleEffect = Effect.fn("deleteDocBundle")(function* (
   docsRoot: string,
@@ -520,6 +524,7 @@ const deleteDocBundleEffect = Effect.fn("deleteDocBundle")(function* (
 
   const journaled = yield* journalDeletedBundle(docsRoot, target, snapshot);
   if ("ok" in journaled) return journaled;
+  yield* Effect.promise(() => reindexSourcesBestEffort(docsRoot, [], sourcePaths(target.docPath, snapshot.files)));
 
   return {
     ok: true,
@@ -875,6 +880,7 @@ const restoreDeletedDocBundle = Effect.fn("restoreDeletedDocBundle")(function* (
   if (journal && isSafeSnapshotPath(journal) && journal.startsWith(`${TREE_JOURNAL_DIR}/`)) {
     yield* attempt(() => fs.rm(journal, { recursive: true, force: true })).pipe(Effect.ignore);
   }
+  yield* Effect.promise(() => reindexSourcesBestEffort(docsRoot, sourcePaths(target.docPath, inverse.files), []));
   return { ok: true };
 });
 

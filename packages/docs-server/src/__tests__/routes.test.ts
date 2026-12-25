@@ -250,6 +250,63 @@ describe("createDocsRoutes (write contracts)", () => {
     expect(afterRelease.status).toBe(200);
   });
 
+  test("a foreign draft lock blocks ops sent with a ./ spelling of the page path", async () => {
+    await postJson("/api/draft-lock/acquire", { path: "docs/guide", kind: "doc", sessionId: "session-a" });
+    const before = await readFile(join(docsRoot, "guide", "doc.json"), "utf8");
+
+    const blockedRes = await postJson("/api/ops", {
+      path: "./guide",
+      ops: [{ type: "updateBlock", blockId: "h1", props: { level: 2 } }],
+      expected_hash: await pageHash(docsRoot, "guide"),
+      session_id: "session-b",
+    });
+    expect(await readFile(join(docsRoot, "guide", "doc.json"), "utf8")).toBe(before);
+    expect(blockedRes.status).toBe(423);
+  });
+
+  test.each([
+    ["the page", "guide"],
+    ["a page inside its folder", "guide/child"],
+  ])("a foreign draft lock on %s blocks POST /api/move, and its holder can move", async (_title, locked) => {
+    await mkdir(join(docsRoot, "guide", "child"), { recursive: true });
+    await writeFile(join(docsRoot, "guide", "child", "doc.json"), JSON.stringify(SAMPLE_DOC), "utf8");
+    // A lock on a sibling whose name starts the same way must not count.
+    await postJson("/api/draft-lock/acquire", { path: "guide-two", kind: "doc", sessionId: "session-c" });
+    await postJson("/api/draft-lock/acquire", { path: locked, kind: "doc", sessionId: "session-a" });
+
+    const blockedRes = await postJson("/api/move", { fromPath: "guide", toPath: "moved" });
+    expect(existsSync(join(docsRoot, "guide", "doc.json"))).toBe(true);
+    expect(existsSync(join(docsRoot, "moved"))).toBe(false);
+    expect(blockedRes.status).toBe(423);
+    expect(((await blockedRes.json()) as { held_by?: { sessionId: string } }).held_by?.sessionId).toBe("session-a");
+
+    const allowedRes = await postJson("/api/move", { fromPath: "guide", toPath: "moved", session_id: "session-a" });
+    expect(allowedRes.status).toBe(200);
+    expect(existsSync(join(docsRoot, "moved", "child", "doc.json"))).toBe(true);
+  });
+
+  test("saves of a root, ./ and flat page list only real files as backlink sources", async () => {
+    await writeFile(join(docsRoot, "doc.json"), JSON.stringify(SAMPLE_DOC), "utf8");
+    await writeFile(join(docsRoot, "flat.doc.json"), JSON.stringify(SAMPLE_DOC), "utf8");
+    // guide is saved last: once its row shows, the earlier index writes are done.
+    for (const path of ["flat.doc.json", "doc.json", "./guide"]) {
+      const res = await postJson("/api/ops", {
+        path,
+        ops: [{ type: "updateBlock", blockId: "h1", text: [{ insert: "x", attributes: { reference: { kind: "doc", path: "target" } } }] }],
+        expected_hash: await pageHash(docsRoot, path),
+      });
+      expect(res.status).toBe(200);
+    }
+    let sources: string[] = [];
+    for (let attempt = 0; attempt < 100 && !sources.some((source) => source.endsWith("guide/doc.json")); attempt += 1) {
+      const body = (await (await get("/api/backlinks?target=target")).json()) as { backlinks: Array<{ sourcePath: string }> };
+      sources = body.backlinks.map((row) => row.sourcePath).sort();
+      await Bun.sleep(5);
+    }
+    // A rescan leaves flat pages out of the index, so a save does too.
+    expect(sources).toEqual(["doc.json", "guide/doc.json"]);
+  });
+
   test("annotations add (201) then resolve, with shapes intact", async () => {
     const addRes = await postJson("/api/annotations", {
       path: "guide",
@@ -438,6 +495,21 @@ describe("createDocsRoutes (write contracts)", () => {
     const doubleBody = (await doubleRes.json()) as { ok: boolean; detail: string };
     expect(doubleBody.ok).toBe(false);
     expect(doubleBody.detail).toContain("No undoable patch");
+  });
+
+  test("the draft-lock holder can undo its own page patch, and another session cannot", async () => {
+    await postJson("/api/draft-lock/acquire", { path: "guide", kind: "doc", sessionId: "session-a" });
+    const opsRes = await postJson("/api/ops", {
+      path: "guide",
+      ops: [{ type: "updateBlock", blockId: "h1", props: { level: 4 } }],
+      expected_hash: await pageHash(docsRoot, "guide"),
+      session_id: "session-a",
+    });
+    const { patch_id } = (await opsRes.json()) as { patch_id: string };
+
+    expect((await postJson("/api/undo", { patch_id, session_id: "session-b" })).status).toBe(423);
+    expect((await postJson("/api/undo", { patch_id, session_id: "session-a" })).status).toBe(200);
+    expect(JSON.parse(await readFile(join(docsRoot, "guide", "doc.json"), "utf8")).blocks.h1.props.level).toBe(1);
   });
 
   test.each([

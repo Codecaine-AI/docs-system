@@ -17,8 +17,8 @@ import {
 import { isDocHistoryWriteError, recordDocFileVersion } from "./doc-history";
 import { withPathLock } from "./path-mutex";
 import { createContentHash } from "./content-hash";
-import { draftLockStore, type DraftLockInfo } from "./draft-locks";
-import { indexCanvasSourceBestEffort } from "./backlinks-cache";
+import { draftLockStore, DraftLockInfo } from "./draft-locks";
+import { indexCanvasSourceBestEffort, reindexSourcesBestEffort } from "./backlinks-cache";
 import { pageHashRequired } from "./doc-ops";
 import { Effect, Schema } from "effect"
 import { runFsPromise, tryFs } from "./fs-effect";
@@ -873,11 +873,12 @@ export const DeleteCanvasSidecarInput = Schema.Struct({
   src: Schema.mutableKey(Schema.String),
   removeReference: Schema.mutableKey(Schema.optionalKey(Schema.Boolean)),
   canvasId: Schema.mutableKey(Schema.optionalKey(Schema.String)),
-  originalHash: Schema.mutableKey(Schema.optionalKey(Schema.String))
+  originalHash: Schema.mutableKey(Schema.optionalKey(Schema.String)),
+  sessionId: Schema.mutableKey(Schema.optionalKey(Schema.String))
 })
 export type DeleteCanvasSidecarInput = typeof DeleteCanvasSidecarInput.Type
 
-export const DeleteCanvasSidecarResult = Schema.Union([Schema.Struct({ ok: Schema.mutableKey(Schema.Literal(true)), response: Schema.mutableKey(Schema.Struct({ path: Schema.mutableKey(Schema.String), canvas_path: Schema.mutableKey(Schema.String), mdx_content_hash: Schema.mutableKey(Schema.optionalKey(Schema.String)), deleted: Schema.mutableKey(Schema.Literal(true)) })) }), Schema.Struct({ ok: Schema.mutableKey(Schema.Literal(false)), status: Schema.mutableKey(Schema.Number), detail: Schema.mutableKey(Schema.String), current_hash: Schema.mutableKey(Schema.optionalKey(Schema.String)), original_hash: Schema.mutableKey(Schema.optionalKey(Schema.String)) })])
+export const DeleteCanvasSidecarResult = Schema.Union([Schema.Struct({ ok: Schema.mutableKey(Schema.Literal(true)), response: Schema.mutableKey(Schema.Struct({ path: Schema.mutableKey(Schema.String), canvas_path: Schema.mutableKey(Schema.String), mdx_content_hash: Schema.mutableKey(Schema.optionalKey(Schema.String)), deleted: Schema.mutableKey(Schema.Literal(true)) })) }), Schema.Struct({ ok: Schema.mutableKey(Schema.Literal(false)), status: Schema.mutableKey(Schema.Number), detail: Schema.mutableKey(Schema.String), current_hash: Schema.mutableKey(Schema.optionalKey(Schema.String)), original_hash: Schema.mutableKey(Schema.optionalKey(Schema.String)), held_by: Schema.mutableKey(Schema.optionalKey(DraftLockInfo)) })])
 export type DeleteCanvasSidecarResult = typeof DeleteCanvasSidecarResult.Type
 
 /**
@@ -892,6 +893,18 @@ export async function deleteCanvasSidecar(
   const loaded = await loadCanvasSidecarByDocPath(docsRoot, input.docPath, input.src);
   if ("error" in loaded) {
     return { ok: false, status: loaded.error.status, detail: loaded.error.detail };
+  }
+  const lockCheck = draftLockStore.forRoot(docsRoot).checkForMutation(
+    { kind: "canvas", path: loaded.canvasRelPath },
+    input.sessionId,
+  );
+  if (lockCheck.blocked) {
+    return {
+      ok: false,
+      status: 423,
+      detail: "Draft in progress — another session is editing this file.",
+      held_by: lockCheck.heldBy,
+    };
   }
   const fs = docsFs(docsRoot);
   // Every target this delete changes, before the first write.
@@ -928,6 +941,7 @@ export async function deleteCanvasSidecar(
     mdxContentHash = createContentHash(nextContent);
   }
   await fs.unlink(loaded.canvasAbs);
+  await reindexSourcesBestEffort(docsRoot, [], [loaded.canvasRelPath]);
   return {
     ok: true,
     response: {

@@ -645,6 +645,7 @@ export type UndoPatchResult =
       status: number;
       detail: string;
       current_hash?: string;
+      held_by?: DraftLockInfo;
       failedPatchId?: string;
       undonePatchIds?: string[];
     };
@@ -727,23 +728,43 @@ function missingPatchDetail(patchId: string): string {
 }
 
 // Stays async: a thin Promise pass-through; the callee owns the work and its failures.
-export async function undo_patch(docsRoot: string, patchId: string): Promise<UndoPatchResult> {
+export async function undo_patch(docsRoot: string, patchId: string, sessionId?: string): Promise<UndoPatchResult> {
   const stored = getStoredPatch(patchId, docsRoot);
   if (!stored) return { ok: false, status: 404, detail: missingPatchDetail(patchId) };
-  return undoStoredPatch(docsRoot, patchId, stored);
+  return undoStoredPatch(docsRoot, patchId, stored, sessionId);
 }
 
 // Stays async: runs under the Promise path mutex; its failures are typed result values.
-async function undoStoredPatch(docsRoot: string, patchId: string, stored: StoredPatch): Promise<UndoPatchResult> {
+async function undoStoredPatch(
+  docsRoot: string,
+  patchId: string,
+  stored: StoredPatch,
+  sessionId: string | undefined,
+): Promise<UndoPatchResult> {
 
   // Every target the undo would write, unlink or rename (compound members
   // included) goes through the docs-root chokepoint before the first change:
   // a target the project excludes now, or that a symbolic link now carries
   // into an excluded folder or out of the docs root, is never touched, however
   // well its recorded hash matches. The patch stays in the ledger.
-  const preflight = preflightDocsPaths(docsRoot, undoTargets(docsRoot, stored));
+  const targets = undoTargets(docsRoot, stored);
+  const preflight = preflightDocsPaths(docsRoot, targets);
   if (!preflight.ok) {
     return { ok: false, status: preflight.status, detail: `Cannot undo: ${preflight.detail}` };
+  }
+  // A Canvas or Sequence another session is editing stays as it is (a page is checked in applyDocOpsToBundle).
+  for (const { path } of targets) {
+    const kind = path.endsWith(".canvas.json") ? "canvas" : path.endsWith(".sequence.json") ? "sequence" : null;
+    if (!kind) continue;
+    const lockCheck = draftLockStore.forRoot(docsRoot).checkForMutation({ kind, path }, sessionId);
+    if (lockCheck.blocked) {
+      return {
+        ok: false,
+        status: 423,
+        detail: "Draft in progress — another session is editing this file.",
+        held_by: lockCheck.heldBy,
+      };
+    }
   }
 
   if (stored.kind === "compound") {
@@ -774,7 +795,7 @@ async function undoStoredPatch(docsRoot: string, patchId: string, stored: Stored
         const undonePatchIds: string[] = [];
         for (const [index, member] of members.entries()) {
           // A failed member undo puts the rest back, then rejects with the same error as before.
-          const result = yield* tryFs(() => undoStoredPatch(docsRoot, member.id, member.patch!)).pipe(
+          const result = yield* tryFs(() => undoStoredPatch(docsRoot, member.id, member.patch!, sessionId)).pipe(
             Effect.onError(() => Effect.sync(() => putBack(index))),
           );
           if (!result.ok) {
@@ -784,6 +805,7 @@ async function undoStoredPatch(docsRoot: string, patchId: string, stored: Stored
               status: result.status,
               detail: `Cannot undo compound patch ${patchId}: member ${member.id} failed: ${result.detail}`,
               ...(result.current_hash !== undefined ? { current_hash: result.current_hash } : {}),
+              ...(result.held_by !== undefined ? { held_by: result.held_by } : {}),
               failedPatchId: member.id,
               undonePatchIds,
             };
@@ -801,7 +823,7 @@ async function undoStoredPatch(docsRoot: string, patchId: string, stored: Stored
       stored.filePath ?? (stored.path === "" ? "doc.json" : stored.path),
       stored.inverse,
       stored.hashAfterApply,
-      undefined,
+      sessionId,
       { validateProps: false, normalize: false },
     );
     if (!result.ok) {
@@ -813,6 +835,7 @@ async function undoStoredPatch(docsRoot: string, patchId: string, stored: Stored
             ? "Cannot undo: the document changed since this patch was applied."
             : result.detail,
         ...(result.current_hash !== undefined ? { current_hash: result.current_hash } : {}),
+        ...(result.held_by !== undefined ? { held_by: result.held_by } : {}),
       };
     }
     deleteStoredPatch(patchId, docsRoot);

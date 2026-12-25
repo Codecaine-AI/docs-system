@@ -242,8 +242,7 @@ export async function applyDocOpsToBundle(
 
     // Best-effort backlinks re-index — fire-and-forget, must never fail or
     // delay the save this just committed to disk.
-    const sourcePath = `${loaded.bundlePath}/doc.json`;
-    void indexDocSourceBestEffort(docsRoot, sourcePath, validated.document);
+    void indexDocSourceBestEffort(docsRoot, filePath, validated.document);
 
     // Stays async: the rollback is a Promise callback the caller runs later, under the path mutex.
     options?.onWritten?.(() => withPathLock(loaded.jsonAbs, async () => {
@@ -253,7 +252,7 @@ export async function applyDocOpsToBundle(
         after: serialized,
       }, "Document");
       deleteStoredPatch(patchId, docsRoot);
-      if (!detail) void indexDocSourceBestEffort(docsRoot, sourcePath, loaded.document);
+      if (!detail) void indexDocSourceBestEffort(docsRoot, filePath, loaded.document);
       return detail;
     }));
 

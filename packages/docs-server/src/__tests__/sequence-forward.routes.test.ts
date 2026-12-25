@@ -251,6 +251,19 @@ describe("sequence sidecar routes + forwarded sequence actions", () => {
     expect(followUp.status).toBe(404);
   });
 
+  test("DELETE /api/sequence is refused under a foreign draft lock and allowed for its holder", async () => {
+    await postJson("/api/draft-lock/acquire", { path: SEQUENCE_REL_PATH, kind: "sequence", sessionId: "editor-session" });
+    const url = `http://localhost/api/sequence?path=${encodeURIComponent(MDX_DOC_PATH)}&src=${encodeURIComponent(SEQUENCE_SRC)}`;
+
+    const blocked = await app.handle(new Request(url, { method: "DELETE" }));
+    expect(await readFile(join(docsRoot, SEQUENCE_REL_PATH), "utf8")).toBe(initialSequenceBytes);
+    expect(blocked.status).toBe(423);
+    expect(((await blocked.json()) as { held_by?: { sessionId: string } }).held_by?.sessionId).toBe("editor-session");
+
+    const allowed = await app.handle(new Request(`${url}&session_id=editor-session`, { method: "DELETE" }));
+    expect(allowed.status).toBe(200);
+  });
+
   // -- forwarded actions -----------------------------------------------------
 
   test("with CODECAINE_DOCS_REQUIRE_HASH=1, a forwarded action with no page hash gets 428 and writes nothing", async () => {
@@ -380,6 +393,21 @@ describe("sequence sidecar routes + forwarded sequence actions", () => {
     const undone = (await undoResponse.json()) as { ok: boolean; sequence: unknown };
     expect(undone.ok).toBe(true);
     expect(undone.sequence).toEqual(SAMPLE_SEQUENCE);
+    expect(await readFile(join(docsRoot, SEQUENCE_REL_PATH), "utf8")).toBe(initialSequenceBytes);
+  });
+
+  test("undo of a sequence patch is refused under a foreign draft lock and allowed for its holder", async () => {
+    const { patch_id } = (await (await forward()).json()) as { patch_id: string };
+    const edited = await readFile(join(docsRoot, SEQUENCE_REL_PATH), "utf8");
+    await postJson("/api/draft-lock/acquire", { path: SEQUENCE_REL_PATH, kind: "sequence", sessionId: "editor-session" });
+
+    const blocked = await postJson("/api/undo", { patch_id });
+    expect(await readFile(join(docsRoot, SEQUENCE_REL_PATH), "utf8")).toBe(edited);
+    expect(blocked.status).toBe(423);
+    expect(((await blocked.json()) as { held_by?: { sessionId: string } }).held_by?.sessionId).toBe("editor-session");
+
+    const allowed = await postJson("/api/undo", { patch_id, session_id: "editor-session" });
+    expect(allowed.status).toBe(200);
     expect(await readFile(join(docsRoot, SEQUENCE_REL_PATH), "utf8")).toBe(initialSequenceBytes);
   });
 

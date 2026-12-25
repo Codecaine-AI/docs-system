@@ -177,9 +177,9 @@ function toSnakeCaseWire(value: unknown): unknown {
  *   POST /api/draft-lock/release            -> { ok: true }
  *   POST /api/assets (multipart)            -> 201 { src, path, document_path, content_type, size, filename }
  *   POST /api/assets/video (multipart)      -> 201 same shape; strict video allowlist, 64MB cap, assets/videos/
- *   POST /api/move                          -> { moved, rewrittenSources, failures }
+ *   POST /api/move                          -> { moved, rewrittenSources, failures } | 423
  *   POST /api/title                         -> { ok } | 409 body { path, title, expected_hash }: sets doc.json's title
- *   POST /api/undo                          -> { ok, doc|canvas|sequence, hash } | 404/409
+ *   POST /api/undo                          -> { ok, doc|canvas|sequence, hash } | 404/409/423
  *   PUT  /api/canvas                        -> save existing sidecar | 409/423. Two body forms:
  *                                              {path, src, ...} = doc-relative (src resolved against
  *                                              the referencing doc's directory); {src, ...} with no
@@ -187,10 +187,10 @@ function toSnakeCaseWire(value: unknown): unknown {
  *                                              Canvas Studio saves after GET /api/canvases; response
  *                                              carries path/document_path as explicit nulls)
  *   POST /api/canvas                        -> 201 create sidecar (+ optional MDX insert) | 409/423
- *   DELETE /api/canvas?path=&src=           -> { path, canvas_path, mdx_content_hash?, deleted }
+ *   DELETE /api/canvas?path=&src=           -> { path, canvas_path, mdx_content_hash?, deleted } | 423
  *   PUT  /api/sequence                      -> save existing doc-relative sequence sidecar | 409/423
  *   POST /api/sequence                      -> 201 create sequence sidecar | 409/423
- *   DELETE /api/sequence?path=&src=         -> { path, sequence_path, deleted }
+ *   DELETE /api/sequence?path=&src=         -> { path, sequence_path, deleted } | 423
  *   GET  /api/events                        -> SSE change-event stream
  *
  * `options.themeLocked` marks this host a theme CONSUMER (`docs-cli serve
@@ -1357,10 +1357,10 @@ export function createDocsRoutes(
     .post(
       "/api/move",
       async ({ body, set }) => {
-        const result = await store.moveDoc(body.fromPath, body.toPath);
+        const result = await store.moveDoc(body.fromPath, body.toPath, body.session_id);
         if (!result.ok) {
           set.status = result.status;
-          return { detail: result.detail };
+          return { detail: result.detail, held_by: result.held_by };
         }
         return {
           moved: result.moved,
@@ -1372,6 +1372,7 @@ export function createDocsRoutes(
         body: t.Object({
           fromPath: t.String({ minLength: 1 }),
           toPath: t.String({ minLength: 1 }),
+          session_id: t.Optional(t.String()),
         }),
       },
     )
@@ -1406,13 +1407,14 @@ export function createDocsRoutes(
     .post(
       "/api/undo",
       async ({ body, set }) => {
-        const result = await store.undoPatch(body.patch_id);
+        const result = await store.undoPatch(body.patch_id, body.session_id);
         if (!result.ok) {
           set.status = result.status;
           return {
             ok: false,
             detail: result.detail,
             current_hash: result.current_hash,
+            held_by: result.held_by,
             failed_patch_id: result.failedPatchId,
             undone_patch_ids: result.undonePatchIds,
           };
@@ -1440,6 +1442,7 @@ export function createDocsRoutes(
       {
         body: t.Object({
           patch_id: t.String({ minLength: 1 }),
+          session_id: t.Optional(t.String()),
         }),
       },
     )
@@ -1543,6 +1546,7 @@ export function createDocsRoutes(
           removeReference: query.remove_reference === "true",
           ...(query.canvas_id !== undefined ? { canvasId: query.canvas_id } : {}),
           ...(query.original_hash !== undefined ? { originalHash: query.original_hash } : {}),
+          ...(query.session_id !== undefined ? { sessionId: query.session_id } : {}),
         });
         if (!result.ok) {
           set.status = result.status;
@@ -1550,6 +1554,7 @@ export function createDocsRoutes(
             detail: result.detail,
             current_hash: result.current_hash,
             original_hash: result.original_hash,
+            held_by: result.held_by,
           };
         }
         return result.response;
@@ -1561,6 +1566,7 @@ export function createDocsRoutes(
           remove_reference: t.Optional(t.String()),
           canvas_id: t.Optional(t.String()),
           original_hash: t.Optional(t.String()),
+          session_id: t.Optional(t.String()),
         }),
       },
     )
@@ -1635,10 +1641,11 @@ export function createDocsRoutes(
         const result = await store.deleteSequenceSidecar({
           docPath: query.path,
           src: query.src,
+          ...(query.session_id !== undefined ? { sessionId: query.session_id } : {}),
         });
         if (!result.ok) {
           set.status = result.status;
-          return { detail: result.detail };
+          return { detail: result.detail, held_by: result.held_by };
         }
         return result.response;
       },
@@ -1646,6 +1653,7 @@ export function createDocsRoutes(
         query: t.Object({
           path: t.String({ minLength: 1 }),
           src: t.String({ minLength: 1 }),
+          session_id: t.Optional(t.String()),
         }),
       },
     )

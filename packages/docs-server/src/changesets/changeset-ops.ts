@@ -5,7 +5,7 @@ import { dirname, join, relative, resolve, sep } from "node:path";
 import { resolveDocBundleJsonPath } from "@codecaine-ai/docs-index/paths";
 import type { DocOp } from "@codecaine-ai/docs-model/doc-ops";
 
-import { undo_patch } from "../agent-tools";
+import { undo_patch, type UndoPatchResult } from "../agent-tools";
 import { canonicalPathKey, checkDocsPath, docsFs, isDocsPathRefusal } from "@codecaine-ai/docs-index/safe-path";
 import { attachAgentRunToAnnotation, resolveBundleAnnotation } from "../doc-ops";
 import type { DocsChangeEvent } from "../docs-events";
@@ -506,6 +506,42 @@ function treeMutationPaths(op: PositionedDocChangeSetTreeOp): string[] {
   return [op.docPath];
 }
 
+/**
+ * Every path an entry's page has during the apply: the entry's own path first, then back through each page move that
+ * runs before the entry, to the path before the change-set (last). A page the change-set creates starts at its create.
+ */
+function entryPaths(record: DocChangeSet, entry: DocChangeSetEntry): string[] {
+  const index = record.entries.findIndex((item) => item.docPath === entry.docPath && item.proposalId === entry.proposalId);
+  const paths = [entry.docPath];
+  let path = normalizedPath(entry.docPath);
+  const ran = record.treeOps.filter((op) => op.position <= index).sort((a, b) => a.position - b.position).reverse();
+  for (const op of ran) {
+    if (op.kind === "create-doc" && normalizedPath(op.docPath) === path) break;
+    if (op.kind !== "move-doc") continue;
+    const to = normalizedPath(op.to);
+    if (path !== to && !path.startsWith(`${to}/`)) continue;
+    path = normalizedPath(op.from) + path.slice(to.length);
+    paths.push(path);
+  }
+  return paths;
+}
+
+/** Runs `run` where the entry's proposal is now: at the entry's path, or (on a 404) at a path its page moves from. */
+const atEntryPage = Effect.fn("atEntryPage")(function* <A extends { ok: true } | { ok: false; status: number }>(
+  record: DocChangeSet,
+  entry: DocChangeSetEntry,
+  run: (docPath: string) => Effect.Effect<A, Unanswered>,
+): Effect.fn.Return<{ docPath: string; result: A }, Unanswered> {
+  let docPath = entry.docPath;
+  let result = yield* run(docPath);
+  for (const earlier of entryPaths(record, entry).slice(1)) {
+    if (result.ok || result.status !== 404) break;
+    docPath = earlier;
+    result = yield* run(docPath);
+  }
+  return { docPath, result };
+});
+
 function resultFailure(
   status: number,
   detail: string,
@@ -584,11 +620,13 @@ const preflightEntries = Effect.fn("preflightEntries")(function* (
 const journalEntries = Effect.fn("journalEntries")(function* (docsRoot: string, record: DocChangeSet): Effect.fn.Return<ChangeSetJournal["entries"], Unanswered> {
   const entries: ChangeSetJournal["entries"] = [];
   for (const entry of record.entries) {
-    const listed = yield* attempt(() => getBundleProposals(docsRoot, entry.docPath));
+    const homePath = entryPaths(record, entry).at(-1)!;
+    const listed = yield* attempt(() => getBundleProposals(docsRoot, homePath));
     const proposal = listed.ok ? listed.proposals.find((candidate) => candidate.id === entry.proposalId) : undefined;
-    const live = yield* attempt(() => loadDocBundle(docsRoot, entry.docPath));
+    const live = yield* attempt(() => loadDocBundle(docsRoot, homePath));
     entries.push({
       docPath: entry.docPath,
+      ...(homePath !== entry.docPath ? { homePath } : {}),
       proposalId: entry.proposalId,
       baseHash: proposal?.baseHash ?? null,
       beforeHash: "error" in live ? null : sha256Hex(live.rawBytes),
@@ -1171,9 +1209,10 @@ const rejectChangeSetLocked = Effect.fn("rejectChangeSet")(function* (
   const results: RejectChangeSetEntryResult[] = [];
   for (const entry of loaded.changeset.entries) {
     const rejectSessionId = options.sessionId ?? loaded.changeset.sessionId;
-    const rejected = yield* attempt(() => rejectBundleProposal(docsRoot, entry.docPath, entry.proposalId, {
-      ...(rejectSessionId !== undefined ? { sessionId: rejectSessionId } : {}),
-    }));
+    const { docPath, result: rejected } = yield* atEntryPage(loaded.changeset, entry, (path) =>
+      attempt(() => rejectBundleProposal(docsRoot, path, entry.proposalId, {
+        ...(rejectSessionId !== undefined ? { sessionId: rejectSessionId } : {}),
+      })));
     if (!rejected.ok) {
       const tolerated = rejected.status === 404 || rejected.status === 409;
       results.push({ ...entry, ok: false, status: rejected.status, detail: rejected.detail, tolerated });
@@ -1185,7 +1224,7 @@ const rejectChangeSetLocked = Effect.fn("rejectChangeSet")(function* (
       // Annotation closure is best-effort; this proposal reject already succeeded.
       yield* attempt(() => resolveBundleAnnotation(
         docsRoot,
-        entry.docPath,
+        docPath,
         annotationId,
         undefined,
         options.sessionId ?? loaded.changeset.sessionId,
@@ -1291,7 +1330,8 @@ const undoChangeSetEffect = Effect.fn("undoChangeSet")(function* (
   for (const patchId of undonePatchIds) {
     const ref = proposalRefs.find((candidate) => candidate.patchId === patchId);
     if (!ref) continue;
-    const reopened = yield* reopenProposal(docsRoot, ref.docPath, ref.proposalId);
+    // The undo moved the page back first, so its proposal is at the path before the move.
+    const { result: reopened } = yield* atEntryPage(record, ref, (path) => reopenProposal(docsRoot, path, ref.proposalId));
     if (!reopened.ok) {
       proposalFailures.push({
         kind: "proposal",
@@ -1342,6 +1382,19 @@ export async function undoChangeSet(
   _options: { sessionId?: string } = {},
 ): Promise<UndoChangeSetResult> {
   return runFacade(undoChangeSetEffect(docsRoot, id));
+}
+
+/** Undoes any patch. The patch of an applied change-set goes through undoChangeSet, so its record and proposals reopen too. */
+export async function undoAppliedPatch(docsRoot: string, patchId: string, sessionId?: string): Promise<UndoPatchResult> {
+  if (getStoredPatch(patchId, docsRoot)?.kind === "compound") {
+    const listed = await listChangeSetRecords(docsRoot);
+    const owner = listed.ok ? listed.changesets.find((item) => item.status === "applied" && item.compoundPatchId === patchId) : undefined;
+    if (owner) {
+      const undone = await undoChangeSet(docsRoot, owner.id);
+      return undone.ok ? { ok: true, kind: "compound", undonePatchIds: undone.undonePatchIds } : undone;
+    }
+  }
+  return undo_patch(docsRoot, patchId, sessionId);
 }
 
 // Preserve the sidecar failure in the public type graph for consumers that

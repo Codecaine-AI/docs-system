@@ -104,7 +104,6 @@ import {
   doc_get,
   sequence_apply_patch,
   sequence_get,
-  undo_patch,
   type AnnotationListResult,
   type AnnotationResolveResult,
   type CanvasApplyPatchResult,
@@ -130,6 +129,7 @@ import {
   type DocsChangeEvent,
 } from "./docs-events";
 import { getBacklinksDb } from "./backlinks-cache";
+import { normalizeDocRefPath } from "@codecaine-ai/docs-index/ref-match";
 import { moveDocWithRewrites } from "./move-doc-with-rewrites";
 import {
   acceptChangeSet,
@@ -138,6 +138,7 @@ import {
   getChangeSet,
   listChangeSets,
   rejectChangeSet,
+  undoAppliedPatch,
   undoChangeSet,
 } from "./changesets/changeset-ops";
 import { ensureChangeSetRecovery } from "./changesets/changeset-journal";
@@ -291,11 +292,11 @@ export interface DocsStore {
     expectedHash?: string,
     actor?: string,
   ): Promise<SequenceApplyPatchResult>;
-  undoPatch(patchId: string): Promise<UndoPatchResult>;
+  undoPatch(patchId: string, sessionId?: string): Promise<UndoPatchResult>;
   assets(path?: string): Promise<Record<string, any>>;
   restoreManagedFiles(id: string, preview?: boolean, expectedTreeHash?: string): Promise<Record<string, any>>;
   manageFiles(input: ManageFilesInput): Promise<Record<string, any>>;
-  moveDoc(fromPath: string, toPath: string): Promise<MoveDocResult>;
+  moveDoc(fromPath: string, toPath: string, sessionId?: string): Promise<MoveDocResult & { held_by?: DraftLockInfo }>;
 
   // -- change events ---------------------------------------------------------
   publishChange(event: DocsChangeEvent): void;
@@ -804,8 +805,8 @@ export function createDocsStore(docsRoot: string, options: { exclude?: readonly 
       canvas_apply_patch(root, src, operations, expectedHash, actor),
     applySequencePatch: (src, operations, expectedHash, actor) =>
       sequence_apply_patch(root, src, operations, expectedHash, actor),
-    undoPatch: async (patchId) => {
-      const result = await undo_patch(root, patchId);
+    undoPatch: async (patchId, sessionId) => {
+      const result = await undoAppliedPatch(root, patchId, sessionId);
       // A tree patch moves a bundle back; a compound patch may hold one; a failed compound undo may have undone some members.
       const touchedTree = result.ok
         ? result.kind === "tree" || result.kind === "compound"
@@ -832,7 +833,17 @@ export function createDocsStore(docsRoot: string, options: { exclude?: readonly 
       }
       return result;
     },
-    moveDoc: async (fromPath, toPath) => {
+    moveDoc: async (fromPath, toPath, sessionId) => {
+      // Checked here and not in moveDocWithRewrites, which rollback and recovery also call.
+      const heldBy = draftLockStore.forRoot(root).foreignLockIn(normalizeDocRefPath(fromPath), sessionId);
+      if (heldBy) {
+        return {
+          ok: false,
+          status: 423,
+          detail: "Draft in progress — another session is editing this page or a file in its folder.",
+          held_by: heldBy,
+        };
+      }
       const result = await moveDocWithRewrites(root, fromPath, toPath);
       // Every refused move returns before the rename; an accepted one has moved the bundle folder.
       if (result.ok) treeIndex.invalidate(root);

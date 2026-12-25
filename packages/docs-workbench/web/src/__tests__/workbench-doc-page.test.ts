@@ -861,6 +861,32 @@ describe("docs lab integration", () => {
       expect(!!document.querySelector('[data-docs-stale-proposal="A2"]')).toBe(false);
     });
   });
+
+  it("Reject on a stale row rejects that row's own proposal, not a fresh one that shares its alias", async () => {
+    const stage = async (text: string, alias?: string) => stageProposal("91-stale-proposal", {
+      ops: [{ type: "updateBlock", blockId: "para-1", text: [{ insert: text }] }],
+      summary: text,
+      expectedHash: (await getBundle("91-stale-proposal")).doc_hash,
+      ...(alias ? { alias } : {}),
+    });
+    await stage("Stale named", "A7");
+    await stage("Stale without an alias");
+    await postOpsAs("other-session", "91-stale-proposal", "Document text after both");
+    await stage("Fresh named", "A7");
+    const statuses = async () => {
+      const sidecar = JSON.parse(await readFile(join(docsRoot, "91-stale-proposal", "proposals.json"), "utf8"));
+      return Object.fromEntries(sidecar.proposals.map((row: { summary: string; status: string }) => [row.summary, row.status]));
+    };
+
+    await renderDocPage("91-stale-proposal");
+    await showAiPanel();
+    await waitFor(() => expect(document.querySelectorAll("[data-docs-stale-proposal]")).toHaveLength(2));
+    fireEvent.click(document.querySelector('[data-docs-stale-proposal="A7"] button')!);
+    await waitFor(() => expect(document.querySelectorAll("[data-docs-stale-proposal]")).toHaveLength(1));
+    expect(await statuses()).toMatchObject({ "Stale named": "rejected", "Fresh named": "staged" });
+    fireEvent.click(document.querySelector("[data-docs-stale-proposal] button")!);
+    await waitFor(async () => expect(await statuses()).toMatchObject({ "Stale without an alias": "rejected", "Fresh named": "staged" }));
+  });
 });
 
 describe("live change events", () => {

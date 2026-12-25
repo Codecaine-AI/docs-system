@@ -25,7 +25,7 @@ export type DraftLockKey = typeof DraftLockKey.Type
  *  - explicit `.../doc.json` or `*.doc.json` file paths also appear.
  *
  * This helper converges every accepted shape onto one canonical key:
- * strip a single leading `docs/` segment, strip a trailing `/doc.json`,
+ * drop `.` segments, strip a single leading `docs/` segment, strip a trailing `/doc.json`,
  * then normalize bundle-path style (mirrors index.ts's
  * `normalizeBundlePath`: drop a trailing `.json` extension and trailing
  * slashes, forward slashes only). It is applied inside `toLockKey`, so
@@ -33,7 +33,7 @@ export type DraftLockKey = typeof DraftLockKey.Type
  * converges no matter which shape the caller passed.
  */
 export function canonicalDraftLockPath(path: string): string {
-  let normalized = path.replaceAll("\\", "/");
+  let normalized = path.replaceAll("\\", "/").split("/").filter((segment) => segment !== ".").join("/");
   normalized = normalized.replace(/^docs\//i, "");
   const lower = normalized.toLowerCase();
   if (lower === "doc.json") return "";
@@ -136,6 +136,17 @@ export class DraftLockStore {
     }
 
     return { blocked: true, heldBy: existing };
+  }
+
+  /** The first live lock another session holds on a page or sidecar in `folder`, the folder's own page included. */
+  foreignLockIn(folder: string, requestingSessionId?: string, now = new Date()): DraftLockInfo | undefined {
+    const base = canonicalDraftLockPath(folder);
+    for (const [key, lock] of this.locks) {
+      const [root, , path] = JSON.parse(key) as [string, string, string];
+      if (root !== this.root || (path !== base && !path.startsWith(`${base}/`))) continue;
+      if (lock.sessionId !== requestingSessionId && !this.isExpired(lock, now)) return lock;
+    }
+    return undefined;
   }
 
   private createLock(sessionId: string, now: Date): DraftLockInfo {

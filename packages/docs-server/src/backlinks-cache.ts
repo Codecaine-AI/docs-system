@@ -1,5 +1,6 @@
 import { canonicalDocsRoot } from "./draft-locks";
 import type { Database } from "bun:sqlite";
+import { posix } from "node:path";
 
 import type { DocDocument } from "@codecaine-ai/docs-model/doc-schema";
 import type { InteractiveCanvasDocument } from "@codecaine-ai/canvas/schema";
@@ -7,6 +8,8 @@ import {
   extractCanvasRefs,
   extractDocRefs,
   openBacklinksDb,
+  rescanAll,
+  rescanSources,
   upsertForSource,
 } from "@codecaine-ai/docs-index/backlinks";
 import { isExcludedOnDiskUnderDocsRoot } from "@codecaine-ai/docs-index/paths";
@@ -25,12 +28,29 @@ import { isExcludedOnDiskUnderDocsRoot } from "@codecaine-ai/docs-index/paths";
 
 const backlinksDbByDocsRoot = new Map<string, Promise<Database>>();
 
+// Stays async: a cached Promise; a failed open rejects, a failed scan does not.
+/** Opens the root's index. An empty one gets one full scan before its first use, so it never answers empty for pages
+ * that hold links. One transaction: a scan that stops part way leaves the index empty, and the next open scans again. */
+async function openFilledDb(docsRoot: string): Promise<Database> {
+  const db = await openBacklinksDb(docsRoot);
+  if (db.query("SELECT 1 FROM backlinks LIMIT 1").get()) return db;
+  try {
+    db.exec("BEGIN");
+    await rescanAll(docsRoot, db);
+    db.exec("COMMIT");
+  } catch (error) {
+    if (db.inTransaction) db.exec("ROLLBACK");
+    console.error(`[backlinks] first scan of ${docsRoot} failed:`, error);
+  }
+  return db;
+}
+
 export function getBacklinksDb(docsRoot: string): Promise<Database> {
   const key = canonicalDocsRoot(docsRoot);
   const cached = backlinksDbByDocsRoot.get(key);
   if (cached) return cached;
 
-  const pending = openBacklinksDb(docsRoot);
+  const pending = openFilledDb(docsRoot);
   backlinksDbByDocsRoot.set(key, pending);
   void pending.catch(() => {
     if (backlinksDbByDocsRoot.get(key) === pending) backlinksDbByDocsRoot.delete(key);
@@ -55,17 +75,20 @@ export function primeBacklinksDb(docsRoot: string, db: Promise<Database>): void 
 
 // Stays async: best-effort and never fails; save paths fire it without waiting.
 /**
- * Best-effort backlinks upsert for a doc bundle save. `sourcePath` is the
+ * Best-effort backlinks upsert for a doc bundle save. `docPath` is the
  * bundle's doc.json file path relative to docsRoot (e.g.
- * "00-foundation/10-purpose/doc.json"), matching rescanAll's convention.
+ * "00-foundation/10-purpose/doc.json"), matching rescanAll's convention: a
+ * flat "<name>.doc.json" page is not indexed.
  * Never throws — index failures are logged and swallowed so a broken/locked
  * index can never fail a document save.
  */
 export async function indexDocSourceBestEffort(
   docsRoot: string,
-  sourcePath: string,
+  docPath: string,
   doc: DocDocument,
 ): Promise<void> {
+  if (posix.basename(docPath).toLowerCase() !== "doc.json") return;
+  const sourcePath = posix.join(posix.dirname(docPath), "doc.json");
   try {
     // An excluded source (lexically or at its canonical location) is not part of
     // the corpus and never enters the index.
@@ -90,5 +113,15 @@ export async function indexCanvasSourceBestEffort(
     upsertForSource(database, sourcePath, extractCanvasRefs(canvas as InteractiveCanvasDocument));
   } catch (error) {
     console.error(`[backlinks] failed to index canvas source ${sourcePath}:`, error);
+  }
+}
+
+// Stays async: best-effort and never fails, like the indexers above.
+/** Best-effort: reads the `changed` sources from disk again and drops the rows of the `removed` ones. */
+export async function reindexSourcesBestEffort(docsRoot: string, changed: string[], removed: string[]): Promise<void> {
+  try {
+    await rescanSources(docsRoot, await getBacklinksDb(docsRoot), changed, removed);
+  } catch (error) {
+    console.error(`[backlinks] failed to reindex ${[...changed, ...removed].join(", ")}:`, error);
   }
 }

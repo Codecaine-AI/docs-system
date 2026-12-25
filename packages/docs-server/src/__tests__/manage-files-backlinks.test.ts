@@ -9,6 +9,7 @@ import { getBacklinksDb } from "../backlinks-cache";
 import { applyDocOpsToBundle } from "../doc-ops";
 import { manageFiles, restoreManagedFiles, type ManageFilesInput } from "../manage-files";
 import { referenceCache } from "../reference-cache";
+import { createDocsStore } from "../store";
 import { pageHash } from "./fixtures/page-hash";
 
 /**
@@ -131,4 +132,51 @@ test("a rolled-back move reindexes the sources back at their old paths and drops
   try { result = await manageFiles(root, { ...args, preview: false, expected_tree_hash: preview.tree_hash }); } finally { cache.lookup = real; }
   expect(result).toMatchObject({ ok: false, status: 409, rolled_back: true, changed_paths: ["late/doc.json"] });
   await expectRows([...under("page"), "other/doc.json"], under("moved"), before);
+});
+
+const linkTo = async (path: string, block: string) => JSON.parse(await readFile(join(root, path), "utf8")).blocks[block].text[0].attributes.reference.path;
+
+test("moveDoc rewrites links to the child pages of the moved page", async () => {
+  const moved = await createDocsStore(root).moveDoc("page", "moved");
+  expect(await linkTo("other/doc.json", "to")).toBe("moved/child");
+  expect(JSON.parse(await readFile(join(root, "moved/assets/canvases/c.canvas.json"), "utf8")).links[0].target.path).toBe("moved/child");
+  expect(moved).toMatchObject({ ok: true, failures: [] });
+  if (moved.ok) expect(moved.rewrittenSources).toContain("other/doc.json");
+});
+
+test("moveDoc keeps the backlinks of child pages and canvases that link to other pages", async () => {
+  await write("page/deep/doc.json", page("deep", { to: link("bystander") }));
+  await write("page/assets/canvases/d.canvas.json", canvas("bystander"));
+  await rescanAll(root, db);
+  const store = createDocsStore(root);
+  expect((await store.moveDoc("page", "moved")).ok).toBe(true);
+  expect((await store.backlinks("bystander")).map((row) => row.sourcePath).sort()).toEqual([
+    "moved/assets/canvases/d.canvas.json", "moved/deep/doc.json", "moved/doc.json", "stale/doc.json",
+  ]);
+  // The next move finds the child at its new place.
+  expect(await store.moveDoc("bystander", "landed")).toMatchObject({ ok: true, failures: [] });
+  expect(await linkTo("moved/deep/doc.json", "to")).toBe("landed");
+});
+
+test("a change-set delete removes the page's backlinks and its undo brings them back", async () => {
+  await write("gone/doc.json", page("gone", { to: link("late") }));
+  await rescanAll(root, db);
+  const store = createDocsStore(root);
+  const sources = async () => (await store.backlinks("late")).map((row) => row.sourcePath);
+  const staged = await store.changesetStage({ summary: "delete", entries: [], treeOps: [{ kind: "delete-doc", docPath: "gone", position: 0 }] });
+  if (!staged.ok) throw new Error(staged.detail);
+  expect((await store.changesetAccept(staged.changeset.id)).ok).toBe(true);
+  expect(await sources()).toEqual([]);
+  expect((await store.changesetUndo(staged.changeset.id)).ok).toBe(true);
+  expect(await sources()).toEqual(["gone/doc.json"]);
+});
+
+test("a deleted canvas has no backlinks", async () => {
+  await write("own.md", "# Own\n");
+  await write("assets/canvases/own.canvas.json", canvas("late"));
+  await rescanAll(root, db);
+  const store = createDocsStore(root);
+  expect(await store.backlinks("late")).toHaveLength(1);
+  expect(await store.deleteCanvasSidecar({ docPath: "own.md", src: "./assets/canvases/own.canvas.json" })).toMatchObject({ ok: true });
+  expect(await store.backlinks("late")).toEqual([]);
 });

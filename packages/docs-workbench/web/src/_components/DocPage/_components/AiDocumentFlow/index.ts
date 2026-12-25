@@ -25,7 +25,7 @@ export type FlowMessages<M> = {
   readonly reject: (alias: string, transactionId: string) => M;
   readonly rejectWithFeedback: (alias: string, note: string, transactionId: string) => M;
   readonly reply: (alias: string, body: string) => M;
-  readonly rejectStale: (alias: string) => M;
+  readonly rejectStale: (alias: string, proposalId: string) => M;
 };
 
 type FlowRenderer = {
@@ -147,7 +147,7 @@ export const StaleProposals = <M>(h: Html.H<M>, stale: ReadonlyArray<ProposalRow
           h.button
             .attrs({ type: "button", "aria-label": `Reject ${alias}` })
             .class("rounded border px-2 py-0.5")
-            .on("click", on.rejectStale(alias))
+            .on("click", on.rejectStale(alias, proposal.id))
             .children("Reject"),
         );
       }),
