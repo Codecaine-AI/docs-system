@@ -24,11 +24,11 @@
  * be run in this migration session per the coordinator's scope gate.
  */
 
-import { mkdirSync, readFileSync, writeFileSync, existsSync, copyFileSync, readdirSync, rmSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync, existsSync, copyFileSync, readdirSync, statSync, rmSync } from "node:fs";
 import { dirname, join, relative, basename, extname } from "node:path";
 import { mdxToDoc } from "./mdx-to-doc";
 import { invariant } from "../lib/invariant";
-import { serializeDocDocument } from "@codecaine-ai/docs-model/doc-schema";
+import { serializeDocDocument, validateDocDocument } from "@codecaine-ai/docs-model/doc-schema";
 import { Schema } from "effect"
 
 export const RunOptions = Schema.Struct({
@@ -129,6 +129,9 @@ function walkSourceFiles(dir: string): { sources: string[]; twinsSkipped: string
   return { sources, twinsSkipped };
 }
 
+/** Twin extensions eligible for retirement once a bundle exists (§8.5: ".md/.mdx twins"). */
+const RETIREMENT_EXTENSIONS = [".mdx", ".md", ".markdown"] as const;
+
 /**
  * Computes the bundle directory (absolute path) that a given .mdx source
  * should migrate into, per §4.1 folder-per-doc anatomy.
@@ -215,10 +218,19 @@ export function runMigration(options: RunOptions): MigrationReport {
       const source = readFileSync(sourceAbsPath, "utf8");
       const { doc, warnings: docWarnings } = mdxToDoc(source, repoRelSource);
 
+      const validation = validateDocDocument(doc);
+      if (!validation.ok) {
+        const issueText = validation.issues.map((issue) => `${issue.path}: ${issue.message}`).join("; ");
+        const message = `validateDocDocument failed: ${issueText}`;
+        failed.push({ sourcePath: repoRelSource, error: message });
+        if (verbose) console.log(`[docs-migrate] FAIL  ${repoRelSource}: ${message}`);
+        continue;
+      }
+
       const bundleDir = bundleDirFor(sourceAbsPath);
       mkdirSync(bundleDir, { recursive: true });
       const docJsonPath = join(bundleDir, "doc.json");
-      writeFileSync(docJsonPath, serializeDocDocument(doc));
+      writeFileSync(docJsonPath, serializeDocDocument(validation.document));
 
       const assetsCopied = copyLocalAssets(sourceAbsPath, bundleDir, repoRoot);
 
@@ -230,7 +242,7 @@ export function runMigration(options: RunOptions): MigrationReport {
         sourcePath: repoRelSource,
         bundleDir: relative(repoRoot, bundleDir),
         docJsonPath: relative(repoRoot, docJsonPath),
-        blockCount: Object.keys(doc.blocks).length,
+        blockCount: Object.keys(validation.document.blocks).length,
         warnings: docWarnings,
         assetsCopied,
       });
@@ -311,7 +323,7 @@ export function retireTwins(options: RetireTwinsOptions): RetireTwinsReport {
   const docsDir = options.docsDir ?? join(repoRoot, "docs");
   const dryRun = options.dryRun ?? true;
 
-  const allFiles = walkFilesByExtension(docsDir, SOURCE_EXTENSIONS);
+  const allFiles = walkFilesByExtension(docsDir, RETIREMENT_EXTENSIONS);
   const wouldRetire: string[] = [];
   const skippedNoBundle: string[] = [];
   const draftsExempt: string[] = [];

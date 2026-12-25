@@ -184,6 +184,16 @@ export async function setDocTitle(path: string, title: string, expectedHash: str
   return postJson(`api/title`, { path, title, expected_hash: expectedHash });
 }
 
+// Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
+/** Moves/renames a bundle folder; the server rewrites inbound references. */
+async function moveDoc(
+  fromPath: string,
+  toPath: string,
+): Promise<{ moved: string[]; rewrittenSources: string[]; failures: string[] }> {
+  assertWritable("Move");
+  return postJson(`api/move`, { fromPath, toPath });
+}
+
 /** An ApiError from the undo route becomes a result; a static export still fails with ApiError 405. */
 export function undoPatch(patchId: string): Promise<UndoResult> {
   return Effect.runPromise(
