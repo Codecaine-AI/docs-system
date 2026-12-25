@@ -380,10 +380,12 @@ function buildProseBlocks(markdown: string, ctx: BuildCtx): string[] {
     if (QUOTE_RE.test(line) || QUOTE_RE.test(trimmed)) {
       flushParagraph();
       const quoteLines: string[] = [];
-      while (i < lines.length && (QUOTE_RE.test(present(lines[i], "quote line")) || present(lines[i], "quote line").trim().length === 0)) {
-        const m = present(lines[i], "quote line").match(QUOTE_RE);
-        if (m) quoteLines.push(present(m[1], "quote text group"));
-        else break;
+      while (i < lines.length) {
+        const quoteLine = present(lines[i], "quote line");
+        // The same two forms as the branch test above, so the first line always advances.
+        const m = quoteLine.match(QUOTE_RE) ?? quoteLine.trim().match(QUOTE_RE);
+        if (!m) break;
+        quoteLines.push(present(m[1], "quote text group"));
         i += 1;
       }
       const text = quoteLines.join("\n").trim();
