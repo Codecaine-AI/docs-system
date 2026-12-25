@@ -250,6 +250,20 @@ describe("createDocsRoutes (write contracts)", () => {
     expect(afterRelease.status).toBe(200);
   });
 
+  test("a foreign draft lock blocks ops sent with a ./ spelling of the page path", async () => {
+    await postJson("/api/draft-lock/acquire", { path: "docs/guide", kind: "doc", sessionId: "session-a" });
+    const before = await readFile(join(docsRoot, "guide", "doc.json"), "utf8");
+
+    const blockedRes = await postJson("/api/ops", {
+      path: "./guide",
+      ops: [{ type: "updateBlock", blockId: "h1", props: { level: 2 } }],
+      expected_hash: await pageHash(docsRoot, "guide"),
+      session_id: "session-b",
+    });
+    expect(await readFile(join(docsRoot, "guide", "doc.json"), "utf8")).toBe(before);
+    expect(blockedRes.status).toBe(423);
+  });
+
   test("annotations add (201) then resolve, with shapes intact", async () => {
     const addRes = await postJson("/api/annotations", {
       path: "guide",
