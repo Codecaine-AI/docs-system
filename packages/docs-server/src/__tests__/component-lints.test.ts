@@ -6,7 +6,7 @@ import type { SequenceDocument } from "@codecaine-ai/sequence/schema";
 import * as sequencePackage from "@codecaine-ai/sequence";
 import { CANVAS_DIAGRAM_FAMILIES, validateInteractiveCanvasDocument, type InteractiveCanvasDocument } from "@codecaine-ai/canvas/schema";
 import { ALL_BLOCK_CHOICE_ENTRIES } from "@codecaine-ai/docs-model/block-choice";
-import { blockingFindings, canvasFindings, renderSequencePng, renderSequenceSvgFile, SEQUENCE_IMAGE_MAX_BYTES, SEQUENCE_IMAGE_MAX_EDGE, sequenceLintFindings, sequenceLinter, sequenceStructuralFindings } from "../component-lints";
+import { blockingFindings, canvasFindings, renderSequenceSvgFile, sequenceLintFindings, sequenceLinter, sequenceStructuralFindings } from "../component-lints";
 import { renderCanvasBlockPng, RENDER_IMAGE_MAX_BYTES, RENDER_IMAGE_MAX_EDGE } from "../render-registry";
 
 const participants = [{ id: "client", name: "client", kind: "actor" }, { id: "service", name: "service", kind: "participant" }];
@@ -54,20 +54,6 @@ describe("renderSequenceSvgFile", () => {
       await rm(path, { force: true });
     }
   }, 30_000);
-});
-
-describe("renderSequencePng", () => {
-  test("a small and a very tall diagram both render as PNGs inside the edge and byte limits", async () => {
-    for (const sequence of [small, flow(400)]) {
-      const image = await renderSequencePng(sequence);
-      const png = Buffer.from(image.data, "base64");
-      expect(image.mimeType).toBe("image/png");
-      expect(png.subarray(1, 4).toString("latin1")).toBe("PNG");
-      expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([image.width, image.height]);
-      expect(Math.max(image.width, image.height)).toBeLessThanOrEqual(SEQUENCE_IMAGE_MAX_EDGE);
-      expect(png.byteLength).toBeLessThanOrEqual(SEQUENCE_IMAGE_MAX_BYTES);
-    }
-  });
 });
 
 describe("sequenceLintFindings", () => {

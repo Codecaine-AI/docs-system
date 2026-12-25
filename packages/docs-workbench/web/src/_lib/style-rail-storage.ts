@@ -131,19 +131,6 @@ export function loadStyleRailSettings(): StyleRailSettings {
   }
 }
 
-/** True when a browser cache exists; retained for cache-aware hosts/tests. */
-function hasStoredStyleRailSettings(): boolean {
-  try {
-    return (
-      themeStorage.getItem(STORAGE_KEY) !== null ||
-      themeStorage.getItem(PREVIOUS_STORAGE_KEY) !== null ||
-      themeStorage.getItem(LEGACY_STORAGE_KEY) !== null
-    );
-  } catch {
-    return false;
-  }
-}
-
 export function saveStyleRailSettings(settings: StyleRailSettings) {
   try {
     themeStorage.setItem(STORAGE_KEY, JSON.stringify(settings));

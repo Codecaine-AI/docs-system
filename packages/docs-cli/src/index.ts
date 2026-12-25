@@ -96,10 +96,6 @@ export const resolveDocJsonPathEffect = Effect.fn("docs-cli.resolveDocJsonPath")
   return yield* new DocBundleNotFoundError({ inputPath, message: `Could not resolve a doc.json bundle for: ${inputPath}` });
 });
 
-export async function resolveDocJsonPath(inputPath: string): Promise<string> {
-  return Effect.runPromise(resolveDocJsonPathEffect(inputPath));
-}
-
 export const loadAndProjectDocEffect = Effect.fn("docs-cli.loadAndProjectDoc")(function* (jsonPath: string) {
   const parsed: unknown = yield* Effect.tryPromise({
     try: async () => JSON.parse(await readFile(jsonPath, "utf8")),
@@ -117,10 +113,6 @@ export const loadAndProjectDocEffect = Effect.fn("docs-cli.loadAndProjectDoc")(f
 
   return projectToMarkdown(result.document as DocDocument);
 });
-
-export async function loadAndProjectDoc(jsonPath: string): Promise<string> {
-  return Effect.runPromise(loadAndProjectDocEffect(jsonPath));
-}
 
 function shouldSkipDir(name: string): boolean {
   return name === "node_modules" || name === ".git" || name.startsWith(".");

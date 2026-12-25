@@ -256,9 +256,6 @@ let servedTextHook: ((text: string) => string) | undefined;
 export function setServedTextHook(hook?: (text: string) => string): void { servedTextHook = hook; }
 /** Guidance text as docs_guidance serves it. */
 export const servedText = (text: string): string => servedTextHook ? servedTextHook(text) : text;
-/** One component's reference as the generated skill file holds it, from the fields docs_guidance serves for that component. */
-const componentReferenceText = (component: Pick<ComponentGuidance, "whenToUse" | "example" | "docsPath">, reference: string): string =>
-  `${component.whenToUse}\n\nExample: ${component.example}\n\nCanonical document: \`${component.docsPath}\`.\n\n${reference}`;
 
 export type GuidanceTopic = { topic: string; title: string; covers: string; text: string };
 /** Readable topic name for one structure-standards bundle, such as `standards-cross-doc-linking`. */

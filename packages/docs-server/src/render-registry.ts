@@ -310,18 +310,6 @@ export class RenderRegistry {
       if (timer !== undefined) clearTimeout(timer);
     }
   }
-
-  async renderTouched(
-    inputs: readonly BlockRenderInput[],
-    options: { budgetMs?: number; logger?: (message: string) => void } = {},
-  ): Promise<Array<{ blockId: string; image: RenderedImage }>> {
-    const out: Array<{ blockId: string; image: RenderedImage }> = [];
-    for (const input of inputs) {
-      const image = await this.renderBlock(input, options);
-      if (image) out.push({ blockId: input.blockId, image });
-    }
-    return out;
-  }
 }
 
 /** Create a RenderRegistry pre-populated with the built-in Sequence, Canvas and Chart resvg renderers. */

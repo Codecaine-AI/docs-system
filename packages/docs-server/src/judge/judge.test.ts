@@ -78,18 +78,6 @@ describe("Decisions Judge and Eval Harness (cp3)", () => {
     expect(v4[0]!.raised).toBe(false);
   });
 
-  test("drift demotion moves a gated check to advise when agreement drops", () => {
-    const adapter: JudgeAdapter = { name: "mock", model: "gpt-6-luna", async evaluate() { return new Map(); } };
-    const client = new JudgeClient({ adapter });
-    const check: JudgeCheck = { ...JUDGE_CHECKS[0]!, mode: "gate", minAgreement: 0.85 };
-
-    expect(client.effectiveMode(check)).toBe("gate");
-    expect(client.checkDrift(check, 0.72)).toBe(true);
-    expect(client.effectiveMode(check)).toBe("advise");
-    expect(client.checkDrift(check, 0.90)).toBe(false);
-    expect(client.effectiveMode(check)).toBe("gate");
-  });
-
   test("PendingBlockTracker defers part-built canvas blocks across 10 writes until another block or flushAll", () => {
     const tracker = new PendingBlockTracker();
     for (let i = 0; i < 10; i++) {

@@ -129,7 +129,6 @@ export class PendingBlockTracker {
 export class JudgeClient {
   private readonly cache = new Map<string, number>();
   private readonly activeState = new Map<string, boolean>();
-  private readonly demoted = new Set<string>();
   private readonly adapter: JudgeAdapter;
   private readonly deadlineMs: number;
   private readonly logger: (msg: string) => void;
@@ -142,22 +141,6 @@ export class JudgeClient {
     this.adapter = options.adapter;
     this.deadlineMs = options.deadlineMs ?? DEFAULT_JUDGE_DEADLINE_MS;
     this.logger = options.logger ?? ((msg) => console.error(msg));
-  }
-
-  /** Demote a check from `gate` to `advise` if measured agreement falls below its minimum. */
-  checkDrift(check: JudgeCheck, measuredAgreement: number): boolean {
-    const min = check.minAgreement ?? 0.85;
-    if (measuredAgreement < min) {
-      this.demoted.add(check.id);
-      return true;
-    }
-    this.demoted.delete(check.id);
-    return false;
-  }
-
-  effectiveMode(check: JudgeCheck): "advise" | "gate" {
-    if (this.demoted.has(check.id)) return "advise";
-    return check.mode;
   }
 
   private cacheKey(contentHash: string, check: JudgeCheck): string {
@@ -226,7 +209,7 @@ export class JudgeClient {
         model: this.adapter.model,
         probability: entry.probability,
         raised,
-        mode: this.effectiveMode(check),
+        mode: check.mode,
         problem: check.problem,
         cached: entry.cached,
       });

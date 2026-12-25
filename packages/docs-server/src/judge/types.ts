@@ -18,7 +18,6 @@ export interface JudgeEvalCase {
 export interface JudgeCheck {
   id: string;
   version: number;
-  model: string;
   appliesTo: readonly DocBlockType[];
   question: string;
   problem: string;
@@ -27,7 +26,7 @@ export interface JudgeCheck {
   threshold: number;
   /** Once raised on a block, stays raised until probability < clearBelow. */
   clearBelow: number;
-  /** Minimum held-out agreement; below this, drift-demotion forces mode to "advise". */
+  /** Minimum held-out agreement for the eval harness to pass the check. */
   minAgreement?: number;
   /** When true, evaluateBlock skips this check unless block.imageBase64 is present. */
   requiresImage?: boolean;

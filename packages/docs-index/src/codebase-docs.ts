@@ -179,7 +179,6 @@ export function createCodebaseIndex() {
       return Effect.succeed(scan.byId.get(id));
     });
   return {
-    scan: scanOf,
     /** The Codebase with this id under `root`, undefined when none, or an error for an id two entity files hold. */
     lookup(root: string, id: string): CodebaseDocs | undefined {
       return Effect.runSync(lookupEffect(root, id));
@@ -317,9 +316,6 @@ export function createReplicaTrees() {
       return { tree } satisfies TreeRead as TreeRead;
   });
   return {
-    /** Promise facade of `treeEffect`. */
-    tree: (checkout: string, branch: string): Promise<{ tree: ReplicaTree } | { problem: string }> =>
-      Effect.runPromise(treeEffect(checkout, branch)),
     treeEffect,
   };
 }

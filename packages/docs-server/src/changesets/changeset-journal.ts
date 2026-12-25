@@ -122,19 +122,11 @@ export const writeChangeSetJournalEffect = Effect.fn("writeChangeSetJournal")(fu
   yield* attempt(() => docsFs(docsRoot).atomicWrite(abs, `${JSON.stringify(journal, null, 2)}\n`));
 });
 
-export async function writeChangeSetJournal(docsRoot: string, journal: ChangeSetJournal): Promise<void> {
-  return runFacade(writeChangeSetJournalEffect(docsRoot, journal));
-}
-
 export const deleteChangeSetJournalEffect = Effect.fn("deleteChangeSetJournal")(function* (docsRoot: string, id: string) {
   const abs = changeSetJournalAbs(docsRoot, id);
   if (!abs) return;
   yield* attempt(() => docsFs(docsRoot).rm(abs, { force: true }));
 });
-
-export async function deleteChangeSetJournal(docsRoot: string, id: string): Promise<void> {
-  return runFacade(deleteChangeSetJournalEffect(docsRoot, id));
-}
 
 function isJournal(value: unknown): value is ChangeSetJournal {
   if (!value || typeof value !== "object") return false;
@@ -460,11 +452,6 @@ export const recoverChangeSetJournalEffect = Effect.fn("recoverChangeSetJournal"
   if (problems.length === 0) yield* deleteChangeSetJournalEffect(docsRoot, id);
   return problems.length > 0 ? { id, outcome: "conflict", detail: problems.join(" ") } : { id, outcome: "restored" };
 });
-
-/** Recovers one journal (see the module comment). */
-export async function recoverChangeSetJournal(docsRoot: string, id: string): Promise<ChangeSetRecovery> {
-  return runFacade(recoverChangeSetJournalEffect(docsRoot, id));
-}
 
 /** Recovers every journal under `.changesets/`. Logs one line per journal. */
 const recoverChangeSetJournalsEffect = Effect.fn("recoverChangeSetJournals")(function* (docsRoot: string) {

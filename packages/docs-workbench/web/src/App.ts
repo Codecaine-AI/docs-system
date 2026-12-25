@@ -9,7 +9,6 @@ import { GLOBAL_THEME_ID, assetUrl, getSiteConfig, getTree, saveTheme } from "./
 import { SiteConfig } from "./data/api/config";
 import { globalStorageKey, projectStorage } from "./data/project-storage";
 import { createStandaloneDocsClient } from "./data/client";
-import type { AppBoot } from "./_lib/app-boot";
 import { applyLook } from "./_lib/apply-look";
 import { STYLE_RAIL_COLLAPSE_KEY, THEME_STORAGE_KEY } from "./_lib/constants";
 import { firstBundlePath, navigateToDoc, normalizeLegacyOverviewHash, readHashPath, ShellWindow } from "./_lib/hash-route";

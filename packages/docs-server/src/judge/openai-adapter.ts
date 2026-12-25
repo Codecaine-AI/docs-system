@@ -4,7 +4,6 @@ export interface OpenAIAdapterOptions {
   apiKey?: string;
   model?: string;
   baseUrl?: string;
-  packing?: "packed" | "single";
 }
 
 /**
@@ -17,13 +16,11 @@ export class OpenAIJudgeAdapter implements JudgeAdapter {
   readonly model: string;
   private readonly apiKey: string | undefined;
   private readonly baseUrl: string;
-  private readonly packing: "packed" | "single";
 
   constructor(options: OpenAIAdapterOptions = {}) {
     this.apiKey = options.apiKey ?? process.env.OPENAI_API_KEY;
     this.model = options.model ?? "gpt-6-luna";
     this.baseUrl = (options.baseUrl ?? "https://api.openai.com/v1").replace(/\/+$/, "");
-    this.packing = options.packing ?? "packed";
   }
 
   get available(): boolean {
@@ -37,17 +34,6 @@ export class OpenAIJudgeAdapter implements JudgeAdapter {
   }): Promise<Map<string, number>> {
     if (!this.available || input.checks.length === 0) {
       return new Map();
-    }
-    if (this.packing === "single") {
-      const out = new Map<string, number>();
-      await Promise.all(
-        input.checks.map(async (check) => {
-          const map = await this.callOnce(input.block, [check], input.deadlineMs);
-          const prob = map.get(check.id);
-          if (prob !== undefined) out.set(check.id, prob);
-        }),
-      );
-      return out;
     }
     return this.callOnce(input.block, input.checks, input.deadlineMs);
   }

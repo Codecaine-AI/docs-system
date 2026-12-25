@@ -74,10 +74,3 @@ export async function verifyRewrite(input: VerifyInput, judge?: Judge, verifier?
   checks.push(checks.every(passes) ? await checkMeaningEquivalence(input, verifier) : notRun("meaning-equivalence"));
   return { accepted: checks.every(passes), checks };
 }
-
-/**
- * Always false. A verdict used to accept a rewrite that Jev could not check and flag it for review.
- * The fact check now fails instead, so no accepted verdict needs review. Kept for callers.
- * @deprecated
- */
-export const needsReview = (_verdict: Verdict): boolean => false;

@@ -1,9 +1,8 @@
 /**
  * Shared class constants for the linked-panels layer — the primitives the
  * state-shape, interaction-surface, and code blocks compose: one linking
- * engine (LinkGroup), numbered code panels (CodeLines/NumberedLine), the
- * L#–# range chip (RangeChip), the uppercase-mono card frame (CardShell),
- * and hairline-divided prose rows (ProseRows).
+ * engine (LinkGroup), numbered code panels (CodeLines/NumberedLine), and the
+ * L#–# range chip (RangeChip).
  *
  * System rules encoded here (approved design, state-shape docs v2):
  *  - R1: every code panel is line-numbered; numbering is local per panel.
@@ -120,14 +119,3 @@ export const RANGE_CHIP_CLASSES =
 /** The chip of a LIT pair: link-color text on a soft accent fill. */
 export const RANGE_CHIP_LIT_CLASSES =
   "border-[var(--docs-accent,#0078df)]/35 bg-[var(--docs-accent,#0078df)]/10 text-[color:var(--docs-link,#245a81)]";
-
-/** CardShell frame: rounded bordered card; overflow-hidden so panels clip to the radius. */
-export const CARD_SHELL_CLASSES = "overflow-hidden rounded-[var(--radius)] border bg-background";
-
-/** CardShell header bar: 12px mono as authored (no 11px caps), left label + optional right legend, hairline bottom rule over a faint wash. */
-export const CARD_SHELL_BAR_CLASSES =
-  "flex items-center justify-between gap-3 border-b border-solid border-[color:var(--docs-code-rule,var(--border))] bg-[var(--muted)]/30 px-4 py-2 font-mono text-[length:var(--ds-font-size-ui-xs)] text-muted-foreground";
-
-/** Prose note stacks (R4): hairline divider between rows — never zebra. */
-export const PROSE_ROWS_CLASSES =
-  "grid divide-y divide-solid divide-[color:var(--docs-code-rule,var(--border))]";

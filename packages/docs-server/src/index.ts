@@ -188,9 +188,7 @@ export {
 
 // Canvas sidecars (doc-relative + src-rooted) + MDX reference helpers
 export {
-  appendCanvasReferenceToContent,
   canvasMdxReference,
-  canvasSidecarResponse,
   createCanvasSidecar,
   deleteCanvasSidecar,
   insertCanvasReferenceIntoContent,
@@ -228,7 +226,6 @@ export {
   deleteSequenceSidecar,
   loadSequenceSidecarByDocPath,
   saveSequenceSidecar,
-  sequenceSidecarResponse,
   validateSequencePayload,
   type CreateSequenceSidecarInput,
   type CreateSequenceSidecarResult,

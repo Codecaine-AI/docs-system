@@ -16,5 +16,5 @@ export { lintStyle, loadCorpus, pageStats, pickPilotPages, sweep } from "./sweep
 export { createFakeJudge, createJevJudge, judgeBlocks } from "./judge";
 export { createBamlRewriter, createFakeRewriter, protectSpans, restoreSpans, rewriteToOps } from "./rewrite";
 export { createBamlVerifier, createFakeVerifier } from "./verify";
-export { needsReview, verifyRewrite } from "./guardrails";
+export { verifyRewrite } from "./guardrails";
 export { renderReport } from "./report";

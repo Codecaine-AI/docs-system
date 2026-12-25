@@ -236,14 +236,6 @@ export function insertCanvasReferenceIntoContent(
   return insertReferenceAfterOffset(withTrailingNewline, reference, insertOffset);
 }
 
-export function appendCanvasReferenceToContent(
-  content: string,
-  canvasId: string,
-  src: string,
-): string {
-  return insertCanvasReferenceIntoContent(content, canvasId, src);
-}
-
 export function removeCanvasReferenceFromContent(
   content: string,
   canvasId: string,
@@ -478,18 +470,6 @@ export async function loadCanvasSidecarBySrc(
     canvasContent,
     canvasContentHash: createContentHash(canvasContent),
     canvas,
-  };
-}
-
-/** The wire shape the doc-relative canvas read/save routes use. */
-export function canvasSidecarResponse(loaded: CanvasSidecarByDocPathLoadResult) {
-  return {
-    path: loaded.docPath,
-    document_path: `docs/${loaded.docPath}`,
-    canvas_path: loaded.canvasRelPath,
-    canvas_document_path: `docs/${loaded.canvasRelPath}`,
-    content_hash: loaded.canvasContentHash,
-    canvas: loaded.canvas,
   };
 }
 

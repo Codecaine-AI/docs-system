@@ -48,13 +48,3 @@ export const centralProjectUrlEffect = Effect.fn('centralProjectUrl')(function* 
   if (!project) return yield* new CentralServiceError({ message: `No normalized Docs corpus discovered at ${canonical}. Migrate it or configure its project docsRoot first.` });
   return new URL(`/projects/${encodeURIComponent(project.id)}/docs/`, origin).href;
 });
-
-/** Promise facade: reads the state folder from the environment, then asks the installed service. */
-function centralProjectUrl(docsRoot: string): Promise<string | null> {
-  return Effect.runPromise(
-    Effect.gen(function* () {
-      const stateDir = yield* centralStateDirConfig;
-      return yield* centralProjectUrlEffect(docsRoot, stateDir);
-    }),
-  );
-}

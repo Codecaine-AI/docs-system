@@ -5,7 +5,6 @@ export * from "./outline/outline-spy";
 export * from "./outline/OutlineList";
 export * from "./session/doc-edit-session";
 export * from "./session/request-queue";
-export * from "./session/staged-diff";
 export * from "./annotate/PanelQueue";
 export * from "./annotate/InlineComposer";
 export * from "./annotate/InlineReviewBars";

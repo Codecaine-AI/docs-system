@@ -9,7 +9,7 @@ import { setDocsRootExclude } from '@codecaine-ai/docs-index/paths';
 import { createDocsRoutes } from '@codecaine-ai/docs-server/routes';
 import { discoverProjects, type Discovery, type DocsProject } from './discovery';
 import { createDocsTools, type DocsToolContext, type DocsToolResult } from './tools';
-import { GUIDANCE_TOPICS, guidanceTopics, loadGuidance, servedText, type GuidanceSnapshot, type GuidanceTopic } from './guidance';
+import { GUIDANCE_TOPICS, guidanceTopics, servedText, type GuidanceSnapshot, type GuidanceTopic } from './guidance';
 import { CAPABILITIES, SEQUENCE_WRITING_REFUSAL, requiredTopics } from './guidance-manifest';
 import { microCardFor, renderCoreAuthoringGuideXml } from './authoring-guide';
 import manifest from '../package.json';
