@@ -470,6 +470,8 @@ export const SlashMenu = Extension.create({
               if (!selection.empty) return CLOSED_STATE;
               const pos = selection.from;
               const $pos = tr.doc.resolve(pos);
+              // A slash in code is code.
+              if ($pos.parent.type.spec.code) return CLOSED_STATE;
               const textBefore = $pos.parent.textBetween(0, $pos.parentOffset, undefined, "￼");
 
               if (!prev.open) {
