@@ -595,6 +595,19 @@ class Cell {
   }
 }
 
+/**
+ * Whether the row or column at `index` gave its place to another one: it changed, and either the
+ * count changed too or its old content now sits at another index.
+ */
+function gavePlace(before: ReadonlyArray<TableCell[]>, after: ReadonlyArray<TableCell[]>, index: number): boolean {
+  const old = before[index];
+  const same = (line: TableCell[] | undefined) =>
+    line !== undefined && old !== undefined && line.length === old.length &&
+    line.every((value, at) => tableCellEquals(value, old[at]!));
+  if (old === undefined || same(after[index])) return false;
+  return before.length !== after.length || after.some((line, at) => same(line) && !same(before[at]));
+}
+
 /** The cell's wrapper and its cell element in a th/td of an edit-mode grid. */
 function cellElementsOf(box: Element): { wrapper: HTMLElement; element: HTMLElement } | null {
   const element = box.querySelector<HTMLElement>('[role="textbox"]');
@@ -632,7 +645,13 @@ export function attachCellEditors(
     (row === HEADER_ROW ? data.columns[col] : data.rows[row]?.[col]) ?? "";
 
   const sync = (data: TableData, afterHistory = false) => {
+    const before = grid.data;
     grid.data = data;
+    // Text typed for a row or column that an outside edit moved must not commit to the one now in its
+    // place. The furniture flushes a cell before its own structural changes, so those lose nothing.
+    const replaced = (row: number, col: number) =>
+      gavePlace(before.rows, data.rows, row) ||
+      gavePlace(before.columns.map((column) => [column]), data.columns.map((column) => [column]), col);
     const seen = new Set<HTMLElement>();
     const visit = (box: Element, row: number, col: number) => {
       const found = cellElementsOf(box);
@@ -641,7 +660,7 @@ export function attachCellEditors(
       const known = byElement.get(found.element);
       if (known) {
         known.move(row, col);
-        known.receive(valueAt(data, row, col), afterHistory);
+        known.receive(valueAt(data, row, col), afterHistory || (known.editor !== null && replaced(row, col)));
         return;
       }
       const cell = new Cell(found.element, found.wrapper, row, col, valueAt(data, row, col), grid);

@@ -1370,4 +1370,22 @@ describe("text a cell or an outline line has not written to the doc yet", () => 
       expect(undone).toBe("Two");
     });
   }
+
+  it("typed cell text never overwrites a row that an outside edit put in its place", async () => {
+    const { container, saves, rerender, editor } = await open(table([["x", "y"]]));
+    await typeInCell(container, 0, "typed");
+    await rerender({ document: table([["new", "n"], ["x", "y"]]) });
+    await pause(450);
+    const rows = editor()!.state.doc.firstChild!.attrs.blockProps.rows as string[][];
+    expect(rows.flat()).toContain("new");
+    expect(JSON.stringify(saves)).not.toContain('["typed","n"]');
+  });
+
+  it("typed cell text survives an outside edit that leaves its row in place", async () => {
+    const { container, saves, rerender } = await open(table([["", ""], ["", ""]]));
+    await typeInCell(container, 0, "typed");
+    await rerender({ document: table([["", ""], ["", ""], ["new", "n"]]) });
+    await waitFor(() => expect(saves.length).toBeGreaterThan(0));
+    expect(saves.at(-1)).toMatchObject([{ props: { rows: [["typed", ""], ["", ""], ["new", "n"]] } }]);
+  });
 });
