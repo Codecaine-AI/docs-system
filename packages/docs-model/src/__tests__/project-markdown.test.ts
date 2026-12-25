@@ -554,6 +554,21 @@ describe("projectToMarkdown — ordered lists", () => {
 });
 
 describe("projectToMarkdown — structural edge cases", () => {
+  it.each([
+    ["code", { language: "md" }, "md"],
+    ["pseudocode", {}, "pseudocode"],
+  ] as const)("a %s block that holds a fence gets a longer outer fence", (type, props, info) => {
+    const text = "before\n```ts\nconst a = 1;\n```\nafter";
+    const doc = docWith(
+      {
+        body: block("body", { type, props, text: [{ insert: text }] }),
+        tail: block("tail", { text: [{ insert: "Tail." }] }),
+      },
+      ["body", "tail"],
+    );
+    expect(projectToMarkdown(doc)).toBe(`\`\`\`\`${info}\n${text}\n\`\`\`\`\n\nTail.\n`);
+  });
+
   it("returns an empty string for a document whose root is missing", () => {
     const doc: DocDocument = { schemaVersion: 1, id: "x", root: "root", blocks: {} };
     expect(projectToMarkdown(doc)).toBe("");

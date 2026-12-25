@@ -2,7 +2,7 @@
 
 import { deltaToMarkdownInline } from "../../delta-markdown";
 import type { DocBlock } from "../../doc-schema";
-import { blockquotePrefix, numberProp, stringProp } from "../projection-utils";
+import { blockquotePrefix, fencedBlock, numberProp, stringProp } from "../projection-utils";
 import type { ComponentBundle } from "../types";
 
 function headingLevel(block: DocBlock): number {
@@ -93,8 +93,7 @@ export const richTextAgentView: ComponentBundle["agentView"] = (block, ctx) => {
       return projectImage(block);
     case "html": {
       const html = stringProp(block, "html") ?? "";
-      const fence = "`".repeat(Math.max(3, ...Array.from(html.matchAll(/`+/g), (m) => m[0].length + 1)));
-      return `> **HTML: ${stringProp(block, "title") ?? "HTML content"}**\n\n${fence}html-embed\n${html}\n${fence}`;
+      return `> **HTML: ${stringProp(block, "title") ?? "HTML content"}**\n\n${fencedBlock("html-embed", html)}`;
     }
     case "video":
       return projectVideo(block);
