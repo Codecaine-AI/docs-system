@@ -178,6 +178,19 @@ describe("DocPage", () => {
       s.resolve(WaitBeforeUndoNoticeClear, Msg.CompletedWaitBeforeUndoNoticeClear());
     })));
 
+  test("story: the answer of an undo from an earlier visit of the page keeps this visit's own undo", () =>
+    run(Effect.gen(function*() {
+      const visit = new DocPageVisit("guide", () => {});
+      const s = yield* opened(visit);
+      s.subscription('page-visit:"guide"', Msg.SavedOps({ path: "guide", doc: doc("Guide", "Hi"), hash: "h2", patchId: "patch-2", changedIds: [] }));
+      s.send(Msg.SucceededUndoSave({ path: "guide", result: { ok: true }, changedIds: ["p1"] }));
+      expect(s.model.lastPatch).toEqual({ patchId: "patch-2", changedIds: [] });
+      expect(s.model.undoNotice).toBeNull();
+      const load = s.pending.find((p) => p.command.name.endsWith("/LoadBundle"))!.command as unknown as { args: { intent: "refresh" } };
+      expect(load.args.intent as string).toBe("keepDraft");
+      s.resolve(LoadBundle, Msg.FailedLoadBundle({ path: "guide", intent: load.args.intent, submittedTitle: null, message: "offline" }));
+    })));
+
   test("story: a refused undo keeps the patch, and an already undone one drops it", () =>
     run(Effect.gen(function*() {
       const visit = new DocPageVisit("guide", () => {});

@@ -352,6 +352,8 @@ export class DocEditorSession implements RegisteredEditor {
   // must stay dirty and reschedule instead of being marked clean (the saved
   // snapshot predates those edits).
   private updateSeq = 0;
+  /** `updateSeq` when the save in flight started. */
+  private savingSeq = 0;
   // Latest PM state doc, captured on update: the destroy flush diffs from it.
   private pmDoc: Editor["state"]["doc"] | null = null;
   private autoSaveTimer: ReturnType<typeof setTimeout> | null = null;
@@ -452,7 +454,9 @@ export class DocEditorSession implements RegisteredEditor {
       return;
     }
     // The host can send a new version before it hears of an edit: that edit is set aside, never dropped.
-    if (document.id === this.baseDoc.id) this.keepDraftForReload();
+    // A host can also send its saved page before the save returns: that page already holds what the save sent.
+    const sent = this.saving && this.updateSeq === this.savingSeq;
+    if (document.id === this.baseDoc.id && !sent) this.keepDraftForReload();
     this.baseDoc = document;
     this.cancelPendingAutoSave();
     this.firstPendingEditAt = null;
@@ -675,6 +679,7 @@ export class DocEditorSession implements RegisteredEditor {
     this.cancelPendingAutoSave();
     this.firstPendingEditAt = null;
     const seqAtStart = this.updateSeq;
+    this.savingSeq = seqAtStart;
     const currentDoc = pmToDoc(editor.getJSON() as PMNode, this.baseDoc, makeBlockId);
     const ops = diffToOps(this.baseDoc, currentDoc, makeBlockId);
     const target = this.lockTarget();

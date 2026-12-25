@@ -88,6 +88,7 @@ const BUNDLES: Array<[string, string]> = [
   ["94-title-mode", "TitleMode"],
   ["95-nav-title", "NavSaving"],
   ["96-undo-dirty", "UndoDirty"],
+  ["96-undo-lock", "UndoLock"],
   ["97-undo-nav", "UndoNav"],
   ["98-undo-typing", "UndoTyping"],
   ["99-undo-foreign", "UndoForeign"],
@@ -399,36 +400,41 @@ describe("edit mode save loop", () => {
   }
   const undoNotice = () => document.querySelector("[data-docs-undo-notice]")?.textContent ?? null;
 
-  it("undoes the last save under the page's own draft lock, and the unsaved text stays until the user picks it", async () => {
+  it("undoes the last save while the page's own session holds the draft lock", async () => {
     let editor: Editor | null = null;
-    await renderDocPage("96-undo-dirty", { onEditorReady: (e) => (editor = e), autoSaveDelayMs: NEVER_AUTOSAVE_MS });
+    await renderDocPage("96-undo-lock", { onEditorReady: (e) => (editor = e), autoSaveDelayMs: NEVER_AUTOSAVE_MS });
+    await makeEditorDirty(() => editor, "SavedText ");
+    pressSaveShortcut();
+    const undoButton = await screen.findByText("Undo last save");
+    await waitFor(() => expect(saveStateAttr()).toBe("saved"));
+    // The release after a save can come later than the undo, so the own lock can still be there.
+    const lock = await rawRequest("/api/draft-lock/acquire", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path: "96-undo-lock", kind: "doc", sessionId: getSessionId() }),
+    });
+    expect(lock.status).toBe(200);
+    fireEvent.click(undoButton);
+    await waitFor(async () => expect(JSON.stringify(await readDoc("96-undo-lock"))).not.toContain("SavedText"));
+    await waitFor(() => expect(undoNotice()).toBe("Undo applied."));
+  });
+
+  it("does not undo under unsaved text, so leaving the page right after the click still saves that text", async () => {
+    let editor: Editor | null = null;
+    const view = await renderDocPage("96-undo-dirty", { onEditorReady: (e) => (editor = e), autoSaveDelayMs: NEVER_AUTOSAVE_MS });
     await makeEditorDirty(() => editor, "SavedText ");
     pressSaveShortcut();
     const undoButton = await screen.findByText("Undo last save");
     await waitFor(() => expect(saveStateAttr()).toBe("saved"));
 
     await makeEditorDirty(() => editor, "DraftText ");
-    // The page's own session holds the draft lock when the undo arrives.
-    const lock = await rawRequest("/api/draft-lock/acquire", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ path: "96-undo-dirty", kind: "doc", sessionId: getSessionId() }),
-    });
-    expect(lock.status).toBe(200);
     fireEvent.click(undoButton);
-    await waitFor(async () => expect(JSON.stringify(await readDoc("96-undo-dirty"))).not.toContain("SavedText"));
-    await waitFor(() => expect(undoNotice()).toBe("Undo applied. Your unsaved text is kept."));
-    await settle();
-    expect(editor!.getText()).toContain("DraftText");
-    expect(saveStateAttr()).toBe("dirty");
-
-    // The next save must not put the undone text back by itself: it stops, and the user chooses.
-    pressSaveShortcut();
-    fireEvent.click(await screen.findByRole("button", { name: "Reload doc" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Use my draft" }));
-    expect(editor!.getText()).toContain("DraftText");
-    pressSaveShortcut();
-    await waitFor(async () => expect(JSON.stringify(await readDoc("96-undo-dirty"))).toContain("DraftText"));
+    await waitFor(() => expect(undoNotice()).toContain("Not undone: the page has unsaved changes."));
+    view.rerenderPath("77-nav-target");
+    await waitFor(async () => {
+      const page = JSON.stringify(await readDoc("96-undo-dirty"));
+      for (const text of ["SavedText", "DraftText"]) expect(page).toContain(text);
+    });
   });
 
   it.each([
@@ -480,6 +486,17 @@ describe("edit mode save loop", () => {
       for (let i = 0; i < 5; i++) await settle();
       expect(JSON.stringify(editor!.getJSON())).toContain("DraftText");
       expect(saveStateAttr()).toBe("dirty");
+      // A cell hands its text over later, so the page cannot name it in the notice yet.
+      expect(undoNotice()).toBe(inCell ? "Undo applied." : "Undo applied. Your unsaved text is kept.");
+
+      // The next save must not put the undone text back by itself: it stops, and the user chooses.
+      pressSaveShortcut();
+      fireEvent.click(await screen.findByRole("button", { name: "Reload doc" }));
+      const useDraft = await screen.findByRole("button", { name: "Use my draft" });
+      expect(JSON.stringify(await readDoc(path))).not.toContain("SavedText");
+      fireEvent.click(useDraft);
+      pressSaveShortcut();
+      await waitFor(async () => expect(JSON.stringify(await readDoc(path))).toContain("DraftText"));
     } finally {
       undo.restore();
       globalThis.fetch = live;

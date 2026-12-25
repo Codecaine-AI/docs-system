@@ -313,14 +313,14 @@ class DocsChangeEvents extends Context.Service<DocsChangeEvents, {
  * load leaves that to the page, which knows whether a draft is open.
  */
 export class LoadBundle extends Command.Service<LoadBundle>()("docs-workbench/DocPage/LoadBundle", {
-  args: { ...BundleFields, visit: VisitData },
+  args: { ...BundleFields, visit: VisitData, afterUndo: Schema.optionalKey(Schema.Boolean) },
   success: DocPageMessage,
   mode: "switch",
 }) {
-  static readonly layer = this.toLayer(({ path, intent, submittedTitle, visit }) =>
+  static readonly layer = this.toLayer(({ path, intent, submittedTitle, visit, afterUndo }) =>
     attempt(() => getBundle(path)).pipe(
-      // The page keeps its doc when the editor holds unsaved text, so text that the editor still holds back must count.
-      Effect.tap(() => intent === "keepDraft" ? Effect.promise(() => visit.commitPendingText()) : Effect.void),
+      // An undo can take away the row that the user types in, so text that the editor still holds back must count as unsaved.
+      Effect.tap(() => afterUndo ? Effect.promise(() => visit.commitPendingText()) : Effect.void),
       Effect.match({
         onSuccess: (payload) => {
           if (intent !== "keepDraft") visit.expectedHash = payload.doc_hash;
@@ -812,7 +812,8 @@ export const DocPageNoDeps = DocPageDef.make({
     const loadBundle = (intent: LoadIntent, submittedTitle: string | null = null): ReadonlyArray<PageCommand> =>
       model.visit === null || model.openPath === null
         ? []
-        : [LoadBundle.make({ path: model.openPath, intent, submittedTitle, visit: model.visit })];
+        // The notice stays a moment after the undo: a live event in that time can replace the undo's own load.
+        : [LoadBundle.make({ path: model.openPath, intent, submittedTitle, visit: model.visit, afterUndo: model.undoing || model.undoNotice !== null })];
     const listProposals = (): ReadonlyArray<PageCommand> =>
       labEnabled && model.openPath !== null ? [ListProposals.make({ path: model.openPath })] : [];
     const listChangesets = (): ReadonlyArray<PageCommand> =>
@@ -986,12 +987,18 @@ export const DocPageNoDeps = DocPageDef.make({
 
       RequestedUndoLastSave: () => {
         if (model.lastPatch === null || model.openPath === null || model.undoing) return model;
+        // Unsaved text was typed on top of the save: after an undo it could not be saved, and leaving the page would lose it.
+        if (!bodySaved(model)) {
+          return $.evolve({ undoNotice: "Not undone: the page has unsaved changes. Try again when they are saved." }).run(WaitBeforeUndoNoticeClear.make());
+        }
         return $.evolve({ undoing: true, undoNotice: null }).run(
           UndoSave.make({ path: model.openPath, patchId: model.lastPatch.patchId, changedIds: model.lastPatch.changedIds }),
         );
       },
       SucceededUndoSave: ({ path: undone, result, changedIds }) => {
         if (!current(undone)) return model;
+        // The answer of an earlier visit of this page: only the page itself can be out of date.
+        if (!model.undoing) return finish(model, loadBundle("keepDraft"));
         // Success consumed the patch, and 404 means it was already consumed. Any other refusal leaves it undoable.
         const settledUndo = { ...model, lastPatch: null, undoing: false };
         if (!result.ok) {
@@ -1003,7 +1010,7 @@ export const DocPageNoDeps = DocPageDef.make({
         // keepDraft: the undo must not replace text typed since the save. That draft's next save meets the 409 conflict path, where the user chooses.
         return finish(flashed, [WaitBeforeUndoNoticeClear.make(), ...release, ...loadBundle("keepDraft")]);
       },
-      FailedUndoSave: ({ path: undone }) => (current(undone) ? $.evolve({ lastPatch: null, undoing: false }) : model),
+      FailedUndoSave: ({ path: undone }) => (current(undone) && model.undoing ? $.evolve({ lastPatch: null, undoing: false }) : model),
       CompletedWaitBeforeUndoNoticeClear: () => $.evolve({ undoNotice: null }),
       ReleasedHighlights: ({ ids }) => $.evolve({ highlights: (state) => releaseHighlights(state, ids) }),
 
