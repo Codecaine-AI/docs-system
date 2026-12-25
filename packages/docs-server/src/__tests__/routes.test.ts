@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
@@ -356,6 +356,22 @@ describe("createDocsRoutes (write contracts)", () => {
 
     const missingRes = await postJson("/api/annotations/nope/resolve", { path: "guide" });
     expect(missingRes.status).toBe(404);
+  });
+
+  test.skipIf(process.getuid?.() === 0)("an unreadable annotations.json is an error and is never replaced", async () => {
+    const annotation = { path: "guide", target: { kind: "block", blockId: "h1" }, intent: "note", author: "tester" };
+    expect((await postJson("/api/annotations", { ...annotation, body: "one" })).status).toBe(201);
+    const sidecar = join(docsRoot, "guide", "annotations.json");
+    const before = await readFile(sidecar, "utf8");
+
+    await chmod(sidecar, 0o000);
+    const added = await postJson("/api/annotations", { ...annotation, body: "two" });
+    const listed = await get("/api/annotations?path=guide");
+    await chmod(sidecar, 0o644);
+
+    expect(await readFile(sidecar, "utf8")).toBe(before);
+    expect(added.status).toBe(500);
+    expect(listed.status).toBe(500);
   });
 
   test("annotations add accepts a text-range target and rejects a malformed one", async () => {

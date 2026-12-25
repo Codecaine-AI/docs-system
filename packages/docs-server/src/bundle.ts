@@ -248,6 +248,10 @@ export async function readAnnotationsSidecar(
     if ((error as NodeJS.ErrnoException).code === "EDOCSREFUSED") {
       return { error: { status: (error as { status: number }).status, detail: (error as Error).message } };
     }
+    // Only absence is empty: a writer would replace a file that it could not read.
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+      return { error: { status: 500, detail: `Cannot read annotations sidecar: ${ANNOTATIONS_SIDECAR_FILENAME}` } };
+    }
     return { ok: true, annotations: EMPTY_ANNOTATIONS_DOCUMENT, hash: null, raw: null };
   }
   const content = raw.toString("utf8");
