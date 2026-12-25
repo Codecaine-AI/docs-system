@@ -219,7 +219,10 @@ export function createTreeIndex(options: TreeIndexOptions = {}): TreeIndex {
     if (changed.size > TREE_INDEX_MAX_CHECKED_PAGES || entry.snapshotFingerprint !== current) return false;
     for (const path of changed) {
       // The walk never enters an `assets` folder, so nothing below one is in the tree.
-      if (path.split("/").includes("assets")) continue;
+      const segments = path.split("/");
+      if (segments.includes("assets")) continue;
+      // The check of a changed page covers every page below it.
+      if (segments.some((_, depth) => depth > 0 && changed.has(segments.slice(0, depth).join("/")))) continue;
       const listed = sliceDocsTree(entry.snapshot.tree, path, false);
       if (listed.length !== 1 || listed[0]!.path !== path || listed[0]!.kind !== "bundle") return false;
       if (JSON.stringify(await walkScoped(entry.key, path, false)) !== JSON.stringify(listed)) return false;
@@ -239,11 +242,15 @@ export function createTreeIndex(options: TreeIndexOptions = {}): TreeIndex {
       const current = fingerprint(entry.key);
       entry.lastFingerprint = current;
       if (await snapshotStillHolds(entry, changed, current)) {
-        entry.confirmTimer ??= setTimer(() => {
-          entry.confirmTimer = undefined;
-          entry.changed = "all";
-          startBuild(entry);
-        }, confirmMs);
+        if (!entry.closed) {
+          entry.confirmTimer ??= setTimer(() => {
+            entry.confirmTimer = undefined;
+            // Dirty, so a build that runs now is followed by the full walk.
+            entry.dirty = true;
+            entry.changed = "all";
+            startBuild(entry);
+          }, confirmMs);
+        }
         return entry.snapshot!;
       }
       if (entry.confirmTimer !== undefined) clearTimer(entry.confirmTimer);
@@ -309,7 +316,8 @@ export function createTreeIndex(options: TreeIndexOptions = {}): TreeIndex {
     try {
       entry.lastFingerprint = fingerprint(entry.key);
     } catch {
-      // The build reads the policy again, fails, and retries.
+      // The build reads the policy again, fails, and retries. The watcher may have dropped other events meanwhile.
+      entry.changed = "all";
     }
     markDirty(entry);
   };
