@@ -52,7 +52,8 @@ export class DocPageVisit {
   // Stays async: awaits the editor's Promise flush and the saves it sent.
   /** Resolves once the editor's pending edits have saved, also when the editor is already gone. */
   async bodySettled(): Promise<void> {
-    await this.flushRef.current?.();
+    // A flush that throws sent no save; the write that waits here must still go on and report.
+    await this.flushRef.current?.().catch(() => {});
     // An editor that ended during a save sends its last batch once that save returns.
     for (let settled; settled !== this.bodySaves;) {
       settled = this.bodySaves;
@@ -64,7 +65,8 @@ export class DocPageVisit {
   /** The editor's save route. */
   readonly applyOps = (ops: DocOp[]): Promise<DocBlockSaveResult> => {
     const save = this.saveOps(ops);
-    this.bodySaves = Promise.all([this.bodySaves, save]);
+    // Only the timing is kept: a chain of results would hold every saved doc for the whole visit.
+    this.bodySaves = Promise.all([this.bodySaves, save]).then(() => undefined);
     return save;
   };
 
