@@ -6,12 +6,11 @@ import type { CanvasDocumentWithLinks } from "./canvas-links";
 import {
   extractCanvasRefs,
   extractDocRefs,
-  queryInboundTolerant,
   removeForSource,
+  sourcesLinkingUnder,
   upsertForSource,
-  type BacklinkRow,
 } from "./backlinks";
-import { normalizeDocRefPath, rewriteDocRefPath, sameDocRef } from "./ref-match";
+import { normalizeDocRefPath, rebaseDocRefPath } from "./ref-match";
 import { isSafeRelativePath, resolveDocBundleJsonPath } from "./paths";
 import { checkDocsPath, docsFs, docsFsFailure } from "./safe-path";
 import { guardWholeFolderOperationEffect } from "./subtree-guard";
@@ -108,7 +107,7 @@ export type MoveDocDeps = {
 
 /**
  * Rewrites every delta `reference` span across a doc's blocks whose path
- * tolerantly matches `fromPath`, returning the `updateBlock` ops needed (one
+ * tolerantly matches `fromPath` or a page below it, returning the `updateBlock` ops needed (one
  * per affected block — a block can have multiple matching spans, all
  * rewritten in a single op) or `null` if nothing in the doc matched.
  */
@@ -119,9 +118,8 @@ function buildDocRewriteOps(doc: DocDocument, fromPath: string, toPath: string):
     let changed = false;
     const nextText = block.text.map((span) => {
       const reference = span.attributes?.reference;
-      if (!reference || reference.kind !== "doc" || !sameDocRef(reference.path, fromPath)) {
-        return span;
-      }
+      const path = reference?.kind === "doc" ? rebaseDocRefPath(reference.path, fromPath, toPath) : null;
+      if (!reference || path === null) return span;
       changed = true;
       return {
         ...span,
@@ -129,7 +127,7 @@ function buildDocRewriteOps(doc: DocDocument, fromPath: string, toPath: string):
           ...span.attributes,
           reference: {
             ...reference,
-            path: rewriteDocRefPath(reference.path, fromPath, toPath),
+            path,
           },
         },
       };
@@ -141,7 +139,7 @@ function buildDocRewriteOps(doc: DocDocument, fromPath: string, toPath: string):
   return ops.length > 0 ? ops : null;
 }
 
-/** Rewrites every canvas link whose target tolerantly matches `fromPath`. Mutates a shallow copy. */
+/** Rewrites every canvas link whose target tolerantly matches `fromPath` or a page below it. Mutates a shallow copy. */
 function buildCanvasRewrite(
   canvas: CanvasDocumentWithLinks,
   fromPath: string,
@@ -149,11 +147,12 @@ function buildCanvasRewrite(
 ): { changed: boolean; canvas: CanvasDocumentWithLinks } {
   let changed = false;
   const links = (canvas.links ?? []).map((link) => {
-    if (link.target.kind !== "doc" || !sameDocRef(link.target.path, fromPath)) return link;
+    const path = link.target.kind === "doc" ? rebaseDocRefPath(link.target.path, fromPath, toPath) : null;
+    if (path === null) return link;
     changed = true;
     return {
       ...link,
-      target: { ...link.target, path: rewriteDocRefPath(link.target.path, fromPath, toPath) },
+      target: { ...link.target, path },
     };
   });
   return { changed, canvas: changed ? { ...canvas, links } : canvas };
@@ -225,30 +224,24 @@ export const moveDocBundleEffect = Effect.fn("moveDocBundle")(function* (
   });
   if (!guard.ok) return { ok: false, status: guard.status, detail: guard.detail } satisfies Result as Result;
 
-  // Discover every inbound reference under any accepted on-disk alias, and
+  // Discover every inbound reference to the page or a page below it (the
+  // rename carries both) under any accepted on-disk alias, and
   // preflight every source a rewrite would write BEFORE the move: a stale
   // index row may name a source that is excluded now, or that a symbolic link
   // carries into an excluded folder or out of the docs root. Such a source is
   // never read or written; it is reported as a failure.
-  const inbound = queryInboundTolerant(deps.backlinksDb, canonicalFrom);
+  const inbound = sourcesLinkingUnder(deps.backlinksDb, canonicalFrom);
 
   const rewrittenSources: string[] = [];
   const failures: MoveDocFailure[] = [];
 
-  // Group by source so a source with multiple matching rows is patched once.
-  const bySource = new Map<string, BacklinkRow[]>();
-  for (const row of inbound) {
-    const list = bySource.get(row.sourcePath) ?? [];
-    list.push(row);
-    bySource.set(row.sourcePath, list);
-  }
   // Sources that lived INSIDE the moved bundle (the bundle's own doc.json,
   // nested bundles, its canvas sidecars) are physically renamed along with
   // the folder — rewriting them at their OLD path would 404. Rewrite them at
   // their NEW location instead, and re-home their index rows under the new
   // source path so no stale rows linger.
   const plannedSources: Array<{ sourcePath: string; effectiveSourcePath: string; movedWithBundle: boolean }> = [];
-  for (const sourcePath of bySource.keys()) {
+  for (const sourcePath of inbound) {
     const movedWithBundle = sourcePath.startsWith(`${canonicalFrom}/`);
     const effectiveSourcePath = movedWithBundle
       ? `${canonicalTo}${sourcePath.slice(canonicalFrom.length)}`

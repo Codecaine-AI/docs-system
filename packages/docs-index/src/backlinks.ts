@@ -2,7 +2,7 @@ import { Database } from "bun:sqlite";
 import { dirname, join } from "node:path";
 import type { DeltaSpan, DocDocument } from "@codecaine-ai/docs-model/doc-schema";
 import type { CanvasDocumentWithLinks } from "./canvas-links";
-import { candidateStoredForms, normalizeDocRefPath } from "./ref-match";
+import { candidateStoredForms, normalizeDocRefPath, rebaseDocRefPath } from "./ref-match";
 import { docsFs, docsFsFailure, guardDocsPathEffect } from "./safe-path";
 import { Data, Effect, Schema } from "effect"
 
@@ -248,6 +248,19 @@ export function queryInboundTolerant(db: Database, targetPath: string): Backlink
     seen.add(key);
     return true;
   });
+}
+
+/** The sources with a doc reference to `docPath` or to a page below it, under any accepted stored spelling. */
+export function sourcesLinkingUnder(db: Database, docPath: string): string[] {
+  const base = normalizeDocRefPath(docPath);
+  // "0" sorts right after "/", so the range holds exactly the paths below `base`.
+  const rows = db.query<{ source_path: string; target_path: string }, string[]>(
+    `SELECT source_path, target_path FROM backlinks
+     WHERE target_kind = 'doc'
+       AND (target_doc_path = ? OR (target_doc_path >= ? AND target_doc_path < ?) OR target_doc_path IS NULL)
+     ORDER BY rowid`,
+  ).all(base, `${base}/`, `${base}0`);
+  return [...new Set(rows.filter((row) => rebaseDocRefPath(row.target_path, base, base) !== null).map((row) => row.source_path))];
 }
 
 /**

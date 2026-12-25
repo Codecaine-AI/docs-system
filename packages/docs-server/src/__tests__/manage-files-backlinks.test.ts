@@ -9,6 +9,7 @@ import { getBacklinksDb } from "../backlinks-cache";
 import { applyDocOpsToBundle } from "../doc-ops";
 import { manageFiles, restoreManagedFiles, type ManageFilesInput } from "../manage-files";
 import { referenceCache } from "../reference-cache";
+import { createDocsStore } from "../store";
 import { pageHash } from "./fixtures/page-hash";
 
 /**
@@ -131,4 +132,14 @@ test("a rolled-back move reindexes the sources back at their old paths and drops
   try { result = await manageFiles(root, { ...args, preview: false, expected_tree_hash: preview.tree_hash }); } finally { cache.lookup = real; }
   expect(result).toMatchObject({ ok: false, status: 409, rolled_back: true, changed_paths: ["late/doc.json"] });
   await expectRows([...under("page"), "other/doc.json"], under("moved"), before);
+});
+
+const linkTo = async (path: string, block: string) => JSON.parse(await readFile(join(root, path), "utf8")).blocks[block].text[0].attributes.reference.path;
+
+test("moveDoc rewrites links to the child pages of the moved page", async () => {
+  const moved = await createDocsStore(root).moveDoc("page", "moved");
+  expect(await linkTo("other/doc.json", "to")).toBe("moved/child");
+  expect(JSON.parse(await readFile(join(root, "moved/assets/canvases/c.canvas.json"), "utf8")).links[0].target.path).toBe("moved/child");
+  expect(moved).toMatchObject({ ok: true, failures: [] });
+  if (moved.ok) expect(moved.rewrittenSources).toContain("other/doc.json");
 });

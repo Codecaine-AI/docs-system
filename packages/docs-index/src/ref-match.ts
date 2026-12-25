@@ -132,3 +132,14 @@ export function rewriteDocRefPath(path: string, fromPath: string, toPath: string
   if (!sameDocRef(path, fromPath)) return path;
   return normalizeDocRefPath(toPath);
 }
+
+/**
+ * The canonical path of a reference to `fromPath` or to a page below it, once `fromPath` is at `toPath`; null for a
+ * reference to any other page. For a move, which carries the child pages along.
+ */
+export function rebaseDocRefPath(path: string, fromPath: string, toPath: string): string | null {
+  const canonical = normalizeDocRefPath(path);
+  const from = normalizeDocRefPath(fromPath);
+  if (canonical !== from && !canonical.startsWith(`${from}/`)) return null;
+  return `${normalizeDocRefPath(toPath)}${canonical.slice(from.length)}`;
+}
