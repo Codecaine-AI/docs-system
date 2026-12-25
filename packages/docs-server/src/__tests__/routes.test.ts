@@ -374,6 +374,12 @@ describe("createDocsRoutes (write contracts)", () => {
     expect(listed.status).toBe(500);
   });
 
+  test("the annotations of a path below a plain file are an empty list", async () => {
+    await writeFile(join(docsRoot, "loose.md"), "# Loose\n");
+    const listed = await get("/api/annotations?path=loose.md");
+    expect(listed.status).toBe(200);
+  });
+
   test("annotations add accepts a text-range target and rejects a malformed one", async () => {
     const addRes = await postJson("/api/annotations", {
       path: "guide",

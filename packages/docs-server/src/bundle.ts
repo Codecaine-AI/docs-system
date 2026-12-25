@@ -249,7 +249,8 @@ export async function readAnnotationsSidecar(
       return { error: { status: (error as { status: number }).status, detail: (error as Error).message } };
     }
     // Only absence is empty: a writer would replace a file that it could not read.
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code !== "ENOENT" && code !== "ENOTDIR") {
       return { error: { status: 500, detail: `Cannot read annotations sidecar: ${ANNOTATIONS_SIDECAR_FILENAME}` } };
     }
     return { ok: true, annotations: EMPTY_ANNOTATIONS_DOCUMENT, hash: null, raw: null };
