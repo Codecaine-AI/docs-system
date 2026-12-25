@@ -262,6 +262,16 @@ describe("inlineToDelta", () => {
     }],
   ])("%s", (_title: string, run: () => void | Promise<void>) => run());
 
+  it("keeps underscores inside words as text", () => {
+    const text = "Set MAX_ROWS, row__rule and https://x.dev/a_b_c now";
+    expect(inlineToDelta(text).spans).toEqual([{ insert: text }]);
+    expect(inlineToDelta("(_MAX_ROWS_)").spans).toEqual([
+      { insert: "(" },
+      { insert: "MAX_ROWS", attributes: { italic: true } },
+      { insert: ")" },
+    ]);
+  });
+
   it("warns for ambiguous extensionless relative paths and keeps them plain", () => {
     const result = inlineToDelta("[folder](../some-folder)", { docPath, repoRoot });
 

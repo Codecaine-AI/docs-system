@@ -40,7 +40,6 @@ describe("fact-ledger rejects a rewrite that loses a fact", () => {
   });
 
   test("an identifier with underscores is one name", () => {
-    // Raw spans: inline markdown would read the underscores as italics.
     const result = checkFactLedger({
       beforeSpans: [{ insert: "The workspace defaults to CLAUDE_PROJECT_DIR." }],
       afterBlocks: [[{ insert: "The workspace uses CLAUDE_PROJECT_DIR by default." }]],

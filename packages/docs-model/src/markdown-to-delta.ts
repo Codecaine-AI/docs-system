@@ -348,6 +348,16 @@ function tokenize(md: string): Token[] {
       continue;
     }
 
+    // Underscores between two letters or digits are part of the word: MAX_ROWS, a_b_c.
+    if (ch === "_") {
+      const run = /^_+(?=[\p{L}\p{N}])/u.exec(md.slice(i))?.[0];
+      if (run && /[\p{L}\p{N}]$/u.test(md.slice(Math.max(0, i - 2), i))) {
+        textBuffer += run;
+        i += run.length;
+        continue;
+      }
+    }
+
     // Italic: *...* or _..._
     if (ch === "*" || ch === "_") {
       flushText();
