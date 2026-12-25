@@ -250,6 +250,13 @@ export function queryInboundTolerant(db: Database, targetPath: string): Backlink
   });
 }
 
+/** The indexed sources inside the folder `folder`: its own doc.json, its child pages and their canvas sidecars. */
+export function sourcesInFolder(db: Database, folder: string): string[] {
+  return db.query<{ source_path: string }, string[]>(
+    "SELECT DISTINCT source_path FROM backlinks WHERE source_path >= ? AND source_path < ?",
+  ).all(`${folder}/`, `${folder}0`).map((row) => row.source_path);
+}
+
 /** The sources with a doc reference to `docPath` or to a page below it, under any accepted stored spelling. */
 export function sourcesLinkingUnder(db: Database, docPath: string): string[] {
   const base = normalizeDocRefPath(docPath);
@@ -429,13 +436,16 @@ const readSourceRefs = (fs: ReturnType<typeof docsFs>, relPath: string): Effect.
       try: () => fs.readFile(relPath, "utf8"),
       catch: (cause) => new UnreadableSource({ relPath, cause }),
     });
-    const parsed: unknown = yield* Effect.try({
-      try: () => JSON.parse(raw),
+    // JSON of another shape has no blocks to walk: it is skipped like JSON that does not parse.
+    return yield* Effect.try({
+      try: () => {
+        const parsed: unknown = JSON.parse(raw);
+        return relPath.endsWith(".canvas.json")
+          ? extractCanvasRefs(parsed as CanvasDocumentWithLinks)
+          : extractDocRefs(parsed as DocDocument);
+      },
       catch: (cause) => new UnreadableSource({ relPath, cause }),
     });
-    return relPath.endsWith(".canvas.json")
-      ? extractCanvasRefs(parsed as CanvasDocumentWithLinks)
-      : extractDocRefs(parsed as DocDocument);
   }).pipe(Effect.catchTag("UnreadableSource", () => Effect.succeed(null)));
 
 /** True when rescanAll's walk would index `relPath`: a doc.json or *.canvas.json outside dot folders and node_modules. */

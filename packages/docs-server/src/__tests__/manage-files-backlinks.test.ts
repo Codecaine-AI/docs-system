@@ -143,3 +143,17 @@ test("moveDoc rewrites links to the child pages of the moved page", async () => 
   expect(moved).toMatchObject({ ok: true, failures: [] });
   if (moved.ok) expect(moved.rewrittenSources).toContain("other/doc.json");
 });
+
+test("moveDoc keeps the backlinks of child pages and canvases that link to other pages", async () => {
+  await write("page/deep/doc.json", page("deep", { to: link("bystander") }));
+  await write("page/assets/canvases/d.canvas.json", canvas("bystander"));
+  await rescanAll(root, db);
+  const store = createDocsStore(root);
+  expect((await store.moveDoc("page", "moved")).ok).toBe(true);
+  expect((await store.backlinks("bystander")).map((row) => row.sourcePath).sort()).toEqual([
+    "moved/assets/canvases/d.canvas.json", "moved/deep/doc.json", "moved/doc.json", "stale/doc.json",
+  ]);
+  // The next move finds the child at its new place.
+  expect(await store.moveDoc("bystander", "landed")).toMatchObject({ ok: true, failures: [] });
+  expect(await linkTo("moved/deep/doc.json", "to")).toBe("landed");
+});
