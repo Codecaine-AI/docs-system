@@ -8,7 +8,6 @@ import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
  * come from its own location) beside fixture embed packages in node_modules.
  */
 const EMBEDS = ["canvas", "text-measure", "sequence", "annotations"];
-const REPO = join(import.meta.dir, "..", "..", "..", "..");
 let temp: string;
 let spawn: ReturnType<typeof spyOn<typeof Bun, "spawnSync">>;
 
@@ -24,7 +23,7 @@ beforeEach(async () => {
   temp = await realpath(await mkdtemp(join(tmpdir(), "spa-freshness-")));
   spawn = spyOn(Bun, "spawnSync").mockReturnValue({ exitCode: 0 } as ReturnType<typeof Bun.spawnSync>);
   await mkdir(join(temp, "node_modules"));
-  await symlink(await realpath(join(REPO, "node_modules", "effect")), join(temp, "node_modules", "effect"));
+  await symlink(dirname(Bun.resolveSync("effect/package.json", import.meta.dir)), join(temp, "node_modules", "effect"));
   for (const name of EMBEDS) {
     const dir = `node_modules/@codecaine-ai/${name}`;
     await write(`${dir}/package.json`, JSON.stringify({ name: `@codecaine-ai/${name}`, exports: { ".": "./src/index.ts" } }), 1000);
