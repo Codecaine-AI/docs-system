@@ -78,10 +78,14 @@ const BUNDLES: Array<[string, string]> = [
   ["76-nav", "Nav"],
   ["80-rename", "Rename"],
   ["77-nav-target", "NavTarget"],
+  ["78-nav-saving", "NavSaving"],
   ["80-undo", "Undo"],
   ["90-lab", "Lab"],
   ["91-stale-proposal", "StaleProposal"],
   ["92-mode", "Mode"],
+  ["93-title-nav", "TitleNav"],
+  ["94-title-mode", "TitleMode"],
+  ["95-nav-title", "NavSaving"],
 ];
 
 /**
@@ -187,6 +191,17 @@ async function showAiPanel() {
   await waitFor(() => {
     expect(document.querySelector('[data-annotation-targeting="true"] [data-block-id]')).toBeTruthy();
   });
+}
+
+/** Edits the page H1 and leaves it, as a user's title edit does. */
+function commitTitle(text: string) {
+  const title = document.querySelector(".docs-page-title") as HTMLElement;
+  title.textContent = text;
+  fireEvent.blur(title);
+}
+
+async function readDoc(path: string) {
+  return JSON.parse(await readFile(join(docsRoot, path, "doc.json"), "utf8"));
 }
 
 async function makeEditorDirty(getEditor: () => Editor | null, text: string) {
@@ -520,6 +535,52 @@ describe("edit mode save loop", () => {
   });
 });
 
+it.each([
+  ["78-nav-saving", null],
+  ["95-nav-title", "Late Title"],
+] as const)("edits typed during a save still land when the user leaves before that save returns (%s)", async (path, newTitle) => {
+  let editor: Editor | null = null;
+  const view = await renderDocPage(path, { onEditorReady: (e) => (editor = e), autoSaveDelayMs: NEVER_AUTOSAVE_MS });
+  await makeEditorDirty(() => editor, "ONEMARK ");
+
+  // Hold the first save's response: the server has the edit, the page does not know yet.
+  const liveFetch = globalThis.fetch;
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  let held = false;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const response = await liveFetch(input, init);
+    if (!held && String(input).includes("api/ops")) {
+      held = true;
+      await gate;
+    }
+    return response;
+  }) as typeof fetch;
+  try {
+    pressSaveShortcut();
+    await waitFor(() => expect(held).toBe(true));
+    const outgoing = editor!;
+    outgoing.commands.insertContentAt(1, "TWOMARK ");
+    if (newTitle) {
+      commitTitle(newTitle);
+      await settle();
+    }
+    view.rerenderPath("77-nav-target");
+    await waitFor(() => expect(screen.getByText("Hello from NavTarget")).toBeTruthy());
+    await waitFor(() => expect(outgoing.isDestroyed).toBe(true));
+    release();
+    await waitFor(async () => {
+      const raw = await readFile(join(docsRoot, path, "doc.json"), "utf8");
+      for (const text of ["TWOMARK", "ONEMARK", "Hello from NavSaving"]) expect(raw).toContain(text);
+      if (newTitle) expect(JSON.parse(raw).title).toBe(newTitle);
+    });
+    expect(screen.getByText("Hello from NavTarget")).toBeTruthy();
+  } finally {
+    release();
+    globalThis.fetch = liveFetch;
+  }
+});
+
 describe("page title edit", () => {
   it("saves an edited H1 as doc.json's title and keeps the folder name", async () => {
     await renderDocPage("80-rename");
@@ -546,6 +607,24 @@ describe("page title edit", () => {
     // Restore for any later test that reuses the fixture list.
     const { setDocTitle } = await import("../data/api");
     await setDocTitle("80-rename", "Rename", (await getBundle("80-rename")).doc_hash);
+  });
+
+  it.each([
+    ["the page opens another doc", "93-title-nav", (view: { rerenderPath: (path: string) => void }) => view.rerenderPath("77-nav-target")],
+    ["the AI panel opens", "94-title-mode", () => fireEvent.click(screen.getByRole("button", { name: "Show AI panel" }))],
+  ] as const)("saves a title that waited for the body when %s", async (_when, path, leave) => {
+    let editor: Editor | null = null;
+    const view = await renderDocPage(path, { onEditorReady: (e) => (editor = e), autoSaveDelayMs: NEVER_AUTOSAVE_MS });
+    await makeEditorDirty(() => editor, "EDITMARK ");
+    commitTitle("Waited Title");
+    await settle();
+    expect((await readDoc(path)).title).not.toBe("Waited Title");
+    leave(view);
+
+    await waitFor(async () => expect(JSON.stringify(await readDoc(path))).toContain("EDITMARK"));
+    await waitFor(async () => expect((await readDoc(path)).title).toBe("Waited Title"));
+    expect(JSON.stringify(await readDoc(path))).toContain("EDITMARK");
+    expect(!!screen.queryByText(/Title change failed/)).toBe(false);
   });
 
   it("reverts on Escape and on empty or unchanged titles without touching disk", async () => {

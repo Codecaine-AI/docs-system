@@ -364,3 +364,17 @@ describe("reference picker tree loading", () => {
     expect(refs).toEqual([{ kind: "doc", path: "docs/only" }]);
   });
 });
+
+it("an @ typed in a code block stays code: Enter adds a newline and no picker opens", async () => {
+  const view = await mount(fakeClient(), "p1", {
+    ...doc,
+    blocks: { ...doc.blocks, p1: { id: "p1", type: "code", props: {}, text: [{ insert: "x" }], children: [] } },
+  });
+  const editor = view.editor();
+  await open(editor, " @app");
+  expect(picker()).toBeNull();
+
+  fireEvent.keyDown(editor.view.dom, { key: "Enter" });
+  await settle();
+  expect(editor.getJSON().content).toMatchObject([{ type: "docCodeBlock", content: [{ type: "text", text: "x @app\n" }] }]);
+});

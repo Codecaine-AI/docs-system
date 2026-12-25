@@ -378,24 +378,25 @@ export class UndoSave extends Command.Service<UndoSave>()("docs-workbench/DocPag
 }
 
 /**
- * Writes an edited H1 as doc.json's title, with the visit's hash. The bundle
- * folder, and so the URL, keeps its name. With no hash yet the title goes back.
+ * Writes an edited H1 as doc.json's title, with the visit's hash, once the
+ * body edits of the visit's editor have saved. The bundle folder, and so the URL, keeps its name. With no hash yet the title goes back.
  */
 export class SaveTitle extends Command.Service<SaveTitle>()("docs-workbench/DocPage/SaveTitle", {
   args: { path: Schema.String, title: Schema.String, visit: VisitData },
   success: DocPageMessage,
 }) {
-  static readonly layer = this.toLayer(({ path, title, visit }) => {
+  static readonly layer = this.toLayer(Effect.fnUntraced(function*({ path, title, visit }) {
+    yield* Effect.promise(() => visit.bodySettled());
     const hash = visit.expectedHash;
-    if (!hash) return Effect.succeed(Msg.FailedSaveTitle({ path, message: null }));
-    return attempt(() => setDocTitle(path, title, hash)).pipe(
+    if (!hash) return Msg.FailedSaveTitle({ path, message: null });
+    return yield* attempt(() => setDocTitle(path, title, hash)).pipe(
       Effect.match({
         onSuccess: () => Msg.SucceededSaveTitle({ path, title }),
         onFailure: ({ cause }) =>
           Msg.FailedSaveTitle({ path, message: cause instanceof Error ? `Title change failed: ${cause.message}` : "Title change failed" }),
       }),
     );
-  });
+  }));
 }
 
 /** Files a canvas-object request as a plain annotation (DocEditTarget has no canvas kind). */
@@ -903,7 +904,12 @@ export const DocPageNoDeps = DocPageDef.make({
       OpenedPage: ({ path: opened, visit }) => {
         if (opened !== path) return model;
         const next = openedState(model, opened, visit);
+        // A title that still waits for the body goes with the page it was typed on.
+        const leftTitle = model.titleCommit !== null && model.openPath !== null && model.visit !== null
+          ? [SaveTitle.make({ path: model.openPath, title: model.titleCommit, visit: model.visit })]
+          : [];
         return finish(next, [
+          ...leftTitle,
           LoadBundle.make({ path: opened, intent: "show", submittedTitle: null, visit }),
           LoadBacklinks.make({ path: opened }),
           ConsumeAiModeHandoff.make(),

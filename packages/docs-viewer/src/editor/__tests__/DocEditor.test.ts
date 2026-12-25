@@ -7,6 +7,7 @@ import sampleDoc from "@codecaine-ai/docs-model/fixtures/sample.doc.json";
 import { validateDocDocument, type DocDocument } from "@codecaine-ai/docs-model/doc-schema";
 import { applyOps, type DocOp } from "@codecaine-ai/docs-model/doc-ops";
 import type { AcquireDraftLockResult, DocsClient } from "../../client";
+import { ensureCellEditor } from "../../components/structured-table/editor/EditableCell";
 import type { DocEditorSaveState } from "../DocEditor";
 import { mountEditor, unmountAll, type EditorOptions } from "./doc-editor-harness";
 
@@ -827,6 +828,55 @@ describe("draft-lock lifecycle (TG9.3)", () => {
   });
 });
 
+it.each([
+  ["Backspace at the start of a callout", "Backspace", { type: "callout" as const, props: { tone: "risk", title: "T" } }, "Body"],
+  ["Enter in an empty list item", "Enter", { type: "list-item" as const, props: { legacy: true } }, ""],
+])("%s saves a paragraph without the old block's props", async (_title, key, block, text) => {
+  let stored: DocDocument = {
+    schemaVersion: 1,
+    id: "page",
+    root: "root",
+    blocks: {
+      root: { id: "root", type: "paragraph", props: {}, children: ["b"] },
+      b: { id: "b", ...block, text: [{ insert: text }], children: [] },
+    },
+  };
+  const flushRef: EditorOptions["flushRef"] = { current: null };
+  const onApplyOps = async (ops: DocOp[]) => {
+    const applied = applyOps(stored, ops);
+    if (!applied.ok) return { ok: false as const, stale: false, message: JSON.stringify(applied.issues) };
+    stored = applied.doc;
+    return { ok: true as const, doc: stored };
+  };
+  const view = await mountEditor({ document: stored, onApplyOps, flushRef });
+  view.editor()!.commands.setTextSelection(2);
+  fireEvent.keyDown(view.editor()!.view.dom, { key });
+  await flushRef.current!();
+
+  const [saved] = stored.blocks.root!.children;
+  expect(stored.blocks[saved!]!.type).toBe("paragraph");
+  expect(stored.blocks[saved!]!.props).toEqual({});
+});
+
+it("a failed save that undo makes moot ends as saved", async () => {
+  const states: DocEditorSaveState[] = [];
+  const view = await mountEditor({
+    document: loadFixture(),
+    autoSave: true,
+    autoSaveDelayMs: 600_000,
+    onApplyOps: async () => ({ ok: false, stale: false, message: "boom" }),
+    onSaveStateChange: (state) => states.push(state),
+  });
+  view.editor()!.commands.insertContentAt(2, "x");
+  fireEvent.blur(window);
+  await waitFor(() => expect(states.at(-1)).toBe("error"));
+
+  view.editor()!.commands.undo();
+  fireEvent.blur(window);
+  await waitFor(() => expect(states.at(-1)).toBe("saved"));
+  expect(screen.queryByText(/boom/)).toBeNull();
+});
+
 /**
  * Auto-save (Notion-style hosts): the debounce loop, the Save-row removal,
  * save-state reporting, the seq-counter reschedule for edits typed during an
@@ -1234,3 +1284,138 @@ for (const editDuringSave of [false, true]) {
     expect(batches[1]!.some(op => op.type === "insertBlock" && op.blockType === "heading")).toBe(false);
   });
 }
+
+/**
+ * A table cell and an outline line hold typed text for a short debounce before
+ * they write it to the editor's doc. These tests act inside that window.
+ */
+describe("text a cell or an outline line has not written to the doc yet", () => {
+  const docOf = (type: "structured-table" | "process-outline", props: Record<string, unknown>): DocDocument => ({
+    schemaVersion: 1,
+    id: "pending-text",
+    root: "root",
+    blocks: {
+      root: { id: "root", type: "paragraph", props: {}, children: ["b1"] },
+      b1: { id: "b1", type, props, children: [] },
+    },
+  });
+  const table = (rows: string[][]) => docOf("structured-table", { columns: ["A", "B"], rows });
+  const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+  const cellAt = (container: HTMLElement, index: number) =>
+    container.querySelectorAll<HTMLElement>('tbody [role="textbox"]')[index]!;
+  const lineAt = (container: HTMLElement, path: string) =>
+    container.querySelector<HTMLElement>(`[data-process-outline-step="${path}"]`)!;
+
+  const typeInCell = async (container: HTMLElement, index: number, text: string) => {
+    const cell = cellAt(container, index);
+    const editor = ensureCellEditor(cell)!;
+    editor.view.focus();
+    editor.commands.setContent({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] }, { emitUpdate: true });
+    return cell;
+  };
+  const typeInLine = async (container: HTMLElement, index: number, text: string) => {
+    fireEvent.mouseDown(lineAt(container, String(index)));
+    await waitFor(() => expect(lineAt(container, String(index)).getAttribute("data-process-outline-step-editing")).toBe("true"));
+    await pause(0);
+    const line = lineAt(container, String(index));
+    line.textContent = text;
+    fireEvent.input(line);
+    return line;
+  };
+  const blocks = [
+    {
+      name: "table cell",
+      document: table([["One", "Two"]]),
+      type: typeInCell,
+      textAt: (container: HTMLElement, index: number) => cellAt(container, index).textContent,
+      propsOf: (first: string, second: string) => ({ rows: [[first, second]] }),
+    },
+    {
+      name: "outline line",
+      document: docOf("process-outline", { steps: [{ text: "One" }, { text: "Two" }] }),
+      type: typeInLine,
+      textAt: (container: HTMLElement, index: number) => lineAt(container, String(index)).textContent,
+      propsOf: (first: string, second: string) => ({ steps: [{ text: first }, { text: second }] }),
+    },
+  ];
+
+  async function open(document: DocDocument, options: Partial<EditorOptions> = {}) {
+    const saves: DocOp[][] = [];
+    const mounted = await mountEditor({
+      document,
+      autoSave: true,
+      autoSaveDelayMs: 50,
+      onApplyOps: async (ops) => {
+        saves.push(ops);
+        return { ok: true };
+      },
+      ...options,
+    });
+    await waitFor(() => expect(mounted.container.querySelector('[role="textbox"], [data-process-outline-step]')).toBeTruthy());
+    await pause(0);
+    return { ...mounted, saves };
+  }
+
+  for (const block of blocks) {
+    it(`${block.name}: an undo right after typing leaves nothing for the next edit to write back`, async () => {
+      const { container, saves } = await open(block.document);
+      const target = await block.type(container, 1, "typed");
+      await pause(20);
+      fireEvent.keyDown(target, { key: "z", ctrlKey: true });
+      await pause(50);
+      const undone = block.textAt(container, 1);
+      await block.type(container, 0, "First");
+      await waitFor(() => expect(saves.length).toBeGreaterThan(0));
+      expect(saves.at(-1)).toMatchObject([{ type: "updateBlock", props: block.propsOf("First", "Two") }]);
+      expect(undone).toBe("Two");
+    });
+
+    for (const exit of ["an unmount", "a blur and an unmount"]) {
+      it(`${block.name}: ${exit} right after typing saves the text and asks for no draft lock`, async () => {
+        const { container, saves, unmount } = await open(block.document, { client: fakeClient, projectId: "p", documentPath: "d" });
+        const target = await block.type(container, 1, "typed");
+        if (exit !== "an unmount") target.blur();
+        await unmount();
+        expect(saves).toMatchObject([[{ type: "updateBlock", props: block.propsOf("One", "typed") }]]);
+        expect(acquireCalls).toEqual([]);
+      });
+    }
+
+    it(`${block.name}: flushRef right after typing saves the text once and keeps the focus`, async () => {
+      const flushRef: { current: (() => Promise<void>) | null } = { current: null };
+      const { container, saves } = await open(block.document, { flushRef });
+      const target = await block.type(container, 1, "typed");
+      await flushRef.current!();
+      expect(saves).toMatchObject([[{ type: "updateBlock", props: block.propsOf("One", "typed") }]]);
+      await pause(450);
+      expect(saves).toHaveLength(1);
+      expect(document.activeElement).toBe(target);
+    });
+
+    it(`${block.name}: a lock right after typing saves the text first`, async () => {
+      const { container, saves, rerender } = await open(block.document);
+      await block.type(container, 1, "typed");
+      await rerender({ locked: true });
+      expect(saves).toMatchObject([[{ type: "updateBlock", props: block.propsOf("One", "typed") }]]);
+      expect(container.textContent).toContain("typed");
+    });
+  }
+
+  it("typed cell text never overwrites a row that an outside edit put in its place", async () => {
+    const { container, saves, rerender, editor } = await open(table([["x", "y"]]));
+    await typeInCell(container, 0, "typed");
+    await rerender({ document: table([["new", "n"], ["x", "y"]]) });
+    await pause(450);
+    const rows = editor()!.state.doc.firstChild!.attrs.blockProps.rows as string[][];
+    expect(rows.flat()).toContain("new");
+    expect(JSON.stringify(saves)).not.toContain('["typed","n"]');
+  });
+
+  it("typed cell text survives an outside edit that leaves its row in place", async () => {
+    const { container, saves, rerender } = await open(table([["", ""], ["", ""]]));
+    await typeInCell(container, 0, "typed");
+    await rerender({ document: table([["", ""], ["", ""], ["new", "n"]]) });
+    await waitFor(() => expect(saves.length).toBeGreaterThan(0));
+    expect(saves.at(-1)).toMatchObject([{ props: { rows: [["typed", ""], ["", ""], ["new", "n"]] } }]);
+  });
+});

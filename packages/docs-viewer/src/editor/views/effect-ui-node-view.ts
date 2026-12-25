@@ -36,6 +36,8 @@ interface Registered {
   readonly ownUndoStep: boolean
   /** Gives the node view's root the editor's current `editable` and context. */
   readonly refresh: () => void
+  /** The node's `blockProps` with the text this view has not written to the doc yet, or null when it has none. */
+  takePending?: ((blockProps: unknown) => Record<string, unknown> | null) | undefined
 }
 
 /** The editor that hosts the node views, and each live node view by its id. */
@@ -43,6 +45,33 @@ export class EditorBridge extends Context.Service<EditorBridge, {
   readonly editor: Editor
   readonly views: Map<number, Registered>
 }>()("EffectUiNodeView/EditorBridge") {}
+
+const writeAttrs = (
+  editor: Editor,
+  registered: Registered | undefined,
+  change: (attrs: PmNode["attrs"]) => Readonly<Record<string, unknown>> | null,
+) => {
+  const pos = registered?.getPos()
+  const node = pos === undefined ? null : editor.state.doc.nodeAt(pos)
+  if (registered === undefined || pos === undefined || node === null) return
+  const attrs = change(node.attrs)
+  if (attrs === null) return
+  const tr = editor.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...attrs })
+  editor.view.dispatch(registered.ownUndoStep ? closeHistory(tr) : tr)
+}
+
+/**
+ * Writes the text that node views still hold back (a cell's or a line's typing debounce) to the
+ * doc, now. The save path calls it before it reads the doc for the last time.
+ */
+export const commitPendingText = (editor: Editor): void => {
+  for (const view of [...runtimeStorage(editor)?.views.values() ?? []]) {
+    writeAttrs(editor, view, (attrs) => {
+      const blockProps = view.takePending?.(attrs.blockProps)
+      return blockProps ? { blockProps } : null
+    })
+  }
+}
 
 /**
  * Writes new attrs onto a node view's node in one editor transaction, as
@@ -55,14 +84,7 @@ export class WriteNodeAttrs extends Command.Service<WriteNodeAttrs>()("EffectUiN
     Effect.gen(function*() {
       const { editor, views } = yield* EditorBridge
       return ({ view, attrs }) =>
-        Effect.sync(() => {
-          const registered = views.get(view)
-          const pos = registered?.getPos()
-          const node = pos === undefined ? null : editor.state.doc.nodeAt(pos)
-          if (registered === undefined || pos === undefined || node === null) return
-          const tr = editor.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...attrs })
-          editor.view.dispatch(registered.ownUndoStep ? closeHistory(tr) : tr)
-        })
+        Effect.sync(() => writeAttrs(editor, views.get(view), () => attrs))
     }),
   )
 }

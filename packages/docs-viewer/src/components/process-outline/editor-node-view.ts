@@ -1,10 +1,10 @@
 import { Mount, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import type { ProcessOutlineNode, ProcessOutlineStep } from "@codecaine-ai/docs-model";
-import { Effect, Queue, Schema, Stream } from "effect";
+import { Effect, Option, Queue, Schema, Stream } from "effect";
 import { isRecord } from "../../editor/core/node-helpers";
 import { AtomNodeViewEvents, AtomNodeViewProps } from "../../editor/views/atom-node-view";
-import { NodeViewWrapper } from "../../editor/views/effect-ui-node-view";
+import { EditorBridge, NodeViewWrapper } from "../../editor/views/effect-ui-node-view";
 // The process outline swaps in this editable view INSTEAD of the shared
 // AtomBlockView, so it has to claim its page lane itself — the same wide-data
 // lane its registry descriptor declares for the read surface (block-layout.ts).
@@ -43,7 +43,8 @@ const Message = ProcessOutlineNodeViewMessage;
  * line (`focusedPath`, and the `caret` its island places once), or a RANGE of
  * whole lines. Both mean "the user is working inside this block", which is
  * what the block-selection wash keys off. `adoptRevision` counts the outside
- * edits that invalidated the focused island's keystrokes.
+ * edits that invalidated the focused island's keystrokes. `historyRevision`
+ * counts the undos and redos asked for here, from the first one on.
  */
 const ProcessOutlineNodeViewModel = Schema.Struct({
   focusedPath: Schema.NullOr(StepPath),
@@ -51,6 +52,7 @@ const ProcessOutlineNodeViewModel = Schema.Struct({
   caret: Schema.NullOr(Schema.Struct({ path: StepPath, offset: CaretOffset, seq: Schema.Number })),
   caretSeq: Schema.Number,
   adoptRevision: Schema.Number,
+  historyRevision: Schema.optionalKey(Schema.Number),
 });
 type ProcessOutlineNodeViewModel = typeof ProcessOutlineNodeViewModel.Type;
 
@@ -62,7 +64,15 @@ type ProcessOutlineNodeViewModel = typeof ProcessOutlineNodeViewModel.Type;
  */
 const EditOutline = Mount.makeStream(
   "EditOutline",
-  { args: { blockProps: BlockProps, focusedPath: Schema.NullOr(StepPath), range: Schema.NullOr(LineRange) } },
+  {
+    args: {
+      view: Schema.Number,
+      blockProps: BlockProps,
+      focusedPath: Schema.NullOr(StepPath),
+      range: Schema.NullOr(LineRange),
+      historyRevision: Schema.Number,
+    },
+  },
   (root: HTMLElement, args, changes) =>
     Stream.callback<ProcessOutlineNodeViewMessage>((queue) =>
       Effect.gen(function*() {
@@ -82,6 +92,13 @@ const EditOutline = Mount.makeStream(
           ),
           (editing) => Effect.sync(editing.detach),
         );
+        // A test can mount the component with no editor around it.
+        const bridge = Option.getOrUndefined(yield* Effect.serviceOption(EditorBridge));
+        const registered = bridge?.views.get(args.view);
+        if (registered) {
+          registered.takePending = editing.takePending;
+          yield* Effect.addFinalizer(() => Effect.sync(() => void (registered.takePending = undefined)));
+        }
         yield* Effect.forkScoped(Stream.runForEach(changes, (state) => Effect.sync(() => editing.rendered(state))));
       })
     ),
@@ -166,7 +183,8 @@ export const ProcessOutlineNodeView = Html.component({
     BlurredLine: ($, { path }) => (samePath($.model.focusedPath, path) ? $.evolve({ focusedPath: null, caret: null }) : $.model),
     PressedEscape: ($) =>
       $.evolve({ focusedPath: null, caret: null, range: null }).emit(AtomNodeViewEvents.RequestedEditorAction({ action: "focus" })),
-    PressedHistoryKey: ($, { action }) => $.evolve({ range: null }).emit(AtomNodeViewEvents.RequestedEditorAction({ action })),
+    PressedHistoryKey: ($, { action }) =>
+      $.evolve({ range: null, historyRevision: ($.model.historyRevision ?? 0) + 1 }).emit(AtomNodeViewEvents.RequestedEditorAction({ action })),
     DroppedStaleText: ($) => $.evolve({ adoptRevision: (revision) => revision + 1 }),
   },
   view: (h, model) => {
@@ -231,7 +249,7 @@ export const ProcessOutlineNodeView = Html.component({
       .class(docBlockLayoutClasses(WIDE_LEFT_BLOCK_LAYOUT));
 
     return (editable
-      ? wrapper.onMount(EditOutline({ blockProps, focusedPath: model.focusedPath, range: model.range }))
+      ? wrapper.onMount(EditOutline({ view: h.props.view, blockProps, focusedPath: model.focusedPath, range: model.range, historyRevision: model.historyRevision ?? 0 }))
       : wrapper).children(
         // Same wrapper attrs the registry descriptor emits, so anything that
         // LOCATES blocks by id works over the editor's DOM too.

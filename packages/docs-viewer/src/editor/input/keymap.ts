@@ -185,7 +185,7 @@ function applyEnterAtCursor(tr: Transaction, schema: Schema): boolean {
       // as delete+insert with a fresh id, which is exactly right).
       tr.setNodeMarkup($from.before(blockDepth), schema.nodes.docParagraph, {
         blockId: block.attrs.blockId ?? null,
-        blockProps: block.attrs.blockProps ?? {},
+        blockProps: {},
       });
       return true;
     }
@@ -301,7 +301,7 @@ function handleBackspace(editor: Editor): boolean {
     }
     const tr = state.tr.setNodeMarkup($from.before(blockDepth), state.schema.nodes.docParagraph, {
       blockId: block.attrs.blockId ?? null,
-      blockProps: block.attrs.blockProps ?? {},
+      blockProps: {},
     });
     view.dispatch(tr.scrollIntoView());
     return true;

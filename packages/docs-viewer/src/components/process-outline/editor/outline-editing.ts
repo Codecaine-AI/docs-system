@@ -38,6 +38,8 @@ export type OutlineEditingState = {
   readonly blockProps: Record<string, unknown>;
   readonly focusedPath: StepPath | null;
   readonly range: LineRange | null;
+  /** Counts the undos and redos asked for in the outline. */
+  readonly historyRevision: number;
 };
 
 /**
@@ -129,7 +131,12 @@ export function attachOutlineEditing(
   root: HTMLElement,
   initial: OutlineEditingState,
   report: OutlineEditingReports,
-): { readonly rendered: (state: OutlineEditingState) => void; readonly detach: () => void } {
+): {
+  readonly rendered: (state: OutlineEditingState) => void;
+  /** The freshest props, pending text folded in, when the doc (`current`) does not have them yet. */
+  readonly takePending: (current: unknown) => Record<string, unknown> | null;
+  readonly detach: () => void;
+} {
   const doc = root.ownerDocument;
   const view = doc.defaultView;
 
@@ -646,7 +653,9 @@ export function attachOutlineEditing(
 
   return {
     rendered: (state) => {
-      if (state.blockProps !== attrProps) {
+      // An edit and its undo can both land before a render, which then draws the same props again.
+      const undone = inFlight.length > 0 && state.historyRevision !== rendered.historyRevision;
+      if (state.blockProps !== attrProps || undone) {
         attrProps = state.blockProps;
         const echo = inFlight.indexOf(state.blockProps);
         if (echo !== -1) {
@@ -657,12 +666,12 @@ export function attachOutlineEditing(
           // collaborator. Debounced text still in flight was typed against a
           // tree that no longer exists, so flushing it would silently clobber
           // the new one. Drop it; the island adopts the incoming text instead.
+          // So does an island whose own edit was undone before it was drawn.
+          const stale = pendingText !== null || inFlight.length > 0;
           inFlight = [];
           props = state.blockProps;
-          if (pendingText) {
-            clearPending();
-            report.droppedStaleText();
-          }
+          clearPending();
+          if (stale) report.droppedStaleText();
         }
       }
       rendered = state;
@@ -671,6 +680,18 @@ export function attachOutlineEditing(
       // A range aimed at steps that no longer exist (an undo, an agent edit)
       // is gone, not stale.
       if (state.range && rangePaths(readStepsFromProps(state.blockProps), state.range).length === 0) clearRange();
+    },
+    takePending: (current) => {
+      // An outside edit that is not drawn yet: `rendered` is about to drop the pending text.
+      if (current !== attrProps && !inFlight.some((own) => own === current)) return null;
+      const plan = pendingText && planSetText(steps(), pendingText.path, pendingText.text);
+      clearPending();
+      const result = plan ? runOutlineActions(props, plan.actions) : null;
+      if (result?.ok) {
+        props = result.props;
+        inFlight.push(props);
+      }
+      return props === current ? null : props;
     },
     detach: () => {
       clearPending();

@@ -889,6 +889,16 @@ describe("DocKeymap + SlashMenu integration (full handleKeyDown chain)", () => {
     expect(slashMenuPluginKey.getState(editor.state)?.open).toBe(false);
   });
 
+  it("a slash typed in a code block stays code: Enter adds a newline", () => {
+    const editor = createEditor([codeBlock("ls", { blockId: "c1" })], [SlashMenu]);
+    setCursorInCode(editor, 0, "ls".length);
+    editor.commands.insertContent(" /");
+
+    expect(pressKey(editor, "Enter")).toBe(true);
+
+    expect(docJSON(editor).content!.map((node) => [node.type, node.content?.[0]?.text])).toEqual([["docCodeBlock", "ls /\n"]]);
+  });
+
   it("Enter with the menu closed still splits normally with SlashMenu mounted", () => {
     const editor = createEditor([heading("Title", { blockId: "h1", level: 1 })], [SlashMenu]);
     setCursorInWrapper(editor, 0, "Title".length);

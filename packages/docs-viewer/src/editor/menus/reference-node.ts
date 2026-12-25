@@ -418,7 +418,8 @@ export const ReferenceMention = Extension.create({
             if (!selection.empty) return CLOSED_MENTION_STATE;
             const { $from } = selection;
             const pos = $from.pos;
-            if (!$from.parent.inlineContent) return CLOSED_MENTION_STATE;
+            // An @ in code is code.
+            if (!$from.parent.inlineContent || $from.parent.type.spec.code) return CLOSED_MENTION_STATE;
 
             if (!prev.open) {
               const textBefore = $from.parent.textBetween(0, $from.parentOffset, undefined, "￼");

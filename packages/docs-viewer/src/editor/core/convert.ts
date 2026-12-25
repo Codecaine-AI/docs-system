@@ -501,9 +501,8 @@ export function pmToDoc(pmDoc: PMNode, baseDoc: DocDocument, idFactory: DocIdFac
   // real TipTap Editor drops docToPM's root-only blockProps/rootType attrs
   // when it materializes its schema. The root is invisible container state,
   // not an editor surface: preserve its metadata from the baseline whenever
-  // those attrs are absent. Otherwise diffToOps emits an undefined-valued
-  // cleanup patch; JSON transport erases that sentinel into `props: {}` and
-  // strict writes reject every ordinary keystroke against legacy root props.
+  // those attrs are absent. Otherwise diffToOps emits a patch that removes
+  // every root prop on any ordinary keystroke.
   const rootProps = isRecord(rootAttrs.blockProps)
     ? joinPropsFromNode(rootType, rootAttrs)
     : { ...baseRoot.props };
@@ -749,11 +748,10 @@ function reidentifyDoomedSurvivors(
  *
  * Ops are emitted in an order safe to apply sequentially against baseDoc:
  * deletes first (subtree roots only — a deleted block's descendants are
- * covered by the ancestor's subtree delete), then inserts
- * (parent-before-child, shallowest first so parents exist before children
- * reference them), then updates/moves. This mirrors doc-ops.ts's own op
- * semantics — each op is applied via `applyOps` server-side in this exact
- * array order.
+ * covered by the ancestor's subtree delete), then inserts and moves in the
+ * edited tree's order (parent before child), then updates. This mirrors
+ * doc-ops.ts's own op semantics — each op is applied via `applyOps`
+ * server-side in this exact array order.
  */
 export function diffToOps(
   baseDoc: DocDocument,
@@ -761,12 +759,10 @@ export function diffToOps(
   idFactory?: DocIdFactory,
 ): DocOp[] {
   const editedDoc = reidentifyDoomedSurvivors(baseDoc, rawEditedDoc, idFactory);
-  const editedIndex = indexByParent(editedDoc);
   const baseIds = new Set(Object.keys(baseDoc.blocks));
   const editedIds = new Set(Object.keys(editedDoc.blocks));
 
   const deletedIds = [...baseIds].filter((id) => id !== baseDoc.root && !editedIds.has(id));
-  const insertedIds = [...editedIds].filter((id) => id !== editedDoc.root && !baseIds.has(id));
 
   // Move-detection compares only among blocks present in BOTH trees — an
   // insertBlock/deleteBlock necessarily shifts later siblings' raw array
@@ -792,67 +788,61 @@ export function diffToOps(
     ops.push({ type: "deleteBlock", blockId: id, mode: "subtree" });
   }
 
-  // 2. Inserts — shallowest first (parent before child) so insertBlock's
-  // parentId always already exists by the time it runs. Root-of-insertion
-  // only; a node's descendants that are ALSO fresh get their own insertBlock
-  // entries (every level needs one — insertBlock is single-node, not subtree).
-  const depthOf = (id: string, index: Map<string, ParentedBlock>): number => {
-    let depth = 0;
-    let current = index.get(id);
-    while (current) {
-      depth += 1;
-      current = index.get(current.parentId);
-    }
-    return depth;
-  };
-  const insertOrder = [...insertedIds].sort(
-    (a, b) => depthOf(a, editedIndex) - depthOf(b, editedIndex),
-  );
-  for (const id of insertOrder) {
-    const parented = editedIndex.get(id);
-    if (!parented) continue; // shouldn't happen (every non-root id has a parent)
-    const block = editedDoc.blocks[id];
-    invariant(block, `diffToOps: no block "${id}" in the edited document.`);
-    ops.push({
-      type: "insertBlock",
-      blockId: id,
-      parentId: parented.parentId,
-      index: parented.index,
-      blockType: block.type,
-      props: { ...block.props },
-      ...(block.text ? { text: block.text.map((span) => ({ ...span })) } : {}),
-    });
+  // 2. Inserts + moves — one walk down the edited tree, parents before
+  // children and siblings in order. Each op's index is a position in the
+  // children AS THEY ARE when the op runs (`current`), right after the
+  // previous sibling: a final index can be out of range while later blocks
+  // are still elsewhere. Every ancestor is in its final place by the time a
+  // block moves under it, so no move can form a cycle. Move detection uses
+  // the SURVIVORS-ONLY indexes, so inserting or deleting a sibling doesn't
+  // look like every later sibling moved.
+  const current = new Map<string, string[]>();
+  for (const id of survivingIds) {
+    current.set(id, baseDoc.blocks[id]!.children.filter((childId) => survivingIds.has(childId)));
   }
+  const place = (parentId: string) => {
+    const siblings = current.get(parentId) ?? [];
+    current.set(parentId, siblings);
+    let previous: string | undefined;
+    for (const id of editedDoc.blocks[parentId]!.children) {
+      const block = editedDoc.blocks[id];
+      if (!block) continue;
+      const from = baseIndex.get(id);
+      const to = editedSurvivorIndex.get(id);
+      if (!from || !to || from.parentId !== to.parentId || from.index !== to.index) {
+        if (from) {
+          const source = current.get(from.parentId)!;
+          source.splice(source.indexOf(id), 1);
+        }
+        const index = previous === undefined ? 0 : siblings.indexOf(previous) + 1;
+        siblings.splice(index, 0, id);
+        ops.push(
+          from
+            ? { type: "moveBlock", blockId: id, toParentId: parentId, toIndex: index }
+            : {
+                type: "insertBlock",
+                blockId: id,
+                parentId,
+                index,
+                blockType: block.type,
+                props: { ...block.props },
+                ...(block.text ? { text: block.text.map((span) => ({ ...span })) } : {}),
+              },
+        );
+      }
+      previous = id;
+      place(id);
+    }
+  };
+  place(editedDoc.root);
 
-  // 3. Updates + moves for ids present in both trees. Move detection uses
-  // the SURVIVORS-ONLY index (baseIndex/editedSurvivorIndex) so inserting or
-  // deleting a sibling doesn't look like every later sibling moved; the
-  // emitted toIndex, however, is the real position among ALL of the edited
-  // doc's current children (editedIndex) — that's what the backend needs to
-  // place the block correctly.
+  // 3. Updates for ids present in both trees.
   for (const id of baseIds) {
     if (id === baseDoc.root || deletedSet.has(id)) continue;
     if (!editedIds.has(id)) continue;
     const baseBlock = baseDoc.blocks[id];
     const editedBlock = editedDoc.blocks[id];
     invariant(baseBlock && editedBlock, `diffToOps: block "${id}" is missing from a document that holds it.`);
-    const baseParent = baseIndex.get(id);
-    const editedParent = editedSurvivorIndex.get(id);
-    const editedRealParent = editedIndex.get(id);
-
-    const moved =
-      baseParent &&
-      editedParent &&
-      (baseParent.parentId !== editedParent.parentId || baseParent.index !== editedParent.index);
-
-    if (moved && editedRealParent) {
-      ops.push({
-        type: "moveBlock",
-        blockId: id,
-        toParentId: editedRealParent.parentId,
-        toIndex: editedRealParent.index,
-      });
-    }
 
     const propsChanged = !shallowEqualProps(baseBlock.props, editedBlock.props);
     const textChanged = !sameText(baseBlock.text, editedBlock.text, editedBlock.type !== "code");
@@ -881,7 +871,7 @@ export function diffToOps(
   return ops;
 }
 
-/** Builds an `updateBlock`-style shallow-merge props patch: keys removed in `next` become `undefined` (doc-ops.ts's delete-key convention). */
+/** Builds an `updateBlock`-style shallow-merge props patch: keys removed in `next` become `null`, doc-ops.ts's delete-key marker that JSON keeps. */
 function mergePatch(
   prev: Record<string, unknown>,
   next: Record<string, unknown>,
@@ -891,7 +881,7 @@ function mergePatch(
     if (!deepEqual(prev[key], next[key])) patch[key] = next[key];
   }
   for (const key of Object.keys(prev)) {
-    if (!(key in next)) patch[key] = undefined;
+    if (!(key in next)) patch[key] = null;
   }
   return patch;
 }

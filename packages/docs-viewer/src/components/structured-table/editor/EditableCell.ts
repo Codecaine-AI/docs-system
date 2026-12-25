@@ -128,6 +128,11 @@ export function flushCellEdit(table: Element | null): FlushedCellEdit | null {
   return table === null ? null : TABLES.get(table)?.flush() ?? null;
 }
 
+/** The edits of this table's cells that its data does not have yet. No cell loses its focus. */
+export function takePendingCellEdits(table: Element | null): FlushedCellEdit[] {
+  return table === null ? [] : TABLES.get(table)?.takePending() ?? [];
+}
+
 /** Run `callback` when the main thread is idle; returns a cancel function. */
 function scheduleIdle(callback: () => void): () => void {
   const requestIdle = globalThis.requestIdleCallback;
@@ -327,9 +332,14 @@ export interface CellEditorEvents {
 
 /** The cell editors of one table, as `attachCellEditors` returns them. */
 export interface CellEditors {
-  /** Follows new table data: idle cells redraw, clean live cells take the new value, new cells join, gone cells go. */
-  readonly sync: (data: TableData) => void;
+  /**
+   * Follows new table data: idle cells redraw, clean live cells take the new value, new cells join, gone cells go.
+   * `afterHistory` says an undo or redo ran: a cell that holds a value the data lacks takes the data's.
+   */
+  readonly sync: (data: TableData, afterHistory?: boolean) => void;
   readonly flush: () => FlushedCellEdit | null;
+  /** Every edit the grid's data does not have yet, typed or committed. The cells keep their focus. */
+  readonly takePending: () => FlushedCellEdit[];
   readonly destroy: () => void;
 }
 
@@ -405,6 +415,12 @@ class Cell {
     if (tableCellEquals(next, this.value)) return null;
     this.value = next;
     return next;
+  }
+
+  /** The committed value when the grid has not given it back yet, with the live editor's content taken in. */
+  takeUndrawn(): TableCell | null {
+    this.takePending();
+    return tableCellEquals(this.value, this.given) ? null : this.value;
   }
 
   commit() {
@@ -513,8 +529,9 @@ class Cell {
    * moves and undo/redo may legitimately change its value out from under it,
    * so sync the editor anyway and drop the caret at the end of the new text.
    */
-  receive(value: TableCell) {
-    if (value === this.given) return;
+  receive(value: TableCell, force: boolean) {
+    // A commit that an undo reverted before it was drawn leaves the given value as it was, and this cell's ahead of it.
+    if (value === this.given && (!force || (!this.editor && value === this.value))) return;
     this.given = value;
     const previousCommitted = this.value;
     this.value = value;
@@ -525,7 +542,7 @@ class Cell {
     }
     const current = pmDocToTableCell(editor.getJSON() as PMNode);
     if (tableCellEquals(current, value)) return;
-    if (editor.view.hasFocus() && !tableCellEquals(current, previousCommitted)) return;
+    if (!force && editor.view.hasFocus() && !tableCellEquals(current, previousCommitted)) return;
     this.clearPending();
     const wasFocused = editor.view.hasFocus();
     editor.commands.setContent(tableCellToPMDoc(value) as unknown as Record<string, unknown>, {
@@ -591,6 +608,19 @@ class Cell {
   }
 }
 
+/**
+ * Whether the row or column at `index` gave its place to another one: it changed, and either the
+ * count changed too or its old content now sits at another index.
+ */
+function gavePlace(before: ReadonlyArray<TableCell[]>, after: ReadonlyArray<TableCell[]>, index: number): boolean {
+  const old = before[index];
+  const same = (line: TableCell[] | undefined) =>
+    line !== undefined && old !== undefined && line.length === old.length &&
+    line.every((value, at) => tableCellEquals(value, old[at]!));
+  if (old === undefined || same(after[index])) return false;
+  return before.length !== after.length || after.some((line, at) => same(line) && !same(before[at]));
+}
+
 /** The cell's wrapper and its cell element in a th/td of an edit-mode grid. */
 function cellElementsOf(box: Element): { wrapper: HTMLElement; element: HTMLElement } | null {
   const element = box.querySelector<HTMLElement>('[role="textbox"]');
@@ -627,8 +657,14 @@ export function attachCellEditors(
   const valueAt = (data: TableData, row: number, col: number): TableCell =>
     (row === HEADER_ROW ? data.columns[col] : data.rows[row]?.[col]) ?? "";
 
-  const sync = (data: TableData) => {
+  const sync = (data: TableData, afterHistory = false) => {
+    const before = grid.data;
     grid.data = data;
+    // Text typed for a row or column that an outside edit moved must not commit to the one now in its
+    // place. The furniture flushes a cell before its own structural changes, so those lose nothing.
+    const replaced = (row: number, col: number) =>
+      gavePlace(before.rows, data.rows, row) ||
+      gavePlace(before.columns.map((column) => [column]), data.columns.map((column) => [column]), col);
     const seen = new Set<HTMLElement>();
     const visit = (box: Element, row: number, col: number) => {
       const found = cellElementsOf(box);
@@ -637,7 +673,7 @@ export function attachCellEditors(
       const known = byElement.get(found.element);
       if (known) {
         known.move(row, col);
-        known.receive(valueAt(data, row, col));
+        known.receive(valueAt(data, row, col), afterHistory || (known.editor !== null && replaced(row, col)));
         return;
       }
       const cell = new Cell(found.element, found.wrapper, row, col, valueAt(data, row, col), grid);
@@ -732,6 +768,11 @@ export function attachCellEditors(
       active.blur();
       return value === null ? null : { row: cell.row, col: cell.col, value };
     },
+    takePending: () =>
+      [...byElement.values()].flatMap((cell) => {
+        const value = cell.takeUndrawn();
+        return value === null ? [] : [{ row: cell.row, col: cell.col, value }];
+      }),
     destroy: () => {
       table.removeEventListener("pointerover", onPointerOver);
       table.removeEventListener("pointerout", onPointerOut);

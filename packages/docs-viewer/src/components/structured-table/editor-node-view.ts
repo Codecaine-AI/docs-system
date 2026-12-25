@@ -24,7 +24,7 @@ import {
 } from "./editor/BirthFlash";
 import { DragPreview } from "./editor/DragPreview";
 import { DragRegionOverlay, DropIndicator } from "./editor/DropIndicator";
-import type { FlushedCellEdit } from "./editor/EditableCell";
+import { takePendingCellEdits, type FlushedCellEdit } from "./editor/EditableCell";
 import { FocusNotches } from "./editor/FocusNotches";
 import {
   AddDragState,
@@ -137,6 +137,8 @@ const StructuredTableNodeViewModel = Schema.Struct({
    * against (`basis`); new attrs, such as an undo, win, and end it.
    */
   local: Schema.NullOr(Schema.Struct({ basis: BlockPropsRef, data: TableDataValue })),
+  /** Counts the undos and redos asked for in a cell (TableGrid's `historyRevision`). */
+  historyRevision: Schema.Number,
   /** The hovered cell, as the grid reports it. */
   hover: Hover,
   /** The hover the handles follow: it lingers after the pointer leaves the grid, so the off-edge pills stay reachable. */
@@ -233,6 +235,7 @@ const TrackTableFurniture = Mount.makeStream(
   "TrackTableFurniture",
   {
     args: {
+      view: Schema.Number,
       furniture: Schema.Boolean,
       blockProps: BlockPropsRef,
       data: TableDataValue,
@@ -250,7 +253,7 @@ const TrackTableFurniture = Mount.makeStream(
   (surface: HTMLElement, initial, changes) =>
     Stream.callback<StructuredTableNodeViewMessage, never, EditorBridge>((queue) =>
       Effect.gen(function*() {
-        const { editor } = yield* EditorBridge;
+        const { editor, views } = yield* EditorBridge;
         const send = (message: StructuredTableNodeViewMessage) => void Queue.offerUnsafe(queue, message);
         const furniture = yield* Effect.acquireRelease(
           Effect.sync(() =>
@@ -278,10 +281,28 @@ const TrackTableFurniture = Mount.makeStream(
           ),
           (furniture) => Effect.sync(() => furniture.stop()),
         );
+        let drawn = initial.blockProps;
+        const registered = views.get(initial.view);
+        if (registered) {
+          registered.takePending = (blockProps) => {
+            // Attrs that are not drawn yet can hold other rows: the cells' positions are not theirs.
+            const parsed = drawn !== null && blockProps === drawn ? parseTableProps(drawn) : null;
+            const edits = parsed ? takePendingCellEdits(surface.querySelector("table")) : [];
+            if (!parsed || edits.length === 0) return null;
+            const { columns, rows } = edits.reduce(applyFlushed, parsed.data);
+            return { ...drawn, columns, rows };
+          };
+          yield* Effect.addFinalizer(() => Effect.sync(() => void (registered.takePending = undefined)));
+        }
         // `changes` starts with the args the furniture started with.
         yield* changes.pipe(
           Stream.drop(1),
-          Stream.runForEach((args) => Effect.sync(() => furniture.update(args))),
+          Stream.runForEach((args) =>
+            Effect.sync(() => {
+              drawn = args.blockProps;
+              furniture.update(args);
+            })
+          ),
           Effect.forkScoped,
         );
       })
@@ -407,6 +428,7 @@ const StructuredTableNodeViewDef = Html.component({
 export const StructuredTableNodeView = StructuredTableNodeViewDef.make({
   init: () => ({
     local: null,
+    historyRevision: 0,
     hover: EMPTY_HOVER,
     lingerHover: EMPTY_HOVER,
     lingerToken: 0,
@@ -433,6 +455,12 @@ export const StructuredTableNodeView = StructuredTableNodeViewDef.make({
       });
     const focusEditor = AtomNodeViewEvents.RequestedEditorAction({ action: "focus" });
     const localOf = (data: TableData) => ({ basis: attrs.blockProps, data });
+    // The commit and its undo can both land before the next render. The attrs are then the local
+    // commit's basis again, and only this ends the local data.
+    const history = (action: "undo" | "redo") =>
+      $.evolve({ local: null, historyRevision: (revision) => revision + 1 }).emit(
+        AtomNodeViewEvents.RequestedEditorAction({ action }),
+      );
     const commit = (next: TableData) => $.evolve({ local: localOf(next) }).emit(commitOf(next));
 
     // Every structural mutation funnels through here: apply the cell edit the
@@ -498,8 +526,8 @@ export const StructuredTableNodeView = StructuredTableNodeViewDef.make({
         token === model.lingerToken && !model.handleHovered ? $.evolve({ lingerHover: EMPTY_HOVER }) : $.model,
       FocusedGridCell: ({ row, col }) => $.evolve({ focusedCell: { row, col } }),
       BlurredGridCell: () => $.evolve({ focusedCell: null }),
-      RequestedUndoGrid: () => $.emit(AtomNodeViewEvents.RequestedEditorAction({ action: "undo" })),
-      RequestedRedoGrid: () => $.emit(AtomNodeViewEvents.RequestedEditorAction({ action: "redo" })),
+      RequestedUndoGrid: () => history("undo"),
+      RequestedRedoGrid: () => history("redo"),
       EnteredAddBar: ({ bar }) => {
         const token = model.tooltipToken + 1;
         return $.evolve({
@@ -771,6 +799,7 @@ export const StructuredTableNodeView = StructuredTableNodeViewDef.make({
             })
             .onMount(
               TrackTableFurniture({
+                view: h.props.view,
                 furniture: showFurniture,
                 blockProps: attrs.blockProps,
                 data,
@@ -788,7 +817,7 @@ export const StructuredTableNodeView = StructuredTableNodeViewDef.make({
             .children(
               TableGrid(h, {
                 key: "grid",
-                props: { data, editable, ...(parsed.title === undefined ? {} : { ariaLabel: parsed.title }) },
+                props: { data, editable, historyRevision: model.historyRevision, ...(parsed.title === undefined ? {} : { ariaLabel: parsed.title }) },
                 onEmit: {
                   CommittedHeader: ({ col, value }) => Message.CommittedGridHeader({ col, value }),
                   CommittedCell: ({ row, col, value }) => Message.CommittedGridCell({ row, col, value }),
