@@ -25,7 +25,11 @@ import { treeEtag } from "./tree-etag";
  * failed build. One builder runs at a time, after 200 ms without another
  * change; a change that lands during a build starts one more build when it
  * ends. A build walks the whole root and publishes a new snapshot by
- * reference swap, so a reader never sees a half-built tree. A failed build
+ * reference swap, so a reader never sees a half-built tree. When every change
+ * since the last build names a page the snapshot already lists, the build walks
+ * only those pages first and keeps the snapshot if none of them changed in the
+ * tree, which is the case for a text edit. A full walk still follows such
+ * builds, at most every 5 minutes, in case a watcher dropped an event. A failed build
  * keeps the last snapshot and retries after 1 s, doubling to 10 s.
  *
  * A mutation made through this process (a store method that moves, creates
@@ -70,6 +74,8 @@ export type TreeIndexOptions = {
   /** The first retry delay after a failed build; it doubles up to `retryMaxMs`. */
   retryMinMs?: number;
   retryMaxMs?: number;
+  /** The longest time between a build that kept the snapshot and the full walk that confirms it. */
+  confirmMs?: number;
 };
 
 // Port note (S-ALIAS): TreeIndexState stays a TypeScript type: it uses the generic type `Readonly<{ dirty: boolean; building: boolean; /** A read waits for the build an `invalidate` started. */ waiting: boolean; builds: number; failures: number; snapshot: TreeSnapshot | undefined; }>`.
@@ -111,6 +117,9 @@ export interface TreeIndex {
 const TREE_INDEX_QUIET_MS = 200;
 const TREE_INDEX_RETRY_MIN_MS = 1_000;
 const TREE_INDEX_RETRY_MAX_MS = 10_000;
+const TREE_INDEX_CONFIRM_MS = 5 * 60_000;
+/** More changed pages than this in one build: walk the whole root. */
+const TREE_INDEX_MAX_CHECKED_PAGES = 32;
 
 /** The unquoted sha256 hex of the serialized tree: `treeEtag(tree)` is `"<revision>"`. */
 export function treeRevision(tree: readonly DocsTreeNode[]): string {
@@ -137,12 +146,18 @@ type Entry = {
   /** The last fingerprint seen on a call, an event or a build start. */
   lastFingerprint?: string;
   dirty: boolean;
+  /** The paths changed since the last build started, or "all" when only a full walk can answer. */
+  changed: Set<string> | "all";
+  /** The fingerprint the snapshot was walked under. */
+  snapshotFingerprint?: string;
   closed: boolean;
   inflight?: Promise<TreeSnapshot> | undefined;
   /** Set by `invalidate`: settles once a build that started after it ends, either way. */
   awaited?: Promise<void> | undefined;
   quietTimer?: unknown;
   retryTimer?: unknown;
+  /** Set after a build that kept the snapshot: starts the full walk that confirms it. */
+  confirmTimer?: unknown;
   retryMs: number;
   builds: number;
   failures: number;
@@ -169,6 +184,8 @@ export function createTreeIndex(options: TreeIndexOptions = {}): TreeIndex {
   const walkScoped =
     options.walkScoped ??
     ((root: string, prefix: string, docsOnly: boolean) => walkScopedDocsDir(root, prefix, { docsOnly }));
+  // A page check stands in for a full walk only when both walks agree: a caller that brings its own `walk` must bring `walkScoped` too.
+  const checksPages = options.walk === undefined || options.walkScoped !== undefined;
   const fingerprint = options.fingerprint ?? excludePolicyFingerprint;
   const now = options.now ?? Date.now;
   const setTimer = options.setTimer ?? defaultSetTimer;
@@ -176,6 +193,7 @@ export function createTreeIndex(options: TreeIndexOptions = {}): TreeIndex {
   const quietMs = options.quietMs ?? TREE_INDEX_QUIET_MS;
   const retryMinMs = options.retryMinMs ?? TREE_INDEX_RETRY_MIN_MS;
   const retryMaxMs = options.retryMaxMs ?? TREE_INDEX_RETRY_MAX_MS;
+  const confirmMs = options.confirmMs ?? TREE_INDEX_CONFIRM_MS;
   const entries = new Map<string, Entry>();
 
   const clearTimers = (entry: Entry): void => {
@@ -190,16 +208,55 @@ export function createTreeIndex(options: TreeIndexOptions = {}): TreeIndex {
     void build(entry).catch(() => undefined);
   };
 
+  // Stays async: it reads through the scoped walk; a walk error rejects unchanged and the build retries.
+  /**
+   * True when a full walk would publish the snapshot again: every changed path is a page the snapshot
+   * lists, and a walk of that page's folder gives the same nodes. A new, moved or deleted page, a plain
+   * file, a folder and an event with no path all answer false.
+   */
+  const snapshotStillHolds = async (entry: Entry, changed: Set<string> | "all", current: string): Promise<boolean> => {
+    if (!checksPages || !entry.snapshot || changed === "all" || changed.size === 0) return false;
+    if (changed.size > TREE_INDEX_MAX_CHECKED_PAGES || entry.snapshotFingerprint !== current) return false;
+    for (const path of changed) {
+      // The walk never enters an `assets` folder, so nothing below one is in the tree.
+      const segments = path.split("/");
+      if (segments.includes("assets")) continue;
+      // The check of a changed page covers every page below it.
+      if (segments.some((_, depth) => depth > 0 && changed.has(segments.slice(0, depth).join("/")))) continue;
+      const listed = sliceDocsTree(entry.snapshot.tree, path, false);
+      if (listed.length !== 1 || listed[0]!.path !== path || listed[0]!.kind !== "bundle") return false;
+      if (JSON.stringify(await walkScoped(entry.key, path, false)) !== JSON.stringify(listed)) return false;
+    }
+    return true;
+  };
+
   /** One build at a time. The build captures the fingerprint first, then walks, then publishes. */
   const build = (entry: Entry): Promise<TreeSnapshot> => {
     if (entry.inflight) return entry.inflight;
     clearTimers(entry);
     entry.dirty = false;
+    const changed = entry.changed;
+    entry.changed = new Set();
     // Stays async: the tree index is Promise-based single-flight state; the walk is the only failure and it rejects unchanged.
     const run = (async (): Promise<TreeSnapshot> => {
       const current = fingerprint(entry.key);
       entry.lastFingerprint = current;
+      if (await snapshotStillHolds(entry, changed, current)) {
+        if (!entry.closed) {
+          entry.confirmTimer ??= setTimer(() => {
+            entry.confirmTimer = undefined;
+            // Dirty, so a build that runs now is followed by the full walk.
+            entry.dirty = true;
+            entry.changed = "all";
+            startBuild(entry);
+          }, confirmMs);
+        }
+        return entry.snapshot!;
+      }
+      if (entry.confirmTimer !== undefined) clearTimer(entry.confirmTimer);
+      entry.confirmTimer = undefined;
       const tree = deepFreeze(await walk(entry.key));
+      entry.snapshotFingerprint = current;
       return Object.freeze({ tree, revision: treeRevision(tree), builtAt: now() });
     })();
     // A failed build: this handler runs before `settled` rejects with the walk's own error, so a caller
@@ -209,6 +266,7 @@ export function createTreeIndex(options: TreeIndexOptions = {}): TreeIndex {
       if (entry.closed) return;
       entry.failures += 1;
       entry.dirty = true;
+      entry.changed = "all";
       entry.retryTimer = setTimer(() => {
         entry.retryTimer = undefined;
         startBuild(entry);
@@ -218,8 +276,8 @@ export function createTreeIndex(options: TreeIndexOptions = {}): TreeIndex {
     const settled = run.then((snapshot) => {
       entry.inflight = undefined;
       if (entry.closed) return snapshot;
+      if (entry.snapshot !== snapshot) entry.builds += 1;
       entry.snapshot = snapshot;
-      entry.builds += 1;
       entry.retryMs = retryMinMs;
       // A change that landed during the build: rebuild once, now.
       if (entry.dirty) startBuild(entry);
@@ -251,12 +309,15 @@ export function createTreeIndex(options: TreeIndexOptions = {}): TreeIndex {
     entry.lastFingerprint = current;
   };
 
-  const onChange = (entry: Entry): void => {
+  const onChange = (entry: Entry, path: string): void => {
     if (entry.closed) return;
+    if (path === "") entry.changed = "all";
+    else if (entry.changed !== "all") entry.changed.add(path);
     try {
       entry.lastFingerprint = fingerprint(entry.key);
     } catch {
-      // The build reads the policy again, fails, and retries.
+      // The build reads the policy again, fails, and retries. The watcher may have dropped other events meanwhile.
+      entry.changed = "all";
     }
     markDirty(entry);
   };
@@ -269,6 +330,7 @@ export function createTreeIndex(options: TreeIndexOptions = {}): TreeIndex {
   const invalidate = (entry: Entry): void => {
     if (entry.closed) return;
     entry.dirty = true;
+    entry.changed = "all";
     const next = (): Promise<unknown> => (entry.closed ? Promise.resolve() : build(entry));
     // When the running build ends, its own handler has started the follow-up build (the entry is dirty); `build` joins it.
     const started = entry.inflight ? entry.inflight.then(next, next) : build(entry);
@@ -338,6 +400,7 @@ export function createTreeIndex(options: TreeIndexOptions = {}): TreeIndex {
           key,
           registrations: 1,
           dirty: false,
+          changed: new Set(),
           closed: false,
           retryMs: retryMinMs,
           builds: 0,
@@ -345,7 +408,7 @@ export function createTreeIndex(options: TreeIndexOptions = {}): TreeIndex {
           unsubscribe: () => undefined,
         };
         // The store publishes on its canonical root; so does the host's watcher through the store.
-        created.unsubscribe = subscribeToDocsChangeEvents(realDocsRootPath(root), () => onChange(created));
+        created.unsubscribe = subscribeToDocsChangeEvents(realDocsRootPath(root), (event) => onChange(created, event.path));
         entries.set(key, created);
         entry = created;
       } else {
@@ -361,6 +424,8 @@ export function createTreeIndex(options: TreeIndexOptions = {}): TreeIndex {
         registered.closed = true;
         registered.unsubscribe();
         clearTimers(registered);
+        if (registered.confirmTimer !== undefined) clearTimer(registered.confirmTimer);
+        registered.confirmTimer = undefined;
         entries.delete(key);
       };
     },

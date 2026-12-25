@@ -7,7 +7,7 @@ import { setDocsRootExclude } from "@codecaine-ai/docs-index/paths";
 import { realDocsRootPath } from "@codecaine-ai/docs-index/safe-path";
 
 import { publishDocsChangeEvent, type DocsChangeEvent } from "./docs-events";
-import { walkDocsDir, type DocsTreeNode } from "./docs-tree";
+import { walkDocsDir, walkScopedDocsDir, type DocsTreeNode } from "./docs-tree";
 import { createDocsStore } from "./store";
 import { treeEtag } from "./tree-etag";
 import { createTreeIndex, treeIndex, treeRevision, type TreeIndex } from "./tree-index";
@@ -497,5 +497,146 @@ describe("tree index", () => {
     expect(walk.state.walks).toBe(1);
     expect(warm.tree).toEqual(cold.tree);
     expect(warm.revision).toBe(cold.revision);
+  });
+
+  describe("page checks", () => {
+    let pages: string[];
+    /** Holds the next page check until it resolves, or fails it. */
+    let gate: Promise<void> | undefined;
+    let checked: TreeIndex;
+    beforeEach(async () => {
+      pages = [];
+      gate = undefined;
+      checked = createTreeIndex({
+        walk: walk.walk,
+        walkScoped: async (r, prefix, docsOnly) => {
+          pages.push(prefix);
+          await gate;
+          return walkScopedDocsDir(r, prefix, { docsOnly });
+        },
+        now: clock.now,
+        setTimer: clock.setTimer,
+        clearTimer: clock.clearTimer,
+      });
+      clock.afterFire = () => settled(checked, dir);
+      unwatch = checked.watch(dir);
+    });
+
+    test("a text edit keeps the snapshot after a walk of that page only, and a full walk confirms it within 5 minutes", async () => {
+      const first = await checked.snapshot(dir);
+      for (let edit = 0; edit < 3; edit += 1) {
+        await writeFile(join(dir, "alpha", "doc.json"), doc("alpha").replace('"title":"alpha"', `"title":"edit ${edit}"`));
+        publishDocsChangeEvent(channel, change("alpha"));
+        await clock.advance(200);
+      }
+      expect(await checked.snapshot(dir)).toBe(first);
+      expect(walk.state.walks).toBe(1);
+      expect(pages).toEqual(["alpha", "alpha", "alpha"]);
+
+      // A change whose event the watcher dropped shows once the full walk runs.
+      await addBundle(dir, "gamma");
+      await clock.advance(5 * 60_000);
+      expect(walk.state.walks).toBe(2);
+      expect(names((await checked.snapshot(dir)).tree)).toEqual(["alpha", "beta", "gamma"]);
+      expect(clock.pending()).toEqual([]);
+    });
+
+    test("a change that the tree shows still publishes a new tree", async () => {
+      const steps: Array<[string, () => Promise<unknown>, string]> = [
+        ["a new id", () => writeFile(join(dir, "alpha", "doc.json"), doc("renamed")), "alpha"],
+        ["a page inside a page", () => addBundle(dir, "alpha/child"), "alpha/child"],
+        ["a plain file inside a page", () => writeFile(join(dir, "alpha", "notes.md"), "# n\n"), "alpha"],
+        ["a page that is a folder now", () => rm(join(dir, "alpha", "doc.json")), "alpha"],
+        ["a plain file at the root", () => writeFile(join(dir, "loose.md"), "# l\n"), "loose.md"],
+        ["a page that hides its markdown twin", () => addBundle(dir, "loose"), "loose"],
+        ["a deleted page", () => rm(join(dir, "beta"), { recursive: true }), "beta"],
+        ["an event with no path", () => addBundle(dir, "delta"), ""],
+      ];
+      let before = await checked.snapshot(dir);
+      for (const [step, act, path] of steps) {
+        await act();
+        publishDocsChangeEvent(channel, change(path));
+        await clock.advance(200);
+        const after = await checked.snapshot(dir);
+        expect([step, after.revision]).not.toEqual([step, before.revision]);
+        expect([step, after.tree]).toEqual([step, await walkDocsDir(channel)]);
+        before = after;
+      }
+    });
+
+    test("the confirming walk still runs on time when its timer fires during a page check", async () => {
+      await checked.snapshot(dir);
+      publishDocsChangeEvent(channel, change("alpha"));
+      await clock.advance(200);
+      await addBundle(dir, "gamma");
+      publishDocsChangeEvent(channel, change("alpha"));
+      let open: () => void = () => undefined;
+      gate = new Promise<void>((resolve) => { open = resolve; });
+      clock.afterFire = async () => undefined;
+      await clock.advance(200);
+      expect(checked.state(dir)?.building).toBe(true);
+      await clock.advance(5 * 60_000);
+      open();
+      await settled(checked, dir);
+      expect(names((await checked.snapshot(dir)).tree)).toEqual(["alpha", "beta", "gamma"]);
+    });
+
+    test("a read right after invalidate() shows the change while an edit to another page waits for its check", async () => {
+      await checked.snapshot(dir);
+      publishDocsChangeEvent(channel, change("alpha"));
+      await addBundle(dir, "gamma");
+      checked.invalidate(dir);
+      expect(names((await checked.snapshot(dir)).tree)).toEqual(["alpha", "beta", "gamma"]);
+    });
+
+    test("a failed page check retries with a full walk", async () => {
+      await checked.snapshot(dir);
+      await addBundle(dir, "gamma");
+      gate = Promise.reject(new Error("disk"));
+      gate.catch(() => undefined);
+      publishDocsChangeEvent(channel, change("alpha"));
+      await clock.advance(200);
+      await clock.advance(1_000);
+      expect(names((await checked.snapshot(dir)).tree)).toEqual(["alpha", "beta", "gamma"]);
+    });
+
+    test("a burst of edits costs one walk of each outermost page, and one full walk above 32 pages", async () => {
+      await addBundle(dir, "alpha/child/grandchild");
+      await addBundle(dir, "alpha/child");
+      for (let n = 0; n < 33; n += 1) await addBundle(dir, `page-${n}`);
+      const first = await checked.snapshot(dir);
+      for (const path of ["alpha/child/grandchild", "beta", "alpha", "alpha/child"]) publishDocsChangeEvent(channel, change(path));
+      await clock.advance(200);
+      expect(pages.sort()).toEqual(["alpha", "beta"]);
+      expect(await checked.snapshot(dir)).toBe(first);
+      expect(walk.state.walks).toBe(1);
+
+      pages.length = 0;
+      for (let n = 0; n < 33; n += 1) publishDocsChangeEvent(channel, change(`page-${n}`));
+      await clock.advance(200);
+      expect(pages).toEqual([]);
+      expect(walk.state.walks).toBe(2);
+    });
+
+    test("releasing the root during a page check leaves no timer", async () => {
+      await checked.snapshot(dir);
+      let open: () => void = () => undefined;
+      gate = new Promise<void>((resolve) => { open = resolve; });
+      clock.afterFire = async () => undefined;
+      publishDocsChangeEvent(channel, change("alpha"));
+      await clock.advance(200);
+      unwatch?.();
+      open();
+      await Bun.sleep(5);
+      expect(clock.pending()).toEqual([]);
+    });
+
+    test("an excluded page leaves the tree even when the only event names another page", async () => {
+      await checked.snapshot(dir);
+      setDocsRootExclude(dir, ["beta/**", "beta"]);
+      publishDocsChangeEvent(channel, change("alpha"));
+      await clock.advance(200);
+      expect(names((await checked.snapshot(dir)).tree)).toEqual(["alpha"]);
+    });
   });
 });
