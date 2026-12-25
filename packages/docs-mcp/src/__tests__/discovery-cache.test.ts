@@ -265,6 +265,19 @@ test("a project dropped from the workspace releases its watcher and its tree ind
   }
 });
 
+const linkPage = (path: string) => JSON.stringify({ ...page, blocks: { root: { id: "root", type: "paragraph", props: {}, children: [], text: [{ insert: path, attributes: { reference: { kind: "doc", path } } }] } } });
+async function backlinkSources(on: ReturnType<typeof createInteractionService>, id: string, target: string): Promise<string[]> {
+  const answer = await on.uiRequest(id, new Request(`http://127.0.0.1/projects/${id}/api/backlinks?target=${target}`));
+  return (await answer.json() as { backlinks: { sourcePath: string }[] }).backlinks.map(row => row.sourcePath);
+}
+
+test("a writable project with no backlinks index yet answers with the links its pages hold", async () => {
+  await mkdir(join(workspace, "alpha", "docs", "ext"), { recursive: true });
+  await writeFile(join(workspace, "alpha", "docs", "ext", "doc.json"), linkPage("page"));
+  const id = (await service.discover(workspace)).projects[0]!.id;
+  expect(await backlinkSources(service, id, "page")).toEqual(["ext/doc.json"]);
+});
+
 test("docs_capabilities calls that overlap run at most two scans, one after the other", async () => {
   const replies = await Promise.all([1, 2, 3].map(() => invoke(workspace, "docs_capabilities")));
   expect(scans).toHaveBeenCalledTimes(2);

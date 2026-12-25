@@ -7,6 +7,7 @@ import {
   extractCanvasRefs,
   extractDocRefs,
   openBacklinksDb,
+  rescanAll,
   rescanSources,
   upsertForSource,
 } from "@codecaine-ai/docs-index/backlinks";
@@ -26,12 +27,29 @@ import { isExcludedOnDiskUnderDocsRoot } from "@codecaine-ai/docs-index/paths";
 
 const backlinksDbByDocsRoot = new Map<string, Promise<Database>>();
 
+// Stays async: a cached Promise; a failed open rejects, a failed scan does not.
+/** Opens the root's index. An empty one gets one full scan before its first use, so it never answers empty for pages
+ * that hold links. One transaction: a scan that stops part way leaves the index empty, and the next open scans again. */
+async function openFilledDb(docsRoot: string): Promise<Database> {
+  const db = await openBacklinksDb(docsRoot);
+  if (db.query("SELECT 1 FROM backlinks LIMIT 1").get()) return db;
+  try {
+    db.exec("BEGIN");
+    await rescanAll(docsRoot, db);
+    db.exec("COMMIT");
+  } catch (error) {
+    if (db.inTransaction) db.exec("ROLLBACK");
+    console.error(`[backlinks] first scan of ${docsRoot} failed:`, error);
+  }
+  return db;
+}
+
 export function getBacklinksDb(docsRoot: string): Promise<Database> {
   const key = canonicalDocsRoot(docsRoot);
   const cached = backlinksDbByDocsRoot.get(key);
   if (cached) return cached;
 
-  const pending = openBacklinksDb(docsRoot);
+  const pending = openFilledDb(docsRoot);
   backlinksDbByDocsRoot.set(key, pending);
   void pending.catch(() => {
     if (backlinksDbByDocsRoot.get(key) === pending) backlinksDbByDocsRoot.delete(key);
