@@ -83,6 +83,8 @@ const BUNDLES: Array<[string, string]> = [
   ["90-lab", "Lab"],
   ["91-stale-proposal", "StaleProposal"],
   ["92-mode", "Mode"],
+  ["93-title-nav", "TitleNav"],
+  ["94-title-mode", "TitleMode"],
 ];
 
 /**
@@ -188,6 +190,17 @@ async function showAiPanel() {
   await waitFor(() => {
     expect(document.querySelector('[data-annotation-targeting="true"] [data-block-id]')).toBeTruthy();
   });
+}
+
+/** Edits the page H1 and leaves it, as a user's title edit does. */
+function commitTitle(text: string) {
+  const title = document.querySelector(".docs-page-title") as HTMLElement;
+  title.textContent = text;
+  fireEvent.blur(title);
+}
+
+async function readDoc(path: string) {
+  return JSON.parse(await readFile(join(docsRoot, path, "doc.json"), "utf8"));
 }
 
 async function makeEditorDirty(getEditor: () => Editor | null, text: string) {
@@ -585,6 +598,24 @@ describe("page title edit", () => {
     // Restore for any later test that reuses the fixture list.
     const { setDocTitle } = await import("../data/api");
     await setDocTitle("80-rename", "Rename", (await getBundle("80-rename")).doc_hash);
+  });
+
+  it.each([
+    ["the page opens another doc", "93-title-nav", (view: { rerenderPath: (path: string) => void }) => view.rerenderPath("77-nav-target")],
+    ["the AI panel opens", "94-title-mode", () => fireEvent.click(screen.getByRole("button", { name: "Show AI panel" }))],
+  ] as const)("saves a title that waited for the body when %s", async (_when, path, leave) => {
+    let editor: Editor | null = null;
+    const view = await renderDocPage(path, { onEditorReady: (e) => (editor = e), autoSaveDelayMs: NEVER_AUTOSAVE_MS });
+    await makeEditorDirty(() => editor, "BODYMARK ");
+    commitTitle("Waited Title");
+    await settle();
+    expect((await readDoc(path)).title).not.toBe("Waited Title");
+    leave(view);
+
+    await waitFor(async () => expect(JSON.stringify(await readDoc(path))).toContain("BODYMARK"));
+    await waitFor(async () => expect((await readDoc(path)).title).toBe("Waited Title"));
+    expect(JSON.stringify(await readDoc(path))).toContain("BODYMARK");
+    expect(!!screen.queryByText(/Title change failed/)).toBe(false);
   });
 
   it("reverts on Escape and on empty or unchanged titles without touching disk", async () => {

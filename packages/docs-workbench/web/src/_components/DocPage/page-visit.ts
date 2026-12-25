@@ -33,6 +33,10 @@ export class DocPageVisit {
   /** The hash every page write carries. Undefined until the first load sets it. */
   expectedHash: string | undefined = undefined;
   private open = true;
+  /** The live editor's flush: null once the editor is gone. */
+  private readonly flushRef: { current: (() => Promise<void>) | null } = { current: null };
+  /** The newest body save: it settles after every save sent before it. */
+  private bodySaves: Promise<unknown> = Promise.resolve();
   private host: { readonly onEditorReady: DocEditorHost["onEditorReady"]; readonly host: DocEditorHost } | null = null;
 
   constructor(
@@ -45,9 +49,23 @@ export class DocPageVisit {
     this.open = false;
   }
 
+  // Stays async: awaits the editor's Promise flush and the saves it sent.
+  /** Resolves once the editor's pending edits have saved, also when the editor is already gone. */
+  async bodySettled(): Promise<void> {
+    await this.flushRef.current?.();
+    await this.bodySaves;
+  }
+
+  /** The editor's save route. */
+  readonly applyOps = (ops: DocOp[]): Promise<DocBlockSaveResult> => {
+    const save = this.saveOps(ops);
+    this.bodySaves = Promise.all([this.bodySaves, save]);
+    return save;
+  };
+
   // Stays async: the DocEditorHost contract is a Promise, which the editor's save session awaits.
   /** Saves an op batch through `/api/ops` with the visit's hash as precondition. */
-  readonly applyOps = async (ops: DocOp[]): Promise<DocBlockSaveResult> => {
+  private readonly saveOps = async (ops: DocOp[]): Promise<DocBlockSaveResult> => {
     try {
       // Every page write carries the hash it read. A save never goes out without one.
       const expectedHash = await this.waitForHash();
@@ -112,7 +130,7 @@ export class DocPageVisit {
     if (this.host === null || this.host.onEditorReady !== onEditorReady) {
       this.host = {
         onEditorReady,
-        host: { applyOps: this.applyOps, uploadAsset: this.uploadAsset, ...(onEditorReady ? { onEditorReady } : {}) },
+        host: { applyOps: this.applyOps, uploadAsset: this.uploadAsset, flushRef: this.flushRef, ...(onEditorReady ? { onEditorReady } : {}) },
       };
     }
     return this.host.host;
