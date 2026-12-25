@@ -172,6 +172,14 @@ test("a move refused for an excluded child page records nothing in the history",
   expect(await listDocVersions(root, "moved")).toEqual([]);
 });
 
+test("a move of a page into itself changes nothing", async () => {
+  const root = await setup();
+  const moved = await createDocsStore(root).moveDoc("guide", "guide/sub/new");
+  expect(await readdir(join(root, "guide"))).toEqual(["doc.json"]);
+  expect(await listDocVersions(root, "guide/sub/new")).toEqual([]);
+  expect(moved).toMatchObject({ ok: false, status: 400 });
+});
+
 test("a moved source outside the docs root is never copied into the history", async () => {
   const root = await setup();
   const outside = await mkdtemp(join(tmpdir(), "doc-history-source-")); roots.push(outside);

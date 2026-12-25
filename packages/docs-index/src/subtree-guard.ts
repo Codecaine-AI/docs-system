@@ -1,4 +1,4 @@
-import { isExcludedUnderDocsRoot } from "./paths";
+import { foldDocsPath, isExcludedUnderDocsRoot } from "./paths";
 import { checkDocsPath, docsFs, docsFsFailure, type DocsFsError } from "./safe-path";
 import { Effect, Schema } from "effect"
 
@@ -94,7 +94,8 @@ function listed(paths: string[]): string {
  * operation. `destination` is the folder's docs-root-relative destination for
  * a move or rename. Refuses with 409 when the subtree holds a record file and
  * 403 when the subtree holds an excluded path or would put a path under an
- * excluded one at the destination. A missing folder passes (the caller
+ * excluded one at the destination, and 400 when the destination is inside the
+ * folder. A missing folder passes (the caller
  * reports its own 404).
  */
 export async function guardWholeFolderOperation(
@@ -136,6 +137,10 @@ export const guardWholeFolderOperationEffect = Effect.fn("guardWholeFolderOperat
       findings.excludedAtDestination.push(destination);
     } else {
       destinationCanonical = target.canonicalRel;
+      // The rename refuses this too, but only after the caller made the destination's parent folders.
+      if (source.ok && foldDocsPath(target.canonicalRel).startsWith(`${foldDocsPath(source.canonicalRel)}/`)) {
+        return { ok: false, status: 400, detail: `Cannot ${options.operation} ${folder} into itself: ${destination}`, findings } satisfies Result as Result;
+      }
     }
   }
   const excludedAt = (base: string | undefined, suffix: string) =>
