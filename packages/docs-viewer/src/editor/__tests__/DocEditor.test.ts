@@ -1401,6 +1401,64 @@ describe("text a cell or an outline line has not written to the doc yet", () => 
     });
   }
 
+  it("unsaved text that a new version of the page replaces is set aside, and the user can take it back", async () => {
+    const paragraph = (text: string): DocDocument => ({
+      schemaVersion: 1,
+      id: "pending-text",
+      root: "root",
+      blocks: {
+        root: { id: "root", type: "paragraph", props: {}, children: ["p1"] },
+        p1: { id: "p1", type: "paragraph", props: {}, text: [{ insert: text }], children: [] },
+      },
+    });
+    const { container, rerender, editor } = await mountEditor({
+      document: paragraph("saved"),
+      autoSave: true,
+      autoSaveDelayMs: 60_000,
+      onApplyOps: async () => ({ ok: true }),
+    });
+    editor()!.commands.insertContentAt(1, "typed ");
+    await rerender({ document: paragraph("reverted") });
+    expect(editor()!.getText()).toContain("reverted");
+    await waitFor(() => expect(container.querySelector("[data-doc-editor-kept-draft]")).toBeTruthy());
+    fireEvent.click(Array.from(container.querySelectorAll("button")).find((button) => button.textContent === "Use my draft")!);
+    await waitFor(() => expect(editor()!.getText()).toContain("typed"));
+  });
+
+  it("a host that shows its saved page before the save returns gets no set-aside banner", async () => {
+    let page: DocDocument = {
+      schemaVersion: 1,
+      id: "echo",
+      root: "root",
+      blocks: {
+        root: { id: "root", type: "paragraph", props: {}, children: ["p1"] },
+        p1: { id: "p1", type: "paragraph", props: {}, text: [{ insert: "saved" }], children: [] },
+      },
+    };
+    let show = async (_document: DocDocument) => {};
+    let saves = 0;
+    const { container, rerender, editor } = await mountEditor({
+      document: page,
+      autoSave: true,
+      autoSaveDelayMs: 20,
+      onApplyOps: async (ops) => {
+        const applied = applyOps(page, ops);
+        if (!applied.ok) return { ok: false, stale: false, message: "refused" };
+        page = applied.doc;
+        await show(page);
+        saves += 1;
+        return { ok: true, doc: page };
+      },
+    });
+    show = (document) => rerender({ document });
+    editor()!.commands.insertContentAt(1, "typed ");
+    await waitFor(() => expect(saves).toBe(1));
+    await pause(20);
+    expect(JSON.stringify(page)).toContain("typed");
+    expect(editor()!.getText()).toContain("typed");
+    expect(container.querySelector("[data-doc-editor-kept-draft]")).toBeNull();
+  });
+
   it("typed cell text never overwrites a row that an outside edit put in its place", async () => {
     const { container, saves, rerender, editor } = await open(table([["x", "y"]]));
     await typeInCell(container, 0, "typed");

@@ -131,7 +131,7 @@ describe("DocPage", () => {
 
       s.send(Msg.RequestedUndoLastSave());
       expect(s.model.undoing).toBe(true);
-      s.resolve(UndoSave, Msg.SucceededUndoSave({ result: { ok: true }, changedIds: ["p1"] }));
+      s.resolve(UndoSave, Msg.SucceededUndoSave({ path: "guide", result: { ok: true }, changedIds: ["p1"] }));
       expect(s.model.lastPatch).toBeNull();
       expect(s.model.undoNotice).toBe("Undo applied.");
       expect(names(s)).toEqual(["LoadBundle", "WaitBeforeHighlightRelease", "WaitBeforeUndoNoticeClear"]);
@@ -152,6 +152,60 @@ describe("DocPage", () => {
         annotationsHash: null,
       }));
       expect(s.model.bundle?.hash).toBe("h3");
+    })));
+
+  test("story: text typed while an undo runs stays when the reverted page arrives", () =>
+    run(Effect.gen(function*() {
+      const visit = new DocPageVisit("guide", () => {});
+      const s = yield* opened(visit);
+      const saved = doc("Guide", "Hello there");
+      s.subscription('page-visit:"guide"', Msg.SavedOps({ path: "guide", doc: saved, hash: "h2", patchId: "patch-1", changedIds: [] }));
+      s.send(Msg.RequestedUndoLastSave());
+      s.resolve(UndoSave, Msg.SucceededUndoSave({ path: "guide", result: { ok: true }, changedIds: [] }));
+      s.send(Msg.ChangedEditorSaveState({ state: "dirty" }));
+
+      const load = s.pending.find((p) => p.command.name.endsWith("/LoadBundle"))!.command as unknown as { args: { intent: "refresh" } };
+      s.resolve(LoadBundle, Msg.SucceededLoadBundle({
+        path: "guide",
+        intent: load.args.intent,
+        submittedTitle: null,
+        doc: doc("Guide", "Hello"),
+        hash: "h3",
+        annotations: { schemaVersion: 1, annotations: [] },
+        annotationsHash: null,
+      }));
+      expect(s.model.bundle).toEqual({ doc: saved, hash: "h2" });
+      s.resolve(WaitBeforeUndoNoticeClear, Msg.CompletedWaitBeforeUndoNoticeClear());
+    })));
+
+  test("story: the answer of an undo from an earlier visit of the page keeps this visit's own undo", () =>
+    run(Effect.gen(function*() {
+      const visit = new DocPageVisit("guide", () => {});
+      const s = yield* opened(visit);
+      s.subscription('page-visit:"guide"', Msg.SavedOps({ path: "guide", doc: doc("Guide", "Hi"), hash: "h2", patchId: "patch-2", changedIds: [] }));
+      s.send(Msg.SucceededUndoSave({ path: "guide", result: { ok: true }, changedIds: ["p1"] }));
+      expect(s.model.lastPatch).toEqual({ patchId: "patch-2", changedIds: [] });
+      expect(s.model.undoNotice).toBeNull();
+      const load = s.pending.find((p) => p.command.name.endsWith("/LoadBundle"))!.command as unknown as { args: { intent: "refresh" } };
+      expect(load.args.intent as string).toBe("keepDraft");
+      s.resolve(LoadBundle, Msg.FailedLoadBundle({ path: "guide", intent: load.args.intent, submittedTitle: null, message: "offline" }));
+    })));
+
+  test("story: a refused undo keeps the patch, and an already undone one drops it", () =>
+    run(Effect.gen(function*() {
+      const visit = new DocPageVisit("guide", () => {});
+      const s = yield* opened(visit);
+      s.subscription('page-visit:"guide"', Msg.SavedOps({ path: "guide", doc: doc("Guide", "Hi"), hash: "h2", patchId: "patch-1", changedIds: [] }));
+      s.send(Msg.RequestedUndoLastSave());
+      s.resolve(UndoSave, Msg.SucceededUndoSave({ path: "guide", result: { ok: false, alreadyUndone: false, detail: "Draft in progress" }, changedIds: [] }));
+      expect(s.model.lastPatch).toEqual({ patchId: "patch-1", changedIds: [] });
+      expect(s.model.undoNotice).toBe("Draft in progress");
+      s.resolve(WaitBeforeUndoNoticeClear, Msg.CompletedWaitBeforeUndoNoticeClear());
+
+      s.send(Msg.RequestedUndoLastSave());
+      s.resolve(UndoSave, Msg.SucceededUndoSave({ path: "guide", result: { ok: false, alreadyUndone: true, detail: "Already undone." }, changedIds: [] }));
+      expect(s.model.lastPatch).toBeNull();
+      s.resolve(WaitBeforeUndoNoticeClear, Msg.CompletedWaitBeforeUndoNoticeClear());
     })));
 
   test("story: an edited title waits for the body save, and gives up when the body save fails", () =>
