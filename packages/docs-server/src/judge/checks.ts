@@ -9,7 +9,6 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
   {
     id: "judge.passive-necessary",
     version: 1,
-    model: "gpt-6-luna",
     appliesTo: ["paragraph", "list-item"],
     question: "Does this block use unnecessary passive voice where an active subject would be clearer?",
     problem: "Block uses unnecessary passive voice.",
@@ -27,7 +26,6 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
   {
     id: "judge.packed-bullet",
     version: 1,
-    model: "gpt-6-luna",
     appliesTo: ["list-item"],
     question: "Does this list item pack multiple unrelated ideas that should be split into separate bullets?",
     problem: "Bullet packs more than one idea.",
@@ -46,7 +44,6 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
     id: "judge.diagram-readable",
     // v2: also reads chart PNGs (appliesTo adds "chart"), with chart eval cases.
     version: 2,
-    model: "gpt-6-luna",
     appliesTo: ["canvas", "chart"],
     requiresImage: true,
     question: "Is this rendered diagram or chart unreadable due to overlapping labels or marks, clipped or truncated text, or illegible layout?",
@@ -79,7 +76,6 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
   {
     id: "judge.table-prose-duplication",
     version: 1,
-    model: "gpt-6-luna",
     appliesTo: ["structured-table"],
     question: "Does the surrounding prose repeat the exact row-by-row facts already listed in this structured table?",
     problem: "Surrounding prose duplicates rows already shown in the structured table.",
@@ -121,7 +117,6 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
   {
     id: "judge.table-wrong-block",
     version: 1,
-    model: "gpt-6-luna",
     appliesTo: ["structured-table"],
     question: "Should this structured table be a different typed block instead (state-shape for nested typed fields, file-tree for directory listings, or process-outline for sequential execution steps)?",
     problem: "Structured table holds content better represented by state-shape, file-tree, or process-outline.",
@@ -183,7 +178,6 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
   {
     id: "judge.code-wrong-block",
     version: 1,
-    model: "gpt-6-luna",
     appliesTo: ["code"],
     question: "Should this code block be a different typed block instead (file-tree for an ASCII directory tree, pseudocode for plain-word algorithm steps, or state-shape for a persisted-state JSON schema definition)?",
     problem: "Code block holds content better represented by file-tree, pseudocode, or state-shape.",
@@ -285,7 +279,6 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
   {
     id: "judge.state-shape-description-value",
     version: 1,
-    model: "gpt-6-luna",
     appliesTo: ["state-shape"],
     question: "Do any field descriptions in this State Shape merely restate the field name or type without adding a concrete fact (such as format, unit, default, constraint, null meaning, or owner)?",
     problem: "One or more State Shape field descriptions restate the field name instead of adding a concrete fact.",
@@ -510,7 +503,6 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
   {
     id: "judge.file-tree-note-value",
     version: 1,
-    model: "gpt-6-luna",
     appliesTo: ["file-tree", "file-explorer"],
     question: "Do any entry notes in this File Tree or File Explorer merely restate the file name, folder name, or change marker instead of stating what the file owns or does?",
     problem: "One or more tree entry notes restate the filename or change marker instead of stating the file's role.",
@@ -715,7 +707,6 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
   {
     id: "judge.html-visual-quality",
     version: 1,
-    model: "gpt-6-luna",
     appliesTo: ["html"],
     requiresImage: true,
     question: "Does this rendered HTML PNG have clipped or overlapping text, unreadable contrast, or a broken blank render?",
@@ -826,7 +817,6 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
   {
     id: "judge.process-outline-quality",
     version: 1,
-    model: "gpt-6-luna",
     appliesTo: ["process-outline"],
     question: "Does this Process Outline list vague abstract noun phrases instead of concrete actions, or describe a static category inventory with no execution order?",
     problem: "Process Outline uses vague abstract labels or a static taxonomy instead of ordered concrete actions.",
@@ -1131,7 +1121,6 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
   {
     id: "judge.interaction-surface-kind-and-examples",
     version: 1,
-    model: "gpt-6-luna",
     appliesTo: ["interaction-surface"],
     question: "Does any operation in this Interaction Surface mislabel its kind (marking a mutating operation as query, a pure read as action, or a regular call as event) or use placeholder or undefined variables in exampleCall instead of concrete literals?",
     problem: "One or more Interaction Surface operations have a mismatched kind or placeholder exampleCall arguments.",
@@ -1331,7 +1320,6 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
   {
     id: "judge.sequence-visual-quality",
     version: 1,
-    model: "gpt-6-luna",
     appliesTo: ["sequence"],
     requiresImage: true,
     question: "Does this rendered sequence diagram PNG have functional or clarity defects that structural lints miss: wrong arrow semantics (async -> answered by a return -->, or sync > used as a reply), merged outcomes before an alt branch (such as 200 or 409), code operators in guards, generic opaque participant names, plain-word joined calls on one arrow, or redundant notes that restate arrows or hide branch conditions?",
@@ -1430,7 +1418,6 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
   {
     id: "judge.pseudocode-fidelity-and-clarity",
     version: 1,
-    model: "gpt-6-luna",
     appliesTo: ["pseudocode"],
     question: "Is this pseudocode block either verbatim source-language boilerplate (imports, type signatures, try/catch blocks, class definitions that belong in a code block) or unstructured prose narration with no algorithm steps or branch structure?",
     problem: "Pseudocode block contains verbatim source boilerplate (use code) or unstructured prose narration instead of condensed algorithm steps.",
@@ -1629,7 +1616,6 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
   {
     id: "judge.image-alt-quality",
     version: 1,
-    model: "gpt-6-luna",
     appliesTo: ["image", "image-grid"],
     question: "Does any image alt text in this block fail to describe what the image shows by using a raw filename, an empty filler phrase like 'Image showing the UI', or a bare label copied verbatim from a heading or caption?",
     problem: "Image alt text is a filename, filler phrase, or bare label instead of a factual visual description.",
@@ -1785,7 +1771,6 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
   {
     id: "judge.stack-boundary-and-detail",
     version: 1,
-    model: "gpt-6-luna",
     appliesTo: ["stack"],
     question: "In this stack block, does any boundary rule describe a layer's output or generic action instead of stating a restriction or required interface (excluding 1 to 2 word stub labels), OR does any node detail merely restate its node name without adding a concrete fact such as a file path, export, or runtime role?",
     problem: "A stack boundary rule states a layer output instead of a restriction or required interface, or a node detail merely restates its name.",
@@ -2049,7 +2034,6 @@ export const JUDGE_CHECKS: readonly JudgeCheck[] = [
   {
     id: "judge.shape-in-prose",
     version: 1,
-    model: "gpt-6-luna",
     appliesTo: ["paragraph", "list-item"],
     question: `Does this prose block (or its surrounding sibling bullet run) spell out a clear structured shape that belongs in a typed block from the block-choice map (${formatShapeInProseCatalog()}) rather than short orientation prose or a plain list of facts?`,
     problem: `Prose or sibling bullets spell out a structured shape that belongs in a typed block from the block-choice map (${formatTypedBlockList()}).`,

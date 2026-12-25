@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { GuardrailId, VerifyInput } from "../types";
 import { finding, recordingJudge, recordingVerifier, rewrite } from "./fixtures";
-import { needsReview, verifyRewrite } from "./index";
+import { verifyRewrite } from "./index";
 
 const ORDER: GuardrailId[] = [
   "tokens",
@@ -85,6 +85,5 @@ describe("verifyRewrite", () => {
     const verdict = await verifyRewrite(GOOD, judge, name === "there is no verifier" ? undefined : recordingVerifier("same"));
     expect(verdict.accepted).toBe(false);
     expect(failed(verdict.checks)).toEqual([check]);
-    expect(needsReview(verdict)).toBe(false);
   });
 });

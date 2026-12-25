@@ -36,11 +36,6 @@ export const codecaineSecretEffect = Effect.fn("codecaineSecret")(function* (nam
   return value === undefined ? undefined : Redacted.make(value);
 });
 
-/** One variable. The process env wins. The file is read at call time, so a new key needs no restart. */
-function codecaineEnv(name: string): string | undefined {
-  return Effect.runSync(withProcessEnv(codecaineEnvEffect(name)));
-}
-
 /** One process env variable, with no env file fallback. Undefined when unset or empty. */
 export function processEnv(name: string): string | undefined {
   return Effect.runSync(withProcessEnv(Config.String(name).pipe(Config.option, Effect.map(Option.getOrUndefined))));
@@ -86,11 +81,6 @@ function withV1(configured: string): string {
   }
 }
 
-/** tokenGatewayUrlEffect against the process env as it is now. */
-function tokenGatewayUrl(): string {
-  return Effect.runSync(withProcessEnv(tokenGatewayUrlEffect()));
-}
-
 /** The gateway key: TOKEN_GATEWAY_API_KEY, else the first existing key file under the home directory, trimmed. */
 export const tokenGatewayKeyEffect = Effect.fn("tokenGatewayKey")(function* () {
   const fromEnv = yield* codecaineSecretEffect("TOKEN_GATEWAY_API_KEY");
@@ -109,9 +99,4 @@ function keyFromFiles(): string | undefined {
     }
   }
   return undefined;
-}
-
-/** tokenGatewayKeyEffect against the process env as it is now. */
-function tokenGatewayKey(): string | undefined {
-  return Effect.runSync(withProcessEnv(tokenGatewayKeyEffect()));
 }

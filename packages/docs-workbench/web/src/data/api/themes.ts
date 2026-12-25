@@ -9,26 +9,12 @@ import { Effect, Schema } from "effect"
 /** The reserved id of the shared theme every project renders when the host supports it. */
 export const GLOBAL_THEME_ID = "global";
 
-const ThemeListEntry = Schema.Struct({
-  id: Schema.mutableKey(Schema.String),
-  name: Schema.mutableKey(Schema.String),
-  global: Schema.mutableKey(Schema.optionalKey(Schema.Boolean))
-})
-type ThemeListEntry = typeof ThemeListEntry.Type
-
 export const ThemeWirePayload = Schema.Struct({
   id: Schema.mutableKey(Schema.String),
   manifest: Schema.mutableKey(Schema.Record(Schema.String, Schema.mutableKey(Schema.Unknown))),
   components: Schema.mutableKey(Schema.Record(Schema.String, Schema.mutableKey(Schema.Record(Schema.String, Schema.mutableKey(Schema.Unknown)))))
 })
 export type ThemeWirePayload = typeof ThemeWirePayload.Type
-
-// Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
-/** Repo themes/ catalogue; a static export has one snapshot but no selectable catalogue. */
-async function getThemes(): Promise<{ themes: ThemeListEntry[] }> {
-  if (IS_STATIC) return { themes: [] };
-  return fetchJson(`api/themes`);
-}
 
 /**
  * The repo theme behind the style rail's baseline. A static export has no
@@ -40,11 +26,6 @@ async function getThemes(): Promise<{ themes: ThemeListEntry[] }> {
  */
 export const getThemeEffect = (id: string) =>
   fetchJsonEffect<{ theme: ThemeWirePayload }>(IS_STATIC ? `data/theme.json` : `api/themes/${encodeURIComponent(id)}`);
-
-/** Promise facade of getThemeEffect; rejects with ApiError. */
-function getTheme(id: string): Promise<{ theme: ThemeWirePayload }> {
-  return Effect.runPromise(getThemeEffect(id));
-}
 
 // ---------------------------------------------------------------------------
 // Code themes — the central code style (docs-server code-themes.ts)

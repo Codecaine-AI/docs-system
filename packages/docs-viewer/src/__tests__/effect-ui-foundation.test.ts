@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import type { DocBlock } from "@codecaine-ai/docs-model/doc-schema"
-import { DocsMdxBlock, type DocsMdxParsedBlock } from "../components/base"
+import { DocsMdxBlock } from "../components/base"
 import { DescribedName } from "../components/described-name"
 import { DisclosureChevron } from "../components/disclosure"
 import { ChipBreaks, ListChipBreaks, MonoBreaks, WHOLE_CHIP_CLASSES } from "../components/mono-breaks"
@@ -10,7 +10,7 @@ import { Maximize2Icon } from "../effect-ui/icons"
 import { mountView, viewHtml } from "../effect-ui/testing/mount"
 import type { DocBlockRenderContext } from "../render/block-registry"
 import { DeltaSpans } from "../render/delta-spans"
-import { El, InvalidBlockPlaceholder, mdxAdapterDescriptor, parsedMdxAdapterDescriptor } from "../render/descriptor-helpers"
+import { El, InvalidBlockPlaceholder, mdxAdapterDescriptor } from "../render/descriptor-helpers"
 import { CanvasEmbedUnavailable, SequenceEmbedUnavailable } from "../render/embed-unavailable"
 import { MarkdownContent } from "../render/markdown"
 import { Button } from "../ui/button"
@@ -203,9 +203,6 @@ describe("descriptor helpers", () => {
         context.renderMarkdown(h, parsed.data.body),
         parsed.data.nested === undefined ? null : h.footer.children(parsed.data.nested as string),
       )
-    parse(input: { attrs: Record<string, string>; body: string }): DocsMdxParsedBlock<{ body: string }> | null {
-      return input.body === "" ? null : { tag: this.tag, type: this.type, targetKind: this.targetKind, sourceId: input.attrs["id"] ?? null, data: { body: input.body } }
-    }
   }
 
   test("mdxAdapterDescriptor draws the block in its own element, with its children after it or nested in it", async () => {
@@ -220,13 +217,6 @@ describe("descriptor helpers", () => {
       '<div id="block:b1" data-doc-block="callout" data-block-id="b1" data-docs-target="true" data-docs-target-type="callout"><aside data-source="b1"><p>Hello <strong>there</strong></p><footer><i>c1</i></footer></aside></div>',
     )
     expect(plain.label).toBe("Note")
-  })
-
-  test("parsedMdxAdapterDescriptor shows the placeholder for a body that does not parse", async () => {
-    const descriptor = parsedMdxAdapterDescriptor({ type: "callout", block: new Note(), bodyHint: "Body: text." })
-    expect(descriptor.agentDescription).toBe("A note. Body: text.")
-    expect(await viewHtml((h) => descriptor.render(h, block({ text: [{ insert: "ok" }] }), ctx))).toContain('<aside data-source="b1"><p>ok</p></aside>')
-    expect(await viewHtml((h) => descriptor.render(h, block(), ctx))).toContain("Invalid Note block")
   })
 })
 

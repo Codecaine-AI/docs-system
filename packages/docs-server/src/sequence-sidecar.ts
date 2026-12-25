@@ -136,18 +136,6 @@ export async function loadSequenceSidecarByDocPath(
   };
 }
 
-/** The wire shape the doc-relative sequence read/save routes use. */
-export function sequenceSidecarResponse(loaded: SequenceSidecarByDocPathLoadResult) {
-  return {
-    path: loaded.docPath,
-    document_path: `docs/${loaded.docPath}`,
-    sequence_path: loaded.sequenceRelPath,
-    sequence_document_path: `docs/${loaded.sequenceRelPath}`,
-    content_hash: loaded.sequenceContentHash,
-    sequence: loaded.sequence,
-  };
-}
-
 // Stays async: refusals are a returned result; one atomic write whose I/O error rejects unchanged.
 async function writeSequenceSidecarFile(
   docsRoot: string,

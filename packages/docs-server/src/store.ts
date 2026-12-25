@@ -2,7 +2,7 @@ import { listDocHistory, restoreDocVersion, type ListDocHistoryResult, type Rest
 import { manageFiles, restoreManagedFiles, listManagedAssets, type ManageFilesInput } from "./manage-files";
 import { addStoreLockWait } from "./call-timing";
 import { randomUUID } from "node:crypto";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import type { AnnotationsDocument } from "@codecaine-ai/docs-model/annotations-schema";
 
 import type { DocOp } from "@codecaine-ai/docs-model/doc-ops";

@@ -1,6 +1,6 @@
 import type { Html } from "@effect/ui/html";
 import type { DocView } from "../effect-ui/view";
-import type { DocsMdxBlock, DocsMdxParsedBlock } from "../components/base";
+import type { DocsMdxBlock } from "../components/base";
 import type { DeltaSpan, DocBlock, DocBlockType } from "@codecaine-ai/docs-model/doc-schema";
 import { deltaToPlainTextInline, wrapMarkdownMarks } from "@codecaine-ai/docs-model/delta-markdown";
 import type { DocBlockDescriptor, DocBlockRenderContext } from "./block-registry";
@@ -131,57 +131,6 @@ export function mdxAdapterDescriptor(options: MdxAdapterOptions): DocBlockDescri
       return h.div.key(block.id).attrs(blockAttrs(block)).children(
         rendered,
         options.nestChildren ? null : children,
-      );
-    },
-  };
-}
-
-type ParseableDocsMdxBlock = DocsMdxBlock<any> & {
-  parse(input: {
-    tag: string;
-    attrs: Record<string, string>;
-    body: string;
-    source: string;
-  }): DocsMdxParsedBlock<any> | null;
-};
-
-type ParsedMdxAdapterOptions = {
-  type: DocBlockType;
-  block: ParseableDocsMdxBlock;
-  bodyHint: string;
-};
-
-export function parsedMdxAdapterDescriptor(
-  options: ParsedMdxAdapterOptions,
-): DocBlockDescriptor {
-  const mdxBlock = options.block;
-  return {
-    type: options.type,
-    targetKind: mdxBlock.targetKind,
-    label: mdxBlock.label,
-    agentDescription: `${mdxBlock.agentDescription} ${options.bodyHint}`,
-    patchOps: TEXT_OPS,
-    render: (h, block, ctx) => {
-      const body = deltaToMarkdown(block.text);
-      const attrs: Record<string, string> = {};
-      for (const [key, value] of Object.entries(block.props)) {
-        if (
-          typeof value === "string" ||
-          typeof value === "number" ||
-          typeof value === "boolean"
-        ) {
-          attrs[key] = String(value);
-        }
-      }
-      attrs["id"] = block.id;
-      const parsed = mdxBlock.parse({ tag: mdxBlock.tag, attrs, body, source: body });
-      if (!parsed) {
-        return InvalidBlockPlaceholder(h, block, ctx, mdxBlock.label);
-      }
-      const rendered = mdxBlock.render(h, parsed, { renderMarkdown: ctx.renderMarkdown });
-      return h.div.key(block.id).attrs(blockAttrs(block)).children(
-        rendered,
-        ctx.renderChildren(h, block),
       );
     },
   };

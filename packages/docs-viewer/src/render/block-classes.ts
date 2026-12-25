@@ -207,9 +207,6 @@ export const CARD_BASE_CLASSES =
 export const CARD_TONE_PRIMARY_CLASSES =
   "border-l-[color:var(--docs-callout-info-accent,#0b6e99)]";
 
-/** Decision-tone card — the same neutral card (kept for API compatibility). */
-export const CARD_TONE_DECISION_CLASSES = CARD_TONE_PRIMARY_CLASSES;
-
 /** Card container for the callout block type in the editor (semanticNode). */
 export const SEMANTIC_CARD_CLASSES = `${CARD_BASE_CLASSES} ${CARD_TONE_PRIMARY_CLASSES}`;
 

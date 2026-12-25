@@ -946,14 +946,6 @@ export function executeTreeOpEffect(
   }
 }
 
-/** Executes a positioned change-set tree op; `position` is ordering metadata only. */
-export async function executeTreeOp(
-  docsRoot: string,
-  op: DocChangeSetTreeOp & { position: number },
-): Promise<ExecuteTreeOpResult> {
-  return Effect.runPromise(executeTreeOpEffect(docsRoot, op));
-}
-
 /** Replays one inverse. Move-back residual rewrite failures remain visible to the caller. Never fails: errors are results. */
 export const replayTreeOpInverseEffect = Effect.fn("replayTreeOpInverse")(function* (
   docsRoot: string,

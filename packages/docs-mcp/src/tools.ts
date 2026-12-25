@@ -4,7 +4,7 @@ import { Data, Effect } from "effect";
 import { mutateTree } from "./tree-tools";
 import { createHash, randomUUID } from "node:crypto";
 import { readFileSync, realpathSync, statSync } from "node:fs";
-import { dirname, relative, resolve, sep } from "node:path";
+import { dirname, resolve, sep } from "node:path";
 import { Type, type TObject, type TSchema } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
 import {
@@ -38,7 +38,7 @@ import {
   resolveSequenceSidecarRelativePath, resolveSequenceSidecarRootRelativePath,
 } from "@codecaine-ai/docs-server/confine";
 import {
-  blockingFindings, canvasFindings, installedSequenceLinter, sequenceFindings, sequenceLintFindings,
+  blockingFindings, canvasFindings, installedSequenceLinter, sequenceLintFindings,
   sequenceStructuralFindings, type ComponentFinding, type SequenceLinter,
 } from "@codecaine-ai/docs-server/component-lints";
 import { RENDER_IMAGE_MAX_BYTES, createDefaultRenderRegistry, type RenderRegistry } from "@codecaine-ai/docs-server/render-registry";
@@ -609,7 +609,6 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
     result: Record<string, any>,
     findings: ComponentFinding[],
     options: {
-      blocking?: boolean;
       images?: DocsToolContent[];
       extraIssues?: readonly Issue[];
       extraTouchedBlocks?: readonly string[];
@@ -619,7 +618,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
     } = {},
   ) {
     const rawIssues = [
-      ...(options.blocking === false ? [] : blockingFindings(findings).map((f) => componentFindingToIssue(f, blockId))),
+      ...blockingFindings(findings).map((f) => componentFindingToIssue(f, blockId)),
       ...(options.extraIssues ?? []),
     ];
     const pageKey = options.project ? baselineKey(options.project, path) : normalizeBundlePath(path);
@@ -1132,7 +1131,6 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
             }
           }
           return componentApplied(store, args.path, args.blockId, read.doc_hash, rest, seqErrors, {
-            blocking: true,
             images,
             extraIssues: judgeBlocking,
             completedJudgeChecks: seqCompletedJudgeChecks,
@@ -1174,7 +1172,6 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
           ? [{ type: "text", text: `block: ${args.blockId}` }, { type: "image", data: canvasImage.data, mimeType: canvasImage.mimeType }]
           : undefined;
         return componentApplied(store, args.path, args.blockId, read.doc_hash, result, findings, {
-          blocking: true,
           images: canvasImages,
           extraIssues: flushedJudgeBlocking,
           extraTouchedBlocks: flushedCanvas,

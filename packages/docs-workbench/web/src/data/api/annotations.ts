@@ -4,21 +4,12 @@ import type {
   AnnotationsDocument,
   DocAnnotation,
 } from "@codecaine-ai/docs-model/annotations-schema";
-import { fetchJson, postJson, assertWritable, bundlePathOf } from "./http";
+import { postJson, assertWritable, bundlePathOf } from "./http";
 import { getSessionId } from "../session";
 
 // ---------------------------------------------------------------------------
 // Annotations (serve only)
 // ---------------------------------------------------------------------------
-
-// Port note (S-STRUCT): AnnotationsPayload stays a TypeScript type: it uses the imported type AnnotationsDocument.
-type AnnotationsPayload = { annotations: AnnotationsDocument; hash: string | null };
-
-// Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
-async function getAnnotations(path: string): Promise<AnnotationsPayload> {
-  assertWritable("Loading annotations");
-  return fetchJson(`api/annotations?path=${encodeURIComponent(bundlePathOf(path))}`);
-}
 
 // Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
 export async function addAnnotation(
