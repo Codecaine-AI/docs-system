@@ -827,6 +827,36 @@ describe("draft-lock lifecycle (TG9.3)", () => {
   });
 });
 
+it.each([
+  ["Backspace at the start of a callout", "Backspace", { type: "callout" as const, props: { tone: "risk", title: "T" } }, "Body"],
+  ["Enter in an empty list item", "Enter", { type: "list-item" as const, props: { legacy: true } }, ""],
+])("%s saves a paragraph without the old block's props", async (_title, key, block, text) => {
+  let stored: DocDocument = {
+    schemaVersion: 1,
+    id: "page",
+    root: "root",
+    blocks: {
+      root: { id: "root", type: "paragraph", props: {}, children: ["b"] },
+      b: { id: "b", ...block, text: [{ insert: text }], children: [] },
+    },
+  };
+  const flushRef: EditorOptions["flushRef"] = { current: null };
+  const onApplyOps = async (ops: DocOp[]) => {
+    const applied = applyOps(stored, ops);
+    if (!applied.ok) return { ok: false as const, stale: false, message: JSON.stringify(applied.issues) };
+    stored = applied.doc;
+    return { ok: true as const, doc: stored };
+  };
+  const view = await mountEditor({ document: stored, onApplyOps, flushRef });
+  view.editor()!.commands.setTextSelection(2);
+  fireEvent.keyDown(view.editor()!.view.dom, { key });
+  await flushRef.current!();
+
+  const [saved] = stored.blocks.root!.children;
+  expect(stored.blocks[saved!]!.type).toBe("paragraph");
+  expect(stored.blocks[saved!]!.props).toEqual({});
+});
+
 /**
  * Auto-save (Notion-style hosts): the debounce loop, the Save-row removal,
  * save-state reporting, the seq-counter reschedule for edits typed during an
