@@ -78,6 +78,7 @@ const BUNDLES: Array<[string, string]> = [
   ["76-nav", "Nav"],
   ["80-rename", "Rename"],
   ["77-nav-target", "NavTarget"],
+  ["78-nav-saving", "NavSaving"],
   ["80-undo", "Undo"],
   ["90-lab", "Lab"],
   ["91-stale-proposal", "StaleProposal"],
@@ -518,6 +519,44 @@ describe("edit mode save loop", () => {
       HTMLElement.prototype.animate = originalAnimate;
     }
   });
+});
+
+it("edits typed during a save still land when the user leaves before that save returns", async () => {
+  let editor: Editor | null = null;
+  const view = await renderDocPage("78-nav-saving", { onEditorReady: (e) => (editor = e), autoSaveDelayMs: NEVER_AUTOSAVE_MS });
+  await makeEditorDirty(() => editor, "ONEMARK ");
+
+  // Hold the first save's response: the server has the edit, the page does not know yet.
+  const liveFetch = globalThis.fetch;
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  let held = false;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const response = await liveFetch(input, init);
+    if (!held && String(input).includes("api/ops")) {
+      held = true;
+      await gate;
+    }
+    return response;
+  }) as typeof fetch;
+  try {
+    pressSaveShortcut();
+    await waitFor(() => expect(held).toBe(true));
+    const outgoing = editor!;
+    outgoing.commands.insertContentAt(1, "TWOMARK ");
+    view.rerenderPath("77-nav-target");
+    await waitFor(() => expect(screen.getByText("Hello from NavTarget")).toBeTruthy());
+    await waitFor(() => expect(outgoing.isDestroyed).toBe(true));
+    release();
+    await waitFor(async () => {
+      const raw = await readFile(join(docsRoot, "78-nav-saving", "doc.json"), "utf8");
+      for (const text of ["TWOMARK", "ONEMARK", "Hello from NavSaving"]) expect(raw).toContain(text);
+    });
+    expect(screen.getByText("Hello from NavTarget")).toBeTruthy();
+  } finally {
+    release();
+    globalThis.fetch = liveFetch;
+  }
 });
 
 describe("page title edit", () => {

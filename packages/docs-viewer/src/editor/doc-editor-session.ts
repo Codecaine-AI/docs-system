@@ -839,11 +839,25 @@ export class DocEditorSession implements RegisteredEditor {
    * Ends the session when its Mount's Scope closes: the auto-save flush
    * (fire-and-forget, skipped while paused: flushing into a known 409/423 can
    * only re-fail), the lock release when the doc was still dirty, then the
-   * editor itself.
+   * editor itself. With a save in flight, the flush waits for it: only then
+   * are the baseline and the host's page hash the ones the server has.
    */
   destroy(): void {
     if (this.destroyed) return;
     this.cancelPendingAutoSave();
+    if (this.inFlightSave) void this.inFlightSave.then(() => this.flushAtEnd());
+    else this.flushAtEnd();
+    this.destroyed = true;
+    this.acquireToken++;
+    if (this.heartbeat !== null) clearInterval(this.heartbeat);
+    this.heartbeat = null;
+    this.view?.removeEventListener("beforeunload", this.onBeforeUnload);
+    if (this.input.host.flushRef?.current === this.flush) this.input.host.flushRef.current = null;
+    this.editor.destroy();
+  }
+
+  /** The last flush and lock release. It reads `pmDoc`, because the editor can be gone by now. */
+  private flushAtEnd(): void {
     if (this.input.autoSave && !this.paused() && this.pmDoc) {
       try {
         const currentDoc = pmToDoc(this.pmDoc.toJSON() as PMNode, this.baseDoc, makeBlockId);
@@ -854,12 +868,5 @@ export class DocEditorSession implements RegisteredEditor {
       }
     }
     if (this.dirty) this.release();
-    this.destroyed = true;
-    this.acquireToken++;
-    if (this.heartbeat !== null) clearInterval(this.heartbeat);
-    this.heartbeat = null;
-    this.view?.removeEventListener("beforeunload", this.onBeforeUnload);
-    if (this.input.host.flushRef?.current === this.flush) this.input.host.flushRef.current = null;
-    this.editor.destroy();
   }
 }

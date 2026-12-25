@@ -55,10 +55,12 @@ export class DocPageVisit {
         return { ok: false, stale: false, message: "The page has not loaded yet. Your edits are kept." };
       }
       const response = await applyDocOps(this.path, ops, expectedHash);
+      // The visit's own save moved the page to this hash. A closed visit needs
+      // it too: the outgoing editor can still flush edits typed during the save.
+      this.expectedHash = response.hash;
       // A late response from an unmount flush must not clobber the state
-      // (bundle, hash, undo ledger) of a doc the page has since navigated to.
+      // (bundle, undo ledger) of a doc the page has since navigated to.
       if (this.open) {
-        this.expectedHash = response.hash;
         this.report({
           path: this.path,
           doc: response.doc,
