@@ -24,6 +24,7 @@ import type { DocsChangeEvent } from "./docs-events";
 import { hasActiveSiblingProposal } from "./proposal-ops";
 import {
   GLOBAL_THEME_ID,
+  isRecord,
   isValidThemeId,
   listThemes,
   readRepoTheme,
@@ -505,9 +506,14 @@ export function createDocsRoutes(
         set.status = 400;
         return { detail: "Theme id must be a lowercase slug ([a-z0-9-], max 64 chars)." };
       }
-      if (typeof payload.manifest !== "object" || payload.manifest === null) {
+      if (!isRecord(payload.manifest)) {
         set.status = 400;
         return { detail: "Theme manifest must be an object." };
+      }
+      const components = payload.components ?? {};
+      if (!isRecord(components) || !Object.values(components).every(isRecord)) {
+        set.status = 400;
+        return { detail: "Theme components must be an object with one token object per component." };
       }
       const root = themesRootForId(payload.id, themesRoot, globalThemesRoot);
       if (!root) {
@@ -518,8 +524,8 @@ export function createDocsRoutes(
       }
       await writeRepoTheme(root, {
         id: payload.id,
-        manifest: payload.manifest as Record<string, unknown>,
-        components: (payload.components ?? {}) as Record<string, Record<string, unknown>>,
+        manifest: payload.manifest,
+        components: components as Record<string, Record<string, unknown>>,
       });
       set.status = 201;
       return { theme: await readRepoTheme(root, payload.id) };
