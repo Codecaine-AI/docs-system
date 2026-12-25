@@ -38,6 +38,8 @@ export type OutlineEditingState = {
   readonly blockProps: Record<string, unknown>;
   readonly focusedPath: StepPath | null;
   readonly range: LineRange | null;
+  /** Counts the undos and redos asked for in the outline. */
+  readonly historyRevision: number;
 };
 
 /**
@@ -646,7 +648,9 @@ export function attachOutlineEditing(
 
   return {
     rendered: (state) => {
-      if (state.blockProps !== attrProps) {
+      // An edit and its undo can both land before a render, which then draws the same props again.
+      const undone = inFlight.length > 0 && state.historyRevision !== rendered.historyRevision;
+      if (state.blockProps !== attrProps || undone) {
         attrProps = state.blockProps;
         const echo = inFlight.indexOf(state.blockProps);
         if (echo !== -1) {
@@ -657,12 +661,12 @@ export function attachOutlineEditing(
           // collaborator. Debounced text still in flight was typed against a
           // tree that no longer exists, so flushing it would silently clobber
           // the new one. Drop it; the island adopts the incoming text instead.
+          // So does an island whose own edit was undone before it was drawn.
+          const stale = pendingText !== null || inFlight.length > 0;
           inFlight = [];
           props = state.blockProps;
-          if (pendingText) {
-            clearPending();
-            report.droppedStaleText();
-          }
+          clearPending();
+          if (stale) report.droppedStaleText();
         }
       }
       rendered = state;

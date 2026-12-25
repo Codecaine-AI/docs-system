@@ -7,6 +7,7 @@ import sampleDoc from "@codecaine-ai/docs-model/fixtures/sample.doc.json";
 import { validateDocDocument, type DocDocument } from "@codecaine-ai/docs-model/doc-schema";
 import { applyOps, type DocOp } from "@codecaine-ai/docs-model/doc-ops";
 import type { AcquireDraftLockResult, DocsClient } from "../../client";
+import { ensureCellEditor } from "../../components/structured-table/editor/EditableCell";
 import type { DocEditorSaveState } from "../DocEditor";
 import { mountEditor, unmountAll, type EditorOptions } from "./doc-editor-harness";
 
@@ -1283,3 +1284,90 @@ for (const editDuringSave of [false, true]) {
     expect(batches[1]!.some(op => op.type === "insertBlock" && op.blockType === "heading")).toBe(false);
   });
 }
+
+/**
+ * A table cell and an outline line hold typed text for a short debounce before
+ * they write it to the editor's doc. These tests act inside that window.
+ */
+describe("text a cell or an outline line has not written to the doc yet", () => {
+  const docOf = (type: "structured-table" | "process-outline", props: Record<string, unknown>): DocDocument => ({
+    schemaVersion: 1,
+    id: "pending-text",
+    root: "root",
+    blocks: {
+      root: { id: "root", type: "paragraph", props: {}, children: ["b1"] },
+      b1: { id: "b1", type, props, children: [] },
+    },
+  });
+  const table = (rows: string[][]) => docOf("structured-table", { columns: ["A", "B"], rows });
+  const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+  const cellAt = (container: HTMLElement, index: number) =>
+    container.querySelectorAll<HTMLElement>('tbody [role="textbox"]')[index]!;
+  const lineAt = (container: HTMLElement, path: string) =>
+    container.querySelector<HTMLElement>(`[data-process-outline-step="${path}"]`)!;
+
+  const typeInCell = async (container: HTMLElement, index: number, text: string) => {
+    const cell = cellAt(container, index);
+    const editor = ensureCellEditor(cell)!;
+    editor.view.focus();
+    editor.commands.setContent({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] }, { emitUpdate: true });
+    return cell;
+  };
+  const typeInLine = async (container: HTMLElement, index: number, text: string) => {
+    fireEvent.mouseDown(lineAt(container, String(index)));
+    await waitFor(() => expect(lineAt(container, String(index)).getAttribute("data-process-outline-step-editing")).toBe("true"));
+    await pause(0);
+    const line = lineAt(container, String(index));
+    line.textContent = text;
+    fireEvent.input(line);
+    return line;
+  };
+  const blocks = [
+    {
+      name: "table cell",
+      document: table([["One", "Two"]]),
+      type: typeInCell,
+      textAt: (container: HTMLElement, index: number) => cellAt(container, index).textContent,
+      propsOf: (first: string, second: string) => ({ rows: [[first, second]] }),
+    },
+    {
+      name: "outline line",
+      document: docOf("process-outline", { steps: [{ text: "One" }, { text: "Two" }] }),
+      type: typeInLine,
+      textAt: (container: HTMLElement, index: number) => lineAt(container, String(index)).textContent,
+      propsOf: (first: string, second: string) => ({ steps: [{ text: first }, { text: second }] }),
+    },
+  ];
+
+  async function open(document: DocDocument, options: Partial<EditorOptions> = {}) {
+    const saves: DocOp[][] = [];
+    const mounted = await mountEditor({
+      document,
+      autoSave: true,
+      autoSaveDelayMs: 50,
+      onApplyOps: async (ops) => {
+        saves.push(ops);
+        return { ok: true };
+      },
+      ...options,
+    });
+    await waitFor(() => expect(mounted.container.querySelector('[role="textbox"], [data-process-outline-step]')).toBeTruthy());
+    await pause(0);
+    return { ...mounted, saves };
+  }
+
+  for (const block of blocks) {
+    it(`${block.name}: an undo right after typing leaves nothing for the next edit to write back`, async () => {
+      const { container, saves } = await open(block.document);
+      const target = await block.type(container, 1, "typed");
+      await pause(20);
+      fireEvent.keyDown(target, { key: "z", ctrlKey: true });
+      await pause(50);
+      const undone = block.textAt(container, 1);
+      await block.type(container, 0, "First");
+      await waitFor(() => expect(saves.length).toBeGreaterThan(0));
+      expect(saves.at(-1)).toMatchObject([{ type: "updateBlock", props: block.propsOf("First", "Two") }]);
+      expect(undone).toBe("Two");
+    });
+  }
+});

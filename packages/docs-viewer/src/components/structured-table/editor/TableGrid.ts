@@ -75,8 +75,8 @@ export const TableGridEvents = UiSchema.TaggedEnum({
  */
 const AttachCellEditors = Mount.makeStream(
   "AttachCellEditors",
-  { args: { data: TableDataValue } },
-  (table: HTMLTableElement, { data }, changes) =>
+  { args: { data: TableDataValue, historyRevision: Schema.Number } },
+  (table: HTMLTableElement, { data, historyRevision }, changes) =>
     Stream.callback<TableGridMessage>((queue) =>
       Effect.gen(function*() {
         const send = (message: TableGridMessage) => void Queue.offerUnsafe(queue, message);
@@ -93,10 +93,16 @@ const AttachCellEditors = Mount.makeStream(
           ),
           (editors) => Effect.sync(() => editors.destroy()),
         );
+        let revision = historyRevision;
         // `changes` starts with the args the editors were attached with.
         yield* changes.pipe(
           Stream.drop(1),
-          Stream.runForEach((next) => Effect.sync(() => editors.sync(next.data))),
+          Stream.runForEach((next) =>
+            Effect.sync(() => {
+              editors.sync(next.data, next.historyRevision !== revision);
+              revision = next.historyRevision;
+            })
+          ),
           Effect.forkScoped,
         );
       })
@@ -106,6 +112,8 @@ const AttachCellEditors = Mount.makeStream(
 const TableGridProps = Schema.Struct({
   data: TableDataValue,
   editable: Schema.Boolean,
+  /** Counts the undos and redos asked for in a cell: a new one makes the cells take `data` again. */
+  historyRevision: Schema.optionalKey(Schema.Number),
   /** The block title: never drawn, it names the table for assistive tech. */
   ariaLabel: Schema.optionalKey(Schema.String),
 });
@@ -199,7 +207,7 @@ export const TableGrid = TableGridDef.make({
     PressedRedo: ($) => $.emit(TableGridEvents.RequestedRedo()),
   },
   view: (h, model) => {
-    const { data, editable, ariaLabel } = h.props;
+    const { data, editable, ariaLabel, historyRevision = 0 } = h.props;
     const cellKinds = tableCellKinds(data.rows, data.columns.length);
     const fits = tableColumnFits(data.rows, data.columns.length, cellKinds);
     const lastCol = data.columns.length - 1;
@@ -216,7 +224,7 @@ export const TableGrid = TableGridDef.make({
         MeasureTableOverflow().pipe(Mount.map((overflowing) => TableGridMessage.MeasuredOverflow({ overflowing }))),
       )
       .children(
-        (editable ? table.onMount(AttachCellEditors({ data })) : table).children(
+        (editable ? table.onMount(AttachCellEditors({ data, historyRevision })) : table).children(
           // The header row is the block grip's anchor; body rows own the row
           // pills, so the grip hides over them (editor/views/drag-handle.ts).
           h.thead.class(TABLE_HEAD_CLASSES).children(

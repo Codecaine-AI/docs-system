@@ -327,8 +327,11 @@ export interface CellEditorEvents {
 
 /** The cell editors of one table, as `attachCellEditors` returns them. */
 export interface CellEditors {
-  /** Follows new table data: idle cells redraw, clean live cells take the new value, new cells join, gone cells go. */
-  readonly sync: (data: TableData) => void;
+  /**
+   * Follows new table data: idle cells redraw, clean live cells take the new value, new cells join, gone cells go.
+   * `afterHistory` says an undo or redo ran: a cell that holds a value the data lacks takes the data's.
+   */
+  readonly sync: (data: TableData, afterHistory?: boolean) => void;
   readonly flush: () => FlushedCellEdit | null;
   readonly destroy: () => void;
 }
@@ -513,8 +516,9 @@ class Cell {
    * moves and undo/redo may legitimately change its value out from under it,
    * so sync the editor anyway and drop the caret at the end of the new text.
    */
-  receive(value: TableCell) {
-    if (value === this.given) return;
+  receive(value: TableCell, force: boolean) {
+    // A commit that an undo reverted before it was drawn leaves the given value as it was, and this cell's ahead of it.
+    if (value === this.given && (!force || (!this.editor && value === this.value))) return;
     this.given = value;
     const previousCommitted = this.value;
     this.value = value;
@@ -525,7 +529,7 @@ class Cell {
     }
     const current = pmDocToTableCell(editor.getJSON() as PMNode);
     if (tableCellEquals(current, value)) return;
-    if (editor.view.hasFocus() && !tableCellEquals(current, previousCommitted)) return;
+    if (!force && editor.view.hasFocus() && !tableCellEquals(current, previousCommitted)) return;
     this.clearPending();
     const wasFocused = editor.view.hasFocus();
     editor.commands.setContent(tableCellToPMDoc(value) as unknown as Record<string, unknown>, {
@@ -627,7 +631,7 @@ export function attachCellEditors(
   const valueAt = (data: TableData, row: number, col: number): TableCell =>
     (row === HEADER_ROW ? data.columns[col] : data.rows[row]?.[col]) ?? "";
 
-  const sync = (data: TableData) => {
+  const sync = (data: TableData, afterHistory = false) => {
     grid.data = data;
     const seen = new Set<HTMLElement>();
     const visit = (box: Element, row: number, col: number) => {
@@ -637,7 +641,7 @@ export function attachCellEditors(
       const known = byElement.get(found.element);
       if (known) {
         known.move(row, col);
-        known.receive(valueAt(data, row, col));
+        known.receive(valueAt(data, row, col), afterHistory);
         return;
       }
       const cell = new Cell(found.element, found.wrapper, row, col, valueAt(data, row, col), grid);
