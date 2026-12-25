@@ -85,6 +85,7 @@ const BUNDLES: Array<[string, string]> = [
   ["92-mode", "Mode"],
   ["93-title-nav", "TitleNav"],
   ["94-title-mode", "TitleMode"],
+  ["95-nav-title", "NavSaving"],
 ];
 
 /**
@@ -534,9 +535,12 @@ describe("edit mode save loop", () => {
   });
 });
 
-it("edits typed during a save still land when the user leaves before that save returns", async () => {
+it.each([
+  ["78-nav-saving", null],
+  ["95-nav-title", "Late Title"],
+] as const)("edits typed during a save still land when the user leaves before that save returns (%s)", async (path, newTitle) => {
   let editor: Editor | null = null;
-  const view = await renderDocPage("78-nav-saving", { onEditorReady: (e) => (editor = e), autoSaveDelayMs: NEVER_AUTOSAVE_MS });
+  const view = await renderDocPage(path, { onEditorReady: (e) => (editor = e), autoSaveDelayMs: NEVER_AUTOSAVE_MS });
   await makeEditorDirty(() => editor, "ONEMARK ");
 
   // Hold the first save's response: the server has the edit, the page does not know yet.
@@ -557,13 +561,18 @@ it("edits typed during a save still land when the user leaves before that save r
     await waitFor(() => expect(held).toBe(true));
     const outgoing = editor!;
     outgoing.commands.insertContentAt(1, "TWOMARK ");
+    if (newTitle) {
+      commitTitle(newTitle);
+      await settle();
+    }
     view.rerenderPath("77-nav-target");
     await waitFor(() => expect(screen.getByText("Hello from NavTarget")).toBeTruthy());
     await waitFor(() => expect(outgoing.isDestroyed).toBe(true));
     release();
     await waitFor(async () => {
-      const raw = await readFile(join(docsRoot, "78-nav-saving", "doc.json"), "utf8");
+      const raw = await readFile(join(docsRoot, path, "doc.json"), "utf8");
       for (const text of ["TWOMARK", "ONEMARK", "Hello from NavSaving"]) expect(raw).toContain(text);
+      if (newTitle) expect(JSON.parse(raw).title).toBe(newTitle);
     });
     expect(screen.getByText("Hello from NavTarget")).toBeTruthy();
   } finally {

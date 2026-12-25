@@ -53,7 +53,12 @@ export class DocPageVisit {
   /** Resolves once the editor's pending edits have saved, also when the editor is already gone. */
   async bodySettled(): Promise<void> {
     await this.flushRef.current?.();
-    await this.bodySaves;
+    // An editor that ended during a save sends its last batch once that save returns.
+    for (let settled; settled !== this.bodySaves;) {
+      settled = this.bodySaves;
+      await settled;
+      await new Promise((resolve) => setTimeout(resolve));
+    }
   }
 
   /** The editor's save route. */
