@@ -43,6 +43,9 @@ import { attempt, attemptSync, messageOf, originalError, runFacade, type Unanswe
  *   goes back when the page is only at its destination and every link
  *   rewrite of the move back succeeds. The record stays `open`, and the next
  *   accept runs the whole change-set again.
+ * - An entry on a page that a move brought to its path is put back at the path
+ *   before the move (`homePath`), and only over bytes this change-set wrote at
+ *   the entry's path: another page now at `homePath` is left as it is.
  * - Conflicts: a page someone changed since (live bytes this change-set never
  *   wrote), a create or delete that began, a move that cannot go back
  *   cleanly, and annotation moves that began but are not marked done (their
@@ -62,6 +65,8 @@ import { attempt, attemptSync, messageOf, originalError, runFacade, type Unanswe
 
 export const ChangeSetJournalEntry = Schema.Struct({
   docPath: Schema.mutableKey(Schema.String),
+  /** The page's path before the apply, when a page move of the change-set brings it to `docPath`. */
+  homePath: Schema.mutableKey(Schema.optionalKey(Schema.String)),
   proposalId: Schema.mutableKey(Schema.String),
   /** The page hash the proposal was staged on (docs_read form). */
   baseHash: Schema.mutableKey(Schema.NullOr(Schema.String)),
@@ -173,20 +178,22 @@ const restorePageLocked = Effect.fn("restorePage")(function* (
   const live = yield* attempt(() => fs.readFile(jsonAbs)).pipe(Effect.orElseSucceed((): Buffer | null => null));
   const liveHash = live === null ? null : sha256Hex(live);
   if (liveHash === entry.beforeHash) return undefined;
-  const pagePath = normalizeBundlePath(entry.docPath);
+  const docPath = entry.homePath ?? entry.docPath;
+  const pagePath = normalizeBundlePath(docPath);
   // The live bytes are this change-set's when this change-set recorded a version with them. Not "the newest
   // version": a recovery stopped after it recorded the base bytes (as `recovered`) and before the page write
-  // must finish on the next start, so the check holds however often recovery runs.
-  const owned = (yield* attempt(() => listDocVersions(docsRoot, pagePath))).some(
+  // must finish on the next start, so the check holds however often recovery runs. The versions are under the path
+  // the apply wrote them at (the entry's own), so a page the apply created at homePath is never taken for this one.
+  const owned = (yield* attempt(() => listDocVersions(docsRoot, normalizeBundlePath(entry.docPath)))).some(
     (version) => version.writer === changeSetWriterName(id) && version.hash === liveHash,
   );
   if (!owned) {
-    return `${entry.docPath} changed after the interrupted apply; it was left as it is.`;
+    return `${docPath} changed after the interrupted apply; it was left as it is.`;
   }
   const beforeHash = entry.beforeHash;
-  if (beforeHash === null) return `${entry.docPath} did not exist before the apply; it was left as it is.`;
+  if (beforeHash === null) return `${docPath} did not exist before the apply; it was left as it is.`;
   const before = yield* attempt(() => readDocVersionBytes(docsRoot, beforeHash));
-  if (!before) return `The history has no bytes for ${entry.docPath} at ${beforeHash}.`;
+  if (!before) return `The history has no bytes for ${docPath} at ${beforeHash}.`;
   yield* attempt(() => recordDocVersion(docsRoot, pagePath, before, { writer: "recovered", ops: null, previous: live }));
   yield* attempt(() => fs.atomicWrite(jsonAbs, before));
   // The backlinks index read the applied page: it gets the put-back page before recovery reports done.
@@ -201,8 +208,9 @@ const restorePageLocked = Effect.fn("restorePage")(function* (
  * why it could not.
  */
 export async function restorePage(docsRoot: string, id: string, entry: ChangeSetJournalEntry): Promise<string | undefined> {
-  const jsonAbs = resolveDocBundleJsonPath(docsRoot, entry.docPath);
-  if (!jsonAbs) return `Invalid docs path: ${entry.docPath}`;
+  const docPath = entry.homePath ?? entry.docPath;
+  const jsonAbs = resolveDocBundleJsonPath(docsRoot, docPath);
+  if (!jsonAbs) return `Invalid docs path: ${docPath}`;
   // The lock is the Promise path mutex: the facade runs the locked Effect once inside it.
   return withPathLock(jsonAbs, () => runFacade(restorePageLocked(docsRoot, id, entry, jsonAbs)));
 }
@@ -439,7 +447,7 @@ export const recoverChangeSetJournalEffect = Effect.fn("recoverChangeSetJournal"
       problems.push(detail);
       continue;
     }
-    const reopened = yield* reopenProposalFile(docsRoot, entry.docPath, entry.proposalId);
+    const reopened = yield* reopenProposalFile(docsRoot, entry.homePath ?? entry.docPath, entry.proposalId);
     if (reopened) problems.push(reopened);
   }
   const kept: DocChangeSet = { ...record, status: "open" };

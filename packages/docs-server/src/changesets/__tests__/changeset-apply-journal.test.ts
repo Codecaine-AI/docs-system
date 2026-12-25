@@ -14,7 +14,7 @@ import { pageHash } from "../../__tests__/fixtures/page-hash";
 import { indexDocSourceBestEffort } from "../../backlinks-cache";
 import { acceptChangeSet, rejectChangeSet } from "../changeset-ops";
 import { processStartStamp, recoverChangeSetJournals } from "../changeset-journal";
-import { readChangeSetRecord } from "../changesets-sidecar";
+import { readChangeSetRecord, type PositionedDocChangeSetTreeOp } from "../changesets-sidecar";
 
 const roots: string[] = [];
 afterEach(async () => {
@@ -519,4 +519,66 @@ test("an all-done journal whose pages are back at their bytes before the apply i
   const after = await readChangeSetRecord(root, id);
   expect(after.ok && after.changeset.status).toBe("open");
   expect(await page(root, "alpha")).toEqual(before.alpha);
+});
+
+/** alpha moves to moved and its edit applies there, then beta's edit. */
+async function setupMoveThenEdit(extraOps: PositionedDocChangeSetTreeOp[] = []) {
+  const world = await setup({ handWritten: true });
+  const record = await readChangeSetRecord(world.root, world.id);
+  if (!record.ok) throw new Error(record.detail);
+  const [alpha, beta] = record.changeset.entries;
+  const staged = await world.store.changesetStage({
+    summary: "Move then edit", sessionId: "ses-demo", entries: [{ ...alpha!, docPath: "moved" }, beta!],
+    treeOps: [{ kind: "move-doc", from: "alpha", to: "moved", position: 0 }, ...extraOps],
+  });
+  if (!staged.ok) throw new Error(staged.detail);
+  return { ...world, id: staged.changeset.id };
+}
+
+test("a restart after the edit of a moved page puts the page back at its source with its exact bytes", async () => {
+  const { root, id, before } = await setupMoveThenEdit();
+  const apply = crashChild(root, "accept", id, "2");
+  await apply.exited;
+  expect(apply.signalCode).toBe("SIGKILL");
+  expect((await page(root, "moved")).toString()).toContain("changes on the branch");
+
+  const outcomes = await recoverChangeSetJournals(root);
+  expect(await page(root, "alpha")).toEqual(before.alpha);
+  expect(await exists(join(root, "moved"))).toBe(false);
+  expect(outcomes.map((r) => r.outcome)).toEqual(["restored"]);
+  const proposals = await getBundleProposals(root, "alpha");
+  expect(proposals.ok && proposals.proposals[0]!.status).toBe("staged");
+});
+
+test("recovery keeps a moved page someone edited after the stop, and the conflict names it at its source", async () => {
+  const { root, id } = await setupMoveThenEdit();
+  const apply = crashChild(root, "accept", id, "2");
+  await apply.exited;
+  const edited = `${JSON.stringify(doc("alpha", "Edited by hand after the stop."), null, 2)}\n`;
+  await writeFile(join(root, "moved", "doc.json"), edited);
+
+  expect((await recoverChangeSetJournals(root)).map((r) => r.outcome)).toEqual(["conflict"]);
+  expect((await page(root, "alpha")).toString()).toBe(edited);
+  const record = await readChangeSetRecord(root, id);
+  expect(record.ok && record.changeset.conflict?.detail).toContain("alpha changed after the interrupted apply");
+});
+
+test("recovery never writes a moved page's old bytes over a page the apply created at its source", async () => {
+  const { root, id } = await setupMoveThenEdit([{ kind: "create-doc", docPath: "alpha", title: "New alpha", position: 1 }]);
+  const apply = crashChild(root, "accept-after-rename", id, "/alpha/doc.json");
+  await apply.exited;
+  expect(apply.signalCode).toBe("SIGKILL");
+  const live = { alpha: await page(root, "alpha"), moved: await page(root, "moved") };
+
+  expect((await recoverChangeSetJournals(root)).map((r) => r.outcome)).toEqual(["conflict"]);
+  expect({ alpha: await page(root, "alpha"), moved: await page(root, "moved") }).toEqual(live);
+});
+
+test("a rollback after the edit of a moved page puts the page back to its exact bytes", async () => {
+  const { root, store, id, before } = await setupMoveThenEdit();
+  expect(store.locks.acquire({ kind: "doc", path: "beta" }, "another-session").ok).toBe(true);
+
+  const refused = await acceptChangeSet(root, id, { resolvedBy: "pr-merged" });
+  expect(await page(root, "alpha")).toEqual(before.alpha);
+  expect(refused).toMatchObject({ ok: false, status: 423, rolledBack: true });
 });

@@ -762,6 +762,37 @@ describe("multi-document change-set operations", () => {
     expect(view.entries.map((entry: any) => entry.stale)).toEqual([false, false]);
   });
 
+  /** 10-a moves to 20-b, and its proposal (staged before the move) applies at 20-b. */
+  async function stageMoveThenEdit(): Promise<{ id: string; status: () => Promise<string> }> {
+    await writeDoc("10-a");
+    const a = await stage("10-a", 2);
+    const staged = await createChangeSet(
+      "Move then edit",
+      [{ path: "20-b", proposal_id: a.proposal.id }],
+      [{ kind: "move-doc", from: "10-a", to: "20-b", position: 0 }],
+    );
+    return {
+      id: staged.changeset.id,
+      status: async () => (await Bun.file(join(docsRoot, "10-a", "proposals.json")).json()).proposals[0].status,
+    };
+  }
+
+  test("undo of a page move with an edit reopens the proposal on the page moved back, and a second accept applies it", async () => {
+    const { id, status } = await stageMoveThenEdit();
+    expect((await postJson(`/api/changesets/${id}/accept`, {})).status).toBe(200);
+    expect((await postJson(`/api/changesets/${id}/undo`, {})).status).toBe(200);
+    expect(await status()).toBe("staged");
+
+    expect((await postJson(`/api/changesets/${id}/accept`, {})).status).toBe(200);
+    expect((await Bun.file(join(docsRoot, "20-b", "doc.json")).json()).blocks.h1.props.level).toBe(2);
+  });
+
+  test("reject rejects a proposal that is still on the source page of a pending move", async () => {
+    const { id, status } = await stageMoveThenEdit();
+    expect((await postJson(`/api/changesets/${id}/reject`, {})).status).toBe(200);
+    expect(await status()).toBe("rejected");
+  });
+
   test("the existing undo_patch tool batches a compound id newest-first", async () => {
     const aBefore = await writeDoc("10-a");
     const bBefore = await writeDoc("20-b");
