@@ -23,6 +23,7 @@
     "command": "bun evals/quality-climb/write.ts --briefs {briefs} --out {fixtures}"
   },
   "route": "/{record}/#/{record}",
+  "parallelStates": true,
   "reach": {
     "load": "wait [data-docs-scroller] [data-block-id]\nfonts\ncapture [data-docs-scroller]\nboxes [data-block-id]",
     "theme:light": "eval document.documentElement.classList.remove('dark'); document.documentElement.setAttribute('data-theme', 'light')",
