@@ -194,12 +194,15 @@ async function moveDoc(
   return postJson(`api/move`, { fromPath, toPath, session_id: getSessionId() });
 }
 
-/** An ApiError from the undo route becomes a result; a static export still fails with ApiError 405. */
-export function undoPatch(patchId: string): Promise<UndoResult> {
+/**
+ * An ApiError from the undo route becomes a result; a static export still fails with ApiError 405.
+ * With `sessionId`, that session's own draft lock does not refuse the undo.
+ */
+export function undoPatch(patchId: string, sessionId?: string): Promise<UndoResult> {
   return Effect.runPromise(
     Effect.gen(function* () {
       yield* assertWritableEffect("Undo");
-      return yield* postJsonEffect(`api/undo`, { patch_id: patchId }).pipe(
+      return yield* postJsonEffect(`api/undo`, { patch_id: patchId, session_id: sessionId }).pipe(
         Effect.as<UndoResult>({ ok: true }),
         Effect.catchTag("ApiError", (error) =>
           Effect.succeed<UndoResult>({

@@ -2,6 +2,7 @@ import type { DocDocument } from "@codecaine-ai/docs-model/doc-schema";
 import type { DocOp } from "@codecaine-ai/docs-model/doc-ops";
 import type { DocBlockSaveResult } from "../../../../../docs-viewer/src/render/doc-block-view";
 import type { DocEditorHost } from "../../../../../docs-viewer/src/editor/doc-editor-session";
+import { commitPendingText } from "../../../../../docs-viewer/src/editor/views/effect-ui-node-view";
 import { ApiError, applyDocOps, uploadVideoAsset } from "../../data/api";
 import { docSaveApiErrorMessage } from "./utils";
 
@@ -37,6 +38,7 @@ export class DocPageVisit {
   private readonly flushRef: { current: (() => Promise<void>) | null } = { current: null };
   /** The newest body save: it settles after every save sent before it. */
   private bodySaves: Promise<unknown> = Promise.resolve();
+  private editor: Parameters<NonNullable<DocEditorHost["onEditorReady"]>>[0] | null = null;
   private host: { readonly onEditorReady: DocEditorHost["onEditorReady"]; readonly host: DocEditorHost } | null = null;
 
   constructor(
@@ -60,6 +62,14 @@ export class DocPageVisit {
       await settled;
       await new Promise((resolve) => setTimeout(resolve));
     }
+  }
+
+  // Stays async: it waits one turn, in which the editor's report reaches the page.
+  /** Moves text that a table cell or an outline line still holds back into the page, so the page hears of it as unsaved. */
+  async commitPendingText(): Promise<void> {
+    if (!this.editor || this.editor.isDestroyed) return;
+    commitPendingText(this.editor);
+    await new Promise((resolve) => setTimeout(resolve));
   }
 
   /** The editor's save route. */
@@ -137,7 +147,15 @@ export class DocPageVisit {
     if (this.host === null || this.host.onEditorReady !== onEditorReady) {
       this.host = {
         onEditorReady,
-        host: { applyOps: this.applyOps, uploadAsset: this.uploadAsset, flushRef: this.flushRef, ...(onEditorReady ? { onEditorReady } : {}) },
+        host: {
+          applyOps: this.applyOps,
+          uploadAsset: this.uploadAsset,
+          flushRef: this.flushRef,
+          onEditorReady: (editor) => {
+            this.editor = editor;
+            onEditorReady?.(editor);
+          },
+        },
       };
     }
     return this.host.host;

@@ -8,6 +8,7 @@ import type { Editor } from "@tiptap/core";
 import { BrowserHost } from "@effect/ui/html";
 import { Effect, Exit, Scope } from "effect";
 
+import { ensureCellEditor } from "../../../../docs-viewer/src/components/structured-table/editor/EditableCell";
 import { createDocsServeApp } from "../../../src/server";
 import { applyDocOps, getBundle, stageProposal, undoPatch, ApiError } from "../data/api";
 import { getSessionId } from "../data/session";
@@ -86,6 +87,10 @@ const BUNDLES: Array<[string, string]> = [
   ["93-title-nav", "TitleNav"],
   ["94-title-mode", "TitleMode"],
   ["95-nav-title", "NavSaving"],
+  ["96-undo-dirty", "UndoDirty"],
+  ["97-undo-nav", "UndoNav"],
+  ["98-undo-typing", "UndoTyping"],
+  ["99-undo-foreign", "UndoForeign"],
 ];
 
 /**
@@ -362,6 +367,176 @@ describe("edit mode save loop", () => {
     expect(revertedRaw).not.toContain("EDITMARK");
     // Single-use: the affordance is consumed.
     expect(!!screen.queryByText("Undo last save")).toBe(false);
+  });
+
+  /** Holds each answer of the undo route until `answer` runs. The server has done the undo by then. */
+  function holdUndoAnswer() {
+    const routed = globalThis.fetch;
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    let arrived = false;
+    let answered = false;
+    let reloads = 0;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const response = await routed(input, init);
+      if (String(input).includes("api/undo")) {
+        arrived = true;
+        await held;
+        answered = true;
+      } else if (answered && String(input).includes("api/bundle")) reloads += 1;
+      return response;
+    }) as typeof fetch;
+    return {
+      arrived: () => arrived,
+      /** How often the page fetched itself again after the answer. */
+      reloads: () => reloads,
+      answer: () => answer(),
+      restore: () => {
+        answer();
+        globalThis.fetch = routed;
+      },
+    };
+  }
+  const undoNotice = () => document.querySelector("[data-docs-undo-notice]")?.textContent ?? null;
+
+  it("undoes the last save under the page's own draft lock, and the unsaved text stays until the user picks it", async () => {
+    let editor: Editor | null = null;
+    await renderDocPage("96-undo-dirty", { onEditorReady: (e) => (editor = e), autoSaveDelayMs: NEVER_AUTOSAVE_MS });
+    await makeEditorDirty(() => editor, "SavedText ");
+    pressSaveShortcut();
+    const undoButton = await screen.findByText("Undo last save");
+    await waitFor(() => expect(saveStateAttr()).toBe("saved"));
+
+    await makeEditorDirty(() => editor, "DraftText ");
+    // The page's own session holds the draft lock when the undo arrives.
+    const lock = await rawRequest("/api/draft-lock/acquire", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path: "96-undo-dirty", kind: "doc", sessionId: getSessionId() }),
+    });
+    expect(lock.status).toBe(200);
+    fireEvent.click(undoButton);
+    await waitFor(async () => expect(JSON.stringify(await readDoc("96-undo-dirty"))).not.toContain("SavedText"));
+    await waitFor(() => expect(undoNotice()).toBe("Undo applied. Your unsaved text is kept."));
+    await settle();
+    expect(editor!.getText()).toContain("DraftText");
+    expect(saveStateAttr()).toBe("dirty");
+
+    // The next save must not put the undone text back by itself: it stops, and the user chooses.
+    pressSaveShortcut();
+    fireEvent.click(await screen.findByRole("button", { name: "Reload doc" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Use my draft" }));
+    expect(editor!.getText()).toContain("DraftText");
+    pressSaveShortcut();
+    await waitFor(async () => expect(JSON.stringify(await readDoc("96-undo-dirty"))).toContain("DraftText"));
+  });
+
+  it.each([
+    ["98-undo-typing", "a paragraph"],
+    ["98-undo-cell", "a table cell whose row the undo moves"],
+  ] as const)("text typed while the undo runs stays in the page, also when no live event has announced the undo (%s: %s)", async (path) => {
+    const inCell = path === "98-undo-cell";
+    if (inCell) {
+      const page = docJson("doc-98-undo-cell", "UndoCell", "Hello from UndoCell");
+      const table = { id: "table-1", type: "structured-table", props: { columns: ["A", "B"], rows: [["one", "two"]] }, children: [] };
+      page.blocks["root-1"].children.push("table-1");
+      await mkdir(join(docsRoot, path), { recursive: true });
+      await writeFile(join(docsRoot, path, "doc.json"), JSON.stringify({ ...page, blocks: { ...page.blocks, "table-1": table } }));
+    }
+    let editor: Editor | null = null;
+    const live = globalThis.fetch;
+    globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).includes("api/events") ? new Promise<Response>(() => {}) : live(input, init)) as typeof fetch;
+    await renderDocPage(path, { onEditorReady: (e) => (editor = e), autoSaveDelayMs: NEVER_AUTOSAVE_MS });
+    await makeEditorDirty(() => editor, "SavedText ");
+    if (inCell) {
+      editor!.state.doc.descendants((node, pos) => {
+        if (node.type.name !== "docStructuredTable") return;
+        const blockProps = { ...node.attrs.blockProps, rows: [["SavedText", "row"], ["one", "two"]] };
+        editor!.view.dispatch(editor!.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, blockProps }));
+      });
+    }
+    pressSaveShortcut();
+    const undoButton = await screen.findByText("Undo last save");
+    await waitFor(() => expect(saveStateAttr()).toBe("saved"));
+    // The lock of the save is gone, so only the typing is under test.
+    await waitFor(async () => {
+      const probe = { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path, kind: "doc", sessionId: "probe" }) };
+      expect((await rawRequest("/api/draft-lock/acquire", probe)).status).toBe(200);
+      await rawRequest("/api/draft-lock/release", probe);
+    });
+    const undo = holdUndoAnswer();
+    try {
+      fireEvent.click(undoButton);
+      await waitFor(() => expect(undo.arrived()).toBe(true));
+      expect(JSON.stringify(await readDoc(path))).not.toContain("SavedText");
+      if (inCell) {
+        const cell = ensureCellEditor(document.querySelectorAll<HTMLElement>('tbody [role="textbox"]')[2]!)!;
+        cell.view.focus();
+        cell.commands.setContent({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "DraftText" }] }] }, { emitUpdate: true });
+      } else editor!.commands.insertContentAt(1, "DraftText ");
+      undo.answer();
+      await waitFor(() => expect(undo.reloads()).toBeGreaterThan(0));
+      for (let i = 0; i < 5; i++) await settle();
+      expect(JSON.stringify(editor!.getJSON())).toContain("DraftText");
+      expect(saveStateAttr()).toBe("dirty");
+    } finally {
+      undo.restore();
+      globalThis.fetch = live;
+    }
+  });
+
+  it("another session's draft lock still refuses the undo, and the page keeps its text and the button", async () => {
+    let editor: Editor | null = null;
+    await renderDocPage("99-undo-foreign", { onEditorReady: (e) => (editor = e), autoSaveDelayMs: NEVER_AUTOSAVE_MS });
+    await makeEditorDirty(() => editor, "SavedText ");
+    pressSaveShortcut();
+    const undoButton = await screen.findByText("Undo last save");
+    await waitFor(() => expect(saveStateAttr()).toBe("saved"));
+    const acquire = () => rawRequest("/api/draft-lock/acquire", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path: "99-undo-foreign", kind: "doc", sessionId: "rival-session" }),
+    });
+    await waitFor(async () => expect((await acquire()).status).toBe(200));
+    fireEvent.click(undoButton);
+    await waitFor(() => expect(undoNotice()).toContain("another session is editing this file"));
+    expect(JSON.stringify(await readDoc("99-undo-foreign"))).toContain("SavedText");
+    expect(editor!.getText()).toContain("SavedText");
+    expect(!!screen.queryByText("Undo last save")).toBe(true);
+  });
+
+  it("an undo that answers after the user opened another page changes nothing there", async () => {
+    let editor: Editor | null = null;
+    const ready = { onEditorReady: (e: Editor) => (editor = e), autoSaveDelayMs: NEVER_AUTOSAVE_MS };
+    const view = await renderDocPage("97-undo-nav", ready);
+    await makeEditorDirty(() => editor, "UndoneText ");
+    pressSaveShortcut();
+    const undoButton = await screen.findByText("Undo last save");
+    const undo = holdUndoAnswer();
+    try {
+      fireEvent.click(undoButton);
+      await waitFor(() => expect(undo.arrived()).toBe(true));
+      const outgoing = editor!;
+      view.rerenderPath("77-nav-target");
+      await waitFor(() => expect(screen.getByText("Hello from NavTarget")).toBeTruthy());
+      await waitFor(() => expect(outgoing.isDestroyed).toBe(true));
+      // The other page has text of its own and a save to undo.
+      await makeEditorDirty(() => editor, "TargetSaved ");
+      pressSaveShortcut();
+      await screen.findByText("Undo last save");
+      await makeEditorDirty(() => editor, "TargetDraft ");
+      undo.answer();
+      await settle();
+      await settle();
+      expect(JSON.stringify(await readDoc("97-undo-nav"))).not.toContain("UndoneText");
+      expect(undoNotice()).toBeNull();
+      expect(editor!.getText()).toContain("TargetDraft");
+      expect(saveStateAttr()).toBe("dirty");
+      expect(!!screen.queryByText("Undo last save")).toBe(true);
+    } finally {
+      undo.restore();
+    }
   });
 
   it("a 409 stale save keeps the draft and shows the stale banner with a reload option", async () => {

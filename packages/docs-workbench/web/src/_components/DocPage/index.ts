@@ -40,6 +40,7 @@ import {
 } from "../../data/api";
 import { BacklinkRow, UndoResult } from "../../data/api/docs";
 import { createStandaloneDocsClient } from "../../data/client";
+import { getSessionId } from "../../data/session";
 import { projectStorage } from "../../data/project-storage";
 import { docPageTitle } from "../../shared/doc-title";
 import { AiDocumentFlow, StaleProposals, type FlowMessages } from "./_components/AiDocumentFlow";
@@ -233,8 +234,8 @@ export const DocPageMessage = UiSchema.TaggedEnum({
   // The topbar.
   RequestedUndoLastSave: {},
   RequestedLabMode: { mode: Schema.Literals(["edit", "annotate"]) },
-  SucceededUndoSave: { result: UndoResult, changedIds: Schema.Array(Schema.String) },
-  FailedUndoSave: {},
+  SucceededUndoSave: { path: Schema.String, result: UndoResult, changedIds: Schema.Array(Schema.String) },
+  FailedUndoSave: { path: Schema.String },
   CompletedWaitBeforeUndoNoticeClear: {},
   ReleasedHighlights: { ids: Schema.Array(Schema.String) },
   // The annotate surface.
@@ -318,6 +319,8 @@ export class LoadBundle extends Command.Service<LoadBundle>()("docs-workbench/Do
 }) {
   static readonly layer = this.toLayer(({ path, intent, submittedTitle, visit }) =>
     attempt(() => getBundle(path)).pipe(
+      // The page keeps its doc when the editor holds unsaved text, so text that the editor still holds back must count.
+      Effect.tap(() => intent === "keepDraft" ? Effect.promise(() => visit.commitPendingText()) : Effect.void),
       Effect.match({
         onSuccess: (payload) => {
           if (intent !== "keepDraft") visit.expectedHash = payload.doc_hash;
@@ -365,14 +368,14 @@ export const AdoptPageHash = Command.make("AdoptPageHash", { args: { visit: Visi
 
 /** Reverts the last save's patch. */
 export class UndoSave extends Command.Service<UndoSave>()("docs-workbench/DocPage/UndoSave", {
-  args: { patchId: Schema.String, changedIds: Schema.Array(Schema.String) },
+  args: { path: Schema.String, patchId: Schema.String, changedIds: Schema.Array(Schema.String) },
   success: DocPageMessage,
 }) {
-  static readonly layer = this.toLayer(({ patchId, changedIds }) =>
-    attempt(() => undoPatch(patchId)).pipe(
+  static readonly layer = this.toLayer(({ path, patchId, changedIds }) =>
+    attempt(() => undoPatch(patchId, getSessionId())).pipe(
       Effect.match({
-        onSuccess: (result) => Msg.SucceededUndoSave({ result, changedIds }),
-        onFailure: () => Msg.FailedUndoSave(),
+        onSuccess: (result) => Msg.SucceededUndoSave({ path, result, changedIds }),
+        onFailure: () => Msg.FailedUndoSave({ path }),
       }),
     ));
 }
@@ -982,21 +985,25 @@ export const DocPageNoDeps = DocPageDef.make({
           : model,
 
       RequestedUndoLastSave: () => {
-        if (model.lastPatch === null || model.undoing) return model;
+        if (model.lastPatch === null || model.openPath === null || model.undoing) return model;
         return $.evolve({ undoing: true, undoNotice: null }).run(
-          UndoSave.make({ patchId: model.lastPatch.patchId, changedIds: model.lastPatch.changedIds }),
+          UndoSave.make({ path: model.openPath, patchId: model.lastPatch.patchId, changedIds: model.lastPatch.changedIds }),
         );
       },
-      SucceededUndoSave: ({ result, changedIds }) => {
-        // Single-use either way: success consumed it, 404 means it was already consumed.
+      SucceededUndoSave: ({ path: undone, result, changedIds }) => {
+        if (!current(undone)) return model;
+        // Success consumed the patch, and 404 means it was already consumed. Any other refusal leaves it undoable.
         const settledUndo = { ...model, lastPatch: null, undoing: false };
         if (!result.ok) {
-          return finish({ ...settledUndo, undoNotice: result.alreadyUndone ? "Already undone." : result.detail }, [WaitBeforeUndoNoticeClear.make()]);
+          const lastPatch = result.alreadyUndone ? null : model.lastPatch;
+          return finish({ ...settledUndo, lastPatch, undoNotice: result.alreadyUndone ? "Already undone." : result.detail }, [WaitBeforeUndoNoticeClear.make()]);
         }
-        const [flashed, release] = flash({ ...settledUndo, undoNotice: "Undo applied." }, changedIds);
-        return finish(flashed, [WaitBeforeUndoNoticeClear.make(), ...release, ...loadBundle("refresh")]);
+        const notice = bodySaved(model) ? "Undo applied." : "Undo applied. Your unsaved text is kept.";
+        const [flashed, release] = flash({ ...settledUndo, undoNotice: notice }, changedIds);
+        // keepDraft: the undo must not replace text typed since the save. That draft's next save meets the 409 conflict path, where the user chooses.
+        return finish(flashed, [WaitBeforeUndoNoticeClear.make(), ...release, ...loadBundle("keepDraft")]);
       },
-      FailedUndoSave: () => $.evolve({ lastPatch: null, undoing: false }),
+      FailedUndoSave: ({ path: undone }) => (current(undone) ? $.evolve({ lastPatch: null, undoing: false }) : model),
       CompletedWaitBeforeUndoNoticeClear: () => $.evolve({ undoNotice: null }),
       ReleasedHighlights: ({ ids }) => $.evolve({ highlights: (state) => releaseHighlights(state, ids) }),
 

@@ -451,6 +451,8 @@ export class DocEditorSession implements RegisteredEditor {
       this.changed();
       return;
     }
+    // The host can send a new version before it hears of an edit: that edit is set aside, never dropped.
+    if (document.id === this.baseDoc.id) this.keepDraftForReload();
     this.baseDoc = document;
     this.cancelPendingAutoSave();
     this.firstPendingEditAt = null;
