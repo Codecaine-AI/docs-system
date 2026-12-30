@@ -31,6 +31,7 @@ import type { ComponentFinding } from "@codecaine-ai/docs-server/component-lints
 import type { TreeHealthFinding } from "@codecaine-ai/docs-server/tree-health";
 import { GATED_CP4_RULE_IDS, SUPERSEDED_MODEL_RULES } from "./authoring-guide";
 import {
+  isGatedStyleRule,
   judgedStyleGate,
   styleGate,
   type JudgmentEngine,
@@ -57,12 +58,30 @@ const CP4_LINT_RULES = [
   ...workflowTreeLintRules,
 ];
 
+function projectFindings(doc: DocDocument, project?: string, baseline?: DocDocument | null) {
+  return runLintRules(
+    doc,
+    { phase: "complete", ...(baseline ? { baseline } : {}) },
+    [...styleLintsFor(project), ...CP4_LINT_RULES],
+  ).findings;
+}
+
 // A project can require a style rule for new text even when the generic
-// model only warns on it. Apply the same policy to writes and final checks.
+// model only warns on it. Apply the same policy to reads, writes and checks.
 function blocksTask(match: LintFinding): boolean {
   if (!match.introduced || !GATED_CP4_RULE_IDS.has(match.ruleId)) return false;
   if (match.ruleId === "ste.filler" && /^(just|really|simply|actually)$/i.test(match.evidence)) return false;
   return match.field !== "document" || !match.evidence.startsWith("internal error: ");
+}
+
+/** A read has no task baseline. Label potential blockers without failing on inherited warnings. */
+export function readLintReport(doc: DocDocument, project: string) {
+  const lint = lintDocument(doc, { phase: "complete" });
+  const model = lint.findings.filter(finding => !SUPERSEDED_MODEL_RULES.has(finding.ruleId));
+  const findings = [...model, ...projectFindings(doc, project)].map(finding =>
+    finding.severity === "warning" && (isGatedStyleRule(finding.ruleId) || blocksTask(finding))
+      ? { ...finding, blocks_if_introduced: true } : finding);
+  return { ...lint, findings };
 }
 
 /** Tree rules a task that created a page answers for on its folder. */
@@ -228,12 +247,7 @@ export async function runWriteGate(input: WriteGateInput): Promise<{ blocking: I
       }
     }
     // Run BAML-free STE rules from @codecaine-ai/docs-style/rules + page density rules (one owner per rule).
-    const cp4Report = runLintRules(
-      doc,
-      { phase: "complete", ...(taskBaseline ? { baseline: taskBaseline } : {}) },
-      [...styleLintsFor(input.project), ...CP4_LINT_RULES],
-    );
-    for (const match of cp4Report.findings) {
+    for (const match of projectFindings(doc, input.project, taskBaseline)) {
       if (!blocksTask(match)) continue;
       const issue = ruleMatchToIssue(match, pageKey);
       if (touchedBlocks.size === 0 || !match.blockId || touchedBlocks.has(match.blockId)) {
@@ -290,14 +304,9 @@ export function runCp4CheckRules(
   pageKey: string,
   project?: string,
 ): { blocking: Issue[]; advisory: Issue[] } {
-  const report = runLintRules(
-    doc,
-    { phase: "complete", ...(taskBaseline ? { baseline: taskBaseline } : {}) },
-    [...styleLintsFor(project), ...CP4_LINT_RULES],
-  );
   const blocking: Issue[] = [];
   const advisory: Issue[] = [];
-  for (const match of report.findings) {
+  for (const match of projectFindings(doc, project, taskBaseline)) {
     const issue = ruleMatchToIssue(match, pageKey);
     if (taskBaseline !== undefined && blocksTask(match)) {
       blocking.push(issue);

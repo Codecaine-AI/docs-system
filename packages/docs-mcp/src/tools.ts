@@ -14,11 +14,11 @@ import {
 import { applyOps } from "@codecaine-ai/docs-model/doc-ops";
 import { inlineToDelta } from "@codecaine-ai/docs-model/markdown-to-delta";
 import { lintDocument } from "@codecaine-ai/docs-model/lint";
-import { isGatedStyleRule, judgedStyleGate, styleGate, touchedBlockIds, type JudgmentEngine } from "./lint-feedback";
+import { judgedStyleGate, styleGate, touchedBlockIds, type JudgmentEngine } from "./lint-feedback";
 import { buildCheckEnvelope, buildMutationEnvelope, formatToolResponse, type ContinuationTokens } from "./envelope";
 import {
   GATED_TREE_RULES, TryTracker, checkMediaAssetsOnDisk, codeLinkReportToIssues, componentFindingToIssue, dedupeIssues,
-  ruleMatchToIssue, runCp4CheckRules, runWriteGate, styleFindingToIssue, treeHealthFindingToIssue,
+  readLintReport, ruleMatchToIssue, runCp4CheckRules, runWriteGate, styleFindingToIssue, treeHealthFindingToIssue,
 } from "./gate";
 import { SUPERSEDED_MODEL_RULES } from "./authoring-guide";
 import {
@@ -648,15 +648,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
     }),
     tool("docs_read", "Read the document, rendered markdown, stable block IDs, revision hash, and current writing findings. Use its hash as expected_hash on every edit.", obj(target), async (args, store) => {
       const result = await store.docGet(args.path);
-      if (result.ok) {
-        // A read has no task baseline. Tell writers which model warnings can
-        // block new work without reporting inherited findings as failures.
-        const lint = lintDocument(result.doc, { phase: "complete" });
-        const findings = lint.findings.map(finding =>
-          finding.severity === "warning" && isGatedStyleRule(finding.ruleId) && !SUPERSEDED_MODEL_RULES.has(finding.ruleId)
-            ? { ...finding, blocks_if_introduced: true } : finding);
-        return { ...result, expected_hash: result.hash, lint: { ...lint, findings } };
-      }
+      if (result.ok) return { ...result, expected_hash: result.hash, lint: readLintReport(result.doc, args.project) };
       if (result.status !== 404) return result;
       return { ...result, detail: `${result.detail}. ${await missingPageHint(store.docsRoot, args.path, (path) => isReadablePage(store.docsRoot, path))}` };
     }, { rootBundleSelector: true }),
