@@ -8,25 +8,26 @@ export const listItemSentencesRule: LintRule = {
   docsPath,
   severity: "warning",
   enforcement: [],
-  applicability: "List items whose own text has three or more sentences",
+  applicability: "Numbered steps over three sentences and other items over two",
   exclusions: [
     "Nested items, which are checked on their own",
     "Inline code and reference spans",
   ],
   suggestion:
-    "Keep the first sentence as the item. Nest its supporting sentences as sub-bullets, and move a separate idea into a sibling item.",
+    "Use up to three short sentences for a numbered step and two for other items. Move separate ideas to sibling items.",
   check: (context) => {
     const excluded = excludedBlockIds(context);
     return context.blocks.flatMap((b) => {
       if (b.type !== "list-item" || excluded.has(b.id)) return [];
       const count = sentences(proseText(b.text)).length;
-      return count >= 3
+      const limit = b.props.ordered === true ? 3 : 2;
+      return count > limit
         ? [
             {
               blockId: b.id,
               field: "text",
               evidence: text(b),
-              message: `List item has ${count} sentences.`,
+              message: `List item has ${count} sentences (max ${limit}).`,
             },
           ]
         : [];

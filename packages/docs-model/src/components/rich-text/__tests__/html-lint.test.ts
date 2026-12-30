@@ -45,6 +45,30 @@ describe("html block lint rules (cp10)", () => {
     expect(runLintRules(jsonOnly, { phase: "complete" }, htmlLintRules).findings).toEqual([]);
   });
 
+  test("unused script permission warns without blocking static or data-only HTML", () => {
+    const html = `<!-- <script>ignored()</script> --><p title="example onclick=run()">Ready</p>
+      <script type="application/json">{"value":1}</script>`;
+    for (const phase of ["draft", "complete"] as const) {
+      const report = runLintRules(docWithHtml({ title: "Data", html, allowScripts: true }), { phase }, htmlLintRules);
+      expect(report.blocking).toEqual([]);
+      expect(report.findings).toMatchObject([{
+        ruleId: "html.unused-allow-scripts", severity: "warning", field: "props.allowScripts", blockId: "h1",
+      }]);
+    }
+  });
+
+  test("script permission covers modules, handlers and script URLs", () => {
+    for (const html of [
+      '<script type="module">draw()</script>',
+      '<button title="A > B" ONCLICK = "run()">Run</button>',
+      '<svg onload="draw()"></svg>',
+      '<a href="javascript:run()">Run</a>',
+    ]) {
+      const doc = docWithHtml({ title: "Interactive", html, allowScripts: true });
+      expect(runLintRules(doc, { phase: "complete" }, htmlLintRules).findings).toEqual([]);
+    }
+  });
+
   test("flags empty title/html, remote & relative subresources, unflagged scripts/inline handlers, and heavy copy", () => {
     const empty = docWithHtml({ title: "  ", html: "   " });
     expect(runLintRules(empty, { phase: "complete" }, htmlLintRules).findings.map((f) => f.evidence)).toEqual([

@@ -26,3 +26,12 @@ test.each([
     ).toEqual([]);
   }],
 ])("%s", (_title: string, run: () => void | Promise<void>) => run());
+
+test("only numbered steps can include an action, check and stop in three sentences", () => {
+  const step = item("step", "Fit the plate. Check the gap. Stop if it moves.");
+  expect(check(document(step))).toHaveLength(1);
+  step.props.ordered = true;
+  expect(check(document(step))).toEqual([]);
+  step.text!.push({ insert: " Ask for help." });
+  expect(check(document(step))).toHaveLength(1);
+});

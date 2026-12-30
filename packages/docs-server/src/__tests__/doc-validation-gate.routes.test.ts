@@ -178,7 +178,7 @@ describe("doc.json write gate (validateDocDocument before persist)", () => {
       doc: { blocks: Record<string, { text?: Array<Record<string, unknown>> }> };
     };
     expect(bundle.doc.blocks.h1?.text).toEqual([
-      { insert: "see " },
+      { insert: "See " },
       { insert: "the spec", attributes: { reference: { kind: "doc", path: "guide" } } },
     ]);
   });

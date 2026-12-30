@@ -1,11 +1,31 @@
 import { createRequire } from "node:module";
 import { join } from "node:path";
-import type { Browser, BrowserType } from "playwright";
+import type { Browser, BrowserType, Page } from "playwright";
 import type { DocBlock } from "@codecaine-ai/docs-model";
 import type { RenderedImage } from "@codecaine-ai/docs-server/render-registry";
 
+type RenderOptions = { width?: number; height?: number; previewTitle?: string };
+
 const DEFAULT_IDLE_CLOSE_MS = 60_000;
 const DEFAULT_VIEWPORT = { width: 728, height: 600 };
+
+// CSS, SVG and noscript can all supply a static alternative. Inspect the
+// screenshot with a fixed renderer function while author scripts stay off.
+async function isSolidPreview(page: Page, png: Buffer): Promise<boolean> {
+  // Cap the extra decode. PNG IHDR stores width and height at bytes 16 and 20.
+  if (png.length >= 256_000 || png.readUInt32BE(16) * png.readUInt32BE(20) > 4_000_000) return false;
+  return page.evaluate(async (encoded) => {
+    const bytes = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
+    const image = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+    const { width, height } = image;
+    const ctx = new OffscreenCanvas(width, height).getContext("2d");
+    if (!ctx) return false;
+    ctx.drawImage(image, 0, 0);
+    image.close();
+    const pixels = new Uint32Array(ctx.getImageData(0, 0, width, height).data.buffer);
+    return pixels.every((pixel) => pixel === pixels[0]);
+  }, png.toString("base64"));
+}
 
 function loadChromium(): BrowserType {
   const packageRoot = process.env.CODECAINE_DOCS_PACKAGE_ROOT;
@@ -59,7 +79,7 @@ export class LazyChromiumRenderer {
 
   async renderHtml(
     html: string,
-    options: { width?: number; height?: number } = {},
+    options: RenderOptions = {},
   ): Promise<RenderedImage> {
     const task = this.queue.then(() => this.renderHtmlUnlocked(html, options));
     this.queue = task.catch(() => {});
@@ -68,7 +88,7 @@ export class LazyChromiumRenderer {
 
   private async renderHtmlUnlocked(
     html: string,
-    options: { width?: number; height?: number },
+    options: RenderOptions,
   ): Promise<RenderedImage> {
     const width = options.width ?? DEFAULT_VIEWPORT.width;
     const height = options.height ?? DEFAULT_VIEWPORT.height;
@@ -84,7 +104,14 @@ export class LazyChromiumRenderer {
         const page = await context.newPage();
         await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
         await page.setContent(html, { waitUntil: "domcontentloaded" });
-        const png = await page.screenshot({ type: "png", fullPage: true });
+        let png = await page.screenshot({ type: "png", fullPage: true });
+        if (options.previewTitle !== undefined && await isSolidPreview(page, png)) {
+          const title = options.previewTitle.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+          await page.setContent(`<!doctype html><html lang="en"><meta charset="utf-8">
+            <style>body{padding:24px;font:18px/1.5 system-ui;overflow-wrap:anywhere;color:CanvasText;background:Canvas;color-scheme:dark}h1{font-size:24px}</style>
+            <main><h1>${title}</h1><p>Scripts are disabled in this preview. Open the document to view the graphic.</p></main></html>`);
+          png = await page.screenshot({ type: "png", fullPage: true });
+        }
         return {
           data: Buffer.from(png).toString("base64"),
           mimeType: "image/png",
@@ -113,7 +140,8 @@ export class LazyChromiumRenderer {
     if (block.type === "html") {
       const html = typeof block.props?.html === "string" ? block.props.html : "";
       if (!html.trim()) return null;
-      return this.renderHtml(html);
+      const title = typeof block.props.title === "string" ? block.props.title.trim() : "";
+      return this.renderHtml(html, block.props.allowScripts === true ? { previewTitle: title || "HTML content" } : {});
     }
     if (block.type === "structured-table") {
       const columns = Array.isArray(block.props?.columns) ? (block.props.columns as string[]) : [];

@@ -25,12 +25,13 @@ import {
   workflowTreeLintRules,
   type LintFinding,
 } from "@codecaine-ai/docs-model/lint";
-import { styleRules, toLintRule } from "@codecaine-ai/docs-style/rules";
+import { styleLintsFor } from "@codecaine-ai/docs-style/rules";
 import type { CodeLinkReport } from "@codecaine-ai/docs-index/codebase-docs";
 import type { ComponentFinding } from "@codecaine-ai/docs-server/component-lints";
 import type { TreeHealthFinding } from "@codecaine-ai/docs-server/tree-health";
 import { GATED_CP4_RULE_IDS, SUPERSEDED_MODEL_RULES } from "./authoring-guide";
 import {
+  isGatedStyleRule,
   judgedStyleGate,
   styleGate,
   type JudgmentEngine,
@@ -38,7 +39,6 @@ import {
 } from "./lint-feedback";
 
 const CP4_LINT_RULES = [
-  ...styleRules.map(toLintRule),
   ...pageDensityRules,
   ...structuredTableLintRules,
   ...codeExtraLintRules,
@@ -58,11 +58,36 @@ const CP4_LINT_RULES = [
   ...workflowTreeLintRules,
 ];
 
+function projectFindings(doc: DocDocument, project?: string, baseline?: DocDocument | null) {
+  return runLintRules(
+    doc,
+    { phase: "complete", ...(baseline ? { baseline } : {}) },
+    [...styleLintsFor(project), ...CP4_LINT_RULES],
+  ).findings;
+}
+
+// A project can require a style rule for new text even when the generic
+// model only warns on it. Apply the same policy to reads, writes and checks.
+function blocksTask(match: LintFinding): boolean {
+  if (!match.introduced || !GATED_CP4_RULE_IDS.has(match.ruleId)) return false;
+  if (match.ruleId === "ste.filler" && /^(just|really|simply|actually)$/i.test(match.evidence)) return false;
+  return match.field !== "document" || !match.evidence.startsWith("internal error: ");
+}
+
+/** A read has no task baseline. Label potential blockers without failing on inherited warnings. */
+export function readLintReport(doc: DocDocument, project: string) {
+  const lint = lintDocument(doc, { phase: "complete" });
+  const model = lint.findings.filter(finding => !SUPERSEDED_MODEL_RULES.has(finding.ruleId));
+  const findings = [...model, ...projectFindings(doc, project)].map(finding =>
+    finding.severity === "warning" && (isGatedStyleRule(finding.ruleId) || blocksTask(finding))
+      ? { ...finding, blocks_if_introduced: true } : finding);
+  return { ...lint, findings };
+}
+
 /** Tree rules a task that created a page answers for on its folder. */
 export const GATED_TREE_RULES = new Set<TreeHealthFinding["ruleId"]>([
   "tree.sibling-cap",
   "tree.dense-numbering",
-  "tree.max-depth",
 ]);
 
 /** Maximum writes to a block before a persistent issue leaves the write reply. */
@@ -181,6 +206,7 @@ export function dedupeIssues(issues: readonly Issue[]): Issue[] {
 }
 
 export interface WriteGateInput {
+  project?: string;
   doc: DocDocument;
   pageKey: string;
   taskId?: string;
@@ -221,13 +247,8 @@ export async function runWriteGate(input: WriteGateInput): Promise<{ blocking: I
       }
     }
     // Run BAML-free STE rules from @codecaine-ai/docs-style/rules + page density rules (one owner per rule).
-    const cp4Report = runLintRules(
-      doc,
-      { phase: "complete", ...(taskBaseline ? { baseline: taskBaseline } : {}) },
-      CP4_LINT_RULES,
-    );
-    for (const match of cp4Report.findings) {
-      if (!GATED_CP4_RULE_IDS.has(match.ruleId) || !match.introduced) continue;
+    for (const match of projectFindings(doc, input.project, taskBaseline)) {
+      if (!blocksTask(match)) continue;
       const issue = ruleMatchToIssue(match, pageKey);
       if (touchedBlocks.size === 0 || !match.blockId || touchedBlocks.has(match.blockId)) {
         rawBlocking.push(issue);
@@ -281,17 +302,13 @@ export function runCp4CheckRules(
   doc: DocDocument,
   taskBaseline: DocDocument | null | undefined,
   pageKey: string,
+  project?: string,
 ): { blocking: Issue[]; advisory: Issue[] } {
-  const report = runLintRules(
-    doc,
-    { phase: "complete", ...(taskBaseline ? { baseline: taskBaseline } : {}) },
-    CP4_LINT_RULES,
-  );
   const blocking: Issue[] = [];
   const advisory: Issue[] = [];
-  for (const match of report.findings) {
+  for (const match of projectFindings(doc, project, taskBaseline)) {
     const issue = ruleMatchToIssue(match, pageKey);
-    if (taskBaseline !== undefined && GATED_CP4_RULE_IDS.has(match.ruleId) && match.introduced) {
+    if (taskBaseline !== undefined && blocksTask(match)) {
       blocking.push(issue);
     } else {
       advisory.push(issue);

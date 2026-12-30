@@ -5,7 +5,7 @@ These standards define the universal rules that govern every docs-system corpus 
 Every corpus shares the universal protocol, quality gates, and one declared L1 layout pattern, while code-bound corpora can add typed source links. Blue marks protocol rules, green marks quality gates, and purple marks layout and optional code-linking conventions.
 
 ```
-Universal Block & Tree Protocol [core] — Bundles, L1 to L3 target (L4 max), 9-cap, refs
+Universal Block & Tree Protocol [core] — Bundles, up to 9 siblings, depth warning at L5 and deeper
 ↓ verified by
 ── Every write passes schema validation through MCP, CLI, or server ──
 Quality & Style Gates [checks] — Authoring lints, STE style, visual standards
@@ -39,7 +39,7 @@ Each standard owns one concern. Every page shows the structure, states the rule,
 
   - Structure
 
-    - Bundle folders, L1 to L3 target (L4 max), parent abstracts, and split thresholds.
+    - Group pages by reader task. Aim for L1 to L3 and check warnings at L5 and deeper.
 
   - Numbering
 

@@ -22,7 +22,7 @@ const fiveSentences = (id: string, name: string) =>
     id,
     `The ${name} sweep runs four checks on each page. The lint check reads the prose with `,
     code("lintStyle"),
-    `. The judge check asks Jev about each block. The rewrite check sends flagged blocks to the model. The verify check compares each rewrite with its block.`,
+    `. The judge check asks Jev about each block in the current document and stores the answer for later review. The rewrite check sends flagged blocks to the model with the matching guidance and the source text. The verify check compares each rewrite with its block.`,
   );
 
 /** The editor's fix: the first sentence leads, and the other four become bullets. */
@@ -63,7 +63,7 @@ describe("exportJobs", () => {
       // One long sentence is a model rewrite, not an editor job.
       paragraph("long", "The long check reads every page from the disk and then compares each block with the house rules before it writes a report."),
       // A broken sentence holds its block for a person, whatever else it has.
-      paragraph("broken", "The editor saves the page. the save loop runs. The tool checks it. The tool logs it. The tool ends. The tool exits."),
+      paragraph("broken", "The editor saves the page. the save loop runs. The tool checks the saved copy of each block against the latest version in the editor. The tool logs each failed comparison with the name of the page and its location in the tree. The tool ends the current loop when it reaches the final page. The tool exits after the report is ready."),
       ...listItem("item", "The item check reads the page. The item check reviews each block. The item check writes a report."),
     );
     const manifesto = page("00-foundation/00-manifesto", fiveSentences("five", "manifesto"));
@@ -82,7 +82,7 @@ describe("exportJobs", () => {
       blockId: "five",
       blockType: "paragraph",
       markdown:
-        "The first sweep runs four checks on each page. The lint check reads the prose with ⟦0⟧. The judge check asks Jev about each block. The rewrite check sends flagged blocks to the model. The verify check compares each rewrite with its block.",
+        "The first sweep runs four checks on each page. The lint check reads the prose with ⟦0⟧. The judge check asks Jev about each block in the current document and stores the answer for later review. The rewrite check sends flagged blocks to the model with the matching guidance and the source text. The verify check compares each rewrite with its block.",
       tokens: [{ token: "⟦0⟧", kind: "code", preview: "lintStyle" }],
       next: "The long check reads every page from the disk and then compares each block with the house rules before it writes a report.",
       allowList: true,

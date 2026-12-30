@@ -385,7 +385,7 @@
             "Yes"
           ],
           [
-            "Paragraph of 4 sentences or fewer",
+            "Paragraph over 4 sentences and over 60 words",
             "Flag",
             "",
             ""
@@ -483,7 +483,7 @@
             "Only with another structure finding"
           ],
           [
-            "One instruction per step",
+            "One instruction per sentence",
             "",
             "Judge",
             ""
@@ -1503,7 +1503,7 @@
       "props": {},
       "text": [
         {
-          "insert": "One Instruction per Step",
+          "insert": "One instruction per sentence",
           "attributes": {
             "bold": true
           }
@@ -1519,7 +1519,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Does a step give more than one instruction?"
+          "insert": "Does a sentence give more than one instruction? A numbered step can include the action, its check and its stop condition in up to 3 short sentences."
         }
       ],
       "children": []

@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { WRITING_GUIDE } from "@codecaine-ai/sequence/language";
 import { SEQUENCE_WRITING_SOURCE, canvasFamilyGuidesSection, chartGuidesSection, loadGuidance, guidanceTopics, trimLintedSequenceWritingGuide } from "./guidance";
 import { COMPONENT_MICRO_CARDS, renderCoreAuthoringGuideXml } from "./authoring-guide";
+import { BUILD_GUIDE } from "./guidance-standards";
 import { INSTRUCTIONS } from "./instructions";
 import { ALL_COMPONENTS } from "../../docs-model/src/components";
 import { AUTHORING_BUNDLES, STANDARDS_BUNDLES, STYLE_GUIDE_BUNDLES, WORKFLOW_BUNDLES, assembleAuthoringGuidance, componentGuidance } from "../../docs-model/src/authoring-guidance";
@@ -26,7 +27,7 @@ test("external guidance uses the shared renderer and covers every registered com
   // The trimmed sequence package WRITING_GUIDE follows the corpus guidance (lint-covered reader rules removed).
   const trimmedSequence = trimLintedSequenceWritingGuide(WRITING_GUIDE);
   // The chart guides and the 5 Canvas family guides close the text.
-  expect(snapshot.text).toBe(`${assembled}\n<sequence_writing source="${SEQUENCE_WRITING_SOURCE}">\n${trimmedSequence.trimEnd()}\n</sequence_writing>\n${chartGuidesSection()}\n${canvasFamilyGuidesSection()}`);
+  expect(snapshot.text).toBe(`${assembled}\n${BUILD_GUIDE}\n<sequence_writing source="${SEQUENCE_WRITING_SOURCE}">\n${trimmedSequence.trimEnd()}\n</sequence_writing>\n${chartGuidesSection()}\n${canvasFamilyGuidesSection()}`);
   expect(trimmedSequence).not.toContain("Keep a plain-words label to 40 characters or fewer");
   expect(trimmedSequence).not.toContain("Keep a guard to 60 characters or fewer");
   expect(trimmedSequence).not.toContain("Keep a diagram to about 5 participants and 20 messages");
@@ -122,4 +123,40 @@ test("canonical edits change the next snapshot while existing snapshots remain u
   await expect(loadGuidance({ docsRoot: target })).rejects.toThrow("structurally invalid");
   await rm(path);
   await expect(loadGuidance({ docsRoot: target })).rejects.toThrow();
+});
+
+test("physical build guidance is discoverable and its checklist stays in the optional chapter", async () => {
+  const snapshot = await loadGuidance();
+  const chapter = guidanceTopics(snapshot).find(t => t.topic === "build-guide");
+  expect(chapter?.covers).toContain("Physical builds only");
+  expect(chapter?.text).toBe(BUILD_GUIDE);
+  for (const cue of ["Files and Gaps", "preview", "quantity", "apart", "joined", "power off", "Support the load", "grooves close", "approval before drilling"]) {
+    expect(chapter?.text).toContain(cue);
+  }
+  const guide = renderCoreAuthoringGuideXml();
+  expect(guide).toContain("topic build-guide");
+  expect(guide).not.toContain("grooves close");
+  expect(guide).toContain("If docs_check blocks approved text, stop");
+  expect(guide).toContain("earlier study");
+  expect(guide).toContain("would or could for planned behavior");
+  expect(guide).toContain("directly below the opening paragraph");
+  expect(guide).toContain("status chip");
+});
+
+test("the pinned style, structure and component topics agree on the authoring limits", async () => {
+  const snapshot = await loadGuidance();
+  const topics = new Map(guidanceTopics(snapshot).map(t => [t.topic, t.text]));
+  const style = topics.get("style")!;
+  for (const cue of ["over 4 sentences and over 60 words", "over 120 words, ignoring link-only", "800 visible words", "apply Title Case", "planned behavior"]) {
+    expect(style.toLowerCase()).toContain(cue.toLowerCase());
+  }
+  for (const name of ["style", "standards-lints-and-checks", "components"]) {
+    expect(topics.get(name)).toContain("4 sentences and 40 words");
+  }
+  for (const name of ["style", "standards-lints-and-checks"]) {
+    expect(topics.get(name)).toContain("3 short sentences");
+  }
+  expect(topics.get("standards-structure")).toContain("under 80 words with no visual");
+  expect(topics.get("standards-structure")).toContain("Level 5 and deeper produce a warning");
+  expect(snapshot.text).not.toMatch(/collapse at (one|1)|never nest deeper than L4|900 total prose words|limit of two sentences/i);
 });

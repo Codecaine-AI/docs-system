@@ -294,8 +294,8 @@
                 "insert": "structure.opening-length"
               }
             ],
-            "Opening paragraph over 4 sentences (Gate)",
-            "Keep the opening to 1 to 4 sentences"
+            "Opening over 4 sentences and over 60 words (Gate)",
+            "Keep the key fact in the opening. Move the rest to the body."
           ],
           [
             [
@@ -318,8 +318,8 @@
                 "insert": "structure.list-item-sentences"
               }
             ],
-            "List item with 3 or more sentences (Gate)",
-            "Keep one sentence and nest details as sub-bullets"
+            "Numbered step over 3 short sentences or other item over 2 sentences (Gate)",
+            "Use up to 3 short sentences per numbered step for the action, check and stop condition. Limit other items to 2 sentences. Move separate ideas to sibling items."
           ],
           [
             [
@@ -330,8 +330,8 @@
                 "insert": "structure.heading-title-case"
               }
             ],
-            "Heading not in Title Case (Gate)",
-            "Capitalize major words and first and last words"
+            "New or edited heading (Automatic)",
+            "Save to apply Title Case"
           ],
           [
             [
@@ -343,7 +343,7 @@
               }
             ],
             "Short label-and-colon opener or lead-in (Gate)",
-            "Write a full sentence or use bold-label parents"
+            "Write a full sentence"
           ],
           [
             [
@@ -378,8 +378,8 @@
                 "insert": "structure.callout-focus"
               }
             ],
-            "Callout over 2 sentences or redundant title (Gate)",
-            "Keep one message in 1 or 2 sentences, including bullets"
+            "Callout over its limit or redundant title (Gate)",
+            "Limit warnings and risks to 4 sentences and 40 words. Allow 2 sentences for other tones. Count bullets."
           ],
           [
             [
@@ -414,8 +414,8 @@
                 "insert": "page.wall-of-text"
               }
             ],
-            "3 or more consecutive prose paragraphs (Gate)",
-            "Break with a heading, list, table, or diagram"
+            "3 or more consecutive paragraphs totaling over 120 words, ignoring link-only paragraphs (Gate)",
+            "Break the run with a heading, list, table or diagram"
           ],
           [
             [
@@ -438,8 +438,8 @@
                 "insert": "page.total-prose"
               }
             ],
-            "Page over 900 total prose words (Advisory)",
-            "Split the page or move details into typed blocks"
+            "Page over 800 visible words including lists and tables (Advisory)",
+            "Move supporting detail to a separate page. Link to it from the main page."
           ]
         ],
         "title": "Model Writing and Page-Structure Rules (docs-model)"
@@ -493,8 +493,8 @@
               }
             ],
             "Structure / Gate",
-            "Paragraph with more than 4 sentences",
-            "Split into paragraphs of at most 4 sentences"
+            "Paragraph over 4 sentences and over 60 words",
+            "Split by topic"
           ],
           [
             [
@@ -570,9 +570,49 @@
                 "insert": "ste.filler"
               }
             ],
-            "Vocabulary / Gate",
-            "Filler words and vague hedges",
-            "Delete filler or name the omitted items in full"
+            "Vocabulary / Gate with exceptions",
+            [
+              {
+                "insert": "Filler and hedges. "
+              },
+              {
+                "insert": "just",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "insert": "really",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "insert": "simply",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " and "
+              },
+              {
+                "insert": "actually",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " are advisory."
+              }
+            ],
+            "Remove filler. Name the actual items. Keep words that change the meaning."
           ],
           [
             [
@@ -586,52 +626,31 @@
             "Vocabulary / Advisory",
             [
               {
-                "insert": "Weak modals ("
+                "insert": "Weak modals such as "
               },
               {
+                "insert": "should",
                 "attributes": {
                   "code": true
-                },
-                "insert": "should"
+                }
               },
               {
                 "insert": ", "
               },
               {
+                "insert": "may",
                 "attributes": {
                   "code": true
-                },
-                "insert": "may"
+                }
               },
               {
-                "insert": ", "
+                "insert": " and "
               },
               {
+                "insert": "might",
                 "attributes": {
                   "code": true
-                },
-                "insert": "might"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "could"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "would"
-              },
-              {
-                "insert": ")"
+                }
               }
             ],
             [
@@ -639,22 +658,40 @@
                 "insert": "Use "
               },
               {
+                "insert": "must",
                 "attributes": {
                   "code": true
-                },
-                "insert": "must"
+                }
               },
               {
-                "insert": " for requirements, "
+                "insert": " for requirements and "
               },
               {
+                "insert": "can",
                 "attributes": {
                   "code": true
-                },
-                "insert": "can"
+                }
               },
               {
-                "insert": " for options, or a command"
+                "insert": " for options. Keep "
+              },
+              {
+                "insert": "would",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " and "
+              },
+              {
+                "insert": "could",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " for planned behavior."
               }
             ]
           ],
@@ -694,8 +731,8 @@
               }
             ],
             "Structure / Advisory (Judge)",
-            "Sentence or step combining two instructions",
-            "Give each instruction its own sentence in order"
+            "Two separate actions in one sentence or step",
+            "Give each action its own step. Keep its check and stop with it."
           ],
           [
             [

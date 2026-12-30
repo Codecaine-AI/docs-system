@@ -13,6 +13,8 @@ export const Thresholds = Schema.Struct({
   descriptiveSentenceWords: Schema.mutableKey(Schema.Number),
   /** STE 6.6, tightened: sentences in one paragraph block. */
   paragraphSentences: Schema.mutableKey(Schema.Number),
+  /** The paragraph must exceed both limits to warrant a split. */
+  paragraphWords: Schema.mutableKey(Schema.Number),
   /** STE 2.1: nouns in one cluster. A registered multi-word technical noun counts as one. */
   nounClusterNouns: Schema.mutableKey(Schema.Number),
   /** Guardrail: the most of its words a rewrite may remove, as a fraction (0.2 = 20%). */

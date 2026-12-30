@@ -21,6 +21,7 @@ test("gives Jev each sentence of a step, and a numbered step whole", () => {
     paragraph("para", "Open the `doc.json` file. Save it."),
     item("numbered", "Click Export. Keep the dialog open.", { ordered: true }),
   );
+  expect(oneInstructionRule.judge!.question).toContain("related check and stop");
   const state = oneInstructionRule.judge!.state(doc, "para");
   expect(state).toEqual({ heading: "Install", step: ["Open the `doc.json` file.", "Save it."] });
   expect(oneInstructionRule.judge!.state(doc, "numbered")).toEqual({ heading: "Install", step: ["Click Export. Keep the dialog open."] });

@@ -1,19 +1,24 @@
 import type { DocBlock, DocDocument } from "../doc-schema";
 import type { LintRule, RuleMatch } from "../lint/types";
+import { authoredProse, proseText, wordCount } from "../writing/prose";
 
+const MAX_RUN_WORDS = 120;
 export const MAX_CONSECUTIVE_PROSE_PARAGRAPHS = 2;
 export const MAX_SECTION_PROSE_WORDS = 250;
-export const MAX_PAGE_PROSE_WORDS = 900;
+export const MAX_PAGE_PROSE_WORDS = 800;
 
 function blockPlainText(block: DocBlock | undefined): string {
   if (!block || !Array.isArray(block.text)) return "";
   return block.text.map((s) => s.insert).join("");
 }
 
-function wordCount(text: string): number {
-  const trimmed = text.trim();
-  if (!trimmed) return 0;
-  return trimmed.split(/\s+/).length;
+function paragraphWords(block: DocBlock): number {
+  if (block.type !== "paragraph") return 0;
+  // Navigation rows can contain several links separated by punctuation.
+  const spans = block.text ?? [];
+  if (spans.some((s) => s.attributes?.link || s.attributes?.reference) &&
+      !spans.some((s) => !s.attributes?.link && !s.attributes?.reference && /[\p{L}\p{N}]/u.test(s.insert))) return 0;
+  return wordCount(proseText(spans, { referencesAsText: true }));
 }
 
 function topLevelChildren(doc: DocDocument): DocBlock[] {
@@ -24,31 +29,36 @@ function topLevelChildren(doc: DocDocument): DocBlock[] {
     .filter((b): b is DocBlock => b !== undefined);
 }
 
-/** Flags 3+ consecutive prose paragraphs without a heading, list, table, or diagram. */
+/** Flags long runs of three or more prose paragraphs. */
 export const wallOfTextRule: LintRule = {
   id: "page.wall-of-text",
   docsPath: "10-system-design/10-doc-standards/60-lints-and-checks/20-writing-lints",
   severity: "warning",
   enforcement: [],
   applicability: "Top-level prose paragraph runs.",
-  exclusions: ["Empty paragraphs"],
-  suggestion: "Break 3+ consecutive paragraphs with a heading, bullet list, table, or diagram.",
+  exclusions: ["Empty and link-only paragraphs"],
+  suggestion: "Break runs of 3+ paragraphs over 120 words with a heading, bullet list, table, or diagram.",
   check: ({ document }) => {
     const matches: RuleMatch[] = [];
     let run = 0;
+    let words = 0;
     for (const block of topLevelChildren(document)) {
-      if (block.type === "paragraph" && wordCount(blockPlainText(block)) > 0) {
+      const count = paragraphWords(block);
+      if (count > 0) {
+        words += count;
         run++;
-        if (run > MAX_CONSECUTIVE_PROSE_PARAGRAPHS) {
+        if (run > MAX_CONSECUTIVE_PROSE_PARAGRAPHS && words > MAX_RUN_WORDS) {
           matches.push({
             blockId: block.id,
             field: "text",
-            evidence: `${run} consecutive prose paragraphs`,
-            message: `${run} prose paragraphs in a row (max ${MAX_CONSECUTIVE_PROSE_PARAGRAPHS}). Break the wall of text with a heading, list, table, or diagram.`,
+            // Editing one word inside an existing run does not introduce another wall.
+            evidence: `${run} consecutive prose paragraphs over ${MAX_RUN_WORDS} words`,
+            message: `${run} prose paragraphs in a row total ${words} words (max ${MAX_RUN_WORDS}). Break the wall of text with a heading, list, table, or diagram.`,
           });
         }
       } else {
         run = 0;
+        words = 0;
       }
     }
     return matches;
@@ -109,14 +119,15 @@ export const totalProseRule: LintRule = {
   severity: "warning",
   enforcement: [],
   applicability: "Total prose words across a page.",
-  exclusions: ["Structured blocks and code"],
-  suggestion: "Split the page or convert prose into structured blocks.",
-  check: ({ document }) => {
+  exclusions: ["Code, embedded payloads, page metadata and image alt text"],
+  suggestion: "Trim the page or move supporting detail to a child page.",
+  check: (context) => {
+    const { document } = context;
+    // The lint engine visits each reachable block once. Read only authored fields.
     let words = 0;
-    for (const block of Object.values(document.blocks)) {
-      if (block.type === "paragraph") {
-        words += wordCount(blockPlainText(block));
-      }
+    for (const field of authoredProse(context, { referencesAsText: true })) {
+      if (field.blockId === undefined || field.field.endsWith(".alt")) continue;
+      words += wordCount(field.text);
     }
     if (words <= MAX_PAGE_PROSE_WORDS) return [];
     return [

@@ -199,4 +199,5 @@ export function lintDocument(
   return runLintRules(document, options, lintRules);
 }
 
+export { headingCaseFixOps } from "../page-structure/heading-title-case";
 export { titleHeadingFixOps } from "../page-structure/title-heading";

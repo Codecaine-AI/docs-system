@@ -337,6 +337,7 @@ function usage(): string {
     "  docs-cli audit [docsRoot]",
     "  docs-cli style lint|sweep|report|stage [options]   (run `docs-cli style` for details)",
     "  docs-cli migrate [repoRoot] [--drafts] [--dry-run]",
+    "  docs-cli scratch <name> [--serve [--port <port>]]   (create or reopen under ~/kb-scratch)",
     "  docs-cli serve [--root <path>] [--themes-root <path>] [--port <port>] [--ui-port <port>] [--host <addr>] [--dev] [--rebuild] [--theme-locked]",
     "  docs-cli export [--root <path>] --out <dir> [--rebuild] [--repo-url <url>] [--site-title <text>]",
     "  docs-cli code-theme import [--from auto|cursor|vscode|<theme.json>] [--id <id>] [--name <name>] [--use]",
@@ -535,7 +536,7 @@ const main = Effect.fn("docs-cli.main")(function* (argv: string[]) {
   // Layout lints measure text with text-measure's exact HarfBuzz backend. A failed load logs one warning
   // and the command still runs on the approximate table backend: findings say "approximate", and audit
   // prints the backend it measured with.
-  if (command && LINTING_COMMANDS.has(command)) {
+  if (command && (LINTING_COMMANDS.has(command) || (command === "scratch" && args.includes("--serve")))) {
     const { useHarfBuzz } = yield* attempt(() => import("@codecaine-ai/text-measure/headless"));
     yield* attempt(() => useHarfBuzz()).pipe(
       Effect.catchTag("DocsCliStepError", (error) =>
@@ -609,6 +610,14 @@ const main = Effect.fn("docs-cli.main")(function* (argv: string[]) {
 
   if (command === "code-theme") {
     yield* codeThemeCommand(args);
+    return undefined;
+  }
+
+  if (command === "scratch") {
+    const { openScratch, serveScratch } = yield* attempt(() => import("./scratch"));
+    const project = yield* attempt(() => openScratch(args));
+    yield* Console.log(project.instructions);
+    if (project.serve) yield* Console.log(yield* attempt(() => serveScratch(project.docsRoot, project.port)));
     return undefined;
   }
 

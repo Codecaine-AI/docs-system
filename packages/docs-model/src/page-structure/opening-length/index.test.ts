@@ -5,13 +5,10 @@ import { orderedBlocks } from "../../lint/engine";
 import type { DocDocument } from "../../doc-schema";
 const check = (doc: DocDocument) =>
   openingLengthRule.check({ document: doc, blocks: orderedBlocks(doc) });
-test("opening-length detects its condition and accepts the corrected form", () => {
-  const found = check(
-    document(paragraph("p", "One. Two. Three. Four. Five."), paragraph("q", "Body.")),
-  );
-  expect(found).toHaveLength(1);
-  expect(found[0]!.message).toContain("5");
-  expect(
-    check(document(paragraph("p", "One. Two. Three. Four."), paragraph("q", "Body."))),
-  ).toEqual([]);
+test("opening length needs both more than four sentences and more than 60 words", () => {
+  const opening = (text: string) => check(document(paragraph("p", text)));
+  const start = "One. Two. Three. Four. ";
+  expect(opening(start + "Word ".repeat(56))).toEqual([]);
+  expect(opening("One. Two. Three. " + "Word ".repeat(58))).toEqual([]);
+  expect(opening(start + "Word ".repeat(57))).toHaveLength(1);
 });

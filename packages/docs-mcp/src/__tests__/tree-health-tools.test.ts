@@ -49,6 +49,32 @@ describe("tree_health on Docs tools", () => {
     expect(rulesOf((await call("docs_tree", {})).tree_health)).toEqual(["tree.sibling-cap"]);
   });
 
+  test("a short parent warns on docs_tree and docs_check until it has its own answer", async () => {
+    const path = "20-overview";
+    await putDoc(path);
+    await putDoc(path + "/10-detail");
+    expect(rulesOf((await call("docs_tree", {})).tree_health)).toEqual(["tree.single-child"]);
+    const checked = await call("docs_check", { path }, task);
+    expect(checked.ok).toBe(true);
+    expect(checked.advisory).toContainEqual({ check: "tree.single-child", block: path, problem: expect.any(String) });
+    const overview = page("overview");
+    overview.blocks.p!.text = [{ insert: "The guide describes this part in five clear steps. ".repeat(10) }];
+    await writeFile(join(temp, path, "doc.json"), serializeDocDocument(overview));
+    expect(rulesOf((await call("docs_tree", {})).tree_health)).toEqual([]);
+  });
+
+  test("docs_check reports level five below a Knowledge docs root as advisory", async () => {
+    const parent = "areas/demo/codebases/widget/docs/10-a/20-b/30-c/40-d";
+    const path = parent + "/50-detail";
+    const created = await call("docs_create", { path, title: "Detail", expected_absent: true }, task);
+    expect(created.ok).toBe(true);
+    const inserted = await call("docs_insert", { path, expected_hash: created.hash, parentId: "root", index: 0, type: "paragraph", markdown: "Use the smaller bracket." }, task);
+    expect(inserted.ok).toBe(true);
+    const checked = await call("docs_check", { path }, task);
+    expect(checked.ok).toBe(true);
+    expect(checked.advisory).toContainEqual({ check: "tree.max-depth", block: parent, problem: expect.stringContaining("depth 5") });
+  });
+
   test("a task that creates a tenth sibling is told on create and fails docs_check with issues", async () => {
     const createdResult = await tools.find((entry) => entry.name === "docs_create")!.execute({ project: "a", path: "10-guide/95-extra", title: "Extra", expected_absent: true }, task);
     const created = createdResult.structuredContent as Record<string, any>;

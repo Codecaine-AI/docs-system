@@ -104,7 +104,7 @@
           {
             "badge": "core",
             "color": "blue",
-            "detail": "Bundles, L1 to L3 target (L4 max), 9-cap, refs",
+            "detail": "Bundles, up to 9 siblings, depth warning at L5 and deeper",
             "name": "Universal Block & Tree Protocol",
             "uses": "verified by"
           },
@@ -385,7 +385,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Bundle folders, L1 to L3 target (L4 max), parent abstracts, and split thresholds."
+          "insert": "Group pages by reader task. Aim for L1 to L3 and check warnings at L5 and deeper."
         }
       ],
       "children": []

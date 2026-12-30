@@ -12,7 +12,7 @@ Task-Scoped `docs_check` Verification Pipeline
           -> Reject unknown props, invalid references, or malformed block trees
      -> Deterministic Lints
           > A rule that throws becomes a non-blocking warning so every other check still runs.
-          -> Run all 36 registered rules through `lintDocument`
+          -> Run the registered rules through `lintDocument`
           -> When a rule throws an error
                -> Skip the throwing rule
                -> Record one non-blocking warning naming the error
@@ -116,20 +116,20 @@ Fifteen rules in `page-structure/rules.ts` check openings, headings, images, lis
 | structure.heading-order | Flags skipped heading levels | Warning | `docs_check` |
 | structure.image-alt | Requires nonempty alt text on standalone images and image-grid entries (audit W2) | Warning | `docs_check` |
 | structure.deep-list | Flags list nesting deeper than three list items | Warning | `docs_check` |
-| structure.opening-length | Flags an opening paragraph over four sentences | Warning | `docs_check` |
+| structure.opening-length | Flags an opening over 4 sentences and over 60 words | Warning | `docs_check` |
 | structure.list-length | Flags over six consecutive sibling list items or Process Outline steps, skipping checklists and notes | Warning | `docs_check` |
-| structure.list-item-sentences | Flags a list item whose own text has three or more sentences | Warning | `docs_check` |
-| structure.heading-title-case | Flags headings breaking Title Case while skipping code spans and references | Warning | `docs_check` |
+| structure.list-item-sentences | Allows 3 short sentences per numbered step and 2 per other item | Warning | `docs_check` |
+| structure.heading-title-case | Applies Title Case to new or edited headings on save | Automatic | Save |
 | structure.label-colon-opener | Flags short label-colon openers or short lead-ins ending in a colon | Warning | `docs_check` |
 | structure.lone-label-parent | Flags a lone label bullet over sub-items or label groups with no lead paragraph | Warning | Advisory |
 | structure.split-ordered-list | Flags a block sitting between two numbered list items under one parent | Warning | `docs_check` |
-| structure.callout-focus | Flags redundant callout titles or callout bodies over two sentences | Warning | `docs_check` |
+| structure.callout-focus | Checks redundant titles and body limits. Warnings and risks allow 4 sentences and 40 words. Other tones allow 2 sentences. | Warning | `docs_check` |
 | structure.sequence-bullets | Flags a bullet run whose later item opens with an order word such as Then or Next | Warning | `docs_check` |
 | structure.split-bullet-list | Flags a code block or callout sitting between two sibling bullets under one parent | Warning | `docs_check` |
 
 ### Writing Style Rules
 
-Seven rules in `writing/rules.ts` check punctuation, code marks, paragraph density, filler phrases, and sentence length across authored prose.
+The 8 rules in `writing/rules.ts` check punctuation, code marks, emphasis, paragraph density, filler phrases and sentence length.
 
 **Writing style lint rules**
 
@@ -191,7 +191,7 @@ Four rules in `lint-feedback.ts` ask Jev, the TypeSafe System One model, calibra
 | Rule ID | Checks | Severity | Gate |
 | --- | --- | --- | --- |
 | judgment.packed-bullet | Classifies leaf bullets for unrelated points, dense paragraphs, or bare labels (report at 0.6) | Warning | `docs_check` at 0.85+ |
-| judgment.flat-hierarchy | Checks runs of three or more flat bullets needing bold-label parents (report at 0.7) | Warning | `docs_check` at 0.85+ |
+| judgment.flat-hierarchy | Checks runs of 3 or more flat bullets that need grouping (report at 0.7) | Warning | `docs_check` at 0.85+ |
 | judgment.join-test | Checks whether a lead paragraph and its following list fail to read as prose (report at 0.5) | Warning | `docs_check` at 0.85+ |
 | judgment.callout-message | Checks whether a callout carries one message matching its printed label (report at 0.6) | Warning | `docs_check` at 0.85+ |
 

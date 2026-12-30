@@ -42,6 +42,38 @@ afterEach(async () => {
 });
 
 describe("style feedback on writes", () => {
+  test("a read identifies new-text blockers without failing a fresh task on inherited text", async () => {
+    const markdown = "Check the thread on the screw before you tighten the nut by hand. ".repeat(5).trim();
+    const saved = await call("docs_write_text", { path: "page", blockId: "body", expected_hash: await hash(), markdown }, task);
+    const issue = expect.objectContaining({ check: "ste.paragraph-length", block: "body" });
+    expect(saved.issues).toContainEqual(issue);
+    const read = await call("docs_read", { path: "page" });
+    expect(read.hash).toBe(saved.hash);
+    expect(read.lint.findings).toContainEqual(expect.objectContaining({
+      ruleId: "ste.paragraph-length", blockId: "body", severity: "warning", blocks_if_introduced: true,
+    }));
+    expect(read.lint.findings).not.toContainEqual(expect.objectContaining({ ruleId: "ste.replacement", message: expect.stringContaining("session") }));
+    expect(read.lint.blocking).toEqual([]);
+    expect((await call("docs_check", { path: "page" }, task)).issues).toContainEqual(issue);
+    const inherited = await call("docs_check", { path: "page" }, { taskId: "reader" });
+    expect(inherited.ok).toBe(true);
+    expect(inherited.advisory).toContainEqual(issue);
+  });
+
+  test("read reports the page word count and meaningful qualifiers as advice", async () => {
+    await call("docs_apply_ops", { path: "page", expected_hash: await hash(), ops: [
+      { type: "insertBlock", blockId: "items", parentId: "root", index: 3, blockType: "list-item", props: {},
+        text: [{ insert: "Tighten until just snug. " + "Check the drawing. ".repeat(270) }] },
+    ] }, task);
+    const { lint } = await call("docs_read", { path: "page" });
+    for (const ruleId of ["page.total-prose", "ste.filler"]) {
+      const matches = lint.findings.filter((f: { ruleId: string }) => f.ruleId === ruleId);
+      expect(matches).toHaveLength(1);
+      expect(matches[0].blocks_if_introduced).toBeUndefined();
+    }
+    expect(lint.findings).not.toContainEqual(expect.objectContaining({ ruleId: "writing.filler" }));
+  });
+
   test("mixed condition bolding passes the write and appears only in docs_check advisory", async () => {
     const written = await call("docs_apply_ops", { path: "page", expected_hash: await hash(), ops: [
       { type: "insertBlock", blockId: "fields", parentId: "root", index: 3, blockType: "structured-table",
@@ -92,6 +124,7 @@ describe("layout findings", () => {
       const read = await call("docs_read", { path: "page" });
       const finding = read.lint.findings.find((f: any) => f.ruleId === "layout.code-line-width");
       expect(finding).toMatchObject({ blockId: "wide-code", severity: "warning", evidence: line });
+      expect(finding.blocks_if_introduced).toBeUndefined();
       expect(read.lint.blocking).toEqual([]);
       const checked = await call("docs_check", { path: "page" }, task);
       expect(checked.ok).toBe(true);
@@ -185,6 +218,10 @@ describe("docs_check style gate", () => {
       step("s2", 5, "Fix each import the test lists."),
     ] }, task);
     expect(written.ok).toBe(false);
+    const read = await call("docs_read", { path: "page" });
+    expect(read.lint.findings).toContainEqual(expect.objectContaining({
+      ruleId: "structure.split-ordered-list", severity: "warning", blocks_if_introduced: true,
+    }));
     expect(written.issues).toContainEqual({
       check: "structure.split-ordered-list",
       block: "run",
