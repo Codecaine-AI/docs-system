@@ -13,7 +13,7 @@ export function fillerRuleFor(rows: readonly Replacement[]): StyleRule {
     id: "ste.filler",
     docsPath: "10-system-design/10-doc-standards/60-lints-and-checks/20-writing-lints",
     summary: "Deletes filler words, and flags filler that stands for something the writer must name.",
-    hint: "Delete each filler word. If it stands for a list or a thing, name the list or the thing in full.",
+    hint: "Keep words that change meaning. Replace vague terms with the names of the items.",
     rows: rows.filter((row) => row.origin === "filler"),
   });
 }

@@ -50,7 +50,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The HTML block renders a self-contained HTML/CSS artifact inside an isolated iframe. Use it for a freeform diagram or an interactive explanation that does not fit a typed diagram component."
+          "insert": "An HTML block holds one self-contained HTML and CSS drawing, such as a screen mockup or a physical layout. Use a canvas for connections and a chart for numbers. Use HTML when a typed block cannot show an essential detail."
         }
       ],
       "children": []
@@ -74,7 +74,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Use HTML blocks for bespoke geometry, physical layouts, screen mockups, or spatial animations that no typed block can draw."
+          "insert": "A screen mockup or physical layout can depend on a status chip, exact position, real scale or motion. Add a control only to show cause and effect. Keep the drawing self-contained in its isolated frame."
         }
       ],
       "children": []
@@ -98,7 +98,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Good HTML shows physical geometry or bespoke spatial layout that a table or box chart cannot express. This 4U elevation shows exact unit heights, port faces, and airflow direction:"
+          "insert": "The rack drawing shows four slots, their port layouts and the airflow direction. Each row represents one rack unit."
         }
       ],
       "children": []
@@ -119,7 +119,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Bad HTML builds generic metric cards or arrow-connected boxes that hide structured data from lints and agents. Replace patterns like the one below with a "
+          "insert": "The arrows between these metrics suggest a sequence. Use a "
         },
         {
           "insert": "structured-table",
@@ -128,7 +128,7 @@
           }
         },
         {
-          "insert": ", "
+          "insert": " for a lookup or a "
         },
         {
           "insert": "chart",
@@ -137,16 +137,7 @@
           }
         },
         {
-          "insert": ", or "
-        },
-        {
-          "insert": "canvas",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " block:"
+          "insert": " for a comparison."
         }
       ],
       "children": []
@@ -169,7 +160,16 @@
       },
       "text": [
         {
-          "insert": "Do not use HTML for system maps, flows, state machines, ER diagrams, tables, or standard charts. Use the matching typed block so docs_check and downstream agents can inspect the structure."
+          "insert": "Use the matching typed block when it preserves the facts. This lets "
+        },
+        {
+          "insert": "docs_check",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " inspect the structure."
         }
       ],
       "children": []
@@ -208,33 +208,37 @@
           {
             "name": "html",
             "type": "string",
-            "description": "HTML fragment or document; up to 1,048,576 characters."
+            "description": "HTML fragment or document of up to 1,048,576 characters."
           },
           {
             "name": "title",
             "type": "string",
-            "description": "Accessible frame label. Blank inserts use a fallback label until authored."
+            "description": "Panel heading and frame label. Name the subject and status, such as Mount Fit (Simulation)."
           },
           {
             "name": "caption",
             "type": "string",
             "required": false,
-            "description": "Legacy metadata retained for compatibility. The renderer ignores it. Put visible captions inside html."
+            "description": "Legacy metadata. The renderer ignores it."
           },
           {
             "name": "height",
             "type": "integer",
             "required": false,
-            "description": "Initial layout height and no-JavaScript fallback, 120 to 2000 pixels; defaults to 400. Measured content determines the fitted preview height."
+            "description": "Initial and fallback height from 120 to 2000 pixels. Defaults to 400 before the preview fits the content."
           },
           {
             "name": "allowScripts",
             "type": "boolean",
             "required": false,
-            "description": "Defaults to false. Explicit true permits inline scripts in the isolated frame."
+            "description": "Defaults to false. Set to true only for inline scripts or event handlers."
           }
         ],
-        "name": "HtmlState"
+        "name": "HtmlState",
+        "source": {
+          "path": "packages/docs-model/src/components/rich-text/state.ts",
+          "symbol": "HtmlState"
+        }
       },
       "children": []
     },
@@ -257,7 +261,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Insert and update the block through the generic typed block operations. The editor slash menu includes HTML. Both the editor and read view fit the artifact to the document width and provide a separate Expand button. Put visible labels and captions inside the HTML source. Edit the title, HTML source, initial height, and script setting through the block props."
+          "insert": "Select HTML from the slash menu or use typed block operations. Set the title, source, height and script setting in the block properties. Put visible captions inside the drawing."
         }
       ],
       "children": []
@@ -292,7 +296,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The sandbox grants allow-scripts but never same-origin access. With allowScripts false, Content Security Policy permits only the exact measurement script by its SHA-256 hash. Author scripts and event handlers remain blocked. Setting allowScripts true permits author inline scripts. The frame cannot read the parent page or its cookies."
+          "insert": "The sandbox blocks access to the parent page and its cookies. By default, only the measurement script runs through a SHA-256 hash check."
         }
       ],
       "children": []
@@ -339,7 +343,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Embed CSS, JavaScript, and data assets directly. Relative files, CDN libraries, and external API calls do not work. The sandbox is not a complete network isolation boundary because frame self-navigation can still request another URL. Do not include secrets in HTML."
+          "insert": "Embed CSS, JavaScript and data directly. Keep secrets out because the frame can still navigate to another URL."
         }
       ],
       "children": []
@@ -589,8 +593,7 @@
       "props": {
         "columns": [
           "Rule ID",
-          "Engine",
-          "Policy",
+          "Enforcement",
           "What It Checks"
         ],
         "rows": [
@@ -603,9 +606,8 @@
                 }
               }
             ],
-            "Rules",
-            "Gate",
-            "Provide both a non-empty props.title and non-empty self-contained props.html"
+            "Rules gate",
+            "Supply a title and self-contained HTML."
           ],
           [
             [
@@ -616,9 +618,8 @@
                 }
               }
             ],
-            "Rules",
-            "Gate",
-            "Inline all styles, scripts, SVGs, and images or use data URIs. Never reference remote"
+            "Rules gate",
+            "Embed resources in the drawing or use data URLs."
           ],
           [
             [
@@ -629,9 +630,55 @@
                 }
               }
             ],
-            "Rules",
-            "Gate",
-            "Set allowScripts: true whenever props.html contains an executable script tag or inline event handler"
+            "Rules gate",
+            [
+              {
+                "insert": "Enable "
+              },
+              {
+                "insert": "allowScripts",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " for executable scripts or inline event handlers."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "html.unused-allow-scripts",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Rules advisory",
+            [
+              {
+                "insert": "Omit "
+              },
+              {
+                "insert": "allowScripts",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " or set it to "
+              },
+              {
+                "insert": "false",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " when the drawing uses no scripts or handlers."
+              }
+            ]
           ],
           [
             [
@@ -642,9 +689,8 @@
                 }
               }
             ],
-            "Rules",
-            "Advise",
-            "Keep HTML blocks focused on visual structure (advisory max 350 visible words) and put"
+            "Rules advisory",
+            "Move prose outside the drawing when it exceeds 350 visible words."
           ],
           [
             [
@@ -655,9 +701,8 @@
                 }
               }
             ],
-            "Judge",
-            "Advise",
-            "Inspect the returned Chromium PNG for clipped or overlapping text, unreadable contrast, or broken"
+            "Judge advisory",
+            "Check the preview for clipped or overlapping labels, low contrast and broken layout."
           ]
         ],
         "title": "Block Lints and Checks"

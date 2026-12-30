@@ -14,7 +14,7 @@ import {
 import { applyOps } from "@codecaine-ai/docs-model/doc-ops";
 import { inlineToDelta } from "@codecaine-ai/docs-model/markdown-to-delta";
 import { lintDocument } from "@codecaine-ai/docs-model/lint";
-import { judgedStyleGate, styleGate, touchedBlockIds, type JudgmentEngine } from "./lint-feedback";
+import { isGatedStyleRule, judgedStyleGate, styleGate, touchedBlockIds, type JudgmentEngine } from "./lint-feedback";
 import { buildCheckEnvelope, buildMutationEnvelope, formatToolResponse, type ContinuationTokens } from "./envelope";
 import {
   GATED_TREE_RULES, TryTracker, checkMediaAssetsOnDisk, codeLinkReportToIssues, componentFindingToIssue, dedupeIssues,
@@ -30,7 +30,7 @@ import type { CodeLink, CodeLinkReport } from "@codecaine-ai/docs-index/codebase
 import { checkDocsPath, docsFs, isDocsPathRefusal, realDocsRootPath } from "@codecaine-ai/docs-index/safe-path";
 import { normalizeBundlePath } from "@codecaine-ai/docs-server/bundle";
 import { isAllowedAssetRelativePath, isUploadTempName } from "@codecaine-ai/docs-server/confine";
-import { checkTreeHealth, parentBundlePath, treeHealthForPaths, type TreeHealthFinding } from "@codecaine-ai/docs-server/tree-health";
+import { checkTreeHealthWithPages, parentBundlePath, treeHealthForPaths, type TreeHealthFinding } from "@codecaine-ai/docs-server/tree-health";
 import { createDocsStore, type DocsStore } from "@codecaine-ai/docs-server/store";
 import { withDocWriter } from "@codecaine-ai/docs-server/doc-history";
 import {
@@ -445,6 +445,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
         : undefined;
       const gated = await runWriteGate({
         doc: result.doc,
+        project: docWrite.project,
         pageKey,
         taskId: docWrite.ctx.taskId,
         taskBaseline,
@@ -643,11 +644,19 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
   const tools = [
     tool("docs_tree", "Discover the documentation tree for a project. Read documents through docs_read, never edit doc.json directly. tree_health reports numbered folders that break the sibling cap, numbering, single-child or depth rules.", obj({ project: str }), async (_, store) => {
       const tree = await store.tree();
-      return { ok: true, tree, tree_health: checkTreeHealth(tree) };
+      return { ok: true, tree, tree_health: await checkTreeHealthWithPages(tree, (path) => priorDoc(store, path)) };
     }),
     tool("docs_read", "Read the document, rendered markdown, stable block IDs, revision hash, and current writing findings. Use its hash as expected_hash on every edit.", obj(target), async (args, store) => {
       const result = await store.docGet(args.path);
-      if (result.ok) return { ...result, expected_hash: result.hash, lint: lintDocument(result.doc, { phase: "complete" }) };
+      if (result.ok) {
+        // A read has no task baseline. Tell writers which model warnings can
+        // block new work without reporting inherited findings as failures.
+        const lint = lintDocument(result.doc, { phase: "complete" });
+        const findings = lint.findings.map(finding =>
+          finding.severity === "warning" && isGatedStyleRule(finding.ruleId) && !SUPERSEDED_MODEL_RULES.has(finding.ruleId)
+            ? { ...finding, blocks_if_introduced: true } : finding);
+        return { ...result, expected_hash: result.hash, lint: { ...lint, findings } };
+      }
       if (result.status !== 404) return result;
       return { ...result, detail: `${result.detail}. ${await missingPageHint(store.docsRoot, args.path, (path) => isReadablePage(store.docsRoot, path))}` };
     }, { rootBundleSelector: true }),
@@ -680,7 +689,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
         }
       }
       // Run cp4 STE rules + page density rules (one owner per rule).
-      const cp4 = runCp4CheckRules(result.doc, baseline, pageKey);
+      const cp4 = runCp4CheckRules(result.doc, baseline, pageKey, args.project);
       for (const issue of cp4.blocking) {
         gatedKeys.add(`${issue.check}\0${issue.block}`);
         if (tryTracker.isSuppressed(ctx.taskId, pageKey, issue.block, issue.check)) {
@@ -810,7 +819,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
 
       // Tree health on the page's folder and its children.
       const folder = parentBundlePath(args.path);
-      const treeHealth = treeHealthForPaths(await store.tree(), [folder, normalizeBundlePath(args.path)]);
+      const treeHealth = await checkTreeHealthWithPages(await store.tree(), (path) => priorDoc(store, path), [folder, normalizeBundlePath(args.path)]);
       for (const finding of treeHealth.findings) {
         const issue = treeHealthFindingToIssue(finding);
         if (ctx.taskId && baseline === null && finding.path === folder && GATED_TREE_RULES.has(finding.ruleId)) {
@@ -1027,6 +1036,7 @@ export function createDocsTools(context: DocsToolContext): DocsTool[] {
         const gated = after.ok
           ? await runWriteGate({
               doc: after.doc,
+              project: args.project,
               pageKey,
               taskId: ctx.taskId,
               taskBaseline,

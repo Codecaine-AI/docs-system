@@ -11,8 +11,8 @@ export const modals: readonly ModalRule[] = [
   { word: "should", use: "must", note: "Or rewrite the sentence as a command." },
   { word: "may", use: "can", note: "Keep \"may\" only for permission." },
   { word: "might", use: "can" },
-  { word: "could", use: "can" },
-  { word: "would", use: "can | will" },
+  { word: "could", use: "can", note: "Keep could for planned behavior." },
+  { word: "would", use: "can | will", note: "Keep would for planned behavior." },
 ];
 
 /**

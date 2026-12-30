@@ -762,7 +762,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Keep the callout about one message. Use at most two sentences in the body, including bullets."
+          "insert": "Limit warnings and risks to 4 sentences and 40 words, including bullets. Use at most 2 sentences for other tones, including bullets."
         }
       ],
       "children": [
@@ -787,7 +787,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Put longer instructions and other topics outside the callout."
+          "insert": "Keep the stop condition and any required approval together in the warning. Put longer procedures and other topics outside."
         }
       ],
       "children": []
@@ -1281,7 +1281,7 @@
               }
             ],
             "Rules gate",
-            "Keep each callout focused on one fact in 1 or 2 sentences, titled only when the title adds a fact"
+            "Redundant titles and body limits. Warnings and risks allow 4 sentences and 40 words. Other tones allow 2 sentences."
           ],
           [
             [

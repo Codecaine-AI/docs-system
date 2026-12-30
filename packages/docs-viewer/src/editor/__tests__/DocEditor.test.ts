@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { fireEvent, screen, waitFor } from "@testing-library/dom";
+import { closeHistory } from "@tiptap/pm/history";
 import { DOMParser as PMDOMParser } from "@tiptap/pm/model";
 import { NodeSelection } from "@tiptap/pm/state";
 import type { Editor } from "@tiptap/core";
@@ -1235,6 +1236,118 @@ describe("auto-save", () => {
       expect(editorInstance!.state).not.toBe(stateBeforeRoundTrip);
       expect(editorInstance!.getText()).not.toContain("(kept)");
     });
+  });
+});
+
+describe("heading case on save", () => {
+  async function open(withTitle = false) {
+    const { headingCaseFixOps, titleHeadingFixOps } = await import("@codecaine-ai/docs-model/lint");
+    let stored: DocDocument = {
+      schemaVersion: 1, id: "heading-save", title: "Guide", root: "root",
+      blocks: {
+        root: { id: "root", type: "paragraph", props: {}, children: withTitle ? ["title"] : ["h", "p"] },
+        ...(withTitle ? {
+          title: { id: "title", type: "heading" as const, props: { level: 1 }, text: [{ insert: "Guide" }], children: ["h", "p"] },
+        } : {}),
+        h: { id: "h", type: "heading", props: { level: 2 }, text: [{ insert: "Before" }], children: [] },
+        p: { id: "p", type: "paragraph", props: {}, text: [{ insert: "Body" }], children: [] },
+      },
+    };
+    const batches: DocOp[][] = [];
+    const flushRef: EditorOptions["flushRef"] = { current: null };
+    const view = await mountEditor({
+      document: stored,
+      flushRef,
+      onApplyOps: async ops => {
+        batches.push(ops);
+        const applied = applyOps(stored, ops);
+        if (!applied.ok) throw new Error("Save failed");
+        const fixes = [...titleHeadingFixOps(applied.doc), ...headingCaseFixOps(stored, applied.doc)];
+        const fixed = applyOps(applied.doc, fixes);
+        if (!fixed.ok) throw new Error("Normalization failed");
+        stored = fixed.doc;
+        return { ok: true, doc: stored, normalization: { ops: fixes, message: "Headings corrected" } };
+      },
+    });
+    const editor = view.editor()!;
+    editor.commands.insertContentAt(findTextRange(editor, "Before"), "check the mount");
+    return { editor, batches, flush: flushRef.current! };
+  }
+
+  it("shows the saved heading, keeps the selection and undoes the edit in one step", async () => {
+    const { editor, flush } = await open();
+    const { from } = findTextRange(editor, "check the mount");
+    editor.commands.setTextSelection({ from: from + 2, to: from + 11 });
+    const selection = editor.state.selection.toJSON();
+    await flush();
+    expect(editor.getText()).toContain("Check the Mount");
+    expect(editor.state.selection.toJSON()).toEqual(selection);
+    expect(editor.commands.undo()).toBe(true);
+    expect(editor.getText()).toContain("Before");
+    expect(editor.commands.redo()).toBe(true);
+    expect(editor.getText()).toContain("Check the Mount");
+  });
+
+  it("does not resend a heading when the body changes during save", async () => {
+    const { editor, batches, flush } = await open();
+    const saving = flush();
+    expect(batches).toHaveLength(1);
+    editor.commands.insertContentAt(findTextRange(editor, "Body").to, " typed");
+    const caret = editor.state.selection.head;
+    await saving;
+    expect(editor.getText()).toContain("Check the Mount");
+    expect(editor.state.selection.head).toBe(caret);
+    await flush();
+    expect(batches[1]).toEqual([{ type: "updateBlock", blockId: "p", text: [{ insert: "Body typed" }] }]);
+  });
+
+  it("leaves a replacement word for the next save even when its first letter matches", async () => {
+    const { editor, flush } = await open();
+    const saving = flush();
+    const { from, to } = findTextRange(editor, "check the mount");
+    editor.commands.insertContentAt({ from: from + 10, to }, "motor");
+    await saving;
+    expect(editor.getText()).toContain("Check the motor");
+    await flush();
+    expect(editor.getText()).toContain("Check the Motor");
+  });
+
+  it("keeps a new heading's marks and saved id on the next edit", async () => {
+    const { editor, batches, flush } = await open();
+    editor.commands.insertContentAt(editor.state.doc.content.size, {
+      type: "docHeading", attrs: { level: 2 },
+      content: [{ type: "docBlockText", content: [
+        { type: "text", text: "test", marks: [{ type: "bold" }] },
+        { type: "text", text: " the " },
+        { type: "text", text: "motor", marks: [{ type: "code" }] },
+      ] }],
+    });
+    await flush();
+    expect(editor.getText()).toContain("Test the motor");
+    const { to } = findTextRange(editor, "Test");
+    expect(editor.state.doc.resolve(to).nodeBefore?.marks[0]?.type.name).toBe("bold");
+    editor.commands.insertContentAt(findTextRange(editor, "Body").to, " changed");
+    await flush();
+    expect(batches[1]).toEqual([{ type: "updateBlock", blockId: "p", text: [{ insert: "Body changed" }] }]);
+  });
+
+  it("keeps typing in the same heading across title removal and the next save", async () => {
+    const { editor, batches, flush } = await open(true);
+    const saving = flush();
+    expect(batches).toHaveLength(1);
+    // Start a separate typing group without waiting for the history timeout.
+    editor.view.dispatch(closeHistory(editor.state.tr));
+    const { from } = findTextRange(editor, "check the mount");
+    editor.commands.insertContentAt(from + 10, "front ");
+    await saving;
+    expect(editor.getText()).not.toContain("Guide");
+    const updated = findTextRange(editor, "Check the front Mount");
+    expect(editor.state.selection.head).toBe(updated.from + 16);
+    await flush();
+    expect(batches[1]).toEqual([{ type: "updateBlock", blockId: "h", text: [{ insert: "Check the front Mount" }] }]);
+    expect(editor.getText()).toContain("Check the Front Mount");
+    expect(editor.commands.undo()).toBe(true);
+    expect(editor.getText()).toContain("Check the Mount");
   });
 });
 

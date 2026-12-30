@@ -3,7 +3,7 @@
  * To add a rule, create its folder and add it here. The pipeline needs no other change.
  */
 import type { LintRule } from "@codecaine-ai/docs-model/lint";
-import type { NamingGroup, Replacement } from "../profile";
+import { profileFor, type CorpusProfile, type NamingGroup, type Replacement } from "../profile";
 import type { StyleRule } from "../types";
 import { sentenceLengthRule } from "./sentence-length";
 import { paragraphLengthRule } from "./paragraph-length";
@@ -51,6 +51,19 @@ export function rulesFrom(profile: { replacements: readonly Replacement[]; namin
     ),
   );
   return styleRules.map((rule) => scoped.get(rule.id) ?? rule);
+}
+
+const rulesByProfile = new WeakMap<CorpusProfile, readonly LintRule[]>();
+
+/** Share the sweep's project-specific vocabulary with interactive writes and checks. */
+export function styleLintsFor(project?: string): readonly LintRule[] {
+  const profile = profileFor(project);
+  let rules = rulesByProfile.get(profile);
+  if (!rules) {
+    rules = rulesFrom(profile).map(toLintRule);
+    rulesByProfile.set(profile, rules);
+  }
+  return rules;
 }
 
 const byId = new Map(styleRules.map((rule) => [rule.id, rule]));

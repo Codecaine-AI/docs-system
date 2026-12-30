@@ -14,7 +14,7 @@ export const STYLE_RULE_POLICY: Record<string, { gate: boolean }> = {
   "writing.semicolon": { gate: true },
   "structure.list-length": { gate: true },
   "structure.list-item-sentences": { gate: true },
-  "structure.heading-title-case": { gate: true },
+  "structure.heading-title-case": { gate: false },
   "process-outline.phase-title-case": { gate: true },
   "structure.label-colon-opener": { gate: true },
   "structure.opening-length": { gate: true },
@@ -163,9 +163,8 @@ export const judgmentRules: readonly JudgmentRule[] = [
     gateThreshold: 0.85,
     gate: true,
     problem: "Bullet packs more than one idea.",
-    // A parent with sub-bullets is a label by design, so only leaf bullets are judged. Task items
-    // are terse imperatives ("Install Bun."), so the fragment diagnosis must not fire on them.
-    select: (doc, id) => !doc.blocks[id]?.children?.length && !isTaskItem(doc, id),
+    // Judge plain leaf bullets only. A numbered step can include its check and stop.
+    select: (doc, id) => doc.blocks[id]?.props.ordered !== true && !doc.blocks[id]?.children?.length && !isTaskItem(doc, id),
     state: (doc, id) => {
       const parent = parentOf(doc, id);
       return {
@@ -183,9 +182,9 @@ export const judgmentRules: readonly JudgmentRule[] = [
       { label: "unrelated_points", description: "Two or more unrelated points about different subjects that belong in separate bullets.",
         problem: "Bullet joins two ideas.", fix: "Keep the first idea in this bullet. Move the second idea to its own sub-bullet or sibling bullet." },
       { label: "paragraph", description: "A dense paragraph: three or more sentences of explanation, or one long sentence that strings together several separate claims.",
-        problem: "Bullet is a whole paragraph.", fix: "Make the bullet a bold-label parent. Put each fact in its own one-sentence sub-bullet." },
+        problem: "Bullet is a whole paragraph.", fix: "Keep the main point in the bullet. Move supporting facts to sub-bullets." },
       { label: "fragment", description: "A top-level bullet that is only a topic label, such as \"Kernel changes\", while its sibling bullets are full sentences. A noun phrase under a parent bullet is a gloss, not a fragment.",
-        problem: "Bullet is a label fragment.", fix: "Write the bullet as a complete sentence. Or make it a bold label and add sub-bullets with the facts." },
+        problem: "Bullet is a label fragment.", fix: "Write the bullet as a complete sentence." },
     ],
   },
   {
@@ -195,7 +194,7 @@ export const judgmentRules: readonly JudgmentRule[] = [
     threshold: 0.7,
     gateThreshold: 0.85,
     gate: true,
-    problem: "Flat list should be grouped under bold-label parents.",
+    problem: "Flat list mixes claims with supporting facts.",
     select: flatRunStart,
     // Any edit to a run re-judges the run, which reports on its first item.
     anchors: (doc, id) => {
@@ -210,7 +209,7 @@ export const judgmentRules: readonly JudgmentRule[] = [
     }),
     // Asking directly about regrouping scored 0.2 to 0.6 on every list. The wall-of-text framing separates.
     question: "Read the flat documentation list `bullets`. Is it a wall of text: bullets that pack a claim together with its explanation, details, or examples, instead of short parallel items?",
-    fix: "Group the bullets under bold-label parent bullets after the lead sentence, and give each parent one-sentence sub-bullets. When a group is a subsection with no lead to join, make its label an h3 heading instead.",
+    fix: "Group related claims. Nest the facts that support each claim under it.",
   },
   {
     id: "judgment.join-test",

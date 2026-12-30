@@ -31,7 +31,7 @@ test.each([
 ])("%s", (_title: string, run: () => void | Promise<void>) => run());
 
 test("flags a body of more than two sentences, counting nested paragraphs", () => {
-  const long = callout("c", "Place a feature by who wants it. Rendering belongs to the viewer.");
+  const long = callout("c", "Place a feature by who wants it. Rendering belongs to the viewer.", { tone: "info" });
   const doc = { ...document(long), blocks: { ...document(long).blocks, c: { ...long, children: ["p"] }, p: paragraph("p", "Saving belongs to the host.") } };
   expect(fields(doc)).toEqual(["c text"]);
   expect(check(document(callout("c", "Place a feature by who wants it. Rendering belongs to the viewer.")))).toEqual([]);
@@ -46,6 +46,8 @@ test("a warning and a precaution fit inside one callout as bullets", () => {
   }
   expect(check(doc)).toEqual([]);
   doc.blocks.c!.text = [{ insert: "You could lose your times." }];
+  expect(check(doc)).toEqual([]);
+  warning.text = [{ insert: "Stop. Check first. Ask for help." }];
   expect(fields(doc)).toEqual(["c text"]);
 });
 
@@ -54,4 +56,11 @@ test("bullets below a warning do not count toward its sentence limit", () => {
   const details = ["Reset clears every split.", "Export your times first."].map((body, i): DocBlock =>
     ({ ...paragraph("detail-" + i, body), type: "list-item", props: { ordered: false } }));
   expect(check(document(warning, ...details))).toEqual([]);
+});
+
+test.each(["risk", "warning"])("%s allows four sentences and 40 words, with both limits enforced", (tone) => {
+  const body = (text: string) => fields(document(callout("c", text, { tone })));
+  expect(body("Stop. Check. Wait. " + "Word ".repeat(37))).toEqual([]);
+  expect(body("Stop. Check. Wait. Ask. Confirm.")).toEqual(["c text"]);
+  expect(body("Word ".repeat(41))).toEqual(["c text"]);
 });

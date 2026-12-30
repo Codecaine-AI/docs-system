@@ -84,7 +84,7 @@ describe("response parsing", () => {
       // A choice reports the summed probability of options with a fix, and the likeliest option's fix.
       expect(by("judgment.packed-bullet", "i0").probability).toBeCloseTo(0.8);
       expect(by("judgment.packed-bullet", "i0").message).toBe("Bullet is a whole paragraph.");
-      expect(by("judgment.packed-bullet", "i0").fix).toBe("Make the bullet a bold-label parent. Put each fact in its own one-sentence sub-bullet.");
+      expect(by("judgment.packed-bullet", "i0").fix).toBe("Keep the main point in the bullet. Move supporting facts to sub-bullets.");
       expect(by("judgment.flat-hierarchy", "i0").probability).toBe(0.9);
       expect(by("judgment.join-test", "lead").probability).toBe(0.9);
       expect(by("t.score", "lead").probability).toBeCloseTo(0.75);

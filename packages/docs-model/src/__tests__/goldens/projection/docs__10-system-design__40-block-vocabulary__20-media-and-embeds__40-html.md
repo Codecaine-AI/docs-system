@@ -1,12 +1,12 @@
-The HTML block renders a self-contained HTML/CSS artifact inside an isolated iframe. Use it for a freeform diagram or an interactive explanation that does not fit a typed diagram component.
+An HTML block holds one self-contained HTML and CSS drawing, such as a screen mockup or a physical layout. Use a canvas for connections and a chart for numbers. Use HTML when a typed block cannot show an essential detail.
 
 ## When to Use
 
-Use HTML blocks for bespoke geometry, physical layouts, screen mockups, or spatial animations that no typed block can draw.
+A screen mockup or physical layout can depend on a status chip, exact position, real scale or motion. Add a control only to show cause and effect. Keep the drawing self-contained in its isolated frame.
 
 ## Good vs Bad HTML
 
-Good HTML shows physical geometry or bespoke spatial layout that a table or box chart cannot express. This 4U elevation shows exact unit heights, port faces, and airflow direction:
+The rack drawing shows four slots, their port layouts and the airflow direction. Each row represents one rack unit.
 
 > **HTML: Good HTML: 4U Rack Elevation with Physical Slot Geometry**
 
@@ -44,7 +44,7 @@ Good HTML shows physical geometry or bespoke spatial layout that a table or box 
 </html>
 ```
 
-Bad HTML builds generic metric cards or arrow-connected boxes that hide structured data from lints and agents. Replace patterns like the one below with a `structured-table`, `chart`, or `canvas` block:
+The arrows between these metrics suggest a sequence. Use a `structured-table` for a lookup or a `chart` for a comparison.
 
 > **HTML: Bad HTML: Generic KPI Cards Connected by Arrows**
 
@@ -80,20 +80,20 @@ Bad HTML builds generic metric cards or arrow-connected boxes that hide structur
 </html>
 ```
 
-> **WARNING** — Do not use HTML for system maps, flows, state machines, ER diagrams, tables, or standard charts. Use the matching typed block so docs_check and downstream agents can inspect the structure.
+> **WARNING** — Use the matching typed block when it preserves the facts. This lets `docs_check` inspect the structure.
 
 ## State Schema
 
 HTML source lives in props rather than delta text. The block carries no sidecar and travels with its document.
 
-**HtmlState**
+**HtmlState** — packages/docs-model/src/components/rich-text/state.ts#HtmlState
 
 ```
-html: string  # HTML fragment or document; up to 1,048,576 characters.
-title: string  # Accessible frame label. Blank inserts use a fallback label until authored.
-caption?: string  # Legacy metadata retained for compatibility. The renderer ignores it. Put visible captions inside html.
-height?: integer  # Initial layout height and no-JavaScript fallback, 120 to 2000 pixels; defaults to 400. Measured content determines the fitted preview height.
-allowScripts?: boolean  # Defaults to false. Explicit true permits inline scripts in the isolated frame.
+html: string  # HTML fragment or document of up to 1,048,576 characters.
+title: string  # Panel heading and frame label. Name the subject and status, such as Mount Fit (Simulation).
+caption?: string  # Legacy metadata. The renderer ignores it.
+height?: integer  # Initial and fallback height from 120 to 2000 pixels. Defaults to 400 before the preview fits the content.
+allowScripts?: boolean  # Defaults to false. Set to true only for inline scripts or event handlers.
 ```
 
 ```json
@@ -106,13 +106,13 @@ allowScripts?: boolean  # Defaults to false. Explicit true permits inline script
 
 ## Typed Actions
 
-Insert and update the block through the generic typed block operations. The editor slash menu includes HTML. Both the editor and read view fit the artifact to the document width and provide a separate Expand button. Put visible labels and captions inside the HTML source. Edit the title, HTML source, initial height, and script setting through the block props.
+Select HTML from the slash menu or use typed block operations. Set the title, source, height and script setting in the block properties. Put visible captions inside the drawing.
 
 ## Doc Renderer
 
 The read view, editor preview, static Docs export, and article publisher use the shared HTML renderer. It emits srcdoc at render time, so markup and inline styles appear without the host JavaScript bundle. Automatic fitting and viewer controls require the host JavaScript bundle. Without it, the frame uses the authored height and native scrolling.
 
-- The sandbox grants allow-scripts but never same-origin access. With allowScripts false, Content Security Policy permits only the exact measurement script by its SHA-256 hash. Author scripts and event handlers remain blocked. Setting allowScripts true permits author inline scripts. The frame cannot read the parent page or its cookies.
+- The sandbox blocks access to the parent page and its cookies. By default, only the measurement script runs through a SHA-256 hash check.
 
 - A Content Security Policy precedes author markup.
 
@@ -120,7 +120,7 @@ The read view, editor preview, static Docs export, and article publisher use the
 
   - Inline CSS and data images, fonts, and media are permitted.
 
-- Embed CSS, JavaScript, and data assets directly. Relative files, CDN libraries, and external API calls do not work. The sandbox is not a complete network isolation boundary because frame self-navigation can still request another URL. Do not include secrets in HTML.
+- Embed CSS, JavaScript and data directly. Keep secrets out because the frame can still navigate to another URL.
 
 - The inline preview fits the artifact to the document width and stops at a height cap.
 
@@ -171,10 +171,11 @@ These block-specific checks run under Lints and Checks when an agent writes or c
 
 **Block Lints and Checks**
 
-| Rule ID | Engine | Policy | What It Checks |
-| --- | --- | --- | --- |
-| `html.empty` | Rules | Gate | Provide both a non-empty props.title and non-empty self-contained props.html |
-| `html.external-resource` | Rules | Gate | Inline all styles, scripts, SVGs, and images or use data URIs. Never reference remote |
-| `html.script-flag` | Rules | Gate | Set allowScripts: true whenever props.html contains an executable script tag or inline event handler |
-| `html.text-heavy` | Rules | Advise | Keep HTML blocks focused on visual structure (advisory max 350 visible words) and put |
-| `judge.html-visual-quality` | Judge | Advise | Inspect the returned Chromium PNG for clipped or overlapping text, unreadable contrast, or broken |
+| Rule ID | Enforcement | What It Checks |
+| --- | --- | --- |
+| `html.empty` | Rules gate | Supply a title and self-contained HTML. |
+| `html.external-resource` | Rules gate | Embed resources in the drawing or use data URLs. |
+| `html.script-flag` | Rules gate | Enable `allowScripts` for executable scripts or inline event handlers. |
+| `html.unused-allow-scripts` | Rules advisory | Omit `allowScripts` or set it to `false` when the drawing uses no scripts or handlers. |
+| `html.text-heavy` | Rules advisory | Move prose outside the drawing when it exceeds 350 visible words. |
+| `judge.html-visual-quality` | Judge advisory | Check the preview for clipped or overlapping labels, low contrast and broken layout. |

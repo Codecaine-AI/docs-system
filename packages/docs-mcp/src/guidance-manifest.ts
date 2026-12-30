@@ -236,7 +236,7 @@ const DOCS_UNITS: readonly UnitSpec[] = [
       "Use a table for a lookup across the same fields.",
       "### Shape-to-Block Lookup Table",
       "Keep plain orientation prose, short fact lists, and reader procedures in rich-text blocks",
-      "Open a page in 1 to 4 sentences or orient a reader before a typed block",
+      "Open a page with the key fact or orient a reader before a typed block",
       "Use bullets for related facts, numbers for steps and checklists for status",
     ],
   },

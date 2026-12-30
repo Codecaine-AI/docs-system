@@ -117,14 +117,14 @@ describe("cp4 · Text, Page Checks, and 4-Layer XML Guidance", () => {
       expect(issues1.some((i) => i.check === "writing.sentence-length")).toBe(false);
       hash = String(longSentence.structuredContent!.hash);
 
-      // 2. Stack 3 prose paragraphs in a row -> triggers page.wall-of-text
+      // 2. The run exceeds 120 words only after the third paragraph.
       const p2 = await byName.get("docs_insert")!.execute(
-        { project: "p", path: "10-text", expected_hash: hash, parentId: "root", index: 1, type: "paragraph", markdown: "Second short paragraph." },
+        { project: "p", path: "10-text", expected_hash: hash, parentId: "root", index: 1, type: "paragraph", markdown: "The team records the results from each test in the report. ".repeat(5) },
         ctx,
       );
       hash = String(p2.structuredContent!.hash);
       const p3 = await byName.get("docs_insert")!.execute(
-        { project: "p", path: "10-text", expected_hash: hash, parentId: "root", index: 2, type: "paragraph", markdown: "Third short paragraph." },
+        { project: "p", path: "10-text", expected_hash: hash, parentId: "root", index: 2, type: "paragraph", markdown: "Each report describes the cause of the failure and the fix. ".repeat(4) },
         ctx,
       );
       expect(p3.isError).toBeUndefined();

@@ -1,7 +1,9 @@
-import { titleHeadingFixOps } from "@codecaine-ai/docs-model/lint";
-import { serializeDocDocument, type DocDocument } from "@codecaine-ai/docs-model/doc-schema";
+import { docBlockOrder, serializeDocDocument, type DocDocument } from "@codecaine-ai/docs-model/doc-schema";
 import { applyOps, type DocOp } from "@codecaine-ai/docs-model/doc-ops";
 import { Editor, Extension } from "@tiptap/core";
+import { Slice, type Node } from "@tiptap/pm/model";
+import type { EditorState } from "@tiptap/pm/state";
+import { Mapping, ReplaceAroundStep } from "@tiptap/pm/transform";
 import StarterKit from "@tiptap/starter-kit";
 import { Context, Equal, Layer } from "effect";
 import type { DocsClient, DraftLockInfo } from "../client";
@@ -180,6 +182,62 @@ const DocInputRules = Extension.create({
 
 const docContent = (document: DocDocument) => docToPM(document) as unknown as Record<string, unknown>;
 
+/** Map only the server's corrections through edits made since the request. */
+function reconcileHeadings(state: EditorState, sent: Node, edits: Mapping, saved: DocDocument, fixes: DocOp[]) {
+  const tr = state.tr.setMeta(DOC_LOCK_HOST_CHANGE, true).setMeta("preventUpdate", true).setMeta("addToHistory", false);
+  const cases = new Map<string, string>();
+  let removedTitle: string | undefined;
+  for (const fix of fixes) {
+    if (fix.type === "deleteBlock" && fix.mode === "reparent") removedTitle = fix.blockId;
+    if (fix.type === "updateBlock" && fix.text) {
+      // A reference occupies one editor position regardless of its label length.
+      cases.set(fix.blockId, fix.text.map(span => span.attributes?.reference ? "\uFFFC" : span.insert).join(""));
+    }
+  }
+
+  // New headings may not yet have an id in the editor. Normalization preserves
+  // heading order, except for the opening H1, whose children keep their places.
+  const ids = docBlockOrder(saved).filter(id => id !== saved.root && saved.blocks[id]!.type === "heading");
+  if (removedTitle) ids.unshift(removedTitle);
+  let index = 0;
+  sent.descendants((heading, pos) => {
+    if (heading.type.name !== "docHeading") return;
+    const id = ids[index++];
+    const corrected = cases.get(id);
+    if (!corrected) return;
+    const start = edits.mapResult(pos);
+    const live = tr.doc.nodeAt(start.pos);
+    if (start.deleted || live?.type !== heading.type) return;
+    const text = heading.child(0);
+    const original = text.textBetween(0, text.content.size, "", "\uFFFC");
+    if (corrected.length !== original.length) return;
+    if (live.attrs.blockId !== id) tr.setNodeAttribute(start.pos, "blockId", id);
+    const liveFrom = start.pos + 2; // heading and docBlockText opening tokens
+    const liveTo = liveFrom + live.child(0).content.size;
+    // Case fixes preserve length. Replacing only changed letters leaves the
+    // selection and undo steps inside the heading mapped to their own text.
+    for (let i = 0; i < original.length; i++) {
+      if (original[i] === corrected[i]) continue;
+      const at = edits.mapResult(pos + 2 + i);
+      if (at.deleted || at.pos < liveFrom || at.pos >= liveTo) continue;
+      const next = tr.doc.resolve(at.pos).nodeAfter;
+      if (next?.text?.[0] !== original[i] || next.marks.some(mark => mark.type.name === "code")) continue;
+      tr.replaceWith(at.pos, at.pos + 1, state.schema.text(corrected[i]!, next.marks));
+    }
+  });
+
+  // Strip the repeated title last. Keep its children (and their history) in
+  // the gap, and leave a title the user has since rewritten or moved alone.
+  const title = tr.doc.firstChild;
+  const opening = edits.mapResult(0);
+  if (removedTitle && !opening.deleted && opening.pos === 0 && title?.type.name === "docHeading" &&
+      title.attrs.level === 1 && title.firstChild?.eq(sent.firstChild!.child(0))) {
+    if (title.childCount === 1) tr.delete(0, title.nodeSize);
+    else tr.step(new ReplaceAroundStep(0, title.nodeSize, 1 + title.child(0).nodeSize, title.nodeSize - 1, Slice.empty, 0));
+  }
+  return tr.setStoredMarks(state.storedMarks);
+}
+
 /** The editor's extensions. `getUploadAsset` reads the host's latest uploader at drop time. */
 const docEditorExtensions = (
   context: DocEditorNodeViewContextValue,
@@ -354,6 +412,8 @@ export class DocEditorSession implements RegisteredEditor {
   private updateSeq = 0;
   /** `updateSeq` when the save in flight started. */
   private savingSeq = 0;
+  /** Maps positions in the submitted document to the live editor until the response arrives. */
+  private saveMapping: Mapping | null = null;
   // Latest PM state doc, captured on update: the destroy flush diffs from it.
   private pmDoc: Editor["state"]["doc"] | null = null;
   private autoSaveTimer: ReturnType<typeof setTimeout> | null = null;
@@ -390,7 +450,13 @@ export class DocEditorSession implements RegisteredEditor {
       editable: !this.locked,
       editorProps: { attributes: EDITOR_ATTRIBUTES },
       onUpdate: ({ editor }) => this.onUpdate(editor),
-      onTransaction: ({ editor }) => this.onTransaction(editor),
+      onTransaction: ({ editor, transaction, appendedTransactions }) => {
+        if (this.saveMapping) {
+          this.saveMapping.appendMapping(transaction.mapping);
+          for (const appended of appendedTransactions) this.saveMapping.appendMapping(appended.mapping);
+        }
+        this.onTransaction(editor);
+      },
     });
     // Main's editor (@tiptap/react) called setOptions after it mounted, which set the
     // view's attributes to exactly these and so dropped tiptap's default role="textbox".
@@ -506,7 +572,7 @@ export class DocEditorSession implements RegisteredEditor {
     if (!this.destroyed) this.report({ _tag: "Menus", menus: this.menus });
   }
 
-  /** Replaces the content as the host: a reseed or the save's normalization. The lock lets it through, and it is no edit. */
+  /** Replaces the content on a host reseed. The lock lets it through, and it is no edit. */
   private hostSetContent(content: Record<string, unknown>): void {
     this.editor.chain().setMeta(DOC_LOCK_HOST_CHANGE, true).setContent(content, { emitUpdate: false }).run();
   }
@@ -705,6 +771,9 @@ export class DocEditorSession implements RegisteredEditor {
       return;
     }
     this.saving = true;
+    const sent = editor.state.doc;
+    const edits = new Mapping();
+    this.saveMapping = edits;
     let settleInFlight: () => void = () => {};
     this.inFlightSave = new Promise<void>((resolve) => {
       settleInFlight = resolve;
@@ -723,18 +792,11 @@ export class DocEditorSession implements RegisteredEditor {
           // DocPage feed the SAME object back down as the `document` prop —
           // the identity token that lets the reseed above recognize our own
           // save reflected back and skip the cursor-resetting setContent.
-          if (result.normalization?.ops.length && !editor.isDestroyed) {
-            // Reconcile the latest editor content, including keystrokes entered
-            // while saving, without replacing those keystrokes with the response.
-            const liveDoc = pmToDoc(editor.getJSON() as PMNode, currentDoc, makeBlockId);
-            const liveFixes = titleHeadingFixOps(liveDoc);
-            const normalized = applyOps(liveDoc, liveFixes);
-            if (normalized.ok && liveFixes.length) {
-              const selection = editor.state.selection;
-              this.hostSetContent(docContent(normalized.doc));
-              const limit = editor.state.doc.content.size;
-              editor.commands.setTextSelection({ from: Math.min(selection.from, limit), to: Math.min(selection.to, limit) });
-            }
+          if (result.normalization?.ops.length) {
+            const tr = reconcileHeadings(editor.state, sent, edits, result.doc, result.normalization.ops);
+            if (tr.docChanged && !editor.isDestroyed) editor.view.dispatch(tr);
+            // preventUpdate skips onUpdate. The unmount flush still needs the corrected draft.
+            this.pmDoc = editor.isDestroyed ? tr.doc : editor.state.doc;
           }
           this.baseDoc = result.doc;
           this.lastSeededDoc = result.doc;
@@ -774,6 +836,7 @@ export class DocEditorSession implements RegisteredEditor {
         message: error instanceof Error ? error.message : "Failed to save document.",
       };
     } finally {
+      this.saveMapping = null;
       this.saving = false;
       this.inFlightSave = null;
       settleInFlight();

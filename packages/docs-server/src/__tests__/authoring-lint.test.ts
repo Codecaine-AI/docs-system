@@ -175,3 +175,25 @@ test("proposal acceptance corrects a newly introduced title instead of requiring
   expect(accepted.normalization?.ops).toHaveLength(1);
   expect(accepted.lint.blocking).toEqual([]);
 });
+
+test("a save fixes edited headings across marks, preserves old headings and undoes both edits together", async () => {
+  const legacy = document();
+  legacy.blocks.root!.children.push("old");
+  legacy.blocks.old = { id: "old", type: "heading", props: { level: 2 }, text: [{ insert: "approved text" }], children: [] };
+  const root = await setup(legacy);
+  const store = createDocsStore(root);
+  const saved = await store.applyDocOps("guide", [{
+    type: "insertBlock", blockId: "new", blockType: "heading", props: { level: 2 }, parentId: "root", index: 1,
+    text: [{ insert: "check " }, { insert: "the mount", attributes: { bold: true } }, { insert: " for " },
+      { insert: "shaft", attributes: { code: true } }, { insert: " and readConfig" }],
+  }], await pageHash(root, "guide"));
+  if (!saved.ok) throw new Error(saved.detail);
+  expect(saved.normalization?.ops).toHaveLength(1);
+  expect(saved.doc.blocks.new!.text).toEqual([{ insert: "Check " }, { insert: "the Mount", attributes: { bold: true } },
+    { insert: " for " }, { insert: "shaft", attributes: { code: true } }, { insert: " and readConfig" }]);
+  expect(saved.doc.blocks.old).toEqual(legacy.blocks.old);
+  const reloaded = await store.docGet("guide");
+  expect(reloaded.ok && reloaded.doc).toEqual(saved.doc);
+  expect((await store.undoPatch(saved.patchId)).ok).toBe(true);
+  expect(await readFile(join(root, "guide/doc.json"), "utf8")).toBe(serializeDocDocument(legacy));
+});

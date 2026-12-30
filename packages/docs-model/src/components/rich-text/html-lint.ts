@@ -93,7 +93,8 @@ function hasExecutableScriptTag(cleanHtml: string): boolean {
 }
 
 function hasInlineEventHandler(cleanHtml: string): boolean {
-  return /<[a-z][a-z0-9-]*\b[^>]*\s+on[a-z]+\s*=/i.test(cleanHtml);
+  // Skip quoted attribute values, which can contain both ">" and example handlers.
+  return /<[a-z][\w:-]*(?=[\s/])(?:"[^"]*"|'[^']*'|[^"'<>])*[\s/]on[\w:-]+\s*=/i.test(cleanHtml);
 }
 
 export function visibleHtmlWordCount(html: string): number {
@@ -203,6 +204,31 @@ export const htmlScriptFlagRule: LintRule = {
   },
 };
 
+export const htmlUnusedScriptsRule: LintRule = {
+  id: "html.unused-allow-scripts",
+  docsPath: DOCS_PATH,
+  severity: "warning",
+  enforcement: [],
+  applicability: "HTML blocks with allowScripts enabled but no executable script or inline handler.",
+  exclusions: ["Script URLs and inline event handlers"],
+  suggestion: "Remove props.allowScripts or set it to false.",
+  check({ blocks }) {
+    const matches: RuleMatch[] = [];
+    for (const block of htmlBlocks(blocks)) {
+      if (block.props.allowScripts !== true || typeof block.props.html !== "string") continue;
+      const html = stripHtmlComments(block.props.html);
+      if (hasExecutableScriptTag(html) || hasInlineEventHandler(html) || /javascript\s*:/i.test(html)) continue;
+      matches.push({
+        blockId: block.id,
+        field: "props.allowScripts",
+        evidence: "unused-allowScripts",
+        message: "This HTML block enables scripts but has no executable script or inline event handler.",
+      });
+    }
+    return matches;
+  },
+};
+
 export const htmlTextHeavyRule: LintRule = {
   id: "html.text-heavy",
   docsPath: DOCS_PATH,
@@ -233,5 +259,6 @@ export const htmlLintRules: readonly LintRule[] = [
   htmlEmptyRule,
   htmlExternalResourceRule,
   htmlScriptFlagRule,
+  htmlUnusedScriptsRule,
   htmlTextHeavyRule,
 ];

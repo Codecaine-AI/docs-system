@@ -1,4 +1,4 @@
-import { lintDocument, formatLintReport, titleHeadingFixOps, type LintReport } from "@codecaine-ai/docs-model/lint";
+import { lintDocument, formatLintReport, headingCaseFixOps, titleHeadingFixOps, type LintReport } from "@codecaine-ai/docs-model/lint";
 import { textMeasureReady } from "./text-measure";
 import { randomUUID } from "node:crypto";
 import { dirname, join, relative, sep } from "node:path";
@@ -200,7 +200,10 @@ export async function applyDocOpsToBundle(
 
     // Normalize inside the same lock and undo unit, before linting or persistence.
     // Undo deliberately bypasses this step to restore the exact previous state.
-    const normalizationOps = options?.normalize === false ? [] : titleHeadingFixOps(validated.document);
+    const removeTitle = options?.normalize === false ? [] : titleHeadingFixOps(validated.document);
+    const caseFixes = options?.normalize === false ? [] : headingCaseFixOps(loaded.document, validated.document)
+      .filter(op => !removeTitle.some(removal => removal.type === "deleteBlock" && removal.blockId === op.blockId));
+    const normalizationOps = [...removeTitle, ...caseFixes];
     let inverse = result.inverse;
     if (normalizationOps.length) {
       const normalized = applyOps(validated.document, normalizationOps);
@@ -211,7 +214,10 @@ export async function applyDocOpsToBundle(
     }
     const normalization = normalizationOps.length ? {
       ops: normalizationOps,
-      message: "Automatically removed the opening H1 that repeated the display title; other headings are unchanged.",
+      message: [
+        removeTitle.length ? "Removed the opening H1 that repeated the display title." : "",
+        caseFixes.length ? "Applied Title Case to edited headings." : "",
+      ].filter(Boolean).join(" "),
     } : undefined;
 
     await textMeasureReady();

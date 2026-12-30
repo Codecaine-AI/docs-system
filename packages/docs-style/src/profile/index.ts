@@ -36,6 +36,7 @@ export const thresholds: Thresholds = {
   proceduralSentenceWords: 20,
   descriptiveSentenceWords: 25,
   paragraphSentences: 4,
+  paragraphWords: 60,
   nounClusterNouns: 3,
   shrinkLimit: 0.2,
   rewriteRejectLimit: 0.1,

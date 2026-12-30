@@ -25,7 +25,7 @@ import {
   workflowTreeLintRules,
   type LintFinding,
 } from "@codecaine-ai/docs-model/lint";
-import { styleRules, toLintRule } from "@codecaine-ai/docs-style/rules";
+import { styleLintsFor } from "@codecaine-ai/docs-style/rules";
 import type { CodeLinkReport } from "@codecaine-ai/docs-index/codebase-docs";
 import type { ComponentFinding } from "@codecaine-ai/docs-server/component-lints";
 import type { TreeHealthFinding } from "@codecaine-ai/docs-server/tree-health";
@@ -38,7 +38,6 @@ import {
 } from "./lint-feedback";
 
 const CP4_LINT_RULES = [
-  ...styleRules.map(toLintRule),
   ...pageDensityRules,
   ...structuredTableLintRules,
   ...codeExtraLintRules,
@@ -58,11 +57,18 @@ const CP4_LINT_RULES = [
   ...workflowTreeLintRules,
 ];
 
+// A project can require a style rule for new text even when the generic
+// model only warns on it. Apply the same policy to writes and final checks.
+function blocksTask(match: LintFinding): boolean {
+  if (!match.introduced || !GATED_CP4_RULE_IDS.has(match.ruleId)) return false;
+  if (match.ruleId === "ste.filler" && /^(just|really|simply|actually)$/i.test(match.evidence)) return false;
+  return match.field !== "document" || !match.evidence.startsWith("internal error: ");
+}
+
 /** Tree rules a task that created a page answers for on its folder. */
 export const GATED_TREE_RULES = new Set<TreeHealthFinding["ruleId"]>([
   "tree.sibling-cap",
   "tree.dense-numbering",
-  "tree.max-depth",
 ]);
 
 /** Maximum writes to a block before a persistent issue leaves the write reply. */
@@ -181,6 +187,7 @@ export function dedupeIssues(issues: readonly Issue[]): Issue[] {
 }
 
 export interface WriteGateInput {
+  project?: string;
   doc: DocDocument;
   pageKey: string;
   taskId?: string;
@@ -224,10 +231,10 @@ export async function runWriteGate(input: WriteGateInput): Promise<{ blocking: I
     const cp4Report = runLintRules(
       doc,
       { phase: "complete", ...(taskBaseline ? { baseline: taskBaseline } : {}) },
-      CP4_LINT_RULES,
+      [...styleLintsFor(input.project), ...CP4_LINT_RULES],
     );
     for (const match of cp4Report.findings) {
-      if (!GATED_CP4_RULE_IDS.has(match.ruleId) || !match.introduced) continue;
+      if (!blocksTask(match)) continue;
       const issue = ruleMatchToIssue(match, pageKey);
       if (touchedBlocks.size === 0 || !match.blockId || touchedBlocks.has(match.blockId)) {
         rawBlocking.push(issue);
@@ -281,17 +288,18 @@ export function runCp4CheckRules(
   doc: DocDocument,
   taskBaseline: DocDocument | null | undefined,
   pageKey: string,
+  project?: string,
 ): { blocking: Issue[]; advisory: Issue[] } {
   const report = runLintRules(
     doc,
     { phase: "complete", ...(taskBaseline ? { baseline: taskBaseline } : {}) },
-    CP4_LINT_RULES,
+    [...styleLintsFor(project), ...CP4_LINT_RULES],
   );
   const blocking: Issue[] = [];
   const advisory: Issue[] = [];
   for (const match of report.findings) {
     const issue = ruleMatchToIssue(match, pageKey);
-    if (taskBaseline !== undefined && GATED_CP4_RULE_IDS.has(match.ruleId) && match.introduced) {
+    if (taskBaseline !== undefined && blocksTask(match)) {
       blocking.push(issue);
     } else {
       advisory.push(issue);

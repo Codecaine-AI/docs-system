@@ -42,25 +42,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Every docs-system corpus organizes content as a tree of bundle folders targeting three levels (L1 to L3) with L4 as the maximum depth. Each folder holds a validated "
-        },
-        {
-          "insert": "doc.json",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " file alongside any local sidecars and assets. This page defines universal bundle anatomy, the L1 to L4 depth ladder, folder rules, and live "
-        },
-        {
-          "insert": "tree_health",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " checks."
+          "insert": "Group pages by the questions readers need to answer. Aim for 3 levels. Level 5 and deeper produce a warning without blocking a save."
         }
       ],
       "children": []
@@ -84,7 +66,16 @@
       "props": {},
       "text": [
         {
-          "insert": "A bundle folder is both the document's address and its storage unit. Every section folder carries its own parent bundle so readers can scan a domain before opening a leaf."
+          "insert": "Each folder holds one page in "
+        },
+        {
+          "insert": "doc.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and any files that belong to it. The folder path gives the page its address."
         }
       ],
       "children": []
@@ -99,7 +90,7 @@
             "path": "10-domain/"
           },
           {
-            "note": "Domain abstract and links to immediate sections",
+            "note": "Domain answer and links to sections",
             "path": "10-domain/doc.json"
           },
           {
@@ -107,7 +98,7 @@
             "path": "10-domain/10-section/"
           },
           {
-            "note": "Section scope and one-line child index",
+            "note": "Section answer, visual and links to detail",
             "path": "10-domain/10-section/doc.json"
           },
           {
@@ -127,27 +118,27 @@
             "path": "10-domain/10-section/10-concept/flow.seq.json"
           },
           {
-            "note": "L3 sub-bundle added when an L2 folder crosses 9 siblings",
+            "note": "L3 group for related checks",
             "path": "10-domain/10-section/20-sub-group/"
           },
           {
-            "note": "Sub-bundle overview indexing its L4 children",
+            "note": "Decision and links to the checks that support it",
             "path": "10-domain/10-section/20-sub-group/doc.json"
           },
           {
-            "note": "First L4 maximum-depth leaf under the split sub-bundle",
+            "note": "L4 measurements for the parent decision",
             "path": "10-domain/10-section/20-sub-group/10-first-leaf/"
           },
           {
-            "note": "Validated block tree at maximum depth L4",
+            "note": "Validated block tree at L4",
             "path": "10-domain/10-section/20-sub-group/10-first-leaf/doc.json"
           },
           {
-            "note": "Second L4 leaf so the sub-bundle never holds one child",
+            "note": "L4 simulation for a different reader question",
             "path": "10-domain/10-section/20-sub-group/20-second-leaf/"
           },
           {
-            "note": "Validated block tree at maximum depth L4",
+            "note": "Validated block tree at L4",
             "path": "10-domain/10-section/20-sub-group/20-second-leaf/doc.json"
           }
         ]
@@ -173,7 +164,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The universal tree targets L1 to L3 for default navigation and caps depth at L4 when a folder splits over 9 siblings. Each level narrows scope so a reader descends only where the task lives."
+          "insert": "Use levels 1 to 3 (L1 to L3) for the main path. Use L4 for a separate task, such as checking the measurements behind a decision."
         }
       ],
       "children": []
@@ -185,40 +176,40 @@
         "boundaries": [
           {
             "after": "L1 Domain",
-            "rule": "Descend only into the section that owns the active task"
+            "rule": "Choose the section for the reader’s task"
           },
           {
             "after": "L2 Section",
-            "rule": "Split at about 3 children, collapse at 1, cap at 9"
+            "rule": "Group by reader task. Keep up to 9 siblings."
           },
           {
             "after": "L3 Concept",
-            "rule": "When an L2 split creates an L3 sub-bundle, leaves stop at L4"
+            "rule": "Use L4 for a distinct reader task"
           }
         ],
         "nodes": [
           {
-            "badge": "abstract",
-            "detail": "Top-level bundle summarizing scope and L2 sections",
+            "badge": "overview",
+            "detail": "Main answer and links to sections",
             "name": "L1 Domain",
-            "uses": "indexes"
+            "uses": "links to"
           },
           {
             "badge": "group",
-            "detail": "Folder bundle introducing up to 9 immediate L3 children",
+            "detail": "Section answer and visual",
             "name": "L2 Section",
-            "uses": "splits >9 into L3 sub-bundles"
+            "uses": "groups pages"
           },
           {
             "badge": "target",
-            "detail": "Default leaf, or L3 sub-bundle from an L2 split",
+            "detail": "One question and the decision it supports",
             "name": "L3 Concept",
-            "uses": "groups L4 leaves"
+            "uses": "links to evidence"
           },
           {
-            "badge": "max",
-            "detail": "Maximum-depth leaf bundle under a split L3 sub-bundle",
-            "name": "L4 Leaf"
+            "badge": "recommended limit",
+            "detail": "Supporting data or method",
+            "name": "L4 Detail"
           }
         ]
       },
@@ -301,19 +292,19 @@
         "entries": [
           {
             "path": "10-forecast/",
-            "note": "Skip the $400 transfer. Check for a late fee."
+            "note": "Cash forecast example. The $400 transfer is unnecessary. Paying on Tuesday risks a late fee."
           },
           {
             "path": "10-forecast/doc.json",
-            "note": "Chart how a Tuesday withdrawal keeps at least $100 on hand."
+            "note": "The chart shows at least $100 on hand before any late fee."
           },
           {
             "path": "10-forecast/10-balances/",
-            "note": "Reproduce the chart from the daily balance table."
+            "note": "Daily balances for agents to reproduce the chart."
           },
           {
             "path": "10-forecast/20-bill/",
-            "note": "Check the source for the $900 withdrawal on Tuesday."
+            "note": "Source for the $900 withdrawal on Tuesday."
           }
         ]
       },
@@ -421,7 +412,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Parent Doc as Abstract",
+          "insert": "Parent Pages",
           "attributes": {
             "bold": true
           }
@@ -438,7 +429,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A section folder is itself a document that introduces its immediate children, one level deep, one line each."
+          "insert": "Give the parent its own answer and visual. Link each child where its question arises."
         }
       ],
       "children": []
@@ -449,7 +440,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Write an abstract instead of a bare title list so a reader understands the section before descending."
+          "insert": "Keep one child if it serves a different reader task."
         }
       ],
       "children": []
@@ -460,7 +451,7 @@
       "props": {},
       "text": [
         {
-          "insert": "L3 Target, L4 Maximum",
+          "insert": "Depth Warning at L5 and Deeper",
           "attributes": {
             "bold": true
           }
@@ -489,7 +480,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Use L4 only when a crowded folder crosses the cap of nine siblings, and never nest deeper than L4."
+          "insert": "Use L4 for supporting detail even when the parent has only one child."
         }
       ],
       "children": []
@@ -500,7 +491,7 @@
       "props": {},
       "text": [
         {
-          "insert": "No catalog or reference tree receives an unbounded depth exemption. Branches deeper than L4 trigger "
+          "insert": "If "
         },
         {
           "insert": "tree.max-depth",
@@ -509,7 +500,7 @@
           }
         },
         {
-          "insert": "."
+          "insert": " flags a numbered branch, merge levels that only point to the next page. Keep a level that answers a distinct reader question."
         }
       ],
       "children": []
@@ -520,7 +511,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Split at Three, Collapse at One",
+          "insert": "Group by Reader Task",
           "attributes": {
             "bold": true
           }
@@ -538,7 +529,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Promote a topic into a folder at about three pages, and split any folder that crosses the cap of nine siblings in "
+          "insert": "If a folder has more than 9 siblings, group them by reader task. See "
         },
         {
           "insert": "Numbering",
@@ -562,7 +553,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Collapse any numbered folder that holds only its parent page and one child back into a single leaf page."
+          "insert": "Single-child warnings flag a chain of single children or a parent under 80 words with no visual. Merge a parent that only links to its child, but keep one that answers a separate question."
         }
       ],
       "children": []
@@ -573,7 +564,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Live "
+          "insert": "The "
         },
         {
           "insert": "tree_health",
@@ -582,7 +573,7 @@
           }
         },
         {
-          "insert": " checks ("
+          "insert": " report lists "
         },
         {
           "insert": "tree.sibling-cap",
@@ -600,7 +591,7 @@
           }
         },
         {
-          "insert": ", and "
+          "insert": " and "
         },
         {
           "insert": "tree.max-depth",
@@ -609,25 +600,7 @@
           }
         },
         {
-          "insert": ") report violations on "
-        },
-        {
-          "insert": "docs_create",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "docs_move",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
+          "insert": " warnings. Check it with "
         },
         {
           "insert": "docs_tree",
@@ -636,7 +609,7 @@
           }
         },
         {
-          "insert": ", and "
+          "insert": " or "
         },
         {
           "insert": "docs_check",
@@ -813,7 +786,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Each parent abstract rules child folders in or out, avoiding scattered searches across unrelated pages."
+          "insert": "A parent page shows which child answers the next question."
         }
       ],
       "children": []

@@ -14,13 +14,12 @@ function detect(...blocks: DocBlock[]) {
   return paragraphLengthRule.detect!({ document, blocks: orderedBlocks(document) });
 }
 
-const sentences = (count: number) => Array.from({ length: count }, (_, i) => `Step ${i + 1} runs the check.`).join(" ");
+const sentences = (count: number, words = 13) => Array.from({ length: count }, () => "Read " + "this ".repeat(words - 2) + "page.").join(" ");
 
-test("flags a paragraph with more sentences than the limit as a whole block", () => {
-  const limit = thresholds.paragraphSentences;
-  const found = detect(block("long", "paragraph", sentences(limit + 1)), block("ok", "paragraph", sentences(limit)));
-  expect(found).toMatchObject([{ blockId: "long", field: "text", message: `Paragraph has ${limit + 1} sentences. The limit is ${limit}.` }]);
-  // The whole block is the finding, so a rewrite may change every sentence in it.
+test("only paragraphs above both the sentence and word limits need a split", () => {
+  expect(detect(block("short", "paragraph", sentences(5, 12)), block("four", "paragraph", sentences(4, 17)))).toEqual([]);
+  const found = detect(block("long", "paragraph", sentences(5, 12) + " More."));
+  expect(found).toMatchObject([{ blockId: "long", field: "text", message: expect.stringContaining("6 sentences and 61 words") }]);
   expect(found[0]).not.toHaveProperty("sentence");
 });
 

@@ -92,6 +92,7 @@ describe("layout findings", () => {
       const read = await call("docs_read", { path: "page" });
       const finding = read.lint.findings.find((f: any) => f.ruleId === "layout.code-line-width");
       expect(finding).toMatchObject({ blockId: "wide-code", severity: "warning", evidence: line });
+      expect(finding.blocks_if_introduced).toBeUndefined();
       expect(read.lint.blocking).toEqual([]);
       const checked = await call("docs_check", { path: "page" }, task);
       expect(checked.ok).toBe(true);
@@ -185,6 +186,10 @@ describe("docs_check style gate", () => {
       step("s2", 5, "Fix each import the test lists."),
     ] }, task);
     expect(written.ok).toBe(false);
+    const read = await call("docs_read", { path: "page" });
+    expect(read.lint.findings).toContainEqual(expect.objectContaining({
+      ruleId: "structure.split-ordered-list", severity: "warning", blocks_if_introduced: true,
+    }));
     expect(written.issues).toContainEqual({
       check: "structure.split-ordered-list",
       block: "run",

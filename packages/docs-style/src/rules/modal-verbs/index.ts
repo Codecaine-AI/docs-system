@@ -14,7 +14,7 @@ export function modalVerbsRuleFor(rules: readonly ModalRule[]): StyleRule {
     id: "ste.modal-verbs",
     docsPath: "10-system-design/10-doc-standards/60-lints-and-checks/20-writing-lints",
     summary: "Flags should, may, might, could, and would, and names the modal to write.",
-    hint: 'Write "must" for a requirement and "can" for an ability or an option. Otherwise rewrite the sentence as a command.',
+    hint: 'Write "must" for a requirement and "can" for an ability or an option. Keep "would" and "could" for planned behavior. Otherwise use a command.',
     rows: rules.map((modal) => ({
       find: modal.word,
       replace: modal.use,

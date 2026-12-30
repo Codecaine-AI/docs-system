@@ -20,6 +20,7 @@ import { CHART_GUIDES } from "../../docs-model/src/components/chart/guide";
 import { validateDocDocument } from "../../docs-model/src/doc-schema";
 import { projectToMarkdown } from "../../docs-model/src/project-markdown";
 import { COMPONENT_MICRO_CARDS, renderCoreAuthoringGuideXml } from "./authoring-guide";
+import { BUILD_GUIDE } from "./guidance-standards";
 import { INSTRUCTIONS } from "./instructions";
 import { readSetting } from "./codecaine-env";
 import { invariant } from "./lib/invariant";
@@ -232,6 +233,7 @@ export const loadGuidanceEffect = Effect.fn("guidance.load")(function* (options:
   // the client receives at startup, on docs_begin and on first block use too.
   for (const [name, content] of Object.entries({
     instructions: INSTRUCTIONS,
+    build_guide: BUILD_GUIDE,
     authoring_guide: renderCoreAuthoringGuideXml(),
     component_cards: JSON.stringify(COMPONENT_MICRO_CARDS),
   })) {
@@ -239,7 +241,7 @@ export const loadGuidanceEffect = Effect.fn("guidance.load")(function* (options:
   }
   const trimmedSequenceGuide = trimLintedSequenceWritingGuide(WRITING_GUIDE);
   sources.push({ path: SEQUENCE_WRITING_SOURCE, sha256: hashGuidanceContent(trimmedSequenceGuide), kind: "sequence-writing" });
-  const text = `${assembleAuthoringGuidance(docsRoot, inputs)}\n${sequenceWritingSection(WRITING_GUIDE)}\n${chartGuidesSection()}\n${canvasFamilyGuidesSection()}`;
+  const text = `${assembleAuthoringGuidance(docsRoot, inputs)}\n${BUILD_GUIDE}\n${sequenceWritingSection(WRITING_GUIDE)}\n${chartGuidesSection()}\n${canvasFamilyGuidesSection()}`;
   // Include the projection itself so a changed projection dependency cannot keep the old identity.
   const problem = splitTopics({ text }).problem;
   if (problem) return yield* new GuidanceInvalid({ message: problem });
@@ -272,6 +274,7 @@ export const GUIDANCE_TOPICS: readonly string[] = [
   "workflow",
   "components",
   ...STANDARDS_BUNDLES.map(standardsTopic),
+  "build-guide",
   "sequence-writing",
   ...CHART_GUIDES.map(guide => guide.topic),
   ...FAMILY_GUIDE_IDS,
@@ -322,6 +325,7 @@ function splitTopics(snapshot: Pick<GuidanceSnapshot, "text">): { topics: Guidan
       const doc = page(standards, bundle);
       return { topic: standardsTopic(bundle), title: `${doc.title} Standard`, covers: STANDARDS_COVERS[bundle] ?? `${doc.title} standard.`, text: [standards[0]!, ...doc.lines, standards.at(-1)!].join("\n") };
     }),
+    { topic: "build-guide", title: "Physical Build Guide", covers: "Physical builds only. Assembly order, parts and counts, files and gaps, safety stops and approvals.", text: section("build_guide").join("\n") },
     { topic: "sequence-writing", title: "Sequence Writing", covers: "The sequence language, column order, the writing rules for sequence programs, and the sequence design decisions. Reading this topic or receiving the sequence micro-card (via docs_component_read with task_id or inline on a first write refusal) unlocks sequence writes once per task.", text: section("sequence_writing").join("\n") },
     ...CHART_GUIDES.map(guide => {
       // Each chart topic is its one page inside the section's opening and closing lines.

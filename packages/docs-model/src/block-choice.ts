@@ -73,7 +73,7 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
   {
     id: "diagrams_and_visuals",
     title: "Diagrams and Visuals",
-    summary: "Match the diagram to the relationships.",
+    summary: "Choose a typed block first when it preserves the meaning.",
     entries: [
       {
         block: "canvas",
@@ -192,8 +192,8 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
       {
         block: "html",
         shape: "UI mockup, wireframe, physical layout, or interactive model",
-        useWhen: "Use self-contained HTML and CSS when a standard block would lose meaningful position, proportion or visible changes inside an object.",
-        notFor: "Tables, trees, or standard diagrams that already have a typed block.",
+        useWhen: "Use self-contained HTML when a typed block loses a needed status chip, shape, position, real scale or motion. Add a control only to show cause and effect.",
+        notFor: "Plain boxes and arrows (canvas), calls (sequence), numbers (chart) or tables (structured-table).",
       },
     ],
   },
@@ -316,8 +316,8 @@ export const BLOCK_CHOICE_GROUPS: readonly BlockChoiceGroup[] = [
       {
         block: "paragraph",
         shape: "Short orientation lead or plain prose",
-        useWhen: "Open a page in 1 to 4 sentences or orient a reader before a typed block.",
-        notFor: "3 or more stacked prose blocks or repeated structured fields.",
+        useWhen: "Open a page with the key fact or orient a reader before a typed block.",
+        notFor: "Repeated structured fields.",
       },
       {
         block: "heading",

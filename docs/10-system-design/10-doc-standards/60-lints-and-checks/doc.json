@@ -120,7 +120,7 @@
                     "text": "A rule that throws becomes a non-blocking warning so every other check still runs."
                   },
                   {
-                    "text": "Run all 36 registered rules through `lintDocument`"
+                    "text": "Run the registered rules through `lintDocument`"
                   },
                   {
                     "steps": [
@@ -1092,7 +1092,7 @@
           ],
           [
             "structure.opening-length",
-            "Flags an opening paragraph over four sentences",
+            "Flags an opening over 4 sentences and over 60 words",
             "Warning",
             [
               {
@@ -1118,7 +1118,7 @@
           ],
           [
             "structure.list-item-sentences",
-            "Flags a list item whose own text has three or more sentences",
+            "Allows 3 short sentences per numbered step and 2 per other item",
             "Warning",
             [
               {
@@ -1131,16 +1131,9 @@
           ],
           [
             "structure.heading-title-case",
-            "Flags headings breaking Title Case while skipping code spans and references",
-            "Warning",
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "docs_check"
-              }
-            ]
+            "Applies Title Case to new or edited headings on save",
+            "Automatic",
+            "Save"
           ],
           [
             "structure.label-colon-opener",
@@ -1176,7 +1169,7 @@
           ],
           [
             "structure.callout-focus",
-            "Flags redundant callout titles or callout bodies over two sentences",
+            "Checks redundant titles and body limits. Warnings and risks allow 4 sentences and 40 words. Other tones allow 2 sentences.",
             "Warning",
             [
               {
@@ -1237,7 +1230,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Seven rules in "
+          "insert": "The 8 rules in "
         },
         {
           "insert": "writing/rules.ts",
@@ -1246,7 +1239,7 @@
           }
         },
         {
-          "insert": " check punctuation, code marks, paragraph density, filler phrases, and sentence length across authored prose."
+          "insert": " check punctuation, code marks, emphasis, paragraph density, filler phrases and sentence length."
         }
       ],
       "children": []
@@ -1710,7 +1703,7 @@
           ],
           [
             "judgment.flat-hierarchy",
-            "Checks runs of three or more flat bullets needing bold-label parents (report at 0.7)",
+            "Checks runs of 3 or more flat bullets that need grouping (report at 0.7)",
             "Warning",
             [
               {

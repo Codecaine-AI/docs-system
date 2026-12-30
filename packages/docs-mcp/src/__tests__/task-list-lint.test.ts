@@ -32,6 +32,8 @@ describe("judgment rules skip task items", () => {
   test("packed-bullet does not judge task items but still judges plain bullets", () => {
     const packed = rule("judgment.packed-bullet");
     expect(["a", "b", "c"].some((id) => ruleApplies(packed, checklist, id))).toBe(false);
+    const steps = listDoc([item("step", "Turn the nut. Check the joint. Stop if it bends.", { ordered: true })]);
+    expect(ruleApplies(packed, steps, "step")).toBe(false);
     expect(ruleApplies(packed, bullets, "a")).toBe(true);
   });
 

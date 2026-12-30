@@ -1,7 +1,7 @@
 import { CALLOUT_LIST_RULE } from "../../block-choice";
 import type { DocBlock } from "../../doc-schema";
 import type { LintRule } from "../../lint/types";
-import { proseText, sentences } from "../../writing/prose";
+import { proseText, sentences, wordCount } from "../../writing/prose";
 
 /** The forms a title uses to repeat each tone's printed label, such as "Decided" under Decision. */
 const TONE_WORDS: Record<string, readonly string[]> = {
@@ -16,8 +16,6 @@ const MINOR = new Set([
   "a", "an", "and", "are", "as", "at", "be", "by", "can", "do", "does", "for", "from", "has", "in", "into", "is", "it", "its", "no", "not",
   "of", "on", "only", "or", "that", "the", "their", "them", "then", "this", "to", "until", "when", "with", "without",
 ]);
-/** The most sentences a callout body holds: one labeled fact and at most one sentence of support. */
-const CALLOUT_MAX_SENTENCES = 2;
 /** The share of a title's topic words that, found in the body's first sentence, makes the title a repeat. */
 const ECHO_SHARE = 0.6;
 
@@ -40,7 +38,7 @@ function bodyText(block: DocBlock, blocks: Record<string, DocBlock>): string {
  * A callout is one labeled fact. Three faults blur it:
  * - A title that repeats the printed label, such as "Decided: ..." under the Decision label.
  * - A title whose topic words mostly reappear in the body's first sentence, so the head line says it twice.
- * - A body of more than CALLOUT_MAX_SENTENCES sentences, a section wearing a rail.
+ * - A body that exceeds its tone’s sentence or word limit.
  * The quality climb judges flagged each one on most callouts in the rich-text lane's round 0.
  */
 export const calloutFocusRule: LintRule = {
@@ -48,9 +46,9 @@ export const calloutFocusRule: LintRule = {
   id: "structure.callout-focus",
   severity: "warning",
   enforcement: [],
-  exclusions: ["A title that names a fact the body does not state", "A callout of one or two sentences"],
+  exclusions: ["A title that names a fact the body does not state"],
   applicability: "Callout blocks",
-  suggestion: `Delete a title that repeats the label or the body, or make it name a fact the body does not state. Use at most two sentences including bullets. ${CALLOUT_LIST_RULE}`,
+  suggestion: `Delete a title that repeats the label or the body, or make it name a fact the body does not state. Keep warnings and risks within four sentences and 40 words. Use at most two sentences for other tones. Include bullets in these limits. ${CALLOUT_LIST_RULE}`,
   check: ({ document, blocks }) => {
     const matches: ReturnType<LintRule["check"]> = [];
     for (const block of blocks) {
@@ -75,8 +73,13 @@ export const calloutFocusRule: LintRule = {
         }
       }
       const count = sentences(body).length;
-      if (count > CALLOUT_MAX_SENTENCES) {
-        matches.push({ blockId: block.id, field: "text", evidence: body.replace(/\u0000/g, "…").slice(0, 80), message: `The callout body has ${count} sentences. A callout states one fact in one or two sentences.` });
+      const safety = block.props.tone === "warning" || block.props.tone === "risk";
+      const length = wordCount(body);
+      if (safety ? count > 4 || length > 40 : count > 2) {
+        const message = safety
+          ? `The callout body has ${count} sentences and ${length} words. Keep the stop in the callout and use at most four sentences and 40 words.`
+          : `The callout body has ${count} sentences. A callout states one fact in one or two sentences.`;
+        matches.push({ blockId: block.id, field: "text", evidence: body.replace(/\u0000/g, "…").slice(0, 80), message });
       }
     }
     return matches;

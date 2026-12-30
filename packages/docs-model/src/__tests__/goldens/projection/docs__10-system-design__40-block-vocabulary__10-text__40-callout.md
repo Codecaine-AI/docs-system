@@ -76,11 +76,11 @@ Every callout is one rail note: a 3px left rail in the tone color over the tone'
 
 ## Agent Notes
 
-- Keep the callout about one message. Use at most two sentences in the body, including bullets.
+- Limit warnings and risks to 4 sentences and 40 words, including bullets. Use at most 2 sentences for other tones, including bullets.
 
   - Keep one or two short bullets inside a titled callout when they support its message.
 
-  - Put longer instructions and other topics outside the callout.
+  - Keep the stop condition and any required approval together in the warning. Put longer procedures and other topics outside.
 
 - Give a title only when it names a fact that the body does not state.
 
@@ -128,5 +128,5 @@ These block-specific checks run under Lints and Checks when an agent writes or c
 
 | Rule ID | Enforcement | What It Checks |
 | --- | --- | --- |
-| `structure.callout-focus` | Rules gate | Keep each callout focused on one fact in 1 or 2 sentences, titled only when the title adds a fact |
+| `structure.callout-focus` | Rules gate | Redundant titles and body limits. Warnings and risks allow 4 sentences and 40 words. Other tones allow 2 sentences. |
 | `judgment.callout-message` | Judge gate | Make sure every callout states one clear takeaway that stands out from normal body prose |
