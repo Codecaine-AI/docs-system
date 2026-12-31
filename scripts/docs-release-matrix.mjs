@@ -46,6 +46,9 @@ async function serve(cwd, scratch) {
   for (const editor of generations) {
     const doc = JSON.parse(await readFile("e2e/fixtures/corpus/50-autosave/doc.json", "utf8"));
     doc.id = editor;
+    const target = editor + "-paste";
+    await mkdir(join(docs, target), { recursive: true });
+    await writeFile(join(docs, target, "doc.json"), JSON.stringify({ ...doc, id: target }));
     for (const [id, block] of Object.entries(media)) {
       doc.blocks[id] = { id, ...block, children: [] };
       doc.blocks.root.children.unshift(id);
@@ -72,6 +75,45 @@ async function serve(cwd, scratch) {
   });
 }
 
+// A baseline editor can strip fields before sending the request. Compare
+// the persisted destination with the source, even after a successful POST.
+async function pasteMedia(page, editor, serverUrl) {
+  const target = editor + "-paste";
+  const paragraph = page.locator(".ProseMirror").getByText("The lamp burns until dawn.");
+  await paragraph.click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.press("ControlOrMeta+c");
+  await page.goto(serverUrl + "/#/" + target);
+  await expect(page.locator('.ProseMirror [data-doc-node="docHtml"]')).toHaveCount(0);
+  await paragraph.click();
+  const saved = page.waitForResponse(r => r.url().endsWith("/api/ops") &&
+    r.request().method() === "POST" && r.request().postDataJSON().path === target, { timeout: 8000 });
+  await page.keyboard.press("ControlOrMeta+v");
+  const response = await saved;
+  const body = await response.json();
+  const persisted = await page.request.get(serverUrl + "/api/bundle?path=" + target);
+  assert.equal(persisted.status(), 200);
+  const { doc } = await persisted.json();
+  assert.equal(doc.id, target);
+  if (response.status() === 400 && body.issues?.some(issue =>
+      ["$.op.props.title", "$.op.props.caption"].includes(issue.path))) {
+    assert.deepEqual(doc.blocks.root.children, ["b-1"]);
+    return "rejected";
+  }
+  assert.equal(response.status(), 200, JSON.stringify(body));
+  const blocks = Object.values(doc.blocks);
+  for (const block of Object.values(media)) {
+    const copy = blocks.find(b => b.type === block.type &&
+      (block.type === "video" ? b.props.src === block.props.src : b.props.html === block.props.html));
+    assert.ok(copy, "Missing pasted " + block.type);
+    if (copy.props.title !== block.props.title || copy.props.caption !== block.props.caption) {
+      return "lost-text";
+    }
+    assert.deepEqual(copy.props, block.props);
+  }
+  return "preserved";
+}
+
 async function exercise(page, editor, clientUrl, serverUrl) {
   // Only static files change origin. Keep the entire API, including events,
   // locks and undo, on the selected server.
@@ -95,6 +137,9 @@ async function exercise(page, editor, clientUrl, serverUrl) {
   await page.goto(serverUrl + "/#/" + editor);
   await expect(paragraph).toBeVisible();
   await check(original);
+  const paste = await pasteMedia(page, editor, serverUrl);
+  await page.goto(serverUrl + "/#/" + editor);
+  await expect(page.locator('.ProseMirror [data-doc-node="docHtml"]')).toHaveCount(2);
   async function focusEnd() {
     // Click just after the last character. A synthetic selection can race
     // the editor's own selection update and split the original paragraph.
@@ -146,6 +191,7 @@ async function exercise(page, editor, clientUrl, serverUrl) {
   if (htmlType.state.required.includes("title")) assert.equal(fresh.props.title, "HTML diagram");
   else if (editor === "new") assert.ok(!Object.hasOwn(fresh.props, "title"));
   await check(original);
+  return paste;
 }
 
 const scratch = await mkdtemp(join(tmpdir(), "docs-matrix-"));
@@ -158,11 +204,11 @@ try {
   for (const editor of generations) for (const server of generations) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 2000 }, serviceWorkers: "block" });
     try {
-      await exercise(page, editor, urls[editor], urls[server]);
-      cells.push({ editor, server, passed: true });
+      const paste = await exercise(page, editor, urls[editor], urls[server]);
+      cells.push({ editor, server, passed: paste === "preserved", paste });
     } catch (error) {
       console.error({ editor, server }, error);
-      cells.push({ editor, server, passed: false });
+      cells.push({ editor, server, passed: false, paste: "unverified" });
     } finally {
       await page.close();
     }

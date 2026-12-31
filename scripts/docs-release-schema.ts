@@ -20,7 +20,10 @@ const Generation = Schema.Literals(["old", "new"]);
 const Matrix = Schema.Struct({
   baselineRevision: Revision,
   candidateRevision: Revision,
-  cells: Schema.Array(Schema.Struct({ editor: Generation, server: Generation, passed: Schema.Boolean })),
+  cells: Schema.Array(Schema.Struct({
+    editor: Generation, server: Generation, passed: Schema.Boolean,
+    paste: Schema.Literals(["preserved", "lost-text", "rejected", "unverified"]),
+  })),
 });
 type Matrix = typeof Matrix.Type;
 
@@ -118,6 +121,11 @@ function requireMatrix(matrix: Matrix, candidate: Snapshot, pending: Set<string>
     return `Stale, unexpected or duplicate matrix for ${baselineRevision} and ${candidateRevision}.`;
   }
   const pairs = new Set(cells.map(cell => `${cell.editor}/${cell.server}`));
+  const pasteFailures = cells.filter(cell => cell.paste !== "preserved")
+    .map(cell => `${cell.editor} editor / ${cell.server} server: ${cell.paste}`).sort();
+  if (pasteFailures.length) {
+    return `${baselineRevision}: cross-page paste failed (${pasteFailures.join(", ")}).`;
+  }
   if (cells.length !== 4 || pairs.size !== 4 || cells.some(cell => !cell.passed)) {
     return `${baselineRevision}: all four distinct editor/server pairs must pass.`;
   }

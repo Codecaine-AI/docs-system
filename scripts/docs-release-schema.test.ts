@@ -33,7 +33,7 @@ function matrix(old = baseline) {
   const versions = ["old", "new"] as const;
   return {
     baselineRevision: old.revision, candidateRevision: candidate.revision,
-    cells: versions.flatMap(editor => versions.map(server => ({ editor, server, passed: true }))),
+    cells: versions.flatMap(editor => versions.map(server => ({ editor, server, passed: true, paste: "preserved" as const }))),
   };
 }
 
@@ -173,6 +173,19 @@ test("matrix rows must be unique, successful and tied to the exact two revisions
   }
   expect(compare(candidate, [], []).classification).toBe("blocked");
   expect(compare(candidate, [baseline, baseline], []).classification).toBe("blocked");
+});
+
+test("a green save cannot hide lost, rejected or missing cross-page paste evidence", () => {
+  const args = ["compare", "--candidate", file("target", candidate), "--baseline", file("source", baseline),
+    "--readers-ready", candidate.revision, "--require-writers"];
+  for (const paste of ["lost-text", "rejected", "unverified", undefined]) {
+    const proof = matrix();
+    const cells = proof.cells.map((cell, index) => index === 1 ? { ...cell, paste } : cell);
+    const result = cli(...args, "--matrix", file("paste", { ...proof, cells }));
+    expect(result.status).toBe(1);
+    expect(result.output.classification).toBe("blocked");
+    expect(result.output.writerGate.allowed).toBe(false);
+  }
 });
 
 test("CLI distinguishes a plan from permission to write and rejects rehearsal evidence and bad input", () => {
