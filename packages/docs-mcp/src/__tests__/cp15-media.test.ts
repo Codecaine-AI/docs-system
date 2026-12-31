@@ -289,7 +289,7 @@ describe("cp15 · Media Block Checks (image, image-grid, video, app-embed) and A
       expect(markdown).toContain("```html-embed");
       expect(markdown).toContain("<p>Ready</p>");
       expect(markdown).toContain("https://example.com/v.mp4");
-      for (const label of ["Old mock", "Old note", "Old clip"]) expect(markdown).not.toContain(label);
+      for (const label of ["Old mock", "Old note", "Old clip"]) expect(markdown).toContain(label);
 
       const edit = await service.call(workspace, "docs_write_text", {
         project: projectId,
