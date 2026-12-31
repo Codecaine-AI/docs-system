@@ -204,6 +204,15 @@ describe("keyboard model", () => {
     }],
   ])("%s", (_title: string, run: () => void | Promise<void>) => run());
 
+  it("inserts HTML without a stored title or caption", async () => {
+    const editor = await createEditor();
+    await openMenu(editor, "html");
+    expect(await sendKey(editor, "Enter")).toBe(true);
+    expect(findNode(editor.getJSON(), "docHtml")?.attrs?.blockProps).toEqual({
+      html: "<p>Your HTML diagram</p>", height: 400,
+    });
+  });
+
   it("Enter runs exactly the keyboard-selected row's action and closes", async () => {
     const editor = await createEditor();
     await openMenu(editor);

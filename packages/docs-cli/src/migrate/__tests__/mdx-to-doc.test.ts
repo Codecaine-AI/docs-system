@@ -249,3 +249,26 @@ it("preserves historical block IDs for repeated labels, sanitized labels, and ne
     "b-07-migration-ids-deploy-verify-7",
   ]);
 });
+
+it("imports only explicit Html as a visual and keeps fenced HTML as source", () => {
+  const source = [
+    "# View",
+    "",
+    '<Html title="Old title" caption="Old caption" height="320" allowScripts="true">',
+    "<div>Ready</div>",
+    "</Html>",
+    "",
+    "```html",
+    '<div title="Example">Source</div>',
+    "```",
+  ].join("\n");
+  const { doc } = mdxToDoc(source, "docs/view.mdx");
+  const blocks = Object.values(doc.blocks);
+  expect(blocks.filter((block) => block.type === "html").map((block) => block.props)).toEqual([
+    { html: "<div>Ready</div>", height: 320, allowScripts: true },
+  ]);
+  expect(blocks.find((block) => block.type === "code")).toMatchObject({
+    props: { language: "html" },
+    text: [{ insert: '<div title="Example">Source</div>' }],
+  });
+});

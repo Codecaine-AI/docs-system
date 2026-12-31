@@ -28,12 +28,12 @@ EventTarget.prototype.addEventListener = function (type, listener, options) {
     set.add(key)
     signal?.addEventListener("abort", () => live.get(this)?.delete(key), { once: true })
   }
-  return add.call(this, type, listener, options)
+  if (listener !== null) return add.call(this, type, listener, options)
 }
 EventTarget.prototype.removeEventListener = function (type, listener, options) {
   const key = keyOf(type, listener, options)
   if (key !== undefined) live.get(this)?.delete(key)
-  return remove.call(this, type, listener, options)
+  if (listener !== null) return remove.call(this, type, listener, options)
 }
 const isAbortSignal = (target: EventTarget) => typeof AbortSignal !== "undefined" && target instanceof AbortSignal
 const isConnected = (target: EventTarget) =>

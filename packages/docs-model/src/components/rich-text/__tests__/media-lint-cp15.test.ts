@@ -42,13 +42,13 @@ describe("media cp15 lint rules (image, image-grid, video, app-embed)", () => {
         vidLocal: {
           id: "vidLocal",
           type: "video",
-          props: { src: "./assets/videos/demo.mp4", title: "Live drag interaction" },
+          props: { src: "./assets/videos/demo.mp4" },
           children: [],
         },
         vidExt: {
           id: "vidExt",
           type: "video",
-          props: { url: "https://www.youtube.com/watch?v=YE7VzlLtp-4", title: "External walkthrough" },
+          props: { url: "https://www.youtube.com/watch?v=YE7VzlLtp-4", caption: "External walkthrough" },
           children: [],
         },
         embed: {
@@ -135,7 +135,7 @@ describe("media cp15 lint rules (image, image-grid, video, app-embed)", () => {
     expect(rules).toContain("gridDup:media.image-grid-duplicate-src");
     expect(rules).toContain("gridDup:media.image-grid-bundle-src");
     expect(rules).toContain("vidEmpty:media.video-source-missing");
-    expect(rules).toContain("vidEmpty:media.video-title-missing");
+    expect(rules).not.toContain("vidEmpty:media.video-title-missing");
     expect(rules).toContain("vidBothBadUrl:media.video-source-missing");
     expect(rules).toContain("vidBothBadUrl:media.video-url-scheme");
     expect(rules).toContain("embedBadUrl:media.app-embed-app-missing");

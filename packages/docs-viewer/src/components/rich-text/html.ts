@@ -18,7 +18,7 @@ import {
 } from "./media-panel";
 import { CLOSE_MS, makeViewerMotion } from "./viewer-motion";
 
-export const DocHtml = atomBlockNode("docHtml");
+export const DocHtml = atomBlockNode("docHtml", ["title", "caption"]);
 
 /**
  * The bridge is hash-authorized; author scripts still require explicit opt-in.
@@ -61,6 +61,15 @@ const embedDocumentOf = (html: string, allowScripts: boolean, colorScheme: HtmlC
 const HTML_PANEL_CLASSES = `not-prose my-6 min-w-0 rounded-[var(--radius,2px)] border border-[color:var(--docs-rule,#e6e5e3)] ${MEDIA_PANEL_CLASS} ${MEDIA_PANEL_FILL}`;
 const HTML_BUTTON_CLASSES = `${MEDIA_GHOST_BUTTON} ${MEDIA_FOCUS_RING}`;
 const HTML_FRAME_CLASSES = "block border-0 bg-transparent";
+// Read only short, explicit labels. Never mount an artifact in the host
+// document to inspect it. Static export must also work without a DOM.
+function drawingName(html: string): string | undefined {
+  const start = html.slice(0, 8192);
+  const label = /<(?:svg|figure|canvas)\b[^>]*?\saria-label\s*=\s*(["'])(.{1,256}?)\1/i.exec(start)?.[2]
+    ?? /<(title|h1)\b[^>]*>([^<]{1,256})<\/\1>/i.exec(start)?.[2];
+  return label?.trim().replace(/\s+/g, " ");
+}
+
 const EXPAND_LABEL = "Expand HTML content";
 /** How long after close the inline scroll position is restored on a remeasure. */
 export const RESTORE_WINDOW_MS = CLOSE_MS + 500;
@@ -71,7 +80,7 @@ const ColorScheme = Schema.Literals(["light", "dark"]);
 
 export const HtmlBlockProps = Schema.Struct({
   html: Schema.String,
-  title: Schema.String,
+  title: Schema.optional(Schema.String),
   height: Schema.optional(Schema.Number),
   allowScripts: Schema.optional(Schema.Boolean),
   /**
@@ -429,7 +438,8 @@ export const HtmlBlock = Html.component({
   view: (h, model) => {
     const { title } = h.props;
     const { allowScripts } = settingsOf(h.props);
-    const label = title || "HTML content";
+    const label = title?.trim() || "HTML content";
+    const accessibleName = title?.trim() || drawingName(h.props.html) || label;
     const layout = layoutOf(model, h.props);
     const { expanded, naturalWidth, naturalHeight, inline, scale, previewHeight } = layout;
     const { width } = model;
@@ -458,7 +468,7 @@ export const HtmlBlock = Html.component({
           .onMount(MeasureHtmlSlot())
           .children(
             h.dialog
-              .attrs({ role: expanded ? "dialog" : "group", "aria-label": label, "data-docs-viewer": expanded ? "" : undefined })
+              .attrs({ role: expanded ? "dialog" : "group", "aria-label": accessibleName, "data-docs-viewer": expanded ? "" : undefined })
               .style({
                 display: "flex",
                 flexDirection: "column",
@@ -532,7 +542,7 @@ export const HtmlBlock = Html.component({
                       .children(
                         h.iframe
                           .attrs({
-                            title: label,
+                            title: accessibleName,
                             srcdoc: layout.srcDoc,
                             "data-docs-html-frame": "",
                             class: HTML_FRAME_CLASSES,
@@ -561,7 +571,7 @@ export const HtmlBlock = Html.component({
 
 export const htmlDescriptor: DocBlockDescriptor = {
   type: "html", targetKind: "html", label: "HTML",
-  agentDescription: "Self-contained HTML/CSS artifact. Props: html (max 1 MiB), title (required; heads the panel and labels the frame), height? (120–2000px; default 400), allowScripts? (default false). The inline preview fits the document width (never scaling up), stops at a 600px/70vh height, and scrolls inside when the content is taller. Expand opens it full screen, with Fit, 100% (full size) and zoom controls, without resetting state. The host draws a panel whose head shows the title, a sandbox note, and the Expand button. Height is the initial layout height and no-JavaScript fallback. The frame follows the page's light or dark color-scheme on a transparent background; the host adds no caption and no padding inside the artifact. Put any visible captions inside html. Inline CSS and data: media work offline. Explicit scripts run only inside an opaque-origin sandbox; fetch, external subresources, nested frames, forms, popups, and parent access are blocked. No external or relative assets. Use code for displayed source examples. Insert/update through typed block operations.",
+  agentDescription: "Self-contained HTML/CSS artifact. Props: html (max 1 MiB), height? (120–2000px; default 400), allowScripts? (default false). The inline preview fits the document width (never scaling up), stops at a 600px/70vh height, and scrolls inside when the content is taller. Expand opens it full screen, with Fit, 100% (full size) and zoom controls, without resetting state. Height is the initial layout height and no-JavaScript fallback. The frame follows the page's light or dark color-scheme on a transparent background; the host adds no caption and no padding inside the artifact. Put any visible captions inside html. Inline CSS and data: media work offline. Explicit scripts run only inside an opaque-origin sandbox; fetch, external subresources, nested frames, forms, popups, and parent access are blocked. No external or relative assets. Use code for displayed source examples. Insert/update through typed block operations.",
   patchOps: STRUCTURAL_OPS, layout: WIDE_LEFT_BLOCK_LAYOUT,
   render: (h, block, ctx) =>
     h.div.key(block.id).attrs(blockAttrs(block)).children(
@@ -569,7 +579,7 @@ export const htmlDescriptor: DocBlockDescriptor = {
         key: block.id,
         props: {
           html: stringProp(block, "html") ?? "",
-          title: stringProp(block, "title") ?? "HTML content",
+          title: stringProp(block, "title"),
           height: typeof block.props["height"] === "number" ? block.props["height"] : undefined,
           allowScripts: block.props["allowScripts"] === true,
           colorScheme: ctx.colorScheme,

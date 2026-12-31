@@ -536,8 +536,6 @@ const COMPONENT_TAG_TO_BLOCK_TYPE: Record<string, ComponentMapper> = {
     type: "html",
     props: {
       html: body,
-      title: strAttr(attrs, "title") ?? "HTML content",
-      ...(strAttr(attrs, "caption") ? { caption: strAttr(attrs, "caption") } : {}),
       ...(strAttr(attrs, "height") ? { height: Math.max(120, Math.min(2000, Number(attrs.height) || 400)) } : {}),
       allowScripts: attrs.allowScripts === "true",
     },

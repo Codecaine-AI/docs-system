@@ -199,6 +199,7 @@ describe("VideoBlock — framing", () => {
     expect(card).not.toContain("<figcaption");
     expect(card).toContain("An external video.");
     const native = await renderVideo({ src: "./assets/videos/demo.mp4", caption: "A recording." });
+    expect(native).toContain('aria-label="A recording."');
     expect(native).toMatch(/<figcaption[^>]*>A recording\.<\/figcaption><\/figure>$/);
     // The head names the file.
     expect(native).toContain(">demo.mp4<");

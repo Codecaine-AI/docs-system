@@ -6,7 +6,7 @@ import { VIDEO_AGENT_DESCRIPTION, VIDEO_LABEL, VideoBlock } from "./VideoDocsBlo
 
 /** `video` — read-surface descriptor (rendering VideoDocsBlock.ts) + ProseMirror editor node (atom leaf; NodeView attached in editor/views/node-views.ts). */
 
-export const DocVideo = atomBlockNode("docVideo");
+export const DocVideo = atomBlockNode("docVideo", ["title"]);
 
 export const videoDescriptor: DocBlockDescriptor = {
   type: "video",

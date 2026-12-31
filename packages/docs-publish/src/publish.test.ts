@@ -1,5 +1,5 @@
 import {test,expect,afterAll} from 'bun:test';
-import {mkdtempSync,writeFileSync,mkdirSync,symlinkSync,rmSync} from 'node:fs';
+import {mkdtempSync,readFileSync,writeFileSync,mkdirSync,symlinkSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {publishCollection,confinedFile,docsThemeHead} from './publish';
@@ -15,6 +15,21 @@ function fixture(block:any={id:'body',type:'paragraph',props:{},text:[{insert:'T
 test('real renderer emits article HTML and only public search entries',()=>{
  fixture(); const r=publishCollection({root,posts:[post,{...post,path:'absent',slug:'draft',draft:true}],basePath:'/project/docs/'});
  expect(r.posts[0]!.html).toContain('The snake loads after the logo.</p>');expect(r.posts[0]!.url).toBe('/project/docs/post/');expect(r.searchIndex).toHaveLength(1);expect(r.searchIndex[0]!.text).not.toContain('secret');
+});
+test.each([false, true])('publishes visual content without rewriting the source (legacy=%s)', legacy => {
+ const cases = [
+  {type:'html', props:{html:'<b>Example drawing</b>', ...(legacy ? {title:'Original name',caption:'Original note'} : {})}, content:'Example drawing'},
+  {type:'video', props:{url:'https://vimeo.com/76979871',caption:'Watch this clip', ...(legacy ? {title:'Original name'} : {})}, content:'Watch this clip'},
+ ];
+ for (const {type,props,content} of cases) {
+  fixture({id:'body',type,props,children:[]});
+  const source=join(root,'post/doc.json');
+  const before=readFileSync(source,'utf8');
+  const {html,text}=publishCollection({root,posts:[post]}).posts[0]!;
+  expect(html).toContain(content);
+  expect(text).toContain(content);
+  expect(readFileSync(source,'utf8')).toBe(before);
+ }
 });
 test.each(['quote','decision'])('a retired %s block publishes with its text',(type)=>{
  fixture({id:'body',type,props:{},text:[{insert:'Kept words.'}],children:[]});

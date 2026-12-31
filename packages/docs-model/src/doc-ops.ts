@@ -2,7 +2,7 @@
 
 import { ACTION_REGISTRY } from "./components";
 import { checkParams } from "./components/define";
-import { checkStateProps } from "./components/validate";
+import { checkStateWrite } from "./components/validate";
 import type { DeltaSpan, DocBlock, DocBlockType, DocDocument, DocValidationIssue } from "./doc-schema";
 import { isDocBlockType } from "./doc-schema";
 import { invariant } from "./lib/invariant";
@@ -261,7 +261,7 @@ export function applyOp(
         );
       }
       if (options?.validateProps !== false) {
-        const stateIssues = checkStateProps(op.blockType, op.props);
+        const stateIssues = checkStateWrite(op.blockType, op.props);
         if (stateIssues.length > 0) return { ok: false, issues: stateIssues };
       }
       const blocks = { ...doc.blocks };
@@ -309,7 +309,7 @@ export function applyOp(
         next.text = op.text === null ? undefined : op.text.map((span) => ({ ...span }));
       }
       if (options?.validateProps !== false) {
-        const stateIssues = checkStateProps(next.type, next.props);
+        const stateIssues = checkStateWrite(next.type, next.props, block.props);
         if (stateIssues.length > 0) return { ok: false, issues: stateIssues };
       }
       const blocks = { ...doc.blocks, [op.blockId]: next };

@@ -8,7 +8,7 @@ A screen mockup or physical layout can depend on a status chip, exact position, 
 
 The rack drawing shows four slots, their port layouts and the airflow direction. Each row represents one rack unit.
 
-> **HTML: Good HTML: 4U Rack Elevation with Physical Slot Geometry**
+> **HTML**
 
 ```html-embed
 <!doctype html>
@@ -46,7 +46,7 @@ The rack drawing shows four slots, their port layouts and the airflow direction.
 
 The arrows between these metrics suggest a sequence. Use a `structured-table` for a lookup or a `chart` for a comparison.
 
-> **HTML: Bad HTML: Generic KPI Cards Connected by Arrows**
+> **HTML**
 
 ```html-embed
 <!doctype html>
@@ -138,7 +138,7 @@ The read view, editor preview, static Docs export, and article publisher use the
 
   - Expansion animates from the inline block over 260 milliseconds, and closing returns over 240 milliseconds. Reduced-motion preferences turn off both animations.
 
-> **HTML: Interactive HTML example**
+> **HTML**
 
 ```html-embed
 <style>button{font:inherit;padding:12px;border-radius:8px;border:1px solid #777}p{font-size:14px}</style><button onclick="this.textContent=Number(this.textContent)+1" aria-label="Increase counter">0</button><p>This button runs entirely inside the HTML frame.</p>

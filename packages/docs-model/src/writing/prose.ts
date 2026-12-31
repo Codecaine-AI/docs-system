@@ -117,7 +117,6 @@ export function authoredProse(context: LintContext, options: ProseOptions = {}):
         add(p.caption, "props.caption", b);
         break;
       case "video":
-        add(p.title, "props.title", b);
         add(p.caption, "props.caption", b);
         break;
       case "app-embed":

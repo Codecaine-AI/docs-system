@@ -261,35 +261,6 @@ export const mediaVideoUrlSchemeRule: LintRule = {
   },
 };
 
-export const mediaVideoTitleMissingRule: LintRule = {
-  id: "media.video-title-missing",
-  docsPath: VIDEO_DOCS_PATH,
-  severity: "warning",
-  enforcement: [],
-  applicability: "Advisory check for video blocks missing both title and caption.",
-  exclusions: [],
-  suggestion: "Add a short props.title or props.caption describing what the clip demonstrates.",
-  check({ blocks }) {
-    const matches: RuleMatch[] = [];
-    for (const block of blocks) {
-      if (block.type !== "video") continue;
-      const title = typeof block.props.title === "string" ? block.props.title.trim() : "";
-      const caption = typeof block.props.caption === "string" ? block.props.caption.trim() : "";
-      if (!title && !caption) {
-        const src = typeof block.props.src === "string" && block.props.src.trim() ? block.props.src.trim() : "";
-        const url = typeof block.props.url === "string" && block.props.url.trim() ? block.props.url.trim() : "";
-        matches.push({
-          blockId: block.id,
-          field: "props.title",
-          evidence: src || url || "untitled",
-          message: "Video block has neither title nor caption. Add a concise title describing the clip.",
-        });
-      }
-    }
-    return matches;
-  },
-};
-
 export const mediaAppEmbedAppMissingRule: LintRule = {
   id: "media.app-embed-app-missing",
   docsPath: APP_EMBED_DOCS_PATH,
@@ -385,7 +356,6 @@ export const mediaLintRules: readonly LintRule[] = [
   mediaImageGridLabelMissingRule,
   mediaVideoSourceMissingRule,
   mediaVideoUrlSchemeRule,
-  mediaVideoTitleMissingRule,
   mediaAppEmbedAppMissingRule,
   mediaAppEmbedParamsPrefixRule,
   mediaAppEmbedTitleMissingRule,

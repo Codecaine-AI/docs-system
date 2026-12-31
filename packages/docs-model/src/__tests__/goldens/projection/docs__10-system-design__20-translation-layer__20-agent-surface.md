@@ -4,7 +4,7 @@ The agent surface is transport-agnostic, using `docs-mcp` as the primary protoco
 
 Every agent editing task runs through four gated stages over docs-mcp. Step through the interactive figure below to inspect the exact calls, feedback fields, and completion gates.
 
-> **HTML: Inside the Agent Surface**
+> **HTML**
 
 ```html-embed
 <!doctype html>

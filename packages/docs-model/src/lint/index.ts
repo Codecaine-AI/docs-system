@@ -111,7 +111,6 @@ export {
   mediaImageSrcMissingRule,
   mediaLintRules,
   mediaVideoSourceMissingRule,
-  mediaVideoTitleMissingRule,
   mediaVideoUrlSchemeRule,
 } from "../components/rich-text/media-lint";
 export {

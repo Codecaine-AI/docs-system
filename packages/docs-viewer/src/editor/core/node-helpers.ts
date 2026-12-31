@@ -99,7 +99,7 @@ export function textBlockNode(
 }
 
 /** Factory for the atom (non-editable) leaf block nodes; NodeView wiring (`addNodeView`) is attached in node-views.tsx via `.extend()` to keep this module React-free. */
-export function atomBlockNode(name: string) {
+export function atomBlockNode(name: string, omitOnImport: readonly string[] = []) {
   return Node.create({
     name,
     group: "block",
@@ -117,6 +117,16 @@ export function atomBlockNode(name: string) {
       // shape-checked on the way back in.
       return {
         ...blockAttrs,
+        // Clipboard HTML creates a new block. Loading saved JSON and undoing
+        // transactions bypass this parser and retain legacy props verbatim.
+        blockProps: {
+          ...blockAttrs.blockProps,
+          parseHTML: (element: HTMLElement) => {
+            const props = blockAttrs.blockProps.parseHTML(element);
+            if (props) for (const key of omitOnImport) delete props[key];
+            return props;
+          },
+        },
         blockText: {
           default: null as unknown,
           parseHTML: (element: HTMLElement) =>

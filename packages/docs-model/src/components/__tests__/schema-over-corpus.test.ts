@@ -35,7 +35,8 @@ describe("component state schemas over the document corpus", () => {
       }
 
       for (const block of Object.values(validation.document.blocks)) {
-        const schema = stateFor(block.type).schema;
+        const state = stateFor(block.type);
+        const schema = state.storedSchema ?? state.schema;
         const valid = Value.Check(schema, block.props);
         const issues = valid
           ? []

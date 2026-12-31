@@ -4,7 +4,7 @@ Docs System is a communication protocol designed to minimize the gap of understa
 
 Inspired by Notion, every document is a tree of closed typed blocks stored as raw JSON. Neither reader works in raw JSON directly. The human surface renders interactive visuals, and the agent surface renders compact deterministic text paired with rendered images for visual blocks.
 
-> **HTML: One Block, Two Native Surfaces**
+> **HTML**
 
 ````html-embed
 <!doctype html>

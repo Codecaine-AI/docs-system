@@ -206,6 +206,7 @@ describe("component registry", () => {
           ...bundle.states,
           paragraph: {
             schema: Type.Object({}),
+            storedSchema: Type.Object({}),
             carriesText: true,
           },
         },
@@ -213,6 +214,9 @@ describe("component registry", () => {
 
       expect(collectRegistryIssues([malformed])).toContain(
         'Component "synthetic" state "paragraph" schema must be closed (additionalProperties must be false).',
+      );
+      expect(collectRegistryIssues([malformed])).toContain(
+        'Component "synthetic" state "paragraph" stored schema must be closed (additionalProperties must be false).',
       );
     }],
   ])("%s", (_title: string, run: () => void | Promise<void>) => run());

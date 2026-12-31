@@ -37,6 +37,20 @@ const resize = async () => {
   await flush();
 };
 
+test("a titleless HTML frame and its expanded dialog have accessible names", async () => {
+  const { container, click } = await renderBlock({ html: "<p>Diagram</p>" });
+  expect(container.querySelector("iframe")?.title).toBe("HTML content");
+  await click("Expand HTML content");
+  expect(container.querySelector('[role="dialog"]')?.getAttribute("aria-label")).toBe("HTML content");
+});
+
+test("a drawing names its frame and dialog without a stored title", async () => {
+  const { container, click } = await renderBlock({ html: "<svg><title>Bus routes</title></svg>" });
+  expect(container.querySelector("iframe")?.title).toBe("Bus routes");
+  await click("Expand HTML content");
+  expect(container.querySelector('[role="dialog"]')?.getAttribute("aria-label")).toBe("Bus routes");
+});
+
 test("only the owning sandbox can resize the HTML preview", async () => {
   const { container } = await renderBlock({ html: "<p>Diagram</p>", title: "Diagram" });
   const frame = container.querySelector("iframe")!;

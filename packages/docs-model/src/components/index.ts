@@ -3,7 +3,7 @@
 import type { DocBlockType } from "../doc-schema";
 import { assertComponentRegistry } from "./checks";
 import { deriveEmptyProps } from "./empty-state";
-import { checkStateProps } from "./validate";
+import { checkStateWrite } from "./validate";
 import { canvasComponent } from "./canvas";
 import { codeComponent } from "./code";
 import { fileTreeComponent } from "./file-tree";
@@ -180,7 +180,7 @@ export function emptyStateFor(type: DocBlockType): Record<string, unknown> {
 // Boot invariant: every type must be blank-insertable — a schema change that
 // makes the derived blank invalid fails here, at import time.
 for (const [type, empty] of EMPTY_STATE_BY_TYPE) {
-  const issues = checkStateProps(type, empty);
+  const issues = checkStateWrite(type, empty);
   invariant(
     issues.length === 0,
     `Blank props for block type "${type}" fail validation: ${issues

@@ -302,7 +302,7 @@ describe("AgentMutationEnvelope contract", () => {
           parentId: "root",
           index: 1,
           type: "html",
-          props: { title: "Preview Card", html: '<svg width="100" height="40"><rect width="100" height="40" fill="#222"/></svg>' },
+          props: { html: '<svg width="100" height="40"><rect width="100" height="40" fill="#222"/></svg>' },
         },
         ctx,
       );

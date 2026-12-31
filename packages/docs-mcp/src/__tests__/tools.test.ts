@@ -141,6 +141,31 @@ describe("direct Docs MCP tools", () => {
     expect((await read()).doc.blocks.table.props.rows).toEqual([["Old"], ["New"]]);
   });
 
+  test("visual writes reject retired props and never add them through defaults", async () => {
+    for (const { type, props, retired } of [
+      { type: "html", props: { html: "<div>Ready</div>" }, retired: ["title", "caption"] },
+      { type: "video", props: { url: "https://example.com/v.mp4", caption: "Start the timer." }, retired: ["title"] },
+    ]) {
+      const target = { path: "page", parentId: "root", index: 1, type, expected_hash: (await read()).hash };
+      for (const key of retired) {
+        const refused = await call("docs_insert", { ...target, props: { ...props, [key]: "Old label" } });
+        expect(refused.ok).toBe(false);
+        expect((await read()).hash).toBe(target.expected_hash);
+      }
+      const inserted = await call("docs_insert", { ...target, props });
+      expect(inserted.ok).toBe(true);
+      const saved = (await read()).doc.blocks[inserted.blockId].props;
+      expect(saved).toMatchObject(props);
+      for (const key of retired) expect(saved).not.toHaveProperty(key);
+      const update = await call("docs_apply_ops", {
+        path: "page", expected_hash: inserted.hash,
+        ops: [{ type: "updateBlock", blockId: inserted.blockId, props: { title: "New title" } }],
+      });
+      expect(update.ok).toBe(false);
+      expect((await read()).hash).toBe(inserted.hash);
+    }
+  });
+
   test("inserts text and components using registry defaults and returns final lint", async () => {
     const before = await read();
     const inserted = await call("docs_insert", { path: "page", expected_hash: before.hash, parentId: "root", index: 1, type: "paragraph", markdown: "Another paragraph." });

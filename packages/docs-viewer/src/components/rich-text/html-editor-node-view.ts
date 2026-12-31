@@ -23,7 +23,7 @@ export const HtmlEditorNodeView = Html.component({
         HtmlBlock(h, {
           props: {
             html: typeof props["html"] === "string" ? props["html"] : "",
-            title: typeof props["title"] === "string" ? props["title"] : "HTML content",
+            title: typeof props["title"] === "string" ? props["title"] : undefined,
             height: typeof props["height"] === "number" ? props["height"] : undefined,
             allowScripts: props["allowScripts"] === true,
             colorScheme: h.props.context?.colorScheme,

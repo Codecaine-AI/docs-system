@@ -1,8 +1,10 @@
 "use client";
 
 import { describe, expect, it } from "bun:test";
+import { checkStateProps, emptyStateFor } from "../components";
+import { buildBlocksDiscovery } from "../discovery";
 import { applyOp, applyOps } from "../doc-ops";
-import type { DocBlockType, DocDocument } from "../doc-schema";
+import { validateDocDocument, type DocBlockType, type DocDocument } from "../doc-schema";
 
 type Representative = {
   type: DocBlockType;
@@ -112,6 +114,100 @@ function expectIssuePath(result: ReturnType<typeof applyOp>, path: string): void
   if (result.ok) return;
   expect(result.issues.some((issue) => issue.path === path)).toBe(true);
 }
+
+describe("HTML and video authoring and history", () => {
+  const cases = [
+    {
+      type: "html",
+      current: { html: "<div>Original</div>", height: 240, allowScripts: false },
+      retired: { title: "Original diagram", caption: "Stored caption" },
+      edit: { html: "<div>Edited</div>", height: 320 },
+      blank: { html: "" },
+    },
+    {
+      type: "video",
+      current: { src: "./assets/videos/demo.mp4", caption: "Visible caption" },
+      retired: { title: "Original clip" },
+      edit: { caption: "Edited caption" },
+      blank: {},
+    },
+  ] as const;
+
+  for (const { type, current, retired, edit, blank } of cases) {
+    const stored = { ...current, ...retired };
+    const insert = { type: "insertBlock", blockId: "new", parentId: "root", index: 1, blockType: type } as const;
+    const update = { type: "updateBlock", blockId: "target" } as const;
+
+    it(`omits retired ${type} fields from blanks and discovery and rejects new values`, () => {
+      const schema = buildBlocksDiscovery().components.flatMap((c) => c.types).find((t) => t.type === type)!.state;
+      expect(schema.additionalProperties).toBe(false);
+      expect(emptyStateFor(type)).toEqual(blank);
+      const doc = docWith(type, current);
+      const result = applyOp(doc, { ...insert, props: current });
+      expect(result.ok && result.doc.blocks.new!.props).toEqual(current);
+      for (const field of Object.keys(retired)) {
+        expect(schema.properties).not.toHaveProperty(field);
+        const path = `$.op.props.${field}`;
+        const patch = { [field]: "New value" };
+        expectIssuePath(applyOp(doc, { ...insert, props: { ...current, ...patch } }), path);
+        expectIssuePath(applyOp(doc, { ...update, props: patch }), path);
+        expectIssuePath(applyOp(docWith(type, stored), { ...update, props: patch }), path);
+        expectIssuePath(applyOp(docWith(type, { ...stored, [field]: 1 }), { ...update, props: edit }), path);
+      }
+    });
+
+    it(`preserves stored ${type} fields through edit, replay, deletion and undo`, () => {
+      const read = validateDocDocument(JSON.parse(JSON.stringify(docWith(type, stored))));
+      if (!read.ok) throw new Error(JSON.stringify(read.issues));
+      expect(checkStateProps(type, read.document.blocks.target!.props)).toEqual([]);
+      const ops = [{ ...update, props: edit }];
+      const applied = applyOps(read.document, ops);
+      if (!applied.ok) throw new Error(JSON.stringify(applied.issues));
+      expect(applied.doc.blocks.target!.props).toEqual({ ...stored, ...edit });
+      const replay = applyOps(read.document, JSON.parse(JSON.stringify(ops)));
+      expect(replay.ok && replay.doc).toEqual(applied.doc);
+      const fullEdit = applyOp(read.document, { ...update, props: { ...stored, ...edit } });
+      expect(fullEdit.ok && fullEdit.doc).toEqual(applied.doc);
+      const undone = applyOps(applied.doc, applied.inverse);
+      expect(undone.ok && undone.doc).toEqual(read.document);
+
+      const removed = applyOp(applied.doc, { type: "deleteBlock", blockId: "target" });
+      if (!removed.ok) throw new Error(JSON.stringify(removed.issues));
+      expectIssuePath(applyOps(removed.doc, removed.inverse), "$.op.props.title");
+      const restored = applyOps(removed.doc, JSON.parse(JSON.stringify(removed.inverse)), undefined, { validateProps: false });
+      expect(restored.ok && restored.doc).toEqual(applied.doc);
+    });
+
+    it(`restores explicitly removed ${type} metadata only during undo`, () => {
+      const original = docWith(type, stored);
+      const props = Object.fromEntries(Object.keys(retired).map((key) => [key, null]));
+      const cleaned = applyOp(original, { ...update, props });
+      if (!cleaned.ok) throw new Error(JSON.stringify(cleaned.issues));
+      expect(cleaned.doc.blocks.target!.props).toEqual(current);
+      expectIssuePath(applyOps(cleaned.doc, cleaned.inverse), "$.op.props.title");
+      const undone = applyOps(cleaned.doc, cleaned.inverse, undefined, { validateProps: false });
+      expect(undone.ok && undone.doc).toEqual(original);
+    });
+
+    it(`rejects unknown properties on new and stored ${type} blocks`, () => {
+      const doc = docWith(type, stored);
+      const unknown = { stray: "unexpected" };
+      const path = "$.op.props.stray";
+      expectIssuePath(applyOp(doc, { ...insert, props: { ...current, ...unknown } }), path);
+      expectIssuePath(applyOp(doc, { ...update, props: unknown }), path);
+      expectIssuePath(applyOp(docWith(type, { ...stored, ...unknown }), { ...update, props: edit }), path);
+    });
+  }
+
+  it("keeps markup, height and script limits on stored HTML", () => {
+    const props = { html: "<p>Saved</p>", title: "Saved", caption: "Detail" };
+    for (const patch of [{ height: 119 }, { height: 2001 }, { allowScripts: "true" }, { html: "a".repeat(1048577) }, { html: null }]) {
+      expectIssuePath(applyOp(docWith("html", props), {
+        type: "updateBlock", blockId: "target", props: patch,
+      }), `$.op.props.${Object.keys(patch)[0]}`);
+    }
+  });
+});
 
 describe("strict component-state writes", () => {
   for (const representative of REPRESENTATIVES) {

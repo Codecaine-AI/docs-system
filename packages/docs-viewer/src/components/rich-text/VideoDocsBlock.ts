@@ -15,7 +15,7 @@ import {
 export const VIDEO_LABEL = "Video";
 
 export const VIDEO_AGENT_DESCRIPTION =
-  "An embedded video, rendered from typed props: { src?: string; url?: string; title?: string; caption?: string }. `src` is a bundle-relative video asset (e.g. \"./assets/videos/demo.mp4\", played through a native <video controls> element via the host's asset resolver); `url` is an external video URL and WINS when both are set. The block renders as a titled panel: `title` (default \"Video\") heads it beside the provider, host, or file name. A url renders a link card (caption, the URL, and a Watch button) that opens the video in a new tab; for YouTube (youtube.com/watch?v=, youtu.be/, /shorts/), Vimeo, and Loom urls, Watch in the interactive app swaps the card for a privacy-friendly player iframe (youtube-nocookie.com/embed, player.vimeo.com/video, loom.com/embed), so nothing third-party loads until the reader asks. Any other url is never iframed. A src video shows its caption below the panel. Neither src nor url renders a missing-source placeholder.";
+  "An embedded video, rendered from typed props: { src?: string; url?: string; caption?: string }. `src` is a bundle-relative video asset (e.g. \"./assets/videos/demo.mp4\", played through a native <video controls> element via the host's asset resolver); `url` is an external video URL and WINS when both are set. Use caption for optional visible context. A url renders a link card (caption, the URL, and a Watch button) that opens the video in a new tab; for YouTube (youtube.com/watch?v=, youtu.be/, /shorts/), Vimeo, and Loom urls, Watch in the interactive app swaps the card for a privacy-friendly player iframe (youtube-nocookie.com/embed, player.vimeo.com/video, loom.com/embed), so nothing third-party loads until the reader asks. Any other url is never iframed. A src video shows its caption below the panel. Neither src nor url renders a missing-source placeholder.";
 
 type VideoEmbedProvider = "youtube" | "vimeo" | "loom";
 
@@ -192,6 +192,7 @@ export const VideoBlock = Html.component({
       );
     }
 
+    const label = title?.trim() || caption?.trim() || (url ? `${VIDEO_LABEL}: ${url}` : VIDEO_LABEL);
     let captionBelow = caption;
     let body;
     if (url && embed && playing) {
@@ -199,7 +200,7 @@ export const VideoBlock = Html.component({
         h.iframe
           .attrs({
             src: embed.embedUrl,
-            title: title ?? `${VIDEO_LABEL}: ${url}`,
+            title: label,
             class: "block h-full w-full border-0",
             allow: "fullscreen; picture-in-picture; encrypted-media",
             allowfullscreen: "",
@@ -251,6 +252,7 @@ export const VideoBlock = Html.component({
         controls: "",
         preload: "metadata",
         title,
+        "aria-label": label,
         class: "block h-auto w-full",
       });
     }

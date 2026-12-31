@@ -4,7 +4,7 @@ import type { Browser, BrowserType, Page } from "playwright";
 import type { DocBlock } from "@codecaine-ai/docs-model";
 import type { RenderedImage } from "@codecaine-ai/docs-server/render-registry";
 
-type RenderOptions = { width?: number; height?: number; previewTitle?: string };
+type RenderOptions = { width?: number; height?: number; showScriptNotice?: boolean };
 
 const DEFAULT_IDLE_CLOSE_MS = 60_000;
 const DEFAULT_VIEWPORT = { width: 728, height: 600 };
@@ -105,11 +105,10 @@ export class LazyChromiumRenderer {
         await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
         await page.setContent(html, { waitUntil: "domcontentloaded" });
         let png = await page.screenshot({ type: "png", fullPage: true });
-        if (options.previewTitle !== undefined && await isSolidPreview(page, png)) {
-          const title = options.previewTitle.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        if (options.showScriptNotice && await isSolidPreview(page, png)) {
           await page.setContent(`<!doctype html><html lang="en"><meta charset="utf-8">
-            <style>body{padding:24px;font:18px/1.5 system-ui;overflow-wrap:anywhere;color:CanvasText;background:Canvas;color-scheme:dark}h1{font-size:24px}</style>
-            <main><h1>${title}</h1><p>Scripts are disabled in this preview. Open the document to view the graphic.</p></main></html>`);
+            <style>body{padding:24px;font:18px/1.5 system-ui;overflow-wrap:anywhere;color:CanvasText;background:Canvas;color-scheme:dark}</style>
+            <main><p>Scripts are disabled in this preview. Open the document to view the graphic.</p></main></html>`);
           png = await page.screenshot({ type: "png", fullPage: true });
         }
         return {
@@ -140,8 +139,7 @@ export class LazyChromiumRenderer {
     if (block.type === "html") {
       const html = typeof block.props?.html === "string" ? block.props.html : "";
       if (!html.trim()) return null;
-      const title = typeof block.props.title === "string" ? block.props.title.trim() : "";
-      return this.renderHtml(html, block.props.allowScripts === true ? { previewTitle: title || "HTML content" } : {});
+      return this.renderHtml(html, { showScriptNotice: block.props.allowScripts === true });
     }
     if (block.type === "structured-table") {
       const columns = Array.isArray(block.props?.columns) ? (block.props.columns as string[]) : [];
