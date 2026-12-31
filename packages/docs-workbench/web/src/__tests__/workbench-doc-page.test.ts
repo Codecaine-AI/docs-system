@@ -312,7 +312,7 @@ describe("edit mode save loop", () => {
     }
     try {
       let editor: Editor | null = null;
-      await renderDocPage(path, { onEditorReady: e => (editor = e), autoSaveDelayMs: NEVER_AUTOSAVE_MS });
+      const view = await renderDocPage(path, { onEditorReady: e => (editor = e), autoSaveDelayMs: NEVER_AUTOSAVE_MS });
       await waitFor(() => expect(editor).toBeTruthy());
       editor!.commands.insertContentAt(2, "Pending ");
       const doc = editor!.state.doc;
@@ -335,6 +335,12 @@ describe("edit mode save loop", () => {
       expect(reloaded.doc).toMatchObject({ blocks: { "para-1": { text: [{ insert: "Pending First stop." }] } } });
       if (tab === "older") expect(reloaded.doc).toMatchObject({ blocks: { map } });
       else expect(reloaded.doc).not.toHaveProperty("blocks.map");
+
+      view.rerenderPath("10-guide");
+      await screen.findByText("Hello from Guide");
+      view.rerenderPath(path);
+      await screen.findByText("Pending First stop.");
+      expect(screen.queryByText("North road") !== null).toBe(tab === "older");
     } finally {
       globalThis.fetch = routed;
     }
