@@ -119,7 +119,14 @@ test("JSON null removes only retired fields, keeps rendered names, rescans to ze
   for (const id of ["drawing", "blank"]) delete expected.blocks[id]!.props.caption;
   expect(JSON.parse(after.raw)).toEqual(expected);
   expect(planPage(after.document).ops).toEqual([]);
-  expect(projectToMarkdown(after.document)).toBe(projectToMarkdown(before.document));
+  // Markdown now exposes the saved labels. Only the redundant labels in
+  // this explicit cleanup plan disappear. The drawing and caption remain.
+  const originalMarkdown = projectToMarkdown(before.document);
+  expect(originalMarkdown).toContain("> **HTML: Routes** — Routes");
+  expect(originalMarkdown).toContain("> **Video: Demo** — ./assets/videos/demo.mp4 — Demo");
+  expect(projectToMarkdown(after.document)).toBe(originalMarkdown
+    .replace("> **HTML: Routes** — Routes", "> **HTML**")
+    .replace("> **Video: Demo**", "> **Video**"));
   const names = await rendered(before.document);
   expect(names).toEqual({ frame: "Routes", player: "Demo", caption: "Demo" });
   expect(await rendered(after.document)).toEqual(names);
