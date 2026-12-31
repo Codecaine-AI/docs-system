@@ -2,7 +2,7 @@
 
 import { ACTION_REGISTRY } from "./components";
 import { checkParams } from "./components/define";
-import { checkStateWrite } from "./components/validate";
+import { checkStateProps, checkStateWrite } from "./components/validate";
 import type { DeltaSpan, DocBlock, DocBlockType, DocDocument, DocValidationIssue } from "./doc-schema";
 import { isDocBlockType } from "./doc-schema";
 import { invariant } from "./lib/invariant";
@@ -224,6 +224,14 @@ function insertBlockOpsForSubtree(
   return ops;
 }
 
+type ApplyOptions = {
+  validateProps?: boolean;
+  /** Internal replay of saved operations, still checked against the full stored schema. */
+  storedProps?: boolean;
+  /** An editor undo may reinsert a block deleted in a previous save. */
+  restoredBlocks?: ReadonlyMap<string, DocBlock>;
+};
+
 /**
  * Pure typed-op application. Never mutates the input document; never throws.
  * Rejects (with canvas-schema-style issues) any op that would orphan a block,
@@ -237,7 +245,7 @@ export function applyOp(
   doc: DocDocument,
   op: DocOp,
   idFactory?: DocIdFactory,
-  options?: { validateProps?: boolean },
+  options?: ApplyOptions,
 ): DocOpResult {
   switch (op.type) {
     case "insertBlock": {
@@ -261,7 +269,10 @@ export function applyOp(
         );
       }
       if (options?.validateProps !== false) {
-        const stateIssues = checkStateWrite(op.blockType, op.props);
+        const previous = options?.restoredBlocks?.get(op.blockId);
+        const stateIssues = options?.storedProps
+          ? checkStateProps(op.blockType, op.props)
+          : checkStateWrite(op.blockType, op.props, previous?.type === op.blockType ? previous.props : undefined);
         if (stateIssues.length > 0) return { ok: false, issues: stateIssues };
       }
       const blocks = { ...doc.blocks };
@@ -309,7 +320,9 @@ export function applyOp(
         next.text = op.text === null ? undefined : op.text.map((span) => ({ ...span }));
       }
       if (options?.validateProps !== false) {
-        const stateIssues = checkStateWrite(next.type, next.props, block.props);
+        const stateIssues = options?.storedProps
+          ? checkStateProps(next.type, next.props)
+          : checkStateWrite(next.type, next.props, block.props);
         if (stateIssues.length > 0) return { ok: false, issues: stateIssues };
       }
       const blocks = { ...doc.blocks, [op.blockId]: next };
@@ -623,7 +636,7 @@ export function applyOps(
   doc: DocDocument,
   ops: DocOp[],
   idFactory?: DocIdFactory,
-  options?: { validateProps?: boolean },
+  options?: ApplyOptions,
 ): DocOpResult {
   let current = doc;
   const inverse: DocOp[] = [];

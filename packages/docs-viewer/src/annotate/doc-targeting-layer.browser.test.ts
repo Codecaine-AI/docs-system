@@ -12,7 +12,8 @@ let check: BrowserCheck
 beforeAll(async () => {
   check = await openBrowserCheck({
     page: join(import.meta.dir, "doc-targeting-layer.page.ts"),
-    css: "body{margin:0;font:16px/1.5 sans-serif} .target-root{position:relative;padding:40px} p{margin:0 0 24px} .fixed{position:fixed}",
+    // This page runs without Tailwind. The overlay must let clicks reach the paragraph.
+    css: "body{margin:0;font:16px/1.5 sans-serif} .target-root{position:relative;padding:40px} p{margin:0 0 24px} .fixed{position:fixed} .pointer-events-none{pointer-events:none}",
   })
 }, 60_000)
 afterAll(() => check?.close())
@@ -30,6 +31,11 @@ test("pinpoint: hover outlines the block with an overlay over it, a click opens 
   const target = (await call<Rect>("rect", "#first"))!
   const box = (await call<Rect>("rect", '[data-docs-target-overlay="hover"]'))!
   expect([box.top, box.left, box.width, box.height]).toEqual([target.top - 3, target.left - 3, target.width + 6, target.height + 6])
+  const hit = await page.evaluate(
+    ({ left, top, width, height }) => document.elementFromPoint(left + width / 2, top + height / 2)?.id,
+    target,
+  )
+  expect(hit).toBe("first")
 
   // Moving to the other block moves the outline; leaving the container clears it.
   await page.locator("#second").hover()

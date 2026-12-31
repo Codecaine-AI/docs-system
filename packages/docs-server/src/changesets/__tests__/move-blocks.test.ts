@@ -18,7 +18,7 @@ import { getBacklinksDb } from "../../backlinks-cache";
 import { readAnnotationsSidecar } from "../../bundle";
 import { draftLockStore } from "../../draft-locks";
 import { withPathLock } from "../../path-mutex";
-import { getBundleProposals, stageBundleProposal } from "../../proposal-ops";
+import { getBundleProposals, stageBundleProposal, stageBundleProposalAgainstDocument } from "../../proposal-ops";
 import { acceptChangeSet, listChangeSets, undoChangeSet } from "../changeset-ops";
 import { readChangeSetRecord } from "../changesets-sidecar";
 import {
@@ -213,6 +213,60 @@ describe("move-blocks change-set generator", () => {
     try { await access(path); return true; }
     catch { return false; }
   }
+
+  test.each(["move", "split", "merge"])("%s keeps stored HTML and video properties through acceptance", async (kind) => {
+    const source = sourceDocument();
+    const drawing = { html: "<p>Diagram</p>", title: "Old diagram", caption: "Old caption" };
+    const clip = { url: "https://vimeo.com/76979871", title: "Old clip" };
+    source.blocks.moved.children.push("drawing", "clip");
+    source.blocks.drawing = { id: "drawing", type: "html", props: drawing, children: [] };
+    source.blocks.clip = { id: "clip", type: "video", props: clip, children: [] };
+    await writeDoc("10-a", source);
+    if (kind !== "split") await writeDoc("20-b", destDocument());
+
+    const paths = { sourceDocPath: "10-a", destDocPath: "20-b" };
+    const staged = kind === "split"
+      ? await splitDocChangeSet(docsRoot, { sourceDocPath: "10-a", newDocPath: "20-b", title: "Split", blockIds: ["moved"] })
+      : kind === "merge"
+        ? await mergeDocsChangeSet(docsRoot, paths)
+        : await moveBlocksChangeSet(docsRoot, { ...paths, blockIds: ["moved"], destPosition: 1 });
+    if (!staged.ok) throw new Error(staged.detail);
+    expect(await acceptChangeSet(docsRoot, staged.changeset.id)).toMatchObject({ ok: true });
+    const dest = JSON.parse(await readFile(join(docsRoot, "20-b", "doc.json"), "utf8"));
+    expect(dest.blocks.drawing.props).toEqual(drawing);
+    expect(dest.blocks.clip.props).toEqual(clip);
+  });
+
+  test("moving a saved drawing still checks its height before staging", async () => {
+    const source = sourceDocument();
+    source.blocks.nested = {
+      id: "nested", type: "html", props: { html: "<p>Diagram</p>", title: "Old diagram", height: 119 }, children: [],
+    };
+    await writeDoc("10-a", source);
+    await writeDoc("20-b", destDocument());
+    const staged = await moveBlocksChangeSet(docsRoot, {
+      sourceDocPath: "10-a", destDocPath: "20-b", blockIds: ["moved"], destPosition: 1,
+    });
+    expect(staged).toMatchObject({ ok: false, status: 400, detail: "Doc ops failed to apply" });
+    expect(await exists(join(docsRoot, "20-b", "proposals.json"))).toBe(false);
+  });
+
+  test("ordinary proposals against real and virtual pages cannot request stored properties", async () => {
+    const dest = destDocument();
+    await writeDoc("20-b", dest);
+    const input = {
+      summary: "Insert a drawing",
+      storedProps: true,
+      ops: [{
+        type: "insertBlock", blockId: "drawing", parentId: ROOT, index: 1, blockType: "html",
+        props: { html: "<p>Diagram</p>", title: "New title" },
+      }] satisfies DocOp[],
+    };
+    expect(await stageBundleProposal(docsRoot, "20-b", input)).toMatchObject({ ok: false, status: 400 });
+    expect(await stageBundleProposalAgainstDocument(docsRoot, "30-c", input, dest))
+      .toMatchObject({ ok: false, status: 400 });
+    for (const path of ["20-b", "30-c"]) expect(await exists(join(docsRoot, path, "proposals.json"))).toBe(false);
+  });
 
   test("forced collision remaps only the collider through inserts, internal refs, and migration", async () => {
     await writeDoc("10-a", sourceDocument(true));

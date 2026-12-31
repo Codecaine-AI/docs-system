@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import type { DocOp } from "@codecaine-ai/docs-model/doc-ops";
 
 import { getStoredPatch, MAX_PATCHES_PER_ROOT, recordCompoundPatch, recordDocPatch, withPatchBatch } from "../patch-ledger";
 import { createDocsRoutes } from "../routes";
@@ -68,6 +69,46 @@ describe("proposal staging routes", () => {
     });
     return { response, body: await response.json() };
   }
+
+  const drawing = {
+    type: "insertBlock", blockId: "drawing", parentId: "root", index: 1, blockType: "html",
+    props: { html: "<p>Diagram</p>", title: "Old diagram", caption: "Old caption" },
+  } satisfies DocOp;
+  const clip = {
+    type: "insertBlock", blockId: "clip", parentId: "root", index: 1, blockType: "video",
+    props: { url: "https://vimeo.com/76979871", title: "Old clip" },
+  } satisfies DocOp;
+
+  async function seedPendingProposal(ops: DocOp[]) {
+    const proposal = {
+      id: "pending", ops, summary: "Add visuals", changedBlockIds: ["root", "drawing", "clip"],
+      baseHash: await pageHash(docsRoot, "guide"), status: "staged", createdAt: "2026-08-17T00:00:00.000Z",
+    };
+    await writeFile(join(docsRoot, "guide", "proposals.json"), JSON.stringify({ schemaVersion: 1, proposals: [proposal] }));
+  }
+
+  test("accept replays retired properties from a pending proposal that new staging refuses", async () => {
+    for (const op of [drawing, clip]) {
+      const response = await postJson("/api/proposals", { path: "guide", summary: "Add visual", ops: [op] });
+      expect(response.status).toBe(400);
+    }
+    await seedPendingProposal([drawing, clip]);
+    const accepted = await postJson("/api/proposals/pending/accept", { path: "guide" });
+    expect(accepted.status).toBe(200);
+    const page = JSON.parse(await readFile(join(docsRoot, "guide", "doc.json"), "utf8"));
+    expect(page.blocks.drawing.props).toEqual(drawing.props);
+    expect(page.blocks.clip.props).toEqual(clip.props);
+  });
+
+  test("accept still checks the full stored schema and leaves an invalid proposal pending", async () => {
+    await seedPendingProposal([drawing, { ...clip, props: { ...clip.props, title: 42 } }]);
+    const accepted = await postJson("/api/proposals/pending/accept", { path: "guide" });
+    expect(accepted.status).toBe(400);
+    expect(await accepted.json()).toMatchObject({ issues: [{ path: "$.op.props.title" }] });
+    expect(JSON.parse(await readFile(join(docsRoot, "guide", "doc.json"), "utf8"))).toEqual(SAMPLE_DOC);
+    const listed = await get("/api/proposals?path=guide");
+    expect(await listed.json()).toMatchObject({ proposals: [{ id: "pending", status: "staged" }] });
+  });
 
   test("refusing a stale acceptance keeps the previous compound undo available", async () => {
     const staged = await stage("change heading", 2);
