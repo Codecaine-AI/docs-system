@@ -196,6 +196,9 @@ describe('mountDraftEditor side peek', () => {
       found = container.querySelector('[data-doc-reference][data-ref-kind="doc"]');
       expect(found).toBeTruthy();
     });
+    // The chip enters the DOM before NavigateOnClick mounts its listener.
+    // Let that mount finish before sending the single user click.
+    await tick();
     return found! as HTMLElement;
   };
 
