@@ -439,7 +439,7 @@ export const HtmlBlock = Html.component({
         layout.inlineScrollRoom >= model.pendingScroll
       ? model.pendingScroll
       : null;
-    return h.figure.attrs({ class: "not-prose docs-html-block my-6 min-w-0", "data-docs-block-type": "html" }).onMount(WatchHtmlFrame()).children(
+    const figure = h.figure.class("docs-html-block min-w-0").onMount(WatchHtmlFrame()).children(
       // Static pages never hydrate. In a live block the button keeps its own
       // margin even while expanded so the measured slot never changes width.
       model.ready
@@ -553,6 +553,8 @@ export const HtmlBlock = Html.component({
           ),
       ),
     );
+    // Hosts scale the full block. Keep both control margins inside that boundary.
+    return h.div.attrs({ class: "not-prose my-6 min-w-0", "data-docs-block-type": "html" }).children(figure);
   },
 });
 

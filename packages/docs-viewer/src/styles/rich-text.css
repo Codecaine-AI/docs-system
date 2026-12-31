@@ -10,7 +10,10 @@
 }
 
 .docs-html-block:has(> .docs-html-expand) {
-  margin-inline: var(--docs-expand-margin);
+  /* Slide hosts reset figure margins with !important. Keep the control
+     inside the host even when it clips overflow. */
+  margin-inline: var(--docs-expand-margin) !important;
+  max-width: calc(100% - 2 * var(--docs-expand-margin)) !important;
 }
 
 /* Keep the hover target continuous across the gap to the button. */

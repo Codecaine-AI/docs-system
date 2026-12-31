@@ -22,7 +22,7 @@ test("the HTML block measures, expands, zooms and closes, and leaves nothing aft
   await call("mount", "html")
   const frame = page.locator("iframe[data-docs-html-frame]")
   const area = page.locator("[data-docs-html-area]")
-  const dialog = page.locator("figure[data-docs-block-type='html'] dialog")
+  const dialog = page.locator("[data-docs-block-type='html'] > figure dialog")
   const style = (locator: typeof frame, name: "height" | "overflowY" | "transform") =>
     locator.evaluate((element, name) => (element as HTMLElement).style[name], name)
 

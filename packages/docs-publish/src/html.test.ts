@@ -17,7 +17,7 @@ test('a static drawing keeps its sandbox and decoded name without an inline head
     HtmlServer.renderToHtml(PublishedArticle, { document, bundlePath: 'post', host: {} }, { budget: 0 }),
   ));
   const page = new DOMParser().parseFromString(html, 'text/html');
-  const figure = page.querySelector('figure[data-docs-block-type="html"]')!;
+  const figure = page.querySelector('[data-docs-block-type="html"] > figure')!;
   const frame = figure.querySelector('iframe')!;
   expect(figure.textContent).toBe('');
   expect(figure.querySelector('button, img, script, [data-media-title], [data-media-tile]')).toBeNull();

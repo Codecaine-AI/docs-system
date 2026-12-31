@@ -11,8 +11,9 @@ let check: BrowserCheck
 beforeAll(async () => {
   const tokens = readFileSync(new URL(import.meta.resolve("@codecaine-ai/design-system/tokens.css")), "utf8")
   const styles = readFileSync(join(import.meta.dir, "../../styles/rich-text.css"), "utf8")
-  // The fixture omits Tailwind, including the iframe's border-0 utility.
-  check = await openBrowserCheck({ page: join(import.meta.dir, "__browser__/editor.page.ts"), css: tokens + styles + "iframe.border-0 { border: 0 }" })
+  // Match Tailwind's iframe reset and the Slides host's figure reset.
+  const host = "iframe.border-0 { border: 0 } .node-docHtml figure { margin: 0 !important; width: 100% }"
+  check = await openBrowserCheck({ page: join(import.meta.dir, "__browser__/editor.page.ts"), css: tokens + styles + host })
 }, 60_000)
 afterAll(() => check?.close())
 
@@ -35,10 +36,12 @@ test("the HTML block sizes its sandboxed frame and expands and closes inside the
     const outer = figure.getBoundingClientRect()
     const inner = element.getBoundingClientRect()
     const expand = figure.querySelector(".docs-html-expand")!.getBoundingClientRect()
-    return { left: inner.left - outer.left, right: outer.right - inner.right, gap: expand.left - inner.right }
+    const host = figure.parentElement!.getBoundingClientRect()
+    return { left: inner.left - outer.left, right: outer.right - inner.right, gap: expand.left - inner.right, overflow: expand.right - host.right }
   })
   expect(Math.abs(margins.left - margins.right)).toBeLessThan(2)
   expect(margins.gap).toBeGreaterThan(0)
+  expect(margins.overflow).toBeLessThanOrEqual(1)
 
   const before = JSON.stringify(await call("doc"))
   await node.getByRole("button", { name: "Expand HTML content" }).click()
