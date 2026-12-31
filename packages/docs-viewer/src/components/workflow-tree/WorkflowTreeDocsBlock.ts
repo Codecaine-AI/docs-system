@@ -162,7 +162,7 @@ const Rail = <M>(h: Html.H<M>, row: WorkflowTreeRow, gutter: number) => {
     ...row.merges.map((curve) => ({ curve, d: mergePath(row.lane, curve) })),
     ...row.forks.map((curve) => ({ curve, d: forkPath(row.lane, curve) })),
   ].sort((a, b) => (a.curve.state === "dropped" ? 0 : 1) - (b.curve.state === "dropped" ? 0 : 1));
-  return h.div.attrs({ "data-wt-rail": "", "data-visual-surface": "", "aria-hidden": "true" }).children(
+  return h.div.attrs({ "data-wt-rail": "", "aria-hidden": "true" }).children(
     // Under the lane lines: the leader from the dot to the row.
     h.svg.key("under").attrs({ ...size, "data-wt-under": "" }).children(
       endX > leaderX && h.path.attrs({ "data-wt-leader": "", d: `M${num(leaderX)} ${y} H${num(endX)}` }),
@@ -232,7 +232,7 @@ const Row = <M>(h: Html.H<M>, row: WorkflowTreeRow, rail: number): DocNode<M> =>
 export const WorkflowTreeBlock = <M>(h: Html.H<M>, props: WorkflowTreeProps) => {
   const layout = layoutWorkflowTree(props);
   const rail = railWidth(layout.laneCount);
-  return h.div.attrs({ "data-workflow-tree": "", "data-fam": "flow" }).children(
+  return h.div.attrs({ "data-workflow-tree": "", "data-visual-surface": layout.rows.length ? "" : undefined, "data-fam": "flow" }).children(
     h.el("style").children(WORKFLOW_TREE_STYLE),
     h.ol.attrs({ "data-wt-rows": "", "aria-label": WORKFLOW_TREE_LABEL }).children(...layout.rows.map((row) => Row(h, row, rail))),
   );
