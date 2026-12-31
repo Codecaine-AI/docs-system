@@ -154,6 +154,7 @@ describe("PDF print document", () => {
     expect(html.querySelector("figure > figcaption")).toBeNull();
     expect(Array.from(html.querySelectorAll("figure"), figure => figure.getAttribute("aria-label"))).toEqual(["first", "second"]);
     expect(diagrams[0]?.textContent).toContain("sign in");
+    expect(diagrams[0]?.textContent).not.toContain("Login flow");
     expect(html.querySelector("[data-pdf-diagram]")).toBeNull();
     const comments = html.createTreeWalker(html.body, NodeFilter.SHOW_COMMENT);
     expect(comments.nextNode()).toBeNull();
@@ -165,6 +166,14 @@ describe("PDF print document", () => {
       expect(references.length).toBeGreaterThan(0);
       for (const reference of references) expect(own.has(reference)).toBe(true);
     }
+  });
+
+  test("a sequence without a block title keeps its sidecar name off the drawing", async () => {
+    const block = sequenceBlock("first", "a.sequence.json");
+    serve({ guide: page({ first: { ...block, props: { src: block.props.src } } }) });
+    const html = new DOMParser().parseFromString(await buildPdfHtml("guide", createPrintContext()), "text/html");
+    expect(html.querySelector("figure")?.getAttribute("aria-label")).toBe("Login flow");
+    expect(html.querySelector(".pdf-diagram svg")?.textContent).not.toContain("Login flow");
   });
 
   test("embeds the font files each page renders, fetching each file once", async () => {

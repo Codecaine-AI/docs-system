@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "id": "doc-99fec7372e9e7987d0653efd04767bc4",
+  "title": "Annotate Images",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": [
+        "lead",
+        "picture",
+        "grid"
+      ]
+    },
+    "lead": {
+      "id": "lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Compare the horizons."
+        }
+      ],
+      "children": []
+    },
+    "picture": {
+      "id": "picture",
+      "type": "image",
+      "props": {
+        "alt": "Sea and sky",
+        "src": "./assets/images/horizon.png"
+      },
+      "children": []
+    },
+    "grid": {
+      "id": "grid",
+      "type": "image-grid",
+      "props": {
+        "columns": 2,
+        "images": [
+          {
+            "src": "./assets/images/horizon.png",
+            "alt": "Left horizon"
+          },
+          {
+            "src": "./assets/images/horizon.png",
+            "alt": "Right horizon"
+          }
+        ]
+      },
+      "children": []
+    }
+  }
+}
