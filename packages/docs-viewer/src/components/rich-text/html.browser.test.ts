@@ -140,7 +140,7 @@ test("a slide scales the HTML drawing exactly once at narrow and wide widths", a
       expect(await eventually(edges, (delta) => delta < 1)).toBeLessThan(1)
     } finally {
       await call("unmount")
-      await style.evaluate((element) => element.remove())
+      await style.evaluate((element) => { element.parentNode?.removeChild(element) })
     }
   }
 }, 30_000)
