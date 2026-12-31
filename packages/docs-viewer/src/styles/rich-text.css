@@ -1,22 +1,36 @@
 /* Rich-text read surface: paragraphs, headings, list items and callout
    bodies. Shared by the workbench and docs-publish, like list-markers.css. */
 
-/* Give Expand its own margin outside the drawing and its scrollbar.
-   On static pages the button is absent and its column takes no space. */
+/* Expand sits in the outer margin, clear of the drawing and scrollbar.
+   The opposite margin keeps the frame centered. Static pages need neither. */
 .docs-html-block {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
+  --docs-expand-size: var(--ds-control-height-md);
+  --docs-expand-margin: calc(var(--docs-expand-size) + var(--ds-space-2));
+  position: relative;
+}
+
+.docs-html-block:has(> .docs-html-expand) {
+  margin-inline: var(--docs-expand-margin);
+}
+
+/* Keep the hover target continuous across the gap to the button. */
+.docs-html-expand::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 100%;
+  width: calc(var(--ds-space-2) + var(--ds-border-width-hairline));
 }
 
 .docs-html-expand {
-  grid-area: 1 / 2;
-  margin-inline-start: var(--ds-space-2);
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: calc(-1 * var(--docs-expand-margin));
   display: grid;
   place-items: center;
   box-sizing: border-box;
-  width: var(--ds-control-height-md);
-  height: var(--ds-control-height-md);
+  width: var(--docs-expand-size);
+  height: var(--docs-expand-size);
   padding: 0;
   border: var(--ds-border-width-hairline) solid var(--docs-rule, var(--ds-color-border-default));
   border-radius: var(--ds-radius-base);
@@ -53,9 +67,8 @@
     justify-content: center;
   }
 
-  .docs-html-expand {
-    width: var(--ds-space-12);
-    height: var(--ds-space-12);
+  .docs-html-block {
+    --docs-expand-size: var(--ds-space-12);
   }
 }
 

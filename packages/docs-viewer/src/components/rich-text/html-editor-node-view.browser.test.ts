@@ -11,7 +11,8 @@ let check: BrowserCheck
 beforeAll(async () => {
   const tokens = readFileSync(new URL(import.meta.resolve("@codecaine-ai/design-system/tokens.css")), "utf8")
   const styles = readFileSync(join(import.meta.dir, "../../styles/rich-text.css"), "utf8")
-  check = await openBrowserCheck({ page: join(import.meta.dir, "__browser__/editor.page.ts"), css: tokens + styles })
+  // The fixture omits Tailwind, including the iframe's border-0 utility.
+  check = await openBrowserCheck({ page: join(import.meta.dir, "__browser__/editor.page.ts"), css: tokens + styles + "iframe.border-0 { border: 0 }" })
 }, 60_000)
 afterAll(() => check?.close())
 
@@ -29,6 +30,15 @@ test("the HTML block sizes its sandboxed frame and expands and closes inside the
   const cap = await page.evaluate(() => Math.min(600, window.innerHeight * 0.7))
   await eventually(async () => parseFloat(await area.evaluate((element) => (element as HTMLElement).style.height)), (height) => Math.abs(height - cap) < 1)
   expect(await area.evaluate((element) => (element as HTMLElement).style.overflowY)).toBe("auto")
+  const margins = await frame.evaluate((element) => {
+    const figure = element.closest("figure")!
+    const outer = figure.getBoundingClientRect()
+    const inner = element.getBoundingClientRect()
+    const expand = figure.querySelector(".docs-html-expand")!.getBoundingClientRect()
+    return { left: inner.left - outer.left, right: outer.right - inner.right, gap: expand.left - inner.right }
+  })
+  expect(Math.abs(margins.left - margins.right)).toBeLessThan(2)
+  expect(margins.gap).toBeGreaterThan(0)
 
   const before = JSON.stringify(await call("doc"))
   await node.getByRole("button", { name: "Expand HTML content" }).click()
