@@ -113,13 +113,14 @@ test("expansion, zoom, and Escape reuse the iframe and restore focus", async () 
 });
 
 test("tall HTML keeps its scale inline, scrolls inside the capped area, and keeps its scroll across Expand", async () => {
-  const rect = HTMLElement.prototype.getBoundingClientRect;
+  const { container, click } = await renderBlock({ html: "<p>Tall</p>", title: "Tall" });
+  // Only the slot has a simulated layout width. A transformed screen rectangle
+  // cannot tell us how much room the iframe has before the slide scales.
+  const slot = container.querySelector("dialog")!.parentElement!;
   let width = 800;
-  HTMLElement.prototype.getBoundingClientRect = function () {
-    return { x: 0, y: 0, top: 0, left: 0, right: width, bottom: 0, width, height: 0, toJSON() {} } as DOMRect;
-  };
+  Object.defineProperty(slot, "clientWidth", { configurable: true, get: () => width });
   try {
-    const { container, click } = await renderBlock({ html: "<p>Tall</p>", title: "Tall" });
+    await resize();
     const frame = container.querySelector("iframe")!;
     const area = container.querySelector<HTMLElement>("[data-docs-html-area]")!;
     await report(frame, 800, 3000);
@@ -164,6 +165,6 @@ test("tall HTML keeps its scale inline, scrolls inside the capped area, and keep
     await report(frame, 800, 3100);
     expect(area.scrollTop).toBe(40);
   } finally {
-    HTMLElement.prototype.getBoundingClientRect = rect;
+    Reflect.deleteProperty(slot, "clientWidth");
   }
 });
