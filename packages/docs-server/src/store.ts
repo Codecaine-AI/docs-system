@@ -142,9 +142,13 @@ import {
   undoChangeSet,
 } from "./changesets/changeset-ops";
 import { ensureChangeSetRecovery } from "./changesets/changeset-journal";
+import { carriedBlockProps } from "./changesets/move-proposal";
 import type { DocChangeSetResolvedBy } from "./changesets/changesets-sidecar";
 
 export { treeIndex, type TreeQuery, type TreeSnapshot } from "./tree-index";
+
+/** Editor operations can include existing blocks from another page. Authoring tools use the write schema. */
+type DocWriteSource = "author" | "editor";
 
 /**
  * `createDocsStore(docsRoot)` — the docs framework's single mutation
@@ -203,8 +207,9 @@ export interface DocsStore {
     ops: DocOp[],
     expectedHash?: string,
     sessionId?: string,
+    source?: DocWriteSource,
   ): Promise<ApplyDocOpsResult>;
-  stageProposal(path: string, input: StageBundleProposalInput): Promise<StageBundleProposalResult>;
+  stageProposal(path: string, input: StageBundleProposalInput, source?: DocWriteSource): Promise<StageBundleProposalResult>;
   acceptProposal(
     path: string,
     proposalId: string,
@@ -689,9 +694,10 @@ export function createDocsStore(docsRoot: string, options: { exclude?: readonly 
     readAsset: (path) => readDocAsset(root, path),
     backlinks: async (target) => queryInboundTolerant(await getBacklinksDb(root), target),
 
-    applyDocOps: (path, ops, expectedHash, sessionId) =>
-      applyDocOpsToBundle(root, path, ops, expectedHash, sessionId),
-    stageProposal: (path, input) => stageBundleProposal(root, path, input),
+    applyDocOps: (path, ops, expectedHash, sessionId, source = "author") =>
+      applyDocOpsToBundle(root, path, ops, expectedHash, sessionId, { storedProps: source === "editor" }),
+    stageProposal: (path, input, source = "author") =>
+      stageBundleProposal(root, path, { ...input, [carriedBlockProps]: source === "editor" }),
     acceptProposal: (path, proposalId, input) =>
       acceptBundleProposal(root, path, proposalId, input),
     rejectProposal: (path, proposalId, input) =>

@@ -166,16 +166,12 @@ export const VideoBlock = Html.component({
   view: (h, { playing }) => {
     const { id, src, resolvedSrc, url, title, caption } = h.props;
     const embed = url ? parseVideoEmbed(url) : null;
-    if (!url && !src) {
-      return h.figure.attrs({ class: VIDEO_FIGURE_CLASSES, "data-docs-block-type": "video", "data-source-id": id }).children(
-        h.div.class(VIDEO_MISSING_CLASSES).children("Video block is missing a src or url."),
-      );
-    }
-
     const label = title?.trim() || caption?.trim() || (url ? `${VIDEO_LABEL}: ${url}` : VIDEO_LABEL);
     let captionBelow = caption;
     let body;
-    if (url && embed && playing) {
+    if (!url && !src) {
+      body = h.div.class(VIDEO_MISSING_CLASSES).children("Video block is missing a src or url.");
+    } else if (url && embed && playing) {
       body = h.div.class("aspect-video w-full").children(
         h.iframe
           .attrs({
@@ -241,9 +237,8 @@ export const VideoBlock = Html.component({
     }
 
     return h.figure.attrs({ class: VIDEO_FIGURE_CLASSES, "data-docs-block-type": "video", "data-source-id": id }).children(
-      h.div.attrs({ class: VIDEO_PANEL_CLASSES, "data-docs-media-panel": "" }).children(
-        body,
-      ),
+      title?.trim() ? h.div.class("docs-media-heading").children(title) : null,
+      url || src ? h.div.attrs({ class: VIDEO_PANEL_CLASSES, "data-docs-media-panel": "" }).children(body) : body,
       captionBelow ? h.figcaption.class(VIDEO_CAPTION_CLASSES).children(captionBelow) : null,
     );
   },

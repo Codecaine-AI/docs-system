@@ -28,8 +28,9 @@ test.each([false, true])('publishes visual content without rewriting the source 
   const {html,text}=publishCollection({root,posts:[post]}).posts[0]!;
   expect(html).toContain(content);
   const article = new DOMParser().parseFromString(html, 'text/html').body;
-  expect(article.textContent).not.toContain('Original name');
-  expect(article.textContent).not.toContain('Original note');
+  expect(article.textContent?.includes('Original name')).toBe(legacy);
+  expect(article.textContent?.includes('Original note')).toBe(legacy && type === 'html');
+  expect(article.textContent).not.toContain('HTML diagram');
   if (type === 'html') {
    expect(article.textContent).not.toContain('sandbox');
    expect(article.querySelector('iframe')?.hasAttribute('sandbox')).toBe(true);
@@ -40,6 +41,12 @@ test.each([false, true])('publishes visual content without rewriting the source 
   expect(text).toContain(content);
   expect(readFileSync(source,'utf8')).toBe(before);
  }
+});
+test('a saved HTML diagram title remains visible even when it matches the old default', () => {
+ fixture({id:'body',type:'html',props:{html:'<b>Drawing</b>',title:'HTML diagram'},children:[]});
+ const {html}=publishCollection({root,posts:[post]}).posts[0]!;
+ const article=new DOMParser().parseFromString(html,'text/html').body;
+ expect(article.textContent?.match(/HTML diagram/g)).toHaveLength(1);
 });
 test.each(['quote','decision'])('a retired %s block publishes with its text',(type)=>{
  fixture({id:'body',type,props:{},text:[{insert:'Kept words.'}],children:[]});

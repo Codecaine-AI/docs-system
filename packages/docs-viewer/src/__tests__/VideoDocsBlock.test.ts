@@ -134,6 +134,7 @@ describe("VideoBlock — provider urls (link card, player on request)", () => {
     expect(container.querySelectorAll("[data-visual-surface]")).toHaveLength(1);
     expect(frame.getAttribute("src")).toBe("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ");
     expect(frame.getAttribute("title")).toBe("Docs walkthrough");
+    expect(container.textContent).toBe("Docs walkthroughAn external video.");
     expect(frame.hasAttribute("allowfullscreen")).toBe(true);
     // "origin" keeps the bare Referer header YouTube requires (a no-referrer
     // embed gets Error 153) while still hiding the doc's path/query.
@@ -178,6 +179,12 @@ describe("VideoBlock — local bundle src", () => {
       expect(html).toContain("controls");
       expect(html).toContain('preload="metadata"');
       expect(html).not.toContain("<iframe");
+    }],
+    ["keeps the title visible when print replaces the native player", async () => {
+      const native = await renderVideo({ src: "./assets/videos/demo.mp4", title: "Harbor", caption: "At dawn" });
+      const container = new DOMParser().parseFromString(native, "text/html").body;
+      container.querySelector("video")!.remove();
+      expect(container.textContent).toBe("HarborAt dawn");
     }],
     ["prefers resolvedSrc over the raw src when provided", async () => {
       const html = await renderVideo({

@@ -34,13 +34,11 @@ function projectImage(block: DocBlock): string {
   return lines.join("\n");
 }
 
-function projectVideo(block: DocBlock): string {
-  // External url wins over the bundle-relative src when both are present —
-  // same precedence the video block's render surface applies.
-  const target = stringProp(block, "url") ?? stringProp(block, "src");
+/** Saved titles and captions remain searchable, even when a title matches an old default. */
+function mediaLabel(block: DocBlock, label: "Video" | "HTML", target?: string): string {
+  const title = stringProp(block, "title");
   const caption = stringProp(block, "caption");
-
-  let head = "**Video**";
+  let head = title ? `**${label}: ${title}**` : `**${label}**`;
   if (target) head += ` — ${target}`;
   if (caption) head += ` — ${caption}`;
   return blockquotePrefix(head);
@@ -90,10 +88,10 @@ export const richTextAgentView: ComponentBundle["agentView"] = (block, ctx) => {
       return projectImage(block);
     case "html": {
       const html = stringProp(block, "html") ?? "";
-      return `> **HTML**\n\n${fencedBlock("html-embed", html)}`;
+      return `${mediaLabel(block, "HTML")}\n\n${fencedBlock("html-embed", html)}`;
     }
     case "video":
-      return projectVideo(block);
+      return mediaLabel(block, "Video", stringProp(block, "url") ?? stringProp(block, "src"));
     case "app-embed":
       return projectAppEmbed(block);
     case "list-item":

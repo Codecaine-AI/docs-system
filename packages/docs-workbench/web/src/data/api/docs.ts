@@ -1,3 +1,4 @@
+import type { BlocksDiscovery } from "@codecaine-ai/docs-model";
 import type { DocsTreeNode } from "@codecaine-ai/docs-viewer/client";
 import type { DocDocument } from "@codecaine-ai/docs-model/doc-schema";
 import type { DocOp } from "@codecaine-ai/docs-model/doc-ops";
@@ -145,6 +146,25 @@ export type ApplyDocOpsResponse = {
   patch_id: string;
 };
 
+// Old hubs require a title even for a new, untitled HTML block. Supply
+// their default only on the wire. Never change a pasted or restored title.
+function untitledHtml(op: DocOp): op is Extract<DocOp, { type: "insertBlock" }> {
+  return op.type === "insertBlock" && op.blockType === "html" && !Object.hasOwn(op.props, "title");
+}
+
+async function editorOps(ops: DocOp[]): Promise<DocOp[]> {
+  if (!ops.some(untitledHtml)) return ops;
+  const discovery = await fetchJson<BlocksDiscovery>("api/blocks", { cache: "no-store" });
+  const html = discovery.components.flatMap(c => c.types).find(t => t.type === "html")?.state;
+  if (discovery.schemaVersion !== 2 || !html?.required?.includes("html")) {
+    throw new Error("Cannot confirm the server's HTML format. Your edits are kept.");
+  }
+  if (!html.required.includes("title")) return ops;
+  return ops.map(op => untitledHtml(op)
+    ? { ...op, props: { ...op.props, title: "HTML diagram" } }
+    : op);
+}
+
 // Stays async: a thin Promise wrapper; fetchJson and postJson own the Effect port and the ApiError.
 /**
  * Applies a block-op batch with the current doc hash as precondition.
@@ -160,7 +180,7 @@ export async function applyDocOps(
   assertWritable("Saving");
   return postJson(`api/ops`, {
     path: bundlePathOf(path),
-    ops,
+    ops: await editorOps(ops),
     expected_hash: expectedHash,
     session_id: getSessionId(),
   });

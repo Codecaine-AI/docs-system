@@ -4,7 +4,7 @@ The human surface renders every document inside the workbench as visual blocks f
 
 Every workbench view maps user interaction to a concrete server endpoint without exposing raw JSON. Switch modes below to inspect reading, in-place editing, annotation review, and bounded styling alongside their wire calls.
 
-> **HTML**
+> **HTML: Inside the Human Surface**
 
 ```html-embed
 <!doctype html>

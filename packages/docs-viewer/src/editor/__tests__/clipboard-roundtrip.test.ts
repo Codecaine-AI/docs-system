@@ -68,14 +68,18 @@ function paragraph(inline: JSONContent[]): JSONContent {
   return { type: "docParagraph", attrs: { blockId: "p1", blockProps: {} }, content: [wrapper(inline)] };
 }
 
-it("imports legacy visual blocks with only current authoring props", () => {
+it("keeps saved media text on paste without adding it to untitled blocks", () => {
   const html = { html: "<p>Map</p>", height: 320, allowScripts: true };
   const video = { src: "demo.mp4", caption: "Demo" };
+  const titledHtml = { ...html, title: "HTML diagram", caption: "A & B" };
+  const titledVideo = { ...video, title: "Walkthrough" };
   const pasted = roundTrip([
-    { type: "docHtml", attrs: { blockProps: { ...html, title: "Map", caption: "Old" } } },
-    { type: "docVideo", attrs: { blockProps: { ...video, title: "Old" } } },
+    { type: "docHtml", attrs: { blockProps: titledHtml } },
+    { type: "docVideo", attrs: { blockProps: titledVideo } },
+    { type: "docHtml", attrs: { blockProps: html } },
+    { type: "docVideo", attrs: { blockProps: video } },
   ]);
-  expect(pasted.content?.map(node => node.attrs?.blockProps)).toEqual([html, video]);
+  expect(pasted.content?.map(node => node.attrs?.blockProps)).toEqual([titledHtml, titledVideo, html, video]);
 });
 
 describe("clipboard HTML: list markers", () => {

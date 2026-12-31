@@ -712,11 +712,15 @@ export function createDocsRoutes(
           };
         }
 
+        // An old slash command, a cross-page paste and an undo can send the
+        // same insert, including the same title and markup. Only the factory
+        // that creates a fresh block can safely omit a generated default.
         const result = await store.applyDocOps(
           body.path,
           ops,
           body.expected_hash,
           body.session_id,
+          "editor",
         );
         if (!result.ok) {
           set.status = result.status;
@@ -927,7 +931,7 @@ export function createDocsRoutes(
           ...(body.annotation_id !== undefined ? { annotationId: body.annotation_id } : {}),
           ...(body.alias !== undefined ? { alias: body.alias } : {}),
           ...(body.session_id !== undefined ? { sessionId: body.session_id } : {}),
-        });
+        }, "editor");
         if (!result.ok) {
           set.status = result.status;
           return {

@@ -20,7 +20,7 @@ import { withPatchBatch } from "./patch-ledger";
 import { restoreFileWrite, rollbackSidecarWrite, type SidecarWrite } from "./sidecar-rollback";
 import { Data, Effect, Schema } from "effect"
 
-import { movedBlockProps } from "./changesets/move-proposal";
+import { carriedBlockProps } from "./changesets/move-proposal";
 import { Unanswered, attempt, parseJson, runFacade } from "./changesets/promise-boundary";
 
 export const PROPOSALS_SIDECAR_FILENAME = "proposals.json";
@@ -207,6 +207,7 @@ export async function getBundleProposals(
 
 // Port note (S-STRUCT): StageBundleProposalInput stays a TypeScript type: it uses the imported type DocOp.
 export type StageBundleProposalInput = {
+  [carriedBlockProps]?: boolean;
   ops: DocOp[];
   summary: string;
   expectedHash?: string | undefined;
@@ -275,8 +276,7 @@ const appendStagedProposal = Effect.fn("appendStagedProposal")(function* (
 });
 
 function dryRunProposal(document: DocDocument, input: StageBundleProposalInput) {
-  const options = Object.hasOwn(input, movedBlockProps) ? { storedProps: true } : undefined;
-  return applyOps(document, input.ops, () => randomUUID(), options);
+  return applyOps(document, input.ops, () => randomUUID(), { storedProps: input[carriedBlockProps] === true });
 }
 
 const stageBundleProposalLocked = Effect.fn("stageBundleProposal")(function* (

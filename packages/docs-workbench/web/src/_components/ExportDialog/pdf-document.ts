@@ -351,7 +351,26 @@ const snapshotPage = (path: string, context: PrintContext) => Effect.gen(functio
     frame.setAttribute("sandbox", "");
     frame.style.height = `${Number(block.props.height) || 400}px`;
     frame.srcdoc = String(block.props.html ?? "");
-    host.append(frame, ...children as Node[]);
+    // The print frame replaces the interactive viewer. Keep saved text outside its sandbox.
+    const { title, caption } = block.props;
+    if (title || caption) {
+      const figure = output.createElement("figure");
+      if (typeof title === "string" && title.trim()) {
+        const name = output.createElement("strong");
+        name.textContent = title;
+        figure.append(name);
+      }
+      figure.append(frame);
+      if (typeof caption === "string" && caption.trim()) {
+        const note = output.createElement("figcaption");
+        note.textContent = caption;
+        figure.append(note);
+      }
+      host.append(figure);
+    } else {
+      host.append(frame);
+    }
+    host.append(...children as Node[]);
   }
   output.querySelectorAll("details").forEach(el => { el.open = true; });
   for (const video of output.querySelectorAll("video")) {

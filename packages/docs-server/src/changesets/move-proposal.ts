@@ -1,3 +1,3 @@
-// Only the move generator marks proposals whose inserts copy stored blocks.
-// A private symbol keeps this out of the public staging API and request JSON.
-export const movedBlockProps = Symbol("movedBlockProps");
+// Moves and editor proposals can both contain copies of stored blocks.
+// Only server code selects this schema. A JSON property cannot select it.
+export const carriedBlockProps = Symbol("carriedBlockProps");

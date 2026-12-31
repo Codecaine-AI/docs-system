@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { DocOp } from "@codecaine-ai/docs-model/doc-ops";
 
+import { getBacklinksDb, hasBacklinksDb } from "../backlinks-cache";
 import { getStoredPatch, MAX_PATCHES_PER_ROOT, recordCompoundPatch, recordDocPatch, withPatchBatch } from "../patch-ledger";
 import { createDocsRoutes } from "../routes";
 import { createDocsStore } from "../store";
@@ -38,6 +39,7 @@ describe("proposal staging routes", () => {
   });
 
   afterEach(async () => {
+    if (hasBacklinksDb(docsRoot)) await getBacklinksDb(docsRoot);
     await rm(docsRoot, { recursive: true, force: true });
   });
 
@@ -87,11 +89,34 @@ describe("proposal staging routes", () => {
     await writeFile(join(docsRoot, "guide", "proposals.json"), JSON.stringify({ schemaVersion: 1, proposals: [proposal] }));
   }
 
-  test("accept replays retired properties from a pending proposal that new staging refuses", async () => {
-    for (const op of [drawing, clip]) {
-      const response = await postJson("/api/proposals", { path: "guide", summary: "Add visual", ops: [op] });
+  test("editor proposals preserve copied media through staging, acceptance and undo", async () => {
+    const copy = { ...drawing, props: { ...drawing.props, title: "HTML diagram" } };
+    const ops = [copy, clip];
+    const staged = await postJson("/api/proposals", { path: "guide", summary: "Paste visuals", ops });
+    expect(staged.status).toBe(201);
+    const { proposal } = await staged.json();
+    expect(proposal.ops).toEqual(ops);
+    const accepted = await postJson(`/api/proposals/${proposal.id}/accept`, { path: "guide" });
+    expect(accepted.status).toBe(200);
+    const file = join(docsRoot, "guide", "doc.json");
+    const page = JSON.parse(await readFile(file, "utf8"));
+    expect(page.blocks.drawing.props).toEqual(copy.props);
+    expect(page.blocks.clip.props).toEqual(clip.props);
+    const { patch_id } = await accepted.json();
+    expect((await postJson("/api/undo", { patch_id })).status).toBe(200);
+    expect(JSON.parse(await readFile(file, "utf8"))).toEqual(SAMPLE_DOC);
+  });
+
+  test("editor proposals still reject unknown properties and malformed legacy values", async () => {
+    for (const patch of [{ caption: 42 }, { stray: "text" }, { title: false }]) {
+      const invalid = { ...drawing, props: { ...drawing.props, ...patch } };
+      const response = await postJson("/api/proposals", { path: "guide", summary: "Add visual", ops: [clip, invalid] });
       expect(response.status).toBe(400);
     }
+    expect(await (await get("/api/proposals?path=guide")).json()).toMatchObject({ proposals: [] });
+  });
+
+  test("accept replays retired properties from a pending proposal", async () => {
     await seedPendingProposal([drawing, clip]);
     const accepted = await postJson("/api/proposals/pending/accept", { path: "guide" });
     expect(accepted.status).toBe(200);

@@ -16,7 +16,7 @@ import {
   stageBundleProposalAgainstDocument,
 } from "../proposal-ops";
 import { createChangeSet, type ChangeSetFailure, type DocChangeSetView } from "./changeset-ops";
-import { movedBlockProps } from "./move-proposal";
+import { carriedBlockProps } from "./move-proposal";
 import type {
   DocChangeSetAnnotationMigration,
   DocChangeSetEntry,
@@ -361,7 +361,7 @@ const buildMoveEffect = Effect.fn("buildMove")(function* (
   const publishMove = Effect.gen(function* (): Effect.fn.Return<MoveBlocksChangeSetResult, Unanswered> {
     const destination = {
       ...proposalInput(destOps, `Insert moved blocks into ${destLoaded.path}`),
-      [movedBlockProps]: true,
+      [carriedBlockProps]: true,
     };
     const destStaged = virtualDest
       ? yield* attempt(() => stageBundleProposalAgainstDocument(

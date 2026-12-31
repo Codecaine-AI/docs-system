@@ -91,4 +91,4 @@ kind?: "action" | "query" | "event"
 ![Sample image](./assets/images/sample.png)
 *A bundled asset image (D30).*
 
-> **Video** — https://www.youtube.com/watch?v=dQw4w9WgXcQ — An external video (YouTube).
+> **Video: Docs walkthrough** — https://www.youtube.com/watch?v=dQw4w9WgXcQ — An external video (YouTube).

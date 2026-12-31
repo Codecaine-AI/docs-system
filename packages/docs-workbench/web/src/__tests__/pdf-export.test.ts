@@ -143,6 +143,36 @@ describe("PDF print document", () => {
     happyDOM.setURL(originalUrl);
   });
 
+  test("prints saved HTML text once and adds no visible title to new drawings", async () => {
+    const drawing = (id: string, props: Record<string, string>) =>
+      ({ id, type: "html", props: { html: "<b>Drawing</b>", ...props }, children: [] });
+    serve({ guide: page({
+      legacy: drawing("legacy", { title: "HTML diagram", caption: "Before <after> & now" }),
+      named: drawing("named", { title: "Checkout flow" }),
+      current: drawing("current", {}),
+    }) });
+    const html = new DOMParser().parseFromString(await buildPdfHtml("guide", createPrintContext()), "text/html");
+    const block = (id: string) => html.querySelector(`[data-block-id="${id}"]`)!;
+    expect(block("legacy").textContent?.match(/HTML diagram/g)).toHaveLength(1);
+    expect(block("legacy").querySelector("figcaption")?.textContent).toBe("Before <after> & now");
+    expect(block("named").textContent).toBe("Checkout flow");
+    expect(block("current").textContent).toBe("");
+    expect(html.querySelectorAll('iframe[sandbox=""]')).toHaveLength(3);
+  });
+
+  test("keeps video titles and captions when printing a playback note or a link", async () => {
+    serve({ guide: page({
+      local: { id: "local", type: "video", props: { src: "./assets/videos/demo.mp4", title: "Local title", caption: "Local note" }, children: [] },
+      remote: { id: "remote", type: "video", props: { url: "https://vimeo.com/76979871", title: "Remote title", caption: "Remote note" }, children: [] },
+    }) });
+    const html = new DOMParser().parseFromString(await buildPdfHtml("guide", createPrintContext()), "text/html");
+    expect(html.querySelector("video")).toBeNull();
+    expect(html.body.textContent).toContain("view this page in Docs");
+    for (const text of ["Local title", "Local note", "Remote title", "Remote note"]) {
+      expect(html.body.textContent).toContain(text);
+    }
+  });
+
   test("inlines diagrams as SVG whose marker ids stay unique on the page", async () => {
     serve({ guide: page({ first: sequenceBlock("first", "a.sequence.json"), second: sequenceBlock("second", "b.sequence.json") }) });
     const html = new DOMParser().parseFromString(await buildPdfHtml("guide", createPrintContext()), "text/html");
