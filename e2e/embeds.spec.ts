@@ -129,8 +129,21 @@ test("grain stays on the caption and off the image after scrolling and resizing"
     await page.setViewportSize({ width, height: 560 });
     await caption.scrollIntoViewIfNeeded();
     await expect(picture).toBeInViewport({ ratio: 0.9 });
-    // Wait for the resized mask to paint before capturing the first crop.
-    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    // A column can still be moving two frames after a viewport change. Take
+    // both crops at the same coordinates once the image and caption settle.
+    await picture.evaluate(async image => {
+      const animations = [];
+      for (let node: Element | null = image; node; node = node.parentElement) {
+        for (const animation of node.getAnimations()) {
+          if (animation.playState === "running" && Number.isFinite(animation.effect?.getComputedTiming().endTime)) {
+            animations.push(animation.finished);
+          }
+        }
+      }
+      await Promise.allSettled(animations);
+    });
+    await picture.hover({ trial: true });
+    await caption.hover({ trial: true });
     for (const target of [picture, caption]) {
       // Compare the same crop with and without the overlay, away from rounded edges.
       const box = (await target.boundingBox())!;
