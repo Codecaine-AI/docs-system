@@ -49,7 +49,7 @@ import { DocLab } from "./_components/DocLab";
 import { DocPageContent } from "./_components/DocPageContent";
 import { PageActionsPortal } from "./_components/PageActions";
 import { ANNOTATION_AUTHOR } from "./constants";
-import { cssEscape } from "./dom";
+import { cssEscape, viewerOwnsEscape } from "./dom";
 import { consumeAiModeHandoff, navigateToDoc } from "./lab/doc-lab-changesets";
 import { ChangesetAction, changesetFailureMessage } from "./lab/doc-lab-changeset-messages";
 import type { ProposalRow } from "./lab/doc-lab-projection";
@@ -1252,7 +1252,7 @@ export const DocPageNoDeps = DocPageDef.make({
     modeOf(model) === "annotate" &&
     HtmlSubscription.onDocument(
       "keydown",
-      ({ key, composing, defaultPrevented }) => (key === "Escape" && !composing && !defaultPrevented ? Msg.PressedEscape() : undefined),
+      ({ key, composing, defaultPrevented }) => (key === "Escape" && !composing && !defaultPrevented && !viewerOwnsEscape() ? Msg.PressedEscape() : undefined),
       { preventDefault: true },
     ),
   ],

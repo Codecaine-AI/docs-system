@@ -76,6 +76,13 @@ for (const { blockId, alt, action, key } of [
       await expect(viewer).toHaveCount(0);
       const body = `Raise the horizon in the ${blockId}.`;
       await note.fill(body);
+      const trigger = frame.getByRole("button");
+      await trigger.press(key);
+      await expect(viewer).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(viewer).toHaveCount(0);
+      await expect(trigger).toBeFocused();
+      await expect(note).toHaveValue(body);
       await page.getByRole("button", { name: "Queue" }).click();
       await expect(panel.getByText(body)).toBeVisible();
       const saved = await (await request.get(`/api/annotations?path=${path}`)).json();
@@ -90,7 +97,6 @@ for (const { blockId, alt, action, key } of [
       await expect(viewer).toHaveAccessibleName(`${alt} image viewer`);
       await expect(note).toHaveCount(0);
       await viewer.getByRole("button", { name: "Close image viewer" }).click();
-      const trigger = frame.getByRole("button");
       await expect(trigger).toBeFocused();
       await trigger.press(key);
       await expect(viewer).toBeVisible();

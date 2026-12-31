@@ -3,6 +3,7 @@ import { Html } from "@effect/ui/html";
 import { Effect, Queue, Schema, Stream } from "effect";
 import { ANNOTATE_CURSOR_CSS } from "../../constants";
 import { byIdentity, DocDocumentData, DocSelection, OverlayRect } from "../../types";
+import { viewerOwnsEscape } from "../../dom";
 import { TARGETING_CSS } from "./targeting-css";
 import { trackAnnotateTargets, type TargetingReport } from "./targeting-dom";
 
@@ -198,7 +199,7 @@ export const AnnotateSurface = AnnotateSurfaceDef.make({
       .attr("data-annotation-targeting", "true")
       .class(className)
       // The surface owns Escape while a target is pinned: cancelling it keeps the page's Escape from leaving AI mode too.
-      .on("keydown", ({ key }) => (key === "Escape" && selection !== null ? Msg.PressedEscape() : undefined), { preventDefault: true })
+      .on("keydown", ({ key }) => (key === "Escape" && selection !== null && !viewerOwnsEscape() ? Msg.PressedEscape() : undefined), { preventDefault: true })
       .onMount(TrackAnnotateTargets({ doc, path, stagedBlockIds, selection, resolveToken }).pipe(Mount.map(reportMessage)))
       .children(
         h.slots.children,
