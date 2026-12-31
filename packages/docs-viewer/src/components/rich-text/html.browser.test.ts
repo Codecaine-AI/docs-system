@@ -123,3 +123,24 @@ test("touch readers can tap Expand in the margin on a narrow dark page without h
     await touch.close()
   }
 }, 30_000)
+
+test("a slide scales the HTML drawing exactly once at narrow and wide widths", async () => {
+  const { page, call } = check
+  for (const scale of [1.5, 0.5]) {
+    const style = await page.addStyleTag({ content: `iframe { border: 0 } #root { transform-origin: top left; transform: scale(${scale}) }` })
+    try {
+      await call("mount", "html")
+      const frame = page.locator("iframe[data-docs-html-frame]")
+      await eventually(() => frame.getAttribute("scrolling"), (value) => value === "no")
+      const edges = () => frame.evaluate((element) => {
+        const drawing = element.getBoundingClientRect()
+        const slot = element.closest("[data-docs-html-area]")!.getBoundingClientRect()
+        return Math.max(Math.abs(drawing.left - slot.left), Math.abs(drawing.right - slot.right))
+      })
+      expect(await eventually(edges, (delta) => delta < 1)).toBeLessThan(1)
+    } finally {
+      await call("unmount")
+      await style.evaluate((element) => element.remove())
+    }
+  }
+}, 30_000)

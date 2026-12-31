@@ -240,7 +240,8 @@ const MeasureHtmlSlot = Mount.makeStream(
           const scrollbarWidth = measureScrollbarWidth();
           const update = () =>
             Queue.offerUnsafe(queue, Msg.MeasuredSlot({
-              width: slot.getBoundingClientRect().width,
+              // The host may scale the whole slide. Size the frame before that transform.
+              width: slot.clientWidth,
               windowHeight: window.innerHeight,
               scrollbarWidth,
             }));
