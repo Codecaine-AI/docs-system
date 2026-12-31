@@ -340,12 +340,17 @@ describe("app-embed editor node view", () => {
       { appEmbeds: host, resolveAssetSrc: (src) => `/api/asset?path=${src}` },
     );
     expect(container.querySelector("img")!.getAttribute("src")).toBe("/api/asset?path=./assets/images/map.png");
+    expect(container.querySelector("img[data-visual-surface]")).not.toBeNull();
+    expect(container.querySelectorAll("[data-visual-surface]")).toHaveLength(1);
     await click(buttonNamed(container, "Start Map"));
     expect(container.querySelector("iframe")!.getAttribute("src")).toBe("https://apps.test/graph/");
+    expect(container.querySelector("iframe[data-visual-surface]")).not.toBeNull();
+    expect(container.querySelectorAll("[data-visual-surface]")).toHaveLength(1);
   });
 
   it("shows the unavailable state when the editor host has no resolver", async () => {
     const container = await mountNode({ app: "graph", view: "map" });
     expect(embed(container, "app").textContent).toContain("App not available here");
+    expect(container.querySelector("[data-visual-surface]")).toBeNull();
   });
 });

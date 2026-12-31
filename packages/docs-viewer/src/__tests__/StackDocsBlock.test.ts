@@ -39,6 +39,8 @@ describe("stack renderer", () => {
       boundaries: [{ after: "Docs framework", rule: "docs-model imports canvas only via agent-schema" }],
     });
 
+    expect(container.querySelectorAll("[data-visual-surface]")).toHaveLength(1);
+    expect(container.querySelector("[data-stack][data-visual-surface]")).not.toBeNull();
     const group = container.querySelector('[data-stack-group][data-color="blue"]');
     expect(group?.querySelector("[data-stack-chip-name]")?.textContent).toBe("Docs framework");
     // A container's detail is the header's hover title, not drawn text.

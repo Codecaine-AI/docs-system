@@ -117,6 +117,8 @@ test('a canvas view keeps its section label in the drawing and crops away other 
  const figure=new DOMParser().parseFromString(result.posts[0]!.html,'text/html').querySelector('figure[data-docs-diagram="canvas"]')!;
  const link=figure.querySelector('a')!;
  const image=link.querySelector('img')!;
+ expect(image.hasAttribute('data-visual-surface')).toBe(true);
+ expect(figure.hasAttribute('data-visual-surface')).toBe(false);
  expect(figure.getAttribute('data-view')).toBe('human-surface');
  expect(figure.textContent?.trim()).toBe('');
  expect(link.getAttribute('aria-label')).toBe('Enlarge One state, two readers');
@@ -147,6 +149,8 @@ test.each([
  const figure=new DOMParser().parseFromString(result.posts[0]!.html,'text/html').querySelector('figure[data-docs-diagram="sequence"]')!;
  const link=figure.querySelector('a')!;
  const image=link.querySelector('img')!;
+ expect(image.hasAttribute('data-visual-surface')).toBe(true);
+ expect(figure.hasAttribute('data-visual-surface')).toBe(false);
  expect(link.getAttribute('aria-label')).toBe(`Enlarge ${label}`);
  expect(image.getAttribute('alt')).toBe(label);
  expect(link.getAttribute('href')).toBe(image.getAttribute('src'));

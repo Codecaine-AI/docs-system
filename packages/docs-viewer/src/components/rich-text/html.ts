@@ -528,6 +528,7 @@ export const HtmlBlock = Html.component({
                       .children(
                         h.iframe
                           .attrs({
+                            "data-visual-surface": "",
                             title: accessibleName,
                             srcdoc: layout.srcDoc,
                             "data-docs-html-frame": "",

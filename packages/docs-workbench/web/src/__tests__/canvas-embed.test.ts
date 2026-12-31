@@ -150,6 +150,7 @@ describe("StandaloneCanvasEmbed loaded canvases", () => {
     // with the stock value as its fallback.
     const previewFrame = inertPreview?.querySelector("[data-canvas-frame]") as HTMLElement | null;
     expect(previewFrame?.getAttribute("data-canvas-frame")).toBe("true");
+    expect(previewFrame?.hasAttribute("data-visual-surface")).toBe(true);
     expect(previewFrame?.style.aspectRatio).toBe("1240 / 760");
     for (const frameClass of [
       "rounded-[var(--docs-canvas-radius,var(--radius,2px))]",
@@ -169,6 +170,8 @@ describe("StandaloneCanvasEmbed loaded canvases", () => {
     expect(within(dialog).getByText("Interview inputs")).toBeTruthy();
     expect(within(dialog).queryByText("Interactive Canvas")).toBeNull();
     expect(dialog.getAttribute("data-docs-viewer")).toBe("");
+    expect(dialog.querySelector("[data-visual-surface]")).toBeTruthy();
+    expect(dialog.querySelector("header")?.closest("[data-visual-surface]")).toBeNull();
     // A sibling of the preview, not inside it.
     expect(dialog.previousElementSibling?.getAttribute("data-docs-block-type")).toBe("canvas");
     expect(within(dialog).getByRole("button", { name: "Close canvas viewer" })).toBeTruthy();

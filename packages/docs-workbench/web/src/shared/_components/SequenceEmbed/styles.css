@@ -46,8 +46,12 @@
   cursor: zoom-in;
 }
 
+.docs-sequence-drawing {
+  display: block;
+}
+
 /* Both dimensions are bounded; SVG's default meet preserves the entire viewBox. */
-.docs-sequence-preview-button > svg.sequence-diagram {
+.docs-sequence-drawing > svg.sequence-diagram {
   display: block;
   width: 100%;
   height: auto;

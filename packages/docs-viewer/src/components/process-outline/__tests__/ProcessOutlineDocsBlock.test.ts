@@ -198,6 +198,7 @@ describe("ProcessOutlineDocsBlock", () => {
     expect(container.querySelector('[data-process-outline-empty="true"]')?.textContent).toBe(
       "empty process outline — no steps yet",
     );
+    expect(container.querySelector("[data-visual-surface]")).toBeNull();
     expect(container.querySelector('[data-process-outline-flow="true"]')).toBeNull();
   });
 });
@@ -232,6 +233,8 @@ describe("process-outline descriptor", () => {
     const wrapper = document.querySelector('[data-block-id="process-outline-steps"]');
     expect(wrapper?.getAttribute("data-doc-block")).toBe("process-outline");
     expect(wrapper?.getAttribute("data-docs-target-type")).toBe("process-outline");
+    expect(wrapper?.querySelector("[data-process-outline-flow][data-visual-surface]")).not.toBeNull();
+    expect(wrapper?.closest("[data-visual-surface]")).toBeNull();
     expect(wrapper?.querySelectorAll('[data-process-outline-node="true"]')).toHaveLength(3);
     // Both notes collapse into one bulleted card.
     expect(wrapper?.querySelectorAll('[data-process-outline-note="true"]')).toHaveLength(1);

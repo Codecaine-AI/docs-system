@@ -336,7 +336,9 @@ export const SequenceEmbedDiagramNoDeps = SequenceEmbedDiagramDef.make({
           .on("click", Msg.ClickedPreview())
           .onMount(IsolatePreviewPresses())
           .children(
-            SequenceDiagram(h, { key: "preview", props: { document: frame.document } }),
+            h.span.attrs({ "data-visual-surface": "", class: "docs-sequence-drawing" }).children(
+              SequenceDiagram(h, { key: "preview", props: { document: frame.document } }),
+            ),
             h.span.attrs({ class: "docs-diagram-expand docs-sequence-expand", "aria-hidden": "true" })
               .children(Maximize2Icon(h, { size: "1em" })),
           ),
@@ -388,7 +390,7 @@ export const SequenceEmbedDiagramNoDeps = SequenceEmbedDiagramDef.make({
               panZoom.viewport(h.div)
                 .attrs({ class: "docs-sequence-viewport", "aria-label": VIEWPORT_LABEL })
                 .children(
-                  panZoom.content(h.div).class("docs-sequence-expanded").children(
+                  panZoom.content(h.div).attrs({ class: "docs-sequence-expanded", "data-visual-surface": "" }).children(
                     SequenceDiagram(h, { key: "expanded", props: { document: frame.document } }),
                   ),
                 ),

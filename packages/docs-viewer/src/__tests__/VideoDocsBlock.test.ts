@@ -74,6 +74,7 @@ describe("VideoBlock — provider urls (link card, player on request)", () => {
         title: "Docs walkthrough",
       });
       // Static pages (no hydration) keep a plain link: nothing third-party loads.
+      expect(html).not.toContain("data-visual-surface");
       expect(html).not.toContain("<iframe");
       expect(html).toContain('data-video-link-card="true"');
       expect(html).toContain('data-video-provider="youtube"');
@@ -129,6 +130,8 @@ describe("VideoBlock — provider urls (link card, player on request)", () => {
     // The plain link's navigation is cancelled: the player loads in place.
     expect(click.defaultPrevented).toBe(true);
     const frame = container.querySelector("iframe")!;
+    expect(frame.hasAttribute("data-visual-surface")).toBe(true);
+    expect(container.querySelectorAll("[data-visual-surface]")).toHaveLength(1);
     expect(frame.getAttribute("src")).toBe("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ");
     expect(frame.getAttribute("title")).toBe("Docs walkthrough");
     expect(frame.hasAttribute("allowfullscreen")).toBe(true);
@@ -169,6 +172,8 @@ describe("VideoBlock — local bundle src", () => {
     ["renders a native video element with controls and metadata preload", async () => {
       const html = await renderVideo({ src: "./assets/videos/demo.mp4" });
       expect(html).toContain("<video");
+      expect(html).toMatch(/<video [^>]*data-visual-surface/);
+      expect(html.match(/data-visual-surface/g)).toHaveLength(1);
       expect(html).toContain('src="./assets/videos/demo.mp4"');
       expect(html).toContain("controls");
       expect(html).toContain('preload="metadata"');
@@ -189,6 +194,7 @@ describe("VideoBlock — framing", () => {
   it("renders the dashed placeholder when neither src nor url is present", async () => {
     const html = await renderVideo();
     expect(html).toContain("Video block is missing a src or url.");
+    expect(html).not.toContain("data-visual-surface");
     expect(html).toContain("border-dashed");
     expect(html).not.toContain("<iframe");
     expect(html).not.toContain("<video");

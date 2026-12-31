@@ -55,7 +55,7 @@ export const DiagramFigure = <M>(h: Html.H<M>, diagram: DiagramFigureInput) =>
     .attrs({ 'data-docs-diagram': diagram.kind, 'data-title': diagram.label, 'data-src': diagram.source, 'data-view': diagram.view })
     .children(
       h.a.attrs({ class: 'docs-diagram-preview', href: diagram.image, 'aria-label': `Enlarge ${diagram.label}` }).children(
-        h.img.attrs({ src: diagram.image, alt: diagram.label, width: String(diagram.width), height: String(diagram.height) }),
+        h.img.attrs({ 'data-visual-surface': '', src: diagram.image, alt: diagram.label, width: String(diagram.width), height: String(diagram.height) }),
         h.span.attrs({ class: 'docs-diagram-expand', 'aria-hidden': 'true' }).children(Maximize2Icon(h, { class: 'size-4' })),
       ),
     );

@@ -179,6 +179,7 @@ export const VideoBlock = Html.component({
       body = h.div.class("aspect-video w-full").children(
         h.iframe
           .attrs({
+            "data-visual-surface": "",
             src: embed.embedUrl,
             title: label,
             class: "block h-full w-full border-0",
@@ -229,6 +230,7 @@ export const VideoBlock = Html.component({
         );
     } else {
       body = h.video.attrs({
+        "data-visual-surface": "",
         src: resolvedSrc ?? src,
         controls: "",
         preload: "metadata",

@@ -258,6 +258,7 @@ describe("ProcessOutlineNodeView focus", () => {
   it("renders chips on unfocused lines and raw backticks on the focused one", async () => {
     const { container } = await renderLive();
     const chipped = lineAt(container, "0.0.0");
+    expect(chipped.closest("[data-visual-surface]")?.matches("[data-process-outline-flow]")).toBe(true);
     expect(chipped.querySelector("[data-process-outline-code]")?.textContent).toBe("chip");
     expect(chipped.textContent).toBe("Deep with a chip");
 

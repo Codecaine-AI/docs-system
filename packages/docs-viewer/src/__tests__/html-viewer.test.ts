@@ -40,7 +40,10 @@ const resize = async () => {
 test("a titleless HTML frame and its expanded dialog have accessible names", async () => {
   const { container, click } = await renderBlock({ html: "<p>Diagram</p>" });
   expect(container.querySelector("iframe")?.title).toBe("HTML content");
+  expect(container.querySelector("iframe[data-visual-surface]")).not.toBeNull();
   await click("Expand HTML content");
+  expect(container.querySelector("iframe[data-visual-surface]")).not.toBeNull();
+  expect(container.querySelectorAll("[data-visual-surface]")).toHaveLength(1);
   expect(container.querySelector('[role="dialog"]')?.getAttribute("aria-label")).toBe("HTML content");
 });
 

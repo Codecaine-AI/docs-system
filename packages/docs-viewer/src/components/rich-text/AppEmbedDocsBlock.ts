@@ -261,6 +261,7 @@ const AppEmbedPanel = Html.component({
               ),
               h.iframe
                 .attrs({
+                  "data-visual-surface": "",
                   src: session.initialSrc,
                   title: label,
                   sandbox: APP_EMBED_SANDBOX,
@@ -273,7 +274,7 @@ const AppEmbedPanel = Html.component({
             )
             : flatView(
               poster
-                ? h.img.attrs({ src: poster, alt: "", class: APP_EMBED_POSTER_CLASSES, loading: "lazy", decoding: "async" })
+                ? h.img.attrs({ "data-visual-surface": "", src: poster, alt: "", class: APP_EMBED_POSTER_CLASSES, loading: "lazy", decoding: "async" })
                 : null,
               h.div.class(APP_EMBED_START_LAYER_CLASSES).children(
                 h.div.class(poster ? APP_EMBED_START_GROUP_CARD_CLASSES : APP_EMBED_START_GROUP_PLAIN_CLASSES).children(

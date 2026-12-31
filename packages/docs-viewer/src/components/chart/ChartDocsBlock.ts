@@ -254,7 +254,7 @@ function plot<M>(h: Html.H<M>, spec: ChartSpec, blockId: string, layout: ChartLa
   const tip = live?.tip?.layout === layout ? live.tip : null;
   return h.div
     .key(layout)
-    .attrs({ "data-chart-plot": "", "data-layout": layout })
+    .attrs({ "data-chart-plot": "", "data-visual-surface": "", "data-layout": layout })
     .children(
       svgView(h, renderChartSvg(spec, { layout}), layout, live),
       tip ? tipView(h, tip) : null,

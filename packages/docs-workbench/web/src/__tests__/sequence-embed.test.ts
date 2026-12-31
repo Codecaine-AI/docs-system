@@ -121,7 +121,7 @@ describe("StandaloneSequenceEmbed sidecar src loading", () => {
       const section = container.querySelector('[data-docs-block-type="sequence"]');
       expect(section?.getAttribute("data-source-id")).toBe("sequence-block");
       expect(section?.classList.contains("docs-sequence-preview")).toBe(true);
-      expect(container.querySelector(".docs-sequence-preview-button > svg.sequence-diagram")).toBeTruthy();
+      expect(container.querySelector(".docs-sequence-preview-button > [data-visual-surface] > svg.sequence-diagram")).toBeTruthy();
       expect(container.querySelector(".docs-sequence-expand[aria-hidden] svg")).toBeTruthy();
       expect(section?.textContent).not.toContain("View larger");
       expect(section?.textContent).not.toContain("Login flow");
@@ -144,7 +144,7 @@ describe("StandaloneSequenceEmbed sidecar src loading", () => {
       controls.getByRole("button", { hidden: true, name: "Fit" }).click();
       await settle();
       expect(zoomLevel()).toBe("100%");
-      expect(dialog?.querySelector(".docs-sequence-viewport > .docs-sequence-expanded > svg.sequence-diagram")).toBeTruthy();
+      expect(dialog?.querySelector(".docs-sequence-viewport > .docs-sequence-expanded[data-visual-surface] > svg.sequence-diagram")).toBeTruthy();
       expect(dialog?.querySelector(".seq-title")).toBeNull();
       expect(dialog?.querySelector("header")?.textContent).toContain("Login flow");
       expect(SAMPLE_SEQUENCE.title).toBe("Login flow");

@@ -340,7 +340,7 @@ export const CanvasEmbedBoardNoDeps = CanvasEmbedBoardDef.make({
     // fallback. The bare viewer fills its parent, so the frame owns the
     // height, from the board's aspect ratio.
     const inlineViewer = h.div
-      .attrs({ "data-canvas-frame": "true", class: FRAME_CLASS })
+      .attrs({ "data-canvas-frame": "true", "data-visual-surface": "", class: FRAME_CLASS })
       .style({ aspectRatio: `${size?.width ?? 16} / ${size?.height ?? 9}` })
       .children(canvasViewer(false));
 
@@ -428,7 +428,9 @@ export const CanvasEmbedBoardNoDeps = CanvasEmbedBoardDef.make({
                 .children(XIcon(h, { class: "h-4 w-4" })),
             ),
           ),
-          h.div.class("min-h-0 flex-1 bg-muted/30 p-4").children(canvasViewer(true)),
+          h.div.class("min-h-0 flex-1 bg-muted/30 p-4").children(
+            h.div.attr("data-visual-surface", "").style({ height: "100%" }).children(canvasViewer(true)),
+          ),
         );
 
     return Fragment(h, { slots: { children: [preview, fullscreenViewer] } });

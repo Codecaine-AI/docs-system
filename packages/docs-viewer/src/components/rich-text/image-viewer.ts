@@ -40,6 +40,7 @@ export const ImageExpandTrigger = <M>(
     .on("click", options.onOpen)
     .children(
       h.img.attrs({
+        "data-visual-surface": "",
         src: options.src,
         alt: options.alt,
         class: options.class,
@@ -399,7 +400,7 @@ export const ImageViewerDialog = Html.component({
           .onMount(TrackPanZoom())
           .children(
             h.img
-              .attrs({ class: "docs-image-expanded", src, alt, draggable: "false" })
+              .attrs({ "data-visual-surface": "", class: "docs-image-expanded", src, alt, draggable: "false" })
               .style({
                 width: image.width ? `${image.width}px` : undefined,
                 height: image.height ? `${image.height}px` : undefined,

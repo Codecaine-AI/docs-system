@@ -25,6 +25,11 @@ describe("workflow-tree renderer", () => {
     const { container, row } = await renderTree(GRAPH as unknown as Record<string, unknown>);
     const rows = [...container.querySelectorAll<HTMLElement>("[data-wt-row]")];
     expect(rows.map((r) => r.getAttribute("data-wt-row"))).toEqual(GRAPH.nodes.map((n) => n.id));
+    expect(container.querySelectorAll("[data-visual-surface]")).toHaveLength(rows.length);
+    for (const node of rows) {
+      expect(node.querySelector("[data-wt-rail][data-visual-surface]")).not.toBeNull();
+      expect(node.querySelector("[data-wt-title]")?.closest("[data-visual-surface]")).toBeNull();
+    }
     const a1 = row("a1");
     expect(a1.querySelector("summary")?.textContent).toBe("Lane Rail With Rows");
     expect(a1.querySelector("details")?.hasAttribute("open")).toBe(false);

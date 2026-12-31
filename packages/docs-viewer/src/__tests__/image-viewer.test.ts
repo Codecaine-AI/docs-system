@@ -42,6 +42,8 @@ describe("ExpandableImage", () => {
     expect(dialog.textContent).toContain("Overview");
     const expanded = document.querySelector<HTMLImageElement>(".docs-image-expanded")!;
     expect(expanded.getAttribute("src")).toBe("/a.png");
+    expect(dialog.querySelectorAll("[data-visual-surface]")).toHaveLength(1);
+    expect(expanded.hasAttribute("data-visual-surface")).toBe(true);
     Object.defineProperty(expanded, "naturalWidth", { value: 1600 });
     Object.defineProperty(expanded, "naturalHeight", { value: 900 });
     expanded.dispatchEvent(new Event("load"));
@@ -118,6 +120,8 @@ describe("image block", () => {
     const figure = mounted.container.querySelector<HTMLElement>('figure[data-block-id="image"]')!;
     expect(figure).not.toBeNull();
     expect(figure.textContent).toBe("Checkout flow");
+    expect(figure.querySelectorAll("[data-visual-surface]")).toHaveLength(1);
+    expect(figure.querySelector("img[data-visual-surface]")).not.toBeNull();
     expect(figure.querySelector("[data-media-head], [data-media-tile]")).toBeNull();
     expect(figure.querySelectorAll("[data-docs-image-expand]")).toHaveLength(1);
     const expand = figure.querySelector<HTMLButtonElement>("button[data-docs-image-expand]")!;
@@ -125,6 +129,28 @@ describe("image block", () => {
     expect(expand.querySelector('img[alt="Checkout flow diagram"]')).not.toBeNull();
     expect(expand.querySelector('.docs-image-expand-hint[aria-hidden="true"]')).not.toBeNull();
     expect(figure.querySelector(".docs-media-panel + figcaption")?.textContent).toBe("Checkout flow");
+  });
+
+  it("marks only the Markdown and nested block images inside a callout", async () => {
+    const doc: DocDocument = {
+      schemaVersion: 1,
+      id: "doc",
+      root: "root",
+      blocks: {
+        root: { id: "root", type: "paragraph", props: {}, children: ["note"] },
+        note: {
+          id: "note", type: "callout", props: { title: "Compare" }, children: ["image"],
+          text: [{ insert: "Before ![First](/before.png) and after" }],
+        },
+        image: { id: "image", type: "image", props: { src: "/after.png", caption: "Second" }, children: [] },
+      },
+    };
+    const mounted = await mountComponent(DocBlockRenderer, { document: doc });
+    unmount = mounted.unmount;
+    const body = mounted.container.querySelector("[data-callout-body]")!;
+    expect(body.querySelector("p img[data-visual-surface]")).not.toBeNull();
+    expect(body.querySelector("figure img[data-visual-surface]")).not.toBeNull();
+    expect(mounted.container.querySelectorAll("[data-visual-surface]")).toHaveLength(2);
   });
 
   it("returns focus to the picture when Escape closes the viewer", async () => {
